@@ -107,10 +107,19 @@ const COMPLETED = ["wf-complete", "wf-terminal-llm", "wf-functionnode-only"] as 
 const TRUNCATED = ["truncated-after-classify", "truncated-after-spike-final"] as const;
 const ABORT_AT_FLUSH = [...COMPLETED, ...TRUNCATED] as const;
 const SUCCESS = ["nodetool-in-llmagent"] as const;
-/** Success-close engine shapes that remain host-completion-only: a success
- *  close precedes more of the invocation (a SequentialAgent root's next agent,
- *  after-agent callback content). Not a pause class. */
+/** Success-close engine shapes: a success close precedes more of the invocation
+ *  (a SequentialAgent root's next agent, after-agent callback content). Without
+ *  the opt-in the first turn closes success from push() and the content after the
+ *  close opens the `_g1` turn, whose own terminal each shape's entry records;
+ *  with the sentinel fed the invocation closes once. Not a pause class. */
 const SUCCESS_CLOSE_SHAPES = ["sequential-two-answers", "after-agent-callback-content"] as const;
+/** The `_g1` turn's terminal without the opt-in: the next agent's answer closes
+ *  success from push(); the callback content has no close of its own, so flush()
+ *  aborts it as a truncated stream. */
+const SUCCESS_CLOSE_TAIL: Record<(typeof SUCCESS_CLOSE_SHAPES)[number], { type: "turn.done" | "turn.abort"; from: "push" | "flush"; outcome?: "success"; reason?: string }> = {
+  "sequential-two-answers": { type: "turn.done", from: "push", outcome: "success" },
+  "after-agent-callback-content": { type: "turn.abort", from: "flush", reason: "stream-truncated" },
+};
 /** Pauses the invocation outlives: an ADK event follows the pause end in the
  *  same invocation and carries state and content (adk-pause-fixtures.gen.test.ts,
  *  GEN_ADK_PAUSE_FOLLOW). */
@@ -216,6 +225,10 @@ describe("ADK pause / completion closure (§10 item 25, step-1 scope)", () => {
       expect(terms[0]?.from).toBe("push");
       expect(outcomeOf(terms[0]!.ev).type).toBe("success");
       expect(turnOf(terms[1]!.ev)).toBe(`${turnOf(terms[0]!.ev)}_g1`);
+      const tail = SUCCESS_CLOSE_TAIL[name];
+      expect([terms[1]?.ev.type, terms[1]?.from]).toEqual([tail.type, tail.from]);
+      if (tail.outcome !== undefined) expect(outcomeOf(terms[1]!.ev).type).toBe(tail.outcome);
+      if (tail.reason !== undefined) expect((terms[1]!.ev as { reason?: unknown }).reason).toBe(tail.reason);
     });
 
     it(`${name}: success-close shape — with the sentinel fed it folds clean and closes success from push()`, () => {
