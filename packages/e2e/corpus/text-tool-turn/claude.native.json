@@ -113,7 +113,7 @@
     },
     "parent_tool_use_id": "toolu_task",
     "uuid": "u4",
-    "session_id": "sess_sub"
+    "session_id": "sess_top"
   },
   {
     "type": "user",

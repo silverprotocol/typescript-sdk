@@ -1096,6 +1096,26 @@ it("text-tool-turn: claude vs openai — pre-existing task mismatch (BLOCKED, no
   ).toThrow(/toolCalls\.length mismatch|textContent mismatch/);
 });
 
+// INV-OWNER: a message lands on its turn's thread. The hand-authored text-tool-turn
+// claude fixture carries one session_id on every frame, subagent frames included, as
+// the CLI does (it stamps the session's one id on top and subagent frames alike, and
+// the live subagent-fg/-bg/-fail captures agree). The facet's threadId here is that
+// session_id: no host threadId is passed, so this states the fixture, not every host.
+it("text-tool-turn (claude): every folded message sits on its turn's thread, the subagent's included", async () => {
+  const { agjson } = await replayCassette(join(CORPUS_ROOT, "text-tool-turn", "claude.native.json"), "claude");
+  const r = new Reducer();
+  for (const e of agjson) r.push(AgEvent.parse(e));
+  expect(r.needsResync).toBe(false);
+  const { messages, turns } = r.result();
+  const threadOf = new Map(turns.map((t) => [t.turnId, t.threadId]));
+  const nested = turns.filter((t) => t.parentTurnId !== undefined);
+  expect(nested.length).toBeGreaterThan(0); // non-vacuity: the subagent turn is in the fold
+  expect(messages.some((m) => nested.some((t) => t.turnId === m.turnId))).toBe(true);
+  const off = messages.filter((m) => m.turnId !== undefined && threadOf.has(m.turnId) && m.threadId !== threadOf.get(m.turnId));
+  expect(off.map((m) => `${m.id} on ${m.threadId}, turn ${m.turnId} on ${threadOf.get(m.turnId!)}`)).toEqual([]);
+  expect(messages.every((m) => m.turnId === undefined || threadOf.has(m.turnId))).toBe(true);
+});
+
 /**
  * SURFACE GUARD (2026-09-23, cohort 0.6.3). A seed that exists for ONE wire
  * surface must still carry that surface after a refresh. Replay alone cannot see
