@@ -4682,3 +4682,56 @@ describe("reduce — a JSON Patch naming an inherited member resyncs and leaves 
     expect(state["toString"]).toBe(1);
   });
 });
+
+describe("a message carries its turn's known thread, whatever thread its message.start names (§5.0 INV-OWNER)", () => {
+  const fold = (evs: unknown[]): Reducer => {
+    const r = new Reducer();
+    for (const e of evs) r.push(AgEvent.parse(e));
+    return r;
+  };
+  const turnOf = (r: Reducer, id: string) => r.result().turns.find((t) => t.turnId === id);
+  const msgOf = (r: Reducer, id: string) => r.result().messages.find((m) => m.id === id);
+  const open = (seq: number, turnId: string, threadId: string) => ({ type: "turn.start", seq, turnId, threadId });
+  const msg = (seq: number, id: string, turnId: string, threadId: string) => ({ type: "message.start", seq, id, turnId, threadId, role: "assistant" });
+  const sub = (seq: number, turnId: string, parentTurnId: string) => ({ type: "subagent.start", seq, turnId, parentTurnId });
+  const text = (seq: number, id: string, messageId: string, turnId: string, s: string) => [
+    { type: "text.start", seq, id, messageId, turnId },
+    { type: "text.delta", seq: seq + 1, id, messageId, turnId, delta: s },
+    { type: "text.end", seq: seq + 2, id, messageId, turnId },
+  ];
+  it("a nested turn on th_top: a message.start naming th_sub creates the message on th_top, open for its blocks, and moves no record", () => {
+    const r = fold([open(0, "t1", "th_top"), sub(1, "S", "t1"), msg(2, "m", "S", "th_sub"), ...text(3, "b", "m", "S", "hi")]);
+    expect(r.needsResync).toBe(false);
+    expect(msgOf(r, "m")?.threadId).toBe("th_top");
+    expect(msgOf(r, "m")?.content).toEqual([expect.objectContaining({ type: "text", text: "hi" })]);
+    expect(turnOf(r, "S")?.threadId).toBe("th_top");
+    expect(turnOf(r, "t1")?.threadId).toBe("th_top");
+  });
+  it("a top-level turn on th1: a message.start naming th2 creates the message on th1", () => {
+    const r = fold([open(0, "t1", "th1"), msg(1, "m", "t1", "th2")]);
+    expect(r.needsResync).toBe(false);
+    expect(msgOf(r, "m")?.threadId).toBe("th1");
+    expect(turnOf(r, "t1")?.threadId).toBe("th1");
+    // The turn's thread, not the fold's first thread.
+    const second = fold([open(0, "t0", "R"), open(1, "t1", "th1"), msg(2, "m", "t1", "th2")]);
+    expect(msgOf(second, "m")?.threadId).toBe("th1");
+  });
+  it("control: a turn never opened takes the message.start's thread, and its later terminal folds a record on it", () => {
+    const r = fold([msg(0, "m", "t2", "thX"), { type: "turn.done", seq: 1, turnId: "t2", outcome: { type: "success" }, finishReason: "stop" }]);
+    expect(r.needsResync).toBe(false);
+    expect(msgOf(r, "m")?.threadId).toBe("thX");
+    expect(turnOf(r, "t2")?.threadId).toBe("thX");
+  });
+  it("a nested turn whose parent was never opened takes the fold's root thread (§8.0 item 16), and its message carries it", () => {
+    const r = fold([open(0, "T0", "R"), sub(1, "S", "label"), msg(2, "m", "S", "th_sub")]);
+    expect(r.needsResync).toBe(false);
+    expect(turnOf(r, "S")?.threadId).toBe("R");
+    expect(msgOf(r, "m")?.threadId).toBe("R");
+  });
+  it("with no thread known at all, the nested record's thread is its parentTurnId, and its message carries the same thread", () => {
+    const r = fold([sub(0, "S", "label"), msg(1, "m", "S", "th_sub")]);
+    expect(r.needsResync).toBe(false);
+    expect(turnOf(r, "S")?.threadId).toBe("label");
+    expect(msgOf(r, "m")?.threadId).toBe("label");
+  });
+});

@@ -304,12 +304,15 @@ export class Reducer {
         if (this.#seenOpened.get(ev.turnId) === undefined) this.#seenOpened.set(ev.turnId, ev.threadId);
         const knownThread = this.#seenOpened.get(ev.turnId);
         if (knownThread !== undefined) this.#adoptHeld(ev.turnId, knownThread);
+        // §5.0 INV-OWNER: a message is never created on a thread that is not its
+        // turn's known thread, so a message.start naming another thread for a turn
+        // whose thread is known creates the message on the turn's thread.
         const msg: AgMessage = {
           id: ev.id,
           role: ev.role,
           content: [],
           turnId: ev.turnId,
-          threadId: ev.threadId,
+          threadId: knownThread ?? ev.threadId,
           ...(ev.candidateIndex !== undefined ? { candidateIndex: ev.candidateIndex } : {}),
           ...(ev.agentId !== undefined ? { agentId: ev.agentId } : {}),
           ...(ev.agentName !== undefined ? { agentName: ev.agentName } : {}),
