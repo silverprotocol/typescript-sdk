@@ -974,8 +974,8 @@ async function main() {
     for (const line of seedLines) console.log(line);
     // Check 7 (G-rc1-a/b): a duplicated entry head for the current tag, and a §12 version other than
     // AGJSON_VERSION, must each surface a finding.
-    const tag7 = checked.revisionTag;
-    const headLine = sources.spec.split("\n").find((l) => l.startsWith(`**${tag7} (`));
+    const head7 = checked.revisionHead;
+    const headLine = sources.spec.split("\n").find((l) => l.startsWith(`**${head7} (`));
     const verSpec = sources.spec.replace(/The current spec version is `[^`]+`/, () => "The current spec version is `0.0.0-mutant`");
     if (!headLine || verSpec === sources.spec) {
       console.error("\n✖ --self-test: could not apply the check-7 mutations (no entry head for the current tag, or no §12 current-version sentence)");
@@ -997,9 +997,25 @@ async function main() {
     // predecessor directly before 1.1.0 (absent, a stray paragraph between, placed after, or a later version),
     // and a tag-less version that is not X.Y.Z.
     const cur = checked.specVersion;
+    // The promotions model a tree cut from the rc line, so they start from the live §15 with every paragraph
+    // from its first stable head on dropped (a stable live tree already carries `**1.0.0 (` and, later,
+    // `**1.1.0 (`; appending a second one would be the "duplicated" plant, not a control). An rc live tree
+    // has no stable head and is used as is.
+    const beforeStableHeads = (spec) => {
+      const ls = spec.split("\n");
+      const k = ls.findIndex((l) => { const h = REVISION_HEAD.exec(l); return h !== null && STABLE.test(h[1]); });
+      return `${(k < 0 ? ls : ls.slice(0, k)).join("\n").replace(/\s*$/, "")}\n`;
+    };
+    const promoteBase = beforeStableHeads(sources.spec);
+    const liveIsStable = promoteBase.split("\n").length < sources.spec.split("\n").length - 1;
+    const truncProbe = beforeStableHeads(sources.spec.replace(/\s*$/, () => "\n\n**1.0.0 (2099-01-01) — self-test stable.** Text.\n"));
+    if (truncProbe !== promoteBase || promoteBase.split("\n").some((l) => { const h = REVISION_HEAD.exec(l); return h !== null && STABLE.test(h[1]); })) {
+      console.error("\n✖ --self-test: the check-7 promotion base must end before the first stable head (a planted stable head was not dropped, or the live base still carries one)");
+      process.exit(1);
+    }
     const promote = (v, tail) => ({
       ts: sources.ts.replace(/export const AGJSON_VERSION = "[^"]+"/, () => `export const AGJSON_VERSION = "${v}"`),
-      spec: sources.spec
+      spec: promoteBase
         .replace(`**Spec version: \`${cur}\`**`, () => `**Spec version: \`${v}\`**`)
         .replace(`The current spec version is \`${cur}\``, () => `The current spec version is \`${v}\``)
         .replace(/\s*$/, () => `\n\n${tail.join("\n\n")}\n`),
@@ -1014,7 +1030,7 @@ async function main() {
     const controls7 = [["1.0.0", [H100]], ["1.1.0", [H100, H110]], ["1.1.0", [H100, ERR, H110]], ["1.0.1", [H100, H101]]];
     for (const [v, tail] of controls7) {
       const t = promote(v, tail);
-      if (t.ts === sources.ts || !t.spec.includes(`**Spec version: \`${v}\`**`) || !t.spec.includes(`The current spec version is \`${v}\``)) {
+      if (!t.ts.includes(`AGJSON_VERSION = "${v}"`) || !t.spec.includes(`**Spec version: \`${v}\`**`) || !t.spec.includes(`The current spec version is \`${v}\``)) {
         console.error(`\n✖ --self-test: could not promote the check-7 control to ${v}`);
         process.exit(1);
       }
@@ -1049,23 +1065,29 @@ async function main() {
     const noRcExpect = "§15 carries no rc entry for the 1.0.0 entry to follow";
     if (!noRcHits.some((l) => l.includes(noRcExpect))) { console.error(`\n✖ --self-test: the check-7 plant "no rc entry" did not surface \`${noRcExpect}\` (got: ${noRcHits.join(" | ") || "nothing"})`); process.exit(1); }
     stableLines.push(...noRcHits.map((l) => `${l}   [no rc entry]`));
-    console.log(`\n✓ --self-test: check 7 stable heads — ${controls7.length} controls (1.0.0 after the last rc; 1.1.0 after 1.0.0, also across an erratum; 1.0.1 after 1.0.0) stayed green; ${plants7.length + 1} plants produced the expected drift:`);
+    console.log(`\n✓ --self-test: check 7 stable heads — promotion base ends before the first stable head (${liveIsStable ? "stable live tree, tail truncated" : "rc live tree, unchanged"}); ${controls7.length} controls (1.0.0 after the last rc; 1.1.0 after 1.0.0, also across an erratum; 1.0.1 after 1.0.0) stayed green; ${plants7.length + 1} plants produced the expected drift:`);
     for (const line of stableLines) console.log(line);
     // Check 7, erratum paragraphs (§15 errata policy): an rc.K head must directly follow rc.K−1 with erratum
-    // paragraphs between them skipped. Control: rc.4 after the live tail (the rc.3 note and any erratum
-    // paragraph the live §15 carries) plus a planted erratum stays green. Plant: a non-erratum paragraph
-    // between rc.3 and rc.4 still surfaces the adjacency finding.
-    const RC4 = "**rc.4 (2099-01-03) — self-test rc.** Text.";
-    const errControl = runCheck(promote("1.0.0-rc.4", [ERR, RC4])).findings.filter((l) => l.includes("G-rc1-a"));
-    if (errControl.length !== 0) { console.error("\n✖ --self-test: the rc.4-after-erratum control must produce no G-rc1-a finding:"); for (const line of errControl) console.error(line); process.exit(1); }
-    const errPlant = runCheck(promote("1.0.0-rc.4", [STRAY, RC4])).findings.filter((l) => l.includes("G-rc1-a"));
-    const errExpect = "the rc.4 entry does not directly follow the rc.3 entry";
+    // paragraphs between them skipped. The next rc is derived from the promotion base's last rc head (rc.4
+    // on a tail ending at rc.3; rc.5 once an rc.4 note exists), so the pair holds on any rc the line cuts.
+    // Control: rc.K+1 after the live tail (the rc.K note and any erratum paragraph the live §15 carries)
+    // plus a planted erratum stays green. Plant: a non-erratum paragraph between rc.K and rc.K+1 still
+    // surfaces the adjacency finding.
+    const liveRcs = promoteBase.split("\n").map((l) => /^\*\*rc\.(\d+) \(/.exec(l)).filter(Boolean).map((r) => Number(r[1]));
+    if (liveRcs.length === 0) { console.error("\n✖ --self-test: the promotion base carries no `**rc.N (` head to derive the next rc from"); process.exit(1); }
+    const lastRc = Math.max(...liveRcs);
+    const nextRc = `rc.${lastRc + 1}`;
+    const RCNEXT = `**${nextRc} (2099-01-03) — self-test rc.** Text.`;
+    const errControl = runCheck(promote(`1.0.0-${nextRc}`, [ERR, RCNEXT])).findings.filter((l) => l.includes("G-rc1-a"));
+    if (errControl.length !== 0) { console.error(`\n✖ --self-test: the ${nextRc}-after-erratum control must produce no G-rc1-a finding:`); for (const line of errControl) console.error(line); process.exit(1); }
+    const errPlant = runCheck(promote(`1.0.0-${nextRc}`, [STRAY, RCNEXT])).findings.filter((l) => l.includes("G-rc1-a"));
+    const errExpect = `the ${nextRc} entry does not directly follow the rc.${lastRc} entry`;
     if (!errPlant.some((l) => l.includes(errExpect))) {
-      console.error(`\n✖ --self-test: the check-7 plant "stray paragraph before rc.4" did not surface \`${errExpect}\` (got: ${errPlant.join(" | ") || "nothing"})`);
+      console.error(`\n✖ --self-test: the check-7 plant "stray paragraph before ${nextRc}" did not surface \`${errExpect}\` (got: ${errPlant.join(" | ") || "nothing"})`);
       process.exit(1);
     }
-    console.log("\n✓ --self-test: check 7 erratum paragraphs — rc.4 after an erratum paragraph stayed green; a stray paragraph before rc.4 produced the expected drift:");
-    for (const line of errPlant) console.log(`${line}   [stray paragraph before rc.4]`);
+    console.log(`\n✓ --self-test: check 7 erratum paragraphs — ${nextRc} after an erratum paragraph stayed green; a stray paragraph before ${nextRc} produced the expected drift:`);
+    for (const line of errPlant) console.log(`${line}   [stray paragraph before ${nextRc}]`);
   }
 }
 
