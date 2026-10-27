@@ -89,7 +89,7 @@ export const Scenario = z.object({
   // OPERATOR NOTE: scenario names pin no model (capture-cli DEFAULT_MODEL /
   // CAPTURE_MODEL decide) — so until DEFAULT_MODEL.adk reaches a
   // thinking_level-generation model, a scenario setting this knob MUST be
-  // captured with an explicit CAPTURE_MODEL (e.g. gemini-3.7-flash);
+  // captured with an explicit CAPTURE_MODEL (e.g. gemini-3.8-flash);
   // thinkingLevel against a thinking_budget-generation default is a
   // server-side 400 or a cassette recorded on the wrong model.
   thinkingLevel: z.enum(["low", "medium", "high"]).optional(),

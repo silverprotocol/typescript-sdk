@@ -266,6 +266,9 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   // 2026-10-25: the two-result claude seed on haiku55 at 0.3.310 (the
   // model_usage_since_last_result delta evidence), enrolled at capture time.
   { scenario: "multi-result-haiku55", framework: "claude" },
+  // 2026-10-27: the gpt-6.1-terra echo seeds, enrolled at capture time.
+  { scenario: "echo-gpt61terra", framework: "openai" },
+  { scenario: "echo-gpt61terra", framework: "vercel" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

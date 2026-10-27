@@ -297,6 +297,10 @@ const OPENAI_SEEDS = [
   // same event shape as echo-gpt6sol, its reasoning item included
   // (kind:"capture", see corpus/echo-gpt61sol/openai.provenance.json).
   "echo-gpt61sol",
+  // 2026-10-27: FIRST live capture on gpt-6.1-terra at @openai/agents 0.21.0 +
+  // openai-node, no model-specific settings: the same event shape as
+  // echo-gpt61sol, its reasoning item included (30 reasoning tokens).
+  "echo-gpt61terra",
   // 2026-09-23: the corpus's FIRST live `phase:"commentary"` (the gate
   // for the draft.4 `phase` field). gpt-6-sol at
   // @openai/agents 0.18.0, reasoningSummary "auto" (echoed back as "detailed",
@@ -509,6 +513,11 @@ const VERCEL_SEEDS = [
   // it, so the request sends none. The model chose not to reason on this echo
   // (0 reasoning tokens), unlike echo-gpt6sol's one reasoning block.
   "echo-gpt61sol",
+  // 2026-10-27: gpt-6.1-terra on the vercel facet at ai 7.0.153 /
+  // @ai-sdk/openai 4.0.102, no model-specific settings. Unlike echo-gpt61sol it
+  // reasons on this echo (40 reasoning tokens): one reasoning block, as in
+  // echo-gpt6sol.
+  "echo-gpt61terra",
   // 2026-10-25: OpenAI's provider-executed web search on the vercel facet
   // (gpt-6.1-sol @ ai 7.0.146 / @ai-sdk/openai 4.0.98, the vercelWebSearch
   // knob): two provider-executed web_search calls, 36 `source` parts (frame

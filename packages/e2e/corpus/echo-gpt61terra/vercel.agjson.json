@@ -1,0 +1,339 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_vercel_1",
+    "threadId": "vercel"
+  },
+  {
+    "type": "step.start",
+    "id": "step_1",
+    "turnId": "turn_vercel_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1",
+    "threadId": "vercel",
+    "role": "assistant",
+    "stepId": "step_1"
+  },
+  {
+    "type": "reasoning.start",
+    "seq": 3,
+    "id": "rs_08eb51bbfc7ab708006ae0c0bea0f487d0bdfe8924de8fc00e:0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.end",
+    "seq": 4,
+    "id": "rs_08eb51bbfc7ab708006ae0c0bea0f487d0bdfe8924de8fc00e:0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.opaque",
+    "seq": 5,
+    "id": "rs_08eb51bbfc7ab708006ae0c0bea0f487d0bdfe8924de8fc00e:0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "kind": "encrypted",
+    "value": "gAAAAABq4MC__1kJj52Fnna4VfklTAUQhOn66rblE7D1JP2rH9eiaGqg3AkGnogywgcXo0tjT5eoP86fCgBiLkeo6LvQleYkqli-YxUfeT_P_V021Mp0JNqJr3TlE8Y2LbRzCV3--J_0tmDJc9sN94HACF6J6dWqLNdf7kcjKPYwuKZT1VFjBXZjr1pDjW90unvzXZzNaodKYonWOZxJQB82WXKi2szUB5Eb00BqoYykdF8XJNNSKdD-FpzXoA453XUyWCoZldoV_KCVF5OE-Ny2KvKkIciDx2B6o2rq89FGN6jfL7UtvxF0Vgs7hkLsoecJ4X4_VkV9rtTQRfSqm5T_dBZAvr0c0Z7XrpNrnediiFW3vS6UfiuFYZEzXYLEmuFIXqzqlu8te5maf2sS1u1Y5mgX24IfVxEh7K5BXeJHxU5Zo3L3ltaN6MI4VUegC-iheJmGC3F_70oyWnJnOvlXLAXS0IK-WFx6zr5P6mTLg12W6X4X24iz45S8FtZMTyKPy-TZt7tdkC-XpCcymokWQmxG8midINO8R1FcMurWA1Mfhh6KyEXV0ZFI99bk3futLp-MNTBEk1Pg-OlUCrvmMX_HZv72PWK_h0oJtRozV0oK3QciPW3mplb8oGdmPXksI7gue261GAXJYPoklZvlJt6K8eSLpLMsQsCVrRGmpkssVHLYvm2ly9pFdS13uLao11465ZTD2DRtLlNj0FG6pEcUpChw3hSxwpIaxUprXgeV8pmN-ihRhNfLQvCWdTEmnIzAiPidThPAgplgEPFjHe73QI0u8qrdLBAKD1efFTzobqDANllljhnQlp5iWZjZWxewrNQbIi08woYGtjv7_drVVnITazAU3gBj2Z0yfcsV6pVRjbBgmCIttBRHgxBeE-F4grn9svTJSOoh9LZdh2jaiE8yJZ7-0kKVA1xHJ1v_oKXhfpLWjlGN_mpiCSXJcY2jqc4Snht_HI62Zs7TDcfDObgilE2tFjMe3MUr4bPd8o8FeTsp_3oM4BmqyMtuHGwHCQjCMJktb3JWdMXoebdjC1teLpL8KsujT9kamsPYd3faNE4KzMFXJawxtsVWJM2Kf-V1JesNe-8rBpQ0WrjRszpcGvplrHPa_aPQ89cjtptxBP4lQ3TwQNkGJ7a82UEAAuOeMrmQ8cb88zOUGT5QZlKlzYZ9rUov4xpakz4SvbnCWE9YqqQaovKpZILGMKaMAD13B07Cr8s4UL-aseAdTSnxU6CPan_KpQKcyZTgW2q8PkdKIVSpWWSgAsqDD8lu2gdB1JQ5-2dP0MGlRllCXTA6plrViuxoq-5Q3Yq5A_7cwK_hCBsxzLE-ZR9AOr2avj3af4V1msYvVjS_8xK8VAt-xtOWq_xbaLw9RljaACY8b3tf4YFGAOYH9mN-2HEq1JKbgey9oUHKzxsI11sXobNrShSVq4xUbAhsSnXfZSHZZ3ntzaTGmPybFDk9Ixc3uSDFq6_7dhJrO8c3ZN-BzTdaqsdNP6Qg9pURLXYNLmiRrzqodWynhVcBu8D5wF5ms5dUBx7Ug0eJ9d8aocMceuzs4p8_nKf4YkEY-TdWhWtardsJBIFOGGErR3TI49KB14xbouHc9hmHB-lWY-8bUaJq8UGdJrda-j_THs_gxnommIi7qz-P_Aawx4UtyeU_sdhSL5G-UISPEIynHhA1INxemArqadaFBPrtkMdKbsWF-Pv5fI9HLAr6uyyxRGKP86sMyyVDJcpjFFGsY1hItZSDUlcho9CbAYSc22mQF-7lyjHj-J2pdTsxbo3VgcubwEXLi6UdBbHLCg9epQRy1xlkg96O8kHlZTWkWVo--XowOLuv4pwcx9d4fwKml5Q5zl3JfMa9PDvnbgFmYGGAg3U15fEc2-eS3TwxNC0xWxxrT2keT-_pxIZERDPELNdylWo5oY5LUrhtws3cvBDxDZxAGlDnj5YryJHuY9pn3eAUqDlDNV0SwgCr2wOgbD_ktOeD",
+    "turnId": "turn_vercel_1",
+    "provider": "openai"
+  },
+  {
+    "type": "tool.start",
+    "seq": 6,
+    "turnId": "turn_vercel_1",
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "name": "echo",
+    "messageId": "msg_turn_vercel_1_s1",
+    "dynamic": true
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 7,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "{\""
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 8,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "message"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 9,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "\":\""
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 10,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "con"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 11,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "formance"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 12,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "-pro"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 13,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "be"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 14,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "-g"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 15,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "pt"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 16,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "61"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 17,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "terra"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 18,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "delta": "\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 19,
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "input": {
+      "message": "conformance-probe-gpt61terra"
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 20,
+    "turnId": "turn_vercel_1",
+    "toolCallId": "call_cx0dPdhtGy5TlKEfvVR7tnPf",
+    "outcome": "ok",
+    "structuredContent": {
+      "content": [
+        {
+          "type": "text",
+          "text": "conformance-probe-gpt61terra"
+        }
+      ],
+      "isError": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt61terra\"}],\"isError\":false}"
+      }
+    ],
+    "dynamic": true
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_vercel_1_s1",
+    "metadata": {
+      "responseId": "resp_08eb51bbfc7ab708006ae0c0bdecc887d088ce3613f2f6c5e4",
+      "model": "gpt-6.1-terra"
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 21
+  },
+  {
+    "type": "message.end",
+    "seq": 22,
+    "id": "msg_turn_vercel_1_s1",
+    "usage": {
+      "inputTokens": 104,
+      "outputTokens": 66,
+      "totalTokens": 170,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 40
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_1",
+    "turnId": "turn_vercel_1",
+    "seq": 23
+  },
+  {
+    "type": "step.start",
+    "id": "step_2",
+    "turnId": "turn_vercel_1",
+    "seq": 24
+  },
+  {
+    "type": "message.start",
+    "seq": 25,
+    "id": "msg_turn_vercel_1_s2",
+    "turnId": "turn_vercel_1",
+    "threadId": "vercel",
+    "role": "assistant",
+    "stepId": "step_2"
+  },
+  {
+    "type": "text.start",
+    "seq": 26,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "turnId": "turn_vercel_1",
+    "providerMetadata": {
+      "openai": {
+        "itemId": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+        "phase": "final_answer"
+      }
+    }
+  },
+  {
+    "type": "text.delta",
+    "seq": 27,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "con",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 28,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "formance",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 29,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "-pro",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 30,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "be",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 31,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "-g",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 32,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "pt",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 33,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "61",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 34,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "terra",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 35,
+    "id": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+    "messageId": "msg_turn_vercel_1_s2",
+    "turnId": "turn_vercel_1",
+    "providerMetadata": {
+      "openai": {
+        "itemId": "msg_08eb51bbfc7ab708006ae0c0c0ac5087d0ae8435d68f569649",
+        "phase": "final_answer"
+      }
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_vercel_1_s2",
+    "metadata": {
+      "responseId": "resp_08eb51bbfc7ab708006ae0c0bfd44087d0800eba8b6f96a6d6",
+      "model": "gpt-6.1-terra"
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 36
+  },
+  {
+    "type": "message.end",
+    "seq": 37,
+    "id": "msg_turn_vercel_1_s2",
+    "usage": {
+      "inputTokens": 188,
+      "outputTokens": 12,
+      "totalTokens": 200,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_2",
+    "turnId": "turn_vercel_1",
+    "seq": 38
+  },
+  {
+    "type": "turn.done",
+    "seq": 39,
+    "turnId": "turn_vercel_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 292,
+      "outputTokens": 78,
+      "totalTokens": 370,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 40
+    }
+  }
+]
