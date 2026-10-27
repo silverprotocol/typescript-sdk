@@ -54,6 +54,7 @@ import { z } from "zod";
 import type { JsonValue } from "@silverprotocol/core";
 import { toJsonValue } from "@silverprotocol/core";
 import type { CaptureRunInput } from "../types.js";
+import { assertServedModel, genaiServedModelProbe } from "./served-model.js";
 
 /** The scripted-state tool's name, and the harness's proof that this agent
  *  supports `adkStateScript` (its knob guard, KNOB_SUPPORT). */
@@ -253,6 +254,11 @@ export async function* runAdkCapture(input: AdkCaptureInput): AsyncIterable<Json
   // closely as the SDK allows.
   process.env["GOOGLE_API_KEY"] = apiKey;
 
+  // A routed model name would record another model's output under this
+  // model's label (served-model.ts); fail before any MCP session opens.
+  const model = input.model ?? "gemini-2.5-flash";
+  await assertServedModel(model, genaiServedModelProbe(apiKey));
+
   const toolsets = adkMcpToolsets(input.mcpServers);
 
   try {
@@ -261,7 +267,7 @@ export async function* runAdkCapture(input: AdkCaptureInput): AsyncIterable<Json
     const generateContentConfig = adkGenerateContentConfig(input);
     const agent = new LlmAgent({
       name: "spike",
-      model: input.model ?? "gemini-2.5-flash",
+      model,
       instruction: input.systemPrompt ?? "You are a helpful assistant.",
       tools: input.adkStateScript !== undefined ? [...toolsets, adkStateTool(input.adkStateScript)] : toolsets,
       ...(generateContentConfig !== undefined ? { generateContentConfig } : {}),
