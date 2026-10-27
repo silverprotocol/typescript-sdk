@@ -3637,6 +3637,52 @@ describe("§10.48 — record events on unopened turns (draft.5; §5.0 INV-OWNER)
       for (const m of r.result.messages) if (m.threadId !== undefined) expect({ id: m.id, threadId: m.threadId, carried: ids.has(m.threadId) }).toEqual({ id: m.id, threadId: m.threadId, carried: true });
     }
   });
+  // INV-OWNER (SPEC §5.0): "A reducer MUST NOT emit a turn record, or create a
+  // message for a turn, whose threadId is not that turn's known thread." The §5
+  // message.start row closes its resync case at a closed turn, and a turn's
+  // thread is sticky once known ("sets that record's thread when the record
+  // has none"; a duplicate turn.start merges per INV-TURN), so a message.start
+  // whose threadId differs from its turn's known thread folds the message on
+  // the KNOWN thread: no park, no resync, the record unchanged.
+  it("(i) a message.start for a nested turn carrying a thread other than the turn's known (inherited) thread folds the message on the turn's thread, no resync", () => {
+    const r = fold(P([
+      { type: "turn.start", seq: 0, threadId: "th_top", turnId: "t1" },
+      { type: "subagent.start", seq: 1, turnId: "S", parentTurnId: "t1" },
+      { type: "message.start", seq: 2, id: "m", role: "assistant", turnId: "S", threadId: "th_sub" },
+      { type: "text.start", seq: 3, id: "b1", turnId: "S" },
+      { type: "text.delta", seq: 4, id: "b1", delta: "hi" },
+      { type: "text.end", seq: 5, id: "b1" },
+      { type: "message.end", seq: 6, id: "m", turnId: "S" },
+    ]));
+    expect(r.needsResync).toBe(false);
+    expect(recs(r, "S")).toHaveLength(1);
+    expect(recs(r, "S")[0]).toMatchObject({ turnId: "S", parentTurnId: "t1", threadId: "th_top" });
+    const m = r.result.messages.find((x) => x.id === "m");
+    expect(m).toMatchObject({ id: "m", turnId: "S", threadId: "th_top" });
+    expect(m?.content.map((b) => b.type)).toEqual(["text"]);
+    expect(JSON.stringify(r.result)).not.toContain("th_sub");
+  });
+  it("(j) a message.start for a top-level turn carrying a thread other than the turn.start's folds the message on the turn's thread, no resync", () => {
+    const r = fold(P([
+      { type: "turn.start", seq: 0, threadId: "th1", turnId: "t1" },
+      { type: "message.start", seq: 1, id: "m", role: "assistant", turnId: "t1", threadId: "th2" },
+      { type: "message.end", seq: 2, id: "m", turnId: "t1" },
+    ]));
+    expect(r.needsResync).toBe(false);
+    expect(recs(r, "t1")[0]).toMatchObject({ turnId: "t1", threadId: "th1" });
+    expect(r.result.messages.find((x) => x.id === "m")).toMatchObject({ id: "m", turnId: "t1", threadId: "th1" });
+    expect(JSON.stringify(r.result)).not.toContain("th2");
+  });
+  it("(k) control: the first message.start for an unopened turn gives the turn its thread, and its terminal folds a record carrying it", () => {
+    const r = fold(P([
+      { type: "message.start", seq: 0, id: "m", role: "assistant", turnId: "t2", threadId: "thX" },
+      { type: "message.end", seq: 1, id: "m", turnId: "t2" },
+      DONE("t2", 2),
+    ]));
+    expect(r.needsResync).toBe(false);
+    expect(r.result.messages.find((x) => x.id === "m")).toMatchObject({ threadId: "thX" });
+    expect(recs(r, "t2")[0]).toMatchObject({ turnId: "t2", threadId: "thX" });
+  });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
