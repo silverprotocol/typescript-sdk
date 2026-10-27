@@ -30,6 +30,17 @@ allowBuilds:
   # native build is used by this SDK (no Docker sandbox on any tested path).
   cpu-features: false
   ssh2: false
+# 2026-10-27: link packages from pnpm's machine-wide global virtual store
+# (<storeDir>/links) instead of a per-checkout node_modules/.pnpm (adopted
+# 2026-10-27: each extra checkout of this repo otherwise re-links ~24k files;
+# with it a checkout holds ~350 links). pnpm keeps an explicit setting in CI
+# (pnpm/pnpm#10836: CI only switches the global store off when it is unset),
+# so every CI and release install of this file uses it. Experimental upstream
+# (https://pnpm.io/global-virtual-store). `virtualStoreType: global` is pnpm
+# 12's canonical spelling of `enableGlobalVirtualStore: true`. Revert: delete
+# this key, `rm -rf node_modules packages/*/node_modules`, then
+# `pnpm install --frozen-lockfile`.
+virtualStoreType: global
 # Security overrides for transitive deps our peers pin below the patched
 # release. Each line names the advisory and the pin that forces it; retire an
 # entry as soon as upstream moves (re-check every sweep). pnpm 11 reads
@@ -46,6 +57,17 @@ overrides:
                                       # vitest -> vite 8.3.0 -> postcss 8.5.28 declares ^1.2.1 and the lockfile
                                       # held 1.2.1 (dev and test only; no published package reaches it).
                                       # Retire once a fresh resolution picks 1.2.2 without it.
+# 2026-10-27: @google/adk imports `uuid` without declaring it
+# (dist/esm/plugins/reflect_retry_model_plugin.js:11 and the cjs twin :34 at
+# 2.3.0). A per-project virtual store finds it only through the hidden hoist
+# (node_modules/.pnpm/node_modules/uuid); the global virtual store has none, so
+# every ADK test file fails "Cannot find package 'uuid'". Unversioned so a peer
+# bump keeps it; the range matches the uuid override above. Retire when
+# @google/adk declares uuid (re-check every sweep).
+packageExtensions:
+  '@google/adk':
+    dependencies:
+      uuid: ^11.1.1
 # minimumReleaseAgeExclude ritual (pnpm >=11.9.0): the evaluator UNIONS every
 # rule for the same package name (pnpm/pnpm#12463 fixed the 11.2.2 first-
 # name-match quirk this comment used to describe), so during a day-one peer
