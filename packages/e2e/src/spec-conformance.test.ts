@@ -707,6 +707,19 @@ describe("§10.1 — §5 subagent.start row and INV-OWNER (rc.1 fold rules): a n
     expect(r.result.messages.find((x) => x.id === "m")).toMatchObject({ id: "m", turnId: "t1", threadId: "th1" });
     expect(JSON.stringify(r.result)).not.toContain("th2");
   });
+  it("(j) the fold's root thread is not the turn's: a message.start off its turn's thread folds on the turn's known thread, not the root", () => {
+    const r = both(P([
+      { type: "turn.start", seq: 0, threadId: "R", turnId: "t0" },
+      { type: "turn.start", seq: 1, threadId: "th1", turnId: "t1" },
+      { type: "message.start", seq: 2, id: "m", role: "assistant", turnId: "t1", threadId: "th2" },
+      { type: "message.end", seq: 3, id: "m", turnId: "t1" },
+    ]));
+    expect(r.needsResync).toBe(false);
+    expect(rec(r, "t0")).toMatchObject({ turnId: "t0", threadId: "R" });
+    expect(rec(r, "t1")).toMatchObject({ turnId: "t1", threadId: "th1" });
+    expect(r.result.messages.find((x) => x.id === "m")).toMatchObject({ id: "m", turnId: "t1", threadId: "th1" });
+    expect(JSON.stringify(r.result)).not.toContain("th2");
+  });
   it("(i) controls: the first message.start for an unopened turn gives the turn its thread, and a held nested record with no thread takes its first message.start's thread", () => {
     const first = both(P([
       { type: "message.start", seq: 0, id: "m", role: "assistant", turnId: "t2", threadId: "thX" },
