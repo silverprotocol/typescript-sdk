@@ -5675,6 +5675,38 @@ describe("fold rules (rc.1): a repeated message id, a more:true after the final,
       expect(placed(fold(seqd([sub("N1", "P"), sub("N2", "N1"), own])))).toEqual(["N1@S^P", "N2@S^N1"]);
     });
   });
+  describe("a message carries its turn's known thread, whatever thread its message.start names (§5.0 INV-OWNER)", () => {
+    const msgOf = (r: Reducer, id: string) => r.result().messages.find((m) => m.id === id);
+    it("a nested turn on th_top: a message.start naming th_sub creates the message on th_top, open for its blocks, and moves no record", () => {
+      const r = fold([open(0, "t1", "th_top"), { ...sub("S", "t1"), seq: 1 }, msg(2, "m", "S", "th_sub"), ...text(3, "b", "m", "S", "hi")]);
+      expect(r.needsResync).toBe(false);
+      expect(msgOf(r, "m")?.threadId).toBe("th_top");
+      expect(msgOf(r, "m")?.content).toEqual([expect.objectContaining({ type: "text", text: "hi" })]);
+      expect(turnOf(r, "S")?.threadId).toBe("th_top");
+      expect(turnOf(r, "t1")?.threadId).toBe("th_top");
+    });
+    it("a top-level turn on th1: a message.start naming th2 creates the message on th1", () => {
+      const r = fold([open(0, "t1", "th1"), msg(1, "m", "t1", "th2")]);
+      expect(r.needsResync).toBe(false);
+      expect(msgOf(r, "m")?.threadId).toBe("th1");
+      expect(turnOf(r, "t1")?.threadId).toBe("th1");
+      // The turn's thread, not the fold's root thread.
+      const second = fold([open(0, "t0", "R"), open(1, "t1", "th1"), msg(2, "m", "t1", "th2")]);
+      expect(msgOf(second, "m")?.threadId).toBe("th1");
+    });
+    it("control: a turn never opened takes the message.start's thread, and its later terminal folds a record on it", () => {
+      const r = fold([msg(0, "m", "t2", "thX"), { type: "turn.done", seq: 1, turnId: "t2", outcome: { type: "success" }, finishReason: "stop" }]);
+      expect(r.needsResync).toBe(false);
+      expect(msgOf(r, "m")?.threadId).toBe("thX");
+      expect(turnOf(r, "t2")?.threadId).toBe("thX");
+    });
+    it("control: a held nested turn with no thread known takes the message.start's thread, and the message carries it", () => {
+      const r = fold([{ ...sub("S", "label"), seq: 0 }, msg(1, "m", "S", "th_sub")]);
+      expect(r.needsResync).toBe(false);
+      expect(msgOf(r, "m")?.threadId).toBe("th_sub");
+      expect(turnOf(r, "S")?.threadId).toBe("th_sub");
+    });
+  });
 
   describe("the sole open turn counts turns seen opened, not only records", () => {
     it("a turnId-less terminal after a message.start-only turn lands on a new record on that message's thread", () => {
