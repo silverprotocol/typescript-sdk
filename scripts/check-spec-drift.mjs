@@ -691,6 +691,7 @@ function runCheck(sources) {
       specUsageFields: specUsage.length,
       revisionTag: heads.tag,
       revisionHead: heads.head,
+      statusWord: heads.statusWord,
       specVersion: heads.version,
       schemaUsageFields: tsUsage.length,
     },
@@ -707,7 +708,21 @@ function runCheck(sources) {
 // greatest K); a stable version other than X.0.0 directly follows a stable head for an earlier version
 // (1.1.0 follows 1.0.0, 1.0.1 follows 1.0.0); erratum paragraphs between them are skipped as above. An
 // SDK-only prerelease cut leaves AGJSON_VERSION and §15 untouched and stays green. G-rc1-b: the header's `Spec version` and §12's current-version sentence both read
-// AGJSON_VERSION. A tag-less version that is not X.Y.Z is a finding.
+// AGJSON_VERSION. A tag-less version that is not X.Y.Z is a finding. G-rc1-c (1.1): the header's status line
+// `> **Status:** <word> (YYYY-MM-DD) · **Spec version:` occurs exactly once and its word names AGJSON_VERSION's
+// class — `Draft` for a `-draft.N` tag, `Release candidate` for `-rc.N`, `Stable` for X.Y.Z — and a line that
+// carries the `**stable revision**` class sentence (written at the first stable cut) holds no all-capitals BCP 14
+// keyword, so the informative header never reads as a rule.
+const STATUS_LINE = /^> \*\*Status:\*\* (Draft|Release candidate|Stable) \((\d{4}-\d{2}-\d{2})\) · \*\*Spec version:/;
+const BCP14 = /\b(MUST|SHOULD|MAY|SHALL|REQUIRED|RECOMMENDED|OPTIONAL)(?: NOT)?\b/;
+const statusWordFor = (version) => {
+  const dash = version.indexOf("-");
+  const tag = dash < 0 ? "" : version.slice(dash + 1);
+  if (tag === "") return STABLE.test(version) ? "Stable" : null;
+  if (tag.startsWith("rc.")) return "Release candidate";
+  if (tag.startsWith("draft.")) return "Draft";
+  return null;
+};
 const REVISION_HEAD = /^\*\*((?:draft|rc)\.\d+|\d+\.\d+\.\d+) \(/;
 const STABLE = /^(\d+)\.(\d+)\.(\d+)$/;
 const ERRATUM_PARAGRAPH = /^\*\*Erratum \(/;
@@ -779,7 +794,14 @@ function checkRevisionHeads(specText, tsText) {
   const current = [...specText.matchAll(/The current spec version is `([^`]+)`/g)].map((x) => x[1]);
   if (header.length !== 1 || header[0] !== version) findings.push(`  G-rc1-b: the header's Spec version reads ${header.join(", ") || "nothing"}; AGJSON_VERSION is ${version}`);
   if (current.length !== 1 || current[0] !== version) findings.push(`  G-rc1-b: §12's current spec version reads ${current.join(", ") || "nothing"}; AGJSON_VERSION is ${version}`);
-  return { findings, version, tag, head };
+  const statusWords = lines.map((l) => STATUS_LINE.exec(l)).filter(Boolean).map((x) => x[1]);
+  const expectedWord = statusWordFor(version);
+  if (statusWords.length !== 1) findings.push(`  G-rc1-c: the header carries ${statusWords.length} \`> **Status:** <Draft|Release candidate|Stable> (YYYY-MM-DD) · **Spec version:\` line(s); expected exactly 1`);
+  else if (expectedWord !== null && statusWords[0] !== expectedWord) findings.push(`  G-rc1-c: the header's status word reads "${statusWords[0]}"; AGJSON_VERSION ${version} calls for "${expectedWord}"`);
+  lines.forEach((l, i) => {
+    if (l.includes("**stable revision**") && BCP14.test(l)) findings.push(`  G-rc1-c: the class sentence at SPEC.md:${i + 1} carries an all-capitals keyword (${BCP14.exec(l)[0]}); the header is informative`);
+  });
+  return { findings, version, tag, head, statusWord: statusWords.length === 1 ? statusWords[0] : null };
 }
 
 async function loadRealSources() {
@@ -811,7 +833,7 @@ async function main() {
   console.log(
     `✓ SPEC ↔ agjson.ts wire types in sync (${checked.specEventTypes} AgEvent.type literal(s), ${checked.specInputKinds} AgInput.kind literal(s), ${checked.schemaUsageFields} AgUsage field(s) checked); §12 closed-set table: ${checked.tableRows} row(s) ↔ ${checked.enumSites} z.enum site(s); SPEC unions: ${checked.specUnions} bound through the table, ${checked.enumSitesPinned} of ${checked.enumSites6} z.enum site(s) pinned — check 5 keys ${checked.enumSites}, this keyer also reaches AgCitationUnit, AgCitationBounds, AgRunConfig.toolChoice and AgMcpAppViewMessage.params.mode)`,
   );
-  console.log(`✓ revision heads: §15 carries one \`**${checked.revisionHead} (\` entry head; the header and §12 read ${checked.specVersion} (= AGJSON_VERSION)`);
+  console.log(`✓ revision heads: §15 carries one \`**${checked.revisionHead} (\` entry head; the header and §12 read ${checked.specVersion} (= AGJSON_VERSION); the status word is "${checked.statusWord}"`);
   if (census) {
     console.log("\n§12-bound census (SPEC union → resolved location [rule] → row line(s) → compared z.enum site(s)):");
     for (const e of checked.census.receipt) console.log(`  SPEC.md:${String(e.line).padStart(4)}  ${e.location}  →  ${e.mapped}  [${e.rule}]  rows ${e.rows.join(",") || "—"}  sites ${e.sites.join(" ") || "—"}`);
@@ -1004,18 +1026,22 @@ async function main() {
     const beforeStableHeads = (spec) => {
       const ls = spec.split("\n");
       const k = ls.findIndex((l) => { const h = REVISION_HEAD.exec(l); return h !== null && STABLE.test(h[1]); });
-      return `${(k < 0 ? ls : ls.slice(0, k)).join("\n").replace(/\s*$/, "")}\n`;
+      return { k, base: `${(k < 0 ? ls : ls.slice(0, k)).join("\n").replace(/\s*$/, "")}\n` };
     };
-    const promoteBase = beforeStableHeads(sources.spec);
-    const liveIsStable = promoteBase.split("\n").length < sources.spec.split("\n").length - 1;
-    const truncProbe = beforeStableHeads(sources.spec.replace(/\s*$/, () => "\n\n**1.0.0 (2099-01-01) — self-test stable.** Text.\n"));
+    const { k: firstStableLine, base: promoteBase } = beforeStableHeads(sources.spec);
+    const liveIsStable = firstStableLine >= 0;
+    if (liveIsStable !== (checked.revisionTag === "")) { console.error(`\n✖ --self-test: the live §15 ${liveIsStable ? "carries" : "carries no"} stable head while AGJSON_VERSION ${checked.specVersion} is ${checked.revisionTag === "" ? "stable" : "a prerelease"}`); process.exit(1); }
+    const truncProbe = beforeStableHeads(sources.spec.replace(/\s*$/, () => "\n\n**1.0.0 (2099-01-01) — self-test stable.** Text.\n")).base;
     if (truncProbe !== promoteBase || promoteBase.split("\n").some((l) => { const h = REVISION_HEAD.exec(l); return h !== null && STABLE.test(h[1]); })) {
       console.error("\n✖ --self-test: the check-7 promotion base must end before the first stable head (a planted stable head was not dropped, or the live base still carries one)");
       process.exit(1);
     }
-    const promote = (v, tail) => ({
+    // promote() moves the status word with the version (G-rc1-c), so every control below stays green;
+    // the plants that leave the word behind, or force the wrong one, are the G-rc1-c self-test.
+    const promote = (v, tail, word = statusWordFor(v)) => ({
       ts: sources.ts.replace(/export const AGJSON_VERSION = "[^"]+"/, () => `export const AGJSON_VERSION = "${v}"`),
       spec: promoteBase
+        .replace(/^(> \*\*Status:\*\* )(?:Draft|Release candidate|Stable)( \()/m, (_m, a, c) => `${a}${word ?? "Stable"}${c}`)
         .replace(`**Spec version: \`${cur}\`**`, () => `**Spec version: \`${v}\`**`)
         .replace(`The current spec version is \`${cur}\``, () => `The current spec version is \`${v}\``)
         .replace(/\s*$/, () => `\n\n${tail.join("\n\n")}\n`),
@@ -1067,6 +1093,43 @@ async function main() {
     stableLines.push(...noRcHits.map((l) => `${l}   [no rc entry]`));
     console.log(`\n✓ --self-test: check 7 stable heads — promotion base ends before the first stable head (${liveIsStable ? "stable live tree, tail truncated" : "rc live tree, unchanged"}); ${controls7.length} controls (1.0.0 after the last rc; 1.1.0 after 1.0.0, also across an erratum; 1.0.1 after 1.0.0) stayed green; ${plants7.length + 1} plants produced the expected drift:`);
     for (const line of stableLines) console.log(line);
+    // Check 7, status word (G-rc1-c): the live tree's word is the one its version calls for (the main run
+    // proved it); here each wrong state surfaces exactly one G-rc1-c finding and the right ones none.
+    if (checked.statusWord === null) { console.error("\n✖ --self-test: the live header carries no single `> **Status:** <word> (YYYY-MM-DD)` line to plant against"); process.exit(1); }
+    const CLASS_OK = "It is a **stable revision** of major 1: a later minor adds only what §12 calls additive, any other change is a major (§12), and an erratum corrects its text, never its meaning (§15).";
+    const CLASS_LOWER = "It is a **stable revision** of major 1: a later minor may add only what §12 calls additive, and it should never be read as a release candidate.";
+    const CLASS_BAD = "It is a **stable revision** of major 1 — a later change MUST be additive (§12).";
+    const withLine = (t, line) => ({ ts: t.ts, spec: t.spec.replace(/\n\n/, () => `\n\n${line}\n\n`) });
+    const edited = (name, re, fn) => {
+      const spec = sources.spec.replace(re, fn);
+      if (spec === sources.spec) { console.error(`\n✖ --self-test: could not apply the G-rc1-c plant "${name}"`); process.exit(1); }
+      return { ts: sources.ts, spec };
+    };
+    const plantsC = [
+      ["stable version under the word Release candidate", promote("1.1.0", [H100, H110], "Release candidate"), 'the header\'s status word reads "Release candidate"; AGJSON_VERSION 1.1.0 calls for "Stable"'],
+      ["rc version under the word Stable", promote("1.0.0-rc.99", [RC], "Stable"), 'the header\'s status word reads "Stable"; AGJSON_VERSION 1.0.0-rc.99 calls for "Release candidate"'],
+      ["draft version under the word Stable", promote("1.0.0-draft.8", [], "Stable"), 'calls for "Draft"'],
+      ["two status lines", edited("two status lines", /^(> \*\*Status:\*\* .*)$/m, (m) => `${m}\n>\n${m}`), "expected exactly 1"],
+      ["no status line", edited("no status line", /^> \*\*Status:\*\* /m, () => "> **State:** "), "the header carries 0"],
+      ["class sentence with a keyword", withLine(promote("1.0.0", [H100]), CLASS_BAD), "carries an all-capitals keyword (MUST)"],
+    ];
+    const controlsC = [
+      ["stable version, word moved", promote("1.1.0", [H100, H110])],
+      ["class sentence without a keyword", withLine(promote("1.0.0", [H100]), CLASS_OK)],
+      ["class sentence with lowercase may/should (no all-capitals keyword)", withLine(promote("1.0.0", [H100]), CLASS_LOWER)],
+    ];
+    const cLines = [];
+    for (const [name, t, expect] of plantsC) {
+      const hits = runCheck(t).findings.filter((l) => l.includes("G-rc1-c"));
+      if (hits.length !== 1 || !hits[0].includes(expect)) { console.error(`\n✖ --self-test: the G-rc1-c plant "${name}" must surface exactly one finding containing \`${expect}\` (got: ${hits.join(" | ") || "nothing"})`); process.exit(1); }
+      cLines.push(`${hits[0]}   [${name}]`);
+    }
+    for (const [name, t] of controlsC) {
+      const hits = runCheck(t).findings.filter((l) => l.includes("G-rc1-c"));
+      if (hits.length !== 0) { console.error(`\n✖ --self-test: the G-rc1-c control "${name}" must produce no G-rc1-c finding:`); for (const line of hits) console.error(line); process.exit(1); }
+    }
+    console.log(`\n✓ --self-test: check 7 status word — ${controlsC.length} controls stayed green; ${plantsC.length} plants each produced exactly one G-rc1-c finding:`);
+    for (const line of cLines) console.log(line);
     // Check 7, erratum paragraphs (§15 errata policy): an rc.K head must directly follow rc.K−1 with erratum
     // paragraphs between them skipped. The next rc is derived from the promotion base's last rc head (rc.4
     // on a tail ending at rc.3; rc.5 once an rc.4 note exists), so the pair holds on any rc the line cuts.
