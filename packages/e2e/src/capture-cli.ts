@@ -120,13 +120,22 @@ const DEFAULT_MODEL: Record<Framework, string> = {
   // 0.18.0 has no gpt-6-sol setting, so every openai capture now runs at the
   // API-default effort medium (gpt-5.6-sol ran at none) and produces reasoning
   // items; on the Vercel stack gpt-5.6-sol already reasoned, so little changes.
-  openai: "gpt-6-sol",
+  // 2026-10-28 (ruled): bumped from gpt-6-sol. The echo-gpt61terra seeds landed
+  // clean on both the openai and vercel facets (@openai/agents 0.21.0; ai
+  // 7.0.153 / @ai-sdk/openai 4.0.102), with no census drops or new fields.
+  // gpt-6.1-terra costs HALF of gpt-6-sol ($1/$5 vs $2/$10 per MTok), and the
+  // API accepts reasoning effort "none" for it (0 reasoning tokens), so it meets
+  // both policy clauses. Reasoning stays at the API default: the openai capture
+  // ran at effort medium (30 reasoning tokens) and the vercel one reasoned too
+  // (40). Model-named seeds keep their CAPTURE_MODEL; only seeds without a model
+  // in their name pick this up, at their next refresh.
+  openai: "gpt-6.1-terra",
   // 2026-09-05: bumped from gemini-3.7-flash — the gemini-3.8-flash trio
   // (echo/app-spec/thinking) landed as replay seeds (GA 2026-09-02; same
   // thinking knob, same price). 2026-08-19: 3.6 → 3.7 (workspace#14).
   adk: "gemini-3.8-flash",
   // Same model family as "openai" — the two facets share provider + corpus.
-  vercel: "gpt-6-sol",
+  vercel: "gpt-6.1-terra",
 };
 
 /**
