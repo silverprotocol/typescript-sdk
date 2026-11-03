@@ -186,6 +186,7 @@
   "[*].totalUsage.inputTokens": "[*].usage.inputTokens",
   "[*].totalUsage.outputTokenDetails.reasoningTokens": "[*].usage.reasoningTokens",
   "[*].totalUsage.outputTokens": "[*].usage.outputTokens",
+  "[*].totalUsage.raw.input_tokens_details.cache_write_tokens": "[*].usage.cacheWriteTokens",
   "[*].totalUsage.totalTokens": "[*].usage.totalTokens",
   "[*].total_cost_usd": "[*].usage.costUsd",
   "[*].usage.cache_creation_input_tokens": "[*].usage.cacheWriteTokens",

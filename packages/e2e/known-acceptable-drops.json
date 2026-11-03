@@ -2384,6 +2384,22 @@
     ]
   },
   {
+    "path": "[*].modelUsage.claude-haiku-5-5.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-haiku-5-5.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
     "path": "[*].modelUsage.claude-haiku-5-5.contextWindow",
     "reason": "claude: static model-capability metadata on the per-model modelUsage entry (mirrors the claude-sonnet-5-5 / claude-opus-5-5 entries for the same key): limits, not usage, with no AgUsage home. First observed live 2026-10-08 on the echo-haiku55 seed (200000 / 128000 at agent 0.3.292; 1000000 / 128000 at 0.3.296 on 2026-10-13).",
     "reviewed": "any",
@@ -2450,6 +2466,22 @@
   {
     "path": "[*].modelUsage.claude-sonnet-5.maxOutputTokens",
     "reason": "model capability constant (max output tokens) for claude-sonnet-5 \u2014 same field/reasoning as the existing modelUsage.claude-sonnet-4-6.maxOutputTokens entry (mapModelUsage, index.ts:116-126, never reads it); not an actual usage measurement, no AgUsage home. New model literal observed live (a 2026-07-03 capture).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-haiku-5-5.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-haiku-5-5.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs).",
     "reviewed": "any",
     "frameworks": [
       "claude"

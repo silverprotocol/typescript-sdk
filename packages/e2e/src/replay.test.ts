@@ -83,6 +83,7 @@ const CLAUDE_SEEDS = [
   // @anthropic-ai/claude-agent-sdk 0.3.292 (CLI 2.1.292): the same event shape
   // as echo-sonnet55; its modelUsage holds only the one model
   // (kind:"capture", see corpus/echo-haiku55/claude.provenance.json).
+  // Re-captured 2026-11-03 at 0.3.314.
   "echo-haiku55",
   // 2026-07-25 (workspace#2): the *_update / re-render carry-fidelity sequence
   // — render_card then update_card against ONE ui resourceUri (kind:"capture",
@@ -148,6 +149,8 @@ const CLAUDE_SEEDS = [
   // 2026-10-25: the same two-prompt shape on claude-haiku-5-5 @0.3.310, the
   // evidence that 0.3.310's runtime-only model_usage_since_last_result is the
   // per-result delta of modelUsage (result 2's map = modelUsage2 - modelUsage1).
+  // Re-captured 2026-11-03 at 0.3.314: the delta still holds on every counter,
+  // the new per-TTL cacheCreationEphemeral5m/1hInputTokens split included.
   "multi-result-haiku55",
   // 2026-09-25 (R&D candidate 7, client correlation): the first STREAMED invoke
   // with caller-minted prompt uuids. multi-result's `followUps` (streaming input,
@@ -516,13 +519,17 @@ const VERCEL_SEEDS = [
   // 2026-10-27: gpt-6.1-terra on the vercel facet at ai 7.0.153 /
   // @ai-sdk/openai 4.0.102, no model-specific settings. Unlike echo-gpt61sol it
   // reasons on this echo (40 reasoning tokens): one reasoning block, as in
-  // echo-gpt6sol.
+  // echo-gpt6sol. Re-captured 2026-11-03 at ai 7.0.157 / @ai-sdk/openai
+  // 4.0.105: the same event sequence, 37 reasoning tokens.
   "echo-gpt61terra",
   // 2026-10-25: OpenAI's provider-executed web search on the vercel facet
   // (gpt-6.1-sol @ ai 7.0.146 / @ai-sdk/openai 4.0.98, the vercelWebSearch
   // knob): two provider-executed web_search calls, 36 `source` parts (frame
   // carry), and one text-end with two url `citations`, which fold onto the
-  // text block through text.end.citations.
+  // text block through text.end.citations. Re-captured 2026-11-03 at ai
+  // 7.0.157 / @ai-sdk/openai 4.0.105: two calls with a reasoning block between
+  // them, 30 `source` parts, two url citations (of three live runs, the one
+  // that kept both calls; the model searched once in the other two).
   "web-search-gpt61sol",
   // 2026-09-23 (capture backlog "Vercel parallel tool calls"): two MCP tools
   // called in ONE step (echo + find_doc), gpt-6-sol @ ai 7.0.111 /
@@ -1107,9 +1114,11 @@ it("text-tool-turn: claude vs openai — pre-existing task mismatch (BLOCKED, no
 
 // INV-OWNER: a message lands on its turn's thread. The hand-authored text-tool-turn
 // claude fixture carries one session_id on every frame, subagent frames included, as
-// the CLI does (it stamps the session's one id on top and subagent frames alike, and
-// the live subagent-fg/-bg/-fail captures agree). The facet's threadId here is that
-// session_id: no host threadId is passed, so this states the fixture, not every host.
+// the CLI does (it stamps the session's one id on top and subagent frames alike: the
+// live corpus/subagent-fg-sonnet5, subagent-bg-sonnet5 and subagent-fail-sonnet5
+// captures each carry one session_id, their subagent frames included). The facet's
+// threadId here is that session_id: no host threadId is passed, so this states the
+// fixture, not every host.
 it("text-tool-turn (claude): every folded message sits on its turn's thread, the subagent's included", async () => {
   const { agjson } = await replayCassette(join(CORPUS_ROOT, "text-tool-turn", "claude.native.json"), "claude");
   const r = new Reducer();

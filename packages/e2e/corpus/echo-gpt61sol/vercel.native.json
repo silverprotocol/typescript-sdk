@@ -9,7 +9,7 @@
   },
   {
     "type": "tool-input-start",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "toolName": "echo",
     "dynamic": true,
     "toolMetadata": {
@@ -19,78 +19,78 @@
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "{\""
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "message"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "\":\""
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "con"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "formance"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "-pro"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "be"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "-g"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "pt"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "61"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "sol"
   },
   {
     "type": "tool-input-delta",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "delta": "\"}"
   },
   {
     "type": "tool-input-end",
-    "id": "call_wSUr5HDyTSXcXLEsoxLB8XvU"
+    "id": "call_LtNmOtDzh4o4vnYeiSODZYHK"
   },
   {
     "type": "tool-call",
-    "toolCallId": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "toolCallId": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "toolName": "echo",
     "input": {
       "message": "conformance-probe-gpt61sol"
     },
     "providerMetadata": {
       "openai": {
-        "itemId": "fc_06d862226ee9d99e006adebf47cd6087d097662633feee3ea2"
+        "itemId": "fc_053b08a73defdb75006ae97f28423487d2a42a25280488494d"
       }
     },
     "toolMetadata": {
@@ -101,7 +101,7 @@
   },
   {
     "type": "tool-result",
-    "toolCallId": "call_wSUr5HDyTSXcXLEsoxLB8XvU",
+    "toolCallId": "call_LtNmOtDzh4o4vnYeiSODZYHK",
     "toolName": "echo",
     "input": {
       "message": "conformance-probe-gpt61sol"
@@ -118,7 +118,7 @@
     "dynamic": true,
     "providerMetadata": {
       "openai": {
-        "itemId": "fc_06d862226ee9d99e006adebf47cd6087d097662633feee3ea2"
+        "itemId": "fc_053b08a73defdb75006ae97f28423487d2a42a25280488494d"
       }
     },
     "toolMetadata": {
@@ -156,46 +156,46 @@
       }
     },
     "performance": {
-      "stepTimeMs": 2512.380917,
+      "stepTimeMs": 2734.746375,
       "toolExecutionMs": {
-        "call_wSUr5HDyTSXcXLEsoxLB8XvU": 5.564832999999908
+        "call_LtNmOtDzh4o4vnYeiSODZYHK": 3.6492919999996047
       },
-      "responseTimeMs": 2504.379084,
-      "effectiveOutputTokensPerSecond": 9.583213720850576,
-      "outputTokensPerSecond": 79.92030161042702,
-      "inputTokensPerSecond": 47.18522191407454,
-      "effectiveTotalTokensPerSecond": 51.11047317786974,
-      "timeToFirstOutputMs": 2204.079917,
+      "responseTimeMs": 2729.695417,
+      "effectiveOutputTokensPerSecond": 8.792189725832698,
+      "outputTokensPerSecond": 30.025709513771172,
+      "inputTokensPerSecond": 53.87539113229618,
+      "effectiveTotalTokensPerSecond": 46.89167853777439,
+      "timeToFirstOutputMs": 1930.380417,
       "timeBetweenOutputChunksMs": {
-        "min": 0.22575000000006185,
-        "p10": 0.3087080000000242,
-        "median": 5.022417000000132,
-        "avg": 15.800433999999996,
-        "p90": 53.30724999999984,
-        "max": 62.939332999999806
+        "min": 0.1014580000000933,
+        "p10": 0.10554199999978664,
+        "median": 0.1900829999999587,
+        "avg": 66.47966316666664,
+        "p90": 5.158332999999857,
+        "max": 787.7230419999996
       }
     },
     "providerMetadata": {
       "openai": {
-        "responseId": "resp_06d862226ee9d99e006adebf46622c87d096462878edb47145",
+        "responseId": "resp_053b08a73defdb75006ae97f26da3887d29417a6d1acc15708",
         "serviceTier": "default",
         "reasoningContext": "all_turns"
       }
     },
     "response": {
-      "id": "resp_06d862226ee9d99e006adebf46622c87d096462878edb47145",
-      "timestamp": "2026-10-26T02:47:34.000Z",
+      "id": "resp_053b08a73defdb75006ae97f26da3887d29417a6d1acc15708",
+      "timestamp": "2026-11-03T06:28:54.000Z",
       "modelId": "gpt-6.1-sol",
       "headers": {
         "access-control-expose-headers": "X-Request-ID, Server-Timing-Total, CF-Ray, CF-Ray",
         "alt-svc": "h3=\":443\"; ma=86400",
         "cf-cache-status": "DYNAMIC",
-        "cf-ray": "a5062313bcee2916-ICN",
+        "cf-ray": "a5495250ca0a62a9-ICN",
         "connection": "keep-alive",
         "content-type": "text/event-stream; charset=utf-8",
-        "date": "Mon, 26 Oct 2026 02:47:34 GMT",
+        "date": "Tue, 03 Nov 2026 06:28:55 GMT",
         "openai-organization": "<redacted>",
-        "openai-processing-ms": "468",
+        "openai-processing-ms": "606",
         "openai-project": "<redacted>",
         "openai-version": "2020-10-01",
         "server": "cloudflare",
@@ -209,7 +209,7 @@
         "x-ratelimit-remaining-tokens": "39999460",
         "x-ratelimit-reset-requests": "4ms",
         "x-ratelimit-reset-tokens": "0s",
-        "x-request-id": "req_3c0537326f374ff688c01b003daa019d"
+        "x-request-id": "req_7c3c4c2c30ea40a39887e55dbb348a03"
       }
     }
   },
@@ -220,60 +220,60 @@
   },
   {
     "type": "text-start",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+        "itemId": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
         "phase": "final_answer"
       }
     }
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "con"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "formance"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "-pro"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "be"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "-g"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "pt"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "61"
   },
   {
     "type": "text-delta",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "text": "sol"
   },
   {
     "type": "text-end",
-    "id": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+    "id": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_08d2f6cdfdf9555b006adebf4a03ac87d08adae42aa3e6001e",
+        "itemId": "msg_0f92d3235125e288006ae97f2aa7a087d28053ac977adff9a8",
         "phase": "final_answer"
       }
     }
@@ -308,44 +308,44 @@
       }
     },
     "performance": {
-      "stepTimeMs": 2230.154958,
+      "stepTimeMs": 2324.510625,
       "toolExecutionMs": {},
-      "responseTimeMs": 2228.135917,
-      "effectiveOutputTokensPerSecond": 5.385667861840764,
-      "outputTokensPerSecond": 38.00993691880366,
-      "inputTokensPerSecond": 76.34270344153954,
-      "effectiveTotalTokensPerSecond": 70.91129351423672,
-      "timeToFirstOutputMs": 1912.4289999999996,
+      "responseTimeMs": 2324.1435839999995,
+      "effectiveOutputTokensPerSecond": 5.163192189420257,
+      "outputTokensPerSecond": 18.35765413485692,
+      "inputTokensPerSecond": 87.40079826812709,
+      "effectiveTotalTokensPerSecond": 67.98203049403338,
+      "timeToFirstOutputMs": 1670.4652919999999,
       "timeBetweenOutputChunksMs": {
-        "min": 2.661875000000691,
-        "p10": 2.661875000000691,
-        "median": 4.44012500000008,
-        "avg": 10.564101285714319,
-        "p90": 32.590666000000056,
-        "max": 32.590666000000056
+        "min": 0.1804999999994834,
+        "p10": 0.1804999999994834,
+        "median": 23.62329200000022,
+        "avg": 20.95658328571426,
+        "p90": 53.90424999999959,
+        "max": 53.90424999999959
       }
     },
     "providerMetadata": {
       "openai": {
-        "responseId": "resp_08d2f6cdfdf9555b006adebf485d2887d0a926d0d3b54f3836",
+        "responseId": "resp_0f92d3235125e288006ae97f29664887d28717972e9d890376",
         "serviceTier": "default",
         "reasoningContext": "all_turns"
       }
     },
     "response": {
-      "id": "resp_08d2f6cdfdf9555b006adebf485d2887d0a926d0d3b54f3836",
-      "timestamp": "2026-10-26T02:47:36.000Z",
+      "id": "resp_0f92d3235125e288006ae97f29664887d28717972e9d890376",
+      "timestamp": "2026-11-03T06:28:57.000Z",
       "modelId": "gpt-6.1-sol",
       "headers": {
         "access-control-expose-headers": "X-Request-ID, Server-Timing-Total, CF-Ray, CF-Ray",
         "alt-svc": "h3=\":443\"; ma=86400",
         "cf-cache-status": "DYNAMIC",
-        "cf-ray": "a50623234e6c2916-ICN",
+        "cf-ray": "a5495261be1f62a9-ICN",
         "connection": "keep-alive",
         "content-type": "text/event-stream; charset=utf-8",
-        "date": "Mon, 26 Oct 2026 02:47:37 GMT",
+        "date": "Tue, 03 Nov 2026 06:28:57 GMT",
         "openai-organization": "<redacted>",
-        "openai-processing-ms": "727",
+        "openai-processing-ms": "260",
         "openai-project": "<redacted>",
         "openai-version": "2020-10-01",
         "server": "cloudflare",
@@ -359,7 +359,7 @@
         "x-ratelimit-remaining-tokens": "39999418",
         "x-ratelimit-reset-requests": "4ms",
         "x-ratelimit-reset-tokens": "0s",
-        "x-request-id": "req_98ac360fb65f4dffa2c54050d6648ed4"
+        "x-request-id": "req_77df3d2c404743a7b3595f2936b2e4c2"
       }
     }
   },

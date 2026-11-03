@@ -2,38 +2,38 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu",
-    "threadId": "87127505-7f1c-44db-bb53-6797da94c70e"
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa",
+    "threadId": "2f7e41ab-3be0-4ad9-ba81-8eb4830c71f4"
   },
   {
     "type": "message.start",
     "seq": 1,
-    "id": "msg_011CgNvpnJx4evteNZKTjEwu",
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu",
-    "threadId": "87127505-7f1c-44db-bb53-6797da94c70e",
+    "id": "msg_011CgfXXjtkuSpFMmk6X3joa",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa",
+    "threadId": "2f7e41ab-3be0-4ad9-ba81-8eb4830c71f4",
     "role": "assistant",
     "model": "claude-haiku-5-5"
   },
   {
     "type": "tool.start",
     "seq": 2,
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu",
-    "toolCallId": "toolu_01AMYWEReAU2j3SmQbkJD16A",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa",
+    "toolCallId": "toolu_0114SqmNqvpxSMby6PHR5zEt",
     "name": "mcp__t__echo",
     "index": 0,
-    "messageId": "msg_011CgNvpnJx4evteNZKTjEwu",
+    "messageId": "msg_011CgfXXjtkuSpFMmk6X3joa",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
     "seq": 3,
-    "toolCallId": "toolu_01AMYWEReAU2j3SmQbkJD16A",
+    "toolCallId": "toolu_0114SqmNqvpxSMby6PHR5zEt",
     "delta": "{\"message\":\"conformance-probe-haiku55\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 4,
-    "toolCallId": "toolu_01AMYWEReAU2j3SmQbkJD16A",
+    "toolCallId": "toolu_0114SqmNqvpxSMby6PHR5zEt",
     "input": {
       "message": "conformance-probe-haiku55"
     }
@@ -41,19 +41,19 @@
   {
     "type": "message.end",
     "seq": 5,
-    "id": "msg_011CgNvpnJx4evteNZKTjEwu",
+    "id": "msg_011CgfXXjtkuSpFMmk6X3joa",
     "usage": {
-      "inputTokens": 1189,
+      "inputTokens": 1198,
       "cacheReadTokens": 0,
-      "cacheWriteTokens": 1187,
+      "cacheWriteTokens": 1196,
       "cumulative": true
     }
   },
   {
     "type": "tool.done",
     "seq": 6,
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu",
-    "toolCallId": "toolu_01AMYWEReAU2j3SmQbkJD16A",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa",
+    "toolCallId": "toolu_0114SqmNqvpxSMby6PHR5zEt",
     "content": [
       {
         "type": "text",
@@ -62,10 +62,10 @@
     ],
     "outcome": "ok",
     "isError": false,
-    "messageId": "toolu_01AMYWEReAU2j3SmQbkJD16A:result",
+    "messageId": "toolu_0114SqmNqvpxSMby6PHR5zEt:result",
     "_meta": {
       "anthropic/toolResultMeta": {
-        "id": "toolu_01AMYWEReAU2j3SmQbkJD16A",
+        "id": "toolu_0114SqmNqvpxSMby6PHR5zEt",
         "permission_decision": {
           "decision": "accept",
           "source": "config",
@@ -77,41 +77,41 @@
   {
     "type": "message.start",
     "seq": 7,
-    "id": "msg_011CgNvprXhUTjwyzD1Tcnae",
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu",
-    "threadId": "87127505-7f1c-44db-bb53-6797da94c70e",
+    "id": "msg_011CgfXXoWYPPMLmkfxDrKyn",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa",
+    "threadId": "2f7e41ab-3be0-4ad9-ba81-8eb4830c71f4",
     "role": "assistant",
     "model": "claude-haiku-5-5"
   },
   {
     "type": "text.start",
     "seq": 8,
-    "id": "msg_011CgNvprXhUTjwyzD1Tcnae:text:0",
-    "messageId": "msg_011CgNvprXhUTjwyzD1Tcnae",
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu"
+    "id": "msg_011CgfXXoWYPPMLmkfxDrKyn:text:0",
+    "messageId": "msg_011CgfXXoWYPPMLmkfxDrKyn",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa"
   },
   {
     "type": "text.delta",
     "seq": 9,
-    "id": "msg_011CgNvprXhUTjwyzD1Tcnae:text:0",
-    "messageId": "msg_011CgNvprXhUTjwyzD1Tcnae",
+    "id": "msg_011CgfXXoWYPPMLmkfxDrKyn:text:0",
+    "messageId": "msg_011CgfXXoWYPPMLmkfxDrKyn",
     "delta": "The echo tool returned: conformance-probe-haiku55",
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu"
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa"
   },
   {
     "type": "text.end",
     "seq": 10,
-    "id": "msg_011CgNvprXhUTjwyzD1Tcnae:text:0",
-    "messageId": "msg_011CgNvprXhUTjwyzD1Tcnae",
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu"
+    "id": "msg_011CgfXXoWYPPMLmkfxDrKyn:text:0",
+    "messageId": "msg_011CgfXXoWYPPMLmkfxDrKyn",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa"
   },
   {
     "type": "message.end",
     "seq": 11,
-    "id": "msg_011CgNvprXhUTjwyzD1Tcnae",
+    "id": "msg_011CgfXXoWYPPMLmkfxDrKyn",
     "usage": {
-      "inputTokens": 1291,
-      "cacheReadTokens": 1187,
+      "inputTokens": 1300,
+      "cacheReadTokens": 1196,
       "cacheWriteTokens": 102,
       "cumulative": true
     }
@@ -155,12 +155,12 @@
     },
     "modelUsageSinceLastResult": {
       "claude-haiku-5-5": {
-        "inputTokens": 2480,
+        "inputTokens": 2498,
         "outputTokens": 83,
-        "cacheReadTokens": 1187,
-        "cacheWriteTokens": 1289,
+        "cacheReadTokens": 1196,
+        "cacheWriteTokens": 1298,
         "reasoningTokens": 0,
-        "costUsd": 0.000214895,
+        "costUsd": 0.00021611,
         "serverToolRequests": 0,
         "cumulative": false
       }
@@ -169,30 +169,30 @@
   {
     "type": "turn.done",
     "seq": 13,
-    "turnId": "turn_msg_011CgNvpnJx4evteNZKTjEwu",
+    "turnId": "turn_msg_011CgfXXjtkuSpFMmk6X3joa",
     "outcome": {
       "type": "success",
       "result": "The echo tool returned: conformance-probe-haiku55"
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 2480,
+      "inputTokens": 2498,
       "outputTokens": 83,
-      "cacheReadTokens": 1187,
-      "cacheWriteTokens": 1289,
+      "cacheReadTokens": 1196,
+      "cacheWriteTokens": 1298,
       "reasoningTokens": 0,
       "serverToolRequests": 0,
-      "costUsd": 0.000214895,
+      "costUsd": 0.00021611,
       "costScope": "query",
       "cumulative": false,
       "byModel": {
         "claude-haiku-5-5": {
-          "inputTokens": 2480,
+          "inputTokens": 2498,
           "outputTokens": 83,
-          "cacheReadTokens": 1187,
-          "cacheWriteTokens": 1289,
+          "cacheReadTokens": 1196,
+          "cacheWriteTokens": 1298,
           "reasoningTokens": 0,
-          "costUsd": 0.000214895,
+          "costUsd": 0.00021611,
           "serverToolRequests": 0,
           "cumulative": true
         }
