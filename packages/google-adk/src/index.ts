@@ -1109,6 +1109,23 @@ function onlyStateChange(ev: AdkEvent): boolean {
   return true;
 }
 
+/** Whether an event is a state record and nothing else: a non-empty
+ *  `actions.stateDelta`, with every other member one the facet maps to
+ *  nothing (`branch` aside, which says where the record came from). ADK yields
+ *  one at an agent's end (an after-agent callback's state change), which ends
+ *  the call before it, and, from `@google/adk` 2.4.0, from inside a model
+ *  call: the planning response processor records a planner's state writes as
+ *  an event of their own, yielded before the call's next chunk or its repeat
+ *  (`dist/esm/agents/processors/nl_planning_processor.js` :77-84). The two
+ *  look alike, so the record holds the window and the source's next event
+ *  decides (see `heldByStateRecord`). */
+function stateRecordOnly(ev: AdkEvent): boolean {
+  const delta: unknown = ev.actions?.stateDelta;
+  if (!isJsonObject(delta) || Object.keys(delta).length === 0) return false;
+  const { branch: _branch, ...rest } = ev;
+  return onlyStateChange(rest);
+}
+
 /** Whether an event carries model output: a part of `model`-role content, or
  *  output-transcription text. ADK's function response is `user`-role. */
 function hasModelOutput(ev: AdkEvent): boolean {
@@ -2721,6 +2738,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // §8.3 per-instance accumulator (replaces the module-level streamedText Map),
   // keyed by aggregateWindowKey (turn + source):
   const streamedText = new Map<string, string>();
+  // The windows a state record holds (stateRecordOnly): the source's next
+  // event that is neither a chunk, an explicit repeat (`partial: false`, as
+  // ADK's SSE aggregator and Live path mark theirs) nor another state record
+  // closes the window first, as the call the record followed had ended; any
+  // of those three keeps it open, as the record came from inside the call.
+  const heldByStateRecord = new Set<string>();
   // Per turn and role: the transcription chunks streamed so far (see driveAdkTopLevel).
   const streamedTranscription = new Map<string, string>();
   // Per turn: the Live usage reports' modality details, one entry per report.
@@ -3211,6 +3234,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
   /** An event's reading against the aggregate windows of a turn (the rules
    *  are stated in drive()). */
+  /** Settles the hold a state record put on the event's own window (see
+   *  `heldByStateRecord`): a later state record keeps it; any other event
+   *  lifts it, and one without a partial flag closes the window first. */
+  function settleStateRecordHold(turnId: string, event: AdkEvent, stateRecord: boolean): void {
+    const key = aggregateWindowKey(turnId, event);
+    if (stateRecord || !heldByStateRecord.delete(key)) return;
+    if (event.partial === undefined) streamedText.delete(key);
+  }
+
   function readWindow(turnId: string, event: AdkEvent, parts: readonly AdkPart[], skipped: ReadonlySet<number>, isPartial: boolean) {
   const isTextPart = (p: AdkPart, idx: number): boolean =>
     !skipped.has(idx) &&
@@ -3299,6 +3331,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // through its own arm.
     const { parts, origin: nativeIndexOf } = splitPayloadParts(event.content?.parts ?? []);
     const isPartial = event.partial === true;
+    // A state record and nothing else (no content, no partial flag): it holds the window it follows.
+    const stateRecord = stateRecordOnly(event);
     // ADK renders an object `output` as the same event's text part, byte-equal
     // to JSON.stringify(output) (workflow/base_node.js toContent → valueToText).
     // When the node-data reduction changed that output, the rendering would
@@ -3357,7 +3391,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // transcription event, a `partial: false` event whose
     // parts are all non-text (a function call or media before the Interactions
     // route's re-yield), and a function response (progressive SSE runs a tool
-    // mid-stream). A text event that closes the window is its re-yield when
+    // mid-stream). A state record (stateRecordOnly) holds it for the source's
+    // next event instead (heldByStateRecord). A text event that closes the window is its re-yield when
     // one text starts with the other (equal; longer by text no chunk streamed,
     // whose tail renders; or shorter, a callback's replacement whose bytes
     // already streamed) or when the streamed text ends with its text (a later
@@ -3375,6 +3410,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // then its status window (snapshotReading), and closes them; and
     // the relaying agent's own failure event ends every relayed window of its
     // author and node path. An empty text part is not text.
+    settleStateRecordHold(turnId, event, stateRecord);
     const {
       isTextPart,
       carriesText,
@@ -3464,7 +3500,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         (parts.length > 0 && parts.every((p) => p.functionResponse !== undefined)));
     if (isPartial) streamedText.set(ownKey, accumulated);
     else if (carriesText) for (const key of snapshot !== null ? candidates : [readKey]) streamedText.delete(key);
-    else if (!keepsWindowOpen) for (const key of [...candidates, ...relayWindowsEndedBy(streamedText, turnId, event, relay)]) streamedText.delete(key);
+    else if (stateRecord) {
+      for (const key of candidates) if (streamedText.has(key)) heldByStateRecord.add(key);
+    } else if (!keepsWindowOpen) for (const key of [...candidates, ...relayWindowsEndedBy(streamedText, turnId, event, relay)]) streamedText.delete(key);
 
     // Round-3 review finding (regression on finding b): the resend window's
     // lifecycle is scoped PER CONTENT KEY, never per turn. `mintNullIdCallId`
