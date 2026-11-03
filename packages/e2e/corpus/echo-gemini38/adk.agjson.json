@@ -2,51 +2,51 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "threadId": "google"
   },
   {
     "type": "message.start",
     "seq": 1,
-    "id": "msg_turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "id": "msg_turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "threadId": "google",
     "role": "assistant"
   },
   {
     "type": "tool.start",
     "seq": 2,
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
-    "toolCallId": "call_2077684",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
+    "toolCallId": "call_340006",
     "name": "echo",
     "index": 0
   },
   {
     "type": "tool.args.delta",
     "seq": 3,
-    "toolCallId": "call_2077684",
+    "toolCallId": "call_340006",
     "delta": "{\"message\":\"conformance-probe-gemini38\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 4,
-    "toolCallId": "call_2077684",
+    "toolCallId": "call_340006",
     "input": {
       "message": "conformance-probe-gemini38"
     },
-    "signature": "EqQCCqECAWkUfROuTv5e/FvcPRsJLp3JAJmgmMwC/s+zT1y73hPhDILY/M/f5dtxCTFZqnPodfg+nTmJhzZLtf47HscjMQfRxoy0HMo3fPd9Rm9dzoPZS+xs9qhJpXFa1s4GMIVePZ05PHq/VWPwdSFOB3WuG7N9h9S5LG1JuvlxlbKDHWxfC9Gw0MX8tnhyBdwWQVBGNtFHHjM5gmvUqUeGvX0Vswm44+rOIOiSvmA27g11t+f6jl9k3WkZJdP31RwjDfg4W0szazwudQhG93RTLQ8usknvRCX3eCX+akhp50GHb0K0N9fEWpp1m5biFifjkElRAXcqa4emQmjxvl9UXSkA2EBJL4sIEX6Q6pRkWO62AH+NNrvLajZBW3t7wxIsIlKPpw=="
+    "signature": "EoEDCv4CAWkUfRNKIc2GeSekzpOU04I29mDpu6zDADueUxw61KS+Qz0K118QuHdnvhRyDbRAdipT5d3ks0cEH3MsJ2LGzaJ0wuEG/SUv4wmc4GsstvwAsCAR1mqFmC8xYYCHbwyhsZcrmTc5ziWv07ThNKfjV79IJBECHNd6wC8en9fuSdz8eTd8qXifCLahKnadw6Kt07yqs8mdi3w0qCbKLyjz9S4fXXNzyZTLQVo11r5KRLmgF1/FpDcjII3dpG2NWY8kCMhCbcVuyAwmCo0YM7d+nbtnAKo/LS4JI+dkZ8DUYYh6iD3E5D/SZyucdReFFPDpD28oAtEtTzWsXCnNtt+K09LIcQou2CciI2HJDhrTPPhyPTm6tLBGTCYWSmszC7F/ywgGEQPo61qp3RWJy0w5QNE1vVX5pXc8M7l6Mho/X8IqaCvsP49UvAk+/7cOfjaQFohn/qtsQTj8VOzetfEkoJPPKlMpChYhNKY3jm92zvPbRM66D9M9h3tqdlX7zA=="
   },
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "seq": 5
   },
   {
     "type": "tool.done",
     "seq": 6,
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
-    "toolCallId": "call_2077684",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
+    "toolCallId": "call_340006",
     "content": [
       {
         "type": "text",
@@ -58,18 +58,18 @@
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "seq": 7
   },
   {
     "type": "text.start",
     "seq": 8,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "messageId": "msg_turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "providerMetadata": {
       "google": {
-        "thoughtSignature": "EqMBCqABAWkUfRMnezVjT2gFepcfzX1k9dobFxfrnyAnUOFcSYn7KVPpaDRJp6cuMnjC/sHT6Vu4vRlJo8eDckIlZvyVs1QMUCuNJLs3N49z5ILfVUF7JNvHxjiVQ3EzYIM6PpIri+iVfpwv/01B+lmjHV+jvd6dBc7Kq5tEYsdAG2gnukGtpyq/UP5Tvutmg1b9Tyizj77L9Nw+5ksKZB1m2SByjA=="
+        "thoughtSignature": "EqMBCqABAWkUfRONLB8m9nYHHohe8WvRRtl8HJLTonqlNs3XaHgJXp/BpJjQ8ab4WvEaFC8gDgpIOg1dgv01Y+xZ/SoP+I/SumIx8gx3Fusz+cGJn7tyiOGN5BaG7/HRx3dmqqzER+BaOKKY+77dQrRh0llBnhx+Q54wIuuqQLIb85hN4rH58oPJID/e/3EsDvH0LCjKNoeXG0VM3wC7G8o9cRNWmQ=="
       }
     }
   },
@@ -77,46 +77,46 @@
     "type": "text.delta",
     "seq": 9,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "messageId": "msg_turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "delta": "conformance-probe-gemini38",
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0"
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30"
   },
   {
     "type": "text.end",
     "seq": 10,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "messageId": "msg_turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "providerMetadata": {
       "google": {
-        "thoughtSignature": "EqMBCqABAWkUfRMnezVjT2gFepcfzX1k9dobFxfrnyAnUOFcSYn7KVPpaDRJp6cuMnjC/sHT6Vu4vRlJo8eDckIlZvyVs1QMUCuNJLs3N49z5ILfVUF7JNvHxjiVQ3EzYIM6PpIri+iVfpwv/01B+lmjHV+jvd6dBc7Kq5tEYsdAG2gnukGtpyq/UP5Tvutmg1b9Tyizj77L9Nw+5ksKZB1m2SByjA=="
+        "thoughtSignature": "EqMBCqABAWkUfRONLB8m9nYHHohe8WvRRtl8HJLTonqlNs3XaHgJXp/BpJjQ8ab4WvEaFC8gDgpIOg1dgv01Y+xZ/SoP+I/SumIx8gx3Fusz+cGJn7tyiOGN5BaG7/HRx3dmqqzER+BaOKKY+77dQrRh0llBnhx+Q54wIuuqQLIb85hN4rH58oPJID/e/3EsDvH0LCjKNoeXG0VM3wC7G8o9cRNWmQ=="
       }
     }
   },
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "seq": 11
   },
   {
     "type": "message.end",
     "seq": 12,
-    "id": "msg_turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0"
+    "id": "msg_turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30"
   },
   {
     "type": "turn.done",
     "seq": 13,
-    "turnId": "turn_adk_e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "turnId": "turn_adk_e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 325,
-      "outputTokens": 100,
-      "totalTokens": 425,
-      "reasoningTokens": 69,
+      "inputTokens": 346,
+      "outputTokens": 120,
+      "totalTokens": 466,
+      "reasoningTokens": 89,
       "cumulative": false
     }
   }

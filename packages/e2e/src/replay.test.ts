@@ -406,6 +406,9 @@ const ADK_SEEDS = [
   // 2026-09-05 (cohort 0.6.1, model-release playbook): the gemini-3.8-flash
   // trio (GA 2026-09-02; same thinking knob and price as 3.7), captured at
   // @google/adk 2.0.0 / genai 2.21.0 and enrolled at capture time.
+  // echo-gemini38 and app-spec-gemini38 re-captured 2026-11-03 at adk 2.4.0 /
+  // genai 2.32.0 (app-spec first: 2.4.0 changes mcp_toolset.js), each with its
+  // previous event sequence.
   "echo-gemini38",
   "app-spec-gemini38",
   "thinking-gemini38",

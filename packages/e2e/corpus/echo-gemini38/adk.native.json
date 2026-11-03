@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "invocationId": "e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "author": "spike",
-    "id": "xSeIJsFN",
+    "id": "4IZgL1FC",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,7 +10,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792983400426,
+    "timestamp": 1793688716968,
     "content": {
       "parts": [
         {
@@ -19,9 +19,9 @@
             "args": {
               "message": "conformance-probe-gemini38"
             },
-            "id": "call_2077684"
+            "id": "call_340006"
           },
-          "thoughtSignature": "EqQCCqECAWkUfROuTv5e/FvcPRsJLp3JAJmgmMwC/s+zT1y73hPhDILY/M/f5dtxCTFZqnPodfg+nTmJhzZLtf47HscjMQfRxoy0HMo3fPd9Rm9dzoPZS+xs9qhJpXFa1s4GMIVePZ05PHq/VWPwdSFOB3WuG7N9h9S5LG1JuvlxlbKDHWxfC9Gw0MX8tnhyBdwWQVBGNtFHHjM5gmvUqUeGvX0Vswm44+rOIOiSvmA27g11t+f6jl9k3WkZJdP31RwjDfg4W0szazwudQhG93RTLQ8usknvRCX3eCX+akhp50GHb0K0N9fEWpp1m5biFifjkElRAXcqa4emQmjxvl9UXSkA2EBJL4sIEX6Q6pRkWO62AH+NNrvLajZBW3t7wxIsIlKPpw=="
+          "thoughtSignature": "EoEDCv4CAWkUfRNKIc2GeSekzpOU04I29mDpu6zDADueUxw61KS+Qz0K118QuHdnvhRyDbRAdipT5d3ks0cEH3MsJ2LGzaJ0wuEG/SUv4wmc4GsstvwAsCAR1mqFmC8xYYCHbwyhsZcrmTc5ziWv07ThNKfjV79IJBECHNd6wC8en9fuSdz8eTd8qXifCLahKnadw6Kt07yqs8mdi3w0qCbKLyjz9S4fXXNzyZTLQVo11r5KRLmgF1/FpDcjII3dpG2NWY8kCMhCbcVuyAwmCo0YM7d+nbtnAKo/LS4JI+dkZ8DUYYh6iD3E5D/SZyucdReFFPDpD28oAtEtTzWsXCnNtt+K09LIcQou2CciI2HJDhrTPPhyPTm6tLBGTCYWSmszC7F/ywgGEQPo61qp3RWJy0w5QNE1vVX5pXc8M7l6Mho/X8IqaCvsP49UvAk+/7cOfjaQFohn/qtsQTj8VOzetfEkoJPPKlMpChYhNKY3jm92zvPbRM66D9M9h3tqdlX7zA=="
         }
       ],
       "role": "model"
@@ -29,27 +29,27 @@
     "usageMetadata": {
       "promptTokenCount": 109,
       "candidatesTokenCount": 22,
-      "totalTokenCount": 187,
+      "totalTokenCount": 208,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
           "tokenCount": 109
         }
       ],
-      "thoughtsTokenCount": 56,
+      "thoughtsTokenCount": 77,
       "serviceTier": "standard"
     },
     "finishReason": "STOP"
   },
   {
-    "invocationId": "e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "invocationId": "e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "author": "spike",
     "content": {
       "role": "user",
       "parts": [
         {
           "functionResponse": {
-            "id": "call_2077684",
+            "id": "call_340006",
             "name": "echo",
             "response": {
               "content": [
@@ -69,14 +69,14 @@
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {}
     },
-    "id": "fMs11A3Q",
+    "id": "uMyGr69l",
     "longRunningToolIds": [],
-    "timestamp": 1792983403216
+    "timestamp": 1793688720515
   },
   {
-    "invocationId": "e-39bd0729-3995-43a9-8122-2d3915a47aa0",
+    "invocationId": "e-2d9a5995-c8f1-4c00-893c-ce4b351c9c30",
     "author": "spike",
-    "id": "eeT5Nt1p",
+    "id": "w4qtogmw",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -84,27 +84,27 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792983403221,
+    "timestamp": 1793688720519,
     "content": {
       "parts": [
         {
           "text": "conformance-probe-gemini38",
-          "thoughtSignature": "EqMBCqABAWkUfRMnezVjT2gFepcfzX1k9dobFxfrnyAnUOFcSYn7KVPpaDRJp6cuMnjC/sHT6Vu4vRlJo8eDckIlZvyVs1QMUCuNJLs3N49z5ILfVUF7JNvHxjiVQ3EzYIM6PpIri+iVfpwv/01B+lmjHV+jvd6dBc7Kq5tEYsdAG2gnukGtpyq/UP5Tvutmg1b9Tyizj77L9Nw+5ksKZB1m2SByjA=="
+          "thoughtSignature": "EqMBCqABAWkUfRONLB8m9nYHHohe8WvRRtl8HJLTonqlNs3XaHgJXp/BpJjQ8ab4WvEaFC8gDgpIOg1dgv01Y+xZ/SoP+I/SumIx8gx3Fusz+cGJn7tyiOGN5BaG7/HRx3dmqqzER+BaOKKY+77dQrRh0llBnhx+Q54wIuuqQLIb85hN4rH58oPJID/e/3EsDvH0LCjKNoeXG0VM3wC7G8o9cRNWmQ=="
         }
       ],
       "role": "model"
     },
     "usageMetadata": {
-      "promptTokenCount": 216,
+      "promptTokenCount": 237,
       "candidatesTokenCount": 9,
-      "totalTokenCount": 238,
+      "totalTokenCount": 258,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
-          "tokenCount": 216
+          "tokenCount": 237
         }
       ],
-      "thoughtsTokenCount": 13,
+      "thoughtsTokenCount": 12,
       "serviceTier": "standard"
     },
     "finishReason": "STOP"

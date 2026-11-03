@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-31103586-af7c-41a7-937f-a321525b37c8",
+    "invocationId": "e-aa1bd038-8223-404c-817a-0ce61e5238d5",
     "author": "spike",
-    "id": "IK8z3pfi",
+    "id": "HR0LE1NX",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,19 +10,19 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039462921,
+    "timestamp": 1793688710902,
     "content": {
       "parts": [
         {
           "functionCall": {
             "name": "render_card",
             "args": {
-              "body": "World",
-              "title": "Hello"
+              "title": "Hello",
+              "body": "World"
             },
-            "id": "call_305099"
+            "id": "call_347698"
           },
-          "thoughtSignature": "ErgDCrUDAWkUfROt4nc1q5VZtn/iRkG6QdvYcHc0nYW9zpcxykPU3EZCj+na2lXI/nSlnlTbwt0yLngtxQJodHY+4yL7zKVy4n9KAdgHo/WHMbJHTktz421iCygdV6X4HI14DEcKcp2eRZOJvQWAoGhy6ubafsjzut+6SkiYB3bEnZkXro8GmRX34uDMqgDmKbm+6mjHxHDUA+1erJuPT+8FEDMWLVCHpwvMoRVcDOcarzdo4FTdONOIwkHDdMcy87x4gYv4BGTgiWr23lolslRDMalm1iEs4yAAAocdz/Tr7dHJo2NuRvM5hXIvYW8ymMlXIksXiq2D4u6zE3VGe18YHuiCyfA7j7ofqHZIiVT3/QptsMPpkxmRdLwpPfbEvVHhmfHrinC6pRjPfu4xauwmn2MDLylLoRJAv9XDi7TLFXVR9vQX36sOEKJ2Q510CXK6/oVtE5mmMQaxN9tIxeUTy2YDiuJsXs/ifr0w6UC+HO1+QiCq/PlIPz3nd5n3GRJOvCQlm7AdAWPYEhi9FqBh0QB4k4sCOkoTjlmpFHZqUbsORuldulj8nI4aG37GkfbCNICQSdQmStA="
+          "thoughtSignature": "ErkDCrYDAWkUfROYSUh32qEhdUiHjM73D6RUmFOFwT70EL5pwPFoihN3LxN1YT64Gv0I/scBWnq90lm4PwRVcGxk4tjj3je/SeFxwi/BLJGCG9MWmS79Jn3QxjeYVIva2jGH2hw+mcbujVoOZKl2t6uSh8PBaRJ3CRkPxskeK8vfQ0O9UgPFGyL2RA6RHpcb52Sbke+w9g91y8wUzXF8ZSQLzToZuaxwuOZBPE2B+oze56QkIKJ46gZBb4D8AaYrdyCLNc/3lNuzmU7It/jgUFwRAftlF6uAKO6uCzpn/jMlkXHSSXt9OpGDFgU802toxjLbklM/gOieURQWCOeWm5TseNkUDQNDD8dZVqvj0FswL9ip/ljVoRI8Kx3jK/ML/J5GZMBM4oL/V4EexbV8rJy3mcGzo2CAcfOoMd/66fJ2+q+vMw2Yxh/qfSKVEVtRmQwzIe1AR8vj8Bcs85TJqd0DKo+OiEqZ8ongqXYXujMEKQZl1EgwCL7ifS7qY5FYNxIoiIMjF0S+UvaORFPg5W0DWBydmJOdQEAGfhrWlSbPXLLZKlbJ6e8QBUGfCDxjSsvpaNXgHz+GHIN3"
         }
       ],
       "role": "model"
@@ -43,14 +43,14 @@
     "finishReason": "STOP"
   },
   {
-    "invocationId": "e-31103586-af7c-41a7-937f-a321525b37c8",
+    "invocationId": "e-aa1bd038-8223-404c-817a-0ce61e5238d5",
     "author": "spike",
     "content": {
       "role": "user",
       "parts": [
         {
           "functionResponse": {
-            "id": "call_305099",
+            "id": "call_347698",
             "name": "render_card",
             "response": {
               "_meta": {
@@ -87,14 +87,14 @@
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {}
     },
-    "id": "NJFmLaBB",
+    "id": "FzwOKyD7",
     "longRunningToolIds": [],
-    "timestamp": 1792039465036
+    "timestamp": 1793688713447
   },
   {
-    "invocationId": "e-31103586-af7c-41a7-937f-a321525b37c8",
+    "invocationId": "e-aa1bd038-8223-404c-817a-0ce61e5238d5",
     "author": "spike",
-    "id": "JRr53Jla",
+    "id": "ro2mkW1U",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -102,27 +102,27 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039465041,
+    "timestamp": 1793688713451,
     "content": {
       "parts": [
         {
-          "text": "The UI card has been rendered. Here is the returned `structuredContent` payload:\n\n```json\n{\n  \"title\": \"Hello\",\n  \"body\": \"World\",\n  \"cache\": {\n    \"hit\": false,\n    \"kind\": \"cold\",\n    \"llmCallsAvoided\": 0\n  }\n}\n```",
-          "thoughtSignature": "EuQCCuECAWkUfRNJ6FTINnUcQB+ilSrINvvDht5cqhSHNQCMMNF5PTaRakVXzh9YYzvY4BLNDZwvcq0gfet46Q+olltHa3iWU5Me5nKeSryhX91scZP4qlnKYD/zLUPur8gktqp8LyVgY6/+J0mvgXEZVaaGtObS1To81iOUxbn9fS2OtTQmLTDvwramvKpLL8rsbDygO8MVrOx806xa+qsTCbsPVpAOwBNCV2JpRaINtX14Wyk5SCUS0meEL7lXjphW9qpAg0Ok2WeYwSTgr4R7/AJrl8USIOVuDHBFHS7x/S0UHXcw7itt2LduWzv43NP2LjqWhOcO7CcrX4ceWuv+2aZgyuTBWr8tIgYiweVq4xvR8i5WzyVzv9oeUAFpDcmwjJfe0sm3Aa08CXvhi7hzgtLaSEEBKvG9QO2PUEMvS7lQ5QPTkzt0hzf00/C621JWpX5SsBTFWyp4b30X6/AyNvb5GWQ="
+          "text": "The card has been rendered with the following details:\n\n- **Title**: Hello\n- **Body**: World\n- **Structured Content**:\n  ```json\n  {\n    \"title\": \"Hello\",\n    \"body\": \"World\",\n    \"cache\": {\n      \"hit\": false,\n      \"kind\": \"cold\",\n      \"llmCallsAvoided\": 0\n    }\n  }\n  ```",
+          "thoughtSignature": "EroBCrcBAWkUfRO+o0wInI+E3uTihjifQ/oR0fS8OOcyGDQZaSsnY4e08uV4SoTcahW5gNrQoxAUJSun2TINESH24R7qbMIylGMrYdWDkJ8YKGBgh9oQrin9LXlrR9RjlA0vacOe4MZx5NUe0VgV5sxCeSmjJL3L8xHJKQ2A5gGDq9L37ip/kiLcprjYmddNmf7IopzxyBkavZTcpViH0rcvcAqZP3QsE4icXZbalnaf1dl1c45UZuVLTeM7"
         }
       ],
       "role": "model"
     },
     "usageMetadata": {
       "promptTokenCount": 333,
-      "candidatesTokenCount": 77,
-      "totalTokenCount": 492,
+      "candidatesTokenCount": 92,
+      "totalTokenCount": 440,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
           "tokenCount": 333
         }
       ],
-      "thoughtsTokenCount": 82,
+      "thoughtsTokenCount": 15,
       "serviceTier": "standard"
     },
     "finishReason": "STOP"
