@@ -2739,8 +2739,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // keyed by aggregateWindowKey (turn + source):
   const streamedText = new Map<string, string>();
   // The windows a state record holds (stateRecordOnly): the source's next
-  // event that is neither a chunk, an explicit repeat (`partial: false`, as
-  // ADK's SSE aggregator and Live path mark theirs) nor another state record
+  // event that is neither a chunk, any `partial: false` event (ADK's SSE
+  // aggregator and Live path mark their repeats so) nor another state record
   // closes the window first, as the call the record followed had ended; any
   // of those three keeps it open, as the record came from inside the call.
   const heldByStateRecord = new Set<string>();
