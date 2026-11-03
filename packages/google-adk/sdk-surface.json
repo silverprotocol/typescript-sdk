@@ -164,11 +164,11 @@
         },
         "functionCall": {
           "disposition": "handled",
-          "note": "tool.start + tool.args.delta + tool.args.assembled. Null-id minting (audit M47, window-scoped multiset dedup for the partial:false aggregate re-send \u2014 see ToolCallMintState's file-header doc) when `functionCall.id` is absent, as it often is on the Developer API."
+          "note": "tool.start + tool.args.delta + tool.args.assembled. Null-id minting (window-scoped multiset dedup for the partial:false aggregate re-send \u2014 see ToolCallMintState's file-header doc) when `functionCall.id` is absent, as it often is on the Developer API."
         },
         "functionResponse": {
           "disposition": "handled",
-          "note": "tool.done via functionResponseToAgBlocks() (MCP-resource-shape content[] passthrough, or a typed `data` block for a plain object result). Null-id correlation resolved by drive()'s event-scoped pre-pass (review finding c-i/c-ii); an ORPHAN response (no pending mint under that name) rides ext.google.unparsed rather than fabricating a dangling tool.done (finding c-iii)."
+          "note": "tool.done via functionResponseToAgBlocks() (MCP-resource-shape content[] passthrough, or a typed `data` block for a plain object result). genai FunctionResponse parts / scheduling / willContinue have no tool.done slot: they ride one provider-raw { functionResponse: { id?, name, … } } block right before that call's tool.done, reduced like every provider-raw carry, and a reserved-credential answer never takes it. Null-id correlation resolved by drive()'s event-scoped pre-pass; an ORPHAN response (no pending mint under that name) rides ext.google.unparsed rather than fabricating a dangling tool.done."
         },
         "inlineData": {
           "disposition": "handled",
@@ -188,7 +188,7 @@
         },
         "mediaResolution": {
           "disposition": "carried",
-          "note": "FIXED (fixture-drift ratchet, google-adk-ratchet task): was NOT read anywhere in driveAdkPart \u2014 a genuinely-vanishing finding (Tenet-6). Now carried via the new unconditional unmapped-part-fields provider-raw content.block (checked at the TOP of driveAdkPart, before the kind-specific if-chain). SPEC \u00a78 item 23."
+          "note": "FIXED (fixture-drift ratchet, google-adk-ratchet task): was NOT read anywhere in driveAdkPart \u2014 a genuinely-vanishing finding. Now carried via the new unconditional unmapped-part-fields provider-raw content.block (checked at the TOP of driveAdkPart, before the kind-specific if-chain). SPEC \u00a78 item 23."
         },
         "videoMetadata": {
           "disposition": "carried",
@@ -235,7 +235,7 @@
         },
         "groundingMetadata": {
           "disposition": "handled",
-          "note": "mapGroundingCitations() (per-segment citations attached to the ONE grounded text block's text.end, audit M22) + driveAdkTopLevel's `source`/`display.required` emission from groundingChunks/searchEntryPoint."
+          "note": "mapGroundingCitations() (per-segment citations attached to the ONE grounded text block's text.end) + driveAdkTopLevel's `source`/`display.required` emission from groundingChunks/searchEntryPoint."
         },
         "partial": {
           "disposition": "handled",
@@ -255,7 +255,7 @@
         },
         "interrupted": {
           "disposition": "handled",
-          "note": "-> turn.abort{reason:'interrupted'} + marks the turn closed in the facet's own bookkeeping (audit M21, SPEC \u00a78 item 17: interruption terminals are never success)."
+          "note": "-> turn.abort{reason:'interrupted'} + marks the turn closed in the facet's own bookkeeping (SPEC \u00a78 item 17: interruption terminals are never success)."
         },
         "customMetadata": {
           "disposition": "carried",
@@ -303,7 +303,7 @@
         },
         "actions": {
           "disposition": "handled",
-          "note": "transferToAgent -> handoff{kind:'transfer'}; escalate -> handoff{kind:'escalate'}; requestedAuthConfigs/requestedToolConfirmations -> hitl.ask{kind:'auth'|'approval'} folded into turn.done.outcome.paused.asks[] (audit M26, SPEC \u00a78 items 12+18); stateDelta -> state.delta; artifactDelta/renderUiWidgets/agentState/endOfAgent -> the pre-existing unmappedActions provider-raw carry (driveAdkTopLevel). 2.0.0: `agentState`/`endOfAgent` are now FIRST-CLASS on the official EventActions (event_actions.d.ts \u2014 'Workflow: a serialized node/agent state snapshot used for resumable checkpointing' / 'Workflow: marks that the emitting agent/workflow has reached the end of its execution for this invocation'); both remain ledger-carried via unmappedActions, with agentState's contract type corrected string -> JsonValue (2.0.0 writes an object; node_runner.js `{ input }`) and routed through JsonValue.parse \u2014 object-valued mirror test + legacy-string tolerance test + 1.6.0-shaped negative control. 0.6.5 (R&D item 6 step 1): a pending ask now closes the turn `paused` from push() (finishReason \"paused\") on the event with which ADK ENDS the pause: the confirmation-request event (non-empty requestedToolConfirmations), the functionResponse carrying requestedAuthConfigs, or a content-less skipSummarization event after an adk_request_input call. Before this, items 12/18 never closed on the real engine wire."
+          "note": "transferToAgent -> handoff{kind:'transfer'}; escalate -> handoff{kind:'escalate'}; requestedAuthConfigs/requestedToolConfirmations -> hitl.ask{kind:'auth'|'approval'} folded into turn.done.outcome.paused.asks[] (SPEC \u00a78 items 12+18); stateDelta -> state.delta; artifactDelta/renderUiWidgets/agentState/endOfAgent -> the pre-existing unmappedActions provider-raw carry (driveAdkTopLevel). 2.0.0: `agentState`/`endOfAgent` are now FIRST-CLASS on the official EventActions (event_actions.d.ts \u2014 'Workflow: a serialized node/agent state snapshot used for resumable checkpointing' / 'Workflow: marks that the emitting agent/workflow has reached the end of its execution for this invocation'); both remain ledger-carried via unmappedActions, with agentState's contract type corrected string -> JsonValue (2.0.0 writes an object; node_runner.js `{ input }`) and routed through JsonValue.parse \u2014 object-valued mirror test + legacy-string tolerance test + 1.6.0-shaped negative control. 0.6.5 (R&D item 6 step 1): a pending ask now closes the turn `paused` from push() (finishReason \"paused\") on the event with which ADK ENDS the pause: the confirmation-request event (non-empty requestedToolConfirmations), the functionResponse carrying requestedAuthConfigs, or a content-less skipSummarization event after an adk_request_input call. Before this, items 12/18 never closed on the real engine wire."
         },
         "longRunningToolIds": {
           "disposition": "handled",
@@ -323,7 +323,7 @@
         },
         "timestamp": {
           "disposition": "silently-dropped",
-          "note": "REAL FINDING (fixture-drift ratchet, google-adk-ratchet task): ALREADY typed on AdkEvent ('ISO timestamp of the event' per this contract's own doc, though the installed SDK types it as a `number` \u2014 seconds since epoch, a shape divergence noted for a future runtime-adapter fix, out of scope for this name-only ratchet; true of BOTH the original @iqai/adk 0.1.22 class and the official @google/adk 1.3.0 interface) but NEVER READ anywhere. INVESTIGATED but DELIBERATELY NOT folded into the generic carry, for the SAME reason as `author`: `timestamp: number` is REQUIRED (non-optional) on the official `Event` interface \u2014 present on EVERY event. Carrying it here would fire on every native event in real usage, same noise/breakage risk empirically confirmed for `author`. DISCLOSED residual: SPEC.md's conformance item 13 documents a MORE PRECISE existing home for a source timestamp \u2014 the bare-key `_meta.timestamp` convention \u2014 but attaching it correctly would require choosing WHICH of this one native event's several fanned-out AgEvents anchors the stamp, a design decision beyond this ratchet's mechanical-carry scope. index.test.ts documents this boundary with an explicit negative-control test. Deeper rationale: wall-clock per-event timestamps are the SAME nondeterminism class the AgJSON base envelope deliberately omits (the deleted ts? field, audit M52 / INV-FOLD) \u2014 carrying it as content would reintroduce nondeterministic snapshots even if the field were rare."
+          "note": "REAL FINDING (fixture-drift ratchet, google-adk-ratchet task): ALREADY typed on AdkEvent ('ISO timestamp of the event' per this contract's own doc, though the installed SDK types it as a `number` \u2014 seconds since epoch, a shape divergence noted for a future runtime-adapter fix, out of scope for this name-only ratchet; true of BOTH the original @iqai/adk 0.1.22 class and the official @google/adk 1.3.0 interface) but NEVER READ anywhere. INVESTIGATED but DELIBERATELY NOT folded into the generic carry, for the SAME reason as `author`: `timestamp: number` is REQUIRED (non-optional) on the official `Event` interface \u2014 present on EVERY event. Carrying it here would fire on every native event in real usage, same noise/breakage risk empirically confirmed for `author`. DISCLOSED residual: SPEC.md's conformance item 13 documents a MORE PRECISE existing home for a source timestamp \u2014 the bare-key `_meta.timestamp` convention \u2014 but attaching it correctly would require choosing WHICH of this one native event's several fanned-out AgEvents anchors the stamp, a design decision beyond this ratchet's mechanical-carry scope. index.test.ts documents this boundary with an explicit negative-control test. Deeper rationale: wall-clock per-event timestamps are the SAME nondeterminism class the AgJSON base envelope deliberately omits (the deleted ts? field, INV-FOLD) \u2014 carrying it as content would reintroduce nondeterministic snapshots even if the field were rare."
         },
         "output": {
           "disposition": "carried",

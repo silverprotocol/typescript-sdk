@@ -150,8 +150,8 @@ export interface AdkPart {
     thoughtSignature?: string;
     /** genai `FunctionResponse.parts`: ordered media parts of the result
      *  (`FunctionResponsePart`: `inlineData` / `fileData`, each with its own
-     *  `mediaProcessing`). No tool-result channel takes them as they are, so
-     *  they ride verbatim (functionResponseCarry). */
+     *  `mediaProcessing` from `@google/genai` 2.32.0). No tool-result channel
+     *  takes them as they are, so they ride verbatim (functionResponseCarry). */
     parts?: JsonValue[];
     /** genai `FunctionResponseScheduling` (SILENT | WHEN_IDLE | INTERRUPT …),
      *  for NON_BLOCKING calls. Rides verbatim (functionResponseCarry). */
@@ -2832,7 +2832,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // nothing of it differs from what the facet already mapped, push() emits
   // nothing for it (no second rendering, and no new turn after a success
   // close). Any mapped difference (more text, other parts, usage, a state
-  // change) is a new close and maps as before.
+  // change) is a new close and maps as before. The map lives as long as the
+  // normalizer (one per `runAsync()` call) and keeps one entry per response,
+  // media included.
   const lastInteractionsEvent = new Map<string, string>();
   // Per turn and role: the transcription chunks streamed so far (see driveAdkTopLevel).
   const streamedTranscription = new Map<string, string>();
