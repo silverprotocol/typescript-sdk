@@ -57,9 +57,15 @@ overrides:
                                       # vitest -> vite 8.3.0 -> postcss 8.5.28 declares ^1.2.1 and the lockfile
                                       # held 1.2.1 (dev and test only; no published package reaches it).
                                       # Retire once a fresh resolution picks 1.2.2 without it.
+  'rimraf@5>glob': '^14.0.2'          # GHSA-3g3m-2fjr-6pw4 (moderate; glob >=9.0.0 <=14.0.1, fixed 14.0.2) and
+                                      # GHSA-g3hv-75wg-m249 (moderate; minimatch <11.0.1, fixed 11.0.1), 2026-11-03:
+                                      # @google/adk 2.4.0 -> @google-cloud/aiplatform ^6.10.0 -> google-gax 5.0.8
+                                      # declares rimraf ^5.0.1 (-> glob ^10 -> minimatch ^9), and nothing in
+                                      # google-gax's build imports rimraf. glob 14 brings minimatch ^11, so one
+                                      # override clears both. Retire when google-gax drops rimraf or its glob is patched.
 # 2026-10-27: @google/adk imports `uuid` without declaring it
 # (dist/esm/plugins/reflect_retry_model_plugin.js:11 and the cjs twin :34 at
-# 2.3.0). A per-project virtual store finds it only through the hidden hoist
+# 2.3.0, and at the same lines in 2.4.0, re-checked 2026-11-03). A per-project virtual store finds it only through the hidden hoist
 # (node_modules/.pnpm/node_modules/uuid); the global virtual store has none, so
 # every ADK test file fails "Cannot find package 'uuid'". Unversioned so a peer
 # bump keeps it; the range matches the uuid override above. Retire when
