@@ -112,6 +112,7 @@ import {
   carryNodeValue,
   changedOutputRendering,
   reduceCarried,
+  holdsCredentialMaterial,
   scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
@@ -973,6 +974,13 @@ function functionResponseCarry(fr: NonNullable<AdkPart["functionResponse"]>): Js
     },
   };
 }
+
+/** The non-terminal `error` an unmatched functionResponse that holds credential
+ *  material emits in place of its `ext.google.unparsed` carry (see the orphan
+ *  arm in driveAdkPart). Fixed strings: nothing of the response rides. */
+const ORPHAN_CREDENTIAL_CODE = "adk_orphan_credential_response";
+const ORPHAN_CREDENTIAL_MESSAGE =
+  "an ADK functionResponse that answers no pending call holds credential material, so it is not carried";
 
 // ─── executableCode.language → AgBlock.code.language (spec §2) ────────────────
 // Gemini ExecutableCode.language is a closed enum (LANGUAGE_UNSPECIFIED|PYTHON);
@@ -1953,6 +1961,17 @@ function driveAdkPart(
       // A reserved-credential answer takes the same allowlist here as on the
       // resolved arm below (see scrubAdkAuthConfig): the carry must not
       // bypass it. Only the id, the name and the scrubbed response ride.
+      // Any other orphan that holds credential material (an ADK
+      // AuthCredential, or a response named adk_request_credential, at any
+      // depth: what reduceCarried reduces) is not carried: the unparsed carry
+      // is raw, and spec §8.0 item 28 licenses no reduction of it. It takes
+      // the graceful-degradation rule's other branch instead (spec §8.0, "or
+      // the non-terminal `error` event"): one fixed error, nothing of the
+      // response, so the drop stays visible and nothing secret rides.
+      if (fr.name !== ADK_REQUEST_CREDENTIAL && holdsCredentialMaterial(fr)) {
+        a.emit({ type: "error", turnId, code: ORPHAN_CREDENTIAL_CODE, message: ORPHAN_CREDENTIAL_MESSAGE });
+        return "";
+      }
       const carriedResponse: JsonValue =
         fr.name === ADK_REQUEST_CREDENTIAL
           ? (pickAllowed(JsonValue.parse(fr), { id: true, name: true, response: (v) => scrubbedResponse(v) }) ?? {})

@@ -278,6 +278,13 @@ export function scrubbedResponse(response: unknown): { readonly [k: string]: Jso
 // rides unchanged. A value with neither is parsed exactly as before; a value
 // that cannot be walked or reduced is omitted, never thrown on.
 
+/** Whether `v` is, or holds at any depth, what reduceCarried reduces: an ADK
+ *  AuthCredential (spec §8.0 item 28's framework credential object) or a
+ *  response named adk_request_credential. Never throws. */
+export function holdsCredentialMaterial(v: unknown): boolean {
+  return holdsAuthCredential(v) || holdsObject(v, isCredentialRequestResponse);
+}
+
 /** A response named adk_request_credential (a functionResponse object). */
 function isCredentialRequestResponse(v: { readonly [k: string]: unknown }): boolean {
   return v["name"] === ADK_REQUEST_CREDENTIAL && Object.hasOwn(v, "name") && Object.hasOwn(v, "response");
@@ -303,7 +310,7 @@ function reduceCredentialCarry(v: JsonValue): JsonValue {
  *  for node data (see above). A value holding neither is returned unchanged;
  *  one that cannot be reduced is carried as {}. Never throws. */
 export function reduceCarried(v: JsonValue): JsonValue {
-  if (!holdsAuthCredential(v) && !holdsObject(v, isCredentialRequestResponse)) return v;
+  if (!holdsCredentialMaterial(v)) return v;
   try {
     return reduceCredentialCarry(v);
   } catch {
