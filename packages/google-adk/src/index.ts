@@ -147,6 +147,17 @@ export interface AdkPart {
     response?: { [k: string]: JsonValue };
     id?: string | null;
     thoughtSignature?: string;
+    /** genai `FunctionResponse.parts`: ordered media parts of the result
+     *  (`FunctionResponsePart`: `inlineData` / `fileData`, each with its own
+     *  `mediaProcessing`). No tool-result channel takes them as they are, so
+     *  they ride verbatim (functionResponseCarry). */
+    parts?: JsonValue[];
+    /** genai `FunctionResponseScheduling` (SILENT | WHEN_IDLE | INTERRUPT …),
+     *  for NON_BLOCKING calls. Rides verbatim (functionResponseCarry). */
+    scheduling?: string;
+    /** genai `FunctionResponse.willContinue`: more responses follow for a
+     *  NON_BLOCKING call. Rides verbatim (functionResponseCarry). */
+    willContinue?: boolean;
   };
   /** Embedded media bytes (base64). Both members are OPTIONAL on the genai
    *  `Blob` type (`data?`/`mimeType?`, doc-"Required" only) — `driveAdkPart`
@@ -936,6 +947,31 @@ function carryUnmappableArm(
     vendor: "google",
     raw: reduceCarried(JsonValue.parse({ [field]: arm })),
   });
+}
+
+// genai `FunctionResponse` members a `tool.done` has no slot for: `parts` (the
+// result's media), `scheduling` and `willContinue` (NON_BLOCKING calls; the
+// spec gives the last two an input-side home only, on an `AgInput` result).
+// On the resolved arm they ride one provider-raw block, keyed by the wire Part
+// field name like `carryUnmappableArm`, with the response's own `name` and
+// `id` (when the native has one) so a reader can tell which call it qualifies.
+// `undefined` when the response has none of them, so such a response maps
+// exactly as before. A reserved-credential answer never takes this carry: its
+// allowlist is the id, the name and the scrubbed response (scrubAdkAuthConfig).
+function functionResponseCarry(fr: NonNullable<AdkPart["functionResponse"]>): JsonValue | undefined {
+  if (fr.name === ADK_REQUEST_CREDENTIAL) return undefined;
+  const carried: { [k: string]: JsonValue } = {};
+  if (fr.parts !== undefined) carried["parts"] = JsonValue.parse(fr.parts);
+  if (fr.scheduling !== undefined) carried["scheduling"] = JsonValue.parse(fr.scheduling);
+  if (fr.willContinue !== undefined) carried["willContinue"] = JsonValue.parse(fr.willContinue);
+  if (Object.keys(carried).length === 0) return undefined;
+  return {
+    functionResponse: {
+      ...(fr.id !== undefined ? { id: JsonValue.parse(fr.id) } : {}),
+      name: JsonValue.parse(fr.name),
+      ...carried,
+    },
+  };
 }
 
 // ─── executableCode.language → AgBlock.code.language (spec §2) ────────────────
@@ -1930,6 +1966,10 @@ function driveAdkPart(
     // AND its classification use the allowlisted form (see scrubAdkAuthConfig),
     // so nothing omitted can resurface through errorText.
     const carried = fr.name === ADK_REQUEST_CREDENTIAL ? scrubbedResponse(fr.response) : response;
+    const unmapped = functionResponseCarry(fr);
+    if (unmapped !== undefined) {
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(unmapped) });
+    }
     a.toolDone({
       toolCallId,
       ...functionResponseToToolDoneFields(fr.name, carried),
