@@ -1101,7 +1101,7 @@ function readStartupFailureReason(v: unknown): string | undefined {
 // The type's own lead sentence frames the whole enum as a refusal to start:
 // "Why Claude Code refused to start, so a host can offer the fix instead of a
 // retry." So a PRESENT reason means NOT retriable, except for the values
-// upstream itself EXPLICITLY describes as retriable. Through 0.3.304 that set is
+// upstream itself EXPLICITLY describes as retriable. Through 0.3.314 that set is
 // exactly two values:
 //  - `worktree_unverified`: "the session's worktree could not be verified
 //    right now; retrying may succeed."
@@ -1125,7 +1125,9 @@ function readStartupFailureReason(v: unknown): string | undefined {
 // gateway_access_denied, proxy_invalid, temp_dir_unusable, cwd_unavailable, shell_tool_missing,
 // worktree_resume_refused, cli_version_too_old, bypass_root, and 0.3.296's
 // org_config_refused: "signing in again or an admin's change is the fix, not a
-// retry") names a configuration, policy or environment fix, and an unknown future value
+// retry", and 0.3.314's sandbox_required_unavailable: "make the sandbox
+// available or have the requirement changed") names a configuration, policy or
+// environment fix, and an unknown future value
 // inherits the enum's "offer the fix instead of a retry" framing. An ABSENT
 // reason never reaches this function: the error arm keeps its old rule, so
 // older producers are byte-identical.

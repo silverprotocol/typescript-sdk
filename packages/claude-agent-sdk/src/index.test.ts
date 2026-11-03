@@ -7472,6 +7472,9 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // The two values 0.3.296 declares, named here so the table compiles against
   // the 0.3.292 pin as well as 0.3.296 (where the union already holds them).
   type DeclaredSince0_3_296 = "org_config_required_unavailable" | "org_config_refused";
+  // The value 0.3.314 declares, named for the same reason: the table compiles
+  // against the 0.3.310 pin as well as 0.3.314.
+  type DeclaredSince0_3_314 = "sandbox_required_unavailable";
 
   // EVERY documented value, exhaustively (a Record forces a compile error when
   // upstream adds one, so a new value is a decision, never a silent default).
@@ -7479,9 +7482,10 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // org_config_required_unavailable ("retrying may succeed"). org_verify_failed,
   // remote_settings_required_unavailable and session_held_by_background are
   // deliberate false: upstream never calls them retriable; org_config_refused is
-  // false in upstream's own words ("the fix, not a retry") (see
-  // `startupFailureRetriable` in src).
-  const EXPECTED_RETRIABLE: Record<StartupFailureReason | DeclaredSince0_3_296, boolean> = {
+  // false in upstream's own words ("the fix, not a retry"), and so is
+  // sandbox_required_unavailable ("make the sandbox available or have the
+  // requirement changed") (see `startupFailureRetriable` in src).
+  const EXPECTED_RETRIABLE: Record<StartupFailureReason | DeclaredSince0_3_296 | DeclaredSince0_3_314, boolean> = {
     org_pin_api_key_conflict: false,
     provider_not_allowed: false,
     org_verify_failed: false,
@@ -7501,6 +7505,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     bypass_root: false,
     org_config_required_unavailable: true,
     org_config_refused: false,
+    sandbox_required_unavailable: false,
   };
 
   // The zeroed error_during_execution result a stream-json run writes before
@@ -7515,7 +7520,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
 
   it("table: every documented value is carried verbatim as startupFailureReason and decides retriable", () => {
     const table = Object.entries(EXPECTED_RETRIABLE);
-    expect(table).toHaveLength(19);
+    expect(table).toHaveLength(20);
     for (const [reason, retriable] of table) {
       const evs = drive([startupFailure(reason)]);
       expect(evs.map((e) => e.type), reason).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);
