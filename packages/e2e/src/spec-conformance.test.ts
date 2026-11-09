@@ -4217,6 +4217,8 @@ describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interr
     return { evs, flushed, fold };
   };
   const topLevelTurnIds = (evs: AgEvent[]): string[] => (evs as unknown as Ev[]).filter((e) => e["type"] === "turn.start").map((e) => e["turnId"] as string);
+  /** Every turn the stream opened: top-level (`turn.start`) and nested (`subagent.start`, INV-TURN). */
+  const openedTurnIds = (evs: AgEvent[]): string[] => (evs as unknown as Ev[]).filter((e) => e["type"] === "turn.start" || e["type"] === "subagent.start").map((e) => e["turnId"] as string);
   const terminalsOf = (evs: AgEvent[], turnId: string): Ev[] => (evs as unknown as Ev[]).filter((e) => TERMINAL.includes(e["type"] as string) && e["turnId"] === turnId);
   const toolDones = (evs: AgEvent[]): Ev[] => (evs as unknown as Ev[]).filter((e) => e["type"] === "tool.done");
   /** The native with its `result` frame(s) patched. */
@@ -4233,12 +4235,13 @@ describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interr
     throw new Error("no string tool_result in the tool Stop capture");
   };
 
-  describe("(captured) each live Stop capture — text, thinking, tool, subagent (0.3.319): the top-level turn closes with exactly one terminal, a turn.abort carrying a reason, from push(); no turn.done or turn.error for it; flush adds no terminal; the fold records it aborted", () => {
+  describe("(captured) each live Stop capture — text, thinking, tool, subagent (0.3.319): every opened turn, the subagent capture's nested turn included, closes with exactly one terminal, a turn.abort carrying a reason, from push(); no turn.done or turn.error for it; flush adds no terminal; the fold records it aborted", () => {
     for (const name of STOPS) {
       it(`${name}`, () => {
         const { evs, flushed, fold } = drive(loadStop(name), name);
-        const tops = topLevelTurnIds(evs);
-        expect(tops.length, `${name}: top-level turns`).toBeGreaterThan(0);
+        const tops = openedTurnIds(evs);
+        expect(tops.length, `${name}: opened turns`).toBeGreaterThan(0);
+        if (name === "subagent") expect(tops.length, "the subagent capture opens a nested turn").toBeGreaterThan(topLevelTurnIds(evs).length);
         for (const turnId of tops) {
           const terminals = terminalsOf(evs, turnId);
           expect(terminals, `${name}: ${turnId}`).toHaveLength(1);
@@ -4304,6 +4307,27 @@ describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interr
       expect(dones).toHaveLength(1);
       expect(dones[0]!["outcome"]).toBe("denied");
       for (const turnId of topLevelTurnIds(evs)) expect(terminalsOf(evs, turnId).map((e) => e["type"])).toEqual(["turn.abort"]);
+    });
+  });
+
+  describe("(captured tool, cut) INV-FLUSH (3) — the tool capture cut before its result frame: the stopped call's tool_result arrived, the run's result never does", () => {
+    it("flush emits no tool.done for the call it still holds; beyond the open message's message.end and the ext carries of frames already received it adds only one turn.abort (reason stream-truncated); the fold keeps the tool-call block with no result and needs no resync", () => {
+      const frames = loadStop("tool");
+      const cutAt = frames.findIndex((f) => isObj(f) && f["type"] === "result");
+      expect(cutAt, "the capture carries a result frame").toBeGreaterThan(0);
+      const cut = frames.slice(0, cutAt);
+      const { toolUseId } = stoppedCallText(cut);
+      const { evs, flushed, fold } = drive(cut, "tool-cut");
+      expect(toolDones(evs)).toEqual([]);
+      const tops = topLevelTurnIds(evs);
+      expect(tops).toHaveLength(1);
+      const turnId = tops[0]!;
+      expect(terminalsOf(evs, turnId)).toHaveLength(1);
+      expect(flushed.filter((e) => !e.type.startsWith("ext.")).map((e) => e.type)).toEqual(["message.end", "turn.abort"]);
+      expect(flushed.at(-1)).toMatchObject({ type: "turn.abort", turnId, reason: "stream-truncated" });
+      expect(fold.result.turns.find((t) => t.turnId === turnId)?.outcome).toEqual({ type: "aborted", reason: "stream-truncated" });
+      const blocks = fold.result.messages.flatMap((m) => m.content as readonly Ev[]);
+      expect(blocks.map((b) => [b["type"], b["toolCallId"]])).toEqual([["tool-call", toolUseId]]);
     });
   });
 
