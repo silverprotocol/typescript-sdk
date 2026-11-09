@@ -1,0 +1,89 @@
+[
+  {
+    "invocationId": "e-7b6261fc-7366-45f3-b935-0a13976a49da",
+    "author": "agent",
+    "id": "O2e2T2ed",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1794238482813,
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "delete_file",
+            "args": {
+              "path": "/scratch/old.txt"
+            },
+            "id": "call_9965787403337713357"
+          },
+          "thoughtSignature": "EuUCCuICAWkUfRPb3kf0Ittrr4NvLgrzy6j6RyuhWGW44G0uNZx1RUO7PNJw65RxBLn+RG2HlrLcon/QH6jJ8JRjLw3Q5ctfAHuhjNFZ03KqJJKu0S5eiD0fCGpbhmKXyluHoFj7mMKAeOCO/HTeKgcZvwU0A5L/v6RvwVthBe/fk1JknlhFeYNLhNqQuY0Dx+uje1pMrvCKtP0rqbkP7/dJucT5oOGm7H7PqfxmJv/FdmyFZqVUAjwIddq/fZ3mhF5CtOmCe56AZlYLNjQZ983RAiiJe2NAZUh+++/0LV51/JHjqDrtI5H5i0V3UmjgtCTzsZRGVbMpM6oazYqxLEGMrap9qiD7ipFFqeuH093VVijRDvfoMWxUOBBH57FYlV+xX5CQo8yIYbTCpP/s+EFhu4JumTO9es9ZNTL7wfkqPR3tdz9VudjZ86GGdD0oE4e4xh+IPmOtTYLiceQ8BAV0WRohHlcg"
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 92,
+      "candidatesTokenCount": 21,
+      "totalTokenCount": 180,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 92
+        }
+      ],
+      "thoughtsTokenCount": 67,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP"
+  },
+  {
+    "invocationId": "e-7b6261fc-7366-45f3-b935-0a13976a49da",
+    "author": "agent",
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_confirmation",
+            "args": {
+              "originalFunctionCall": {
+                "name": "delete_file",
+                "args": {
+                  "path": "/scratch/old.txt"
+                },
+                "id": "call_9965787403337713357"
+              },
+              "toolConfirmation": {
+                "hint": "Please approve or reject the tool call delete_file() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+                "confirmed": false
+              }
+            },
+            "id": "adk-7adb8438-8ef8-4e19-8d53-a564a666dbe6"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call_9965787403337713357": {
+          "hint": "Please approve or reject the tool call delete_file() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+          "confirmed": false
+        }
+      },
+      "skipSummarization": true
+    },
+    "longRunningToolIds": [
+      "adk-7adb8438-8ef8-4e19-8d53-a564a666dbe6"
+    ],
+    "id": "KAUAsC9L",
+    "timestamp": 1794238486537
+  }
+]

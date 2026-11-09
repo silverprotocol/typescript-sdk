@@ -200,3 +200,29 @@ CLI then exits 1, and the capture agent reads that exit as the end of a
 stopped run. `HASHES.txt` lists each fixture's hash beside its recording. The
 runs are live and not byte-reproducible. No generator gate rewrites these
 files.
+
+`packages/e2e/fixtures/adk-resume/` holds live ADK runs that pause on a tool
+call and are resumed by a second `runAsync` on the same session.
+`@google/adk` 2.4.0 with `@google/genai` 2.32.0 ran `gemini-3.8-flash` through
+an `InMemoryRunner` on Node v25.6.1, on 2026-11-09. Each run is two files, one
+per invoke: `<name>.invoke1.native.json` is the invoke that pauses, and
+`<name>.invoke2.native.json` is the invoke whose new message is the host's
+`functionResponse` to the pause. Each event was JSON round-tripped before it
+was written. The runs:
+- `credential-resume`: an `LlmAgent` with one tool, `read_mail`, that requests
+  an API-key credential (an `apiKey` scheme in the header `X-Key`, credential
+  key `mail-key`) and returns an interim `{"status":"pending auth"}` result.
+  The host answers the `adk_request_credential` call with the placeholder key
+  `SEED_api_key_value`, and the resumed tool returns its real result. The tool
+  call therefore has two results, one in each invoke.
+- `confirmation-resume`: an `LlmAgent` with one tool, `delete_file`, that
+  requires confirmation. The host answers the `adk_request_confirmation` call
+  with `{"confirmed": true}`, and the resumed tool returns its result.
+
+In both runs the first event of the second invoke is an agent-authored
+`functionResponse` that carries the first invoke's tool-call id; the runner
+does not yield the host's own message. No value from the environment reaches
+any file, and no yielded event carries the placeholder key. `HASHES.txt` lists
+each fixture's hash beside its recording. The runs are live and not
+byte-reproducible. No generator gate rewrites these files. `adk-pause.test.ts`
+gates them against AgJSON §10 item 47.

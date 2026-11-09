@@ -1,0 +1,67 @@
+[
+  {
+    "invocationId": "e-be7d5e3e-3c9c-4473-b38f-ece615bc6a1d",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_9965787403337713357",
+            "name": "delete_file",
+            "response": {
+              "deleted": true,
+              "path": "/scratch/old.txt",
+              "note": "kept"
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "NO6h5qO8",
+    "longRunningToolIds": [],
+    "timestamp": 1794238486537
+  },
+  {
+    "invocationId": "e-be7d5e3e-3c9c-4473-b38f-ece615bc6a1d",
+    "author": "agent",
+    "id": "Rc69yvV1",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1794238486538,
+    "content": {
+      "parts": [
+        {
+          "text": "The file /scratch/old.txt has been successfully deleted.",
+          "thoughtSignature": "EpQBCpEBAWkUfRO/SDaKVMYtBaFc2D/801Y1LjrIjJExqIkfPvkNLfXQmuslSA0KN2+5ovgFgrWXRuJcW/pcno59zRfnyv1M9s4FUC//mdAthZRq5HWXHtu285YFLBXOL9cKPvCKg/UNLphpZwh+NLnEElBcls2tinzCO2+2HberV97nWmZSzpkOjTb7w74/gPMX9UHOqg=="
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 209,
+      "candidatesTokenCount": 13,
+      "totalTokenCount": 230,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 209
+        }
+      ],
+      "thoughtsTokenCount": 8,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP"
+  }
+]

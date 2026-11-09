@@ -1,0 +1,5 @@
+# recording (sha256, first 16 hex) -> fixture (sha256, first 16 hex). Each fixture is its recording, byte for byte.
+42bddd1ef0bc37b7 credential-resume.invoke1.native.json -> 42bddd1ef0bc37b7 credential-resume.invoke1.native.json
+72a012fd3d4b057b credential-resume.invoke2.native.json -> 72a012fd3d4b057b credential-resume.invoke2.native.json
+a46003e0506d6320 confirmation-resume.invoke1.native.json -> a46003e0506d6320 confirmation-resume.invoke1.native.json
+25b9ccd50a438eb8 confirmation-resume.invoke2.native.json -> 25b9ccd50a438eb8 confirmation-resume.invoke2.native.json
