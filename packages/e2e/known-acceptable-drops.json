@@ -249,7 +249,7 @@
   },
   {
     "path": "[*].data.event.response.image.context_compression",
-    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy echoed from the request); no AgJSON home (only response.id and usage are consumed).",
+    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy the server resolved; the request may send auto); no AgJSON home (only response.id and usage are consumed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -809,7 +809,7 @@
   },
   {
     "path": "[*].data.providerData.response.image.context_compression",
-    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy echoed from the request); no AgJSON home (only response.id and usage are consumed).",
+    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy the server resolved; the request may send auto); no AgJSON home (only response.id and usage are consumed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1337,7 +1337,7 @@
   },
   {
     "path": "[*].data.response.providerData.image.context_compression",
-    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy echoed from the request); no AgJSON home (only response.id and usage are consumed).",
+    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy the server resolved; the request may send auto); no AgJSON home (only response.id and usage are consumed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
