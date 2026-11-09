@@ -4360,6 +4360,12 @@ describe("createAdkNormalizer — the host-error sentinel (SPEC §8.0 host oblig
       expect(b.length, `${type} in invoke 2 (non-vacuity)`).toBeGreaterThan(0);
       expect(b.filter((id) => a.includes(id)), `${key}s invoke 2 repeats`).toEqual([]);
     }
+    // Invoke 2's result answers a call invoke 1 opened: it lands in its own
+    // message, whose id no message of either invoke uses (spec §5.0 INV-XINV).
+    const resultIds = second.filter((e) => e.type === "tool.done").map((e) => (e as { messageId?: string }).messageId);
+    expect(resultIds).toHaveLength(1);
+    expect(resultIds[0]).toBe(`${idsOf(second, "turn.start", "turnId")[0]!}:call_1:result`);
+    expect([...idsOf(first, "message.start", "id"), ...idsOf(second, "message.start", "id")]).not.toContain(resultIds[0]);
     const r = new Reducer();
     for (const e of [...first, ...second]) r.push(e);
     expect(r.needsResync).toBe(false);

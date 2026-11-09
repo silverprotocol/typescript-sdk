@@ -1992,12 +1992,21 @@ function driveAdkPart(
     if (unmapped !== undefined) {
       a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(unmapped) });
     }
+    // A result for a call this invoke never opened (spec §5.0 INV-XINV): ADK's
+    // resume processors re-run a call an earlier invoke paused on and yield
+    // its response in the resuming invoke. It lands in its own role:"tool"
+    // message, whose id derives from this invoke's turn as well, so a call id
+    // reused across invokes still names a fresh message. A null-id response
+    // resolves a call minted in this invoke and never takes this path.
+    const resultMessageId =
+      realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
     a.toolDone({
       toolCallId,
       ...functionResponseToToolDoneFields(fr.name, carried),
       // SPEC §8.0 item 25: see classifyFunctionResponse.
       ...classifyFunctionResponse(carried, toolCallId, event.actions),
       turnId,
+      ...(resultMessageId !== undefined ? { messageId: resultMessageId } : {}),
       providerMetadata:
         fr.thoughtSignature !== undefined && fr.thoughtSignature.length > 0
           ? AgProviderMeta.parse({ google: { thoughtSignature: fr.thoughtSignature } })
