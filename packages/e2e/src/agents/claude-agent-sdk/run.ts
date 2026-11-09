@@ -72,6 +72,35 @@ export interface CaptureRunInput {
    */
   followUpPrompts?: string[];
   /**
+   * Client Stop capture: when set, the agent calls `Query.interrupt()` once, at
+   * the first frame that matches the trigger, and keeps reading until the SDK
+   * ends the stream, so the capture holds whatever the CLI writes for an
+   * interrupted turn (its result frame included). The triggers:
+   *   - "text_delta": the first `stream_event` text delta;
+   *   - "thinking_delta": the first `stream_event` thinking delta;
+   *   - "tool_use": the first top-level assistant frame that holds a
+   *     `tool_use` block, so the stop lands while that tool runs (give the run
+   *     a slow tool through `builtinTools` and `allowedTools`);
+   *   - "subagent_frame": the first frame with a non-null
+   *     `parent_tool_use_id`, i.e. a subagent's own stream, so the stop lands
+   *     while that nested run is open (give the run `subagents`).
+   * A control request needs streaming input, so the run uses streaming-input
+   * mode with `prompt` as its only message (the same path as
+   * `followUpPrompts`), and the input stays open until the first result frame:
+   * the SDK drops a control request written after it ended the input. The CLI
+   * ends an interrupted turn with an error result and then exits 1, so after
+   * the interrupt was sent and a result frame arrived, the SDK's "exited with
+   * code 1" error is the expected end, not a failure. The two delta triggers
+   * need `includePartialMessages: true`, the only source of deltas; without it
+   * the run throws before starting. Absent ⇒ byte-identical to before.
+   */
+  interruptOn?: InterruptTrigger;
+  /**
+   * The built-in tools the run enables (the SDK's `tools`), e.g. ["Bash"] for
+   * the "tool_use" Stop capture. Absent ⇒ `tools: []`, byte-identical to before.
+   */
+  builtinTools?: readonly string[];
+  /**
    * Installs a PreToolUse hook that returns this `permissionDecision` for every
    * tool call. "defer" parks the call: the CLI ends the turn and reports it as
    * the result's `deferred_tool_use` (the claude facet carries it on
@@ -111,6 +140,45 @@ export interface CaptureRunInput {
       }
     >
   >;
+}
+
+/** The frame at which the Stop capture (`interruptOn`) calls interrupt(). */
+export type InterruptTrigger = "text_delta" | "thinking_delta" | "tool_use" | "subagent_frame";
+
+/**
+ * True when `msg` is the frame `trigger` names (see `interruptOn`). Read
+ * structurally, so the unit test needs no full SDK frame. Pure.
+ */
+export function isInterruptTrigger(msg: unknown, trigger: InterruptTrigger): boolean {
+  if (!isRecord(msg)) return false;
+  if (trigger === "subagent_frame") return typeof msg["parent_tool_use_id"] === "string";
+  if (trigger === "tool_use") {
+    const message = msg["message"];
+    const content = isRecord(message) ? message["content"] : undefined;
+    return (
+      msg["type"] === "assistant" &&
+      msg["parent_tool_use_id"] === null &&
+      Array.isArray(content) &&
+      content.some((b) => isRecord(b) && b["type"] === "tool_use")
+    );
+  }
+  const event = msg["event"];
+  const delta = isRecord(event) ? event["delta"] : undefined;
+  return msg["type"] === "stream_event" && isRecord(event) && event["type"] === "content_block_delta" && isRecord(delta) && delta["type"] === trigger;
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * True when `error` is the SDK's report that the CLI exited 1 after an
+ * interrupted turn's result frame: the expected end of an `interruptOn`
+ * capture. Any other error, or one before such
+ * a result, is a real failure. Pure, for the unit test.
+ */
+export function isExpectedStopExit(error: unknown, resultAfterInterrupt: boolean): boolean {
+  return resultAfterInterrupt && error instanceof Error && /exited with code 1\b/.test(error.message);
 }
 
 /** The built-in tool that spawns a subagent (SDK 0.3.x names it "Agent"). */
@@ -449,6 +517,10 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
     };
   }
 
+  const interruptOn = input.interruptOn;
+  if ((interruptOn === "text_delta" || interruptOn === "thinking_delta") && input.includePartialMessages !== true) {
+    throw new Error(`interruptOn "${interruptOn}" needs includePartialMessages: true (deltas arrive only as stream_event frames)`);
+  }
   const followUps = input.followUpPrompts ?? [];
   // A background subagent needs streaming-input mode: a plain string prompt ends
   // the input at the first result, before its task_notification can arrive.
@@ -456,9 +528,12 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
     input.subagents !== undefined && Object.values(input.subagents).some((d) => d.background === true)
       ? { tracker: createBackgroundTracker(), gate: createEndGate(BACKGROUND_HOLD_CAP_MS) }
       : undefined;
+  // The Stop capture holds the input open until the first result frame (see
+  // `interruptOn`); a background gate already holds it longer.
+  const stopGate = interruptOn !== undefined && background === undefined ? createEndGate(BACKGROUND_HOLD_CAP_MS) : undefined;
   const gated =
-    followUps.length > 0 || background !== undefined
-      ? gatedPromptStream([input.prompt, ...followUps], randomUUID, background?.gate)
+    followUps.length > 0 || background !== undefined || interruptOn !== undefined
+      ? gatedPromptStream([input.prompt, ...followUps], randomUUID, background?.gate ?? stopGate)
       : undefined;
   const extras = captureQueryExtras(input);
   const subagentExtras = claudeSubagentOptions(input);
@@ -470,7 +545,7 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
       model: input.model ?? "claude-sonnet-4-6",
       mcpServers: sdkMcpServers,
       allowedTools: input.allowedTools,
-      tools: [],
+      tools: input.builtinTools !== undefined ? [...input.builtinTools] : [],
       settingSources: [],
       strictMcpConfig: true,
       maxTurns: input.maxTurns ?? 8,
@@ -488,21 +563,46 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
     },
   });
 
+  // The Stop capture's one interrupt() call. Its outcome is held, not awaited
+  // inside the loop, and checked once the stream has ended: a rejected
+  // interrupt fails the capture instead of passing as a clean run.
+  let interruptCall: Promise<unknown> | undefined;
+  let interruptError: { error: unknown } | undefined;
+  let resultAfterInterrupt = false;
   try {
-    for await (const msg of response) {
-      // Wire projection — toJsonValue materializes the WHOLE raw
-      // message (including fields typed as `unknown` by the SDK) into plain JsonValue.
-      yield toJsonValue(msg);
-      if (background !== undefined) {
-        background.tracker.observe(msg);
-        if (msg.type === "result") background.gate.onResult(background.tracker.canEnd());
+    try {
+      for await (const msg of response) {
+        // Wire projection — toJsonValue materializes the WHOLE raw
+        // message (including fields typed as `unknown` by the SDK) into plain JsonValue.
+        yield toJsonValue(msg);
+        if (interruptOn !== undefined && interruptCall === undefined && isInterruptTrigger(msg, interruptOn)) {
+          interruptCall = response.interrupt().catch((error: unknown) => {
+            interruptError = { error };
+          });
+        }
+        if (background !== undefined) {
+          background.tracker.observe(msg);
+          if (msg.type === "result") background.gate.onResult(background.tracker.canEnd());
+        }
+        // Multi-result capture: a turn ended, so release the next prompt (after
+        // the result frame itself was yielded).
+        if (gated !== undefined && msg.type === "result") gated.resultSeen();
+        if (msg.type === "result") {
+          stopGate?.onResult(true);
+          if (interruptCall !== undefined) resultAfterInterrupt = true;
+        }
       }
-      // Multi-result capture: a turn ended, so release the next prompt (after
-      // the result frame itself was yielded).
-      if (gated !== undefined && msg.type === "result") gated.resultSeen();
+    } catch (error: unknown) {
+      if (!isExpectedStopExit(error, resultAfterInterrupt)) throw error;
+    }
+    if (interruptCall !== undefined) await interruptCall;
+    if (interruptError !== undefined) throw new Error("Query.interrupt() was rejected", { cause: interruptError.error });
+    if (interruptOn !== undefined && interruptCall === undefined) {
+      throw new Error(`interruptOn "${interruptOn}": no frame matched, so no interrupt was sent`);
     }
   } finally {
     background?.gate.release();
+    stopGate?.release();
     // Remove the abort listener (no-op if it was never added) so a long-lived
     // caller signal doesn't accumulate listeners across captures.
     signal?.removeEventListener("abort", onAbort);
