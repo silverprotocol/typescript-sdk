@@ -86,4 +86,8 @@ packageExtensions:
 # lockfile it fails ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION. NOTE (pnpm 11.25): a non-frozen
 # install APPENDS any too-young version NO older release can satisfy (an exact pin,
 # or a caret whose floor is the new release) to this list and reflows the comments; always `git diff` both yaml files after installing.
-minimumReleaseAgeExclude: []
+minimumReleaseAgeExclude:
+  # 2026-11-09: ai 7.0.166 and the gateway it pins exactly were published
+  # 2026-11-09T02:55Z; both age out 2026-11-10T02:56Z. Prune on the next bump.
+  - ai@7.0.166
+  - '@ai-sdk/gateway@4.0.139'
