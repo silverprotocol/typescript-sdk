@@ -4179,3 +4179,156 @@ describe("§10.56 — memory record metadata (draft.8): memory.write._meta lands
     expect((read.value[0] as unknown as Record<string, unknown>)["_meta"]).toEqual({ x: 1 });
   });
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §8.0 item 17 + §2.2 / §6 Pattern 4 — a client Stop (claude-agent-sdk). An
+// interruption the native stream signals (a result whose `terminal_reason`
+// says the loop was aborted, or a true-only result flag) closes the turn with
+// `turn.abort` exactly once and never a success `turn.done` (item 17); a call
+// that started and was cut off by the Stop records `tool.done
+// {outcome:"error", isError:true}` with the native text verbatim in content
+// (§2.2: errorText only on error, optional) — never "denied", which every
+// sentence assigning it reserves for a refusal that kept the call from running
+// (§6 Pattern 4, §8.0 items 15 and 25 (b), §10 items 47 and 59). No §10 item
+// yet — the item text travels with the next slice — so this leg has no
+// manifest row; it binds the reference facet under the reading, on the live
+// Stop captures (fixtures/claude-stop) plus planted vectors.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interrupted turn closes turn.abort exactly once and never a success turn.done; a call stopped while running records error with the native text verbatim, never denied; a genuine refusal stays denied", () => {
+  type Ev = Record<string, unknown>;
+  const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+  const stops = new URL("../fixtures/claude-stop/", import.meta.url);
+  const corpus = new URL("../corpus/", import.meta.url);
+  const STOPS = ["text", "thinking", "tool", "subagent"] as const;
+  const loadStop = (name: string): JsonValue[] => JSON.parse(readFileSync(new URL(`${name}.native.json`, stops), "utf8")) as JsonValue[];
+  const loadCorpus = (dir: string): JsonValue[] => JSON.parse(readFileSync(new URL(`${dir}/claude.native.json`, corpus), "utf8")) as JsonValue[];
+  const TERMINAL = ["turn.done", "turn.error", "turn.abort"];
+  /** Drives the real facet one frame at a time; every event producer-strict,
+   *  a clean fold; `flushed` is what flush() added. */
+  const drive = (frames: JsonValue[], tag: string): { evs: AgEvent[]; flushed: AgEvent[]; fold: ReturnType<typeof reduce> } => {
+    const n = createClaudeNormalizer({ invokeId: "claude" });
+    const pushed = frames.flatMap((f) => n.push(f));
+    const flushed = n.flush();
+    const evs = [...pushed, ...flushed];
+    for (const e of evs) expect(AgEvent.safeParse(e).success, `${tag}: ${JSON.stringify(e)}`).toBe(true);
+    const fold = reduce(evs);
+    expect(fold.needsResync, tag).toBe(false);
+    return { evs, flushed, fold };
+  };
+  const topLevelTurnIds = (evs: AgEvent[]): string[] => (evs as unknown as Ev[]).filter((e) => e["type"] === "turn.start").map((e) => e["turnId"] as string);
+  const terminalsOf = (evs: AgEvent[], turnId: string): Ev[] => (evs as unknown as Ev[]).filter((e) => TERMINAL.includes(e["type"] as string) && e["turnId"] === turnId);
+  const toolDones = (evs: AgEvent[]): Ev[] => (evs as unknown as Ev[]).filter((e) => e["type"] === "tool.done");
+  /** The native with its `result` frame(s) patched. */
+  const withResult = (frames: JsonValue[], patch: (result: Record<string, unknown>) => Record<string, unknown>): JsonValue[] =>
+    frames.map((f) => (isObj(f) && f["type"] === "result" ? (patch({ ...f }) as JsonValue) : f));
+  /** The native text of the stopped Bash call's tool_result, as captured. */
+  const stoppedCallText = (frames: JsonValue[]): { toolUseId: string; text: string } => {
+    for (const f of frames) {
+      if (!isObj(f) || f["type"] !== "user" || !isObj(f["message"])) continue;
+      const content = f["message"]["content"];
+      if (!Array.isArray(content)) continue;
+      for (const b of content) if (isObj(b) && b["type"] === "tool_result" && typeof b["content"] === "string") return { toolUseId: b["tool_use_id"] as string, text: b["content"] };
+    }
+    throw new Error("no string tool_result in the tool Stop capture");
+  };
+
+  describe("(captured) each live Stop capture — text, thinking, tool, subagent (0.3.319): the top-level turn closes with exactly one terminal, a turn.abort carrying a reason, from push(); no turn.done or turn.error for it; flush adds no terminal; the fold records it aborted", () => {
+    for (const name of STOPS) {
+      it(`${name}`, () => {
+        const { evs, flushed, fold } = drive(loadStop(name), name);
+        const tops = topLevelTurnIds(evs);
+        expect(tops.length, `${name}: top-level turns`).toBeGreaterThan(0);
+        for (const turnId of tops) {
+          const terminals = terminalsOf(evs, turnId);
+          expect(terminals, `${name}: ${turnId}`).toHaveLength(1);
+          expect(terminals[0]).toMatchObject({ type: "turn.abort" });
+          expect(typeof terminals[0]!["reason"], `${name}: reason is a string`).toBe("string");
+          expect(terminalsOf(flushed, turnId), `${name}: flush adds no terminal for ${turnId}`).toHaveLength(0);
+          const record = fold.result.turns.find((t) => t.turnId === turnId);
+          expect(record?.outcome?.type, `${name}: fold outcome`).toBe("aborted");
+        }
+        expect((evs as unknown as Ev[]).filter((e) => e["type"] === "turn.done" && isObj(e["outcome"]) && (e["outcome"] as Ev)["type"] === "success" && tops.includes(e["turnId"] as string))).toEqual([]);
+      });
+    }
+  });
+
+  describe("(captured tool) the call that ran and was stopped", () => {
+    it("records exactly one tool.done: outcome error, isError true, never denied, no errorCode, errorText a string if present, the native text verbatim in content, the harness stamp carried under _meta — and it precedes the turn.abort", () => {
+      const frames = loadStop("tool");
+      const { evs } = drive(frames, "tool");
+      const { toolUseId, text } = stoppedCallText(frames);
+      expect(text).toContain("stopped while running, not refused before it ran");
+      const dones = toolDones(evs);
+      expect(dones).toHaveLength(1);
+      const done = dones[0]!;
+      expect(done["toolCallId"]).toBe(toolUseId);
+      expect(done["outcome"]).toBe("error");
+      expect(done["outcome"]).not.toBe("denied");
+      expect(done["isError"]).toBe(true);
+      expect("errorCode" in done).toBe(false);
+      if ("errorText" in done) expect(typeof done["errorText"]).toBe("string");
+      expect(done["content"]).toEqual([{ type: "text", text }]);
+      expect(done["_meta"]).toMatchObject({ "anthropic/toolResultMeta": { id: toolUseId, non_execution_kind: "user-rejected" } });
+      const types = evs.map((e) => e.type);
+      expect(types.indexOf("tool.done")).toBeLessThan(types.indexOf("turn.abort"));
+    });
+  });
+
+  describe("(control) a genuine refusal stays denied", () => {
+    it("(corpus) defer-tool-sonnet5-resume-deny: three calls refused before running (permission-rule stamps, listed in permission_denials, terminal_reason completed) record denied with no isError, and the turn closes turn.done", () => {
+      const frames = loadCorpus("defer-tool-sonnet5-resume-deny");
+      const { evs } = drive(frames, "resume-deny");
+      const dones = toolDones(evs);
+      expect(dones.length).toBeGreaterThan(0);
+      for (const d of dones) {
+        expect(d["outcome"], String(d["toolCallId"])).toBe("denied");
+        expect("isError" in d, String(d["toolCallId"])).toBe(false);
+      }
+      for (const turnId of topLevelTurnIds(evs)) expect(terminalsOf(evs, turnId).map((e) => e["type"])).toEqual(["turn.done"]);
+    });
+    it("(planted) the captured tool Stop with its result no longer reporting an interruption (a completed success result): the same stamp now records denied, and the turn closes turn.done — the stamp alone never makes an error", () => {
+      const frames = withResult(loadStop("tool"), (r) => ({ ...r, subtype: "success", is_error: false, terminal_reason: "completed", result: "" }));
+      const { evs } = drive(frames, "tool-completed");
+      const dones = toolDones(evs);
+      expect(dones).toHaveLength(1);
+      expect(dones[0]!["outcome"]).toBe("denied");
+      expect("isError" in dones[0]!).toBe(false);
+      for (const turnId of topLevelTurnIds(evs)) expect(terminalsOf(evs, turnId).map((e) => e["type"])).toEqual(["turn.done"]);
+    });
+    it("(planted) the captured tool Stop with the call listed in the result's permission_denials: a refusal whose turn then stopped — denied, while the turn still closes turn.abort", () => {
+      const { toolUseId } = stoppedCallText(loadStop("tool"));
+      const frames = withResult(loadStop("tool"), (r) => ({ ...r, permission_denials: [{ tool_name: "Bash", tool_use_id: toolUseId, tool_input: {} }] }));
+      const { evs } = drive(frames, "tool-listed");
+      const dones = toolDones(evs);
+      expect(dones).toHaveLength(1);
+      expect(dones[0]!["outcome"]).toBe("denied");
+      for (const turnId of topLevelTurnIds(evs)) expect(terminalsOf(evs, turnId).map((e) => e["type"])).toEqual(["turn.abort"]);
+    });
+  });
+
+  describe("(planted flags) a true-only result flag on a success result is the native stream signalling interruption", () => {
+    const HOST = "echo-sonnet5"; // a corpus run on every release line that ends in a plain success result (terminal_reason completed, no denials)
+    const plant = (flag: string, value: unknown): JsonValue[] => loadCorpus(HOST).map((f) => (isObj(f) && f["type"] === "result" ? ({ ...f, [flag]: value } as JsonValue) : f));
+    for (const flag of ["stopped_by_permission_check", "interrupted_by_shutdown"] as const) {
+      it(`${flag}: true on the success result closes the turn with one turn.abort and no turn.done; the unplanted run closes turn.done success`, () => {
+        const base = drive(loadCorpus(HOST), HOST);
+        for (const turnId of topLevelTurnIds(base.evs)) expect(terminalsOf(base.evs, turnId).map((e) => e["type"])).toEqual(["turn.done"]);
+        const planted = drive(plant(flag, true), `${HOST}+${flag}`);
+        const tops = topLevelTurnIds(planted.evs);
+        expect(tops.length).toBeGreaterThan(0);
+        for (const turnId of tops) {
+          const terminals = terminalsOf(planted.evs, turnId);
+          expect(terminals.map((e) => e["type"]), `${flag}: ${turnId}`).toEqual(["turn.abort"]);
+          expect(planted.fold.result.turns.find((t) => t.turnId === turnId)?.outcome?.type).toBe("aborted");
+        }
+      });
+      it(`${flag}: a value that is not literally true (false, "true", 1) leaves the success close in place`, () => {
+        for (const v of [false, "true", 1]) {
+          const { evs } = drive(plant(flag, v), `${HOST}+${flag}=${JSON.stringify(v)}`);
+          for (const turnId of topLevelTurnIds(evs)) expect(terminalsOf(evs, turnId).map((e) => e["type"]), `${flag}=${JSON.stringify(v)}`).toEqual(["turn.done"]);
+        }
+      });
+    }
+  });
+});
