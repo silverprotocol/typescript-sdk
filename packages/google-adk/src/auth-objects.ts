@@ -318,6 +318,14 @@ export function reduceCarried(v: JsonValue): JsonValue {
   }
 }
 
+/** reduceCarried for a payload that must keep every other member (an
+ *  `ext.google.unparsed` carry): the same reduction, with no `{}` fallback. A
+ *  value it cannot reduce throws, so the push degrades through the
+ *  normalizer's error branch (spec §8.0) instead of carrying an empty value. */
+export function reduceCarriedOrThrow(v: JsonValue): JsonValue {
+  return holdsCredentialMaterial(v) ? reduceCredentialCarry(v) : v;
+}
+
 /** JSON with object keys in sorted order: "did the reduction change it"
  *  compares members, not the order an allowlist writes them in. */
 function canonicalJson(v: JsonValue): string {
