@@ -1816,8 +1816,8 @@ describe("finish mapping (captured finish-content-filter)", () => {
       { type: "text-delta", id: "msg_r1", text: "I can't " },
       { type: "text-delta", id: "msg_r1", text: "help with that." },
       { type: "text-end", id: "msg_r1" },
-      { type: "finish-step", finishReason: "content-filter", usage: USAGE, response: RESPONSE_S1 },
-      { type: "finish", finishReason: "content-filter", totalUsage: USAGE },
+      { type: "finish-step", finishReason: "content-filter", rawFinishReason: undefined, usage: USAGE, response: RESPONSE_S1 },
+      { type: "finish", finishReason: "content-filter", rawFinishReason: undefined, totalUsage: USAGE },
     ]);
     const dones = out.filter((e) => e.type === "turn.done") as Array<{ finishReason: string; finishReasonRaw?: string }>;
     expect(dones).toHaveLength(1);
