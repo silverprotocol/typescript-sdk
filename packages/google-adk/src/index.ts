@@ -978,6 +978,63 @@ function hasLiveContent(ev: AdkEvent): boolean {
   return (ev.content?.parts?.length ?? 0) > 0 || ev.inputTranscription !== undefined || ev.outputTranscription !== undefined;
 }
 
+// Members of an ADK event that the facet maps to nothing, with the values
+// ADK gives them by default; a member's other value, or any other member,
+// maps to something. The `actions` members are listed below.
+const NO_EMIT_EVENT_MEMBERS: ReadonlySet<string> = new Set(["invocationId", "author", "id", "timestamp"]);
+const NO_EMIT_ACTION_MEMBERS: ReadonlySet<string> = new Set(["artifactDelta", "requestedAuthConfigs", "requestedToolConfirmations"]);
+
+function isEmptyObject(v: unknown): boolean {
+  return isJsonObject(v) && Object.keys(v).length === 0;
+}
+
+/** Whether all an event maps to is the state.delta of its stateDelta (or
+ *  nothing): every member is one the facet maps to nothing, holding ADK's
+ *  default value, but for `actions.stateDelta`. */
+function onlyStateChange(ev: AdkEvent): boolean {
+  for (const [key, value] of Object.entries(ev)) {
+    if (value === undefined || NO_EMIT_EVENT_MEMBERS.has(key)) continue;
+    if (key === "longRunningToolIds" && Array.isArray(value) && value.length === 0) continue;
+    if (key !== "actions" || !isJsonObject(value)) return false;
+    for (const [action, member] of Object.entries(value)) {
+      if (member === undefined || action === "stateDelta") continue;
+      if (action === "escalate" && member === false) continue;
+      if (!NO_EMIT_ACTION_MEMBERS.has(action) || !isEmptyObject(member)) return false;
+    }
+  }
+  return true;
+}
+
+/** Whether an event is a state record and nothing else: a non-empty
+ *  `actions.stateDelta`, with every other member one the facet maps to
+ *  nothing (`branch` aside, which says where the record came from). ADK yields
+ *  one at an agent's end (an after-agent callback's state change), which ends
+ *  the call before it, and, from `@google/adk` 2.4.0, from inside a model
+ *  call: the planning response processor records a planner's state writes as
+ *  an event of their own, yielded before the call's next chunk or its repeat
+ *  (`dist/esm/agents/processors/nl_planning_processor.js` :77-84). The two
+ *  look alike, so the record holds the window and its source's next event
+ *  decides (see `heldByStateRecord`). */
+function stateRecordOnly(ev: AdkEvent): boolean {
+  const delta: unknown = ev.actions?.stateDelta;
+  if (!isJsonObject(delta) || Object.keys(delta).length === 0) return false;
+  const { branch: _branch, ...rest } = ev;
+  return onlyStateChange(rest);
+}
+
+/** An event's source: its author, branch and node path. A missing or
+ *  non-string value is its own key, never equal to an empty string. */
+function eventSource(event: AdkEvent): string {
+  const author: unknown = event.author;
+  const branch: unknown = event.branch;
+  const path: unknown = event.nodeInfo?.path;
+  return JSON.stringify([
+    typeof author === "string" ? author : null,
+    typeof branch === "string" ? branch : null,
+    typeof path === "string" ? path : null,
+  ]);
+}
+
 /** Whether an event carries model output: a part of `model`-role content, or
  *  output-transcription text. ADK's function response is `user`-role. */
 function hasModelOutput(ev: AdkEvent): boolean {
@@ -2171,6 +2228,18 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const threadId = options.threadId ?? "google";
   // §8.3 per-instance accumulator (replaces the module-level streamedText Map):
   const streamedText = new Map<string, string>();
+  // Per turn: the source (eventSource) of the chunk that last extended the
+  // turn's window, so a state record holds only its own source's text.
+  const streamedSource = new Map<string, string>();
+  // Per turn: the source of the state record (stateRecordOnly) that holds the
+  // turn's window, set only when that source streamed the window's last
+  // chunk; a record of another source ends the window as before. The next
+  // event of the turn decides: the record's own source's chunk, explicit
+  // repeat (`partial: false`, as ADK's SSE aggregator and Live path mark
+  // theirs) or further record keeps the window open, as the record came from
+  // inside the call; any other event closes it first, as the call the record
+  // followed had ended.
+  const heldByStateRecord = new Map<string, string>();
   // Per turn and role: the transcription chunks streamed so far (see driveAdkTopLevel).
   const streamedTranscription = new Map<string, string>();
   // Per turn: the Live usage reports' modality details, one entry per report.
@@ -2491,6 +2560,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     });
   }
 
+  /** Settles the hold a state record put on the turn's window (see
+   *  `heldByStateRecord`): a later record of the same source keeps it; any
+   *  other event lifts it, and one of another source or without a partial
+   *  flag closes the window first. */
+  function settleStateRecordHold(turnId: string, event: AdkEvent, stateRecord: boolean): void {
+    const held = heldByStateRecord.get(turnId);
+    if (held === undefined) return;
+    const sameSource = held === eventSource(event);
+    if (stateRecord && sameSource) return;
+    heldByStateRecord.delete(turnId);
+    if (!sameSource || event.partial === undefined) streamedText.delete(turnId);
+  }
+
   function drive(event: AdkEvent, relayEchoOmitted = 0): void {
     const turnId = liveTurnFor(event);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
@@ -2549,6 +2631,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (fr.id != null && fr.id.length > 0) return; // real id — resolved directly, not via this map
       nullIdResponseIds.set(idx, consumeMintedCallId(toolCallMint, turnId, fr.name));
     });
+
+    // A state record and nothing else (no content, no partial flag): it holds
+    // the window it follows. The event after a record settles that hold first.
+    const stateRecord = stateRecordOnly(event);
+    settleStateRecordHold(turnId, event, stateRecord);
 
     // §8.3 — verbatim port of the legacy suppression, with e.push(...) → a.<primitive>.
     const alreadyStreamed = streamedText.get(turnId) ?? "";
@@ -2612,8 +2699,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (isPartial) accumulated += contributed;
     });
 
-    if (isPartial) streamedText.set(turnId, accumulated);
-    else if (isAggregate) streamedText.delete(turnId);
+    if (isPartial) {
+      streamedText.set(turnId, accumulated);
+      streamedSource.set(turnId, eventSource(event));
+    } else if (stateRecord && isAggregate && streamedSource.get(turnId) === eventSource(event)) {
+      heldByStateRecord.set(turnId, eventSource(event));
+    } else if (isAggregate) streamedText.delete(turnId);
 
     // Round-3 review finding (regression on finding b): the resend window's
     // lifecycle is scoped PER CONTENT KEY, never per turn. `mintNullIdCallId`
