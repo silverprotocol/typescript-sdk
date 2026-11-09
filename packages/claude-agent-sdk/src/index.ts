@@ -1087,6 +1087,38 @@ function closeCauseTerminalReason(v: unknown): string | undefined {
   return typeof v === "string" && v !== "" && v !== "completed" ? v : undefined;
 }
 
+// SPEC §8.0 item 17: a result frame that says the turn was interrupted. The
+// turn closes as one turn.abort{reason:"cancelled"}, never as turn.error or a
+// success turn.done, whichever result arm carries the signal. The signal is
+// any one of:
+//  - `terminal_reason` "aborted_streaming" (the interrupt came while the
+//    model was streaming) or "aborted_tools" (it came while a tool ran). The
+//    CLI sends a client interrupt (Query.interrupt()) on the ERROR arm
+//    (error_during_execution, is_error true) with one of these two, then
+//    exits 1. That is captured at 0.3.319 for a text, a thinking, a tool and
+//    a subagent run.
+//  - `stopped_by_permission_check: true`, the turn stopped by the CLI's
+//    permission check after repeated refusals.
+//  - `interrupted_by_shutdown: true`, the turn interrupted when its host
+//    worker shut down.
+// No capture has shown either flag yet, so their arm is unknown: the check
+// reads both arms. Both are runtime-only (absent from sdk.d.ts at 0.3.319),
+// so the frame is read through the JSON boundary, and only a literal `true`
+// counts. The key is never the result's `errors` text.
+const INTERRUPTION_TERMINAL_REASONS = new Set<string>(["aborted_streaming", "aborted_tools"]);
+// The CLI's top-level interrupt marker after a tool call a Stop cut off (see
+// `heldStopToolDones`); a CLI constant at 0.3.319.
+const INTERRUPT_FOR_TOOL_USE_MARKER = "[Request interrupted by user for tool use]";
+function resultSignalsInterruption(msg: unknown): boolean {
+  if (!isJsonObject(msg)) return false;
+  const terminalReason = msg["terminal_reason"];
+  return (
+    (typeof terminalReason === "string" && INTERRUPTION_TERMINAL_REASONS.has(terminalReason)) ||
+    msg["stopped_by_permission_check"] === true ||
+    msg["interrupted_by_shutdown"] === true
+  );
+}
+
 // `api_error_code` (CLI 2.1.280, @internal) — UNDECLARED in sdk.d.ts at 0.3.280
 // on both frames that carry it (the API-error assistant frame and the
 // `is_error: true` success result), so it is read through the JSON boundary.
@@ -1335,9 +1367,10 @@ function resultMetaPayload(msg: SDKResultMsg, closesAsError: boolean): { [k: str
   // surfaces it" (the api-error-auth seed: 401). Absent or null ⇒ no key.
   const apiErrorStatus =
     isJsonObject(raw) && typeof raw["api_error_status"] === "number" ? raw["api_error_status"] : undefined;
-  // `stop_reason` on a result that closes as turn.error: turn.error has no
-  // finishReason slot (and finishReasonRaw is turn.done-only), so the native
-  // value would otherwise be dropped. Carried verbatim ONLY on an error close;
+  // `stop_reason` on a result that closes as turn.error, or as turn.abort for
+  // an interruption: neither has a finishReason slot (and finishReasonRaw is
+  // turn.done-only), so the native value would otherwise be dropped. Carried
+  // verbatim ONLY on such a close;
   // a success close keeps it on finishReason / finishReasonRaw (no duplicate).
   const stopReason =
     closesAsError && isJsonObject(raw) && typeof raw["stop_reason"] === "string" ? raw["stop_reason"] : undefined;
@@ -1754,6 +1787,73 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // tool.done{denied} for a call already closed is a duplicate start and a second
   // final tool.done (INV-BLOCK: the reducer parks it as a double fold).
   const closedToolCallIds = new Set<string>();
+  // A tool call that a client Stop cut off WHILE IT RAN. At 0.3.319 the CLI
+  // stamps its tool_result `non_execution_kind: "user-rejected"`, the stamp a
+  // refusal at the permission prompt also gets, and writes the refusal text
+  // with a correction appended ("this call was stopped while running, not
+  // refused before it ran"). Such a call ran and may have had effects, so it
+  // records `outcome: "error"` with `isError`, not "denied". "denied" stays
+  // for a call kept from running. The detector reads structural signals only,
+  // never the correction text:
+  //  - the trigger: the frame right after the tool_result is the CLI's
+  //    top-level interrupt marker, a user frame whose one text block is
+  //    "[Request interrupted by user for tool use]";
+  //  - the decider: the turn's result signals an interruption
+  //    (`resultSignalsInterruption`; a Stop during a tool says
+  //    terminal_reason "aborted_tools"), and its `permission_denials`, which
+  //    the SDK calls the authoritative record of refusals, does not list the
+  //    call.
+  // A refusal whose turn stops (a canUseTool deny with interrupt) also gets
+  // the marker and an interrupted result, but its call is in
+  // permission_denials, so it stays "denied". So the tool.done of a top-level
+  // "user-rejected" result is HELD instead of emitted. The next frame that is
+  // not the marker releases it unchanged ("denied"), so a turn that goes on
+  // after a refusal keeps its order. After the marker, the turn's result
+  // decides, and the tool.done is emitted from that result's push(), before
+  // the denials carrier and the turn close. The "error" record keeps the
+  // native content and the `_meta` toolResultMeta entry (the stamp)
+  // verbatim, and takes the marker's text as `errorText`, with no
+  // `errorCode`. A stream that ends while a tool.done is held emits no
+  // tool.done, because a flush emits none (INV-FLUSH (3)). Instead the held
+  // tool_result frame rides the `kind: "user"` frame carry, verbatim, before
+  // the flush's closes, so the delivered frame is not lost. Nested results
+  // are not held: they keep the stamp's outcome.
+  const heldStopToolDones: Array<{ readonly fields: Parameters<StreamAssembler["toolDone"]>[0]; readonly frame: unknown }> = [];
+  let heldStopMarker: string | undefined;
+  function interruptForToolUseMarker(frame: unknown): string | undefined {
+    if (!isJsonObject(frame) || frame["type"] !== "user" || frame["parent_tool_use_id"] !== null) return undefined;
+    const message = frame["message"];
+    const content = isJsonObject(message) ? message["content"] : undefined;
+    if (!Array.isArray(content) || content.length !== 1) return undefined;
+    const only: unknown = content[0];
+    return isJsonObject(only) && only["type"] === "text" && only["text"] === INTERRUPT_FOR_TOOL_USE_MARKER
+      ? INTERRUPT_FOR_TOOL_USE_MARKER
+      : undefined;
+  }
+  // Release every held tool.done: as an interrupted call when the marker was
+  // seen and `result` (the turn's result frame, either arm) signals an
+  // interruption without listing the call in permission_denials; otherwise
+  // unchanged.
+  function releaseHeldToolDones(result?: unknown): void {
+    if (heldStopToolDones.length === 0) return;
+    const held = heldStopToolDones.splice(0);
+    const marker = heldStopMarker;
+    heldStopMarker = undefined;
+    // The marker's text when this result decides "stopped while running".
+    const stopMarker = result !== undefined && resultSignalsInterruption(result) ? marker : undefined;
+    const listed = new Set<string>();
+    const denials = isJsonObject(result) ? result["permission_denials"] : undefined;
+    if (Array.isArray(denials)) {
+      for (const d of denials) if (isJsonObject(d) && typeof d["tool_use_id"] === "string") listed.add(d["tool_use_id"]);
+    }
+    for (const { fields } of held) {
+      if (stopMarker !== undefined && !listed.has(fields.toolCallId)) {
+        a.toolDone({ ...fields, outcome: "error", isError: true, errorText: stopMarker });
+      } else {
+        a.toolDone(fields);
+      }
+    }
+  }
   // SDK message id → the `diagnostics` value already carried for it (see the
   // assistant branch): one carry per response, not one per frame.
   const diagnosticsCarried = new Map<string, string>();
@@ -1822,6 +1922,40 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     const stashed = stashedTurnErrors.get(turnId);
     stashedTurnErrors.delete(turnId);
     return stashed;
+  }
+
+  // The close of a turn whose result frame signals an interruption (SPEC §8.0
+  // item 17; see `resultSignalsInterruption`), on either result arm. First the
+  // result-meta carry, as before every close. turn.abort has no finishReason
+  // slot, so it is built as for an error close and stop_reason rides it. Then
+  // exactly one turn.abort{reason:"cancelled"}: "cancelled" is the value the
+  // ADK client-abort close uses (§8.0 item 35) and the state the CLI's own
+  // command_lifecycle frame reports for the interrupted command. The flag
+  // branches use the same value: they have no captured emission yet, and one
+  // value keeps one consumer branch for "the turn was stopped before it
+  // finished".
+  //
+  // turn.abort has no code or message, so the cause rides result-meta, on this
+  // close only: `terminalReason` (the result's terminal_reason, a string,
+  // verbatim), plus `stoppedByPermissionCheck` / `interruptedByShutdown` when the
+  // result carries them as booleans, verbatim. Every other close's result-meta
+  // is unchanged. The `errors` text an error-arm result carries (through
+  // 0.12.11 / 1.0.0-rc.7 it was turn.error's message) is not carried.
+  function closeInterruptedTurn(turnId: string, msg: SDKResultMsg): void {
+    const raw: unknown = msg;
+    const terminalReason = isJsonObject(raw) ? raw["terminal_reason"] : undefined;
+    const byPermission = isJsonObject(raw) ? raw["stopped_by_permission_check"] : undefined;
+    const byShutdown = isJsonObject(raw) ? raw["interrupted_by_shutdown"] : undefined;
+    const resultMeta: { [k: string]: JsonValue } = {
+      ...resultMetaPayload(msg, true),
+      ...(typeof terminalReason === "string" ? { terminalReason } : {}),
+      ...(typeof byPermission === "boolean" ? { stoppedByPermissionCheck: byPermission } : {}),
+      ...(typeof byShutdown === "boolean" ? { interruptedByShutdown: byShutdown } : {}),
+    };
+    if (Object.keys(resultMeta).length > 0) {
+      a.emitExt("anthropic", "result-meta", resultMeta);
+    }
+    a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
   }
 
   // INV-MSG — ONE message id ⇒ ONE message lifecycle.
@@ -3142,7 +3276,23 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           const run = openRuns.get(parentToolUseId);
           if (run !== undefined) {
             toolTurnId = run.turnId;
-          } else {
+          } else if (opensWithToolResult || !closedRuns.has(parentToolUseId)) {
+            // A run that already CLOSED reopens only for a frame that carries a
+            // tool_result, because that frame's tool.done needs a nested turn to
+            // land in. A closed run's nested frame with no tool_result emits
+            // nothing into a nested turn (it rides the `kind: "user"` carry
+            // above), so it reopens nothing. The live case: after a client
+            // interrupt the CLI sends a stopped subagent's "[Request interrupted
+            // by user]" text frame, carrying its parent_tool_use_id, after
+            // task_updated / task_notification has already closed that run as
+            // turn.abort{stopped}. Through 0.12.11 / 1.0.0-rc.7 that frame
+            // opened an empty second run, which flush then closed as
+            // turn.abort{stream-truncated}. A run this invoke never opened still
+            // opens on any nested user frame: a subagent's first frame is its
+            // prompt, a text-only user frame, and a run that fails before any
+            // assistant frame (subagent-fail-sonnet5) has no other opener for
+            // its turn.error.
+            //
             // A run that CLOSED, or one this invoke never opened (the stream
             // started mid-run: a background agent spanning invokes, a resume):
             // open a fresh run named by this frame, so its tool.done lands in a
@@ -3263,7 +3413,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
             // always before this tool_result) rides here instead, the same
             // `_meta` record the carrier gives it, so D drops nothing.
             const liveFields = liveDenialMeta(deniedLiveByToolUseId.get(block.tool_use_id));
-            a.toolDone({
+            const doneFields: Parameters<StreamAssembler["toolDone"]>[0] = {
               toolCallId: block.tool_use_id,
               content: toolContent,
               outcome,
@@ -3310,7 +3460,15 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
                 });
                 return merged !== undefined ? { _meta: merged } : {};
               })(),
-            });
+            };
+            // A top-level "user-rejected" result may be a call a client Stop cut
+            // off while it ran, not a refusal: held until the frame after it
+            // shows which (see `heldStopToolDones`).
+            if (denied && kind === "user-rejected" && msg.parent_tool_use_id === null) {
+              heldStopToolDones.push({ fields: doneFields, frame: msg });
+            } else {
+              a.toolDone(doneFields);
+            }
           }
         }
         // Retraction (§8 item 19): record this frame's uuid → the adopted messageId(s) it
@@ -3328,6 +3486,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // is NOT closed by its parent's result; it closes when the framework
       // reports it, or at flush.
       const turnId = closingTopTurnId(msg.uuid, msg.session_id, msg.user_message_uuid);
+      // A held Stop candidate's tool.done, decided by this result (see
+      // `heldStopToolDones`), while the turn is still open.
+      releaseHeldToolDones(msg);
       // Since 0.6.3 (claude-agent-sdk 0.3.280): `subtype: "success"` does NOT mean the turn
       // succeeded. Upstream's SDKResultMessage doc: "subtype "success" carries
       // the final assistant text in result — or, with is_error true, the error
@@ -3363,6 +3524,21 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // point — its close is deferred to this frame (below), so the turn is
       // still open here, like every other turn.
       emitDenialsCarrier(turnId, msg.permission_denials, msg.session_id);
+      if (resultSignalsInterruption(msg)) {
+        // SPEC §8.0 item 17 (see `resultSignalsInterruption`), checked before
+        // every other close on this arm: the turn was interrupted, so it closes
+        // with one turn.abort, whatever is_error, a stashed error frame, a
+        // refusal or a parked call would otherwise decide. The stash, refusal
+        // and stop_details entries are consumed (and so dropped). turn.abort has
+        // no finishReason slot, so stop_reason rides result-meta, as on an error
+        // close. turn.abort carries no usage either. The last round's usage
+        // stays on its message.end, as item 17 allows; the result's turn total
+        // is not carried.
+        refusedTurns.delete(turnId);
+        stopDetailsByTurn.delete(turnId);
+        closeInterruptedTurn(turnId, msg);
+        return;
+      }
       // 0.3.220: fast_mode_disabled_reason + per-model canonicalModel/provider
       // ride `ext.anthropic.result-meta` before the close (no core home on
       // turn.done — see resultMetaPayload's doc). It is emitted on an
@@ -3487,6 +3663,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // INV-MSG: seal the open assistant message before the turn close.
       closePendingMessage();
       const turnId = closingTopTurnId(msg.uuid, msg.session_id);
+      releaseHeldToolDones(msg);
       // Consume any stashed assistant-error close for this turnId — this
       // frame emits it (below). Each turn has its own id now, so an entry can
       // only ever be this turn's.
@@ -3520,6 +3697,16 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           )
         : [];
       emitDenialsCarrier(turnId, denials, msg.session_id);
+      if (resultSignalsInterruption(msg)) {
+        // SPEC §8.0 item 17, checked before the retriable rule and the stashed
+        // close (both consumed above): the turn closes with one turn.abort, not
+        // turn.error. This is the arm a client interrupt reaches:
+        // error_during_execution with terminal_reason "aborted_streaming" or
+        // "aborted_tools". Through 0.12.11 / 1.0.0-rc.7 it closed as
+        // turn.error{retriable: true}.
+        closeInterruptedTurn(turnId, msg);
+        return;
+      }
       // 0.3.220: fast_mode_disabled_reason exists on BOTH result arms — the
       // error variant gets the SAME `ext.anthropic.result-meta` carry as the
       // success arm above (turn.error carries no metadata slot at all).
@@ -3706,6 +3893,14 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // ran core's toJsonValueSafe on it before this push (SPEC:933; a JSON
       // frame is the same reference, anything else its JSON form).
       const frame = native;
+      // A held Stop candidate (see `heldStopToolDones`): the marker frame keeps
+      // it held for the turn's result to decide; any other frame but a result
+      // releases it unchanged before that frame is handled.
+      if (heldStopToolDones.length > 0) {
+        const marker = heldStopMarker === undefined ? interruptForToolUseMarker(frame) : undefined;
+        if (marker !== undefined) heldStopMarker = marker;
+        else if (!(isJsonObject(frame) && frame["type"] === "result")) releaseHeldToolDones();
+      }
       if (!isSDKMessage(frame)) {
         // Graceful guard (SPEC §8.0): route the raw payload through the lossless
         // vendor channel rather than throwing. Nest under `native` so a payload
@@ -3728,6 +3923,17 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // its real usage rather than leaving INV-FLUSH to synthesize a bare
       // `message.end`. At flush: no content is minted (INV-FLUSH (3)).
       closePendingMessage(true);
+      // A tool.done still held (see `heldStopToolDones`) is not emitted: a
+      // flush emits no tool.done. Its tool_result frame rides the `kind:
+      // "user"` frame carry instead, verbatim, before every close below
+      // (INV-FLUSH (3) allows the graceful-degradation carries there).
+      const carriedHeldFrames = new Set<unknown>();
+      for (const { frame } of heldStopToolDones.splice(0)) {
+        if (carriedHeldFrames.has(frame)) continue;
+        carriedHeldFrames.add(frame);
+        a.emitExt("anthropic", "frame", { kind: "user", frame: carryVerbatim(frame) });
+      }
+      heldStopMarker = undefined;
       // B-strict: every subagent run still open closes here with its nested
       // terminal (turn.abort{stream-truncated}, or its stashed API error) and
       // its subagent.done, innermost first.

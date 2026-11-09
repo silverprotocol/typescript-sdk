@@ -196,6 +196,38 @@ do not set it, so a refusal there still closes as `turn.error`.
 - A stream that ends before the result closes the turn as `turn.error`, and so
   does a subagent's refusal whose run is still open at the end of the stream.
 
+### Interrupted turns
+
+A result that reports an interruption closes the turn with one
+`turn.abort { reason: "cancelled" }`, never with `turn.error` or `turn.done`
+(SPEC §8.0 item 17). An interruption is any of: `terminal_reason`
+`"aborted_streaming"` or `"aborted_tools"`, `stopped_by_permission_check: true`,
+or `interrupted_by_shutdown: true`. Either result arm counts, and the check
+comes before every other close the result would make. A client Stop
+(`Query.interrupt()`) ends the turn this way: the CLI sends an
+`error_during_execution` result with one of those two `terminal_reason`
+values. `turn.abort` carries no usage: each round's usage stays on its
+`message.end`, and the result's turn total is not carried. The result's
+`stop_reason` rides `ext.anthropic.result-meta`, as on an error close. On
+this close only, result-meta also carries the cause: `terminalReason` (the
+result's `terminal_reason`) and, when the result carries them,
+`stoppedByPermissionCheck` and `interruptedByShutdown`. The result's
+`errors` text is not carried. A subagent run the CLI stops closes its
+nested turn with `turn.abort { reason: "stopped" }`.
+
+A tool call the Stop cut off while it ran records `tool.done` with
+`outcome: "error"`, `isError: true` and `errorText` set to the CLI's
+interrupt marker, `"[Request interrupted by user for tool use]"`; its content
+and its `non_execution_kind: "user-rejected"` stamp (in `_meta`) stay
+verbatim. The CLI stamps such a call the way it stamps a refusal, so the
+facet holds that `tool.done` until the frame after it. When the interrupt
+marker follows and the turn's result reports an interruption without listing
+the call in `permission_denials`, the call ran and was stopped. Otherwise it
+was refused, and stays `outcome: "denied"`. A stream that ends while the
+`tool.done` is held emits no `tool.done`, because a flush emits none; the
+held tool_result frame rides `ext.anthropic.frame` (`kind: "user"`)
+verbatim instead, before the turn closes.
+
 ### Turn trigger
 
 When the frame that opens a top-level turn is an assistant message, a streamed

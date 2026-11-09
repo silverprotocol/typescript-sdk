@@ -1,0 +1,5 @@
+# recording (sha256, first 16 hex) -> fixture (sha256, first 16 hex). Each fixture is its recording, byte for byte.
+49d52f2b624d2122 text.claude.native.json -> 49d52f2b624d2122 text.native.json
+8fd4ffeb787f3283 thinking.claude.native.json -> 8fd4ffeb787f3283 thinking.native.json
+e4d3a11db89e308b tool.claude.native.json -> e4d3a11db89e308b tool.native.json
+d05ba2eac3988db1 nestedfg.claude.native.json -> d05ba2eac3988db1 subagent.native.json

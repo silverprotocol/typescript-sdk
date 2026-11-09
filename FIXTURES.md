@@ -316,6 +316,29 @@ Run against the version `packages/e2e` pins, the script yields the same
 natives apart from run ids and timestamps. No generator gate rewrites these
 files.
 
+`packages/e2e/fixtures/claude-stop/` holds live Claude Agent SDK runs that a
+host stops mid-turn. `@anthropic-ai/claude-agent-sdk` 0.3.319 (CLI 2.1.319)
+ran `claude-haiku-5-5` with partial messages on. The claude capture agent's
+`interruptOn` option called `Query.interrupt()` once, at the first frame that
+matched its trigger, and then kept reading until the stream ended. The runs:
+- `text`: the first text delta of a long story (`interruptOn: "text_delta"`);
+- `thinking`: the first thinking delta of a long reasoning prompt, with
+  thinking summarized (`"thinking_delta"`);
+- `tool`: the assistant frame that calls Bash for `sleep 8`, with only the
+  Bash tool enabled and allowed (`"tool_use"`);
+- `subagent`: the first frame of a foreground subagent (`background: false`)
+  that the prompt asks for a long story (`"subagent_frame"`). The CLI ran the
+  Agent call in the background anyway.
+
+Each file is a bare array of every frame the SDK yielded, scrubbed by the
+capture redaction before it was written. Every run ends with an
+`error_during_execution` result (`is_error: true`) whose `terminal_reason` is
+`aborted_tools` for `tool` and `aborted_streaming` for the other three. The
+CLI then exits 1, and the capture agent reads that exit as the end of a
+stopped run. `HASHES.txt` lists each fixture's hash beside its recording. The
+runs are live and not byte-reproducible. No generator gate rewrites these
+files.
+
 `packages/e2e/fixtures/openai-hosted/` holds OpenAI Agents SDK runs that call
 built-in (hosted) tools, built by the REAL `@openai/agents` streamed `run()`
 over a structural fake Model (no key, no network, tracing off). agents-core
