@@ -7133,8 +7133,17 @@ describe("createClaudeNormalizer — non_execution_kind denials (C) and the clos
     return out;
   }
 
+  // The turn's result follows: a top-level "user-rejected" tool.done is held
+  // until the next frame (the Stop-during-tool detector), and a flush emits
+  // no tool.done.
   function oneCall(kind: string | undefined, isError = true): { [k: string]: unknown } | undefined {
-    return dones(drive([useFrame("msg_c1", "toolu_c1", "00000000-0000-0000-0000-0000000000c1"), resultFrame("toolu_c1", "00000000-0000-0000-0000-0000000000c2", kind, isError)]))[0];
+    return dones(
+      drive([
+        useFrame("msg_c1", "toolu_c1", "00000000-0000-0000-0000-0000000000c1"),
+        resultFrame("toolu_c1", "00000000-0000-0000-0000-0000000000c2", kind, isError),
+        resultSuccess("end_turn"),
+      ]),
+    )[0];
   }
 
   it("C: user-rejected, permission-rule and automode-* map to denied, with no isError and no errorText; the native message stays in content", () => {
@@ -9146,5 +9155,479 @@ describe("createClaudeNormalizer — parallel tool calls: a tool_result that arr
     expect(evs.filter((e) => e.type === "ext.anthropic.frame")).toHaveLength(0);
     expect(evs.filter((e) => e.type === "message.start").map((e) => (e.type === "message.start" ? e.id : ""))).toEqual(["msg_ga8"]);
     expect(fold(evs).needsResync).toBe(false);
+  });
+});
+
+// ─── SPEC §8.0 item 17: an interrupted turn closes as turn.abort ───
+// A client Stop (Query.interrupt()) ends the CLI's turn with an ERROR-arm
+// result (error_during_execution, is_error true) whose terminal_reason is
+// "aborted_streaming" or "aborted_tools"; through 0.12.11 / 1.0.0-rc.7 the
+// facet closed it as turn.error{retriable: true}. The facet now reads the
+// interruption on EITHER arm, from terminal_reason or from the two runtime-only
+// flags, and closes the turn with exactly one turn.abort{reason:"cancelled"}.
+// The four captured runs come first, then planted frames for every branch on
+// every arm, the precedence over the arm's other closes, and the controls.
+describe("createClaudeNormalizer — an interrupted turn closes as turn.abort (SPEC §8.0 item 17)", () => {
+  const TOP = "turn_msg_stop_top";
+  function topAssistant(): unknown {
+    return {
+      type: "assistant",
+      message: { ...betaMessage([{ type: "text", text: "partial answer", citations: null }]), id: "msg_stop_top" },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-0000000005a1",
+      session_id: "sess_fixture",
+    };
+  }
+  function successArm(extra: { [k: string]: unknown }): unknown {
+    return { ...resultSuccess("end_turn"), ...extra };
+  }
+  function errorArm(extra: { [k: string]: unknown }): unknown {
+    return { ...resultError("error_during_execution"), errors: ["[ede_diagnostic] result_type=user"], ...extra };
+  }
+  // The four interruption branches, each planted ALONE (no other signal), so
+  // each is the only thing that can decide the close.
+  const BRANCHES: ReadonlyArray<readonly [string, { [k: string]: unknown }]> = [
+    ["terminal_reason aborted_streaming", { terminal_reason: "aborted_streaming" }],
+    ["terminal_reason aborted_tools", { terminal_reason: "aborted_tools" }],
+    ["stopped_by_permission_check: true", { stopped_by_permission_check: true }],
+    ["interrupted_by_shutdown: true", { interrupted_by_shutdown: true }],
+  ];
+  const ARMS: ReadonlyArray<readonly [string, (extra: { [k: string]: unknown }) => unknown]> = [
+    ["success arm, is_error false", (extra) => successArm(extra)],
+    ["success arm, is_error true", (extra) => successArm({ is_error: true, api_error_status: 529, ...extra })],
+    ["error arm (error_during_execution)", (extra) => errorArm(extra)],
+    ["error arm (error_max_turns)", (extra) => ({ ...resultError("error_max_turns"), ...extra })],
+  ];
+  function expectOneCancelledAbort(evs: AgEvent[], turnId: string): void {
+    expect(turnCloses(evs)).toEqual([expect.objectContaining({ type: "turn.abort", turnId, reason: "cancelled" })]);
+    const close = turnCloses(evs)[0];
+    expect(close !== undefined ? Object.keys(close).sort() : []).toEqual(["reason", "seq", "turnId", "type"]);
+    // The Reducer fold: one aborted record, no resync (a fold test for every close path).
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.find((t) => t.turnId === turnId)?.outcome).toEqual({ type: "aborted", reason: "cancelled" });
+  }
+
+  for (const [branch, signal] of BRANCHES) {
+    for (const [arm, build] of ARMS) {
+      it(`${branch} on the ${arm}: one turn.abort{cancelled}, no turn.error, no turn.done; it folds as aborted`, () => {
+        expectOneCancelledAbort(drive([topAssistant(), build(signal)]), TOP);
+      });
+      it(`${branch} on the ${arm}, as a result-only turn: the result opens the turn and closes it with one turn.abort{cancelled}`, () => {
+        const evs = drive([build(signal)]);
+        const opened = evs.filter((e) => e.type === "turn.start");
+        expect(opened).toHaveLength(1);
+        const turnId = opened[0]?.turnId ?? "";
+        expectOneCancelledAbort(evs, turnId);
+      });
+    }
+  }
+
+  it("the close comes after the result-meta carry and the denials carrier, and stop_reason rides result-meta (turn.abort has no finishReason)", () => {
+    const evs = drive([
+      topAssistant(),
+      successArm({
+        terminal_reason: "aborted_tools",
+        stop_reason: "tool_use",
+        fast_mode_disabled_reason: "sdk_opt_in_required",
+        permission_denials: [{ tool_name: "Bash", tool_use_id: "toolu_denied_1", tool_input: {} }],
+      }),
+    ]);
+    const types = evs.map((e) => e.type);
+    const meta = evs.find((e) => e.type === "ext.anthropic.result-meta");
+    expect(meta).toMatchObject({ stopReason: "tool_use", fastModeDisabledReason: "sdk_opt_in_required" });
+    expect(types.indexOf("ext.anthropic.result-meta")).toBeLessThan(types.indexOf("turn.abort"));
+    expect(evs.filter((e) => e.type === "tool.done")).toEqual([expect.objectContaining({ toolCallId: "toolu_denied_1", outcome: "denied" })]);
+    expect(types.lastIndexOf("tool.done")).toBeLessThan(types.indexOf("turn.abort"));
+    expect(types[types.length - 1]).toBe("turn.abort");
+    expectOneCancelledAbort(evs, TOP);
+  });
+
+  function resultMetaOf(evs: AgEvent[]): { [k: string]: unknown } | undefined {
+    const meta = evs.find((e) => e.type === "ext.anthropic.result-meta");
+    return meta !== undefined ? Object.fromEntries(Object.entries(meta)) : undefined;
+  }
+  const CAUSE_KEYS = ["terminalReason", "stoppedByPermissionCheck", "interruptedByShutdown"];
+  function causeOf(evs: AgEvent[]): { [k: string]: unknown } {
+    const meta = resultMetaOf(evs) ?? {};
+    return Object.fromEntries(Object.entries(meta).filter(([k]) => CAUSE_KEYS.includes(k)));
+  }
+
+  it("the abort close carries its cause on result-meta, verbatim: terminalReason, and each flag the result carries as a boolean", () => {
+    for (const [, build] of ARMS) {
+      expect(causeOf(drive([topAssistant(), build({ terminal_reason: "aborted_streaming" })]))).toEqual({ terminalReason: "aborted_streaming" });
+      expect(causeOf(drive([topAssistant(), build({ terminal_reason: "aborted_tools" })]))).toEqual({ terminalReason: "aborted_tools" });
+      expect(causeOf(drive([topAssistant(), build({ stopped_by_permission_check: true })]))).toEqual({ stoppedByPermissionCheck: true });
+      expect(causeOf(drive([topAssistant(), build({ interrupted_by_shutdown: true })]))).toEqual({ interruptedByShutdown: true });
+      // All three at once, a false flag beside a true one, and a non-boolean flag value (not carried).
+      expect(
+        causeOf(drive([topAssistant(), build({ terminal_reason: "aborted_tools", stopped_by_permission_check: true, interrupted_by_shutdown: false })])),
+      ).toEqual({ terminalReason: "aborted_tools", stoppedByPermissionCheck: true, interruptedByShutdown: false });
+      expect(causeOf(drive([topAssistant(), build({ terminal_reason: "aborted_streaming", interrupted_by_shutdown: "yes" })]))).toEqual({
+        terminalReason: "aborted_streaming",
+      });
+    }
+    // A result-only error-arm abort with nothing else for result-meta still emits it, carrying the cause alone.
+    const bare = drive([{ ...resultError("error_during_execution"), terminal_reason: "aborted_streaming" }]);
+    expect(resultMetaOf(bare)).toMatchObject({ terminalReason: "aborted_streaming" });
+  });
+
+  it("NEGATIVE CONTROL: no close but the abort carries the cause keys, whatever the result holds", () => {
+    const offAbort: unknown[] = [
+      successArm({ terminal_reason: "completed", stopped_by_permission_check: false, interrupted_by_shutdown: false }),
+      successArm({ is_error: true, api_error_status: 529, terminal_reason: "api_error" }),
+      errorArm({ terminal_reason: "completed", stopped_by_permission_check: false }),
+      { ...resultError("error_max_turns"), terminal_reason: "max_turns", interrupted_by_shutdown: false },
+    ];
+    for (const r of offAbort) {
+      const evs = drive([topAssistant(), r]);
+      expect(turnCloses(evs).map((e) => e.type)).not.toContain("turn.abort");
+      expect(causeOf(evs), JSON.stringify(r)).toEqual({});
+    }
+  });
+
+  it("precedence, success arm: a stashed API-error frame, a refusal and a parked call all yield to the interruption", () => {
+    // A stashed API-error close (the assistant error frame) is consumed, not emitted.
+    expectOneCancelledAbort(
+      drive([apiErrorAssistantFrame(), apiErrorResultFrame({ terminal_reason: "aborted_streaming" })]),
+      API_ERROR_TURN,
+    );
+    // A result-only refusal: no turn.done{refusal}.
+    const refusal = drive([topAssistant(), successArm({ is_error: true, stop_reason: "refusal", terminal_reason: "aborted_streaming" })]);
+    expectOneCancelledAbort(refusal, TOP);
+    // A parked deferred call: no hitl.ask, no paused close.
+    const parked = drive([
+      topAssistant(),
+      successArm({ stop_reason: "tool_deferred", deferred_tool_use: { id: "toolu_parked", name: "Bash", input: {} }, terminal_reason: "aborted_tools" }),
+    ]);
+    expect(parked.filter((e) => e.type === "hitl.ask")).toHaveLength(0);
+    expectOneCancelledAbort(parked, TOP);
+  });
+
+  it("precedence, error arm: a stashed API-error frame yields to the interruption (consumed, never a second close)", () => {
+    expectOneCancelledAbort(
+      drive([apiErrorAssistantFrame(), errorArm({ terminal_reason: "aborted_streaming", uuid: "00000000-0000-0000-0000-0000000005a2" })]),
+      API_ERROR_TURN,
+    );
+  });
+
+  it("NEGATIVE CONTROL: terminal_reason completed, an absent or unrelated terminal_reason, and flags that are not literally true keep the old closes", () => {
+    // success arm → turn.done success
+    for (const extra of [
+      { terminal_reason: "completed" },
+      {},
+      { terminal_reason: "max_turns" },
+      { terminal_reason: "aborted" },
+      { stopped_by_permission_check: false, interrupted_by_shutdown: false },
+      { stopped_by_permission_check: "true", interrupted_by_shutdown: 1 },
+    ]) {
+      const evs = drive([topAssistant(), successArm(extra)]);
+      expect(turnCloses(evs), JSON.stringify(extra)).toEqual([expect.objectContaining({ type: "turn.done", outcome: expect.objectContaining({ type: "success" }) })]);
+      expect(fold(evs).result().turns[0]?.outcome).toMatchObject({ type: "success" });
+    }
+    // error arm → turn.error as before (code = subtype, retriable by the old rule)
+    for (const extra of [{ terminal_reason: "completed" }, {}, { stopped_by_permission_check: false }]) {
+      const evs = drive([topAssistant(), errorArm(extra)]);
+      expect(turnCloses(evs), JSON.stringify(extra)).toEqual([
+        expect.objectContaining({ type: "turn.error", code: "error_during_execution", retriable: true }),
+      ]);
+    }
+    // is_error success arm with the API's own terminal_reason → turn.error as before
+    expect(turnCloses(drive([topAssistant(), successArm({ is_error: true, api_error_status: 529, terminal_reason: "api_error" })]))).toEqual([
+      expect.objectContaining({ type: "turn.error", code: "api_error", retriable: true }),
+    ]);
+  });
+
+  // The captured runs (packages/e2e/fixtures/claude-stop, FIXTURES.md).
+  function loadStop(name: string): unknown[] {
+    const raw: unknown = JSON.parse(
+      readFileSync(fileURLToPath(new URL(`../../e2e/fixtures/claude-stop/${name}.native.json`, import.meta.url)), "utf8"),
+    );
+    if (!Array.isArray(raw)) throw new Error(`claude-stop/${name}: not an array`);
+    return raw;
+  }
+  const CAPTURED: ReadonlyArray<readonly [string, string, string | undefined]> = [
+    // [fixture, its result's terminal_reason, its result's stop_reason]
+    ["text", "aborted_streaming", undefined],
+    ["thinking", "aborted_streaming", undefined],
+    ["tool", "aborted_tools", "tool_use"],
+    ["subagent", "aborted_streaming", "tool_use"],
+  ];
+  for (const [name, terminalReason, stopReason] of CAPTURED) {
+    it(`captured ${name} Stop (0.3.319, ${terminalReason}): the top-level turn closes with one turn.abort{cancelled} from push(), never turn.error or turn.done; flush adds no terminal; it folds as aborted`, () => {
+      const frames = loadStop(name);
+      const results = frames.filter((f) => typeof f === "object" && f !== null && "type" in f && f.type === "result");
+      expect(results).toEqual([expect.objectContaining({ subtype: "error_during_execution", is_error: true, terminal_reason: terminalReason })]);
+      const n = createClaudeNormalizer();
+      const pushed = frames.flatMap((f) => n.push(JsonValue.parse(f)));
+      const flushed = n.flush();
+      const evs = [...pushed, ...flushed];
+      assertAllValid(evs);
+      const tops = evs.filter((e) => e.type === "turn.start").map((e) => e.turnId);
+      expect(tops).toHaveLength(1);
+      const top = tops[0] ?? "";
+      expect(turnCloses(evs).filter((e) => e.turnId === top)).toEqual([expect.objectContaining({ type: "turn.abort", reason: "cancelled" })]);
+      expect(evs.filter((e) => e.type === "turn.error" || e.type === "turn.done")).toHaveLength(0);
+      expect(turnCloses(flushed)).toHaveLength(0);
+      const meta = pushed.find((e) => e.type === "ext.anthropic.result-meta");
+      expect(meta !== undefined && "stopReason" in meta ? meta.stopReason : undefined).toBe(stopReason);
+      expect(causeOf(pushed)).toEqual({ terminalReason });
+      const r = fold(evs);
+      expect(r.needsResync).toBe(false);
+      expect(r.result().turns.find((t) => t.turnId === top)?.outcome).toEqual({ type: "aborted", reason: "cancelled" });
+    });
+  }
+
+  // A tool call a Stop cut off while it ran records outcome "error", not "denied".
+  const MARKER = "[Request interrupted by user for tool use]";
+  function bashCall(parent: string | null = null): unknown {
+    return {
+      type: "assistant",
+      message: {
+        ...betaMessage([{ type: "tool_use", id: "toolu_stop_bash", name: "Bash", input: { command: "sleep 8" } }], { stop_reason: "tool_use" }),
+        id: parent === null ? "msg_stop_bash" : "msg_stop_bash_nested",
+      },
+      parent_tool_use_id: parent,
+      uuid: parent === null ? "00000000-0000-0000-0000-0000000005e1" : "00000000-0000-0000-0000-0000000005e9",
+      session_id: "sess_fixture",
+    };
+  }
+  const REJECTED_TEXT = "The user doesn't want to proceed with this tool use.";
+  function rejectedResult(parent: string | null = null): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: [{ type: "tool_result", content: REJECTED_TEXT, is_error: true, tool_use_id: "toolu_stop_bash" }] },
+      parent_tool_use_id: parent,
+      uuid: "00000000-0000-0000-0000-0000000005e2",
+      session_id: "sess_fixture",
+      tool_use_result: "User rejected tool use",
+      tool_result_meta: [{ id: "toolu_stop_bash", non_execution_kind: "user-rejected" }],
+    };
+  }
+  function marker(text = MARKER): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: [{ type: "text", text }] },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-0000000005e3",
+      session_id: "sess_fixture",
+    };
+  }
+  function bashDone(evs: AgEvent[]): { [k: string]: unknown } | undefined {
+    const d = evs.find((e) => e.type === "tool.done" && e.toolCallId === "toolu_stop_bash");
+    return d !== undefined ? Object.fromEntries(Object.entries(d)) : undefined;
+  }
+  const LISTED = { permission_denials: [{ tool_name: "Bash", tool_use_id: "toolu_stop_bash", tool_input: { command: "sleep 8" } }] };
+
+  it("captured tool Stop: the call that ran and was stopped records tool.done outcome error + isError, errorText the marker, content and the user-rejected stamp verbatim; it comes before the turn.abort", () => {
+    const frames = loadStop("tool");
+    const evs = drive(frames);
+    const dones = evs.filter((e) => e.type === "tool.done");
+    expect(dones).toHaveLength(1);
+    const done = dones[0];
+    expect(done).toMatchObject({ outcome: "error", isError: true, errorText: MARKER });
+    expect(done !== undefined && "errorCode" in done).toBe(false);
+    expect(done !== undefined && "content" in done ? JSON.stringify(done.content) : "").toContain("Correction to the text above: this call was stopped while running");
+    expect(done !== undefined && "_meta" in done ? done._meta : undefined).toMatchObject({
+      "anthropic/toolResultMeta": { non_execution_kind: "user-rejected" },
+    });
+    const types = evs.map((e) => e.type);
+    expect(types.indexOf("tool.done")).toBeLessThan(types.indexOf("turn.abort"));
+    expect(fold(evs).needsResync).toBe(false);
+  });
+
+  it("the same Stop planted on either result arm: held through the marker, released as error from the result's push(), before the result-meta carry", () => {
+    for (const result of [errorArm({ terminal_reason: "aborted_tools" }), successArm({ terminal_reason: "aborted_tools", stop_reason: "tool_use" })]) {
+      const n = createClaudeNormalizer();
+      const atResult = [bashCall(), rejectedResult(), marker()].flatMap((f) => n.push(JsonValue.parse(f)));
+      expect(atResult.filter((e) => e.type === "tool.done")).toHaveLength(0);
+      const evs = n.push(JsonValue.parse(result));
+      expect(bashDone(evs)).toMatchObject({ outcome: "error", isError: true, errorText: MARKER });
+      const types = evs.map((e) => e.type);
+      expect(types.indexOf("tool.done")).toBeLessThan(types.indexOf("ext.anthropic.result-meta"));
+      expect(turnCloses(evs)).toEqual([expect.objectContaining({ type: "turn.abort", reason: "cancelled" })]);
+    }
+  });
+
+  it("NEGATIVE CONTROL: a genuine refusal stays denied — the turn goes on, a refusal whose turn stops (listed in permission_denials), the marker without an interrupted result, an interrupted result without the marker", () => {
+    // The turn goes on after the refusal: released denied by the next frame, before the next message opens.
+    const goesOn = drive([bashCall(), rejectedResult(), topAssistant(), successArm({ ...LISTED })]);
+    expect(bashDone(goesOn)).toMatchObject({ outcome: "denied" });
+    expect(bashDone(goesOn) !== undefined && "isError" in (bashDone(goesOn) ?? {})).toBe(false);
+    const types = goesOn.map((e) => (e.type === "message.start" ? `message.start:${e.id}` : e.type));
+    expect(types.indexOf("tool.done")).toBeLessThan(types.indexOf("message.start:msg_stop_top"));
+    // A refusal whose turn stops: marker + aborted_tools, but the call is a listed refusal.
+    expect(bashDone(drive([bashCall(), rejectedResult(), marker(), errorArm({ terminal_reason: "aborted_tools", ...LISTED })]))).toMatchObject({ outcome: "denied" });
+    // The marker, but the result reports no interruption.
+    expect(bashDone(drive([bashCall(), rejectedResult(), marker(), successArm({ terminal_reason: "completed" })]))).toMatchObject({ outcome: "denied" });
+    // An interrupted result, no marker frame.
+    expect(bashDone(drive([bashCall(), rejectedResult(), errorArm({ terminal_reason: "aborted_tools" })]))).toMatchObject({ outcome: "denied" });
+    // A frame that only looks like the marker (other text).
+    expect(bashDone(drive([bashCall(), rejectedResult(), marker("[Request interrupted by user]"), errorArm({ terminal_reason: "aborted_tools" })]))).toMatchObject({ outcome: "denied" });
+    // Every one of these folds.
+    expect(fold(goesOn).needsResync).toBe(false);
+  });
+
+  it("a nested user-rejected result is not held: it records denied at its own frame", () => {
+    const n = createClaudeNormalizer();
+    const evs = [taskCall(), bashCall("toolu_stop_task"), rejectedResult("toolu_stop_task")].flatMap((f) => n.push(JsonValue.parse(f)));
+    expect(bashDone(evs)).toMatchObject({ outcome: "denied" });
+  });
+
+  it("a stream that ends while a tool.done is held: no tool.done (a flush emits none); the held tool_result frame rides the user-frame carry, verbatim, before the turn closes stream-truncated; the fold needs no resync", () => {
+    for (const frames of [
+      [bashCall(), rejectedResult(), marker()],
+      [bashCall(), rejectedResult()],
+    ]) {
+      const n = createClaudeNormalizer();
+      const pushed = frames.flatMap((f) => n.push(JsonValue.parse(f)));
+      const flushed = n.flush();
+      const evs = [...pushed, ...flushed];
+      assertAllValid(evs);
+      expect(evs.filter((e) => e.type === "tool.done")).toHaveLength(0);
+      const carried = flushed.filter((e) => e.type === "ext.anthropic.frame" && "kind" in e && e.kind === "user");
+      expect(carried).toHaveLength(1);
+      const carriedFrame = carried[0] !== undefined && "frame" in carried[0] ? carried[0].frame : undefined;
+      expect(carriedFrame).toEqual(JsonValue.parse(rejectedResult()));
+      const types = flushed.map((e) => e.type);
+      expect(types.indexOf("ext.anthropic.frame")).toBeLessThan(types.indexOf("turn.abort"));
+      expect(turnCloses(evs)).toEqual([expect.objectContaining({ type: "turn.abort", reason: "stream-truncated" })]);
+      expect(fold(evs).needsResync).toBe(false);
+    }
+    // CONTROL: a done the stream released carries no frame at flush.
+    const released = drive([bashCall(), rejectedResult(), errorArm({ terminal_reason: "aborted_tools" })]);
+    expect(released.filter((e) => e.type === "ext.anthropic.frame" && "kind" in e && e.kind === "user")).toHaveLength(0);
+  });
+
+  it("captured subagent Stop: the stopped run closes once, turn.abort{stopped}; the trailing \"[Request interrupted by user]\" frame opens no second run, and nothing closes stream-truncated", () => {
+    const evs = drive(loadStop("subagent"));
+    const starts = evs.filter((e) => e.type === "subagent.start");
+    const dones = evs.filter((e) => e.type === "subagent.done");
+    expect(starts).toHaveLength(1);
+    expect(dones).toHaveLength(1);
+    const nested = starts[0]?.turnId ?? "";
+    expect(turnCloses(evs).filter((e) => e.turnId === nested)).toEqual([expect.objectContaining({ type: "turn.abort", reason: "stopped" })]);
+    expect(turnCloses(evs).filter((e) => e.type === "turn.abort" && e.reason === "stream-truncated")).toHaveLength(0);
+    // Both trailing interrupt texts still ride the user-frame carry.
+    const carried = evs.filter((e) => e.type === "ext.anthropic.frame" && "kind" in e && e.kind === "user");
+    expect(carried.length).toBeGreaterThanOrEqual(2);
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.find((t) => t.turnId === nested)?.outcome).toEqual({ type: "aborted", reason: "stopped" });
+  });
+
+  // A closed run's nested user frame with no tool_result emits nothing into a
+  // nested turn, so it reopens no run. Two controls: a nested tool_result for
+  // a closed run still opens a fresh one, and a run this invoke never opened
+  // still opens on its first nested user frame (a subagent's prompt).
+  function taskCall(): unknown {
+    return {
+      type: "assistant",
+      message: {
+        ...betaMessage([{ type: "tool_use", id: "toolu_stop_task", name: "Agent", input: { prompt: "go" } }], { stop_reason: "tool_use" }),
+        id: "msg_stop_task",
+      },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-0000000005b1",
+      session_id: "sess_fixture",
+    };
+  }
+  function nestedText(): unknown {
+    return {
+      type: "assistant",
+      message: { ...betaMessage([{ type: "text", text: "working", citations: null }]), id: "msg_stop_nested" },
+      parent_tool_use_id: "toolu_stop_task",
+      uuid: "00000000-0000-0000-0000-0000000005b2",
+      session_id: "sess_fixture",
+    };
+  }
+  function stoppedNotification(): unknown {
+    return {
+      type: "system",
+      subtype: "task_notification",
+      task_id: "task_stop",
+      tool_use_id: "toolu_stop_task",
+      status: "stopped",
+      output_file: "",
+      summary: "",
+      uuid: "00000000-0000-0000-0000-0000000005b3",
+      session_id: "sess_fixture",
+    };
+  }
+  function interruptText(parent: string | null, uuid: UUID): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: [{ type: "text", text: "[Request interrupted by user]" }] },
+      parent_tool_use_id: parent,
+      uuid,
+      session_id: "sess_fixture",
+    };
+  }
+  function nestedToolResult(uuid: UUID): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_inner", content: [{ type: "text", text: "ok" }], is_error: false }] },
+      parent_tool_use_id: "toolu_stop_task",
+      uuid,
+      session_id: "sess_fixture",
+    };
+  }
+
+  it("a stopped run's trailing interrupt text (a nested user frame with no tool_result) opens no second run", () => {
+    const evs = drive([
+      taskCall(),
+      nestedText(),
+      stoppedNotification(),
+      interruptText("toolu_stop_task", "00000000-0000-0000-0000-0000000005b4"),
+      interruptText(null, "00000000-0000-0000-0000-0000000005b5"),
+      errorArm({ terminal_reason: "aborted_streaming", uuid: "00000000-0000-0000-0000-0000000005b6" }),
+    ]);
+    expect(evs.filter((e) => e.type === "subagent.start").map((e) => e.turnId)).toEqual(["turn_msg_stop_nested"]);
+    expect(turnCloses(evs)).toEqual([
+      expect.objectContaining({ type: "turn.abort", turnId: "turn_msg_stop_nested", reason: "stopped" }),
+      expect.objectContaining({ type: "turn.abort", turnId: "turn_msg_stop_task", reason: "cancelled" }),
+    ]);
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.map((t) => [t.turnId, t.outcome])).toEqual([
+      ["turn_msg_stop_task", { type: "aborted", reason: "cancelled" }],
+      ["turn_msg_stop_nested", { type: "aborted", reason: "stopped" }],
+    ]);
+  });
+
+  it("CONTROL: a run this invoke never opened still opens on its text-only prompt frame, so a run that fails before any assistant frame keeps its turn.error", () => {
+    const failed = {
+      type: "system",
+      subtype: "task_notification",
+      task_id: "task_stop",
+      tool_use_id: "toolu_stop_task",
+      status: "failed",
+      output_file: "",
+      summary: "subagent failed to start",
+      uuid: "00000000-0000-0000-0000-0000000005c2",
+      session_id: "sess_fixture",
+    };
+    const evs = drive([taskCall(), interruptText("toolu_stop_task", "00000000-0000-0000-0000-0000000005c1"), failed, resultSuccess("end_turn")]);
+    expect(evs.filter((e) => e.type === "subagent.start").map((e) => e.turnId)).toEqual(["turn_00000000-0000-0000-0000-0000000005c1"]);
+    expect(turnCloses(evs)).toEqual([
+      expect.objectContaining({ type: "turn.error", turnId: "turn_00000000-0000-0000-0000-0000000005c1", message: "subagent failed to start" }),
+      expect.objectContaining({ type: "turn.done", turnId: "turn_msg_stop_task" }),
+    ]);
+    expect(fold(evs).needsResync).toBe(false);
+  });
+
+  it("CONTROL: a nested tool_result for a closed run still opens a fresh run, so its tool.done has a nested turn", () => {
+    const evs = drive([
+      taskCall(),
+      nestedText(),
+      stoppedNotification(),
+      nestedToolResult("00000000-0000-0000-0000-0000000005d1"),
+      resultSuccess("end_turn"),
+    ]);
+    const starts = evs.filter((e) => e.type === "subagent.start").map((e) => e.turnId);
+    expect(starts).toEqual(["turn_msg_stop_nested", "turn_00000000-0000-0000-0000-0000000005d1"]);
+    expect(evs.find((e) => e.type === "tool.done" && e.toolCallId === "toolu_inner")).toMatchObject({
+      turnId: "turn_00000000-0000-0000-0000-0000000005d1",
+    });
   });
 });
