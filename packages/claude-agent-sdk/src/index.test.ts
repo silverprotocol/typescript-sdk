@@ -1356,11 +1356,11 @@ describe("createClaudeNormalizer — permission_denials on an error-subtype resu
   });
 });
 
-// ─── Tenet 6: a result frame's usage never throws out of push() ─────────────
+// ─── a result frame's usage never throws out of push() (SPEC §8.0) ──────────
 // Found writing §10.23's claude leg: a result whose `usage` lacks
 // `server_tool_use` threw a TypeError out of push() (`!== null` let `undefined`
 // through to a dereference). SPEC §8.0: a normalizer MUST NOT throw out of push().
-describe("createClaudeNormalizer — result usage is shape-guarded (Tenet 6, SPEC §8.0)", () => {
+describe("createClaudeNormalizer — result usage is shape-guarded (SPEC §8.0)", () => {
   const LEAN_USAGE = { input_tokens: 100, output_tokens: 50, cache_creation_input_tokens: 10, cache_read_input_tokens: 20 };
   const result = (usage: unknown, extra: { [k: string]: unknown } = {}): unknown => ({
     ...(resultSuccess("end_turn") as object),
@@ -2294,7 +2294,7 @@ describe("createClaudeNormalizer — draft.4 phase:'interim' from narration_bloc
       expect(evs.some((e) => "phase" in e)).toBe(false);
     });
 
-    it("Tenet 6: a thinking start or delta with no `thinking` key never throws", () => {
+    it("a thinking start or delta with no `thinking` key never throws (SPEC §8.0)", () => {
       const bareStart = se({ type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } });
       const malformedStart = { ...(bareStart as object), event: { type: "content_block_start", index: 0, content_block: { type: "thinking", signature: "" } } };
       const malformedDelta = { ...(bareStart as object), event: { type: "content_block_delta", index: 0, delta: { type: "thinking_delta" } } };
@@ -2532,7 +2532,7 @@ describe("createClaudeNormalizer — refusal-fallback retraction (§8 item 19)",
     for (const r of removes) expect(r).toMatchObject({ id: "msg_refused" });
   });
 
-  it("retraction targeting an unknown uuid is a graceful no-op (Tenet 6 — never fabricates a remove)", () => {
+  it("retraction targeting an unknown uuid is a graceful no-op (never fabricates a remove)", () => {
     const n = createClaudeNormalizer();
     const evs = [
       ...n.push(JsonValue.parse(fallbackAssistant(["00000000-0000-0000-0000-00000000dead"]))),
@@ -2913,11 +2913,11 @@ describe("createClaudeNormalizer — server blocks semantic homes", () => {
   });
 });
 
-// ─── Tenet-6 result-arm hardening ─────────────────────────────────────────────
+// ─── result-arm hardening: malformed results never throw (SPEC §8.0) ──────────
 // These tests verify that the error result arm never throws on malformed input,
 // regardless of whether `errors`/`subtype` are well-formed.
 
-describe("Tenet-6 result-arm hardening", () => {
+describe("result-arm hardening: malformed results never throw (SPEC §8.0)", () => {
   it("does not throw when an error result has a missing errors array", () => {
     const n = createClaudeNormalizer();
     // malformed error result: no `errors` field, subtype is an error variant.
@@ -3476,6 +3476,67 @@ describe("createClaudeNormalizer — uniform vendor-frame carry (ext.anthropic.f
     const r = new Reducer();
     for (const e of events) r.push(e);
     expect(r.needsResync).toBe(false);
+  });
+});
+
+// ─── 0.3.317 system/session_writes_lost rides the uniform carry ─────────────
+// Declared from 0.3.317, so the fixture is typed `unknown` and enters through
+// the JSON boundary: the suite compiles against the 0.3.314 pin as well. The
+// CLI sends it once as it exits, after the last result, so every case below
+// pushes it after the turn has closed.
+describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides ext.anthropic.frame", () => {
+  const SESSION = "sess_fixture";
+  const writesLost: unknown = {
+    type: "system",
+    subtype: "session_writes_lost",
+    error_code: "ENOSPC",
+    lost: ["transcript", "global_config"],
+    transcript_session_ids: [SESSION],
+    uuid: "00000000-0000-0000-0000-0000000000f8",
+    session_id: SESSION,
+  };
+
+  it("alone → exactly one ext.anthropic.frame{kind:'session_writes_lost'}, verbatim, no park", () => {
+    const n = createClaudeNormalizer();
+    const evs = [...n.push(JsonValue.parse(writesLost)), ...n.flush()];
+    assertAllValid(evs);
+    expect(evs).toHaveLength(1);
+    expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind: "session_writes_lost" });
+    expect((evs[0] as { frame?: unknown }).frame).toEqual(writesLost);
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    expect(r.needsResync).toBe(false);
+  });
+
+  it("after the last result: rides after the turn's close and leaves the folded outcome as it was, on a success and on an error close", () => {
+    const cases: ReadonlyArray<{ result: unknown; close: string; outcome: string }> = [
+      { result: resultSuccess("end_turn"), close: "turn.done", outcome: "success" },
+      { result: resultError("error_during_execution"), close: "turn.error", outcome: "error" },
+    ];
+    for (const { result, close, outcome } of cases) {
+      const n = createClaudeNormalizer();
+      const evs = [
+        ...n.push(JsonValue.parse(assistantMsg([{ type: "text", text: "done", citations: null }]))),
+        ...n.push(JsonValue.parse(result)),
+        ...n.push(JsonValue.parse(writesLost)),
+        ...n.flush(),
+      ];
+      assertAllValid(evs);
+      const types = evs.map((e) => e.type);
+      expect(types.at(-1), close).toBe("ext.anthropic.frame");
+      expect(types.filter((t) => t === close), close).toHaveLength(1);
+      expect(types.indexOf(close), close).toBeLessThan(types.indexOf("ext.anthropic.frame"));
+      const r = new Reducer();
+      for (const e of evs) r.push(e);
+      expect(r.needsResync, close).toBe(false);
+      expect(r.result().turns.map((t) => t.outcome?.type), close).toEqual([outcome]);
+    }
+  });
+
+  it("NEGATIVE CONTROL: an undeclared system subtype still emits nothing (only declared, carried subtypes ride)", () => {
+    const n = createClaudeNormalizer();
+    const other: unknown = { type: "system", subtype: "ui_placed", uuid: "00000000-0000-0000-0000-0000000000f9", session_id: SESSION };
+    expect([...n.push(JsonValue.parse(other)), ...n.flush()]).toEqual([]);
   });
 });
 
@@ -4706,7 +4767,7 @@ describe("createClaudeNormalizer — 0.3.258 result-meta additions (ModelUsage.c
     const evsC = [...m.push(JsonValue.parse(custom)), ...m.flush()];
     expect(evsC[1]).toMatchObject({ localCommand: "custom" });
 
-    // A non-string is guarded out, never thrown on (Tenet 6).
+    // A non-string is guarded out, never thrown on (SPEC §8.0).
     const bad: unknown = { ...resultSuccess("end_turn"), local_command: 7 };
     const k = createClaudeNormalizer();
     const evsB = [...k.push(JsonValue.parse(bad)), ...k.flush()];
@@ -4832,7 +4893,7 @@ describe("createClaudeNormalizer — 0.3.257 thinking-token telemetry → reason
     assertAllValid(evs);
   });
 
-  it("a malformed output_tokens_details never throws and fabricates no key (Tenet 6)", () => {
+  it("a malformed output_tokens_details never throws and fabricates no key (SPEC §8.0)", () => {
     const b = base();
     const wire: unknown = { ...b, usage: { ...b.usage, output_tokens_details: "nope" } };
     const n = createClaudeNormalizer();
@@ -5841,7 +5902,7 @@ describe("createClaudeNormalizer — result-frame subagent_stats (runtime-only, 
     expect(evs.map((e) => e.type)).toEqual(["turn.start", "turn.done"]);
   });
 
-  it("a malformed (non-object) subagent_stats is ignored, never thrown (Tenet 6)", () => {
+  it("a malformed (non-object) subagent_stats is ignored, never thrown (SPEC §8.0)", () => {
     const wire: unknown = { ...resultSuccess("end_turn"), subagent_stats: "nope" };
     const n = createClaudeNormalizer();
     const evs = [...n.push(JsonValue.parse(wire)), ...n.flush()];
@@ -6321,7 +6382,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     expect(alone[0]).not.toHaveProperty("usage");
   });
 
-  it("Tenet 6: a malformed error-subtype result (no usage trio) after an assistant error frame still closes once, with no usage key, and never throws", () => {
+  it("a malformed error-subtype result (no usage trio) after an assistant error frame still closes once, with no usage key, and never throws (SPEC §8.0)", () => {
     const n = createClaudeNormalizer();
     n.push(JsonValue.parse(apiErrorAssistantFrame()));
     const out = n.push({ type: "result", subtype: "error_during_execution", session_id: "sess_fixture", uuid: "u1" });
@@ -7475,6 +7536,10 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // The value 0.3.314 declares, named for the same reason: the table compiles
   // against the 0.3.310 pin as well as 0.3.314.
   type DeclaredSince0_3_314 = "sandbox_required_unavailable";
+  // The values 0.3.317 and 0.3.318 declare, named for the same reason: the
+  // table compiles against the 0.3.314 pin as well as 0.3.319.
+  type DeclaredSince0_3_317 = "initialize_not_first";
+  type DeclaredSince0_3_318 = "config_file_invalid";
 
   // EVERY documented value, exhaustively (a Record forces a compile error when
   // upstream adds one, so a new value is a decision, never a silent default).
@@ -7482,10 +7547,15 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // org_config_required_unavailable ("retrying may succeed"). org_verify_failed,
   // remote_settings_required_unavailable and session_held_by_background are
   // deliberate false: upstream never calls them retriable; org_config_refused is
-  // false in upstream's own words ("the fix, not a retry"), and so is
+  // false in upstream's own words ("the fix, not a retry"), and so are
   // sandbox_required_unavailable ("make the sandbox available or have the
-  // requirement changed") (see `startupFailureRetriable` in src).
-  const EXPECTED_RETRIABLE: Record<StartupFailureReason | DeclaredSince0_3_296 | DeclaredSince0_3_314, boolean> = {
+  // requirement changed"), initialize_not_first ("the fix is in the host or the
+  // wrapper script, not a retry") and config_file_invalid ("a retry alone does
+  // not help") (see `startupFailureRetriable` in src).
+  const EXPECTED_RETRIABLE: Record<
+    StartupFailureReason | DeclaredSince0_3_296 | DeclaredSince0_3_314 | DeclaredSince0_3_317 | DeclaredSince0_3_318,
+    boolean
+  > = {
     org_pin_api_key_conflict: false,
     provider_not_allowed: false,
     org_verify_failed: false,
@@ -7506,6 +7576,8 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     org_config_required_unavailable: true,
     org_config_refused: false,
     sandbox_required_unavailable: false,
+    initialize_not_first: false,
+    config_file_invalid: false,
   };
 
   // The zeroed error_during_execution result a stream-json run writes before
@@ -7520,7 +7592,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
 
   it("table: every documented value is carried verbatim as startupFailureReason and decides retriable", () => {
     const table = Object.entries(EXPECTED_RETRIABLE);
-    expect(table).toHaveLength(20);
+    expect(table).toHaveLength(22);
     for (const [reason, retriable] of table) {
       const evs = drive([startupFailure(reason)]);
       expect(evs.map((e) => e.type), reason).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);

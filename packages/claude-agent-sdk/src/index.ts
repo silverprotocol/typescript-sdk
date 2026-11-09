@@ -30,7 +30,7 @@
  *
  * `push(native)` structurally guards `native` → `SDKMessage`; on a guard failure it
  * routes the raw payload through the lossless `ext.anthropic.unparsed` channel and
- * returns — graceful, never throws (Tenet 6). Stable ids derive from the SDK ids
+ * returns — graceful, never throws (SPEC §8.0). Stable ids derive from the SDK ids
  * (`message.id`, block `id`, `tool_use_id`).
  */
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
@@ -253,7 +253,7 @@ function mapModelUsage(mu: SDKModelUsage): AgUsage {
 // but a result frame is discriminant-validated only, so a leaner producer (a
 // proxy, an older CLI) can omit it or a member. Through 0.7.0's stack an ABSENT
 // member passed the `!== null` check and threw a TypeError out of push()
-// (Tenet 6 / SPEC §8.0 "MUST NOT throw"; found while writing §10.23),
+// (SPEC §8.0 "MUST NOT throw"; found while writing §10.23),
 // and a missing counter summed to NaN. Both counters numbers ⇒ their sum;
 // anything else ⇒ absent.
 function serverToolRequestCount(usage: unknown): number | undefined {
@@ -703,7 +703,7 @@ function emitAssistantBlock(
 // yields well-formed `SDKMessage`s, but this is the deserialization boundary so we
 // confirm the discriminant + the per-arm load-bearing nested shape before driving
 // the engine. A user-defined type guard (not a cast) narrows on success; a failure
-// routes the raw payload to `ext.anthropic.unparsed` and returns (graceful, Tenet 6).
+// routes the raw payload to `ext.anthropic.unparsed` and returns (graceful, SPEC §8.0).
 function isJsonObject(v: unknown): v is { readonly [k: string]: JsonValue } {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
@@ -810,6 +810,14 @@ const CARRIED_SYSTEM_SUBTYPES = new Set<string>([
   "files_persisted",
   "memory_recall",
   "mirror_error",
+  // 0.3.317: system/session_writes_lost {error_code, lost[],
+  // transcript_session_ids?}, sent once as the CLI exits, after the last
+  // result, when the disk was full or over quota and lines of a session
+  // transcript or changes to ~/.claude.json were not saved. Upstream calls it
+  // safe to ignore, but a host that resumes one of the listed sessions may
+  // find part of its conversation missing, and no AgJSON event says so. A
+  // persistence-failure diagnostic like mirror_error above: whole-frame carry.
+  "session_writes_lost",
   // workspace#7 census-caught (2026-08-07, corpus/partials-sonnet5): the
   // system/status ping — status:'compacting'|'requesting'|null (+ optional
   // compact_result/compact_error). GENUINE consumer-facing agent-state signal
@@ -842,7 +850,7 @@ const CARRIED_STANDALONE_TYPES = new Set<string>([
   "conversation_reset",
 ]);
 
-// The top-level `type` literals the SDKMessage union declares (0.3.280: 39
+// The top-level `type` literals the SDKMessage union declares (0.3.319: 40
 // members over these 11 types). A frame whose `type` is NOT among them is
 // RUNTIME-ONLY: no d.ts diff shows it (the 0.3.272 lesson, now for a whole
 // frame type). The first one observed: `command_lifecycle`
@@ -881,7 +889,7 @@ function anthropicFrameKind(msg: SDKMessage): string | undefined {
 // arrived through `JsonValue.parse` and `isSDKMessage` validates only the
 // discriminants, so the typed `string[]` is nominal — guard the shape at
 // runtime (Array.isArray + every-string, the `resourceLinks` precedent) and
-// carry it verbatim. A malformed list is ignored, never thrown on (Tenet 6);
+// carry it verbatim. A malformed list is ignored, never thrown on (SPEC §8.0);
 // `string[]` is itself a JsonValue, so no cast is needed downstream.
 // A COPY, never the frame's own array: the value is emitted unparsed
 // (result-meta, message.metadata), core's StreamAssembler does not copy, and
@@ -1101,7 +1109,7 @@ function readStartupFailureReason(v: unknown): string | undefined {
 // The type's own lead sentence frames the whole enum as a refusal to start:
 // "Why Claude Code refused to start, so a host can offer the fix instead of a
 // retry." So a PRESENT reason means NOT retriable, except for the values
-// upstream itself EXPLICITLY describes as retriable. Through 0.3.314 that set is
+// upstream itself EXPLICITLY describes as retriable. Through 0.3.319 that set is
 // exactly two values:
 //  - `worktree_unverified`: "the session's worktree could not be verified
 //    right now; retrying may succeed."
@@ -1125,9 +1133,11 @@ function readStartupFailureReason(v: unknown): string | undefined {
 // gateway_access_denied, proxy_invalid, temp_dir_unusable, cwd_unavailable, shell_tool_missing,
 // worktree_resume_refused, cli_version_too_old, bypass_root, and 0.3.296's
 // org_config_refused: "signing in again or an admin's change is the fix, not a
-// retry", and 0.3.314's sandbox_required_unavailable: "make the sandbox
-// available or have the requirement changed") names a configuration, policy or
-// environment fix, and an unknown future value
+// retry", 0.3.314's sandbox_required_unavailable: "make the sandbox
+// available or have the requirement changed", 0.3.317's initialize_not_first:
+// "the fix is in the host or the wrapper script, not a retry", and 0.3.318's
+// config_file_invalid: "a retry alone does not help") names a configuration,
+// policy or environment fix, and an unknown future value
 // inherits the enum's "offer the fix instead of a retry" framing. An ABSENT
 // reason never reaches this function: the error arm keeps its old rule, so
 // older producers are byte-identical.
@@ -1179,7 +1189,7 @@ function resultErrorFields(msg: SDKResultSuccessMsg): { readonly message: string
 // Absent fields ⇒ undefined (never an empty bag; pre-0.3.220 wire is
 // byte-identical). Nested access is runtime-guarded like the error arm's
 // `errors` guard: `isSDKMessage` validates only `subtype` on a result frame,
-// and a malformed frame must not throw (Tenet 6).
+// and a malformed frame must not throw (SPEC §8.0).
 //
 // 0.3.258 bump — three more result-frame siblings join the SAME carry (one
 // carrier per concept, §0.6; nothing new on the ext vocabulary):
@@ -1405,7 +1415,7 @@ function readModelUsageSinceLastResult(v: unknown): { [k: string]: JsonValue } |
 
 // A result frame's turn usage, or undefined when the frame's usage trio is not
 // the shape `mapTurnUsage` dereferences. Both result arms are
-// discriminant-validated only, so every call goes through this guard (Tenet 6:
+// discriminant-validated only, so every call goes through this guard (SPEC §8.0:
 // a malformed frame must not throw out of push()); absent ⇒ no usage key.
 // The guard covers each property `mapTurnUsage` reads unguarded: the `usage`
 // object and its minimal real shape (numeric input/output token counts, so an
@@ -2433,7 +2443,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   }
 
   // Evict every messageId ever produced for each uuid in `uuids`. An uuid this
-  // facet never observed is skipped (Tenet 6: nothing is fabricated — the fold
+  // facet never observed is skipped (no remove is fabricated — the fold
   // has nothing live under an unknown id anyway; `reduce()`'s `#removeMessage`
   // is a documented no-op on an unknown id regardless). Safe to call from BOTH
   // retraction sources without double-effect: `supersedes` fires "on arrival"
@@ -3337,7 +3347,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // discriminant-validated, and false/absent must stay on the success path
       // byte-for-byte. The stash entry is consumed either way.
       const stashedError = takeStashedTurnError(turnId);
-      // Shape-guarded once for every close below (Tenet 6; see guardedTurnUsage).
+      // Shape-guarded once for every close below (SPEC §8.0; see guardedTurnUsage).
       const turnUsage = guardedTurnUsage(msg);
       const apiErrorTurn = msg.is_error === true;
       const safety: AgSafety[] | undefined =
@@ -3485,7 +3495,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // Guard `errors` and `subtype` defensively: `isSDKMessage` only checks
       // `typeof v.subtype === "string"` for the result arm — it does NOT validate
       // the `errors` array. A malformed message (missing errors, wrong subtype) must
-      // not throw (Tenet 6: graceful, never throws).
+      // not throw (SPEC §8.0: graceful, never throws).
       const errors = Array.isArray(msg.errors) ? msg.errors : [];
       const subtype = typeof msg.subtype === "string" ? msg.subtype : "error_unknown";
       // Since claude-agent-sdk 0.3.274: a known startup failure says why the CLI refused to
@@ -3500,7 +3510,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           : subtype !== "error_max_turns";
       // Denials ride the SAME carrier as on the success arm, at the same point.
       // This arm is discriminant-validated only, so the array is shape-guarded
-      // (a malformed entry is skipped; Tenet 6: never throw).
+      // (a malformed entry is skipped; SPEC §8.0: never throw).
       const rawDenials: unknown = isJsonObject(msg) ? msg["permission_denials"] : undefined;
       const denials = Array.isArray(rawDenials)
         ? rawDenials.flatMap((d: unknown) =>
@@ -3523,7 +3533,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // second turn.error for the same turnId (INV-TURN), with this frame's
         // usage (the success arm's mapping). This arm is only
         // discriminant-validated, so the usage trio is shape-guarded first
-        // (Tenet 6: a malformed frame must not throw); absent ⇒ no usage key.
+        // (SPEC §8.0: a malformed frame must not throw); absent ⇒ no usage key.
         // The guard (`guardedTurnUsage`) covers every property `mapTurnUsage`
         // dereferences — `usage: {}` or a null modelUsage entry would otherwise
         // throw here, after the stash was already consumed.
@@ -3646,8 +3656,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       return;
     }
 
-    // Fixture-drift ratchet (2026-07-03 follow-up; +2 on the 0.3.207 bump):
-    // 17 carried arms with genuine consumer-facing content and no existing
+    // Fixture-drift ratchet (2026-07-03 follow-up; 20 arms as of 0.3.319):
+    // the carried arms with genuine consumer-facing content and no existing
     // AgJSON home — uniform lossless carry (see `anthropicFrameKind` doc
     // comment above for the full per-arm reasoning, SPEC §8 item 22).
     const carriedKind = anthropicFrameKind(msg);
@@ -3697,7 +3707,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // frame is the same reference, anything else its JSON form).
       const frame = native;
       if (!isSDKMessage(frame)) {
-        // Graceful guard (Tenet 6): route the raw payload through the lossless
+        // Graceful guard (SPEC §8.0): route the raw payload through the lossless
         // vendor channel rather than throwing. Nest under `native` so a payload
         // that carries its own `type` key (the common malformed-SDKMessage shape
         // that lands here) does NOT clobber the `ext.anthropic.unparsed` event type
