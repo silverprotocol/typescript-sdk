@@ -62,7 +62,7 @@ describe("an unmatched functionResponse holding credential material", () => {
     const { seq: _seq, ...shape } = err;
     expect(shape).toEqual({ ...ORPHAN_ERROR, turnId: out.find((e) => e.type === "turn.start")?.["turnId"] });
     expect(JSON.stringify(out)).not.toContain(SECRET);
-    expect(JSON.stringify(err)).not.toContain("ghost");
+    expect(JSON.stringify(out)).not.toContain("ghost");
     expect(out.some((e) => e.type === "tool.done")).toBe(false);
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
