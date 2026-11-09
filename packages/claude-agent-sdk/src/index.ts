@@ -811,8 +811,8 @@ const CARRIED_SYSTEM_SUBTYPES = new Set<string>([
   "memory_recall",
   "mirror_error",
   // 0.3.317: system/session_writes_lost {error_code, lost[],
-  // transcript_session_ids?}, sent once as the CLI exits, after the last
-  // result, when the disk was full or over quota and lines of a session
+  // transcript_session_ids?}, sent at most once, as the CLI exits with status
+  // 0 after the last result, when the disk was full or over quota and lines of a session
   // transcript or changes to ~/.claude.json were not saved. Upstream calls it
   // safe to ignore, but a host that resumes one of the listed sessions may
   // find part of its conversation missing, and no AgJSON event says so. A

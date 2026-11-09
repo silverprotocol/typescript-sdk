@@ -3482,8 +3482,11 @@ describe("createClaudeNormalizer — uniform vendor-frame carry (ext.anthropic.f
 // ─── 0.3.317 system/session_writes_lost rides the uniform carry ─────────────
 // Declared from 0.3.317, so the fixture is typed `unknown` and enters through
 // the JSON boundary: the suite compiles against the 0.3.314 pin as well. The
-// CLI sends it once as it exits, after the last result, so every case below
-// pushes it after the turn has closed.
+// CLI sends it at most once, as it exits with status 0 after the last result,
+// so every case below pushes it after the turn has closed. Upstream says a run
+// that exits 1 (as after an error result) gets only the stderr line, though CLI
+// 2.1.317 and some later releases sent the message there too; the error-close
+// case is defensive, for those releases.
 describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides ext.anthropic.frame", () => {
   const SESSION = "sess_fixture";
   const writesLost: unknown = {
@@ -3508,7 +3511,7 @@ describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides 
     expect(r.needsResync).toBe(false);
   });
 
-  it("after the last result: rides after the turn's close and leaves the folded outcome as it was, on a success and on an error close", () => {
+  it("after the last result: rides after the turn's close and leaves the folded outcome as it was, on a success close and (defensively) an error close", () => {
     const cases: ReadonlyArray<{ result: unknown; close: string; outcome: string }> = [
       { result: resultSuccess("end_turn"), close: "turn.done", outcome: "success" },
       { result: resultError("error_during_execution"), close: "turn.error", outcome: "error" },
