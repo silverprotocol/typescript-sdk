@@ -33,7 +33,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Reducer, type AgEvent, type JsonValue } from "@silverprotocol/core";
+import { AgEvent, Reducer, type JsonValue } from "@silverprotocol/core";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { HOST_COMPLETE_MARKER, replayNatives, splitHostCompleteMarker } from "./replay.js";
 
@@ -334,6 +334,126 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
       ]);
       const golden = JSON.parse(readFileSync(join(CORPUS, d, "adk.agjson.json"), "utf8")) as JsonValue[];
       expect(JSON.stringify(marked.agjson), d).toBe(JSON.stringify(golden));
+    }
+  });
+});
+
+/** §10 item 47, the ADK pairs: live runs paused on a tool call and resumed by a
+ *  second runAsync on the same session (fixtures/adk-resume/, FIXTURES.md). One
+ *  Normalizer per invoke, one threadId, one Reducer over both invokes. The
+ *  resume's result is a cross-invoke tool result (§5.0 INV-XINV): no tool.start
+ *  in the resuming invoke, one final tool.done on the messageId
+ *  "<turnId>:<toolCallId>:result", landing in its own role:"tool" message. The
+ *  credential run's tool also returned an interim result in the pausing invoke,
+ *  so that pair's fold holds two tool-result blocks for the id, one per turn. */
+const RESUME_DIR = join(E2E, "fixtures", "adk-resume");
+const RESUME_PAIRS = [
+  { name: "credential-resume", tool: "read_mail", results: 2 },
+  { name: "confirmation-resume", tool: "delete_file", results: 1 },
+] as const;
+type Ev = AgEvent & { [k: string]: unknown };
+
+function normalizeInvoke(natives: JsonValue[]): Ev[] {
+  const n = createAdkNormalizer({ threadId: "th-resume" });
+  const out: Ev[] = [];
+  for (const f of natives) out.push(...(n.push(f) as Ev[]));
+  out.push(...(n.flush() as Ev[]));
+  return out;
+}
+function reduceAll(evs: Ev[]): Reducer {
+  const r = new Reducer();
+  for (const e of evs) r.push(e);
+  return r;
+}
+/** The id of the run's own tool call (not a reserved adk_request_* call). */
+function toolCallIdOf(natives: JsonValue[], tool: string): string {
+  const ids: string[] = [];
+  for (const e of natives) {
+    const parts = ((e as { content?: { parts?: unknown[] } }).content?.parts ?? []) as Array<{ functionCall?: { name?: string; id?: string } }>;
+    for (const p of parts) if (p.functionCall?.name === tool && typeof p.functionCall.id === "string") ids.push(p.functionCall.id);
+  }
+  expect(ids).toHaveLength(1);
+  return ids[0]!;
+}
+
+describe("§10 item 47 (ADK): a cross-invoke tool result over the live resume pairs", () => {
+  it("the resume fixture set is complete (non-vacuity)", () => {
+    const have = readdirSync(RESUME_DIR).filter((f) => f.endsWith(".native.json")).sort();
+    const want = RESUME_PAIRS.flatMap((p) => [`${p.name}.invoke1.native.json`, `${p.name}.invoke2.native.json`]).sort();
+    expect(have).toEqual(want);
+  });
+
+  it("item 47 (ADK): a credential- or confirmation-paused run and its resume fold one call and its results across two invokes; the resume's result lands in its own tool-role message on messageId <turnId>:<toolCallId>:result", () => {
+    for (const p of RESUME_PAIRS) {
+      const load1 = JSON.parse(readFileSync(join(RESUME_DIR, `${p.name}.invoke1.native.json`), "utf8")) as JsonValue[];
+      const load2 = JSON.parse(readFileSync(join(RESUME_DIR, `${p.name}.invoke2.native.json`), "utf8")) as JsonValue[];
+      const id = toolCallIdOf(load1, p.tool);
+      // push() does not throw; every emitted event parses.
+      const first = normalizeInvoke(load1);
+      const resume = normalizeInvoke(load2);
+      for (const e of [...first, ...resume]) expect(() => AgEvent.parse(e), `${p.name} ${e.type}`).not.toThrow();
+
+      const r1 = reduceAll(first);
+      const r2 = reduceAll(resume);
+      const rPair = reduceAll([...first, ...resume]);
+      expect([r1.needsResync, r2.needsResync, rPair.needsResync], p.name).toEqual([false, false, false]);
+
+      // The resuming invoke: no tool.start for the call, exactly one final tool.done,
+      // in a turn this invoke opened, on its own new message.
+      expect(resume.filter((e) => e.type === "tool.start" && e["toolCallId"] === id), p.name).toHaveLength(0);
+      const finals = resume.filter((e) => e.type === "tool.done" && e["toolCallId"] === id && e["more"] !== true);
+      expect(finals, p.name).toHaveLength(1);
+      const done = finals[0]!;
+      const turnId = done["turnId"] as string;
+      const starts = (evs: Ev[]) => new Set(evs.filter((e) => e.type === "turn.start").map((e) => e["turnId"] as string));
+      expect(starts(resume).has(turnId), p.name).toBe(true);
+      expect(starts(first).has(turnId), p.name).toBe(false);
+      expect(done["messageId"], p.name).toBe(`${turnId}:${id}:result`);
+      const firstMessages = new Set(first.filter((e) => e.type === "message.start").map((e) => e["id"] as string));
+      expect(firstMessages.has(done["messageId"] as string), p.name).toBe(false);
+
+      // The resume folded alone: exactly one tool message, on that messageId, holding one result for the call.
+      const toolMsgs = r2.result().messages.filter((m) => m.role === "tool");
+      expect(toolMsgs, p.name).toHaveLength(1);
+      expect(toolMsgs[0]!.id, p.name).toBe(done["messageId"]);
+      expect(toolMsgs[0]!.content.filter((b) => b.type === "tool-result" && (b as { toolCallId?: string }).toolCallId === id), p.name).toHaveLength(1);
+
+      // The pausing invoke: its last terminal is the paused close.
+      const pausing = first.filter((e) => TERMINALS.has(e.type));
+      expect(pausing, p.name).toHaveLength(1);
+      expect(pausing[0]!.type, p.name).toBe("turn.done");
+      expect(outcomeOf(pausing[0]!).type, p.name).toBe("paused");
+      const pausingTurn = pausing[0]!["turnId"] as string;
+
+      // The pair fold: one tool-call, and one result per invoke that returned one, in different turns.
+      const res = rPair.result();
+      const blocks = (type: string) => res.messages.flatMap((m) => m.content.filter((b) => b.type === type && (b as { toolCallId?: string }).toolCallId === id).map(() => ({ turnId: m.turnId, messageId: m.id, role: m.role })));
+      const calls = blocks("tool-call");
+      const results = blocks("tool-result");
+      expect(calls, p.name).toHaveLength(1);
+      expect(calls[0]!.turnId, p.name).toBe(pausingTurn);
+      expect(results, p.name).toHaveLength(p.results);
+      const resumed = results.filter((b) => b.messageId === done["messageId"]);
+      expect(resumed, p.name).toHaveLength(1);
+      expect(resumed[0], p.name).toEqual({ turnId, messageId: done["messageId"], role: "tool" });
+      expect(resumed[0]!.turnId, p.name).not.toBe(calls[0]!.turnId);
+
+      const pausingDones = first.filter((e) => e.type === "tool.done" && e["toolCallId"] === id);
+      if (p.results === 2) {
+        // The credential run's interim result: exactly one final tool.done in the pausing
+        // turn, kept beside the call in that turn's assistant message (its messageId unpinned).
+        expect(pausingDones, p.name).toHaveLength(1);
+        expect(pausingDones[0]!["more"], p.name).not.toBe(true);
+        expect(pausingDones[0]!["turnId"], p.name).toBe(pausingTurn);
+        const placeholder = results.filter((b) => b.messageId !== done["messageId"]);
+        expect(placeholder, p.name).toHaveLength(1);
+        expect(placeholder[0], p.name).toEqual({ turnId: pausingTurn, messageId: calls[0]!.messageId, role: "assistant" });
+      } else {
+        expect(pausingDones, p.name).toHaveLength(0);
+      }
+
+      // The resume leaves the pausing invoke's turn record as it was.
+      expect(res.turns.find((t) => t.turnId === pausingTurn), p.name).toEqual(r1.result().turns.find((t) => t.turnId === pausingTurn));
     }
   });
 });
