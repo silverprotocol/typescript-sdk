@@ -1161,6 +1161,23 @@ function canonicalJson(v: JsonValue): string {
     .join(",")}}`;
 }
 
+/** An Interactions-route close (`partial: false` and `turnComplete: true`
+ *  with an `interactionId`), and what the facet maps of it: the event in sorted-key JSON without `id` and
+ *  `timestamp`, the two members it maps to nothing that ADK sets afresh on
+ *  every event it yields (NO_EMIT_EVENT_MEMBERS). `undefined` for any other
+ *  event. See `lastInteractionsEvent`. */
+function interactionsClose(native: JsonValue): { interactionId: string; mapped: string } | undefined {
+  // ADK also yields `partial: false` mid-response, with `turnComplete: false`:
+  // each media delta and each finished function call (@google/adk 2.2.1
+  // through 2.4.0, dist/esm/models/interactions_utils.js :490-498 and
+  // :521-526). Those are not closes, and two equal ones in a row are two parts.
+  if (!isJsonObject(native) || native["partial"] !== false || native["turnComplete"] !== true) return undefined;
+  const interactionId = native["interactionId"];
+  if (typeof interactionId !== "string" || interactionId.length === 0) return undefined;
+  const { id: _id, timestamp: _timestamp, ...mapped } = native;
+  return { interactionId, mapped: canonicalJson(mapped) };
+}
+
 /** A native member that fits the resource-link block: core's own schema for
  *  that member accepts it AND leaves it unchanged, so the block carries it
  *  verbatim. `undefined` when it does not fit (it then rides the residual). */
@@ -2240,6 +2257,22 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // inside the call; any other event closes it first, as the call the record
   // followed had ended.
   const heldByStateRecord = new Map<string, string>();
+  // Per Interactions response (interactionId): what the facet maps of the
+  // response's last event, when that event was a close (interactionsClose);
+  // no entry after any other event of the response (a chunk, a media delta,
+  // a finished function call). ADK's Interactions converter closes a streamed
+  // response at `interaction.completed` and then again when the stream ends,
+  // each time with every part so far (models/interactions_utils.js), and a
+  // `completed` status update can close it once more. A close that
+  // maps to exactly what the response's previous event mapped to, its `id`
+  // and `timestamp` aside, is that repeat: §8.0 item 3 drops it, and since
+  // nothing of it differs from what the facet already mapped, push() emits
+  // nothing for it (no second rendering, and no new turn after a success
+  // close). Any mapped difference (more text, other parts, usage, a state
+  // change) is a new close and maps as before. The map lives as long as the
+  // normalizer (one per `runAsync()` call) and keeps one entry per response,
+  // media included.
+  const lastInteractionsEvent = new Map<string, string>();
   // Per turn and role: the transcription chunks streamed so far (see driveAdkTopLevel).
   const streamedTranscription = new Map<string, string>();
   // Per turn: the Live usage reports' modality details, one entry per report.
@@ -2823,6 +2856,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         a.emitExt("google", "unparsed", { native: nativeWithoutRelayBookkeeping(event) });
         return a.drain();
       }
+      // An Interactions response's repeated close (see lastInteractionsEvent).
+      const close = interactionsClose(event);
+      if (close !== undefined && lastInteractionsEvent.get(close.interactionId) === close.mapped) return a.drain();
+      if (close !== undefined) lastInteractionsEvent.set(close.interactionId, close.mapped);
+      else if (typeof event.interactionId === "string") lastInteractionsEvent.delete(event.interactionId);
       drive(event, omitted);
       return a.drain();
     },
