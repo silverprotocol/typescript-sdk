@@ -7778,6 +7778,160 @@ describe("createOpenaiNormalizer — RS a resumed invoke's leading tool_output o
   });
 });
 
+describe("createOpenaiNormalizer — a result for a call with no tool.start in the invoke, while a turn is open, lands in its own role:\"tool\" message (SPEC §5.0 INV-XINV)", () => {
+  // Not a shape agents-core 0.21.0 streams: a resumed invoke's results lead
+  // (before any response.created), and run-items follow their response's
+  // terminal. A host can still push one; it never lands in the open
+  // assistant message.
+  const out = (callId: string): JsonValue =>
+    runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "echo", callId, status: "completed", output: "ok" }, output: "ok" });
+  const MSG = { type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "before after", annotations: [] }] };
+  function fold(natives: JsonValue[]): { evs: AgEvent[]; r: Reducer } {
+    const n = createOpenaiNormalizer({ invokeId: "inv2", threadId: "T" });
+    const evs = natives.flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    return { evs, r };
+  }
+  const holderOf = (r: Reducer, callId: string) =>
+    r.result().messages.find((m) => m.content.some((b) => b.type === "tool-result" && Reflect.get(b, "toolCallId") === callId));
+
+  it("mid-response: the open turn, messageId \"<callId>:result\", and the assistant message keeps only its text", () => {
+    const { evs, r } = fold([
+      rawModel({ type: "response.created", response: { id: "resp_1", model: "m" } }),
+      rawModel({ type: "response.output_item.added", item: MSG, output_index: 0 }),
+      rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "before ", output_index: 0, content_index: 0 }),
+      out("call_X"),
+      rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "after", output_index: 0, content_index: 0 }),
+      rawModel({ type: "response.output_item.done", item: MSG, output_index: 0 }),
+      rawModel({ type: "response.completed", response: { id: "resp_1", status: "completed", output: [MSG], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } }),
+    ]);
+    expect(r.needsResync).toBe(false);
+    expect(evs.find((e) => e.type === "tool.done")).toMatchObject({ toolCallId: "call_X", turnId: "turn_resp_1", messageId: "call_X:result" });
+    expect(evs.some((e) => e.type === "tool.start")).toBe(false);
+    expect(holderOf(r, "call_X")).toMatchObject({ id: "call_X:result", role: "tool", turnId: "turn_resp_1" });
+    expect(r.result().messages.find((m) => m.id === "msg_turn_resp_1")?.content.map((b) => b.type)).toEqual(["text"]);
+  });
+
+  it("after a turn a run-item opened (a shell call with no response open): the same", () => {
+    const { evs, r } = fold([
+      runItem("tool_called", { type: "tool_call_item", rawItem: { type: "shell_call", id: "sh_1", callId: "call_sh_1", status: "completed", action: { commands: ["echo hi"] } } }),
+      out("call_X"),
+    ]);
+    expect(evs.find((e) => e.type === "tool.done" && Reflect.get(e, "toolCallId") === "call_X")).toMatchObject({ turnId: "turn_inv2_1", messageId: "call_X:result" });
+    expect(evs.some((e) => e.type === "tool.start" && Reflect.get(e, "toolCallId") === "call_X")).toBe(false);
+    expect(holderOf(r, "call_X")).toMatchObject({ id: "call_X:result", role: "tool" });
+    expect(r.result().messages.find((m) => m.id === "msg_turn_inv2_1")?.content.map((b) => b.type)).toEqual(["tool-call"]);
+  });
+
+  // The same shape at the other result sites: a built-in output, a tool_search
+  // output and a handoff output, each with no call in this invoke.
+  const midResponse = (result: JsonValue): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id: "resp_1", model: "m" } }),
+    rawModel({ type: "response.output_item.added", item: MSG, output_index: 0 }),
+    rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "before ", output_index: 0, content_index: 0 }),
+    result,
+    rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "after", output_index: 0, content_index: 0 }),
+    rawModel({ type: "response.output_item.done", item: MSG, output_index: 0 }),
+    rawModel({ type: "response.completed", response: { id: "resp_1", status: "completed", output: [MSG], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } }),
+  ];
+  function expectOwnToolMessage(evs: AgEvent[], r: Reducer, callId: string): void {
+    expect(r.needsResync).toBe(false);
+    expect(evs.find((e) => e.type === "tool.done" && Reflect.get(e, "toolCallId") === callId)).toMatchObject({ turnId: "turn_resp_1", messageId: `${callId}:result` });
+    expect(evs.some((e) => e.type === "tool.start" && Reflect.get(e, "toolCallId") === callId)).toBe(false);
+    expect(holderOf(r, callId)).toMatchObject({ id: `${callId}:result`, role: "tool", turnId: "turn_resp_1" });
+    expect(r.result().messages.find((m) => m.id === "msg_turn_resp_1")?.content.map((b) => b.type)).toEqual(["text"]);
+  }
+
+  it("a built-in output (shell_call_output) mid-response: the same", () => {
+    const { evs, r } = fold(
+      midResponse(
+        runItem("tool_output", {
+          type: "tool_call_output_item",
+          rawItem: { type: "shell_call_output", callId: "call_sh_X", output: [{ stdout: "hi\n", stderr: "", outcome: { type: "exit", exitCode: 0 } }] },
+          output: "hi\n",
+        }),
+      ),
+    );
+    expectOwnToolMessage(evs, r, "call_sh_X");
+  });
+
+  it("a tool_search output mid-response: the same", () => {
+    const { evs, r } = fold(
+      midResponse(
+        runItem("tool_search_output_created", {
+          type: "tool_search_output_item",
+          rawItem: { type: "tool_search_output", callId: "call_search_X", tools: [{ type: "tool_reference", functionName: "get_weather" }] },
+        }),
+      ),
+    );
+    expectOwnToolMessage(evs, r, "call_search_X");
+  });
+
+  it("a handoff output mid-response for a call with no tool.start: the same, and the handoff event lands in the open turn", () => {
+    const { evs, r } = fold(
+      midResponse(
+        runItem("handoff_occurred", {
+          type: "handoff_output_item",
+          rawItem: { type: "function_call_result", name: "transfer_to_billing_agent", callId: "call_ho_X", status: "completed", output: "Transferring to billing_agent" },
+          sourceAgent: { name: "triage_agent" },
+          targetAgent: { name: "billing_agent" },
+        }),
+      ),
+    );
+    expectOwnToolMessage(evs, r, "call_ho_X");
+    expect(evs.find((e) => e.type === "handoff")).toMatchObject({ kind: "transfer", toAgentName: "billing_agent", turnId: "turn_resp_1" });
+  });
+
+  it("a handoff output mid-response whose bracket an earlier response opened: the result takes the open turn, and the handoff event keeps the bracket's parent turn", () => {
+    const resp = (id: string, text: string): JsonValue[] => {
+      const m = { ...MSG, id: `msg_${id}`, content: [{ type: "output_text", text, annotations: [] }] };
+      return [
+        rawModel({ type: "response.created", response: { id, model: "m" } }),
+        rawModel({ type: "response.output_item.added", item: m, output_index: 0 }),
+        rawModel({ type: "response.output_text.delta", item_id: m.id, delta: text, output_index: 0, content_index: 0 }),
+        rawModel({ type: "response.output_item.done", item: m, output_index: 0 }),
+        rawModel({ type: "response.completed", response: { id, status: "completed", output: [m], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } }),
+      ];
+    };
+    const second = resp("resp_2", "two");
+    const { evs, r } = fold([
+      ...resp("resp_1", "one"),
+      runItem("handoff_requested", {
+        type: "handoff_call_item",
+        rawItem: { type: "function_call", name: "transfer_to_billing_agent", callId: "call_ho_Y", status: "completed", arguments: "{}" },
+        agent: { name: "triage_agent" },
+      }),
+      ...second.slice(0, 3),
+      runItem("handoff_occurred", {
+        type: "handoff_output_item",
+        rawItem: { type: "function_call_result", name: "transfer_to_billing_agent", callId: "call_ho_Y", status: "completed", output: "Transferring to billing_agent" },
+        sourceAgent: { name: "triage_agent" },
+        targetAgent: { name: "billing_agent" },
+      }),
+      ...second.slice(3),
+    ]);
+    expect(evs.find((e) => e.type === "tool.done" && Reflect.get(e, "toolCallId") === "call_ho_Y")).toMatchObject({ turnId: "turn_resp_2", messageId: "call_ho_Y:result" });
+    expect(holderOf(r, "call_ho_Y")).toMatchObject({ id: "call_ho_Y:result", role: "tool", turnId: "turn_resp_2" });
+    expect(evs.find((e) => e.type === "handoff")).toMatchObject({ toAgentName: "billing_agent", turnId: "turn_resp_1" });
+  });
+
+  it("negative control: a result whose call this invoke started keeps landing on its call's message, with no messageId", () => {
+    const FC = { type: "function_call", id: "fc_1", call_id: "call_1", name: "echo", arguments: "{}", status: "completed" };
+    const { evs, r } = fold([
+      rawModel({ type: "response.created", response: { id: "resp_2", model: "m" } }),
+      rawModel({ type: "response.output_item.added", item: FC, output_index: 0 }),
+      rawModel({ type: "response.output_item.done", item: FC, output_index: 0 }),
+      rawModel({ type: "response.completed", response: { id: "resp_2", status: "completed", output: [FC], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } } }),
+      out("call_1"),
+    ]);
+    const done = evs.find((e) => e.type === "tool.done");
+    expect(done).toMatchObject({ toolCallId: "call_1", turnId: "turn_resp_2" });
+    expect(done !== undefined && "messageId" in done).toBe(false);
+    expect(holderOf(r, "call_1")).toMatchObject({ id: "msg_turn_resp_2", role: "assistant" });
+  });
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // `tool.start.providerExecuted` (SPEC:632; tool-call block
 // `providerExecuted`, SPEC:210; SPEC:496 "server already ran it; client MUST

@@ -2349,6 +2349,21 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     return undefined;
   }
 
+  /**
+   * The owner of a tool result whose call has no `tool.start` in this invoke
+   * (SPEC §5.0 INV-XINV): the leading-result turn when no response is open
+   * (`openTurnForLeadingResult`), else the open turn, with the result in its
+   * own role:"tool" message, `"<callId>:result"`, the id the leading arm
+   * derives. A result carrying no `messageId` would land inside the open
+   * assistant message. Undefined only while no turn is open, which
+   * `openTurnForLeadingResult` never leaves.
+   */
+  function unmatchedResultOwner(callId: string): { turnId: string; messageId: string } | undefined {
+    const leading = openTurnForLeadingResult(callId);
+    if (leading !== undefined) return leading;
+    return turnId !== undefined ? { turnId, messageId: `${callId}:result` } : undefined;
+  }
+
   /** The misalignment notice (SPEC §13.10, §8.0 item 33; see the `response.failed` arm). */
   function emitMisalignmentNotice(
     responseIdForNotice: string,
@@ -3377,7 +3392,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       ...(outcome === "denied" ? {} : { isError: outcome === "error" }),
       ...(structuredContent !== undefined ? { structuredContent } : {}),
       ...(providerMetadata !== undefined ? { providerMetadata } : {}),
-      ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (openTurnForLeadingResult(toolCallId) ?? {})),
+      ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(toolCallId) ?? {})),
     });
     drainPendingTool(toolCallId, doneTurnId);
   }
@@ -3913,7 +3928,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       content,
       outcome: "ok",
       ...(searchMeta !== undefined ? { providerMetadata: searchMeta } : {}),
-      ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (openTurnForLeadingResult(toolCallId) ?? {})),
+      ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(toolCallId) ?? {})),
     });
     drainPendingTool(toolCallId, doneTurnId);
   }
@@ -4070,7 +4085,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
             ...(uiData !== undefined ? { uiData } : {}),
             ...(resultMeta !== undefined ? { _meta: resultMeta } : {}),
             ...(doneMeta !== undefined ? { providerMetadata: doneMeta } : {}),
-            ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (openTurnForLeadingResult(rawItem.callId) ?? {})),
+            ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(rawItem.callId) ?? {})),
           });
           drainPendingTool(rawItem.callId, doneTurnId);
           return;
@@ -4192,7 +4207,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // so the `handoff` event below lands in the same turn as the result.
           const result = item.rawItem;
           const doneTurnId = resolvePendingTurnId(result.callId);
-          const owner = doneTurnId !== undefined ? { turnId: doneTurnId } : (openTurnForLeadingResult(result.callId) ?? {});
+          const leading = doneTurnId === undefined ? openTurnForLeadingResult(result.callId) : undefined;
+          const owner = doneTurnId !== undefined ? { turnId: doneTurnId } : (leading ?? unmatchedResultOwner(result.callId) ?? {});
           // Defensive orphan (no open bracket — e.g. a resumed/truncated stream):
           // still emit the `handoff` event losslessly rather than dropping the
           // now-known identity (Tenet 6) — it just doesn't close anything. It
@@ -4201,7 +4217,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // brackets open (agents-core <=0.8.0) the engine's backfill would pick
           // the last-restored nested turn; on every single-bracket stream this is
           // the value the backfill gave.
-          const handoffOwner = doneTurnId ?? ("turnId" in owner ? owner.turnId : undefined) ?? open?.parentTurnId;
+          const handoffOwner = doneTurnId ?? leading?.turnId ?? open?.parentTurnId;
           a.emit({
             type: "handoff",
             kind: "transfer",
