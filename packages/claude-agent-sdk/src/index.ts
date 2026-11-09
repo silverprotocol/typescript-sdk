@@ -1697,9 +1697,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // records `outcome: "error"` with `isError`, not "denied". "denied" stays
   // for a call kept from running. The detector reads structural signals only,
   // never the correction text:
-  //  - the trigger: the frame right after the tool_result is the CLI's
-  //    top-level interrupt marker, a user frame whose one text block is
-  //    "[Request interrupted by user for tool use]";
+  //  - the trigger: the CLI's top-level interrupt marker, a user frame whose
+  //    one text block is "[Request interrupted by user for tool use]",
+  //    arrives after the tool_result before any frame that continues the
+  //    turn (`continuesTopLevelTurn`);
   //  - the decider: the turn's result signals an interruption
   //    (`resultSignalsInterruption`; a Stop during a tool says
   //    terminal_reason "aborted_tools"), and its `permission_denials`, which
@@ -1708,9 +1709,11 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // A refusal whose turn stops (a canUseTool deny with interrupt) also gets
   // the marker and an interrupted result, but its call is in
   // permission_denials, so it stays "denied". So the tool.done of a top-level
-  // "user-rejected" result is HELD instead of emitted. The next frame that is
-  // not the marker releases it unchanged ("denied"), so a turn that goes on
-  // after a refusal keeps its order. After the marker, the turn's result
+  // "user-rejected" result is HELD instead of emitted. The next frame that
+  // continues the turn, other than the marker, releases it unchanged
+  // ("denied"), so a turn that goes on after a refusal keeps its order. Other
+  // frames (system notices, a subagent's frames, the rest of a stream already
+  // open) leave it held, in either window, before or after the marker. After the marker, the turn's result
   // decides, and the tool.done is emitted from that result's push(), before
   // the denials carrier and the turn close. The "error" record keeps the
   // native content and the `_meta` toolResultMeta entry (the stamp)
@@ -1731,6 +1734,49 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     return isJsonObject(only) && only["type"] === "text" && only["text"] === INTERRUPT_FOR_TOOL_USE_MARKER
       ? INTERRUPT_FOR_TOOL_USE_MARKER
       : undefined;
+  }
+  // Whether `frame` continues the top-level turn: a top-level assistant
+  // frame, a top-level stream_event that starts a new message
+  // (`message_start`), or a top-level user frame. Such a frame releases a
+  // held tool.done unchanged. Every other frame leaves it held for the turn's
+  // result: a system frame, a subagent's frame, a command_lifecycle frame,
+  // any other type, and the rest of a stream already open (content_block_*,
+  // message_delta, message_stop), since a draining stream starts nothing. The CLI writes background-task notices (task_updated,
+  // task_notification, background_tasks_changed) to the output as they
+  // happen, and the Stop that cuts off a tool call also stops running
+  // background tasks. So those notices can land before or after the marker,
+  // and before the result.
+  // Two kinds of top-level user frame do not continue it either: a replay
+  // ack (`isReplay: true`, which the user branch skips), and a frame whose
+  // every block is a tool_result stamped "user-rejected" with is_error. A Stop
+  // that cuts off parallel calls stamps each call's result in its own frame,
+  // so such a frame joins the hold (the user branch holds its tool.done too).
+  // DISCLOSED: a frame mixing such a tool_result with another block releases
+  // (no CLI path writes one: each cut-off call gets its own frame).
+  function continuesTopLevelTurn(frame: unknown): boolean {
+    if (!isJsonObject(frame)) return false;
+    const type = frame["type"];
+    if (type !== "assistant" && type !== "stream_event" && type !== "user") return false;
+    const parent = frame["parent_tool_use_id"];
+    if (parent !== null && parent !== undefined) return false;
+    if (type === "stream_event") {
+      const event = frame["event"];
+      return isJsonObject(event) && event["type"] === "message_start";
+    }
+    if (type !== "user") return true;
+    if (frame["isReplay"] === true) return false;
+    // The user branch holds only a frame whose parent_tool_use_id is null.
+    if (parent !== null) return true;
+    const message = frame["message"];
+    const content = isJsonObject(message) ? message["content"] : undefined;
+    if (!Array.isArray(content) || content.length === 0) return true;
+    const kinds = readNonExecutionKinds(frame);
+    for (const block of content) {
+      if (!isJsonObject(block) || block["type"] !== "tool_result" || block["is_error"] !== true) return true;
+      const id = block["tool_use_id"];
+      if (typeof id !== "string" || kinds.get(id) !== "user-rejected") return true;
+    }
+    return false;
   }
   // Release every held tool.done: as an interrupted call when the marker was
   // seen and `result` (the turn's result frame, either arm) signals an
@@ -3335,8 +3381,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
               })(),
             };
             // A top-level "user-rejected" result may be a call a client Stop cut
-            // off while it ran, not a refusal: held until the frame after it
-            // shows which (see `heldStopToolDones`).
+            // off while it ran, not a refusal: held until a frame that
+            // continues the turn, or the turn's result, shows which (see
+            // `heldStopToolDones`).
             if (denied && kind === "user-rejected" && msg.parent_tool_use_id === null) {
               heldStopToolDones.push({ fields: doneFields, frame: msg });
             } else {
@@ -3736,12 +3783,13 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // frame is the same reference, anything else its JSON form).
       const frame = native;
       // A held Stop candidate (see `heldStopToolDones`): the marker frame keeps
-      // it held for the turn's result to decide; any other frame but a result
-      // releases it unchanged before that frame is handled.
+      // it held for the turn's result to decide. A frame that continues the
+      // turn releases it unchanged before that frame is handled; a result
+      // decides it, and any other frame leaves it held.
       if (heldStopToolDones.length > 0) {
         const marker = heldStopMarker === undefined ? interruptForToolUseMarker(frame) : undefined;
         if (marker !== undefined) heldStopMarker = marker;
-        else if (!(isJsonObject(frame) && frame["type"] === "result")) releaseHeldToolDones();
+        else if (continuesTopLevelTurn(frame)) releaseHeldToolDones();
       }
       if (!isSDKMessage(frame)) {
         // Graceful guard (Tenet 6): route the raw payload through the lossless

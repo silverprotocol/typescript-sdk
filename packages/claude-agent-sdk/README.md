@@ -185,9 +185,17 @@ A tool call the Stop cut off while it ran records `tool.done` with
 interrupt marker, `"[Request interrupted by user for tool use]"`; its content
 and its `non_execution_kind: "user-rejected"` stamp (in `_meta`) stay
 verbatim. The CLI stamps such a call the way it stamps a refusal, so the
-facet holds that `tool.done` until the frame after it. When the interrupt
-marker follows and the turn's result reports an interruption without listing
-the call in `permission_denials`, the call ran and was stopped. Otherwise it
+facet holds that `tool.done` until a frame that continues the turn arrives:
+a top-level assistant frame, a top-level `message_start` stream event, or a
+top-level user frame other than the interrupt marker. The turn's result
+decides it too. System frames, a subagent's frames, replay acks and the rest
+of a stream already open leave it held: the CLI writes background-task
+notices as they happen, so they can land on either side of the marker. A
+top-level frame whose every `tool_result` is an `is_error` result stamped the
+same way joins the hold: a Stop that cuts off parallel calls stamps each
+call's result in its own frame. When the interrupt marker arrives first and
+the turn's result reports an interruption without listing the call in
+`permission_denials`, the call ran and was stopped. Otherwise it
 was refused, and stays `outcome: "denied"`. A stream that ends while the
 `tool.done` is held emits no `tool.done`, because a flush emits none; the
 held tool_result frame rides `ext.anthropic.frame` (`kind: "user"`)

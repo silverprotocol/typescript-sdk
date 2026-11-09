@@ -9474,6 +9474,267 @@ describe("createClaudeNormalizer — an interrupted turn closes as turn.abort (S
     expect(bashDone(evs)).toMatchObject({ outcome: "denied" });
   });
 
+  // Frames the CLI writes while a Stop lands that do not continue the turn:
+  // background-task notices (written to the output as they happen), a
+  // subagent's frames, command_lifecycle, a replay ack. Planted: no capture
+  // has one in either window yet.
+  function notice(subtype: string, n: number): unknown {
+    const body: { [k: string]: unknown } =
+      subtype === "task_notification"
+        ? { task_id: "task_bg", status: "stopped", output_file: "", summary: "" }
+        : subtype === "task_updated"
+          ? { task_id: "task_bg", patch: { status: "killed" } }
+          : { tasks: [] };
+    return { type: "system", subtype, ...body, uuid: `00000000-0000-0000-0000-0000000006${String(n).padStart(2, "0")}`, session_id: "sess_fixture" };
+  }
+  const NOTICES = (): unknown[] => [notice("task_updated", 1), notice("task_notification", 2), notice("background_tasks_changed", 3)];
+  function nestedStopText(): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: [{ type: "text", text: "[Request interrupted by user]" }] },
+      parent_tool_use_id: "toolu_bg_agent",
+      uuid: "00000000-0000-0000-0000-000000000611",
+      session_id: "sess_fixture",
+    };
+  }
+  function lifecycle(state: string): unknown {
+    return { type: "command_lifecycle", command_uuid: "cmd_stop", state, uuid: "00000000-0000-0000-0000-000000000612", session_id: "sess_fixture" };
+  }
+  function replayAck(): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: "next prompt" },
+      parent_tool_use_id: null,
+      isReplay: true,
+      uuid: "00000000-0000-0000-0000-000000000613",
+      session_id: "sess_fixture",
+    };
+  }
+  function foldedOutcome(evs: AgEvent[], id: string): unknown {
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    for (const m of r.result().messages) {
+      for (const b of m.content) {
+        if (b.type === "tool-result" && "toolCallId" in b && b.toolCallId === id) return "outcome" in b ? b.outcome : undefined;
+      }
+    }
+    return undefined;
+  }
+  const INTERRUPTED_ARMS = (): unknown[] => [
+    errorArm({ terminal_reason: "aborted_tools" }),
+    successArm({ terminal_reason: "aborted_tools", stop_reason: "tool_use" }),
+  ];
+
+  it("frames that do not continue the turn leave the held tool.done held, in either window: system notices, a subagent's frame, command_lifecycle or a replay ack between the tool_result and the marker or between the marker and the result; the result decides error; it folds as error", () => {
+    const WINDOW_FRAMES: ReadonlyArray<readonly [string, () => unknown[]]> = [
+      ["background-task notices", NOTICES],
+      ["a subagent's frame", () => [nestedStopText()]],
+      ["command_lifecycle", () => [lifecycle("cancelled")]],
+      ["a replay ack", () => [replayAck()]],
+      ["a frame that is not an object", () => ["not a frame"]],
+    ];
+    for (const [label, between] of WINDOW_FRAMES) {
+      for (const result of INTERRUPTED_ARMS()) {
+        for (const frames of [
+          [bashCall(), rejectedResult(), marker(), ...between(), result],
+          [bashCall(), rejectedResult(), ...between(), marker(), result],
+          [bashCall(), rejectedResult(), ...between(), marker(), ...between(), result],
+        ]) {
+          const n = createClaudeNormalizer();
+          const beforeResult = frames.slice(0, -1).flatMap((f) => n.push(JsonValue.parse(f)));
+          expect(beforeResult.filter((e) => e.type === "tool.done"), label).toHaveLength(0);
+          const atResult = n.push(JsonValue.parse(frames[frames.length - 1]));
+          const evs = [...beforeResult, ...atResult, ...n.flush()];
+          assertAllValid(evs);
+          expect(bashDone(atResult), label).toMatchObject({ outcome: "error", isError: true, errorText: MARKER });
+          expect(evs.filter((e) => e.type === "tool.done" && e.toolCallId === "toolu_stop_bash"), label).toHaveLength(1);
+          const types = atResult.map((e) => e.type);
+          expect(types.indexOf("tool.done"), label).toBeLessThan(types.indexOf("turn.abort"));
+          expect(foldedOutcome(evs, "toolu_stop_bash"), label).toBe("error");
+        }
+      }
+    }
+  });
+
+  // Two calls running in parallel when the Stop lands: the CLI stamps each
+  // call's result "user-rejected" in its own top-level frame.
+  function parallelCall(): unknown {
+    return {
+      type: "assistant",
+      message: {
+        ...betaMessage(
+          [
+            { type: "tool_use", id: "toolu_stop_bash", name: "Bash", input: { command: "sleep 8" } },
+            { type: "tool_use", id: "toolu_stop_bash2", name: "Bash", input: { command: "sleep 9" } },
+          ],
+          { stop_reason: "tool_use" },
+        ),
+        id: "msg_stop_parallel",
+      },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-000000000621",
+      session_id: "sess_fixture",
+    };
+  }
+  function rejectedResult2(): unknown {
+    return {
+      type: "user",
+      message: { role: "user", content: [{ type: "tool_result", content: REJECTED_TEXT, is_error: true, tool_use_id: "toolu_stop_bash2" }] },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-000000000622",
+      session_id: "sess_fixture",
+      tool_use_result: "User rejected tool use",
+      tool_result_meta: [{ id: "toolu_stop_bash2", non_execution_kind: "user-rejected" }],
+    };
+  }
+  const PARALLEL_IDS = ["toolu_stop_bash", "toolu_stop_bash2"];
+
+  it("a Stop that cuts off two parallel calls: the second stamped frame joins the hold instead of releasing the first; marker + an interrupted result, denials [] → two error dones, zero denied; both fold as error", () => {
+    for (const result of INTERRUPTED_ARMS()) {
+      for (const frames of [
+        [parallelCall(), rejectedResult(), rejectedResult2(), marker(), result],
+        [parallelCall(), rejectedResult(), ...NOTICES(), rejectedResult2(), marker(), notice("task_notification", 4), result],
+      ]) {
+        const evs = drive(frames);
+        const dones = evs.filter((e) => e.type === "tool.done");
+        expect(dones.map((d) => (d.type === "tool.done" ? [d.toolCallId, d.outcome] : []))).toEqual(PARALLEL_IDS.map((id) => [id, "error"]));
+        for (const d of dones) expect(d).toMatchObject({ isError: true, errorText: MARKER });
+        for (const id of PARALLEL_IDS) expect(foldedOutcome(evs, id)).toBe("error");
+      }
+    }
+  });
+
+  it("NEGATIVE CONTROL under the wider hold: a refusal stays denied — the turn goes on after notices (released by the next top-level stream frame, before its message opens), the call listed in permission_denials, no marker, both parallel calls listed; each folds as denied", () => {
+    // The turn goes on: notices + the CLI's status frame keep the hold, the
+    // next message's first stream frame releases it unchanged.
+    const status = { type: "system", subtype: "status", status: "requesting", uuid: "00000000-0000-0000-0000-000000000631", session_id: "sess_fixture" };
+    const messageStart = {
+      type: "stream_event",
+      event: { type: "message_start", message: { ...betaMessage([]), id: "msg_stop_next" } },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-000000000632",
+      session_id: "sess_fixture",
+    };
+    const n = createClaudeNormalizer();
+    const held = [bashCall(), rejectedResult(), ...NOTICES(), status].flatMap((f) => n.push(JsonValue.parse(f)));
+    expect(held.filter((e) => e.type === "tool.done")).toHaveLength(0);
+    const released = n.push(JsonValue.parse(messageStart));
+    expect(bashDone(released)).toMatchObject({ outcome: "denied" });
+    expect("isError" in (bashDone(released) ?? {})).toBe(false);
+    const types = released.map((e) => (e.type === "message.start" ? `message.start:${e.id}` : e.type));
+    expect(types.indexOf("tool.done")).toBeLessThan(types.findIndex((t) => t.startsWith("message.start:")));
+    const goesOn = [...held, ...released, ...n.push(JsonValue.parse(successArm({ ...LISTED }))), ...n.flush()];
+    assertAllValid(goesOn);
+    expect(foldedOutcome(goesOn, "toolu_stop_bash")).toBe("denied");
+    for (const result of [errorArm({ terminal_reason: "aborted_tools", ...LISTED }), successArm({ terminal_reason: "aborted_tools", stop_reason: "tool_use", ...LISTED })]) {
+      // Listed in permission_denials, with notices on both sides of the marker.
+      const listed = drive([bashCall(), rejectedResult(), ...NOTICES(), marker(), ...NOTICES(), result]);
+      expect(bashDone(listed)).toMatchObject({ outcome: "denied" });
+      expect(foldedOutcome(listed, "toolu_stop_bash")).toBe("denied");
+    }
+    // No marker: notices and a subagent's frame, then an interrupted result.
+    const noMarker = drive([bashCall(), rejectedResult(), ...NOTICES(), nestedStopText(), errorArm({ terminal_reason: "aborted_tools" })]);
+    expect(bashDone(noMarker)).toMatchObject({ outcome: "denied" });
+    expect(foldedOutcome(noMarker, "toolu_stop_bash")).toBe("denied");
+    // Both parallel calls listed.
+    const bothListed = drive([
+      parallelCall(),
+      rejectedResult(),
+      rejectedResult2(),
+      marker(),
+      errorArm({
+        terminal_reason: "aborted_tools",
+        permission_denials: PARALLEL_IDS.map((id) => ({ tool_name: "Bash", tool_use_id: id, tool_input: {} })),
+      }),
+    ]);
+    expect(bothListed.filter((e) => e.type === "tool.done").map((d) => (d.type === "tool.done" ? d.outcome : ""))).toEqual(["denied", "denied"]);
+    for (const id of PARALLEL_IDS) expect(foldedOutcome(bothListed, id)).toBe("denied");
+    // A sibling's own error result (no stamp) continues the turn: the held
+    // tool.done is released before the sibling's, in order.
+    const siblingError = {
+      type: "user",
+      message: { role: "user", content: [{ type: "tool_result", content: "Exit code 1", is_error: true, tool_use_id: "toolu_stop_bash2" }] },
+      parent_tool_use_id: null,
+      uuid: "00000000-0000-0000-0000-000000000633",
+      session_id: "sess_fixture",
+    };
+    const ordered = drive([parallelCall(), rejectedResult(), siblingError, successArm({ ...LISTED })]);
+    expect(ordered.filter((e) => e.type === "tool.done").map((d) => (d.type === "tool.done" ? [d.toolCallId, d.outcome] : []))).toEqual([
+      ["toolu_stop_bash", "denied"],
+      ["toolu_stop_bash2", "error"],
+    ]);
+    // So does a stamped result without is_error (the user branch holds only an
+    // is_error one).
+    const stampedOk = {
+      ...siblingError,
+      message: { role: "user", content: [{ type: "tool_result", content: "done", is_error: false, tool_use_id: "toolu_stop_bash2" }] },
+      tool_result_meta: [{ id: "toolu_stop_bash2", non_execution_kind: "user-rejected" }],
+    };
+    const orderedOk = drive([parallelCall(), rejectedResult(), stampedOk, successArm({ ...LISTED })]);
+    expect(orderedOk.filter((e) => e.type === "tool.done").map((d) => (d.type === "tool.done" ? [d.toolCallId, d.outcome] : []))).toEqual([
+      ["toolu_stop_bash", "denied"],
+      ["toolu_stop_bash2", "ok"],
+    ]);
+  });
+
+  it("the rest of a stream already open (content_block_stop, message_delta, message_stop) does not continue the turn: the captured tool Stop with its trailing stream events moved after the stamped result, before or after the marker, still records error; it folds as error", () => {
+    const frames = loadStop("tool");
+    const at = (i: number): unknown => frames[i];
+    const head = frames.slice(0, 13);
+    const trailing = [at(13), at(14), at(15)];
+    expect(trailing.map((f) => (typeof f === "object" && f !== null && "event" in f && typeof f.event === "object" && f.event !== null && "type" in f.event ? f.event.type : undefined))).toEqual([
+      "content_block_stop",
+      "message_delta",
+      "message_stop",
+    ]);
+    for (const reordered of [
+      [...head, at(16), ...trailing, at(17), at(18), at(19)],
+      [...head, at(16), at(17), ...trailing, at(18), at(19)],
+    ]) {
+      const evs = drive(reordered);
+      const dones = evs.filter((e) => e.type === "tool.done");
+      expect(dones).toHaveLength(1);
+      expect(dones[0]).toMatchObject({ outcome: "error", isError: true, errorText: MARKER });
+      const id = dones[0] !== undefined && "toolCallId" in dones[0] ? dones[0].toolCallId : undefined;
+      expect(typeof id).toBe("string");
+      expect(foldedOutcome(evs, typeof id === "string" ? id : "")).toBe("error");
+    }
+  });
+
+  it("a live top-level user frame with string content continues the turn: the held tool.done is released denied before that frame's carry", () => {
+    const nudge = {
+      type: "user",
+      message: { role: "user", content: "[Your previous response had no visible output.]" },
+      parent_tool_use_id: null,
+      isSynthetic: true,
+      uuid: "00000000-0000-0000-0000-000000000641",
+      session_id: "sess_fixture",
+    };
+    const n = createClaudeNormalizer();
+    const held = [bashCall(), rejectedResult()].flatMap((f) => n.push(JsonValue.parse(f)));
+    expect(held.filter((e) => e.type === "tool.done")).toHaveLength(0);
+    const atNudge = n.push(JsonValue.parse(nudge));
+    expect(bashDone(atNudge)).toMatchObject({ outcome: "denied" });
+    const types = atNudge.map((e) => e.type);
+    expect(types.indexOf("tool.done")).toBeLessThan(types.indexOf("ext.anthropic.frame"));
+    const evs = [...held, ...atNudge, ...n.push(JsonValue.parse(errorArm({ terminal_reason: "aborted_tools" }))), ...n.flush()];
+    assertAllValid(evs);
+    expect(foldedOutcome(evs, "toolu_stop_bash")).toBe("denied");
+  });
+
+  it("a task_notification that closes an open subagent run between the stamped result and the marker leaves the hold in place: the nested turn.abort{stopped} and subagent.done come first, the top-level tool.done records error at the result, and the fold is clean", () => {
+    const evs = drive([taskCall(), nestedText(), bashCall(), rejectedResult(), stoppedNotification(), marker(), errorArm({ terminal_reason: "aborted_tools" })]);
+    const nestedAbort = evs.findIndex((e) => e.type === "turn.abort" && e.reason === "stopped");
+    const subagentDone = evs.findIndex((e) => e.type === "subagent.done");
+    const topDone = evs.findIndex((e) => e.type === "tool.done" && e.toolCallId === "toolu_stop_bash");
+    expect(nestedAbort).toBeGreaterThanOrEqual(0);
+    expect(subagentDone).toBeGreaterThanOrEqual(0);
+    expect(nestedAbort).toBeLessThan(topDone);
+    expect(subagentDone).toBeLessThan(topDone);
+    expect(bashDone(evs)).toMatchObject({ outcome: "error", isError: true, errorText: MARKER });
+    expect(foldedOutcome(evs, "toolu_stop_bash")).toBe("error");
+  });
+
   it("a stream that ends while a tool.done is held: no tool.done (a flush emits none); the held tool_result frame rides the user-frame carry, verbatim, before the turn closes stream-truncated; the fold needs no resync", () => {
     for (const frames of [
       [bashCall(), rejectedResult(), marker()],
