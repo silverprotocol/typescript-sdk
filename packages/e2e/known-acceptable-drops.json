@@ -248,6 +248,14 @@
     ]
   },
   {
+    "path": "[*].data.event.response.image.context_compression",
+    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy echoed from the request); no AgJSON home (only response.id and usage are consumed).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
     "path": "[*].data.event.response.incomplete_details",
     "reason": "openai: agent config / response metadata container in model:response.created/response.in_progress/response.completed event payload; the container itself has no AgJSON home (only response.id and usage are consumed), but incomplete_details.reason IS mapped to finishReason via mapFinishReason (see transforms).",
     "reviewed": "null-only",
@@ -800,6 +808,14 @@
     ]
   },
   {
+    "path": "[*].data.providerData.response.image.context_compression",
+    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy echoed from the request); no AgJSON home (only response.id and usage are consumed).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
     "path": "[*].data.providerData.response.incomplete_details",
     "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
@@ -1314,6 +1330,14 @@
   {
     "path": "[*].data.response.providerData.frequency_penalty",
     "reason": "openai: SDK-assembled response object on response_done event; IGNORED (response_done is the SDK-flattened duplicate of model:response.completed, which is the authoritative turn-close source).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.image.context_compression",
+    "reason": "openai: agent config / response metadata in model:response.created/response.in_progress/response.completed event payload (image.context_compression is the effective image-input compression policy echoed from the request); no AgJSON home (only response.id and usage are consumed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -3112,6 +3136,22 @@
       "claude",
       "openai",
       "vercel"
+    ]
+  },
+  {
+    "path": "[*].ultrathink_available",
+    "reason": "claude: NEW system/init field in the CLI bundled with @anthropic-ai/claude-agent-sdk 0.3.319 (absent from the 0.3.314 CLI schema; in no 0.3.319 .d.ts). The CLI schema calls it \"@internal True when typing `ultrathink` runs the turn at xhigh effort on this frame's `model`\": it tells a host whether to colour the word in its prompt box, the same answer as get_settings' applied.ultrathinkAvailable. Input-UI state, not turn content; system/init is router-plane in the facet (SDKSystemMessage), so it has no AgJSON home. First observed live 2026-11-09 on echo-haiku55 and multi-result-haiku55 (false on every init frame).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].ultrathink_typed_raises",
+    "reason": "claude: NEW system/init field in the CLI bundled with @anthropic-ai/claude-agent-sdk 0.3.319 (absent from the 0.3.314 CLI schema; in no 0.3.319 .d.ts). The CLI schema calls it \"@internal True when a user message that carries `ultrathink_typed: true` and passes the checks listed on that field runs its turn at xhigh effort on this frame's `model`\": it tells a client whether to colour the word and send that statement. Input-UI state, not turn content; system/init is router-plane in the facet (SDKSystemMessage), so it has no AgJSON home. First observed live 2026-11-09 on echo-haiku55 and multi-result-haiku55 (false on every init frame).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
     ]
   },
   {

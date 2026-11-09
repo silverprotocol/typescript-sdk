@@ -24,7 +24,7 @@
     "type": "tool.start",
     "seq": 3,
     "turnId": "turn_vercel_1",
-    "toolCallId": "ws_051f9ed8537dea7e006ae97f63995887d2aa9ea744ea0e2274",
+    "toolCallId": "ws_06215cb3161172da006af15251c86c87d2a386b1187d927a5b",
     "name": "web_search",
     "messageId": "msg_turn_vercel_1_s1",
     "dynamic": false,
@@ -33,22 +33,21 @@
   {
     "type": "tool.args.assembled",
     "seq": 4,
-    "toolCallId": "ws_051f9ed8537dea7e006ae97f63995887d2aa9ea744ea0e2274",
+    "toolCallId": "ws_06215cb3161172da006af15251c86c87d2a386b1187d927a5b",
     "input": {}
   },
   {
     "type": "tool.done",
     "seq": 5,
     "turnId": "turn_vercel_1",
-    "toolCallId": "ws_051f9ed8537dea7e006ae97f63995887d2aa9ea744ea0e2274",
+    "toolCallId": "ws_06215cb3161172da006af15251c86c87d2a386b1187d927a5b",
     "outcome": "ok",
     "structuredContent": {
       "action": {
         "type": "search",
         "query": "site.nodejs.org release schedule Active LTS November 2026 Node.js",
         "queries": [
-          "site.nodejs.org release schedule Active LTS November 2026 Node.js",
-          "site:github.com/nodejs/Release schedule 26 2026-10-28"
+          "site.nodejs.org release schedule Active LTS November 2026 Node.js"
         ]
       },
       "sources": [
@@ -62,7 +61,11 @@
         },
         {
           "type": "url",
-          "url": "https://github.com/nodejs/release"
+          "url": "https://github.com/nodejs/release/blob/main/README.md"
+        },
+        {
+          "type": "url",
+          "url": "https://github.com/nodejs/Release/blob/main/README.md"
         },
         {
           "type": "url",
@@ -70,19 +73,27 @@
         },
         {
           "type": "url",
-          "url": "https://github.com/nodejs/Release/blob/main/schedule.json"
+          "url": "https://devcenter.heroku.com/changelog-items/3900"
         },
         {
           "type": "url",
-          "url": "https://github.com/nodejs/Release/issues/1152"
+          "url": "https://github.com/nodejs/node/releases?after=v8.4.0"
         },
         {
           "type": "url",
-          "url": "https://github.com/nodejs/node/blob/main/CHANGELOG.md"
+          "url": "https://github.com/nodejs/node/releases?after=v4.4.7"
         },
         {
           "type": "url",
-          "url": "https://github.com/nodejs/nodejs.org/blob/main/apps/site/pages/en/blog/vulnerability/october-2026-security-releases.md"
+          "url": "https://ccn.web.tr/web-api/iframe-proxy?url=https%3A%2F%2Fgithub.com%2Fnodejs%2FRelease"
+        },
+        {
+          "type": "url",
+          "url": "https://github.cnmirror.space/nodejs/release"
+        },
+        {
+          "type": "url",
+          "url": "https://sitelet.easiiodev.ai/sitelet?url=https%3A%2F%2Fgithub.com%2Fnodejs%2FRelease%23release-schedule"
         },
         {
           "type": "url",
@@ -90,23 +101,15 @@
         },
         {
           "type": "url",
-          "url": "https://github.com/nodejs/node/releases?after=v6.12.3"
-        },
-        {
-          "type": "url",
-          "url": "https://github.com/nodejs/node/blob/main/README.md"
-        },
-        {
-          "type": "url",
-          "url": "https://github.com/nodejs/node/releases?after=v12.1.0"
-        },
-        {
-          "type": "url",
           "url": "https://assets.ctfassets.net/hspc7zpa5cvq/5EKMf9hFPpoKbk96F1xriv/ac10c4d25fd7caef556283da088b1db6/operationalizing-node-js.pdf"
         },
         {
           "type": "url",
-          "url": "https://static.sched.com/hosted_files/pu2025/17/PowerUP%202025%20-Node.js%20What%E2%80%99s%20new%20and%20what%E2%80%99s%20next.pdf"
+          "url": "https://www.igalia.com/downloads/slides/JoyeeCheung-BridgingCommonJSandESMinNodejs.pdf"
+        },
+        {
+          "type": "url",
+          "url": "https://doccompiler.ai/api/v1/jobs/shared/job_1776399442426_3925001f/download/nodejs__node__UserGuide.pdf"
         },
         {
           "type": "url",
@@ -118,23 +121,15 @@
         },
         {
           "type": "url",
-          "url": "https://s3-eu-west-1.amazonaws.com/gxmedia.galileo-press.de/leseproben/5556/reading_sample_sap_press_nodejs_the_comprehensive_guide2.pdf"
+          "url": "https://captnemo.in/talks/eol-recommendations.pdf"
         },
         {
           "type": "url",
-          "url": "https://lib.bimm.uz/items/download/10037"
-        },
-        {
-          "type": "url",
-          "url": "https://pdfarchive.kunaldawn.com/archive/computer_engineering/Node_Cookbook_-_Fourth_Edition_-_Bethany_Griggs.pdf"
+          "url": "https://mariadb.com/wp-content/uploads/2025/11/mariadb-engineering-policies-v4-31_policy_1210.pdf"
         },
         {
           "type": "url",
           "url": "https://de.wikipedia.org/wiki/Node.js"
-        },
-        {
-          "type": "url",
-          "url": "https://nodejs.org/static/documents/2018-survey-report.pdf"
         },
         {
           "type": "url",
@@ -154,7 +149,7 @@
         },
         {
           "type": "url",
-          "url": "https://en.wikipedia.org/wiki/Electron_%28software_framework%29"
+          "url": "https://fr.wikipedia.org/wiki/Node.js"
         },
         {
           "type": "url",
@@ -166,18 +161,18 @@
         },
         {
           "type": "url",
-          "url": "https://www.reddit.com/r/SillyTavernAI/comments/1xcw4nr/nodejs_team_announced_a_few_vulnerabilities_fixes/"
+          "url": "https://www.reddit.com/r/Devvit/comments/1vkvjlt/release_0140_nodejs_v24_wiki_integration_devvit/"
         },
         {
           "type": "url",
-          "url": "https://www.reddit.com/r/node/comments/1cthu75"
+          "url": "https://www.reddit.com/r/SillyTavernAI/comments/1xcw4nr/nodejs_team_announced_a_few_vulnerabilities_fixes/"
         }
       ]
     },
     "content": [
       {
         "type": "text",
-        "text": "{\"action\":{\"type\":\"search\",\"query\":\"site.nodejs.org release schedule Active LTS November 2026 Node.js\",\"queries\":[\"site.nodejs.org release schedule Active LTS November 2026 Node.js\",\"site:github.com/nodejs/Release schedule 26 2026-10-28\"]},\"sources\":[{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release/blob/main/README.md?plain=1\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/release\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/releases\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release/blob/main/schedule.json\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release/issues/1152\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/blob/main/CHANGELOG.md\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/nodejs.org/blob/main/apps/site/pages/en/blog/vulnerability/october-2026-security-releases.md\"},{\"type\":\"url\",\"url\":\"https://nodejs.org/en/about/previous-releases?jmp=dzone-ref\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/releases?after=v6.12.3\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/blob/main/README.md\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/releases?after=v12.1.0\"},{\"type\":\"url\",\"url\":\"https://assets.ctfassets.net/hspc7zpa5cvq/5EKMf9hFPpoKbk96F1xriv/ac10c4d25fd7caef556283da088b1db6/operationalizing-node-js.pdf\"},{\"type\":\"url\",\"url\":\"https://static.sched.com/hosted_files/pu2025/17/PowerUP%202025%20-Node.js%20What%E2%80%99s%20new%20and%20what%E2%80%99s%20next.pdf\"},{\"type\":\"url\",\"url\":\"https://en.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://es.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://s3-eu-west-1.amazonaws.com/gxmedia.galileo-press.de/leseproben/5556/reading_sample_sap_press_nodejs_the_comprehensive_guide2.pdf\"},{\"type\":\"url\",\"url\":\"https://lib.bimm.uz/items/download/10037\"},{\"type\":\"url\",\"url\":\"https://pdfarchive.kunaldawn.com/archive/computer_engineering/Node_Cookbook_-_Fourth_Edition_-_Bethany_Griggs.pdf\"},{\"type\":\"url\",\"url\":\"https://de.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://nodejs.org/static/documents/2018-survey-report.pdf\"},{\"type\":\"url\",\"url\":\"https://it.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://ru.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/Tidra/comments/1v78wc0/weekly_maintenance_radar_week_ending_july_24_2026/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/Hostinger/comments/1xcg87w/were_updating_nodejs_on_our_hosting_platform/\"},{\"type\":\"url\",\"url\":\"https://en.wikipedia.org/wiki/Electron_%28software_framework%29\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/homelab/comments/1xdhwok/nodejs_critical_vulnerabilities/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/javascript/comments/1o7w54l/nodejs_v2500_current/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/SillyTavernAI/comments/1xcw4nr/nodejs_team_announced_a_few_vulnerabilities_fixes/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/node/comments/1cthu75\"}]}"
+        "text": "{\"action\":{\"type\":\"search\",\"query\":\"site.nodejs.org release schedule Active LTS November 2026 Node.js\",\"queries\":[\"site.nodejs.org release schedule Active LTS November 2026 Node.js\"]},\"sources\":[{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release/blob/main/README.md?plain=1\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/release/blob/main/README.md\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/Release/blob/main/README.md\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/releases\"},{\"type\":\"url\",\"url\":\"https://devcenter.heroku.com/changelog-items/3900\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/releases?after=v8.4.0\"},{\"type\":\"url\",\"url\":\"https://github.com/nodejs/node/releases?after=v4.4.7\"},{\"type\":\"url\",\"url\":\"https://ccn.web.tr/web-api/iframe-proxy?url=https%3A%2F%2Fgithub.com%2Fnodejs%2FRelease\"},{\"type\":\"url\",\"url\":\"https://github.cnmirror.space/nodejs/release\"},{\"type\":\"url\",\"url\":\"https://sitelet.easiiodev.ai/sitelet?url=https%3A%2F%2Fgithub.com%2Fnodejs%2FRelease%23release-schedule\"},{\"type\":\"url\",\"url\":\"https://nodejs.org/en/about/previous-releases?jmp=dzone-ref\"},{\"type\":\"url\",\"url\":\"https://assets.ctfassets.net/hspc7zpa5cvq/5EKMf9hFPpoKbk96F1xriv/ac10c4d25fd7caef556283da088b1db6/operationalizing-node-js.pdf\"},{\"type\":\"url\",\"url\":\"https://www.igalia.com/downloads/slides/JoyeeCheung-BridgingCommonJSandESMinNodejs.pdf\"},{\"type\":\"url\",\"url\":\"https://doccompiler.ai/api/v1/jobs/shared/job_1776399442426_3925001f/download/nodejs__node__UserGuide.pdf\"},{\"type\":\"url\",\"url\":\"https://en.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://es.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://captnemo.in/talks/eol-recommendations.pdf\"},{\"type\":\"url\",\"url\":\"https://mariadb.com/wp-content/uploads/2025/11/mariadb-engineering-policies-v4-31_policy_1210.pdf\"},{\"type\":\"url\",\"url\":\"https://de.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://it.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://ru.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/Tidra/comments/1v78wc0/weekly_maintenance_radar_week_ending_july_24_2026/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/Hostinger/comments/1xcg87w/were_updating_nodejs_on_our_hosting_platform/\"},{\"type\":\"url\",\"url\":\"https://fr.wikipedia.org/wiki/Node.js\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/homelab/comments/1xdhwok/nodejs_critical_vulnerabilities/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/javascript/comments/1o7w54l/nodejs_v2500_current/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/Devvit/comments/1vkvjlt/release_0140_nodejs_v24_wiki_integration_devvit/\"},{\"type\":\"url\",\"url\":\"https://www.reddit.com/r/SillyTavernAI/comments/1xcw4nr/nodejs_team_announced_a_few_vulnerabilities_fixes/\"}]}"
       }
     ]
   },
@@ -188,7 +183,7 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "L6uY5nxgXKc81ycO",
+      "id": "TgSPoqYehxjgw4H5",
       "url": "https://github.com/nodejs/Release"
     }
   },
@@ -199,7 +194,7 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "WdbisM5887CUhRzD",
+      "id": "dXvPXsrcty9Zqima",
       "url": "https://github.com/nodejs/Release/blob/main/README.md?plain=1"
     }
   },
@@ -210,8 +205,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "cmakWot1f2Wop9SU",
-      "url": "https://github.com/nodejs/release"
+      "id": "tC3pIcpKprdBx9z6",
+      "url": "https://github.com/nodejs/release/blob/main/README.md"
     }
   },
   {
@@ -221,8 +216,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "xDpkwg8dE44LVtYZ",
-      "url": "https://github.com/nodejs/node/releases"
+      "id": "nMrcuIxz6OyoyFuS",
+      "url": "https://github.com/nodejs/Release/blob/main/README.md"
     }
   },
   {
@@ -232,8 +227,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "vOb2AlYAVJcuPjIu",
-      "url": "https://github.com/nodejs/Release/blob/main/schedule.json"
+      "id": "FtYNYI0wvP4WmQUb",
+      "url": "https://github.com/nodejs/node/releases"
     }
   },
   {
@@ -243,8 +238,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "Wi2opZS9KzIvuEji",
-      "url": "https://github.com/nodejs/Release/issues/1152"
+      "id": "Oftw26fnNTyrpU51",
+      "url": "https://devcenter.heroku.com/changelog-items/3900"
     }
   },
   {
@@ -254,8 +249,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "DYCSWUL33s7Hpzcp",
-      "url": "https://github.com/nodejs/node/blob/main/CHANGELOG.md"
+      "id": "VunNhPIotzHrWzkt",
+      "url": "https://github.com/nodejs/node/releases?after=v8.4.0"
     }
   },
   {
@@ -265,8 +260,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "c0XCX8KqwczF1JUf",
-      "url": "https://github.com/nodejs/nodejs.org/blob/main/apps/site/pages/en/blog/vulnerability/october-2026-security-releases.md"
+      "id": "f8ILkYwTL01M6NAj",
+      "url": "https://github.com/nodejs/node/releases?after=v4.4.7"
     }
   },
   {
@@ -276,8 +271,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "GmY2P7t7pPOk5wqY",
-      "url": "https://nodejs.org/en/about/previous-releases?jmp=dzone-ref"
+      "id": "fI4k4rYN4WR62Jo7",
+      "url": "https://ccn.web.tr/web-api/iframe-proxy?url=https%3A%2F%2Fgithub.com%2Fnodejs%2FRelease"
     }
   },
   {
@@ -287,8 +282,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "SckTiIXcNwLMWHqj",
-      "url": "https://github.com/nodejs/node/releases?after=v6.12.3"
+      "id": "IU3NnrWxzn3aD4Bj",
+      "url": "https://github.cnmirror.space/nodejs/release"
     }
   },
   {
@@ -298,8 +293,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "AJDn9WScuvsFfsz0",
-      "url": "https://github.com/nodejs/node/blob/main/README.md"
+      "id": "Dl4tmva0ezhe3Zeu",
+      "url": "https://sitelet.easiiodev.ai/sitelet?url=https%3A%2F%2Fgithub.com%2Fnodejs%2FRelease%23release-schedule"
     }
   },
   {
@@ -309,8 +304,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "yYaVjcblFJTgIu32",
-      "url": "https://github.com/nodejs/node/releases?after=v12.1.0"
+      "id": "wUuhMPHyoJlNBlWX",
+      "url": "https://nodejs.org/en/about/previous-releases?jmp=dzone-ref"
     }
   },
   {
@@ -320,7 +315,7 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "XTc3CQq6h2EzooxN",
+      "id": "YIesKmyFlKAbSF5P",
       "url": "https://assets.ctfassets.net/hspc7zpa5cvq/5EKMf9hFPpoKbk96F1xriv/ac10c4d25fd7caef556283da088b1db6/operationalizing-node-js.pdf"
     }
   },
@@ -331,8 +326,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "xvxWFxsi82a6MXdS",
-      "url": "https://static.sched.com/hosted_files/pu2025/17/PowerUP%202025%20-Node.js%20What%E2%80%99s%20new%20and%20what%E2%80%99s%20next.pdf"
+      "id": "n1Apo09pkA7v4UCm",
+      "url": "https://www.igalia.com/downloads/slides/JoyeeCheung-BridgingCommonJSandESMinNodejs.pdf"
     }
   },
   {
@@ -342,8 +337,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "tphjsboUHgjPVlpe",
-      "url": "https://en.wikipedia.org/wiki/Node.js"
+      "id": "SPDpqOriM3Lvo30T",
+      "url": "https://doccompiler.ai/api/v1/jobs/shared/job_1776399442426_3925001f/download/nodejs__node__UserGuide.pdf"
     }
   },
   {
@@ -353,8 +348,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "yGx8qOmaaJommIw7",
-      "url": "https://es.wikipedia.org/wiki/Node.js"
+      "id": "ttOg1DUV6qEYb4xQ",
+      "url": "https://en.wikipedia.org/wiki/Node.js"
     }
   },
   {
@@ -364,8 +359,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "3pVyW46E39Sa1Wfr",
-      "url": "https://s3-eu-west-1.amazonaws.com/gxmedia.galileo-press.de/leseproben/5556/reading_sample_sap_press_nodejs_the_comprehensive_guide2.pdf"
+      "id": "3hTTq1s7gXW7Srqc",
+      "url": "https://es.wikipedia.org/wiki/Node.js"
     }
   },
   {
@@ -375,8 +370,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "BYtWauKFMftLOfTj",
-      "url": "https://lib.bimm.uz/items/download/10037"
+      "id": "SOnF3aj2XAXFMtU9",
+      "url": "https://captnemo.in/talks/eol-recommendations.pdf"
     }
   },
   {
@@ -386,8 +381,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "4knrvjL1rxy1Asj2",
-      "url": "https://pdfarchive.kunaldawn.com/archive/computer_engineering/Node_Cookbook_-_Fourth_Edition_-_Bethany_Griggs.pdf"
+      "id": "a2kYicc9dLHeqLJH",
+      "url": "https://mariadb.com/wp-content/uploads/2025/11/mariadb-engineering-policies-v4-31_policy_1210.pdf"
     }
   },
   {
@@ -397,7 +392,7 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "sM69XYlpDZKqadnf",
+      "id": "29bsfIBFoEFSfjdG",
       "url": "https://de.wikipedia.org/wiki/Node.js"
     }
   },
@@ -408,8 +403,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "OcpH2DBgzKeQnJ4B",
-      "url": "https://nodejs.org/static/documents/2018-survey-report.pdf"
+      "id": "8D3FmQGYeUQwyBbJ",
+      "url": "https://it.wikipedia.org/wiki/Node.js"
     }
   },
   {
@@ -419,8 +414,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "YD9z5yLnGRG2j1hk",
-      "url": "https://it.wikipedia.org/wiki/Node.js"
+      "id": "JA921QxhqQdgolNQ",
+      "url": "https://ru.wikipedia.org/wiki/Node.js"
     }
   },
   {
@@ -430,8 +425,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "EGUFKLM5j1S8mIEt",
-      "url": "https://ru.wikipedia.org/wiki/Node.js"
+      "id": "JS9j2dbA0SEnULwZ",
+      "url": "https://www.reddit.com/r/Tidra/comments/1v78wc0/weekly_maintenance_radar_week_ending_july_24_2026/"
     }
   },
   {
@@ -441,8 +436,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "SSvRpKLbOlMjC4by",
-      "url": "https://www.reddit.com/r/Tidra/comments/1v78wc0/weekly_maintenance_radar_week_ending_july_24_2026/"
+      "id": "qvfng4ug5YqIwPxd",
+      "url": "https://www.reddit.com/r/Hostinger/comments/1xcg87w/were_updating_nodejs_on_our_hosting_platform/"
     }
   },
   {
@@ -452,8 +447,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "9tFa7N7pw8L336sq",
-      "url": "https://www.reddit.com/r/Hostinger/comments/1xcg87w/were_updating_nodejs_on_our_hosting_platform/"
+      "id": "Z7SLexbHiuvkwSG2",
+      "url": "https://fr.wikipedia.org/wiki/Node.js"
     }
   },
   {
@@ -463,8 +458,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "fHb9bdXBQtb8GQrq",
-      "url": "https://en.wikipedia.org/wiki/Electron_%28software_framework%29"
+      "id": "qBXOUfSQG1rik0Vt",
+      "url": "https://www.reddit.com/r/homelab/comments/1xdhwok/nodejs_critical_vulnerabilities/"
     }
   },
   {
@@ -474,8 +469,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "ko5iiDh9HdJ5GeuV",
-      "url": "https://www.reddit.com/r/homelab/comments/1xdhwok/nodejs_critical_vulnerabilities/"
+      "id": "9shxPNDXFqzAkp02",
+      "url": "https://www.reddit.com/r/javascript/comments/1o7w54l/nodejs_v2500_current/"
     }
   },
   {
@@ -485,8 +480,8 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "diBuIUG237mItU45",
-      "url": "https://www.reddit.com/r/javascript/comments/1o7w54l/nodejs_v2500_current/"
+      "id": "oKZrPgEVAw8NjcUx",
+      "url": "https://www.reddit.com/r/Devvit/comments/1vkvjlt/release_0140_nodejs_v24_wiki_integration_devvit/"
     }
   },
   {
@@ -496,50 +491,15 @@
     "frame": {
       "type": "source",
       "sourceType": "url",
-      "id": "05leIipEShGPQAJ7",
+      "id": "YtVOpnA3PID5m2R3",
       "url": "https://www.reddit.com/r/SillyTavernAI/comments/1xcw4nr/nodejs_team_announced_a_few_vulnerabilities_fixes/"
     }
   },
   {
-    "seq": 35,
-    "type": "ext.vercel.frame",
-    "kind": "source",
-    "frame": {
-      "type": "source",
-      "sourceType": "url",
-      "id": "hJxHhjpQcDYI6k4S",
-      "url": "https://www.reddit.com/r/node/comments/1cthu75"
-    }
-  },
-  {
-    "type": "reasoning.start",
-    "seq": 36,
-    "id": "rs_051f9ed8537dea7e006ae97f665a5c87d2bc4a895ecc0f9718:0",
-    "messageId": "msg_turn_vercel_1_s1",
-    "turnId": "turn_vercel_1"
-  },
-  {
-    "type": "reasoning.end",
-    "seq": 37,
-    "id": "rs_051f9ed8537dea7e006ae97f665a5c87d2bc4a895ecc0f9718:0",
-    "messageId": "msg_turn_vercel_1_s1",
-    "turnId": "turn_vercel_1"
-  },
-  {
-    "type": "reasoning.opaque",
-    "seq": 38,
-    "id": "rs_051f9ed8537dea7e006ae97f665a5c87d2bc4a895ecc0f9718:0",
-    "messageId": "msg_turn_vercel_1_s1",
-    "kind": "encrypted",
-    "value": "gAAAAABq6X9m7CN2KtblrUARTvA-ryQX6fKpaByVkq5ctuCBKrjlGdkIMbfVemD2m53eCvrw78v5As85R9WlrQP_FcY3szzLfwRHopZE8TQyD1CwyNErOu5IMejnzKM-KC912_cZNzzUNfzhKKaaNBNyK-y0W2Jwljc6a2znH-rJavfAwQq1QCsUO0GMfMCr8sx8w1kFVYuYqZv1t2Z2q5Ge7a30eO2zp0ec1z8nyiMbjFHMx1uLYb-mTMFQi-62CCo6xXVMRG_bxgwZhqAFVln5sArwSNi6YXsyvoejqGuNu4N_dx6Qt7uV3tIMPffgKhfNv3dsaM84GA26WehOUMgiuy4PnJxUrEUcw7EJTjODqTNod-bzGkSwacaUVYDayBLwgQ73xnErcY0ewv9ZZ-PvBoiH_zcN7J99HdlwaNE8ADa6LO-cDJ5re-YQ8GWBXKzTAn4wztAnL1vhImBvD6xrpbnEW6cTMWxCqz1yeyCEK4LORWtEeFXQoph0OU1cIhqe40H9lsbzc8eCoxe6RRPd4lbQYMNpg_hNPfHg1VVUCsNpQLouXdgUkj1Xv1AwXnPFvaNyi0Bqo9CGG_PQdMMO2ETHWN7IY4Og3_OHz61LXk7-0J_RYg2creU5hi97fZFs6M2trO2nfseKJs2vK7XCM5WhcvQvxU1kAT2G8ULjUk34MPkbr1lPdIQwYeZq_jFzkft9-deKOr7Jvc7HswXWaWQG2f8pFHZxiOaDvWc7PVTyRfuIbWn_4esjR_7hJxoqRbJvzB2Og61mMmfxpEPV2K2hpLSufroSC6l1jKcfAi47U087kBQO0rumaL0e6RxgZRZZr6lhY-84R64bDvSbJJp0r28m6yQl98Oviqbe17vpZJV_a5b0CIALsEx5ponP1dKnDmoMz2RSJHQ_1M77D4i2YTeXW07RqXNLbdvVJ6O9pzG3_O_UmBC9uWn6wCQoPAg6fMRE_zIM132jwRQiu5lEbh3FGfHaGwkyLNl4wfIPFz1s6nnOYnVf2QwVKu92Y9josb9z7u8ozvdy3X0rT1l9JOo1KpuNWptSGu-JU1D_Vly1vzjqN4y86mh5BVFlzerIw9-Il4pAZDtkNS-okiqq_DjYScH3pgGwGk9BIubp4zxGspDgeB8MYLxbe-kjUhMlT5WHKbs_6zWY6IxKk0yUyV7x0kh_OnsGKD37MbBq07puZHIjcafJKCrSjZJhsIM3XqvuoKiuvWfr9O81azc0uhJt-_mUI92_q0pOslUQHHVGFn2SaHT68dv0AZW9_Vj5M7wh29b-lOm36EEqeQ6uUT3ATaQ1-pYDD03Qbpyuc6xxsxJ7RPxuhXPDGrP0NEsKiBpfO6QVr7X1ps0jfMVE0TMN4cZqeOw6FGWR-apHFhduo7PhOCW5vJk8jWWiwMTT-2a1Sil1pIHXgGLi4uE6a2mFJ4-Ln0GJ6Pw6sPwtUKX4pTS9TLjNvSwTP18KG4Htqgu1LbDtJf52voeQT2uR0lq5Xw==",
-    "turnId": "turn_vercel_1",
-    "provider": "openai"
-  },
-  {
     "type": "tool.start",
-    "seq": 39,
+    "seq": 35,
     "turnId": "turn_vercel_1",
-    "toolCallId": "ws_051f9ed8537dea7e006ae97f6670e087d2a2d69ee8b1ca0c8d",
+    "toolCallId": "ws_06215cb3161172da006af1525408d087d29629bcfd603183a2",
     "name": "web_search",
     "messageId": "msg_turn_vercel_1_s1",
     "dynamic": false,
@@ -547,15 +507,15 @@
   },
   {
     "type": "tool.args.assembled",
-    "seq": 40,
-    "toolCallId": "ws_051f9ed8537dea7e006ae97f6670e087d2a2d69ee8b1ca0c8d",
+    "seq": 36,
+    "toolCallId": "ws_06215cb3161172da006af1525408d087d29629bcfd603183a2",
     "input": {}
   },
   {
     "type": "tool.done",
-    "seq": 41,
+    "seq": 37,
     "turnId": "turn_vercel_1",
-    "toolCallId": "ws_051f9ed8537dea7e006ae97f6670e087d2a2d69ee8b1ca0c8d",
+    "toolCallId": "ws_06215cb3161172da006af1525408d087d29629bcfd603183a2",
     "outcome": "ok",
     "structuredContent": {
       "action": {
@@ -572,82 +532,90 @@
   },
   {
     "type": "text.start",
-    "seq": 42,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+    "seq": 38,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
     "messageId": "msg_turn_vercel_1_s1",
     "turnId": "turn_vercel_1",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+        "itemId": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
         "phase": "final_answer"
       }
     }
   },
   {
     "type": "text.delta",
-    "seq": 43,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+    "seq": 39,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
     "messageId": "msg_turn_vercel_1_s1",
-    "delta": "As of November 3, 2026, **Node.js ",
+    "delta": "As of November 9, 2026, **Node.js ",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 40,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "26.x (“",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 41,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "Lithium”)**",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 42,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " is the current Active LTS line, according to the official Node.js release",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 43,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " schedule. ([github.com](https://github.com/nodejs/Release))",
     "turnId": "turn_vercel_1"
   },
   {
     "type": "text.delta",
     "seq": 44,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
     "messageId": "msg_turn_vercel_1_s1",
-    "delta": "26.x (“Lithium”)** is the current Active LTS line,",
+    "delta": " It entered Active LTS on October 28, 2026, and",
     "turnId": "turn_vercel_1"
   },
   {
     "type": "text.delta",
     "seq": 45,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
     "messageId": "msg_turn_vercel_1_s1",
-    "delta": " according to the official Node.js",
+    "delta": " is scheduled to enter Maintenance LTS on October 20, 2027.",
     "turnId": "turn_vercel_1"
   },
   {
     "type": "text.delta",
     "seq": 46,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
     "messageId": "msg_turn_vercel_1_s1",
-    "delta": " release schedule. ",
-    "turnId": "turn_vercel_1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 47,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
-    "messageId": "msg_turn_vercel_1_s1",
-    "delta": "([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026,",
-    "turnId": "turn_vercel_1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 48,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
-    "messageId": "msg_turn_vercel_1_s1",
-    "delta": " and is scheduled to enter Maintenance LTS on October 20, 2027",
-    "turnId": "turn_vercel_1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 49,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
-    "messageId": "msg_turn_vercel_1_s1",
-    "delta": ". ([github.com](https://github.com/nodejs/Release))",
+    "delta": " ([github.com](https://github.com/nodejs/Release))",
     "turnId": "turn_vercel_1"
   },
   {
     "type": "text.end",
-    "seq": 50,
-    "id": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+    "seq": 47,
+    "id": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
     "messageId": "msg_turn_vercel_1_s1",
     "turnId": "turn_vercel_1",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_051f9ed8537dea7e006ae97f67978c87d2a7fceeb81b3bb605",
+        "itemId": "msg_06215cb3161172da006af152550bc087d2b34297436a4c0d6e",
         "phase": "final_answer",
         "annotations": [
           {
@@ -692,46 +660,46 @@
     "type": "message.metadata",
     "messageId": "msg_turn_vercel_1_s1",
     "metadata": {
-      "responseId": "resp_051f9ed8537dea7e006ae97f628d1c87d2a0b5d1f9be6efb69",
+      "responseId": "resp_06215cb3161172da006af15250ffa887d295a33e9b8b0c834f",
       "model": "gpt-6.1-sol"
     },
     "turnId": "turn_vercel_1",
-    "seq": 51
+    "seq": 48
   },
   {
     "type": "message.end",
-    "seq": 52,
+    "seq": 49,
     "id": "msg_turn_vercel_1_s1",
     "usage": {
-      "inputTokens": 12996,
-      "outputTokens": 201,
-      "totalTokens": 13197,
+      "inputTokens": 12969,
+      "outputTokens": 172,
+      "totalTokens": 13141,
       "cacheReadTokens": 4500,
       "cacheWriteTokens": 0,
-      "reasoningTokens": 98
+      "reasoningTokens": 69
     }
   },
   {
     "type": "step.done",
     "id": "step_1",
     "turnId": "turn_vercel_1",
-    "seq": 53
+    "seq": 50
   },
   {
     "type": "turn.done",
-    "seq": 54,
+    "seq": 51,
     "turnId": "turn_vercel_1",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 12996,
-      "outputTokens": 201,
-      "totalTokens": 13197,
+      "inputTokens": 12969,
+      "outputTokens": 172,
+      "totalTokens": 13141,
       "cacheReadTokens": 4500,
       "cacheWriteTokens": 0,
-      "reasoningTokens": 98
+      "reasoningTokens": 69
     }
   }
 ]

@@ -23,24 +23,24 @@
   {
     "type": "reasoning.start",
     "seq": 3,
-    "id": "rs_08df5d7d0ac311ab006ae97f19f19087d283e266a1765e3d42:0",
+    "id": "rs_0fcfdcdb6dd139e7006af152046b6087d2861ff8c793056e4d:0",
     "messageId": "msg_turn_vercel_1_s1",
     "turnId": "turn_vercel_1"
   },
   {
     "type": "reasoning.end",
     "seq": 4,
-    "id": "rs_08df5d7d0ac311ab006ae97f19f19087d283e266a1765e3d42:0",
+    "id": "rs_0fcfdcdb6dd139e7006af152046b6087d2861ff8c793056e4d:0",
     "messageId": "msg_turn_vercel_1_s1",
     "turnId": "turn_vercel_1"
   },
   {
     "type": "reasoning.opaque",
     "seq": 5,
-    "id": "rs_08df5d7d0ac311ab006ae97f19f19087d283e266a1765e3d42:0",
+    "id": "rs_0fcfdcdb6dd139e7006af152046b6087d2861ff8c793056e4d:0",
     "messageId": "msg_turn_vercel_1_s1",
     "kind": "encrypted",
-    "value": "gAAAAABq6X8aSR0vtWUK6suEQuleDZdA8OyRJULd33AT_9DV3OmD3VgLJqSx54IDj1YFtDxixughtQ-U8ZXFuwAqykkhkX5FLzyUcLopPoHRSOhrtwyYbfxbtLboKoqvH2jSZySuZlUixmH4Qit69-enyQYFQi3lTvsgmsjBMH1ll-1ETaN3MpczSv0-2rd6ch9dllIf-Xeb8r2Vl3ri_Fgdtz8y4Np1NvM-jbtqdfQzzCO4v-Wty9KpYsIiQ_6GaJlHxvYT-tOuo_ZnKtstueUA78uPJdtXaA1grmY6KR4qMfxbnwgHkNfpL_MotJiZt0Gv9djBUf2h0A3cFL4_zfqwaJYSg9hiX_DuX2bxhfL8pTg4qoTPP-cKg0erqt3oIkZqff0h3Uv44xWJclgJm-HSxByIIUdUFdjrr8ESeiLx_PfGch3jb4SJcbaaRIA2n92V5nO9ij4RWwsxTVXNiNN3-r1jVHtERaMfxOXyw3YBkl7VCCiVhXO7tm9l-pS7gw5QvUjruo-ieMkt-Vg_q_j9k-1REy49GzkeYFiOa7XPw40Khk_8mZhJm2_A_u2w1peGdPYmluoCv0CpCVxi8lt5i3jni8v99k2dtQTbTySJKdzCmZ_8CDpDpAbnxIp8vmIckWJGwO3Wi3dkLINWvw65iajo1dZDd1gTAhLJyPVPFLAoIeuH9_Y14bQdYzOeR9OsZ309vXUEjItpPeMRiw4zIi_ucOb9jJaGvbJ1JLYM8fGAoxSBqhycL-EMYQWRmAnCVicsVNc8VTsTlYAd0mcNVyufmHgkLTBUAPiGEPWedKEzcwqnmKLvjVk8NxYbhFLy56p3XHtO57PCKZegrVCg1WaMSuo9jdipnb3X3pImCMQvNhmuf0qwJmLu-vPGld-EsPcnAzT7K5v5KyMOXN39wkqSQyGdQkR4ptNrgimR94wD5YK9XgouAS3q56-A7HDK0ktBnHZq-amuq1A0adQ3LcPc8AkGGwWyWWj2-mkv3poSzE63c8bCRg4H9jRZaIv_P_uGzIGiAXV1Nw_cNYnmxZwdQnh7sL16-gaebg-0_tvKWRgV9E3cCQPyzJ8UjVjlTh1it3ogO27tKYxsPAW00dp-WQprEnYUKG2EiaQs0Jaj6jGQxBPGbDzMw9r2BY1Vywjc6iK6fQS2t-x_mL6y5yP2dHTFyPJx4r-qtyZHQrQCxnkmfOO-IfnmjyGwE3ifdhpv6fXBj-3oI0skXH6W1pF0j8DrsneN9nGyYbbG3rA3yUQRAXRBLkstT4dUcRWo2YMmrN5yAFFbaGDL3nyT0vtwkSHrJZdwOFTc5QI_k7hgijt-VYe40EbXXOSqddYvkv2UJKng5D5BYDZgs6vVgI2izQVw9YqF-gT6_xnKnbYql-47yk5U4EDKzyaCL07qYaYwBloAaH2GxzZzqo2Qonjm8FFUwHGuVinXmn989CGtO2u5pZYL2u0uZkJPN_xV-CYW-y3uZWBdBugaL7bo6TiQ7VXuqqvJ4RJ9p0gtWpa9B9YWuuj3NuKFb5PLMse5uBeM6xjM59wVq709LjyvTY-6d8upYAVDt9X70oL8NFVzLdtwl7JwMw0IS2sWPyvyAkiPRVaM2ETGjJI3pE6OAaHXJXGqn4NTA38Ln_DpNGvv4pSmsjYVjACFlagI7zV0tOEfabJID2EjSzaHeqfWkE7g8qbEkN6BDaYn9Ep_KpLPMImEYR47nCuhyxnsqi4-ZgLljAI1aQiTYWQ3gctsazR7fCjE99-AgPU7SaVcoe8myFu_EdGiy_z4GLQDvgBnlaLUGhKxmKosz5HPTrdDqb73mOv-WQmX_oIscEvVwNvPTrhhXE95j54juRa5QJtXWuH9pnwnixZQxes9vvjaMVPJfGT3rOwTv2-zfZEy1KXMFC1cPObvniKFeJOMzrZbje__EGvk",
+    "value": "gAAAAABq8VIEmAnxmBxsa8QmY_8lpIGDnGEhRl_ZDU7Mx-69xnYLg4MMW4u4Vik3HWec0VpZhMrOBWsPdoxwSwg7eE0OAtMs-tRlJlR7DvlaEsN6_cpk4HKFv44g7hIKxGl79M3UarpFFS3ykF_1ePNDmjKLcGb5pBzQRyNAZacOPriebVQBuMpsc_2rBxOUVl65d4ESNALlYiQ2r1APz3yOViVgviXaVvgKSHj8vz_Z9dyb4uDOfnjfI3-opgbe9sKuR6wXK1XZimAtS00uEaaC6M9IBQnDby0eKfdiRgk0P7VHCw4YwXo595LXqD8OgdMRcxnksw_mqz_fo17QXKB6ZSjBEMExBlEFBD--AO4nrBr_Sv_BepyyOG7FXXGDzBA9JvkGIqihNQqYATENMuyuCa-Xd3b_0c0StrXgBmsyUCBmXbjrCkjrvN4g_E04G-VqcWs-eADYHnYYsUm5jp3YH5MoOYrqTe-CYsWsFDprx6afu9EE0n719jchEyPjAzHoxYZZby2-0KtVjQa4NJUn6dh1TXcu8aI4RTYcW0ucLiw4ztMzW0MNpjH28FubASLAMjgQTndsoXdUyA6IlBgBM9UhskSKE9BeJZp5iEyHvuhE8g8vlUismpSNS3SDyzvUXZt0siJleWV-8mifpgfhqWzTGaQvKOmVzXfFMyuhoYQYddX4yb1zJ0zFF-pl9bqJO1ZqUP92hUOtAbb0gJvnQ1n7Mq9hXv7iun__IbBkkyID45OONK4uTqF2pkfPwgBk_xWnsXTnU1Rz-HJNDtTezU6pOxyOte7LtKc4fMis5zpi3eUO0T1pJjx6BIekgEvVKkB6ZomoSvTe3lOF7Qb7D__Q7HdPPbt_9eNPPv7I4OD5ObAtodpd71e-4QPNuMSuGh-VjyOLkdAB4LYNnKtUNNMszOyxGp4zkobfvZC53AMY4N3N6o_YouARIeCfB4KOMcg7YkfqIP5QvZOICW2N1_dYvMeC_jpCocdrJ2xgy8jfYrHpWFYgEeeWYngtujiNUJpR-xN8vOR5eCpUWQ2kE_156KuW973_ItURhSLKChjWKKQYfcW76K-he0Lbihhk45cW9ke3x5f-TUalpxFVc4mdtDXjQ92VLjI-BuPQaO4R3MngFZqBjLA3QRzfI4d8ZEclS6klSa1Jq1BMyPonHHfTgYNhFz_0ZK7C2P9XPmGupxi4Sn09U5K5y5RfwX8I8UbFHqdX-ZXR2yhg0_5qy5alPVN0Xmk2OwpU0PqsiipSi0kwLpHMrvr5Zpl7yb9jkVnHxIDhl3kFgguUtfZDnODJL2KN2gCJAdNmCGuxxV48kzM2CWopBuHi4izgLoSgNehFVIUig26cUVBLl8dBxhff9zOZ0b-H5gCXR4sMpkJDQW1VHaMvtzyI4hPZ104a-9m2LOmAG3iWPa_zccs_tXKiBXyBT7XDEiNOjfIU9KMpIXT1kF0dPGdYhwrGB9eN70aKKm_8xxd873MrEXrrpV6fKZlSJkSX2tuQmquo8qquxRtM_NtTd2XTldQ0dfizlC3QCKCvBKmpMCWekWRlFac7wPynSieib7-tKgpMoD7rACdzDGqZyiEDat1YoAlvgTyB8iM_N0uNKkrghxwkiyBRWi2IJ3HI7YJ8K2PUaLclkyxhBwoNlaK6EHIckMTe7go4247Y6sVZ98ZkU2cyLaIdeQDsNoc09UJ8a7zmAsYRJ1ggg4J4oS_3IQcBBLmUOD2PIkD_uLSFlZqwKohde5q98QV6zo4JenWQHmtl0rzgS2GDE9-GETLurqFAYQVoNXN2NoBJAzBVIfzOMV8k0u9gzZQfN27GqtGrsjQzLVf5XVsA-LP_Ig8bFYcxu9w__JAoG1NBozOE1FUwZVa3ERLunIqWi32hXExsYdE7fzyZuTQgNfycY-wESqwpDmZs-Dw6UVBc",
     "turnId": "turn_vercel_1",
     "provider": "openai"
   },
@@ -48,7 +48,7 @@
     "type": "tool.start",
     "seq": 6,
     "turnId": "turn_vercel_1",
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "name": "echo",
     "messageId": "msg_turn_vercel_1_s1",
     "dynamic": true
@@ -56,79 +56,79 @@
   {
     "type": "tool.args.delta",
     "seq": 7,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "{\""
   },
   {
     "type": "tool.args.delta",
     "seq": 8,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "message"
   },
   {
     "type": "tool.args.delta",
     "seq": 9,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "\":\""
   },
   {
     "type": "tool.args.delta",
     "seq": 10,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "con"
   },
   {
     "type": "tool.args.delta",
     "seq": 11,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "formance"
   },
   {
     "type": "tool.args.delta",
     "seq": 12,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "-pro"
   },
   {
     "type": "tool.args.delta",
     "seq": 13,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "be"
   },
   {
     "type": "tool.args.delta",
     "seq": 14,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "-g"
   },
   {
     "type": "tool.args.delta",
     "seq": 15,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "pt"
   },
   {
     "type": "tool.args.delta",
     "seq": 16,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "61"
   },
   {
     "type": "tool.args.delta",
     "seq": 17,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "terra"
   },
   {
     "type": "tool.args.delta",
     "seq": 18,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "delta": "\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 19,
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "input": {
       "message": "conformance-probe-gpt61terra"
     }
@@ -137,7 +137,7 @@
     "type": "tool.done",
     "seq": 20,
     "turnId": "turn_vercel_1",
-    "toolCallId": "call_VeYuiqMqEATyxmJz0yQteBeX",
+    "toolCallId": "call_rUBOkt2bdrSdqcwLGGEmKMUs",
     "outcome": "ok",
     "structuredContent": {
       "content": [
@@ -160,7 +160,7 @@
     "type": "message.metadata",
     "messageId": "msg_turn_vercel_1_s1",
     "metadata": {
-      "responseId": "resp_08df5d7d0ac311ab006ae97f18340487d2a2dea7096db60de8",
+      "responseId": "resp_0fcfdcdb6dd139e7006af15203c4d487d2a0313758c66ee8ca",
       "model": "gpt-6.1-terra"
     },
     "turnId": "turn_vercel_1",
@@ -172,11 +172,11 @@
     "id": "msg_turn_vercel_1_s1",
     "usage": {
       "inputTokens": 104,
-      "outputTokens": 63,
-      "totalTokens": 167,
+      "outputTokens": 50,
+      "totalTokens": 154,
       "cacheReadTokens": 0,
       "cacheWriteTokens": 0,
-      "reasoningTokens": 37
+      "reasoningTokens": 24
     }
   },
   {
@@ -203,12 +203,12 @@
   {
     "type": "text.start",
     "seq": 26,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "turnId": "turn_vercel_1",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+        "itemId": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
         "phase": "final_answer"
       }
     }
@@ -216,7 +216,7 @@
   {
     "type": "text.delta",
     "seq": 27,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "con",
     "turnId": "turn_vercel_1"
@@ -224,7 +224,7 @@
   {
     "type": "text.delta",
     "seq": 28,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "formance",
     "turnId": "turn_vercel_1"
@@ -232,7 +232,7 @@
   {
     "type": "text.delta",
     "seq": 29,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "-pro",
     "turnId": "turn_vercel_1"
@@ -240,7 +240,7 @@
   {
     "type": "text.delta",
     "seq": 30,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "be",
     "turnId": "turn_vercel_1"
@@ -248,7 +248,7 @@
   {
     "type": "text.delta",
     "seq": 31,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "-g",
     "turnId": "turn_vercel_1"
@@ -256,7 +256,7 @@
   {
     "type": "text.delta",
     "seq": 32,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "pt",
     "turnId": "turn_vercel_1"
@@ -264,7 +264,7 @@
   {
     "type": "text.delta",
     "seq": 33,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "61",
     "turnId": "turn_vercel_1"
@@ -272,7 +272,7 @@
   {
     "type": "text.delta",
     "seq": 34,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "terra",
     "turnId": "turn_vercel_1"
@@ -280,12 +280,12 @@
   {
     "type": "text.end",
     "seq": 35,
-    "id": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+    "id": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
     "messageId": "msg_turn_vercel_1_s2",
     "turnId": "turn_vercel_1",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_08df5d7d0ac311ab006ae97f1ead9887d2aa465709003b91bd",
+        "itemId": "msg_0fcfdcdb6dd139e7006af1520740dc87d29e3470a3df273537",
         "phase": "final_answer"
       }
     }
@@ -294,7 +294,7 @@
     "type": "message.metadata",
     "messageId": "msg_turn_vercel_1_s2",
     "metadata": {
-      "responseId": "resp_08df5d7d0ac311ab006ae97f1d2fc087d28bca4e5e6584b17c",
+      "responseId": "resp_0fcfdcdb6dd139e7006af15205d4a887d2a69546dbd77ce63e",
       "model": "gpt-6.1-terra"
     },
     "turnId": "turn_vercel_1",
@@ -305,9 +305,9 @@
     "seq": 37,
     "id": "msg_turn_vercel_1_s2",
     "usage": {
-      "inputTokens": 185,
+      "inputTokens": 172,
       "outputTokens": 12,
-      "totalTokens": 197,
+      "totalTokens": 184,
       "cacheReadTokens": 0,
       "cacheWriteTokens": 0,
       "reasoningTokens": 0
@@ -328,12 +328,12 @@
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 289,
-      "outputTokens": 75,
-      "totalTokens": 364,
+      "inputTokens": 276,
+      "outputTokens": 62,
+      "totalTokens": 338,
       "cacheReadTokens": 0,
       "cacheWriteTokens": 0,
-      "reasoningTokens": 37
+      "reasoningTokens": 24
     }
   }
 ]

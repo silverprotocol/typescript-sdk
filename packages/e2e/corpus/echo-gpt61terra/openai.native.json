@@ -5,9 +5,9 @@
       "providerData": {
         "type": "response.created",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c09ef2f087d0827971459a16a793",
+          "id": "resp_0ccbf5e424c3e835006af1521026dc87d28e04a4fcf2b10d4d",
           "object": "response",
-          "created_at": 1793114271,
+          "created_at": 1794200080,
           "status": "in_progress",
           "access_programs": {
             "cyber": "standard"
@@ -16,6 +16,9 @@
           "completed_at": null,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -102,9 +105,9 @@
       "event": {
         "type": "response.created",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c09ef2f087d0827971459a16a793",
+          "id": "resp_0ccbf5e424c3e835006af1521026dc87d28e04a4fcf2b10d4d",
           "object": "response",
-          "created_at": 1793114271,
+          "created_at": 1794200080,
           "status": "in_progress",
           "access_programs": {
             "cyber": "standard"
@@ -113,6 +116,9 @@
           "completed_at": null,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -203,9 +209,9 @@
       "event": {
         "type": "response.in_progress",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c09ef2f087d0827971459a16a793",
+          "id": "resp_0ccbf5e424c3e835006af1521026dc87d28e04a4fcf2b10d4d",
           "object": "response",
-          "created_at": 1793114271,
+          "created_at": 1794200080,
           "status": "in_progress",
           "access_programs": {
             "cyber": "standard"
@@ -214,6 +220,9 @@
           "completed_at": null,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -304,10 +313,10 @@
       "event": {
         "type": "response.output_item.added",
         "item": {
-          "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+          "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABq4MCgsjIXQrgT0YOXIPKS4MZQquKDtmnbZ621X-2uXL23OUx2zuuWByjDWN3KBQpWKr36BEZD8F3ItOk0UGZW2RYl0KW2xQxpUytnTjXwqMk3nZb_CsfF5O7T3JSxlE_4EjBPTEn0n6d2NUdKHnVgkHTdt6pTpAYoMvG3T8HxboszE4d8IGiXfTPd4B5LMW6_OAmcwEPkRHF3zHVcxTGCN1n9X3BCofa5-EIGIvGFZD6hL-CDkm_3ljb5dMYJ0eZZJO-FgodxXkzeKt94mTPChERxZrO1AKIhSBT6V5WnUEeQTUnI6Yq8fGkwbpeAEfFOj9THWaw1EFzKUm4-Pr4PknMR_bjJufY1XvS27kGJ07ZY0M6Ntf-w0_Qe8NkLMs5mcWXZObXZs4-DqBC974yQqB0fH3vxgeuXvBerwE9J_cHhWHQJeg1A-m6me11ZQBehGHCjVV5HNd8H2Da-fb8O1vmckK0zxaSfDS1u7iKSVfB8I21ioNd0Dwj3kw_pd-zuFuSBnz_Z_EHaXnQLI9ehsh4V8dwddQyYBXjxc87vJ4_7VJoKf1dai9zjBMNqjQ-6yGEoIQTsneTvCgBRX7AF0dowPXmkbPpx9aYdc7hkjXH0EY_0GUPtj9BNNsWsdy0Zk_o6pUfDhZ-7Cipc_X0ye85vcR68nTY_RWQPLu04SkaANCW009Tjie4lZNfmGZSqt5Hdz88rBiOPO4BCu0wTvojnicZcbx_d2zawX-jjddBG-rFWvsGxDdaNifAFvZOs0K__9Ep1u2EcIz-NZOgAqclFCG7lqNppQ7rWszdB1E2dZ62PadcO2B8wJX-pvEctZBLceuzHMgWjfQiJOg2ZZLxZChwQrnZn1kHWZ_3w-tgLrhd9jpsWw8nHVi7uFaG3zmFS2zpN54_ziuzyvKOxE6LwIq2bMcouWfBQNDeKkFW2IOFs2MPOpS22yCPPEvuwyxK9xktplvZMbD4BB1BRzldmGfCeye1863ka2zUttWfYW1I9NgLd1iwnU5C1XSobBFbTb-wuS-xCUGd6_1je7uq9yhS8vqaznWydWJ1MCFPLgOcJPWBZTBreI3WZtPobJGPkzTLNn3gEhGQGSONi9FrggeibarVVW2TpepXrW89dudgx1QMBRW9UO1YXyiKqItiiYXsog_S8CW7OglbHIEc2n6dvKTNZ7Mx3QibedoJH3aumR1gSX51pEpnTk31RnL-n",
+          "encrypted_content": "gAAAAABq8VIQLA1Cb4hogOoBqp6pOV5juEe9RoqDGCAGgrotKnPTnaoB24R0kbQjOf4wmJ1lvT-Dxggqxj84F16RRPL6ul6Ox8EmNBSZvhBcvnmei6IxMBfXH5-cfk_U4JfJTDfoj9LG7zH9l8TG8ExPZ2E2YZ54oOmCRwn8LCx9-MXlTvC10HMdi3vXL1290DKMt3d8Og2stzuqzP-N7K4NEfdo1qfLRROqcV7oOps3Bhf1hIV05Z4_4am4cINz4xoHE3ETvtbz7TwNtpLlhi2jFj6ZiqU_eKrLMhWylvPyPrPKpG8y-WiAIsTnYvf1Ud6__CV8MKB5BHDVUSSDo9Vy2GoJo9ZGFIt9Wr1SzI012nm56ipH7IObV5ASAHGl4O2BHRSszltaanN7QeUWhRftkatAzdachrVQJJQbirIekT8VXAOi9GVgm2zwB_JS73KB0LFR0nXXvpJtw8hLKyqo-_FXpKjudXPHcWxST5RDOGnmRt5dELrCIsR3llVLPZ9ii-9KGUWGG169vuUz7jkXwUynAvBu1NOPfxIqJmWFzfUjriqJwDQOgzwjXqMVoFbTxPAqjvl3xPs9aoLcHZc5_bU3sdwXKwLGOCyw_5LXwUFRZmXKIMCgm4SasQ1qVmMgJFm_wj05D1AAEuik2_14f475PsLMBcZ2DT4OXWGivBl8qn_feKsZbWIJnamsv6Vs1tn4j4dtM4d_9dCGcVqfTajn-oUzbF3n_i7S-zRqd9H5W2CxhXm4zeS8O8uoziGsuGhoFJRZyWsOwI1fZUwXWlFCJjtvrdfXvfWlbOX07igvGIrUDYupt5mF7zlewTiUEVUwJt52fRRRsAlMZe2QesyoFyA3gG2uIDohxaMXde5yh8SO6d0g8T3qSNnyr_cGTdnPj6G-aSb0_h2wURi4-KhRne8FNtLgCmUbW4FiypZQqt9YkZa7S8J_RHK8-D-gAEM6A6gDLsYvEYiW6is91CRjnKxeC4243PBPwCmzPLwYB2x9zz5yUW6yE9apXRmmr_WPAcT62jFF5YfEWtuIWfwyKt8WRD33JfkGqEYDPtWIaMzBHNko656cXkD-rTicc3_ApJ4OddAnih0gBVGJ1XExJ4n28VdcReD8iQ5-R6CInH-Lf0H4fPPL0ZZbATP2Jcm4SSfqIN3BmWTTmL76hFl1c6CdJ7gO0Njzt4bFymkdMi5DijJFb_R7onvjTwWL-WlcBRhNiW-UQJrg0i1Ez4og9ZMm7wK5bi63FUssILW1W8FQIdJor9G2_YF7MEscHdqSHa0T1iMrJxuf8prcLkln6SqAVjRFcWAV-Ocpxe3cKQSv0xiibK0fVAk86mlLsqTojr3euLTVIphWl9epmGeyOxrI32bI02R3yiuZS28PPAEARi-F0-iVh_B6FsjbMvzA7lUQ",
           "summary": []
         },
         "output_index": 0,
@@ -326,10 +335,10 @@
       "event": {
         "type": "response.output_item.done",
         "item": {
-          "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+          "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABq4MCgn1NIIm46jsUA1D9V6Z8T7kCCahYAVKorbYlr6yJiEZLijVGXT6iOus38ndmbnX3BSqwJj8MMl9p5FbH09ka7BuP3vmfgjtnKd1_X5tIHnznlS0eFETkoFTbYcKVMo3VbdOXZePtt0l6zbL0ksyJDkUIHHvFLyYt86v4XVfRGrz-kaKuotmo1Eng24K4C4yoiEByYVzREk6nSysV3FLvPeY56fhpux8IEkKUf-VAL4_tpT-WuA6UwBjxxCi4w63lB0Vep4Mg9olQcNCd1JdSl1pWn84jdlM_AoY8bis18837fwWyWR3epIEn9gBZd_7ZkSpoZYTjvDKu7lMjJ07JvA_uCFuqpXzFCUsFA8V8DbcQoxvKh18HbULVbRgtFfO0Rl4Fr2S9lkWTb_QeGYlFQ2FMTqZjiwtnLYsq_cvoFpY1SFjAevIXxmD1jtJKURXWYEt7WCECAG9byMzP2h9Ug7-eXH_ii6euTWIADrdAMu2TJVcpIC8NQRLLAc0bOz4tIhfqf7lnps0-31R9zswzsFqjVj5XPNTsXvk5_mzst96GOgkTM9L8u2ed5nz_i7YhKTaIGDt0a32oOhcStr3eyf8OwuNW_1OZ5npE4jzQmeeTqXc8J05qm_H0_5-29k9ea8BArdMrBnPDHHbwjaeBWci_hHaJLmojtrp2Dbl5qKunyVnWw832fWNcZlJyHFjm1duRfmr-XD71-VrqPOGpMGUTJ-Ba-0qySB9-JV546XT2wG3is0oW053AX9r5NOMFk3wPzZL0w1fBfbTYyBB2-XKDn3DkTc0AJaNhvnQnqvHAxvxTV2raVe6Fe1zBBujs8n-lSdqcu35LA1lDhL1XSaqJoKFr8sfSLESfwhj3ujp5FbvLOFyr4WH7Cf28vj7Lhe2LcBrlr4NY4BjplrKdmN6GKNrub39X9JSh2NPwQCFEWHTQnORGhiMUEGrIF2PqQa3VIhtGcCKMYdhxYaWhYI8HaKthXUDMa2BOlg9rWropt0wO1dAEzQ8tWfOyrq8koywdoMvugmw0_srkHTEfNh8i8r7sY9sOny1D8Yz75xe8NI9kg3eEHeYNPxxGE2jH9b0FqQ0ta1BYZqVfz8TiZYyp_ayreJYwLWKdiYKGUOfzqZH-hz_cQ1pkdQBpL0CUK0xIS0vQq34fyUyBQSFHli_L8LIlz4XCCvgu6xFXGr9EvOQEDYptJa1G5_2HqI0t92-Mo_ojynHYQ4I4ZkoImYt4LPuErxMJW2XE-C6y3xHMLNdhhAnjXaFfCuiZBKfFw8u6wHLnjaW1YUDP41RHiq8rIgOfBVODvGEcAiMtj_XMA4FqSgSGmelMIiqdOhhAYyk-g3R3q1ctDRGTXFJxe6hwKel1YgTMaDNa75l9K3_Jc2hW0rwtKlPTZ4dGFF25BYxURhKDwwIBR0OAztl3ODUL_f_F2Dk1w7O548gZ2G1bJn1xtHmALOT3pH1dzFQt1GEJFuxo_mzJ2_zE_O1yrqUcozIld4LCqkoIwMWgTxVrIEMUdlB5UQTtIFWgMy7gJQ8Du6ZLdlbxcI_W16oYUJ28WVKh1kIzsI54NjPxECrNPU9dm7Bdl_6wdtn6anqaGBRo8O02YDlp_YFs0nNM1gJzjxjd4zxHgkpBM8f33bNgWoPOTIXueYiLcJKI1hiznXLm1N_9a7uqJF17_d0ukLk-56kMOuLAUaniVHNjPHZ0Ei8K5qt0ROIoKT5c44Ye3DyhCQLvH4N3Ycfa_b9oD5uYdyiEY6UdXCysK7yX_AX7vtWEZlcg4R_w0T3JiWuVG2IBxS2fKWPiT4DV_T4SGtg==",
+          "encrypted_content": "gAAAAABq8VIRAoq6mKCya3BLrZfyVu0hm4VuOfc_n743s9x1yd951cleGmFT_bKKd4EXLOYISi7yERxtXcjR8r7ee-fgCTiOsYhJWgxbO0v90SMpozyQ6_sdrd4VUl4jD8qZvTRnc5L42UuvE8LKwrh44qUQsEHzugSkBOVRqfgfEoWH9TyyNwyf9aN7JswCHUex4-xMkJacB9sQQUuADrTGl6FCSg1TN_0namcOIgxRR5eM5412cgucWEk2j7DGAzuF5h33pAdsiZ9CHwY1vBYOMVcoNnDmQgVkfi0FuOJSl5sQ7wUPKcavp5bb8_Vqfv7lfbTaLdOdRFn_viLVbr6SgMdpnQ0QGnRzYJu3k7ekHb_OG5d-OP8RXHHnbXBwin5IOLgxIxN0ToZnPDVfU_kjuHyPRvpfuivbdkb_qlMnwQp50V6r0hPnWMYBNvVaXyV82jqikjDmFoJlmhNc2rEcqVQztcVs3mlPIKmjQUqntfFBWU-L-eA43-UU_cfevG2GCZuezoyGTNvq_aS5Jz5i_3aRXONbMSY8ltaeU82p-DlwldPW30Z8JxEWaTM5trYowjP9VOVJitdvd6bcIl4QYYaxQzYUXpu_EANNm8KhInJLOv8UfbMVFFTduygkQJfE1_LUTNAoy6HB5FQr7llzAbZPpEnd_hXmHFK5iRYOTXuhIsTcWMK8-9SFNc5xf_t_DbNTnRiV9zVW4FLwqVw8eRVOEUyKrxgOBLckA0r1S8UZo5NOnpIAmfHo_80QO3GvaFIt7oVa8YyNavAL5euu6Im76_GQYFAU3Uu7t9bIkelsm1AAjCH6M8fMaIrdfk73FEtXbmWlg-lXRB-W_Cgsb4gM60giRrGE3MENFzv_bIv5R7Km8N7_MomPzCpmxHObM9p1nwCvgy62l7wKQhosuzotm1QGMp7RkYAsghqtJsDbGoz_FIkyuDvpO-gMH0w5av9gdyknwX-dvk3e93_y5Exz4RQ5-O5iETJcjWj7Yd62xU7bUViiapnZqAM-EcuFJODsdLK_rhI8q7r9Has8phV4_Q_bVmm4Mj7kxA--qMXqfRMUD26Z53TiK_5V6iWhve7Yar52ufEE-rNsqms-nM_8kIERtfPUx5KDdHpu6PR2-GwkPTDDyIpDMt--MfJ8RUq03UTLZkMPCHrHTymk-uo0SZO85nvgTPyZkAfBmqc1j2jZE-UlDmT5L9b-9T8vWuYzFFnciSOES0TRnkFqDA9SfGeLyq-pNdeJ0HkIXdxKeBUXgegK6w8vMD8CCJ3-Cr7rPBXWjTxa0M_W9Cc2l_slrasq2M4e54MYV4H7pDEjAXZKELWDn163udUAZPcWdSCtBAGUbNs0kR3OaDrRFALLX-ebTkCL531rQq4GO7Vm39pFoM-90ZsyOsbC_85L5nNjSA4xss1e-RpMairjDyNHzvVBPYLmAlA_aIXfSaoSzNSX5L1t45CWZSFgmu8e89DDmBEB4v8FzLEjHM_yFEiYBNSyYIQeNKHl-9ShcQMdor8Fy6BA6SI2ov4xNhlV3mgyCaxWyLAr3GkgXBnCkPCI2zrwYdCNTd7jTwUZF7t6Lf06oqphZDs5RMZO0-_Kv8d0uy0DtqndAIt7hWgVq3fVs7X2j_Ma06H6vtUS0iySCo3mloJHicLtwAMM9ME5JUj3fCi7rtgLS7zxsuZsPQs4HKY4ert7tkHyXXTDwtBwme-j5BqpQWV2mclzTlCV9OsAE9qbJsAjR2JGNYR7dlCr0UrLjs1NX0ExofcpCTE8qpeCiXW9Wfm5UONW77AUpfOJqhrHqBWcX1e-2cbm9K8iccAPTiH3GOE4Mm8V85aUhFgknZONeaqEdW5HGjU4GsnDJqzwNB7fhImuEOXTtxHphHwBWlMP6RQ5gtq9-DP2afpUiHDz6D7ML6oY5EtYpr1qEdpm53qqfNSN3xI1L-fNF9hiDxoevMnHjSxOGGPb7CaUOy4=",
           "summary": []
         },
         "output_index": 0,
@@ -348,11 +357,11 @@
       "event": {
         "type": "response.output_item.added",
         "item": {
-          "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+          "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
           "type": "function_call",
           "status": "in_progress",
           "arguments": "",
-          "call_id": "call_a36QT3Zg8ItgzVzBnpjiZXVr",
+          "call_id": "call_puaoCY0Nf5J4FLMDcVI7mVzf",
           "name": "echo"
         },
         "output_index": 1,
@@ -371,8 +380,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "{\"",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "iqjIdytjRNW07V",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "DIo6mvHSe8Ugdp",
         "output_index": 1,
         "sequence_number": 5
       },
@@ -389,8 +398,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "message",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "FammMSyZW",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "rwMqF5TWg",
         "output_index": 1,
         "sequence_number": 6
       },
@@ -407,8 +416,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "\":\"",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "3n3msubP7CJfG",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "zYZafKlHOJCTq",
         "output_index": 1,
         "sequence_number": 7
       },
@@ -425,8 +434,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "con",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "RcQAeahvAU27h",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "BYYumCrpqYcEg",
         "output_index": 1,
         "sequence_number": 8
       },
@@ -443,8 +452,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "formance",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "R8k0MV1r",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "DK9agbXl",
         "output_index": 1,
         "sequence_number": 9
       },
@@ -461,8 +470,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "-pro",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "aENEpAgRF6G0",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "nIt4ozkOD4S3",
         "output_index": 1,
         "sequence_number": 10
       },
@@ -479,8 +488,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "be",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "IfgZ0EYFioVyJ1",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "cbPLNWFgpCbR5B",
         "output_index": 1,
         "sequence_number": 11
       },
@@ -497,8 +506,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "-g",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "kYqkeUEdywpfTp",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "9pHsRbKWAkXDIo",
         "output_index": 1,
         "sequence_number": 12
       },
@@ -515,8 +524,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "pt",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "6XazUAreR49iJA",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "87bQd7Dd9Ahtpi",
         "output_index": 1,
         "sequence_number": 13
       },
@@ -533,8 +542,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "61",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "72n0NnkpkXHxjW",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "n7zNk71Bozb52Q",
         "output_index": 1,
         "sequence_number": 14
       },
@@ -551,8 +560,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "terra",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "p2bfCqlPEco",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "XQTYxXUZ5Q0",
         "output_index": 1,
         "sequence_number": 15
       },
@@ -569,8 +578,8 @@
       "event": {
         "type": "response.function_call_arguments.delta",
         "delta": "\"}",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-        "obfuscation": "ywj5OK6jf099j5",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+        "obfuscation": "cXU7RNxjUM1aVk",
         "output_index": 1,
         "sequence_number": 16
       },
@@ -587,7 +596,7 @@
       "event": {
         "type": "response.function_call_arguments.done",
         "arguments": "{\"message\":\"conformance-probe-gpt61terra\"}",
-        "item_id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+        "item_id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
         "output_index": 1,
         "sequence_number": 17
       },
@@ -604,11 +613,11 @@
       "event": {
         "type": "response.output_item.done",
         "item": {
-          "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+          "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
           "type": "function_call",
           "status": "completed",
           "arguments": "{\"message\":\"conformance-probe-gpt61terra\"}",
-          "call_id": "call_a36QT3Zg8ItgzVzBnpjiZXVr",
+          "call_id": "call_puaoCY0Nf5J4FLMDcVI7mVzf",
           "name": "echo"
         },
         "output_index": 1,
@@ -625,55 +634,55 @@
     "data": {
       "type": "response_done",
       "response": {
-        "id": "resp_04360c1e26f1dc63006ae0c09ef2f087d0827971459a16a793",
-        "requestId": "req_939e34cfd1554aac9426da9324c5b330",
+        "id": "resp_0ccbf5e424c3e835006af1521026dc87d28e04a4fcf2b10d4d",
+        "requestId": "req_8eea72787aa2493a8d8399acf08f29fe",
         "output": [
           {
             "type": "reasoning",
-            "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+            "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
             "content": [],
             "providerData": {
-              "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+              "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
               "type": "reasoning",
               "content": [],
-              "encrypted_content": "gAAAAABq4MCgwZRnym06lSO5Ghholzr5VtRH90mLM-2zoTx_u23nSoonHs-8p7837dYhsEfX0Sc12ZYVbuZCNhVwnlcjI8t5fHBnRpVXP98arZv9trilytCRuKlRAOmtX1LfmajjyqdkYJqkYVUPGRd2xBjmuotDDmGuekGbkXvbbpTjTFDad9jOr63K0PWSXN3Z3IabITU6lGPUq3AWIhyHF5EIpKtcnbibnaqi85UMyKz9-JjjLOSjwW8X2m9-pMZBNgjKH_E7WfZoSNMtWMR1_hNVz2zVJi_tlf1ZKOWNbWeZAY0VWQOD4lVuHB2CCpHgnPW0886lyU-F-RsHv2w0xc7F4wmC3IFuHum7InA6nX6OyMZcqXV19n0Hm-je5tLsWiXKLY7D-dh6QbGw6ZwHWcQl-a8pG5odm1NtmzPq707Yp7NA7mqrf4kXfy2rZZKLLTSw1b3rAl6OPzJiP9ei_D8KBgPY-Kx914ibMHjcv6ZbBdRaFdLLz0c2U5alT1VSAZEto3Rxq7689tddVgmripxTjTqRxaWcaqWnp9WN_v9m-dl6DX18ND9fbZOoTm0VglM5DLDp2MzScwZI7jNAXREsqp2AtsHL8sWSuhGwFXkTLHgSHcObqYJObYSi9S6Ejrgz7UUbwUOQy4R_T3CbNV8L6DpSm7_A3bLxOdP5A9Cmxmld8Rz1bffUxwGDz5DXOZJyBvXQMpy9KkZYfVUPro9Fk_GWkfRzs8dez_XzDi3Efm0bOdh8o3sq2ERo0oZZmxx7L-OfB1GUxG1K115QCtRdcLH7bMgZU-LMXhKVpBKKMY8SSX2qYdqzmVpFJe00ZnGGrpBCypnODa-iAGlxqN9ZI9kZo4eH19Tz9dUyUHTYiSwZNvgfMPEoH16FmEAg-aZ1hD1hcKAI-OveqOMhRYh0dzbbRnPxiXurBz_CJ4Oe59jdRcDe3wDfa_k27f0wwahO26TB0nLfaau9jwfVkCoejDSnnJUcUjcKduXPKJeD6mf9XJqVmkLkYc0qdYkMMH-VL6xSMkwwWAYK-miJCQOUGjhZsTRqyEdbFLOPe8aTg4pYGZi9Fg_9MzFR8tonPTOuI_qbW9ypCqlxSn7Df8q0494Kln49sdri5x3rpJvG82Q_usWKjEN94ObOcZE0s6I8Ox0b89KQQaI8Kew5ucJRQOAjUhGVQJ07n8B7XFMfhlUFNK7ZxrqiW8HikDXs6qaOWM6ykqkE5feU6ULji0X88irLDTc0wFtpBUTjb73nP8X9bGOicyU0AZhkpv-2ha7H05PcSOxa62SS9pzUgrETmNL-OtiPk11LL1biVQPPjgT5X2BthGOO071SscPsbCO938fkiJga-rDhfBZKXDrN9fc6MLMtXwxG1MMDgSzReHfpaXN5bfpLJdE9UwvuYhj7EWbn3p-E91E7kiqcy75gipDOSumc8z_yoQkySch6zyha-2sD2RLDW8D781wbhrp_UkRfz8OPHl1j0T-0V4MPD_GG6r1tOCktWba4Prg0-a7kdrvzDIuEMuUunhM0RW4W2S6j6MkwbJX9J19g7Tnflp-q7mhCUCrZfWnT7dNrgY1YRoMmYv33yKAK5HJhyn_XPbBGIwwK11osnshPcMLDMQpXE8JCD1rIh1DrTReL4u8MQrDafY6r2EEf3txSeaa43_Ec0SJHGabBE-QItzaZmtp2KiONiAH7FQOfTreA1IophMgb2Vveeg941aulW1nCfkU7ZUdIzcEqQH-ZRxRYYav56JI2q5q1qTF_IJoAlpg47xUJvNM5-3uNxmvnCHCc-HnIRr5KfA-S1d-017oEJ4KHbQ=="
+              "encrypted_content": "gAAAAABq8VIR6l7O4paxuG57fnQRNu1z5-qyr5qX96W8BYI_lCZ6uZsedlM6d1fFvKPGjEgz1N5uup_NmELLzpXc5UGfIWu5yVInJVJxomZB_l_tR4VSr254dBKp0G4oOkscniu86oPc8Sn-DTKb8gda3kXP9ZnmmvUQgGX20_RjIogdhqD0_wdH-ysMJBmCH18MVXpLBJd-QsJPG12dYjm7-zH9BBQQ-HHbEOcQTAU0475a0UBIxfWFOb6i2_lORKes5ga_Q7J1yaitFo-wX49DPNebfJLqq052iazdnrOMcSeOCYLp0NO3k5T1RUOI2HJv8D75QykMQWDjQFNC7WdmLJ7M_ISWgDkXPNeqJ3RT2lkMfYu4ytCOyf5Y865KzWIexo2m6cKF_YoVgyKpNnPRDTJJY9Lqb6JcQZTAy4W64XDTWcMs1eegSQsK90KBoczHYXuGxzo1prFJ35Oiy1dc1dAfiMuim_A8DG4OZN0r0VTDk_0Z1PQoFHFe7E8kQnTiFq3OW2ushHPfHYhjYTr-2sQDCKq-pQCQYWjLoP92AL5ZG2AY5vpciGWBo08PdoYoW693g2SjG3Rd7ZQn9Be2cP6kWTUIJtsnC8P3-ndro4YuNVhIM0mhqmgNP2wolcxYoDQt-PUFg5QOSxEJZg7hAhHCvtRl9_tA8XCDyY_FZ6xu-bEgOUL7AQnFoXFo92B639fskSbDEfdrXwACcZ4B874XMjiqnixxXeT4EIZzNcWZIbXm-zJbUxgU5r1-cnJR-qzaoo4MY3xgh9yjsxfBOlC3V3AXaoxv-TPC6MaIbf5uzOpNWPqSkgdKjoCiX9tezJ9UFFBYj-YC9iLVLqgA3eA3YHpT_SD1ClRFVOhIUVh3DcsLRkDXBrn0fmWnXsi9TCl3fAAxyWhTQAsDfVQNFBB_EcZuJW96UUS_pgmUH-AYyUhsiJo3MkH6PyTTfx7HHH9GW1GhAW8NuU1iRg4aR6iKAkaY_Y8IbOzNfqQSoKueu9s5gJDhU6CBRtmSKam--gDYs0sAo-BytfEvoxqlseq_2WK8x1vs8FmPHhzps7yztzA_890z8NY3PHn2cxdhklQVomJy-l2jRzDfFrpdbteABpHMVwRneFzwYoj4EEg7fp2XFzKftoBCg31CHPUO5Xx4ywc-yE67sITTXYtXI1NVjjizKEpxzjA3L38FxgcO0o_Z6BqxtXMQj9CuNIrV2jeb4Z5LTzfu47pa18kLZDhQFYOrod4drEMixTNezIWLYDlxx9VQRAgVIQ_zQU89suUN7vGHhNMrN4HDm-KTPquLC4Nn6rHujOyjjeFNIIzkc24dXkvGfvxAvqpcbeywoTi3Omt1o79fBStON9YSeqZ90cdOsFjK4IL0_KDB1XiEoPFUM04ZxznbkN4W6QJoRnKtY0IRzxASbYxNPipUsAJ5QZr893vT8ChUaGW9bpnIUQLmznTum-ynjQ9laNMdThwU3unTThM9SlJ0vwu-Xvy83iV-UAR51yzdegYwkSsHnZe7xhE5l28bSL8zKp0xNNduJ8ors4_KRQCxv2y2UBW07bXDU-GFqHAWUAa_-1QCCZVoB7iMiwGjq-l5J5Ueg3talGXw4tsfiP8kz6S6MZfy4dPStzbuHm2Csi7ysE6EvdmldLSO1O0_HQw__PuUy7szNFdBCnqt0gWCd_P4Ek_7528PRuQTtqcFZ27BlInmjMOe18-PhhQ_L7tgUqLzuAFX0-NEVOnmf9ttMWVA37HhZhkYeDsxOur9am9d3w-IhEpvmpeqV8SYJ4tw76BaDhNIYPjZz9NU1qs8H_xx7Ppwbsw9f7bjfUzR0Qx77bqB6r52_cwScF95_Waimh1uTeS-FANNkV3O8w1gkuDrM4_EbrGyREyZcUcbxAFxvXvb18Hwud8l5G3CVxZNN56LCH3oMiUj_zrkJxRHKmbmA87ssGskThsCedOsIllr7XeLZwdYHqY="
             }
           },
           {
             "type": "function_call",
-            "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
-            "callId": "call_a36QT3Zg8ItgzVzBnpjiZXVr",
+            "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
+            "callId": "call_puaoCY0Nf5J4FLMDcVI7mVzf",
             "name": "echo",
             "status": "completed",
             "arguments": "{\"message\":\"conformance-probe-gpt61terra\"}",
             "providerData": {
-              "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+              "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
               "type": "function_call"
             }
           }
         ],
         "usage": {
           "inputTokens": 110,
-          "outputTokens": 56,
-          "totalTokens": 166,
+          "outputTokens": 52,
+          "totalTokens": 162,
           "inputTokensDetails": {
             "cache_write_tokens": 0,
             "cached_tokens": 0
           },
           "outputTokensDetails": {
-            "reasoning_tokens": 30
+            "reasoning_tokens": 26
           },
           "requestUsageEntries": [
             {
               "inputTokens": 110,
-              "outputTokens": 56,
-              "totalTokens": 166,
+              "outputTokens": 52,
+              "totalTokens": 162,
               "inputTokensDetails": {
                 "cache_write_tokens": 0,
                 "cached_tokens": 0
               },
               "outputTokensDetails": {
-                "reasoning_tokens": 30
+                "reasoning_tokens": 26
               },
               "endpoint": "responses.create"
             }
@@ -681,15 +690,18 @@
         },
         "providerData": {
           "object": "response",
-          "created_at": 1793114271,
+          "created_at": 1794200080,
           "status": "completed",
           "access_programs": {
             "cyber": "standard"
           },
           "background": false,
-          "completed_at": 1793114272,
+          "completed_at": 1794200081,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -777,17 +789,20 @@
       "event": {
         "type": "response.completed",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c09ef2f087d0827971459a16a793",
+          "id": "resp_0ccbf5e424c3e835006af1521026dc87d28e04a4fcf2b10d4d",
           "object": "response",
-          "created_at": 1793114271,
+          "created_at": 1794200080,
           "status": "completed",
           "access_programs": {
             "cyber": "standard"
           },
           "background": false,
-          "completed_at": 1793114272,
+          "completed_at": 1794200081,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -796,18 +811,18 @@
           "moderation": null,
           "output": [
             {
-              "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+              "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
               "type": "reasoning",
               "content": [],
-              "encrypted_content": "gAAAAABq4MCgwZRnym06lSO5Ghholzr5VtRH90mLM-2zoTx_u23nSoonHs-8p7837dYhsEfX0Sc12ZYVbuZCNhVwnlcjI8t5fHBnRpVXP98arZv9trilytCRuKlRAOmtX1LfmajjyqdkYJqkYVUPGRd2xBjmuotDDmGuekGbkXvbbpTjTFDad9jOr63K0PWSXN3Z3IabITU6lGPUq3AWIhyHF5EIpKtcnbibnaqi85UMyKz9-JjjLOSjwW8X2m9-pMZBNgjKH_E7WfZoSNMtWMR1_hNVz2zVJi_tlf1ZKOWNbWeZAY0VWQOD4lVuHB2CCpHgnPW0886lyU-F-RsHv2w0xc7F4wmC3IFuHum7InA6nX6OyMZcqXV19n0Hm-je5tLsWiXKLY7D-dh6QbGw6ZwHWcQl-a8pG5odm1NtmzPq707Yp7NA7mqrf4kXfy2rZZKLLTSw1b3rAl6OPzJiP9ei_D8KBgPY-Kx914ibMHjcv6ZbBdRaFdLLz0c2U5alT1VSAZEto3Rxq7689tddVgmripxTjTqRxaWcaqWnp9WN_v9m-dl6DX18ND9fbZOoTm0VglM5DLDp2MzScwZI7jNAXREsqp2AtsHL8sWSuhGwFXkTLHgSHcObqYJObYSi9S6Ejrgz7UUbwUOQy4R_T3CbNV8L6DpSm7_A3bLxOdP5A9Cmxmld8Rz1bffUxwGDz5DXOZJyBvXQMpy9KkZYfVUPro9Fk_GWkfRzs8dez_XzDi3Efm0bOdh8o3sq2ERo0oZZmxx7L-OfB1GUxG1K115QCtRdcLH7bMgZU-LMXhKVpBKKMY8SSX2qYdqzmVpFJe00ZnGGrpBCypnODa-iAGlxqN9ZI9kZo4eH19Tz9dUyUHTYiSwZNvgfMPEoH16FmEAg-aZ1hD1hcKAI-OveqOMhRYh0dzbbRnPxiXurBz_CJ4Oe59jdRcDe3wDfa_k27f0wwahO26TB0nLfaau9jwfVkCoejDSnnJUcUjcKduXPKJeD6mf9XJqVmkLkYc0qdYkMMH-VL6xSMkwwWAYK-miJCQOUGjhZsTRqyEdbFLOPe8aTg4pYGZi9Fg_9MzFR8tonPTOuI_qbW9ypCqlxSn7Df8q0494Kln49sdri5x3rpJvG82Q_usWKjEN94ObOcZE0s6I8Ox0b89KQQaI8Kew5ucJRQOAjUhGVQJ07n8B7XFMfhlUFNK7ZxrqiW8HikDXs6qaOWM6ykqkE5feU6ULji0X88irLDTc0wFtpBUTjb73nP8X9bGOicyU0AZhkpv-2ha7H05PcSOxa62SS9pzUgrETmNL-OtiPk11LL1biVQPPjgT5X2BthGOO071SscPsbCO938fkiJga-rDhfBZKXDrN9fc6MLMtXwxG1MMDgSzReHfpaXN5bfpLJdE9UwvuYhj7EWbn3p-E91E7kiqcy75gipDOSumc8z_yoQkySch6zyha-2sD2RLDW8D781wbhrp_UkRfz8OPHl1j0T-0V4MPD_GG6r1tOCktWba4Prg0-a7kdrvzDIuEMuUunhM0RW4W2S6j6MkwbJX9J19g7Tnflp-q7mhCUCrZfWnT7dNrgY1YRoMmYv33yKAK5HJhyn_XPbBGIwwK11osnshPcMLDMQpXE8JCD1rIh1DrTReL4u8MQrDafY6r2EEf3txSeaa43_Ec0SJHGabBE-QItzaZmtp2KiONiAH7FQOfTreA1IophMgb2Vveeg941aulW1nCfkU7ZUdIzcEqQH-ZRxRYYav56JI2q5q1qTF_IJoAlpg47xUJvNM5-3uNxmvnCHCc-HnIRr5KfA-S1d-017oEJ4KHbQ==",
+              "encrypted_content": "gAAAAABq8VIR6l7O4paxuG57fnQRNu1z5-qyr5qX96W8BYI_lCZ6uZsedlM6d1fFvKPGjEgz1N5uup_NmELLzpXc5UGfIWu5yVInJVJxomZB_l_tR4VSr254dBKp0G4oOkscniu86oPc8Sn-DTKb8gda3kXP9ZnmmvUQgGX20_RjIogdhqD0_wdH-ysMJBmCH18MVXpLBJd-QsJPG12dYjm7-zH9BBQQ-HHbEOcQTAU0475a0UBIxfWFOb6i2_lORKes5ga_Q7J1yaitFo-wX49DPNebfJLqq052iazdnrOMcSeOCYLp0NO3k5T1RUOI2HJv8D75QykMQWDjQFNC7WdmLJ7M_ISWgDkXPNeqJ3RT2lkMfYu4ytCOyf5Y865KzWIexo2m6cKF_YoVgyKpNnPRDTJJY9Lqb6JcQZTAy4W64XDTWcMs1eegSQsK90KBoczHYXuGxzo1prFJ35Oiy1dc1dAfiMuim_A8DG4OZN0r0VTDk_0Z1PQoFHFe7E8kQnTiFq3OW2ushHPfHYhjYTr-2sQDCKq-pQCQYWjLoP92AL5ZG2AY5vpciGWBo08PdoYoW693g2SjG3Rd7ZQn9Be2cP6kWTUIJtsnC8P3-ndro4YuNVhIM0mhqmgNP2wolcxYoDQt-PUFg5QOSxEJZg7hAhHCvtRl9_tA8XCDyY_FZ6xu-bEgOUL7AQnFoXFo92B639fskSbDEfdrXwACcZ4B874XMjiqnixxXeT4EIZzNcWZIbXm-zJbUxgU5r1-cnJR-qzaoo4MY3xgh9yjsxfBOlC3V3AXaoxv-TPC6MaIbf5uzOpNWPqSkgdKjoCiX9tezJ9UFFBYj-YC9iLVLqgA3eA3YHpT_SD1ClRFVOhIUVh3DcsLRkDXBrn0fmWnXsi9TCl3fAAxyWhTQAsDfVQNFBB_EcZuJW96UUS_pgmUH-AYyUhsiJo3MkH6PyTTfx7HHH9GW1GhAW8NuU1iRg4aR6iKAkaY_Y8IbOzNfqQSoKueu9s5gJDhU6CBRtmSKam--gDYs0sAo-BytfEvoxqlseq_2WK8x1vs8FmPHhzps7yztzA_890z8NY3PHn2cxdhklQVomJy-l2jRzDfFrpdbteABpHMVwRneFzwYoj4EEg7fp2XFzKftoBCg31CHPUO5Xx4ywc-yE67sITTXYtXI1NVjjizKEpxzjA3L38FxgcO0o_Z6BqxtXMQj9CuNIrV2jeb4Z5LTzfu47pa18kLZDhQFYOrod4drEMixTNezIWLYDlxx9VQRAgVIQ_zQU89suUN7vGHhNMrN4HDm-KTPquLC4Nn6rHujOyjjeFNIIzkc24dXkvGfvxAvqpcbeywoTi3Omt1o79fBStON9YSeqZ90cdOsFjK4IL0_KDB1XiEoPFUM04ZxznbkN4W6QJoRnKtY0IRzxASbYxNPipUsAJ5QZr893vT8ChUaGW9bpnIUQLmznTum-ynjQ9laNMdThwU3unTThM9SlJ0vwu-Xvy83iV-UAR51yzdegYwkSsHnZe7xhE5l28bSL8zKp0xNNduJ8ors4_KRQCxv2y2UBW07bXDU-GFqHAWUAa_-1QCCZVoB7iMiwGjq-l5J5Ueg3talGXw4tsfiP8kz6S6MZfy4dPStzbuHm2Csi7ysE6EvdmldLSO1O0_HQw__PuUy7szNFdBCnqt0gWCd_P4Ek_7528PRuQTtqcFZ27BlInmjMOe18-PhhQ_L7tgUqLzuAFX0-NEVOnmf9ttMWVA37HhZhkYeDsxOur9am9d3w-IhEpvmpeqV8SYJ4tw76BaDhNIYPjZz9NU1qs8H_xx7Ppwbsw9f7bjfUzR0Qx77bqB6r52_cwScF95_Waimh1uTeS-FANNkV3O8w1gkuDrM4_EbrGyREyZcUcbxAFxvXvb18Hwud8l5G3CVxZNN56LCH3oMiUj_zrkJxRHKmbmA87ssGskThsCedOsIllr7XeLZwdYHqY=",
               "summary": []
             },
             {
-              "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+              "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
               "type": "function_call",
               "status": "completed",
               "arguments": "{\"message\":\"conformance-probe-gpt61terra\"}",
-              "call_id": "call_a36QT3Zg8ItgzVzBnpjiZXVr",
+              "call_id": "call_puaoCY0Nf5J4FLMDcVI7mVzf",
               "name": "echo"
             }
           ],
@@ -881,11 +896,11 @@
               "cache_write_tokens": 0,
               "cached_tokens": 0
             },
-            "output_tokens": 56,
+            "output_tokens": 52,
             "output_tokens_details": {
-              "reasoning_tokens": 30
+              "reasoning_tokens": 26
             },
-            "total_tokens": 166
+            "total_tokens": 162
           },
           "user": null,
           "metadata": {}
@@ -905,12 +920,12 @@
       "type": "reasoning_item",
       "rawItem": {
         "providerData": {
-          "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+          "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABq4MCgwZRnym06lSO5Ghholzr5VtRH90mLM-2zoTx_u23nSoonHs-8p7837dYhsEfX0Sc12ZYVbuZCNhVwnlcjI8t5fHBnRpVXP98arZv9trilytCRuKlRAOmtX1LfmajjyqdkYJqkYVUPGRd2xBjmuotDDmGuekGbkXvbbpTjTFDad9jOr63K0PWSXN3Z3IabITU6lGPUq3AWIhyHF5EIpKtcnbibnaqi85UMyKz9-JjjLOSjwW8X2m9-pMZBNgjKH_E7WfZoSNMtWMR1_hNVz2zVJi_tlf1ZKOWNbWeZAY0VWQOD4lVuHB2CCpHgnPW0886lyU-F-RsHv2w0xc7F4wmC3IFuHum7InA6nX6OyMZcqXV19n0Hm-je5tLsWiXKLY7D-dh6QbGw6ZwHWcQl-a8pG5odm1NtmzPq707Yp7NA7mqrf4kXfy2rZZKLLTSw1b3rAl6OPzJiP9ei_D8KBgPY-Kx914ibMHjcv6ZbBdRaFdLLz0c2U5alT1VSAZEto3Rxq7689tddVgmripxTjTqRxaWcaqWnp9WN_v9m-dl6DX18ND9fbZOoTm0VglM5DLDp2MzScwZI7jNAXREsqp2AtsHL8sWSuhGwFXkTLHgSHcObqYJObYSi9S6Ejrgz7UUbwUOQy4R_T3CbNV8L6DpSm7_A3bLxOdP5A9Cmxmld8Rz1bffUxwGDz5DXOZJyBvXQMpy9KkZYfVUPro9Fk_GWkfRzs8dez_XzDi3Efm0bOdh8o3sq2ERo0oZZmxx7L-OfB1GUxG1K115QCtRdcLH7bMgZU-LMXhKVpBKKMY8SSX2qYdqzmVpFJe00ZnGGrpBCypnODa-iAGlxqN9ZI9kZo4eH19Tz9dUyUHTYiSwZNvgfMPEoH16FmEAg-aZ1hD1hcKAI-OveqOMhRYh0dzbbRnPxiXurBz_CJ4Oe59jdRcDe3wDfa_k27f0wwahO26TB0nLfaau9jwfVkCoejDSnnJUcUjcKduXPKJeD6mf9XJqVmkLkYc0qdYkMMH-VL6xSMkwwWAYK-miJCQOUGjhZsTRqyEdbFLOPe8aTg4pYGZi9Fg_9MzFR8tonPTOuI_qbW9ypCqlxSn7Df8q0494Kln49sdri5x3rpJvG82Q_usWKjEN94ObOcZE0s6I8Ox0b89KQQaI8Kew5ucJRQOAjUhGVQJ07n8B7XFMfhlUFNK7ZxrqiW8HikDXs6qaOWM6ykqkE5feU6ULji0X88irLDTc0wFtpBUTjb73nP8X9bGOicyU0AZhkpv-2ha7H05PcSOxa62SS9pzUgrETmNL-OtiPk11LL1biVQPPjgT5X2BthGOO071SscPsbCO938fkiJga-rDhfBZKXDrN9fc6MLMtXwxG1MMDgSzReHfpaXN5bfpLJdE9UwvuYhj7EWbn3p-E91E7kiqcy75gipDOSumc8z_yoQkySch6zyha-2sD2RLDW8D781wbhrp_UkRfz8OPHl1j0T-0V4MPD_GG6r1tOCktWba4Prg0-a7kdrvzDIuEMuUunhM0RW4W2S6j6MkwbJX9J19g7Tnflp-q7mhCUCrZfWnT7dNrgY1YRoMmYv33yKAK5HJhyn_XPbBGIwwK11osnshPcMLDMQpXE8JCD1rIh1DrTReL4u8MQrDafY6r2EEf3txSeaa43_Ec0SJHGabBE-QItzaZmtp2KiONiAH7FQOfTreA1IophMgb2Vveeg941aulW1nCfkU7ZUdIzcEqQH-ZRxRYYav56JI2q5q1qTF_IJoAlpg47xUJvNM5-3uNxmvnCHCc-HnIRr5KfA-S1d-017oEJ4KHbQ=="
+          "encrypted_content": "gAAAAABq8VIR6l7O4paxuG57fnQRNu1z5-qyr5qX96W8BYI_lCZ6uZsedlM6d1fFvKPGjEgz1N5uup_NmELLzpXc5UGfIWu5yVInJVJxomZB_l_tR4VSr254dBKp0G4oOkscniu86oPc8Sn-DTKb8gda3kXP9ZnmmvUQgGX20_RjIogdhqD0_wdH-ysMJBmCH18MVXpLBJd-QsJPG12dYjm7-zH9BBQQ-HHbEOcQTAU0475a0UBIxfWFOb6i2_lORKes5ga_Q7J1yaitFo-wX49DPNebfJLqq052iazdnrOMcSeOCYLp0NO3k5T1RUOI2HJv8D75QykMQWDjQFNC7WdmLJ7M_ISWgDkXPNeqJ3RT2lkMfYu4ytCOyf5Y865KzWIexo2m6cKF_YoVgyKpNnPRDTJJY9Lqb6JcQZTAy4W64XDTWcMs1eegSQsK90KBoczHYXuGxzo1prFJ35Oiy1dc1dAfiMuim_A8DG4OZN0r0VTDk_0Z1PQoFHFe7E8kQnTiFq3OW2ushHPfHYhjYTr-2sQDCKq-pQCQYWjLoP92AL5ZG2AY5vpciGWBo08PdoYoW693g2SjG3Rd7ZQn9Be2cP6kWTUIJtsnC8P3-ndro4YuNVhIM0mhqmgNP2wolcxYoDQt-PUFg5QOSxEJZg7hAhHCvtRl9_tA8XCDyY_FZ6xu-bEgOUL7AQnFoXFo92B639fskSbDEfdrXwACcZ4B874XMjiqnixxXeT4EIZzNcWZIbXm-zJbUxgU5r1-cnJR-qzaoo4MY3xgh9yjsxfBOlC3V3AXaoxv-TPC6MaIbf5uzOpNWPqSkgdKjoCiX9tezJ9UFFBYj-YC9iLVLqgA3eA3YHpT_SD1ClRFVOhIUVh3DcsLRkDXBrn0fmWnXsi9TCl3fAAxyWhTQAsDfVQNFBB_EcZuJW96UUS_pgmUH-AYyUhsiJo3MkH6PyTTfx7HHH9GW1GhAW8NuU1iRg4aR6iKAkaY_Y8IbOzNfqQSoKueu9s5gJDhU6CBRtmSKam--gDYs0sAo-BytfEvoxqlseq_2WK8x1vs8FmPHhzps7yztzA_890z8NY3PHn2cxdhklQVomJy-l2jRzDfFrpdbteABpHMVwRneFzwYoj4EEg7fp2XFzKftoBCg31CHPUO5Xx4ywc-yE67sITTXYtXI1NVjjizKEpxzjA3L38FxgcO0o_Z6BqxtXMQj9CuNIrV2jeb4Z5LTzfu47pa18kLZDhQFYOrod4drEMixTNezIWLYDlxx9VQRAgVIQ_zQU89suUN7vGHhNMrN4HDm-KTPquLC4Nn6rHujOyjjeFNIIzkc24dXkvGfvxAvqpcbeywoTi3Omt1o79fBStON9YSeqZ90cdOsFjK4IL0_KDB1XiEoPFUM04ZxznbkN4W6QJoRnKtY0IRzxASbYxNPipUsAJ5QZr893vT8ChUaGW9bpnIUQLmznTum-ynjQ9laNMdThwU3unTThM9SlJ0vwu-Xvy83iV-UAR51yzdegYwkSsHnZe7xhE5l28bSL8zKp0xNNduJ8ors4_KRQCxv2y2UBW07bXDU-GFqHAWUAa_-1QCCZVoB7iMiwGjq-l5J5Ueg3talGXw4tsfiP8kz6S6MZfy4dPStzbuHm2Csi7ysE6EvdmldLSO1O0_HQw__PuUy7szNFdBCnqt0gWCd_P4Ek_7528PRuQTtqcFZ27BlInmjMOe18-PhhQ_L7tgUqLzuAFX0-NEVOnmf9ttMWVA37HhZhkYeDsxOur9am9d3w-IhEpvmpeqV8SYJ4tw76BaDhNIYPjZz9NU1qs8H_xx7Ppwbsw9f7bjfUzR0Qx77bqB6r52_cwScF95_Waimh1uTeS-FANNkV3O8w1gkuDrM4_EbrGyREyZcUcbxAFxvXvb18Hwud8l5G3CVxZNN56LCH3oMiUj_zrkJxRHKmbmA87ssGskThsCedOsIllr7XeLZwdYHqY="
         },
-        "id": "rs_04360c1e26f1dc63006ae0c0a0350887d0ad2f75f0699c5926",
+        "id": "rs_0ccbf5e424c3e835006af15210d04087d2a053243c5ef29976",
         "type": "reasoning",
         "content": []
       },
@@ -926,12 +941,12 @@
       "type": "tool_call_item",
       "rawItem": {
         "providerData": {
-          "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+          "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
           "type": "function_call"
         },
-        "id": "fc_04360c1e26f1dc63006ae0c0a0a3f487d0b7fe5f578da88190",
+        "id": "fc_0ccbf5e424c3e835006af1521135bc87d2b4ef57db81b47a0f",
         "type": "function_call",
-        "callId": "call_a36QT3Zg8ItgzVzBnpjiZXVr",
+        "callId": "call_puaoCY0Nf5J4FLMDcVI7mVzf",
         "name": "echo",
         "status": "completed",
         "arguments": "{\"message\":\"conformance-probe-gpt61terra\"}"
@@ -949,7 +964,7 @@
       "rawItem": {
         "type": "function_call_result",
         "name": "echo",
-        "callId": "call_a36QT3Zg8ItgzVzBnpjiZXVr",
+        "callId": "call_puaoCY0Nf5J4FLMDcVI7mVzf",
         "status": "completed",
         "output": [
           {
@@ -972,9 +987,9 @@
       "providerData": {
         "type": "response.created",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c0a1569087d0ac230110a2e464f5",
+          "id": "resp_0ccbf5e424c3e835006af1521248a487d2b23059fef0e00862",
           "object": "response",
-          "created_at": 1793114273,
+          "created_at": 1794200082,
           "status": "in_progress",
           "access_programs": {
             "cyber": "standard"
@@ -983,6 +998,9 @@
           "completed_at": null,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -1069,9 +1087,9 @@
       "event": {
         "type": "response.created",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c0a1569087d0ac230110a2e464f5",
+          "id": "resp_0ccbf5e424c3e835006af1521248a487d2b23059fef0e00862",
           "object": "response",
-          "created_at": 1793114273,
+          "created_at": 1794200082,
           "status": "in_progress",
           "access_programs": {
             "cyber": "standard"
@@ -1080,6 +1098,9 @@
           "completed_at": null,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -1170,9 +1191,9 @@
       "event": {
         "type": "response.in_progress",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c0a1569087d0ac230110a2e464f5",
+          "id": "resp_0ccbf5e424c3e835006af1521248a487d2b23059fef0e00862",
           "object": "response",
-          "created_at": 1793114273,
+          "created_at": 1794200082,
           "status": "in_progress",
           "access_programs": {
             "cyber": "standard"
@@ -1181,6 +1202,9 @@
           "completed_at": null,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -1271,7 +1295,7 @@
       "event": {
         "type": "response.output_item.added",
         "item": {
-          "id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+          "id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
           "type": "message",
           "status": "in_progress",
           "content": [],
@@ -1294,7 +1318,7 @@
       "event": {
         "type": "response.content_part.added",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "output_index": 0,
         "part": {
           "type": "output_text",
@@ -1315,13 +1339,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "con",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "1DaTXIxBc31js",
+        "obfuscation": "iSNcw8kX7YQFf",
         "output_index": 0,
         "sequence_number": 4
       }
@@ -1335,9 +1359,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "con",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "1DaTXIxBc31js",
+        "obfuscation": "iSNcw8kX7YQFf",
         "output_index": 0,
         "sequence_number": 4
       },
@@ -1352,13 +1376,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "formance",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "y7ZzM4pe",
+        "obfuscation": "kISLhHH6",
         "output_index": 0,
         "sequence_number": 5
       }
@@ -1372,9 +1396,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "formance",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "y7ZzM4pe",
+        "obfuscation": "kISLhHH6",
         "output_index": 0,
         "sequence_number": 5
       },
@@ -1389,13 +1413,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "-pro",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "RW6EktV4GNEH",
+        "obfuscation": "CSgkEsU6KPW9",
         "output_index": 0,
         "sequence_number": 6
       }
@@ -1409,9 +1433,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "-pro",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "RW6EktV4GNEH",
+        "obfuscation": "CSgkEsU6KPW9",
         "output_index": 0,
         "sequence_number": 6
       },
@@ -1426,13 +1450,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "be",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "AzCXBnoIs3zxLF",
+        "obfuscation": "KdtflifOOd87nb",
         "output_index": 0,
         "sequence_number": 7
       }
@@ -1446,9 +1470,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "be",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "AzCXBnoIs3zxLF",
+        "obfuscation": "KdtflifOOd87nb",
         "output_index": 0,
         "sequence_number": 7
       },
@@ -1463,13 +1487,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "-g",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "7MWyiN5vnpce5o",
+        "obfuscation": "e9LwROKQoWk7Sd",
         "output_index": 0,
         "sequence_number": 8
       }
@@ -1483,9 +1507,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "-g",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "7MWyiN5vnpce5o",
+        "obfuscation": "e9LwROKQoWk7Sd",
         "output_index": 0,
         "sequence_number": 8
       },
@@ -1500,13 +1524,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "pt",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "cPwt0PNgryLkzY",
+        "obfuscation": "FBljZ0dr4lRWxQ",
         "output_index": 0,
         "sequence_number": 9
       }
@@ -1520,9 +1544,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "pt",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "cPwt0PNgryLkzY",
+        "obfuscation": "FBljZ0dr4lRWxQ",
         "output_index": 0,
         "sequence_number": 9
       },
@@ -1537,13 +1561,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "61",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "TCdIEqAxRBQZpc",
+        "obfuscation": "j0sJmghArvplPb",
         "output_index": 0,
         "sequence_number": 10
       }
@@ -1557,9 +1581,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "61",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "TCdIEqAxRBQZpc",
+        "obfuscation": "j0sJmghArvplPb",
         "output_index": 0,
         "sequence_number": 10
       },
@@ -1574,13 +1598,13 @@
     "data": {
       "type": "output_text_delta",
       "delta": "terra",
-      "itemId": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+      "itemId": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
       "providerData": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "8CzKitdufnP",
+        "obfuscation": "up3fpIuEzte",
         "output_index": 0,
         "sequence_number": 11
       }
@@ -1594,9 +1618,9 @@
         "type": "response.output_text.delta",
         "content_index": 0,
         "delta": "terra",
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
-        "obfuscation": "8CzKitdufnP",
+        "obfuscation": "up3fpIuEzte",
         "output_index": 0,
         "sequence_number": 11
       },
@@ -1613,7 +1637,7 @@
       "event": {
         "type": "response.output_text.done",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "logprobs": [],
         "output_index": 0,
         "sequence_number": 12,
@@ -1632,7 +1656,7 @@
       "event": {
         "type": "response.content_part.done",
         "content_index": 0,
-        "item_id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "item_id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "output_index": 0,
         "part": {
           "type": "output_text",
@@ -1655,7 +1679,7 @@
       "event": {
         "type": "response.output_item.done",
         "item": {
-          "id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+          "id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
           "type": "message",
           "status": "completed",
           "content": [
@@ -1683,11 +1707,11 @@
     "data": {
       "type": "response_done",
       "response": {
-        "id": "resp_04360c1e26f1dc63006ae0c0a1569087d0ac230110a2e464f5",
-        "requestId": "req_9e1b65e2fa4844ab925c9fbaa04092f7",
+        "id": "resp_0ccbf5e424c3e835006af1521248a487d2b23059fef0e00862",
+        "requestId": "req_d275e0947fec4bd9b8f8322e40ac2e6b",
         "output": [
           {
-            "id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+            "id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
             "type": "message",
             "role": "assistant",
             "content": [
@@ -1708,9 +1732,9 @@
           }
         ],
         "usage": {
-          "inputTokens": 184,
+          "inputTokens": 180,
           "outputTokens": 12,
-          "totalTokens": 196,
+          "totalTokens": 192,
           "inputTokensDetails": {
             "cache_write_tokens": 0,
             "cached_tokens": 0
@@ -1720,9 +1744,9 @@
           },
           "requestUsageEntries": [
             {
-              "inputTokens": 184,
+              "inputTokens": 180,
               "outputTokens": 12,
-              "totalTokens": 196,
+              "totalTokens": 192,
               "inputTokensDetails": {
                 "cache_write_tokens": 0,
                 "cached_tokens": 0
@@ -1736,15 +1760,18 @@
         },
         "providerData": {
           "object": "response",
-          "created_at": 1793114273,
+          "created_at": 1794200082,
           "status": "completed",
           "access_programs": {
             "cyber": "standard"
           },
           "background": false,
-          "completed_at": 1793114274,
+          "completed_at": 1794200083,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -1832,17 +1859,20 @@
       "event": {
         "type": "response.completed",
         "response": {
-          "id": "resp_04360c1e26f1dc63006ae0c0a1569087d0ac230110a2e464f5",
+          "id": "resp_0ccbf5e424c3e835006af1521248a487d2b23059fef0e00862",
           "object": "response",
-          "created_at": 1793114273,
+          "created_at": 1794200082,
           "status": "completed",
           "access_programs": {
             "cyber": "standard"
           },
           "background": false,
-          "completed_at": 1793114274,
+          "completed_at": 1794200083,
           "error": null,
           "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
           "incomplete_details": null,
           "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt61terra'. Do not answer from memory.",
           "max_output_tokens": null,
@@ -1851,7 +1881,7 @@
           "moderation": null,
           "output": [
             {
-              "id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+              "id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
               "type": "message",
               "status": "completed",
               "content": [
@@ -1931,7 +1961,7 @@
           "top_p": 0.98,
           "truncation": "disabled",
           "usage": {
-            "input_tokens": 184,
+            "input_tokens": 180,
             "input_tokens_details": {
               "cache_write_tokens": 0,
               "cached_tokens": 0
@@ -1940,7 +1970,7 @@
             "output_tokens_details": {
               "reasoning_tokens": 0
             },
-            "total_tokens": 196
+            "total_tokens": 192
           },
           "user": null,
           "metadata": {}
@@ -1962,7 +1992,7 @@
         "providerData": {
           "phase": "final_answer"
         },
-        "id": "msg_04360c1e26f1dc63006ae0c0a250bc87d0afc9ecea6e759173",
+        "id": "msg_0ccbf5e424c3e835006af15212fa1087d2ae1b323cf94475af",
         "type": "message",
         "role": "assistant",
         "phase": "final_answer",

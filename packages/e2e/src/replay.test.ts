@@ -83,7 +83,8 @@ const CLAUDE_SEEDS = [
   // @anthropic-ai/claude-agent-sdk 0.3.292 (CLI 2.1.292): the same event shape
   // as echo-sonnet55; its modelUsage holds only the one model
   // (kind:"capture", see corpus/echo-haiku55/claude.provenance.json).
-  // Re-captured 2026-11-03 at 0.3.314.
+  // Re-captured 2026-11-03 at 0.3.314 and 2026-11-09 at 0.3.319 (the same
+  // event sequence each time).
   "echo-haiku55",
   // 2026-07-25 (workspace#2): the *_update / re-render carry-fidelity sequence
   // — render_card then update_card against ONE ui resourceUri (kind:"capture",
@@ -151,6 +152,8 @@ const CLAUDE_SEEDS = [
   // per-result delta of modelUsage (result 2's map = modelUsage2 - modelUsage1).
   // Re-captured 2026-11-03 at 0.3.314: the delta still holds on every counter,
   // the new per-TTL cacheCreationEphemeral5m/1hInputTokens split included.
+  // Re-captured 2026-11-09 at 0.3.319: the delta still holds on every token
+  // counter and on costUSD.
   "multi-result-haiku55",
   // 2026-09-25 (R&D candidate 7, client correlation): the first STREAMED invoke
   // with caller-minted prompt uuids. multi-result's `followUps` (streaming input,
@@ -303,6 +306,8 @@ const OPENAI_SEEDS = [
   // 2026-10-27: FIRST live capture on gpt-6.1-terra at @openai/agents 0.21.0 +
   // openai-node, no model-specific settings: the same event shape as
   // echo-gpt61sol, its reasoning item included (30 reasoning tokens).
+  // Re-captured 2026-11-09 over openai-node 7.53.0: the same event sequence,
+  // 26 reasoning tokens.
   "echo-gpt61terra",
   // 2026-09-23: the corpus's FIRST live `phase:"commentary"` (the gate
   // for the draft.4 `phase` field). gpt-6-sol at
@@ -523,7 +528,9 @@ const VERCEL_SEEDS = [
   // @ai-sdk/openai 4.0.102, no model-specific settings. Unlike echo-gpt61sol it
   // reasons on this echo (40 reasoning tokens): one reasoning block, as in
   // echo-gpt6sol. Re-captured 2026-11-03 at ai 7.0.157 / @ai-sdk/openai
-  // 4.0.105: the same event sequence, 37 reasoning tokens.
+  // 4.0.105: the same event sequence, 37 reasoning tokens. Re-captured
+  // 2026-11-09 at ai 7.0.166 / @ai-sdk/openai 4.0.111: the same event
+  // sequence, 24 reasoning tokens.
   "echo-gpt61terra",
   // 2026-10-25: OpenAI's provider-executed web search on the vercel facet
   // (gpt-6.1-sol @ ai 7.0.146 / @ai-sdk/openai 4.0.98, the vercelWebSearch
@@ -533,6 +540,9 @@ const VERCEL_SEEDS = [
   // 7.0.157 / @ai-sdk/openai 4.0.105: two calls with a reasoning block between
   // them, 30 `source` parts, two url citations (of three live runs, the one
   // that kept both calls; the model searched once in the other two).
+  // Re-captured 2026-11-09 at ai 7.0.166 / @ai-sdk/openai 4.0.111: two calls
+  // with no reasoning block, 29 `source` parts, two url citations (again the
+  // one of three live runs that kept both calls).
   "web-search-gpt61sol",
   // 2026-09-23 (capture backlog "Vercel parallel tool calls"): two MCP tools
   // called in ONE step (echo + find_doc), gpt-6-sol @ ai 7.0.111 /
