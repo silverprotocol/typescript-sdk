@@ -1801,6 +1801,35 @@ describe("finish mapping (captured finish-content-filter)", () => {
     const turn = result.turns.find((t) => t.turnId === start.turnId);
     expect(turn?.finishReason).toBe("safety_blocked");
   });
+
+  // @ai-sdk/openai >= 4.0.110 (Responses API): `response.refusal.delta` chunks stream as
+  // text-delta parts of the output item, and the finish maps to content-filter with no
+  // rawFinishReason (openai dist index.js :3923-3928, :8538-8549 at 4.0.111). Before
+  // 4.0.110 those chunks were not handled: no text reached fullStream and the finish was
+  // "stop". This leg feeds the new shape and pins what the facet makes of it.
+  it("a Responses refusal streamed as text with finish content-filter and no rawFinishReason closes safety_blocked with no finishReasonRaw, and the refusal text folds as the assistant message", () => {
+    const refusal = "I can't help with that.";
+    const out = run([
+      { type: "start" },
+      { type: "start-step", request: {}, warnings: [] },
+      { type: "text-start", id: "msg_r1" },
+      { type: "text-delta", id: "msg_r1", text: "I can't " },
+      { type: "text-delta", id: "msg_r1", text: "help with that." },
+      { type: "text-end", id: "msg_r1" },
+      { type: "finish-step", finishReason: "content-filter", usage: USAGE, response: RESPONSE_S1 },
+      { type: "finish", finishReason: "content-filter", totalUsage: USAGE },
+    ]);
+    const dones = out.filter((e) => e.type === "turn.done") as Array<{ finishReason: string; finishReasonRaw?: string }>;
+    expect(dones).toHaveLength(1);
+    expect(dones[0]!.finishReason).toBe("safety_blocked");
+    expect(dones[0]!.finishReasonRaw).toBeUndefined();
+    for (const ev of out) expect(AgEvent.safeParse(ev).success).toBe(true);
+    const { result, needsResync } = foldBatch(out);
+    expect(needsResync).toBe(false);
+    const texts = result.messages.flatMap((m) => m.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text));
+    expect(texts).toEqual([refusal]);
+    expect(result.turns.map((t) => t.finishReason)).toEqual(["safety_blocked"]);
+  });
 });
 
 describe("forward-compat + Tenet 6 (scaffold contract, kept)", () => {
