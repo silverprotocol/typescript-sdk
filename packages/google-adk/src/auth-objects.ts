@@ -174,6 +174,13 @@ const AUTH_CONFIG_ALLOW: AllowSpec = {
 // behind would read as a credential. Every "temp:" entry is omitted too
 // (invocation-scoped by ADK's contract). Every other entry rides unchanged.
 const ADK_TEMP_STATE_PREFIX = "temp:";
+// The prefixes under which ADK-Python's Workflow authentication path writes
+// the OAuth flow's `state` string and its PKCE verifier credential into session
+// state, beside the credential-request call (observed at google-adk 2.14.0).
+// An entry under either is omitted by its own name, whatever its value (spec
+// §8.0 item 28 (b)): a key with another prefix before one of these, a key
+// without the colon, and a value nested inside another entry are not reached.
+const ADK_OAUTH_STATE_PREFIXES: readonly string[] = ["adk_oauth_state:", "adk_oauth_credential:"];
 const AUTH_CREDENTIAL_TYPES: ReadonlySet<string> = new Set(["apiKey", "http", "oauth2", "openIdConnect", "serviceAccount"]);
 // resourceRef (auth_credential.d.ts:244) names a stored credential: ADK's
 // presence readers treat an object holding it as a held credential.
@@ -234,8 +241,9 @@ function holdsObject(v: unknown, match: (o: { readonly [k: string]: unknown }) =
   }
 }
 
-/** The state map ADK yields, minus its "temp:" entries and every entry that
- *  holds an ADK AuthCredential, in the original key order. A map with none of
+/** The state map ADK yields, minus its "temp:" entries, its entries under the
+ *  OAuth-flow prefixes above, and every entry that holds an ADK AuthCredential,
+ *  in the original key order. A map with none of
  *  those is carried exactly as before. When entries were omitted, a remaining
  *  entry that is not JSON is dropped rather than thrown on, since a throw would
  *  hand the raw native event to the host's error path. A value that is not a
@@ -244,7 +252,9 @@ function holdsObject(v: unknown, match: (o: { readonly [k: string]: unknown }) =
 export function scrubStateMap(raw: unknown): JsonValue {
   if (!isObjectRecord(raw) || isAuthCredentialObject(raw)) return holdsAuthCredential(raw) ? {} : JsonValue.parse(raw);
   const keys = Object.keys(raw);
-  const omitted = keys.map((k) => k.startsWith(ADK_TEMP_STATE_PREFIX) || holdsAuthCredential(raw[k]));
+  const omitted = keys.map(
+    (k) => k.startsWith(ADK_TEMP_STATE_PREFIX) || ADK_OAUTH_STATE_PREFIXES.some((p) => k.startsWith(p)) || holdsAuthCredential(raw[k]),
+  );
   if (!omitted.includes(true)) return JsonValue.parse(raw);
   const kept: [string, JsonValue][] = [];
   keys.forEach((k, i) => {
