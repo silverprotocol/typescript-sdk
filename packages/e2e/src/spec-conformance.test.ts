@@ -171,6 +171,9 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 30, leg: "openai", title: "No credential material in authentication requests (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 30, leg: "vercel", title: "No credential material in authentication requests (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 31, leg: "adk", title: "Credential objects omitted from shared state (draft.4): credential-object entries (any depth, both spellings, whole AuthConfig, resourceRef-only, useDefaultCredential), or a state map that is itself one (the whole map: {}), temp: entries, entries under the ADK OAuth-flow prefixes item 28 (b) names and an own __proto__ are omitted; one state.delta per native change ({} when empty); ordinary entries of a non-credential map byte-identical; push() never throws", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"state.delta omits every entry holding an ADK credential …\", \"… snake_case form, a credential nested at any depth …\", \"… a whole ADK AuthConfig stored in state …\", \"… useDefaultCredential …\", \"… resourceRef …\", \"… exactly one event per native state change …\", \"state.delta never throws …\", \"a rebuilt state map carries no reserved key …\", \"negative control: a state delta with no ADK credential …\", \"state.delta: §8.0 item 28(b) holds for every patch shape\"" },
+  { n: 31, leg: "adk-oauth-keys", title: "Credential objects omitted from shared state (draft.4), the ADK OAuth-flow prefixes (rc.4): a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted from state.delta; a state delta holding only named entries yields one state.delta whose patch is {}; the event-type sequence equals that of the same native with the named entries removed", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/oauth-state-keys.test.ts \"a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted; the near misses ride byte-identical\", \"a state delta holding only named entries yields one state.delta whose patch is {}\", \"the event-type sequence is that of the same native with the named entries removed\"" },
+  { n: 31, leg: "adk-oauth-natives", title: "Credential objects omitted from shared state (draft.4), ADK-Python natives (rc.4): driven with each committed ADK-Python Workflow native, with and without the host-completion event, the request event yields exactly one state.delta whose patch is {}; the flow's state value appears in no emitted event and no part of the fold except inside the ADK-issued authorization URI, as a member or inside its serialization in the streamed arguments; the PKCE code verifier's value appears in none", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-natives) … one state.delta whose patch is {}; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere\"" },
+  { n: 31, leg: "adk-oauth-controls", title: "Credential objects omitted from shared state (draft.4), near-miss keys (rc.4): a synthetic state map holding one entry under a named prefix beside a key without the colon, a key with another prefix first and an ordinary entry whose value holds a string member keyed like the prefix yields a patch of exactly those three entries, each byte-identical", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-controls) … a patch of exactly the three near-miss entries, each byte-identical\"" },
   { n: 31, leg: "claude", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 31, leg: "openai", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 31, leg: "vercel", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
@@ -354,6 +357,7 @@ const CITED_TEST_FILES: Record<string, string> = {
   "google-adk/src/relay-echo.test.ts": "../../google-adk/src/relay-echo.test.ts",
   "google-adk/src/in-band-errors.test.ts": "../../google-adk/src/in-band-errors.test.ts",
   "google-adk/src/abort.test.ts": "../../google-adk/src/abort.test.ts",
+  "google-adk/src/oauth-state-keys.test.ts": "../../google-adk/src/oauth-state-keys.test.ts",
   "adk-pause.test.ts": "./adk-pause.test.ts",
   "vercel-ai/src/index.test.ts": "../../vercel-ai/src/index.test.ts",
   "stream-assembler.test.ts": "../../core/src/stream-assembler.test.ts",
@@ -6276,5 +6280,106 @@ describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interr
         }
       });
     }
+  });
+});
+
+// §10.31 — the ADK OAuth-flow prefixes (rc.4), RUNNABLE, facet-driven. The natives leg reads the
+// flow's `state` value and the ADK-issued authorization URI out of each committed ADK-Python native
+// and scans the serialized events and fold with every occurrence of that URI removed, raw and in the
+// form it takes inside a JSON string (the streamed arguments); the controls leg is synthetic.
+describe("§10.31 — ADK OAuth-flow shared-state entries (rc.4; §8.0 item 28(b)): entries under adk_oauth_state: and adk_oauth_credential: leave state.delta by name; the state value survives only inside the ADK-issued authorization URI", () => {
+  type Rec = Record<string, unknown>;
+  const dir = new URL("../fixtures/adk-oauth-state/", import.meta.url);
+  const STATE_PREFIX = "adk_oauth_state:";
+  const CREDENTIAL_PREFIX = "adk_oauth_credential:";
+  const load = (name: string): Rec[] => JSON.parse(readFileSync(new URL(`${name}.native.json`, dir), "utf8")) as Rec[];
+  const drive = (natives: unknown[], hostCompleted: boolean): AgEvent[] => {
+    // One Normalizer per invoke (§8.0 obligation 3). The host-completion event is read only under the opt-in.
+    const n = hostCompleted ? createAdkNormalizer({ hostCompletion: true }) : createAdkNormalizer();
+    const out: AgEvent[] = [];
+    for (const ev of natives) expect(() => out.push(...n.push(ev as never))).not.toThrow();
+    if (hostCompleted) out.push(...n.push({ type: ADK_HOST_COMPLETE_TYPE } as never));
+    out.push(...n.flush());
+    for (const e of out) expect(() => AgEvent.parse(e), JSON.stringify(e).slice(0, 120)).not.toThrow();
+    return out;
+  };
+  /** `text` with every occurrence of `uri` removed, as written and as it reads inside a JSON string. */
+  const withoutUri = (text: string, uri: string): string => {
+    const once = JSON.stringify(uri).slice(1, -1);
+    const twice = JSON.stringify(once).slice(1, -1);
+    return text.split(twice).join("").split(once).join("").split(uri).join("");
+  };
+  for (const name of ["wf-oauth", "wf-oauth-pkce"] as const) {
+    for (const hostCompleted of [false, true]) {
+      it(`(adk-oauth-natives) ${name}, host completion ${hostCompleted ? "fed" : "not fed"}: one state.delta whose patch is {}; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere`, () => {
+        const natives = load(name);
+        expect(natives).toHaveLength(1);
+        const native = natives[0]!;
+        const stateDelta = (native["actions"] as Rec)["stateDelta"] as Rec;
+        const stateKeys = Object.keys(stateDelta).filter((k) => k.startsWith(STATE_PREFIX));
+        expect(stateKeys, `${name}: the native carries the flow's state under the prefix`).toHaveLength(1);
+        const V = stateDelta[stateKeys[0]!] as string;
+        expect(typeof V === "string" && V.length >= 16, `${name}: a state string`).toBe(true);
+        const nativeText = JSON.stringify(native);
+        const uriMatch = /"authUri":"((?:[^"\\]|\\.)*)"/.exec(nativeText);
+        expect(uriMatch, `${name}: the native carries an authorization URI`).not.toBeNull();
+        const U = JSON.parse(`"${uriMatch![1]!}"`) as string;
+        expect(U.includes(V), `${name}: the URI's query carries the state value`).toBe(true);
+        const credKeys = Object.keys(stateDelta).filter((k) => k.startsWith(CREDENTIAL_PREFIX));
+        expect(credKeys).toHaveLength(name === "wf-oauth-pkce" ? 1 : 0);
+        const verifierMatch = /"codeVerifier":"([^"\\]+)"/.exec(nativeText);
+        expect(verifierMatch !== null, `${name}: a PKCE code verifier is present only in the PKCE native`).toBe(name === "wf-oauth-pkce");
+
+        const out = drive(natives, hostCompleted);
+        const deltas = out.filter((e) => e.type === "state.delta") as unknown as Rec[];
+        expect(deltas, `${name}: exactly one state.delta`).toHaveLength(1);
+        expect(deltas[0]!["patch"], `${name}: the patch`).toEqual({});
+        const fold = reduce(out);
+        expect(fold.needsResync, name).toBe(false);
+        const eventsText = JSON.stringify(out);
+        const foldText = JSON.stringify(fold.result);
+        expect(eventsText.includes(JSON.stringify(U).slice(1, -1)) || eventsText.includes(U), `${name}: the ADK-issued URI is carried (non-vacuity)`).toBe(true);
+        expect(withoutUri(eventsText, U).includes(V), `${name}: the state value outside the authorization URI, in an event`).toBe(false);
+        expect(withoutUri(foldText, U).includes(V), `${name}: the state value outside the authorization URI, in the fold`).toBe(false);
+        // With host completion the turn closes paused and its ask carries the URI again; without it the single-event
+        // native ends as a truncated stream. Either way the scan above covers every event and the fold.
+        const terminals = (out as unknown as Rec[]).filter((e) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error");
+        expect(terminals, `${name}: one terminal`).toHaveLength(1);
+        if (hostCompleted) {
+          expect(terminals[0]!["type"], `${name}: the host-completed close`).toBe("turn.done");
+          expect(JSON.stringify(terminals[0]).includes(JSON.stringify(U).slice(1, -1)), `${name}: the paused close carries the authorization URI`).toBe(true);
+        } else {
+          expect(terminals[0]!["type"], `${name}: no host completion`).toBe("turn.abort");
+        }
+        for (const text of [eventsText, foldText]) {
+          expect(text.includes(STATE_PREFIX), `${name}: a key under the state prefix`).toBe(false);
+          expect(text.includes(CREDENTIAL_PREFIX), `${name}: a key under the credential prefix`).toBe(false);
+          if (verifierMatch !== null) expect(text.includes(verifierMatch[1]!), `${name}: the PKCE code verifier`).toBe(false);
+        }
+      });
+    }
+  }
+  it("(adk-oauth-controls) one entry under a named prefix beside a key without the colon, a key with another prefix first and an ordinary entry holding a member keyed like the prefix: a patch of exactly the three near-miss entries, each byte-identical", () => {
+    const controls = {
+      adk_oauth_state: "near-miss-no-colon",
+      "app:adk_oauth_state:wf:node@1": "near-miss-other-prefix-first",
+      ordinary: { "adk_oauth_state:wf:node@1": "nested-string-member", n: 1 },
+    };
+    const native = {
+      invocationId: "inv_10_31",
+      author: "agent",
+      content: { role: "model", parts: [{ text: "done" }] },
+      turnComplete: true,
+      finishReason: "STOP",
+      actions: { stateDelta: { "adk_oauth_state:wf:node@1": "PLANTED_state_value", ...controls } },
+    };
+    const out = drive([native], false);
+    const deltas = out.filter((e) => e.type === "state.delta") as unknown as Rec[];
+    expect(deltas).toHaveLength(1);
+    const patch = deltas[0]!["patch"] as Rec;
+    expect(Object.keys(patch).sort()).toEqual(Object.keys(controls).sort());
+    expect(JSON.stringify(patch)).toBe(JSON.stringify(controls));
+    expect(JSON.stringify(out).includes("PLANTED_state_value")).toBe(false);
+    expect(JSON.stringify(reduce(out).result).includes("PLANTED_state_value")).toBe(false);
   });
 });
