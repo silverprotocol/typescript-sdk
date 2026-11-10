@@ -1,0 +1,25 @@
+{
+  "capturedAt": {
+    "wf-oauth": "2026-11-09T17:43:10.043603+00:00",
+    "wf-oauth-pkce": "2026-11-09T17:43:10.574115+00:00"
+  },
+  "model": null,
+  "google-adk (python)": "2.14.0",
+  "python": "3.13.12",
+  "runner": "Runner(node=Workflow) + InMemorySessionService",
+  "serialization": "Event.model_dump(mode=\"json\", by_alias=True, exclude_none=True)",
+  "summary": {
+    "wf-oauth": {
+      "events": 1,
+      "pkce": false
+    },
+    "wf-oauth-pkce": {
+      "events": 1,
+      "pkce": true
+    }
+  },
+  "hashes": {
+    "wf-oauth.native.json": "c150b13d11374903",
+    "wf-oauth-pkce.native.json": "9a125f69af3a007a"
+  }
+}

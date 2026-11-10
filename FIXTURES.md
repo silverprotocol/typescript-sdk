@@ -469,3 +469,27 @@ committed native gets:
 - A facet that starts reading any other member of those entries needs the
   set regenerated from the engine without the reduction, and its fixtures
   re-captured.
+
+`packages/e2e/fixtures/adk-oauth-state/` holds ADK-Python Workflow runs that
+request an OAuth2 credential, as the Python `Runner` yielded them.
+`google-adk` 2.14.0 on Python 3.13.12 ran a `Workflow` with one
+`FunctionNode` whose `auth_config` is an OAuth2 authorization-code scheme
+(`example.test` URLs, the credential key `mail-oauth`, and the client id and
+secret seeded by `SEED_` placeholders) over an `InMemorySessionService`. The
+node's auth gate runs before its body, so there is no model call and no
+network. Each event was written as `Event.model_dump(mode="json",
+by_alias=True, exclude_none=True)`, the camelCase form ADK's API server
+streams. The runs:
+- `wf-oauth`: the gate yields one event holding the `adk_request_credential`
+  call. The same event's `actions.stateDelta` holds the OAuth `state` that ADK
+  generated for the request, under `adk_oauth_state:<interrupt id>`.
+- `wf-oauth-pkce`: the same with the S256 PKCE method. The event's
+  `actions.stateDelta` also holds the PKCE verifier credential under
+  `adk_oauth_credential:<interrupt id>`.
+
+The `state`, its copy in `authUri` and the PKCE values are random values ADK
+generated for the `example.test` server; no value from the environment
+reaches any file, and the dumped call omits the client secret. The set holds
+natives only: no AgJSON is committed beside them. `provenance.json` records
+the versions, the capture times and each file's hash. The runs are not
+byte-reproducible. No generator gate rewrites these files.

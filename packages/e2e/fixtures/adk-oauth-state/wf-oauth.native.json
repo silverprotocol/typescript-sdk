@@ -1,0 +1,70 @@
+[
+  {
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "id": "wf_auth:wf_oauth@1/read_mail@1",
+            "args": {
+              "functionCallId": "wf_auth:wf_oauth@1/read_mail@1",
+              "authConfig": {
+                "authScheme": {
+                  "type": "oauth2",
+                  "flows": {
+                    "authorizationCode": {
+                      "scopes": {
+                        "mail.read": "read mail"
+                      },
+                      "authorizationUrl": "https://auth.example.test/authorize",
+                      "tokenUrl": "https://auth.example.test/token"
+                    }
+                  }
+                },
+                "rawAuthCredential": {
+                  "authType": "oauth2",
+                  "oauth2": {
+                    "clientId": "SEED_client_id",
+                    "redirectUri": "https://app.example.test/callback",
+                    "tokenEndpointAuthMethod": "client_secret_basic"
+                  }
+                },
+                "exchangedAuthCredential": {
+                  "authType": "oauth2",
+                  "oauth2": {
+                    "clientId": "SEED_client_id",
+                    "authUri": "https://auth.example.test/authorize?response_type=code&client_id=SEED_client_id&redirect_uri=https%3A%2F%2Fapp.example.test%2Fcallback&scope=mail.read&state=zOUbFBEwKOj47zcvO1bKZtW2rNWJJI&access_type=offline&prompt=consent",
+                    "state": "zOUbFBEwKOj47zcvO1bKZtW2rNWJJI",
+                    "redirectUri": "https://app.example.test/callback",
+                    "tokenEndpointAuthMethod": "client_secret_basic"
+                  }
+                },
+                "credentialKey": "mail-oauth"
+              },
+              "message": "Please complete the authentication flow."
+            },
+            "name": "adk_request_credential"
+          }
+        }
+      ],
+      "role": "model"
+    },
+    "invocationId": "e-3e9e7082-5bbf-47d9-925f-ca82bb6cd6a8",
+    "author": "wf_oauth",
+    "actions": {
+      "stateDelta": {
+        "adk_oauth_state:wf_auth:wf_oauth@1/read_mail@1": "zOUbFBEwKOj47zcvO1bKZtW2rNWJJI"
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "nodeInfo": {
+      "path": "wf_oauth@1/read_mail@1"
+    },
+    "longRunningToolIds": [
+      "wf_auth:wf_oauth@1/read_mail@1"
+    ],
+    "id": "b05929ba-500e-494b-bd5f-ee5964c59f38",
+    "timestamp": 1794246190.042476
+  }
+]

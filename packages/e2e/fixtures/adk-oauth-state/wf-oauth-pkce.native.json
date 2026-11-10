@@ -1,0 +1,80 @@
+[
+  {
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "id": "wf_auth:wf_oauth@1/read_mail@1",
+            "args": {
+              "functionCallId": "wf_auth:wf_oauth@1/read_mail@1",
+              "authConfig": {
+                "authScheme": {
+                  "type": "oauth2",
+                  "flows": {
+                    "authorizationCode": {
+                      "scopes": {
+                        "mail.read": "read mail"
+                      },
+                      "authorizationUrl": "https://auth.example.test/authorize",
+                      "tokenUrl": "https://auth.example.test/token"
+                    }
+                  }
+                },
+                "rawAuthCredential": {
+                  "authType": "oauth2",
+                  "oauth2": {
+                    "clientId": "SEED_client_id",
+                    "redirectUri": "https://app.example.test/callback",
+                    "codeChallengeMethod": "S256",
+                    "tokenEndpointAuthMethod": "client_secret_basic"
+                  }
+                },
+                "exchangedAuthCredential": {
+                  "authType": "oauth2",
+                  "oauth2": {
+                    "clientId": "SEED_client_id",
+                    "authUri": "https://auth.example.test/authorize?response_type=code&client_id=SEED_client_id&redirect_uri=https%3A%2F%2Fapp.example.test%2Fcallback&scope=mail.read&state=cIoUFbO2ddMldpFa12agfcviPDEol0&access_type=offline&prompt=consent&code_challenge=df3-ympK_jRfp1vLIf3AMZsX5V55z0Uz8OtBSQV5Qlk&code_challenge_method=S256",
+                    "state": "cIoUFbO2ddMldpFa12agfcviPDEol0",
+                    "redirectUri": "https://app.example.test/callback",
+                    "codeChallengeMethod": "S256",
+                    "tokenEndpointAuthMethod": "client_secret_basic"
+                  }
+                },
+                "credentialKey": "mail-oauth"
+              },
+              "message": "Please complete the authentication flow."
+            },
+            "name": "adk_request_credential"
+          }
+        }
+      ],
+      "role": "model"
+    },
+    "invocationId": "e-27c3d8db-cd04-44aa-817d-5d4c8131c7cc",
+    "author": "wf_oauth",
+    "actions": {
+      "stateDelta": {
+        "adk_oauth_state:wf_auth:wf_oauth@1/read_mail@1": "cIoUFbO2ddMldpFa12agfcviPDEol0",
+        "adk_oauth_credential:wf_auth:wf_oauth@1/read_mail@1": {
+          "authType": "oauth2",
+          "oauth2": {
+            "codeVerifier": "kpd1J2sPcft8J1C1mOenAt1MeWsCAlMd9KZcMAVXTidufBg7",
+            "codeChallengeMethod": "S256",
+            "tokenEndpointAuthMethod": "client_secret_basic"
+          }
+        }
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "nodeInfo": {
+      "path": "wf_oauth@1/read_mail@1"
+    },
+    "longRunningToolIds": [
+      "wf_auth:wf_oauth@1/read_mail@1"
+    ],
+    "id": "1901c91f-6159-4a59-9e6d-023c89573db8",
+    "timestamp": 1794246190.5730839
+  }
+]
