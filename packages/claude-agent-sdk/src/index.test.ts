@@ -7769,6 +7769,26 @@ describe("createClaudeNormalizer — non_execution_kind denials (C) and the clos
     }
   });
 
+  // CLI 2.1.332: a call that a replacement process closed without running it
+  // (call_ended "not_started"), after an allow (no kind) or after a deny or a
+  // new message (kind "cancelled"). Nobody refused it, so it is not "denied";
+  // the entry rides _meta whole, so call_ended reaches the host.
+  it("C: a call_ended not_started call records error with isError, never denied, after an allow or a deny; the entry rides _meta verbatim", () => {
+    for (const kind of [undefined, "cancelled"]) {
+      const entry = { id: "toolu_c1", ...(kind !== undefined ? { non_execution_kind: kind } : {}), call_ended: "not_started" };
+      const base = resultFrame("toolu_c1", "00000000-0000-0000-0000-0000000000c2", kind);
+      const frame = { ...(typeof base === "object" && base !== null ? base : {}), tool_result_meta: [entry] };
+      const evs = drive([useFrame("msg_c1", "toolu_c1", "00000000-0000-0000-0000-0000000000c1"), frame, resultSuccess("end_turn")]);
+      const done = dones(evs)[0];
+      expect(done, String(kind)).toMatchObject({ toolCallId: "toolu_c1", outcome: "error", isError: true });
+      expect(done !== undefined && "errorCode" in done, String(kind)).toBe(false);
+      expect(done?.["_meta"], String(kind)).toEqual({ "anthropic/toolResultMeta": entry });
+      expect(fold(evs).result().messages.flatMap((m) => m.content).find((b) => b.type === "tool-result"), String(kind)).toMatchObject({
+        outcome: "error",
+      });
+    }
+  });
+
   it("C negative control: is_error:false keeps outcome ok even when a denial kind is stamped", () => {
     expect(oneCall("permission-rule", false)).toMatchObject({ outcome: "ok", isError: false });
   });

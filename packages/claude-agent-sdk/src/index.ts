@@ -437,10 +437,24 @@ function mcpToolResultContentToAgBlocks(content: McpToolResultContent): AgBlock[
 // defer resume-deny capture): per tool_result, keyed by tool_use_id. Its
 // `non_execution_kind` is "the harness-stamped reason an is_error:true result did
 // not carry the tool's own execution output (user-rejected / permission-rule /
-// automode-* / interrupted / cancelled); absent means the tool ran to
-// completion" (the CLI's own schema doc). Read through the JSON boundary; a
-// malformed entry is skipped. The entry itself is NOT carried here (that carry
-// is package 15's); only the kind decides the outcome below.
+// automode-* / interrupted / cancelled); absent usually means that the tool ran
+// to completion, but see call_ended" (the CLI's own schema doc, from CLI
+// 2.1.332; earlier: "absent means the tool ran to completion"). Read through the
+// JSON boundary; a malformed entry is skipped. The entry itself is NOT carried
+// here (`readToolResultMetaEntries` carries it); only the kind decides the
+// outcome below.
+//
+// `call_ended` (CLI 2.1.332, same entry) says how a call ended where the kind
+// does not. Its one value, "not_started", marks a call that a replacement
+// process closed without running it, after a permission prompt on an earlier
+// call of the same message was answered or a new message closed it: "nobody
+// stopped or refused this call, so a host shows it as not run". The CLI writes
+// that result with is_error:true and a kind of "cancelled" (after a deny or a
+// new message) or no kind (after an allow). It is not read here: neither case
+// is a refusal, so the call records outcome "error" with isError, by the same
+// rule as every other non-denial kind, and never "denied", which records a
+// refusal that kept a call from running. The entry, call_ended included, rides
+// the tool.done's `_meta` verbatim, so a host can show the call as not run.
 function readNonExecutionKinds(frame: unknown): Map<string, string> {
   const out = new Map<string, string>();
   if (!isJsonObject(frame)) return out;
