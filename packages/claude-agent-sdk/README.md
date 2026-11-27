@@ -82,6 +82,18 @@ events.push(...n.flush());        // seal anything still open at end-of-stream
 Malformed input never throws — it routes through the lossless
 `ext.anthropic.unparsed` channel instead.
 
+### Unmapped frames
+
+A `system` frame whose subtype the facet neither maps nor has reviewed as
+carrying no turn content rides `ext.anthropic.frame` whole, with `kind` set to
+the subtype (`"system"` when the subtype is not a string). A top-level frame
+type the SDK does not declare rides the same way, with `kind` set to that type.
+The CLI adds subtypes without a type entry, so such a frame can hold local
+paths, the git branch, hook command lines and free text. Apart from
+`__proto__` members, only `fallback_credit_token` keys are removed, at any
+depth. A host that relays ext events to another party should filter them by
+`kind`.
+
 ### Thread id
 
 Pass the host's own thread id as `createClaudeNormalizer({ threadId })`. The

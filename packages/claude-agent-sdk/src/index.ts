@@ -747,8 +747,9 @@ function isSDKMessage(v: unknown): v is SDKMessage {
     const ev = v.event;
     return isJsonObject(ev) && typeof ev.type === "string";
   }
-  // system / status / … — structurally valid SDKMessage arms that carry no
-  // AgJSON-relevant content. Accept (the normalizer no-ops on them).
+  // system / status / … — structurally valid SDKMessage arms. Accept: drive()
+  // maps them, carries them on ext.anthropic.frame, or (the studied uncarried
+  // subtypes and arms) emits nothing.
   return typeof t === "string";
 }
 
@@ -850,6 +851,27 @@ const CARRIED_SYSTEM_SUBTYPES = new Set<string>([
   // consumer-facing agent-state, no AgJSON home yet (a first-class
   // reasoning-progress event is a draft.3 spec candidate) → whole-frame carry.
   "thinking_tokens",
+]);
+// The system subtypes the facet studied and left uncarried: each SDK member
+// disposed `router-plane` in sdk-surface.json (SDKSystemMessage = init,
+// SDKCompactBoundaryMessage, SDKAPIRetryMessage, SDKControlRequestProgressMessage,
+// SDKHookStartedMessage, SDKPluginInstallMessage, SDKSessionStateChangedMessage,
+// SDKWorkerShuttingDownMessage, SDKCommandsChangedMessage,
+// SDKElicitationCompleteMessage). They emit nothing, as before. Every OTHER
+// subtype without its own branch, declared or not, rides
+// `ext.anthropic.frame{kind: <subtype>, frame}` at the end of `drive()`.
+// Through 0.12.12 / 1.0.0-rc.8 an undeclared subtype was dropped silently.
+const STUDIED_UNCARRIED_SYSTEM_SUBTYPES: ReadonlySet<string> = new Set([
+  "init",
+  "compact_boundary",
+  "api_retry",
+  "control_request_progress",
+  "hook_started",
+  "plugin_install",
+  "session_state_changed",
+  "worker_shutting_down",
+  "commands_changed",
+  "elicitation_complete",
 ]);
 const CARRIED_STANDALONE_TYPES = new Set<string>([
   "auth_status",
@@ -3949,8 +3971,26 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       return;
     }
 
-    // Other SDKMessage variants (system, status, …) carry no AgJSON-relevant
-    // content on this seam → no events.
+    // A `system` frame whose subtype has no branch above and is not one the
+    // facet studied and left uncarried (see STUDIED_UNCARRIED_SYSTEM_SUBTYPES):
+    // carried whole, never silently dropped (SPEC §8.0 "MUST NOT silently drop
+    // a native event it cannot map"; §8 item 22 names the subtype as the frame
+    // kind). The CLI adds subtypes without a d.ts entry, so the next one is
+    // carried the day it ships. A subtype that is not a string rides as kind
+    // "system".
+    if (msg.type === "system") {
+      const raw: unknown = msg;
+      const subtype = isJsonObject(raw) ? raw["subtype"] : undefined;
+      const kind = typeof subtype === "string" ? subtype : "system";
+      if (!STUDIED_UNCARRIED_SYSTEM_SUBTYPES.has(kind)) {
+        a.emitExt("anthropic", "frame", { kind, frame: carryVerbatim(msg) });
+        return;
+      }
+    }
+
+    // The studied uncarried variants (the system subtypes above, tool_progress,
+    // rate_limit_event) carry no AgJSON-relevant content on this seam → no
+    // events.
   }
 
   return {
