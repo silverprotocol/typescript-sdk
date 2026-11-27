@@ -717,7 +717,9 @@ interface OpenAIToolOutputEvent {
      * executed shell, apply_patch or computer result). Absent when the result
      * item was synthesized instead — an input-guardrail rejection, a sibling
      * cancellation, an approval refusal — so a consumer can tell a tool's own
-     * result from a runner-substituted one. Wrapper-level (not a protocol item
+     * result from a runner-substituted one. From 0.22.0 it is also set on a
+     * transfer's result when the handoff failed and its `errorFunction` built
+     * the result (`runner/toolExecution.mjs:1834`). Wrapper-level (not a protocol item
      * field), so the fixture-drift inventory cannot see it; census-caught on
      * the first live capture after 0.14.2 (echo-gpt56 @ 0.17.0). Carried
      * verbatim on `tool.done` providerMetadata, for function and built-in
@@ -1823,6 +1825,16 @@ export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): N
   return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId));
 }
 
+/**
+ * The `turn.error` message of a transfer's nested turn when the handoff
+ * failed (agents-core 0.22.0: the handoff's invocation failed, because
+ * `onHandoff` threw or the model's handoff input was empty or did not parse,
+ * and the handoff's `errorFunction` built the result). agents-core records the
+ * same words on the handoff span (`runner/toolExecution.mjs:1829`); whatever
+ * the host's `errorFunction` returns rides the call's `tool.done`.
+ */
+const HANDOFF_FAILED_MESSAGE = "Handoff invocation failed";
+
 function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Normalizer {
   const a = new StreamAssembler();
   // OpenAI's native stream carries no host thread id (conversationId /
@@ -1915,7 +1927,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   // not FIFO, because agents-core <=0.8.0 opens a bracket for EVERY transfer
   // the model calls but runs only the first: a bracket closes at
   // `handoff_occurred` for its own call, or at that call's `tool_output` (the
-  // handoff never ran).
+  // handoff did not complete: ignored up to 0.8.0, failed from 0.22.0).
   const openHandoffs: { turnId: string; parentTurnId: string; callId: string }[] = [];
 
   /** Remove and return the open bracket for `callId`, if any. */
@@ -4048,24 +4060,42 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // could misattribute it) and pass it through so toolDone binds to the
           // correct — possibly already-closed-pending-this-result — turn.
           const doneTurnId = resolvePendingTurnId(rawItem.callId);
-          // A result for a transfer call
-          // whose bracket is still open means that handoff never ran —
-          // agents-core <=0.8.0's "Multiple handoffs detected, ignoring this
-          // one." (0.8.0 toolExecution.mjs:750-755), the one streamed producer.
+          // A result for a transfer call whose bracket is still open means
+          // the handoff did not complete. Two producers stream one:
+          // - agents-core 0.22.0 runs the handoff and its invocation fails
+          //   (`onHandoff` throws, or the model's handoff input is empty or
+          //   does not parse, handoff.mjs:171-199); when the handoff has an
+          //   `errorFunction`, that function builds the result, stamped
+          //   `executionStatus: "executed"` (0.22.0
+          //   runner/toolExecution.mjs:1818-1834; the span records "Handoff
+          //   invocation failed", :1829). With no `errorFunction` the runner
+          //   rethrows (:1821) and no result streams. The sub-run failed, so
+          //   its nested turn closes with turn.error (§8.0 item 29: failed ⇒
+          //   error), always with that fixed message, never the result's text.
+          // - agents-core <=0.8.0 ignores every transfer after the first and
+          //   streams "Multiple handoffs detected, ignoring this one." for it
+          //   (0.8.0 toolExecution.mjs:750-755), with no `executionStatus`
+          //   (the marker arrived in 0.14.3). That sub-run was stopped, so its
+          //   nested turn closes with turn.abort (§8.0 item 29: stopped ⇒
+          //   aborted), carrying no reason (no existing value names it).
+          //   From 0.8.1 an ignored transfer gets no streamed result.
           // (agents-core 0.18.0 also builds an `aborted` result per handoff call
-          // when the run's signal aborts, turnResolution.mjs:1039-1044, but the
-          // aborted stream is cancelled first and drops every later item,
-          // result.mjs #cancelStream / _addItem, so on a stream that shape is
-          // defensive only.) The sub-run was
-          // stopped, so its nested turn closes here with turn.abort (§8.0 item
-          // 29), carrying no reason (no existing value names it), then
-          // subagent.done; the result itself lands as the call's tool.done.
-          // "Stopped" is read from the item TYPE — a tool result arrived where
-          // this transfer's handoff output was due — never from the result's
-          // text: no string is matched.
+          // when the run's signal aborts, turnResolution.mjs:1039-1044, with no
+          // `executionStatus`, but the aborted stream is cancelled first and
+          // drops every later item, result.mjs #cancelStream / _addItem, so on
+          // a stream that shape is defensive only; it takes turn.abort.)
+          // Either close is followed by subagent.done; the result itself lands
+          // as the call's tool.done. Both are read from the item's SHAPE — a
+          // tool result arrived where this transfer's handoff output was due,
+          // and its `executionStatus` — never from the result's text: no
+          // string is matched.
           const unrun = takeOpenHandoff(rawItem.callId);
           if (unrun !== undefined) {
-            a.emit({ type: "turn.abort", turnId: unrun.turnId });
+            if (event.item.executionStatus === "executed") {
+              a.closeTurnError(unrun.turnId, { message: HANDOFF_FAILED_MESSAGE });
+            } else {
+              a.emit({ type: "turn.abort", turnId: unrun.turnId });
+            }
             a.subagentDone(unrun.turnId, unrun.parentTurnId);
           }
           // Caller provenance (0.14.0) — the result item's own optional field,
@@ -4139,7 +4169,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // `'handoff_occurred'`). So the nested-turn lifecycle IS determinable:
           // bracket the transfer with `subagentStart` now / `subagentDone` at the
           // matching `handoff_occurred` below (by callId via `openHandoffs`; or at
-          // the call's `tool_output` when the handoff never ran).
+          // the call's `tool_output` when the handoff did not complete).
           //
           // `item.agent` (real d.ts naming) is the SOURCE agent — the one whose
           // LLM call produced this handoff call — NOT the transfer target (see

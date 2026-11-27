@@ -3525,6 +3525,152 @@ describe("createOpenaiNormalizer — handoff brackets closed by a tool_output (<
   });
 });
 
+// A transfer whose handoff fails (agents-core 0.22.0). The handoff's invocation
+// fails (its `onHandoff` throws, or the model's handoff input is empty or does
+// not parse, handoff.mjs:171-199, before `onHandoff` runs) and the handoff has
+// an `errorFunction`: that function builds the transfer's result, and the
+// runner streams it as a tool_output stamped `executionStatus: "executed"`
+// where handoff_occurred was due (0.22.0 runner/toolExecution.mjs:1818-1834); a
+// later model call follows. With no `errorFunction` the runner rethrows
+// (:1821), no result streams, and the turns close at flush. The sub-run
+// failed, so its nested turn closes with turn.error (§8.0 item 29: failed ⇒
+// error) and a fixed message, then subagent.done; the result lands as the
+// call's tool.done. A second transfer of the same response gets no run-item at
+// all in 0.22.0 (executeHandoffCalls drops it from the step), so the source
+// round still waits on it and closes at flush; this facet releases such a call
+// at handoff_occurred (§8.0 item 14).
+describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-core 0.22.0)", () => {
+  const fcItem = (callId: string, name: string): { [k: string]: JsonValue } => ({
+    id: `fc_${callId}`, type: "function_call", status: "completed", arguments: "{}", call_id: callId, name,
+  });
+  const fc = (callId: string, name: string): JsonValue[] => [
+    rawModel({ type: "response.output_item.added", item: { ...fcItem(callId, name), status: "in_progress", arguments: "" } }),
+    rawModel({ type: "response.function_call_arguments.done", item_id: `fc_${callId}`, arguments: "{}" }),
+  ];
+  const src = (id: string, calls: [string, string][], listed: boolean): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    ...calls.flatMap(([c, n]) => fc(c, n)),
+    rawModel({ type: "response.completed", response: { id, status: "completed", ...(listed ? { output: calls.map(([c, n]) => fcItem(c, n)) } : {}) } }),
+  ];
+  const requested = (callId: string, name: string): JsonValue =>
+    runItem("handoff_requested", {
+      type: "handoff_call_item",
+      rawItem: { type: "function_call", name, callId, status: "completed", arguments: "{}" },
+      agent: { name: "Triage" },
+    });
+  const FEEDBACK = "handoff failed: boom";
+  const failedOutput = (callId: string, name: string, executionStatus: string | null = "executed"): JsonValue =>
+    runItem("tool_output", {
+      type: "tool_call_output_item",
+      rawItem: { type: "function_call_result", name, callId, status: "completed", output: { type: "text", text: FEEDBACK } },
+      output: FEEDBACK,
+      ...(executionStatus !== null ? { executionStatus } : {}),
+    });
+  const nextRound: JsonValue[] = [
+    rawModel({ type: "response.created", response: { id: "resp_after" } }),
+    rawModel({ type: "response.output_text.delta", item_id: "m_after", delta: "x" }),
+    rawModel({ type: "response.completed", response: { id: "resp_after", status: "completed" } }),
+  ];
+  function run(s: JsonValue[]): AgEvent[] {
+    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    return s.flatMap((e) => n.push(e)).concat(n.flush());
+  }
+  function fold(evs: AgEvent[]): Reducer {
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    return r;
+  }
+  const terminalsOf = (evs: AgEvent[], tid: string): AgEvent[] =>
+    evs.filter((e) => (e.type === "turn.done" || e.type === "turn.abort" || e.type === "turn.error") && e.turnId === tid);
+  const ONE: [string, string][] = [["call_a", "transfer_to_Echoer"]];
+  const TWO: [string, string][] = [["call_a", "transfer_to_Echoer"], ["call_b", "transfer_to_Shouter"]];
+
+  it("one transfer: the nested turn closes AT the result with turn.error (fixed message, no usage), then subagent.done, then the call's tool.done", () => {
+    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    for (const e of [...src("resp_src", ONE, false), requested("call_a", "transfer_to_Echoer")]) n.push(e);
+    const batch = n.push(failedOutput("call_a", "transfer_to_Echoer"));
+    expect(batch.map((e) => [e.type, "turnId" in e ? e.turnId : undefined])).toEqual([
+      ["turn.error", "turn_inv1_handoff_1"],
+      ["subagent.done", "turn_inv1_handoff_1"],
+      ["tool.done", "turn_resp_src"],
+      // The source round's deferred close, released now that nothing of it is pending.
+      ["message.end", undefined],
+      ["turn.done", "turn_resp_src"],
+    ]);
+    expect(batch[0]).toEqual({ type: "turn.error", seq: batch[0]?.seq, turnId: "turn_inv1_handoff_1", message: "Handoff invocation failed" });
+    expect(batch[2]).toMatchObject({
+      toolCallId: "call_a",
+      content: [{ type: "text", text: FEEDBACK }],
+      outcome: "ok",
+      providerMetadata: { executionStatus: "executed" },
+    });
+  });
+
+  it("one transfer, whole stream: exactly one terminal for the nested turn; the source round and the next model call close success; the fold records the nested turn as error; no park", () => {
+    const evs = run([...src("resp_src", ONE, false), requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer"), ...nextRound]);
+    expect(terminalsOf(evs, "turn_inv1_handoff_1").map((e) => e.type)).toEqual(["turn.error"]);
+    expect(terminalsOf(evs, "turn_resp_src")).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
+    expect(evs.some((e) => e.type === "turn.abort")).toBe(false);
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.find((t) => t.turnId === "turn_inv1_handoff_1")?.outcome).toMatchObject({ type: "error", message: "Handoff invocation failed" });
+  });
+
+  it("the message is fixed: a different errorFunction text changes the tool.done content, never the turn.error", () => {
+    const other = (callId: string): JsonValue =>
+      runItem("tool_output", {
+        type: "tool_call_output_item",
+        rawItem: { type: "function_call_result", name: "transfer_to_Echoer", callId, status: "completed", output: "sk-not-a-secret: the host's own words" },
+        output: "sk-not-a-secret: the host's own words",
+        executionStatus: "executed",
+      });
+    const evs = run([...src("resp_src", ONE, false), requested("call_a", "transfer_to_Echoer"), other("call_a"), ...nextRound]);
+    expect(evs.find((e) => e.type === "turn.error")).toMatchObject({ message: "Handoff invocation failed" });
+    expect(JSON.stringify(evs.find((e) => e.type === "turn.error"))).not.toContain("host's own words");
+  });
+
+  for (const listed of [false, true]) {
+    it(`two transfers${listed ? " (the terminal lists both calls)" : ""}: the failed one's nested turn closes turn.error; the other call gets no run-item and the source round closes at flush, turn.abort stream-truncated, as before`, () => {
+      const evs = run([...src("resp_src", TWO, listed), requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer"), ...nextRound]);
+      expect(terminalsOf(evs, "turn_inv1_handoff_1").map((e) => e.type)).toEqual(["turn.error"]);
+      expect(evs.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
+      expect(terminalsOf(evs, "turn_resp_src")).toMatchObject([{ type: "turn.abort", reason: "stream-truncated" }]);
+      expect(evs.filter((e) => e.type === "turn.error")).toHaveLength(1);
+      expect(fold(evs).needsResync).toBe(false);
+    });
+  }
+
+  it("negative controls: the same result with no executionStatus (the <=0.8.0 ignored-transfer shape) or an unknown value keeps turn.abort with no reason", () => {
+    for (const status of [null, "skipped"]) {
+      const evs = run([...src("resp_src", ONE, false), requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer", status), ...nextRound]);
+      const term = terminalsOf(evs, "turn_inv1_handoff_1");
+      expect(term.map((e) => e.type)).toEqual(["turn.abort"]);
+      expect(term[0]).not.toHaveProperty("reason");
+      expect(evs.some((e) => e.type === "turn.error")).toBe(false);
+    }
+  });
+
+  it("negative control: an executed result for a call with no open transfer bracket closes no nested turn", () => {
+    const evs = run([...src("resp_src", ONE, false), failedOutput("call_a", "transfer_to_Echoer"), ...nextRound]);
+    expect(evs.some((e) => e.type === "turn.error" || e.type === "subagent.done")).toBe(false);
+    expect(evs.find((e) => e.type === "tool.done")).toMatchObject({ toolCallId: "call_a", outcome: "ok" });
+  });
+
+  it("negative control, a resumed invoke: the transfer's bracket opened in the earlier invoke and closed there at flush; the failed result in the resumed invoke closes nothing and lands as a plain tool.done", () => {
+    // agents-core 0.22.0, an approval beside the transfer: the first invoke
+    // pauses with the transfer requested; the handoff runs, and fails, only
+    // after the resume, in a new invoke whose normalizer holds no bracket.
+    const first = run([...src("resp_src", ONE, false), requested("call_a", "transfer_to_Echoer")]);
+    expect(terminalsOf(first, "turn_inv1_handoff_1")).toMatchObject([{ type: "turn.abort", reason: "stream-truncated" }]);
+    const n2 = createOpenaiNormalizer({ invokeId: "inv2" });
+    const resumed = [failedOutput("call_a", "transfer_to_Echoer"), ...nextRound].flatMap((e) => n2.push(e)).concat(n2.flush());
+    expect(resumed.some((e) => e.type === "turn.error" || e.type === "subagent.done")).toBe(false);
+    expect(resumed.find((e) => e.type === "tool.done")).toMatchObject({ toolCallId: "call_a", outcome: "ok" });
+    const r = fold([...first, ...resumed]);
+    expect(r.result().turns.find((t) => t.turnId === "turn_inv1_handoff_1")?.outcome).toMatchObject({ type: "aborted" });
+  });
+});
+
 // HO-P — the handoff round release (§8.0 item 14, draft.5; the A′ per-call
 // rule). Live evidence: handoff-parallel-gpt6sol, one response with two
 // transfer function_calls; agents-core 0.18.0 runs the first and filters the

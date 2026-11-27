@@ -160,10 +160,26 @@ turn under the source round. At `handoff_occurred` it emits:
   its own `turn.done`.
 
 A transfer whose call gets an ordinary tool result instead of
-`handoff_occurred` never ran (the SDK ignored it, up to 0.8.0; see below). Its
-nested turn closes at that result with `turn.abort` (no `reason`), then
-`subagent.done`, and the result lands as the call's `tool.done`. Brackets are
-matched to their transfer by call id.
+`handoff_occurred` did not complete. Its nested turn closes at that result,
+then `subagent.done`, and the result lands as the call's `tool.done`. Brackets
+are matched to their transfer by call id. How the nested turn closes depends on
+why the transfer did not complete:
+- The SDK ran the handoff and it failed. From 0.22.0, when the handoff's
+  invocation fails (its `onHandoff` throws, or the model's handoff input is
+  empty or does not parse) and the handoff has an `errorFunction`, that
+  function writes the result and the SDK marks it
+  `executionStatus: "executed"`. The nested turn closes with `turn.error`. Its
+  message is always the fixed string `"Handoff invocation failed"`; whatever
+  the `errorFunction` returns is the `tool.done` content. With no
+  `errorFunction`, the SDK rejects the run and streams no result, and the
+  nested turn closes at `flush()` with `turn.abort` (`stream-truncated`).
+  The `turn.error` close needs the transfer and its result in one invoke: when
+  the handoff runs only after a resume (an approval beside the transfer), the
+  earlier invoke has already closed the nested turn at `flush()` with
+  `turn.abort` (`stream-truncated`), and the result lands as a plain
+  `tool.done`.
+- The SDK ignored the transfer (up to 0.8.0; see below). The nested turn
+  closes with `turn.abort` (no `reason`).
 
 When the model requests several handoffs in one response, the SDK runs only
 the first. What happens to the others depends on the `@openai/agents` version:
@@ -191,6 +207,13 @@ The source round is still closed at `flush()` when:
   (`stream-truncated`);
 - an approval is pending beside the transfer (reachable on 0.8.x): `turn.done`
   (`paused`), naming that approval;
+- one response makes two transfer calls and the first one's handoff fails
+  (from 0.22.0; see above): the SDK gives the second call no result and no
+  other run-item, and the run continues with the next model call. The first
+  call's nested turn closes with `turn.error` and the later round with its own
+  `turn.done`; the source round, still waiting on the second call, closes at
+  `flush()` with `turn.abort` (`stream-truncated`), and the second call gets
+  no `tool.done`;
 - a program, hosted-shell or tool-search call of the round is still pending.
 
 A call replayed on a resumed invoke gets no `tool.start` from the facet, so it
