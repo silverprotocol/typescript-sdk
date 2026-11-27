@@ -1141,7 +1141,7 @@ function readStartupFailureReason(v: unknown): string | undefined {
 // The type's own lead sentence frames the whole enum as a refusal to start:
 // "Why Claude Code refused to start, so a host can offer the fix instead of a
 // retry." So a PRESENT reason means NOT retriable, except for the values
-// upstream itself EXPLICITLY describes as retriable. Through 0.3.319 that set is
+// upstream itself EXPLICITLY describes as retriable. Through 0.3.332 that set is
 // exactly two values:
 //  - `worktree_unverified`: "the session's worktree could not be verified
 //    right now; retrying may succeed."
@@ -1167,9 +1167,15 @@ function readStartupFailureReason(v: unknown): string | undefined {
 // org_config_refused: "signing in again or an admin's change is the fix, not a
 // retry", 0.3.314's sandbox_required_unavailable: "make the sandbox
 // available or have the requirement changed", 0.3.317's initialize_not_first:
-// "the fix is in the host or the wrapper script, not a retry", and 0.3.318's
-// config_file_invalid: "a retry alone does not help") names a configuration,
-// policy or environment fix, and an unknown future value
+// "the fix is in the host or the wrapper script, not a retry", 0.3.318's
+// config_file_invalid: "a retry alone does not help", 0.3.323's
+// managed_settings_not_delivered: "the fix is in the host or in a wrapper
+// script between it and Claude Code, not a retry", 0.3.327's
+// initialize_fields_not_delivered, described as the same failure for
+// --initialize-fields, and 0.3.331's sideload_flags_disabled: managed
+// settings refuse the launch's own plugins, agents or MCP servers, with no
+// retry guidance) names a configuration, policy or environment fix, and an
+// unknown future value
 // inherits the enum's "offer the fix instead of a retry" framing. An ABSENT
 // reason never reaches this function: the error arm keeps its old rule, so
 // older producers are byte-identical.

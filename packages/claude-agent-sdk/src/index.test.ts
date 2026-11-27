@@ -7543,6 +7543,11 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // table compiles against the 0.3.314 pin as well as 0.3.319.
   type DeclaredSince0_3_317 = "initialize_not_first";
   type DeclaredSince0_3_318 = "config_file_invalid";
+  // The values 0.3.323, 0.3.327 and 0.3.331 declare, named for the same
+  // reason: the table compiles against the 0.3.319 pin as well as 0.3.332.
+  type DeclaredSince0_3_323 = "managed_settings_not_delivered";
+  type DeclaredSince0_3_327 = "initialize_fields_not_delivered";
+  type DeclaredSince0_3_331 = "sideload_flags_disabled";
 
   // EVERY documented value, exhaustively (a Record forces a compile error when
   // upstream adds one, so a new value is a decision, never a silent default).
@@ -7553,10 +7558,21 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // false in upstream's own words ("the fix, not a retry"), and so are
   // sandbox_required_unavailable ("make the sandbox available or have the
   // requirement changed"), initialize_not_first ("the fix is in the host or the
-  // wrapper script, not a retry") and config_file_invalid ("a retry alone does
-  // not help") (see `startupFailureRetriable` in src).
+  // wrapper script, not a retry"), config_file_invalid ("a retry alone does
+  // not help"), managed_settings_not_delivered ("the fix is in the host or in a
+  // wrapper script between it and Claude Code, not a retry") and
+  // initialize_fields_not_delivered (the same text). sideload_flags_disabled is
+  // false too: a policy refuses the launch's own plugins, agents or MCP servers,
+  // and upstream never says a retry helps (see `startupFailureRetriable` in src).
   const EXPECTED_RETRIABLE: Record<
-    StartupFailureReason | DeclaredSince0_3_296 | DeclaredSince0_3_314 | DeclaredSince0_3_317 | DeclaredSince0_3_318,
+    | StartupFailureReason
+    | DeclaredSince0_3_296
+    | DeclaredSince0_3_314
+    | DeclaredSince0_3_317
+    | DeclaredSince0_3_318
+    | DeclaredSince0_3_323
+    | DeclaredSince0_3_327
+    | DeclaredSince0_3_331,
     boolean
   > = {
     org_pin_api_key_conflict: false,
@@ -7581,6 +7597,9 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     sandbox_required_unavailable: false,
     initialize_not_first: false,
     config_file_invalid: false,
+    managed_settings_not_delivered: false,
+    initialize_fields_not_delivered: false,
+    sideload_flags_disabled: false,
   };
 
   // The zeroed error_during_execution result a stream-json run writes before
@@ -7595,7 +7614,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
 
   it("table: every documented value is carried verbatim as startupFailureReason and decides retriable", () => {
     const table = Object.entries(EXPECTED_RETRIABLE);
-    expect(table).toHaveLength(22);
+    expect(table).toHaveLength(25);
     for (const [reason, retriable] of table) {
       const evs = drive([startupFailure(reason)]);
       expect(evs.map((e) => e.type), reason).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);
