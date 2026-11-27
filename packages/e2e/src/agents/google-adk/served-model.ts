@@ -33,6 +33,11 @@ function bareModelId(model: string): string {
  * same id, or the same id with a numeric revision suffix (`gemini-x-001`). Any
  * other id, a longer name included (`gemini-x-lite` for `gemini-x`), is not.
  */
+/** The model the capture agents ask for when the input names none: the capture
+ *  CLI's adk default (`DEFAULT_MODEL.adk`, capture-cli.ts), which a test keeps
+ *  in step. The CLI always passes a model, so only a direct caller reaches it. */
+export const ADK_CAPTURE_FALLBACK_MODEL = "gemini-3.8-flash";
+
 export function isServedModel(requested: string, served: string): boolean {
   const want = bareModelId(requested);
   if (served === want) return true;

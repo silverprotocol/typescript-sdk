@@ -23,7 +23,8 @@ vi.mock("@google/genai", async (importOriginal) => {
 });
 
 // Static on purpose, as in run.smoke.test.ts: the vendor SDK's cold load runs at collection.
-import { assertServedModel, isServedModel, type ServedModelProbe } from "./served-model.js";
+import { ADK_CAPTURE_FALLBACK_MODEL, assertServedModel, isServedModel, type ServedModelProbe } from "./served-model.js";
+import { resolveModel } from "../../capture-cli.js";
 import { runAdkCapture } from "./run.js";
 import { runAdkWorkflowCapture } from "./workflow.js";
 
@@ -104,9 +105,26 @@ describe("the capture agents run the preflight first", () => {
 
   it("the preflight asks for the agents' fallback model when the input names none", async () => {
     const { model: _model, ...noModel } = input;
-    served.modelVersion = "gemini-3.8-flash";
-    await expect(runAdkCapture(noModel)[Symbol.asyncIterator]().next()).rejects.toThrow("requested gemini-2.5-flash");
-    expect(served.calls).toEqual(["gemini-2.5-flash"]);
+    served.modelVersion = "gemini-3.9-flash";
+    await expect(runAdkCapture(noModel)[Symbol.asyncIterator]().next()).rejects.toThrow(`requested ${ADK_CAPTURE_FALLBACK_MODEL}`);
+    expect(served.calls).toEqual([ADK_CAPTURE_FALLBACK_MODEL]);
+  });
+
+  it("the workflow agent's preflight asks for the same fallback model when the input names none", async () => {
+    const { model: _model, ...noModel } = input;
+    served.modelVersion = "gemini-3.9-flash";
+    await expect(runAdkWorkflowCapture(noModel, "pause")[Symbol.asyncIterator]().next()).rejects.toThrow(`requested ${ADK_CAPTURE_FALLBACK_MODEL}`);
+    expect(served.calls).toEqual([ADK_CAPTURE_FALLBACK_MODEL]);
+  });
+
+  it("the agents' fallback model is the capture CLI's adk default", () => {
+    const saved = process.env["CAPTURE_MODEL"];
+    delete process.env["CAPTURE_MODEL"];
+    try {
+      expect(resolveModel("adk")).toBe(ADK_CAPTURE_FALLBACK_MODEL);
+    } finally {
+      if (saved !== undefined) process.env["CAPTURE_MODEL"] = saved;
+    }
   });
 
   it("the key gate still fires before the preflight: no key, no call", async () => {

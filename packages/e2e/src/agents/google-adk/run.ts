@@ -54,7 +54,7 @@ import { z } from "zod";
 import type { JsonValue } from "@silverprotocol/core";
 import { toJsonValue } from "@silverprotocol/core";
 import type { CaptureRunInput } from "../types.js";
-import { assertServedModel, genaiServedModelProbe } from "./served-model.js";
+import { assertServedModel, genaiServedModelProbe, ADK_CAPTURE_FALLBACK_MODEL } from "./served-model.js";
 
 /** The scripted-state tool's name, and the harness's proof that this agent
  *  supports `adkStateScript` (its knob guard, KNOB_SUPPORT). */
@@ -256,7 +256,7 @@ export async function* runAdkCapture(input: AdkCaptureInput): AsyncIterable<Json
 
   // A routed model name would record another model's output under this
   // model's label (served-model.ts); fail before any MCP session opens.
-  const model = input.model ?? "gemini-2.5-flash";
+  const model = input.model ?? ADK_CAPTURE_FALLBACK_MODEL;
   await assertServedModel(model, genaiServedModelProbe(apiKey));
 
   const toolsets = adkMcpToolsets(input.mcpServers);

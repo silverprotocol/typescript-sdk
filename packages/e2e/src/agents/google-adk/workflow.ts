@@ -78,7 +78,7 @@ import type { JsonValue } from "@silverprotocol/core";
 import { toJsonValue } from "@silverprotocol/core";
 import type { CaptureRunInput } from "../types.js";
 import { adkGenerateContentConfig } from "./run.js";
-import { assertServedModel, genaiServedModelProbe } from "./served-model.js";
+import { assertServedModel, genaiServedModelProbe, ADK_CAPTURE_FALLBACK_MODEL } from "./served-model.js";
 
 /** Which single-invoke graph to capture (see the header). */
 export type WorkflowShape = "pause" | "complete";
@@ -182,7 +182,7 @@ export async function* runAdkWorkflowCapture(
   process.env["GOOGLE_API_KEY"] = apiKey;
 
   // Served-model preflight, as in runAdkCapture (served-model.ts).
-  const model = input.model ?? "gemini-2.5-flash";
+  const model = input.model ?? ADK_CAPTURE_FALLBACK_MODEL;
   await assertServedModel(model, genaiServedModelProbe(apiKey));
 
   const toolsets = Object.values(input.mcpServers).map(
