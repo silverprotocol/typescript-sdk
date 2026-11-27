@@ -26,8 +26,11 @@ const actions = (stateDelta: Record<string, number>) => ({
   requestedToolConfirmations: {},
 });
 
-/** One streamed call as ADK yields it: S a planner's state record, P a chunk, F the call's repeat. */
-function call(shape: string, opts: { branch?: string; finalText?: string } = {}): AdkEvent[] {
+/** One streamed call as ADK yields it: S a planner's state record, P a chunk, F the call's repeat.
+ *  With `partialRecords` (the @google/adk 2.5.0 shape, nl_planning_processor.js esm :78-84), a record
+ *  that a chunk follows is the record of a partial response: it carries `partial: true`, and, as
+ *  llm_agent.js mints a fresh id only after a non-partial event, the call's id does not rotate after it. */
+function call(shape: string, opts: { branch?: string; finalText?: string; partialRecords?: boolean } = {}): AdkEvent[] {
   const chunks = ["Hel", "lo"];
   const where = { invocationId: INV, author: "planner_agent", ...(opts.branch !== undefined ? { branch: opts.branch } : {}) };
   let ids = 0;
@@ -35,10 +38,11 @@ function call(shape: string, opts: { branch?: string; finalText?: string } = {})
   let step = 0;
   let chunk = 0;
   const out: AdkEvent[] = [];
-  for (const c of shape) {
+  [...shape].forEach((c, i) => {
     if (c === "S") {
-      out.push({ ...where, id: `s${ids++}`, actions: actions({ step: step++ }), longRunningToolIds: [] });
-      current = `m${ids++}`;
+      const partial = opts.partialRecords === true && shape[i + 1] === "P";
+      out.push({ ...where, id: `s${ids++}`, ...(partial ? { partial: true } : {}), actions: actions({ step: step++ }), longRunningToolIds: [] });
+      if (!partial) current = `m${ids++}`;
     } else if (c === "P") {
       out.push({ ...where, id: current, partial: true, content: { role: "model", parts: [{ text: chunks[chunk++] }] }, actions: actions({}), longRunningToolIds: [] });
     } else {
@@ -53,7 +57,7 @@ function call(shape: string, opts: { branch?: string; finalText?: string } = {})
         longRunningToolIds: [],
       });
     }
-  }
+  });
   return out;
 }
 
@@ -121,6 +125,30 @@ describe("createAdkNormalizer — a state record inside a streamed call (§8.0 i
     const empty: AdkEvent = { invocationId: INV, author: "planner_agent", id: "e-1", actions: actions({}), longRunningToolIds: [] };
     const later: AdkEvent = { invocationId: INV, author: "planner_agent", id: "t-1", partial: false, content: { role: "model", parts: [{ text: "Hel" }] }, actions: actions({}), longRunningToolIds: [] };
     for (const host of [false, true]) expect(deltas(run([p1!, p2!, empty, later], host)), `host=${host}`).toEqual(["Hel", "lo", "Hel"]);
+  });
+
+  it("@google/adk 2.5.0's partial records (no id rotation after them) fold as the 2.4.0 records do: the call's text renders once, and each record maps to its own state.delta", () => {
+    const rows = ["PSPF", "SPSPSF", "PSPSF", "SPPF"] as const;
+    for (const host of [false, true]) {
+      for (const shape of rows) {
+        const natives = call(shape, { partialRecords: true });
+        expect(natives.some((e) => e.partial === true && e.content === undefined), shape).toBe(true);
+        const out = run(natives, host);
+        expect(deltas(out), `${shape} host=${host}`).toEqual(["Hel", "lo"]);
+        expect(foldedTexts(out), `${shape} host=${host}`).toEqual(foldedTexts(run(call(shape), host)));
+        expect(out.filter((e) => e.type === "turn.done"), `${shape} host=${host}`).toHaveLength(1);
+        expect(stateKeys(out), `${shape} host=${host}`).toEqual(stateKeys(run(call(shape), host)));
+      }
+    }
+  });
+
+  it("a record marked partial still maps to its state.delta when it arrives, though ADK does not append a partial event to its session service (dist/esm/runner/runner.js :420 at 2.5.0)", () => {
+    const natives = call("SPF", { partialRecords: true });
+    expect(natives[0]?.partial).toBe(true);
+    const out = run(natives, true);
+    expect(stateKeys(out).filter((p) => p !== "{}")).toEqual([JSON.stringify({ step: 0 })]);
+    const first = out.findIndex((e) => e.type === "state.delta");
+    expect(first).toBeLessThan(out.findIndex((e) => e.type === "text.delta"));
   });
 
   it("control: a record of another source holds nothing: the call's window closes on its own repeat as before", () => {
