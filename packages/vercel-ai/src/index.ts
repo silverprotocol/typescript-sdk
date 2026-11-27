@@ -99,7 +99,8 @@
  * mapping to `hitl.ask` is still deferred; a denying response's `reason` is
  * only READ, for the `tool-output-denied` close above, and the part itself
  * still rides the frame carry; also v0-DEFERRED: `source`, `file`, `raw` —
- * carried, not yet mapped to first-class blocks). Guard failures ride
+ * carried, not yet mapped to first-class blocks). A finish's `stoppedBy`
+ * rides `ext.vercel.stopped-by{stoppedBy}` before the close. Guard failures ride
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
@@ -861,6 +862,14 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // precedent, which fills it on its own error closes). Absent/empty
         // totalUsage ⇒ `mapUsage` returns undefined ⇒ no `usage` key at all.
         const usage = mapUsage(part["totalUsage"]);
+        // ai>=7.0.181: `stoppedBy` ('model' | 'stop-condition' |
+        // 'tool-without-execute' | 'approval') says why the step loop ended,
+        // on every finish arm (an errored finish can carry 'approval' too).
+        // No terminal has a member for it, so it rides ext.vercel.stopped-by
+        // verbatim, in the turn, before the close.
+        if (part["stoppedBy"] !== undefined) {
+          a.emitExt(EXT_VENDOR, "stopped-by", { stoppedBy: safeJson(part["stoppedBy"]) });
+        }
         if (str(part["finishReason"]) === "interrupted") {
           // The provider stream ended without a completion signal:
           // @ai-sdk/openai>=4.0.100 starts every stream (Responses, Chat
