@@ -2577,3 +2577,103 @@ describe("finishReason 'interrupted' (@ai-sdk/openai>=4.0.100) closes turn.abort
   });
 });
 
+describe("finish stoppedBy (ai>=7.0.181) rides ext.vercel.stopped-by on every close arm", () => {
+  // ai 7.0.183 dist/index.js :6902-:6941 sets `stoppedBy` on every finish:
+  // 'model' by default, 'approval' / 'tool-without-execute' when a step ends on
+  // pending client tool calls, 'stop-condition' on a met stop condition.
+  // getModelStoppedBy (:1485) can yield 'approval' on an errored step too.
+  const msg = [
+    ...STEP,
+    { type: "text-start", id: "t1" },
+    { type: "text-delta", id: "t1", text: "Hel" },
+    { type: "text-end", id: "t1" },
+  ];
+  const arms: [string, unknown[], string, string][] = [
+    ["success → turn.done", [{ type: "finish-step", finishReason: "stop", usage: USAGE, response: RESPONSE_S1 }, { type: "finish", finishReason: "stop", totalUsage: USAGE }], "stop-condition", "turn.done"],
+    ["interrupted → turn.abort", [{ type: "finish-step", finishReason: "interrupted", usage: USAGE, response: RESPONSE_S1 }, { type: "finish", finishReason: "interrupted", totalUsage: USAGE }], "model", "turn.abort"],
+    ["error → turn.error", [{ type: "error", error: "boom" }, { type: "finish-step", finishReason: "error", usage: USAGE, response: RESPONSE_S1 }, { type: "finish", finishReason: "error", totalUsage: USAGE }], "approval", "turn.error"],
+  ];
+  for (const [name, tail, stoppedBy, terminal] of arms) {
+    it(`${name}: one ext.vercel.stopped-by, verbatim, after the message closes and right before the terminal`, () => {
+      const parts = [...msg, ...tail.map((p) => ((p as { type: string }).type === "finish" ? { ...(p as object), stoppedBy } : p))];
+      const out = run(parts);
+      expectAllParse(out);
+      const ext = out.filter((e) => e.type === "ext.vercel.stopped-by");
+      expect(ext).toHaveLength(1);
+      expect(ext[0]).toEqual({ seq: ext[0]!.seq, type: "ext.vercel.stopped-by", stoppedBy });
+      const at = out.indexOf(ext[0]!);
+      expect(out.at(-1)?.type).toBe(terminal);
+      expect(at).toBe(out.length - 2);
+      expect(at).toBeGreaterThan(out.findIndex((e) => e.type === "turn.start"));
+      expect(at).toBeGreaterThan(types(out).lastIndexOf("message.end"));
+      // the close itself is unchanged by the carry (the carry takes one seq slot)
+      const plain = run([...msg, ...tail]);
+      expect(plain.some((e) => e.type === "ext.vercel.stopped-by")).toBe(false);
+      const noSeq = (evs: AgEvent[]) => evs.map(({ seq: _seq, ...rest }) => rest);
+      expect(noSeq(out.filter((e) => e.type !== "ext.vercel.stopped-by"))).toEqual(noSeq(plain));
+    });
+  }
+
+  it("an unrecognised value rides verbatim; the fold keeps the turn's outcome", () => {
+    const parts = [...msg, ...arms[0]![1].map((p) => ((p as { type: string }).type === "finish" ? { ...(p as object), stoppedBy: "zz" } : p))];
+    const out = run(parts);
+    const ext = out.find((e) => e.type === "ext.vercel.stopped-by");
+    expect(ext).toEqual({ seq: ext!.seq, type: "ext.vercel.stopped-by", stoppedBy: "zz" });
+    expect(Object.values(reduce(out).turns)[0]?.outcome).toEqual({ type: "success" });
+  });
+
+  // The member is copied as JSON whatever it holds: a non-string rides as
+  // itself, a falsy value still rides, and a non-JSON value or a `__proto__`
+  // member is sanitised the way every other verbatim carry is.
+  const withStoppedBy = (v: unknown) => [
+    ...msg,
+    ...arms[0]![1].map((p) => ((p as { type: string }).type === "finish" ? { ...(p as object), stoppedBy: v } : p)),
+  ];
+  const values: [string, unknown, unknown][] = [
+    ["an object", { kind: "custom", n: [1, "two"] }, { kind: "custom", n: [1, "two"] }],
+    ["a number", 0, 0],
+    ["an empty string", "", ""],
+    ["false", false, false],
+    ["null", null, null],
+    ["a function (non-JSON)", () => 1, null],
+    ["an own __proto__ member", JSON.parse('{"__proto__":{"x":1},"a":2}'), { a: 2 }],
+  ];
+  for (const [name, value, expected] of values) {
+    it(`${name} rides as JSON, exactly once, right before the terminal`, () => {
+      const out = run(withStoppedBy(value));
+      expectAllParse(out);
+      const ext = out.filter((e) => e.type === "ext.vercel.stopped-by");
+      expect(ext).toHaveLength(1);
+      expect(ext[0]).toEqual({ seq: ext[0]!.seq, type: "ext.vercel.stopped-by", stoppedBy: expected });
+      expect(out.indexOf(ext[0]!)).toBe(out.length - 2);
+    });
+  }
+
+  it("a finish that arrives with the message still open: the carry follows the message's close", () => {
+    // No finish-step: the finish case's own close of the open message runs first.
+    const out = run([...msg, { type: "finish", finishReason: "stop", totalUsage: USAGE, stoppedBy: "model" }]);
+    expectAllParse(out);
+    const at = out.findIndex((e) => e.type === "ext.vercel.stopped-by");
+    const end = types(out).lastIndexOf("message.end");
+    expect(end).toBeGreaterThan(-1);
+    expect(at).toBeGreaterThan(end);
+    expect(at).toBe(out.length - 2);
+    expect(out.at(-1)?.type).toBe("turn.done");
+  });
+
+  it("a finish as the first part: the carry follows the turn it opens", () => {
+    const out = run([{ type: "finish", finishReason: "stop", totalUsage: USAGE, stoppedBy: "model" }]);
+    expectAllParse(out);
+    expect(types(out)).toEqual(["turn.start", "ext.vercel.stopped-by", "turn.done"]);
+  });
+
+  it("only the finish part is read: a stoppedBy on finish-step emits nothing", () => {
+    const out = run([
+      ...msg,
+      { type: "finish-step", finishReason: "stop", usage: USAGE, response: RESPONSE_S1, stoppedBy: "model" },
+      { type: "finish", finishReason: "stop", totalUsage: USAGE },
+    ]);
+    expect(out.some((e) => e.type === "ext.vercel.stopped-by")).toBe(false);
+  });
+});
+
