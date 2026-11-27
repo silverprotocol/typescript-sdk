@@ -3473,6 +3473,139 @@ describe("createClaudeNormalizer — uniform vendor-frame carry (ext.anthropic.f
   });
 });
 
+// ─── system frames with an undeclared subtype ride the uniform carry ─────────
+// SPEC §8.0: "MUST NOT silently drop a native event it cannot map". Through
+// 0.12.12 a system subtype with no branch and no carry emitted nothing.
+describe("createClaudeNormalizer — undeclared system subtypes ride ext.anthropic.frame", () => {
+  const SESSION = "17edf6d0-c55c-47c1-a79c-a2941b3b8432";
+
+  it("an undeclared system subtype rides exactly one ext.anthropic.frame{kind: <subtype>}, verbatim, no park", () => {
+    const others: unknown[] = [
+      { type: "system", subtype: "ui_placed", uuid: "00000000-0000-0000-0000-0000000000f9", session_id: SESSION },
+      { type: "system", subtype: "ui_notify", title: "Plugin", text: "Indexed 3 files", uuid: "00000000-0000-0000-0000-0000000000fa", session_id: SESSION },
+      // 0.3.317's session_writes_lost has no dedicated carry on this line; it rides the same net.
+      { type: "system", subtype: "session_writes_lost", error_code: "ENOSPC", lost: ["transcript"], uuid: "00000000-0000-0000-0000-0000000000fd", session_id: SESSION },
+    ];
+    for (const other of others) {
+      const n = createClaudeNormalizer();
+      const evs = [...n.push(JsonValue.parse(other)), ...n.flush()];
+      assertAllValid(evs);
+      expect(evs).toHaveLength(1);
+      const kind = typeof other === "object" && other !== null && "subtype" in other ? other.subtype : undefined;
+      expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind });
+      expect((evs[0] as { frame?: unknown }).frame).toEqual(other);
+      const r = new Reducer();
+      for (const e of evs) r.push(e);
+      expect(r.needsResync).toBe(false);
+    }
+  });
+
+  it("inside an open turn the carry rides right after the open turn's events and changes neither the turn's events nor its fold", () => {
+    const other: unknown = { type: "system", subtype: "ui_placed", uuid: "00000000-0000-0000-0000-0000000000f9", session_id: SESSION };
+    const text = assistantMsg([{ type: "text", text: "done", citations: null }]);
+    const withCarry = drive([text, other, resultSuccess("end_turn")]);
+    const without = drive([text, resultSuccess("end_turn")]);
+    // Where the carry sits: right after what the assistant frame alone emits.
+    const k = createClaudeNormalizer().push(JsonValue.parse(text)).length;
+    expect(k).toBeGreaterThan(0);
+    expect(withCarry.map((e) => e.type)).toEqual([
+      ...without.slice(0, k).map((e) => e.type),
+      "ext.anthropic.frame",
+      ...without.slice(k).map((e) => e.type),
+    ]);
+    // Every other event is unchanged (seq shifts by the one carry).
+    const noSeq = (e: AgEvent): Record<string, unknown> => {
+      const o: Record<string, unknown> = { ...e };
+      delete o["seq"];
+      return o;
+    };
+    expect(withCarry.filter((e) => e.type !== "ext.anthropic.frame").map(noSeq)).toEqual(without.map(noSeq));
+    expect(withCarry[k]).toMatchObject({ type: "ext.anthropic.frame", kind: "ui_placed" });
+    expect(fold(withCarry).result().turns.map((t) => t.outcome?.type)).toEqual(["success"]);
+  });
+
+  // SPEC §13.10: a credit token is never emitted. The carry goes through
+  // carryVerbatim, which deletes every fallback_credit_token at any depth.
+  it("the carry deletes fallback_credit_token at the top level, nested and in arrays, and keeps every other key", () => {
+    const withTokens: unknown = {
+      type: "system",
+      subtype: "ui_notify",
+      fallback_credit_token: "tok-top",
+      detail: { fallback_credit_token: "tok-nested", keep: 1 },
+      items: [{ fallback_credit_token: "tok-array", keep: 2 }],
+      uuid: "00000000-0000-0000-0000-0000000000fd",
+      session_id: SESSION,
+    };
+    const stripped: unknown = {
+      type: "system",
+      subtype: "ui_notify",
+      detail: { keep: 1 },
+      items: [{ keep: 2 }],
+      uuid: "00000000-0000-0000-0000-0000000000fd",
+      session_id: SESSION,
+    };
+    const n = createClaudeNormalizer();
+    const evs = [...n.push(JsonValue.parse(withTokens)), ...n.flush()];
+    assertAllValid(evs);
+    expect(evs).toHaveLength(1);
+    expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind: "ui_notify" });
+    const ev: unknown = evs[0];
+    expect(typeof ev === "object" && ev !== null && "frame" in ev ? ev.frame : undefined).toEqual(stripped);
+    expect(JSON.stringify(evs)).not.toContain("fallback_credit_token");
+    expect(JSON.stringify(evs)).not.toContain("tok-");
+  });
+
+  it("a system frame whose subtype is not a string rides as kind 'system', never throws", () => {
+    const odd: unknown = { type: "system", subtype: 7, uuid: "00000000-0000-0000-0000-0000000000fb", session_id: SESSION };
+    const n = createClaudeNormalizer();
+    let evs: AgEvent[] = [];
+    expect(() => {
+      evs = [...n.push(JsonValue.parse(odd)), ...n.flush()];
+    }).not.toThrow();
+    expect(evs).toHaveLength(1);
+    expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind: "system" });
+    expect((evs[0] as { frame?: unknown }).frame).toEqual(odd);
+  });
+
+  // The studied set is the router-plane system members of sdk-surface.json; a
+  // member re-disposed there must change the facet's set too.
+  const STUDIED_BY_MEMBER: Readonly<Record<string, string>> = {
+    SDKSystemMessage: "init",
+    SDKCompactBoundaryMessage: "compact_boundary",
+    SDKAPIRetryMessage: "api_retry",
+    SDKControlRequestProgressMessage: "control_request_progress",
+    SDKHookStartedMessage: "hook_started",
+    SDKPluginInstallMessage: "plugin_install",
+    SDKSessionStateChangedMessage: "session_state_changed",
+    SDKWorkerShuttingDownMessage: "worker_shutting_down",
+    SDKCommandsChangedMessage: "commands_changed",
+    SDKElicitationCompleteMessage: "elicitation_complete",
+  };
+  // The router-plane members that are not system frames.
+  const ROUTER_PLANE_NON_SYSTEM: readonly string[] = ["SDKToolProgressMessage", "SDKRateLimitEvent"];
+
+  it("the studied set matches the router-plane members of sdk-surface.json", () => {
+    const manifest: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../sdk-surface.json", import.meta.url)), "utf8"));
+    const members = typeof manifest === "object" && manifest !== null && "members" in manifest ? manifest.members : undefined;
+    expect(typeof members === "object" && members !== null).toBe(true);
+    const routerPlane = Object.entries(typeof members === "object" && members !== null ? members : {})
+      .filter(([, entry]) => typeof entry === "object" && entry !== null && "disposition" in entry && entry.disposition === "router-plane")
+      .map(([name]) => name)
+      .sort();
+    expect(routerPlane).toEqual([...Object.keys(STUDIED_BY_MEMBER), ...ROUTER_PLANE_NON_SYSTEM].sort());
+  });
+
+  it("NEGATIVE CONTROL: the ten studied uncarried subtypes still emit nothing", () => {
+    const subtypes = Object.values(STUDIED_BY_MEMBER);
+    expect(subtypes).toHaveLength(10);
+    for (const subtype of subtypes) {
+      const n = createClaudeNormalizer();
+      const f: unknown = { type: "system", subtype, uuid: "00000000-0000-0000-0000-0000000000fc", session_id: SESSION };
+      expect([...n.push(JsonValue.parse(f)), ...n.flush()], subtype).toEqual([]);
+    }
+  });
+});
+
 // ─── runtime-only top-level frame types ride the uniform carry ───────────────
 // The frames below are VERBATIM from corpus/multi-result-sonnet5 (the
 // live streaming-input capture, claude-sonnet-5 @0.3.280): `command_lifecycle`
