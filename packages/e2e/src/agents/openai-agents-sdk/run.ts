@@ -253,6 +253,14 @@ export function openaiMainAgent(
 }
 
 /**
+ * The model a caller that passes none gets. The capture CLI always passes
+ * one (`resolveModel`: `CAPTURE_MODEL`, else its `DEFAULT_MODEL.openai`); a
+ * direct `runCapture` call without `model` lands here (capture.ts). The smoke
+ * test keeps it equal to the CLI's openai default.
+ */
+export const FALLBACK_MODEL = "gpt-6.1-terra";
+
+/**
  * Yields the RAW native `@openai/agents` `RunStreamEvent` stream, unnormalized,
  * each item materialized as a plain `JsonValue` via `toJsonValue` (audit
  * native-ingestion boundary — the whole event, no per-field cast).
@@ -338,7 +346,7 @@ export async function* runOpenaiCapture(input: OpenaiCaptureRunInput): AsyncIter
     const modelSettings = openaiModelSettings(input);
     // With an approval knob, the MCP tools are listed once and passed as
     // approval-gated `tools`; otherwise the agent is built exactly as before.
-    const model = input.model ?? "gpt-4o-mini";
+    const model = input.model ?? FALLBACK_MODEL;
     const toolSource: OpenaiToolSource =
       approval === undefined ? { mcpServers } : { tools: withRequiredApproval(await getAllMcpTools(mcpServers)) };
     // The main agent, handing off to the handoff knob's targets (if any).

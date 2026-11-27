@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it } from "vitest";
 // this file, so the module-load contract still gates. run.ts reads the key
 // only inside runOpenaiCapture, so importing before ORIGINAL_KEY is safe.
 import * as runModule from "./run.js";
+import { resolveModel } from "../../capture-cli.js";
 
 const ORIGINAL_KEY = process.env["OPENAI_API_KEY"];
 
@@ -66,5 +67,17 @@ describe("openaiModelSettings — reasoningSummary knob", () => {
 
   it("absent → undefined (the Agent gets NO modelSettings key — byte-identical to before the knob)", () => {
     expect(runModule.openaiModelSettings({ prompt: "p", mcpServers: {}, allowedTools: [] })).toBeUndefined();
+  });
+});
+
+describe("runOpenaiCapture — the model when the caller passes none", () => {
+  it("is the capture CLI's openai default (CAPTURE_MODEL unset)", () => {
+    const saved = process.env["CAPTURE_MODEL"];
+    delete process.env["CAPTURE_MODEL"];
+    try {
+      expect(runModule.FALLBACK_MODEL).toBe(resolveModel("openai"));
+    } finally {
+      if (saved !== undefined) process.env["CAPTURE_MODEL"] = saved;
+    }
   });
 });
