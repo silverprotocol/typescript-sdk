@@ -1309,15 +1309,24 @@ function interactionsClose(native: JsonValue): { interactionId: string; mapped: 
   return { interactionId, mapped: canonicalJson(mapped) };
 }
 
+/** The schema surface fitMember reads: core's member schema. `validate` is
+ *  zod's (4.6.0 and later), feature-detected so a schema without it is parsed
+ *  as before. */
+interface MemberSchema<T> {
+  readonly validate?: (v: unknown) => boolean;
+  safeParse(v: unknown): { success: true; data: T } | { success: false };
+}
+
 /** A native member that fits the resource-link block: core's own schema for
  *  that member accepts it AND leaves it unchanged, so the block carries it
- *  verbatim. `undefined` when it does not fit (it then rides the residual). */
-function fitMember<T>(
-  parse: (v: unknown) => { success: true; data: T } | { success: false },
-  v: JsonValue | undefined,
-): T | undefined {
+ *  verbatim. `undefined` when it does not fit (it then rides the residual).
+ *  `validate` decides first and stops at the first failing element, and only a
+ *  member that passes is parsed: a parse alone records one issue per failing
+ *  element, so its memory grows with their number. */
+function fitMember<T>(schema: MemberSchema<T>, v: JsonValue | undefined): T | undefined {
   if (v === undefined) return undefined;
-  const r = parse(v);
+  if (typeof schema.validate === "function" && !schema.validate(v)) return undefined;
+  const r = schema.safeParse(v);
   if (!r.success || r.data === undefined) return undefined;
   const back = JsonValue.safeParse(r.data);
   return back.success && canonicalJson(back.data) === canonicalJson(v) ? r.data : undefined;
@@ -1346,13 +1355,13 @@ function resourceLinkBlocks(part: { readonly [k: string]: JsonValue }): AgBlock[
   const reduced = reduceCarried(part);
   if (!isJsonObject(reduced) || typeof reduced["uri"] !== "string") return undefined;
   const S = AgResourceLinkBlock.shape;
-  const name = fitMember((v) => S.name.safeParse(v), reduced["name"]);
-  const title = fitMember((v) => S.title.safeParse(v), reduced["title"]);
-  const description = fitMember((v) => S.description.safeParse(v), reduced["description"]);
-  const mimeType = fitMember((v) => S.mimeType.safeParse(v), reduced["mimeType"]);
-  const size = fitMember((v) => S.size.safeParse(v), reduced["size"]);
-  const annotations = fitMember((v) => S.annotations.safeParse(v), reduced["annotations"]);
-  const meta = fitMember((v) => S._meta.safeParse(v), reduced["_meta"]);
+  const name = fitMember(S.name, reduced["name"]);
+  const title = fitMember(S.title, reduced["title"]);
+  const description = fitMember(S.description, reduced["description"]);
+  const mimeType = fitMember(S.mimeType, reduced["mimeType"]);
+  const size = fitMember(S.size, reduced["size"]);
+  const annotations = fitMember(S.annotations, reduced["annotations"]);
+  const meta = fitMember(S._meta, reduced["_meta"]);
   const fitted: { readonly [k: string]: boolean } = {
     name: name !== undefined,
     title: title !== undefined,
