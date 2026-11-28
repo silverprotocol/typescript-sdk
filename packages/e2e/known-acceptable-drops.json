@@ -4033,5 +4033,13 @@
     "frameworks": [
       "claude"
     ]
+  },
+  {
+    "path": "[*].api_error_origin",
+    "reason": "claude: CLI 2.1.299 and later (agent 0.3.299; runtime-only, in no sdk.d.ts): first_party when Anthropic's own API answered the request that failed, absent otherwise, and absent on any frame replayed from a transcript. A provenance stamp on an API error, not consumer-facing content of a mapped part; it has no AgJSON home on this line. Carrying it would add a member, which this line does not take; it is a reviewed drop here. The CLI sends it on a first-party API error, on the assistant API-error frame and the result; a live bad-key run at 0.3.332 showed it, and no committed cassette holds it.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
   }
 ]

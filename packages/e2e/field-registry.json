@@ -1010,5 +1010,6 @@
   "[*].modelUsage.claude-fable-5-2.outputTokens",
   "[*].modelUsage.claude-sonnet-5-5.cacheCreationEphemeral5mInputTokens",
   "[*].modelUsage.claude-sonnet-5.cacheCreationEphemeral5mInputTokens",
-  "[*].api_error_type"
+  "[*].api_error_type",
+  "[*].api_error_origin"
 ]
