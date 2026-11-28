@@ -33,7 +33,15 @@ or `require()` them from CommonJS, which Node supports for ES modules from
   framework's native events ⇄ AgJSON. **Producers** ship a `createXNormalizer()`
   function; **consumers** use `ingestAgEvent()` to validate and load AgJSON
   from the wire, as it returns a copy that core builds; `AgEvent.parse()` checks
-  a value against the schema only.
+  a value against the schema only. Bound the size of untrusted input before it
+  reaches the SDK. Then validate it with core's entry points (`ingestAgEvent`,
+  `ingestAgEvents`, `checkAgInput`, `readStoredAgMessage`,
+  `readStoredAgMessages` and `readStoredAgMemoryRecords`) rather than a direct
+  `parse` or `safeParse` on an exported schema. The entry points stop
+  validating a list or map at its first invalid entry, where a direct parse is
+  not guaranteed to. `ingestAgEvents` still checks each event it is given, and
+  the stored-record readers still check and report each entry they omit, so
+  bound the size first.
 - **`@silverprotocol/richtext`** — the headless rich-text block model for
   AgJSON `text` content: a typed markdown-subset AST (`parseRichText`) plus the
   one shared safety policy (HTML always literal, link `href` scheme-allowlisted),

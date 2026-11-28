@@ -49,9 +49,9 @@ import { AG_EVENT_DEPTH_ALLOWANCE, AG_EVENT_MAX_DEPTH, isJsonValueWithin } from 
 const STORED_RECORD_MAX_DEPTH = AG_EVENT_MAX_DEPTH + AG_EVENT_DEPTH_ALLOWANCE;
 const isStoredJson = (v: unknown): v is JsonValue => isJsonValueWithin(v, STORED_RECORD_MAX_DEPTH);
 /** Whether `v` validates against `schema`; a throw from the parse is a failure, never a throw out of the reader. */
-const passes = (schema: { safeParse(v: unknown): { success: boolean } }, v: unknown): boolean => {
+const passes = (schema: { safeParse(v: unknown): { success: boolean }; validate?: (v: unknown) => boolean }, v: unknown): boolean => {
   try {
-    return schema.safeParse(v).success;
+    return typeof schema.validate === "function" ? schema.validate(v) : schema.safeParse(v).success;
   } catch {
     return false;
   }
