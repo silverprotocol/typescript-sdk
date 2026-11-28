@@ -5027,6 +5027,71 @@ describe("createAdkNormalizer — with hostCompletion, a paused run that ends wi
   it("a thrown error the host feeds: turn.error", () => {
     expect(terminalOf([{ type: ADK_HOST_ERROR_TYPE, code: "Error", message: "boom" }])).toEqual([expect.objectContaining({ type: "turn.error" })]);
   });
+
+  it("a final response that arrived before the ask is no pause signal: one agent answers, another asks for a credential, and the stream is cut before the request's response; flush closes the turn turn.abort stream-truncated, never paused, with or without a thrown error fed", () => {
+    for (const i of [0, 1]) {
+      const answer = toJson({ ...event([{ text: `Here ${i}.` }], { partial: false, finishReason: "STOP" }), author: "first" });
+      const ask = pause.slice(0, 2).map((e) => toJson({ ...e, author: "second" }));
+      const cut = (tail: JsonValue[]) => {
+        const n = createAdkNormalizer({ invokeId: `adk-${i}`, hostCompletion: true });
+        const out = [answer, ...ask, ...tail].flatMap((x) => n.push(x));
+        return [...out, ...n.flush()];
+      };
+      const bare = cut([]);
+      expect(bare.filter((e) => e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort"), `#${i}`).toEqual([
+        expect.objectContaining({ type: "turn.abort", reason: "stream-truncated" }),
+      ]);
+      expect(bare.filter((e) => e.type === "hitl.ask"), `#${i}`).toHaveLength(1);
+      const thrown = cut([{ type: ADK_HOST_ERROR_TYPE, code: "Error", message: `boom ${i}` }]);
+      expect(thrown.filter((e) => e.type === "turn.done"), `#${i}`).toEqual([]);
+      expect(thrown.filter((e) => e.type === "turn.error").map((e) => Reflect.get(e, "code")), `#${i}`).toEqual(["Error"]);
+    }
+  });
+
+  it("a final response that arrives while the ask is pending is the pause signal: cut with no event, the turn closes paused", () => {
+    for (const i of [0, 1]) {
+      const n = createAdkNormalizer({ invokeId: `adk-${i}`, hostCompletion: true });
+      const natives = [...pause.slice(0, 2).map((e) => toJson(e)), toJson(event([{ text: `Waiting ${i}.` }], { partial: false, finishReason: "STOP" }))];
+      const out = [...natives.flatMap((x) => n.push(x)), ...n.flush()];
+      expect(out.filter((e) => e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort"), `#${i}`).toEqual([
+        expect.objectContaining({ type: "turn.done", outcome: expect.objectContaining({ type: "paused" }) }),
+      ]);
+    }
+  });
+});
+
+describe("createAdkNormalizer — a pause is signalled by a final response of the pausing agent, never by another agent's (SPEC §8.0 item 26)", () => {
+  const authConfig = { authScheme: { type: "apiKey", in: "header", name: "X-Key" }, credentialKey: "mail-key" };
+  const ask: AdkEvent[] = [
+    event([{ functionCall: { name: "read_mail", args: {}, id: "fc-1" } }], { author: "second" }),
+    event([{ functionCall: { name: "adk_request_credential", args: { functionCallId: "fc-1", authConfig }, id: "adk-cred-1" } }], { author: "second", longRunningToolIds: ["adk-cred-1"] }),
+  ];
+  const final = (author: string, i: number): AdkEvent => event([{ text: `Done ${i}.` }], { author, partial: false, finishReason: "STOP" });
+  const terminals = (natives: AdkEvent[], hostCompletion: boolean, i: number) => {
+    const n = createAdkNormalizer({ invokeId: `adk-${i}`, ...(hostCompletion ? { hostCompletion: true } : {}) });
+    const out = [...natives.flatMap((e) => n.push(toJson(e))), ...n.flush()];
+    return out.filter((e) => e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort");
+  };
+
+  it("another agent's final response while the ask is pending is no pause signal: the stream is cut and flush closes the turn turn.abort stream-truncated, never paused, with or without host completion", () => {
+    for (const i of [0, 1]) {
+      for (const hostCompletion of [true, false]) {
+        expect(terminals([...ask, final("third", i)], hostCompletion, i), `#${i} hc=${hostCompletion}`).toEqual([
+          expect.objectContaining({ type: "turn.abort", reason: "stream-truncated" }),
+        ]);
+      }
+    }
+  });
+
+  it("the pausing agent's final response while the ask is pending is the signal: the cut turn closes paused, with or without host completion", () => {
+    for (const i of [0, 1]) {
+      for (const hostCompletion of [true, false]) {
+        expect(terminals([...ask, final("second", i)], hostCompletion, i), `#${i} hc=${hostCompletion}`).toEqual([
+          expect.objectContaining({ type: "turn.done", outcome: expect.objectContaining({ type: "paused" }) }),
+        ]);
+      }
+    }
+  });
 });
 
 describe("createAdkNormalizer — an in-band error close carries the turn's usage, as the done close does (SPEC §4 turn.error.usage)", () => {
