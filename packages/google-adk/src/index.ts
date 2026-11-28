@@ -75,11 +75,13 @@
  * the model's reply share one turn: ADK yields the call generation's
  * turnComplete after the function response and before the reply (a
  * gemini-3.8-live capture `live-tool-gemini38live`), so a turnComplete with no
- * model output since the last function response does not close the turn. A
- * generation that follows a completed generation opens the next turn
- * (liveTurnFor), and an `{interrupted}` that follows a completed generation
- * interrupts the next one, which closes `turn.abort{interrupted}`. One limit
- * remains. When text is buffered at the interrupt, ADK yields only the text
+ * model output since the last function response does not close the turn.
+ * A generation that follows a generation whose turn has already closed as
+ * success opens the next turn (liveTurnFor), and an `{interrupted}` that
+ * follows one interrupts the next generation, which closes
+ * `turn.abort{interrupted}`. When that close is still held (with
+ * `hostCompletion`, or while an ask is pending), what follows stays in that
+ * turn and an interruption closes that same turn. One limit remains. When text is buffered at the interrupt, ADK yields only the text
  * aggregate, without the flag (utils/live_connection_utils.js), so this facet
  * sees no interrupt and the turn closes at flush as `stream-truncated`.
  */

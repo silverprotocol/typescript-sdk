@@ -370,3 +370,38 @@ describe("createAdkNormalizer — the events that stay on a turn after its bare 
     }
   });
 });
+
+describe("createAdkNormalizer — a Live generation after a completed one whose close is held", () => {
+  /** Live natives as ADK yields them, with the model's modelVersion on every event (live_connection_utils.js). */
+  const live = (inv: string, fields: Obj): Obj => ({ invocationId: inv, author: "voice", modelVersion: "gemini-3.8-live", ...fields });
+  const audio: Obj = { role: "model", parts: [{ inlineData: { mimeType: "audio/pcm", data: "AAAA" } }] };
+  const report: Obj = { usageMetadata: { promptTokenCount: 10, responseTokenCount: 4, totalTokenCount: 14 } };
+
+  it("while the completed generation's close is held (the host-completion opt-in, or an ask pending), a following generation stays in that turn and an interruption after it closes that same turn turn.abort interrupted; once it closed as success, each opens the next turn", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv-hc-live-${i}`;
+      const next = [live(inv, { content: audio }), live(inv, { turnComplete: true }), live(inv, { content: audio }), live(inv, { turnComplete: true })];
+      const interrupted = [live(inv, { content: audio }), live(inv, { turnComplete: true }), live(inv, { interrupted: true }), live(inv, report), live(inv, { turnComplete: true })];
+      expect(terminals(run(next, true)), `next #${i}`).toEqual([["turn.done", `turn_adk_${inv}`, "success"]]);
+      expect(terminals(run(interrupted, true)), `interrupted #${i}`).toEqual([["turn.abort", `turn_adk_${inv}`, null]]);
+      expect(terminals(run(next, false)), `next bare #${i}`).toEqual([
+        ["turn.done", `turn_adk_${inv}`, "success"],
+        ["turn.done", `turn_adk_${inv}_g1`, "success"],
+      ]);
+      expect(terminals(run(interrupted, false)), `interrupted bare #${i}`).toEqual([
+        ["turn.done", `turn_adk_${inv}`, "success"],
+        ["turn.abort", `turn_adk_${inv}_g1`, null],
+      ]);
+      for (const host of [true, false]) {
+        expect(fold(run(interrupted, host)).needsResync, `interrupted host=${host} #${i}`).toBe(false);
+      }
+      // While an ask is pending the close is held too, so the interruption closes that same turn.
+      const authConfig: Obj = { authScheme: { type: "apiKey", in: "header", name: "X-Key" }, credentialKey: `k-${i}` };
+      const ask = [
+        live(inv, { content: { role: "model", parts: [{ functionCall: { name: "read_mail", args: {}, id: `fc-${i}` } }] } }),
+        live(inv, { content: { role: "model", parts: [{ functionCall: { name: "adk_request_credential", args: { functionCallId: `fc-${i}`, authConfig }, id: `cred-${i}` } }] }, longRunningToolIds: [`cred-${i}`] }),
+      ];
+      expect(terminals(run([...ask, ...interrupted], false)), `interrupted with an ask pending #${i}`).toEqual([["turn.abort", `turn_adk_${inv}`, null]]);
+    }
+  });
+});
