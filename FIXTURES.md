@@ -421,6 +421,23 @@ before it writes, and the gate asserts them again on the committed bytes:
   differ only by the result's `rawItem.providerData.acknowledgedSafetyChecks`
   member.
 
+**OpenAI failed-handoff engine fixture.** `packages/e2e/fixtures/openai-handoff/`
+holds one run built the same way, by the REAL `@openai/agents` streamed `run()`
+at the version `packages/e2e` pins (0.22.0) over a structural fake Model, with
+no key, no network and tracing off. No live OpenAI capture is involved.
+`two-transfers-first-fails.native.json` is one response that asks for two
+transfers, then a second response with text; each response reports its own
+usage. The first handoff's `onHandoff` throws, and its `errorFunction` builds
+the transfer's result. agents-core runs only the first handoff of a step and
+drops the later handoff requests from it (0.22.0
+`dist/runner/toolExecution.mjs` :1798-1803). It streams the result as a
+`tool_output` stamped `executionStatus: "executed"` (:1832-1834), and the
+second call gets no run item of any kind. It is regenerated only by
+`GEN_OPENAI_HANDOFF=1 … openai-handoff-fixtures.gen.test.ts` and gated by
+`openai-handoff.test.ts`, which pins the bytes by sha256 (first 16 hex
+digits), the stream's run items, and the shipped facet's events and fold over
+it.
+
 `packages/e2e/fixtures/adk-oracle/` is ground truth for the google-adk
 facet's text rendering. It holds streams built by the REAL `@google/adk`
 runners (runAsync in SSE, progressive SSE and the default mode, and runLive)

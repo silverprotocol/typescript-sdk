@@ -1,0 +1,376 @@
+[
+  {
+    "data": {
+      "type": "response_started"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_src",
+          "model": "fake"
+        },
+        "sequence_number": 0
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "type": "function_call",
+          "id": "fc_c1",
+          "call_id": "c1",
+          "name": "transfer_to_X",
+          "arguments": "{}",
+          "status": "completed"
+        },
+        "output_index": 0,
+        "sequence_number": 1
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "type": "function_call",
+          "id": "fc_c1",
+          "call_id": "c1",
+          "name": "transfer_to_X",
+          "arguments": "{}",
+          "status": "completed"
+        },
+        "output_index": 0,
+        "sequence_number": 2
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "type": "function_call",
+          "id": "fc_c2",
+          "call_id": "c2",
+          "name": "transfer_to_Y",
+          "arguments": "{}",
+          "status": "completed"
+        },
+        "output_index": 1,
+        "sequence_number": 3
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "type": "function_call",
+          "id": "fc_c2",
+          "call_id": "c2",
+          "name": "transfer_to_Y",
+          "arguments": "{}",
+          "status": "completed"
+        },
+        "output_index": 1,
+        "sequence_number": 4
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.completed",
+        "response": {
+          "id": "resp_src",
+          "status": "completed",
+          "output": [
+            {
+              "type": "function_call",
+              "id": "fc_c1",
+              "call_id": "c1",
+              "name": "transfer_to_X",
+              "arguments": "{}",
+              "status": "completed"
+            },
+            {
+              "type": "function_call",
+              "id": "fc_c2",
+              "call_id": "c2",
+              "name": "transfer_to_Y",
+              "arguments": "{}",
+              "status": "completed"
+            }
+          ],
+          "usage": {
+            "input_tokens": 90,
+            "output_tokens": 12,
+            "total_tokens": 102
+          }
+        },
+        "sequence_number": 5
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "resp_src",
+        "usage": {
+          "requests": 1,
+          "inputTokens": 90,
+          "outputTokens": 12,
+          "totalTokens": 102
+        },
+        "output": [
+          {
+            "type": "function_call",
+            "id": "fc_c1",
+            "callId": "c1",
+            "name": "transfer_to_X",
+            "arguments": "{}",
+            "status": "completed"
+          },
+          {
+            "type": "function_call",
+            "id": "fc_c2",
+            "callId": "c2",
+            "name": "transfer_to_Y",
+            "arguments": "{}",
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "handoff_requested",
+    "item": {
+      "type": "handoff_call_item",
+      "rawItem": {
+        "id": "fc_c1",
+        "type": "function_call",
+        "callId": "c1",
+        "name": "transfer_to_X",
+        "status": "completed",
+        "arguments": "{}"
+      },
+      "agent": {
+        "name": "Triage"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_output",
+    "item": {
+      "type": "tool_call_output_item",
+      "rawItem": {
+        "type": "function_call_result",
+        "name": "transfer_to_X",
+        "callId": "c1",
+        "status": "completed",
+        "output": {
+          "type": "text",
+          "text": "handoff failed: boom"
+        }
+      },
+      "agent": {
+        "name": "Triage"
+      },
+      "output": "handoff failed: boom",
+      "executionStatus": "executed"
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_started"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_after",
+          "model": "fake"
+        },
+        "sequence_number": 0
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "type": "message",
+          "id": "msg_2",
+          "role": "assistant",
+          "status": "completed",
+          "content": []
+        },
+        "output_index": 0,
+        "sequence_number": 1
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "done"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "item_id": "msg_2",
+        "delta": "done",
+        "output_index": 0,
+        "content_index": 0,
+        "sequence_number": 2
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "type": "message",
+          "id": "msg_2",
+          "role": "assistant",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "done",
+              "annotations": []
+            }
+          ]
+        },
+        "output_index": 0,
+        "sequence_number": 3
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.completed",
+        "response": {
+          "id": "resp_after",
+          "status": "completed",
+          "output": [
+            {
+              "type": "message",
+              "id": "msg_2",
+              "role": "assistant",
+              "status": "completed",
+              "content": [
+                {
+                  "type": "output_text",
+                  "text": "done",
+                  "annotations": []
+                }
+              ]
+            }
+          ],
+          "usage": {
+            "input_tokens": 7,
+            "output_tokens": 3,
+            "total_tokens": 10
+          }
+        },
+        "sequence_number": 4
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "resp_after",
+        "usage": {
+          "requests": 1,
+          "inputTokens": 7,
+          "outputTokens": 3,
+          "totalTokens": 10
+        },
+        "output": [
+          {
+            "type": "message",
+            "id": "msg_2",
+            "role": "assistant",
+            "status": "completed",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "done"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "message_output_created",
+    "item": {
+      "type": "message_output_item",
+      "rawItem": {
+        "id": "msg_2",
+        "type": "message",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "done"
+          }
+        ]
+      },
+      "agent": {
+        "name": "Triage"
+      }
+    },
+    "type": "run_item_stream_event"
+  }
+]
