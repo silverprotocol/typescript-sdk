@@ -1433,8 +1433,11 @@ const MAPPED_USAGE_DETAILS: ReadonlyArray<readonly [field: "input_tokens_details
 /**
  * The usage-detail entries `mapUsage` leaves unmapped, as received: per detail
  * object, every key but the mapped ones (a mapped key whose value is not a
- * number is not mapped, so it rides here), nested values verbatim. openai 7.43.0
- * types no other detail keys; an OpenAI-compatible provider can send more on
+ * number is not mapped, so it rides here), nested values verbatim. openai
+ * 7.50.0 types one more detail key,
+ * `input_tokens_details.cache_write_tokens_details` (a breakdown by cache
+ * retention), which every response of the captures at @openai/agents 0.22.0
+ * carries, so it rides here; an OpenAI-compatible provider can send more on
  * the same wire (a flat `audio_tokens`, a nested `by_modality`). AgUsage has no
  * field for them, so they ride `ext.openai.unparsed {name:"usage-details", raw}`
  * beside the mapped usage (SPEC §8.0 graceful degradation), never inside it.
