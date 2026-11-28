@@ -153,6 +153,11 @@ export interface AdkPart {
     response?: { [k: string]: JsonValue };
     id?: string | null;
     thoughtSignature?: string;
+    /** genai `FunctionResponse.parts`: ordered media parts of the result
+     *  (`FunctionResponsePart`: `inlineData` / `fileData`). No tool-result
+     *  channel takes them as they are, so they ride verbatim
+     *  (functionResponsePartsCarry). */
+    parts?: JsonValue[];
   };
   /** Embedded media bytes (base64). Both members are OPTIONAL on the genai
    *  `Blob` type (`data?`/`mimeType?`, doc-"Required" only) — `driveAdkPart`
@@ -830,6 +835,25 @@ function carryUnmappableArm(
     vendor: "google",
     raw: reduceCarried(JsonValue.parse({ [field]: arm })),
   });
+}
+
+// genai `FunctionResponse.parts` (the result's media) has no slot on a
+// `tool.done`. On the resolved arm it rides one provider-raw block, keyed by
+// the wire Part field name like `carryUnmappableArm`, with the response's own
+// `name` and `id` (when the native has one) so a reader can tell which call it
+// qualifies (each only when the native has it). `undefined` when the response
+// has no `parts`, so such a response maps exactly as before. A reserved-credential answer never takes this carry:
+// its allowlist is the id, the name and the scrubbed response
+// (scrubAdkAuthConfig).
+function functionResponsePartsCarry(fr: NonNullable<AdkPart["functionResponse"]>): JsonValue | undefined {
+  if (fr.name === ADK_REQUEST_CREDENTIAL || fr.parts === undefined) return undefined;
+  return {
+    functionResponse: {
+      ...(fr.id !== undefined ? { id: JsonValue.parse(fr.id) } : {}),
+      ...(fr.name !== undefined ? { name: JsonValue.parse(fr.name) } : {}),
+      parts: JsonValue.parse(fr.parts),
+    },
+  };
 }
 
 // ─── executableCode.language → AgBlock.code.language (spec §2) ────────────────
@@ -1699,6 +1723,10 @@ function driveAdkPart(
     // resolves a call minted in this invoke and never takes this path.
     const resultMessageId =
       realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
+    const mediaParts = functionResponsePartsCarry(fr);
+    if (mediaParts !== undefined) {
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(mediaParts) });
+    }
     a.toolDone({
       toolCallId,
       ...functionResponseToToolDoneFields(fr.name, carried),

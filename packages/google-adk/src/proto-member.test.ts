@@ -59,6 +59,20 @@ const MCP_TEXT: Obj = { type: "text", text: "ok" };
 /** Each carried site as [label, the natives written with the planted member]. */
 const SITES: Array<[string, Obj[]]> = [
   ["a function response", withResponse({ ok: true, ...plant() })],
+  [
+    "a function response's parts",
+    [
+      lookup,
+      {
+        ...responseEvent({ ok: true }),
+        content: {
+          role: "user",
+          parts: [{ functionResponse: { id: "call-1", name: "lookup", response: { ok: true }, parts: [plant({ inlineData: { mimeType: "image/png", data: "aGk=" } })] } }],
+        },
+      },
+      finalEvent(),
+    ],
+  ],
   ["an MCP result's structuredContent", withResponse({ content: [MCP_TEXT], structuredContent: plant() })],
   ["an MCP result's _meta", withResponse({ content: [MCP_TEXT], _meta: plant() })],
   ["an MCP result's non-text part", withResponse({ content: [{ type: "image", data: "aGk=", mimeType: "image/png", ...plant() }] })],
@@ -133,7 +147,7 @@ const runs = SITES.flatMap(([label, natives]) => {
 
 describe("createAdkNormalizer — a member named __proto__ in a native is dropped at every depth (SPEC §13.7)", () => {
   it("each site's planted natives hold the member at the carried value's top and one level down, and the site carries the value's siblings", () => {
-    expect(SITES).toHaveLength(13);
+    expect(SITES).toHaveLength(14);
     for (const r of runs) {
       expect(scan(r.planted).own.length, r.tag).toBe(2);
       expect(scan(r.control).own, r.tag).toEqual([]);
