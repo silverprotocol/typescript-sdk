@@ -935,5 +935,9 @@
   "[*].data.response.providerData.input_transformations[*].id",
   "[*].data.response.providerData.input_transformations[*].type",
   "[*].data.response.providerData.input_transformations[*].action",
-  "[*].data.response.providerData.input_transformations[*].reason"
+  "[*].data.response.providerData.input_transformations[*].reason",
+  "[*].response.headers.cache-control",
+  "[*].usage.raw.input_tokens_details.cache_write_tokens_details.ttl_12h_tokens",
+  "[*].usage.raw.input_tokens_details.cache_write_tokens_details.ttl_30m_tokens",
+  "[*].stoppedBy"
 ]

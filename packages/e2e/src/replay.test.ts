@@ -553,6 +553,12 @@ const VERCEL_SEEDS = [
   // 2026-11-09 at ai 7.0.166 / @ai-sdk/openai 4.0.111: the same event
   // sequence, 24 reasoning tokens.
   "echo-gpt61terra",
+  // 2026-11-28: FIRST live vercel captures on gpt-6.2-sol and gpt-6.2-astra at
+  // ai 7.0.183 + @ai-sdk/openai 4.0.125, no model-specific settings. Every
+  // finish carries stoppedBy ('model' here), which rides ext.vercel.stopped-by
+  // right before the close.
+  "echo-gpt62sol",
+  "echo-gpt62astra",
   // 2026-10-25: OpenAI's provider-executed web search on the vercel facet
   // (gpt-6.1-sol @ ai 7.0.146 / @ai-sdk/openai 4.0.98, the vercelWebSearch
   // knob): two provider-executed web_search calls, 36 `source` parts (frame

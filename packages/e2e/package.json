@@ -17,15 +17,15 @@
     "@silverprotocol/vercel-ai": "workspace:*"
   },
   "devDependencies": {
-    "@ai-sdk/mcp": "2.0.93",
-    "@ai-sdk/openai": "4.0.111",
+    "@ai-sdk/mcp": "2.0.106",
+    "@ai-sdk/openai": "4.0.125",
     "@anthropic-ai/claude-agent-sdk": "0.3.319",
     "@google/adk": "2.4.0",
     "@google/genai": "2.32.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@openai/agents": "0.22.0",
     "@types/node": "^26.0.0",
-    "ai": "7.0.166",
+    "ai": "7.0.183",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0",
     "zod": "^4.0.0"

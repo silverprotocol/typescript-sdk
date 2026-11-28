@@ -275,6 +275,9 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "approval-tool-gpt62sol", framework: "openai" },
   { scenario: "approval-tool-gpt62sol-resume-approve", framework: "openai" },
   { scenario: "handoff-reason-gpt62sol", framework: "openai" },
+  // 2026-11-28: the gpt-6.2 vercel echo seeds at ai 7.0.183, enrolled at capture time.
+  { scenario: "echo-gpt62sol", framework: "vercel" },
+  { scenario: "echo-gpt62astra", framework: "vercel" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

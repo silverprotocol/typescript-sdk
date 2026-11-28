@@ -3769,5 +3769,29 @@
     "frameworks": [
       "openai"
     ]
+  },
+  {
+    "path": "[*].response.headers.cache-control",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers \u2014 a caching directive, transport telemetry, never read by createVercelNormalizer (only response.id/modelId are consumed); no AgJSON home. First seen 2026-11-28 (echo-gpt62sol, echo-gpt62astra, echo-gpt61terra @ ai 7.0.183).",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.input_tokens_details.cache_write_tokens_details.ttl_12h_tokens",
+    "reason": "vercel: finish-step.usage.raw untyped provider usage echo \u2014 OpenAI's cache-write retention breakdown (input_tokens_details.cache_write_tokens_details, sent from 2026-11 on gpt-6.1 and gpt-6.2), which @ai-sdk/openai 4.0.125 maps to no typed usage member and createVercelNormalizer, which reads only the typed usage, does not carry. Unlike its siblings it is not a duplicate of a typed member. The openai facet carries the same breakdown on ext.openai.unparsed usage-details; a vercel carry is a follow-up. First seen 2026-11-28 (ai 7.0.183), zeros in every capture.",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.input_tokens_details.cache_write_tokens_details.ttl_30m_tokens",
+    "reason": "vercel: finish-step.usage.raw untyped provider usage echo \u2014 OpenAI's cache-write retention breakdown (input_tokens_details.cache_write_tokens_details, sent from 2026-11 on gpt-6.1 and gpt-6.2), which @ai-sdk/openai 4.0.125 maps to no typed usage member and createVercelNormalizer, which reads only the typed usage, does not carry. Unlike its siblings it is not a duplicate of a typed member. The openai facet carries the same breakdown on ext.openai.unparsed usage-details; a vercel carry is a follow-up. First seen 2026-11-28 (ai 7.0.183), zeros in every capture.",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
   }
 ]
