@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { boundRecord, isZodPlainObject } from "./bound-record.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AgJSON v1 — CORE + EXTENDED + ADVANCED profiles (spec §9). Input arms (§3) are
@@ -12,27 +13,7 @@ export type JsonValue = string | number | boolean | null | JsonValue[] | { [k: s
 // once per nesting level, so a value a thousand-odd levels deep overflowed the
 // call stack (sooner in a cold process or under a deep caller). JsonValue
 // applies the same rules in one iterative pass that builds the same output;
-// the union below runs only to report why a value fails.
-const JsonValueUnion: z.ZodType<JsonValue> = z.lazy(() =>
-  z.union([
-    z.string(),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(JsonValueUnion),
-    z.record(z.string(), JsonValueUnion),
-  ]),
-);
-
-/** zod's isPlainObject: what z.record accepts as a record. */
-function isZodPlainObject(o: object): boolean {
-  if (Array.isArray(o)) return false;
-  const ctor: unknown = (o as { constructor?: unknown }).constructor;
-  if (ctor === undefined || typeof ctor !== "function") return true;
-  const prot: unknown = (ctor as { prototype?: unknown }).prototype;
-  if (typeof prot !== "object" || prot === null || Array.isArray(prot)) return false;
-  return Object.prototype.hasOwnProperty.call(prot, "isPrototypeOf");
-}
+// a value that fails them gets one issue.
 
 const isJsonLeaf = (x: unknown): boolean =>
   typeof x === "string" || typeof x === "boolean" || x === null || (typeof x === "number" && Number.isFinite(x));
@@ -95,20 +76,13 @@ function jsonValueOutput(v: unknown): { value: JsonValue } | undefined {
 export const JsonValue: z.ZodType<JsonValue> = z.unknown().transform((v, ctx) => {
   const out = jsonValueOutput(v);
   if (out !== undefined) return out.value;
-  let issues: z.core.$ZodIssue[];
-  try {
-    const r = JsonValueUnion.safeParse(v);
-    issues = r.success ? [] : r.error.issues;
-  } catch {
-    issues = [];
-  }
-  if (issues.length === 0) issues = [{ code: "custom", message: "Invalid JSON value", path: [], input: v } as z.core.$ZodIssue];
-  for (const issue of issues) ctx.issues.push(issue as never);
+  // One issue, whatever the value's size: a per-member issue list grows with the input.
+  ctx.issues.push({ code: "custom", message: "Invalid JSON value", path: [], input: v } as never);
   return z.NEVER;
 });
 
 // Host-only namespaced side metadata (spec §0.4 `_meta`).
-export const AgMeta = z.record(z.string(), JsonValue);
+export const AgMeta = z.record(z.string(), JsonValue).apply(boundRecord);
 export type AgMeta = z.infer<typeof AgMeta>;
 
 // Source union (spec §2): MCP base64 + the Anthropic/Gemini url/file superset.
@@ -286,7 +260,7 @@ export const AgUsage: z.ZodType<AgUsage> = z.lazy(() =>
     costUsd: z.number().optional(),
     costScope: z.string().optional(),
     cumulative: z.boolean().optional(),
-    byModel: z.record(z.string(), AgUsage).optional(),
+    byModel: z.record(z.string(), AgUsage).apply(boundRecord).optional(),
     serverToolRequests: z.number().optional(),
   }),
 );
@@ -375,6 +349,7 @@ export const AgHitlAnswer = z
     requestState: z.string().optional(),
   })
   .refine((a) => a.grantModeId === undefined || a.status === "resolved", {
+    abort: true,
     message: "grantModeId is only valid on a resolved answer (declining is not a mode — spec §7)",
   });
 export type AgHitlAnswer = z.infer<typeof AgHitlAnswer>;
@@ -558,8 +533,10 @@ const blockAnno = {
  * The resource-link block (draft.5): MCP's ResourceLink members,
  * each optional beside the required `uri`. `size` is an integer, as ruled.
  * It is exported so a normalizer can check each native member against
- * core's own schema (`AgResourceLinkBlock.shape.<member>.safeParse(v)`), and
- * route a member that fails to the residual provider-raw (§8.0 item 31).
+ * core's own schema, and route a member that fails to the residual
+ * provider-raw (§8.0 item 31). Check with `shape.<member>.validate(v)` first
+ * and parse only a member that passes: `validate` stops at the first failing
+ * element, while `safeParse` lists every one.
  */
 export const AgResourceLinkBlock = z.object({
   ...blockAnno,
@@ -569,7 +546,7 @@ export const AgResourceLinkBlock = z.object({
   title: z.string().optional(),
   description: z.string().optional(),
   mimeType: z.string().optional(),
-  size: z.number().int().optional(),
+  size: z.number().int({ abort: true }).optional(),
 });
 
 export const AgBlock: z.ZodType<AgBlock> = z.lazy(() =>
@@ -1024,14 +1001,10 @@ export const AgA2uiSurfaceAction = z
     wantResponse: z.boolean().optional(),
     actionId: z.string().optional(),
   })
-  .superRefine((v, ctx) => {
-    if (v.wantResponse === true && v.actionId === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        message: "wantResponse: true requires actionId (A2UI v1.0 action)",
-        path: ["actionId"],
-      });
-    }
+  .refine((v) => !(v.wantResponse === true && v.actionId === undefined), {
+    abort: true,
+    message: "wantResponse: true requires actionId (A2UI v1.0 action)",
+    path: ["actionId"],
   });
 export type AgA2uiSurfaceAction = z.infer<typeof AgA2uiSurfaceAction>;
 
@@ -1061,22 +1034,17 @@ export const AgA2uiError = z
     message: z.string(),
     path: z.string().optional(),
   })
-  .superRefine((v, ctx) => {
-    if ((v.surfaceId === undefined) === (v.functionCallId === undefined)) {
-      ctx.addIssue({
-        code: "custom",
-        message:
-          "AgA2uiError carries exactly one of surfaceId | functionCallId (A2UI v1.0 Generic Error)",
-        path: ["surfaceId"],
-      });
-    }
-    if (v.code === "VALIDATION_FAILED" && v.path === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        message: "VALIDATION_FAILED requires path (JSON-Pointer)",
-        path: ["path"],
-      });
-    }
+  // An element refinement aborts, so a check that stops at the first failing
+  // element stops here (an array of these is unbounded).
+  .refine((v) => (v.surfaceId === undefined) !== (v.functionCallId === undefined), {
+    abort: true,
+    message: "AgA2uiError carries exactly one of surfaceId | functionCallId (A2UI v1.0 Generic Error)",
+    path: ["surfaceId"],
+  })
+  .refine((v) => !(v.code === "VALIDATION_FAILED" && v.path === undefined), {
+    abort: true,
+    message: "VALIDATION_FAILED requires path (JSON-Pointer)",
+    path: ["path"],
   });
 export type AgA2uiError = z.infer<typeof AgA2uiError>;
 

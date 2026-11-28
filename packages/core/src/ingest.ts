@@ -85,7 +85,8 @@ function envelopeProblem(v: JsonValue): AgIngestRejectReason | undefined {
  */
 function validates(v: JsonValue): boolean {
   try {
-    return AgEvent.safeParse(v).success;
+    const s = AgEvent as unknown as { validate?: (x: unknown) => boolean };
+    return typeof s.validate === "function" ? s.validate(v) : AgEvent.safeParse(v).success;
   } catch {
     return false;
   }

@@ -122,6 +122,15 @@ if (!checked.ok) return reply(400, { code: checked.code, path: checked.path }); 
 - `validateHitlAnswer` rejects an answer whose `status` is not a defined one
   (`unknown-status`), so an unrecognized status is never read as a grant.
 
+Bound the size of untrusted input before it reaches the SDK. Then validate it
+with core's entry points (`ingestAgEvent`, `ingestAgEvents`, `checkAgInput`,
+`readStoredAgMessage`, `readStoredAgMessages` and `readStoredAgMemoryRecords`)
+rather than a direct `parse` or `safeParse` on an exported schema. The entry
+points stop validating a list or map at its first invalid entry, where a
+direct parse is not guaranteed to. `ingestAgEvents` still checks each event it
+is given, and the stored-record readers still check and report each entry they
+omit, so bound the size first.
+
 ### Persisting a fold
 
 A turn record's `displayRequired[]` carries grounding UI that the provider
