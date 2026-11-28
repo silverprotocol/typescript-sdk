@@ -5092,6 +5092,48 @@ describe("createAdkNormalizer — a pause is signalled by a final response of th
       }
     }
   });
+
+  it("the pausing agent's own final response that came before its ask is no signal: the same agent answers, then asks, and the cut turn closes turn.abort stream-truncated", () => {
+    for (const i of [0, 1]) {
+      expect(terminals([final("second", i), ...ask], true, i), `#${i}`).toEqual([
+        expect.objectContaining({ type: "turn.abort", reason: "stream-truncated" }),
+      ]);
+    }
+  });
+
+  it("the signal holds once given: the pausing agent's final, then another agent's, while the ask is pending, and the cut turn closes paused, with or without host completion", () => {
+    for (const i of [0, 1]) {
+      for (const hostCompletion of [true, false]) {
+        expect(terminals([...ask, final("second", i), final("third", i)], hostCompletion, i), `#${i} hc=${hostCompletion}`).toEqual([
+          expect.objectContaining({ type: "turn.done", outcome: expect.objectContaining({ type: "paused" }) }),
+        ]);
+      }
+    }
+  });
+
+  it("the signal is per invocation: in one normalizer, an invocation whose pausing agent answered closes paused, and a later one whose only final is by an agent that asked only in the first closes turn.abort stream-truncated", () => {
+    const askOn = (invocationId: string, n: string, author: string): AdkEvent[] => [
+      event([{ functionCall: { name: "read_mail", args: {}, id: `fc-${n}` } }], { author, invocationId }),
+      event([{ functionCall: { name: "adk_request_credential", args: { functionCallId: `fc-${n}`, authConfig }, id: `adk-cred-${n}` } }], {
+        author,
+        invocationId,
+        longRunningToolIds: [`adk-cred-${n}`],
+      }),
+    ];
+    const finalOn = (invocationId: string, author: string, i: number): AdkEvent => ({ ...final(author, i), invocationId });
+    for (const i of [0, 1]) {
+      for (const hostCompletion of [true, false]) {
+        const natives = [...askOn(`inv-a-${i}`, "a", "second"), finalOn(`inv-a-${i}`, "second", i), ...askOn(`inv-b-${i}`, "b", "fourth"), finalOn(`inv-b-${i}`, "second", i)];
+        expect(
+          terminals(natives, hostCompletion, i).map((e) => [e.type, Reflect.get(e, "turnId"), Reflect.get(e, "reason") ?? null]),
+          `#${i} hc=${hostCompletion}`,
+        ).toEqual([
+          ["turn.done", `turn_adk-${i}_inv-a-${i}`, null],
+          ["turn.abort", `turn_adk-${i}_inv-b-${i}`, "stream-truncated"],
+        ]);
+      }
+    }
+  });
 });
 
 describe("createAdkNormalizer — an in-band error close carries the turn's usage, as the done close does (SPEC §4 turn.error.usage)", () => {
