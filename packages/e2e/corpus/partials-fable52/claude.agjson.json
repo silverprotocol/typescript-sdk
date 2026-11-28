@@ -1,0 +1,463 @@
+[
+  {
+    "seq": 0,
+    "type": "ext.anthropic.frame",
+    "kind": "status",
+    "frame": {
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
+      "uuid": "4421c341-930d-41c6-9322-57ecbfedc581"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 1,
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "threadId": "e4ec9dbb-e0be-41ce-b580-e14af8df6069"
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "threadId": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
+    "role": "assistant",
+    "model": "claude-fable-5-2"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "metadata": {
+      "ttft_ms": 619
+    },
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "seq": 3
+  },
+  {
+    "type": "text.start",
+    "seq": 4,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 5,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": "An echo tool tak",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 6,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": "es an",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 7,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " input message and returns that",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 8,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " same",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 9,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " message",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 10,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " back",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 11,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " unchanged. It's",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 12,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " comm",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 13,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": "only used to verify that a",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 14,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " tool-",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 15,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": "calling pipeline is working",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 16,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "delta": " end to end.",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.end",
+    "seq": 17,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "tool.start",
+    "seq": 18,
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "name": "mcp__t__echo",
+    "index": 1,
+    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "providerExecuted": false
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 19,
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "delta": ""
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 20,
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "delta": "{\"message\": \"conformance"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 21,
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "delta": "-probe-partials-f"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 22,
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "delta": "able52"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 23,
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "delta": "\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 24,
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "input": {
+      "message": "conformance-probe-partials-fable52"
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 25,
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "content": [
+      {
+        "type": "text",
+        "text": "conformance-probe-partials-fable52"
+      }
+    ],
+    "outcome": "ok",
+    "isError": false,
+    "messageId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt:result",
+    "_meta": {
+      "anthropic/toolResultMeta": {
+        "id": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+        "permission_decision": {
+          "decision": "accept",
+          "source": "config",
+          "reason_type": "rule"
+        }
+      }
+    }
+  },
+  {
+    "seq": 26,
+    "type": "ext.anthropic.frame",
+    "kind": "status",
+    "frame": {
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
+      "uuid": "fe2f5327-1ddd-472e-9cf4-6c6cfbf5393b"
+    }
+  },
+  {
+    "type": "message.end",
+    "seq": 27,
+    "id": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "usage": {
+      "inputTokens": 1247,
+      "outputTokens": 113,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 1245,
+      "cumulative": true,
+      "reasoningTokens": 0
+    }
+  },
+  {
+    "type": "message.start",
+    "seq": 28,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "threadId": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
+    "role": "assistant",
+    "model": "claude-fable-5-2"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "metadata": {
+      "ttft_ms": 923
+    },
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "seq": 29
+  },
+  {
+    "type": "text.start",
+    "seq": 30,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 31,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": "The tool returned `",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 32,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": "conformance-probe-part",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 33,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": "ials-fable52`",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 34,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": ", which matches the message I s",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 35,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": "ent exactly —",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 36,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": " the echo wor",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 37,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": "ked as exp",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.delta",
+    "seq": 38,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "delta": "ected.",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "text.end",
+    "seq": 39,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
+    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+  },
+  {
+    "type": "message.end",
+    "seq": 40,
+    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "usage": {
+      "inputTokens": 1378,
+      "outputTokens": 44,
+      "cacheReadTokens": 1245,
+      "cacheWriteTokens": 131,
+      "cumulative": true,
+      "reasoningTokens": 0
+    }
+  },
+  {
+    "seq": 41,
+    "type": "ext.anthropic.result-meta",
+    "fastModeDisabledReason": "sdk_opt_in_required",
+    "queuedTurnCount": 0,
+    "resultIndex": 0,
+    "subagentStats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "modelUsage": {
+      "claude-fable-5-2": {
+        "canonicalModel": "claude-fable-5-2",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-haiku-5-5": {
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "modelUsageSinceLastResult": {
+      "claude-fable-5-2": {
+        "inputTokens": 2625,
+        "outputTokens": 157,
+        "cacheReadTokens": 1245,
+        "cacheWriteTokens": 1376,
+        "reasoningTokens": 0,
+        "costUsd": 0.020321000000000002,
+        "serverToolRequests": 0,
+        "cumulative": false
+      },
+      "claude-haiku-5-5": {
+        "inputTokens": 1219,
+        "outputTokens": 19,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 0,
+        "costUsd": 0.0001314,
+        "serverToolRequests": 0,
+        "cumulative": false
+      }
+    }
+  },
+  {
+    "type": "turn.done",
+    "seq": 42,
+    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "outcome": {
+      "type": "success",
+      "result": "The tool returned `conformance-probe-partials-fable52`, which matches the message I sent exactly — the echo worked as expected."
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 2625,
+      "outputTokens": 157,
+      "cacheReadTokens": 1245,
+      "cacheWriteTokens": 1376,
+      "reasoningTokens": 0,
+      "serverToolRequests": 0,
+      "costUsd": 0.020452400000000003,
+      "costScope": "query",
+      "cumulative": false,
+      "byModel": {
+        "claude-fable-5-2": {
+          "inputTokens": 2625,
+          "outputTokens": 157,
+          "cacheReadTokens": 1245,
+          "cacheWriteTokens": 1376,
+          "reasoningTokens": 0,
+          "costUsd": 0.020321000000000002,
+          "serverToolRequests": 0,
+          "cumulative": true
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 1219,
+          "outputTokens": 19,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 0,
+          "costUsd": 0.0001314,
+          "serverToolRequests": 0,
+          "cumulative": true
+        }
+      }
+    }
+  }
+]

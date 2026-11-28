@@ -71,7 +71,7 @@ describe("§10 item 47: a cross-invoke tool result folds as its own role:'tool' 
       expect(asks.asks).toHaveLength(1);
       expect(asks.asks![0]!.kind).toBe("approval");
       const id = asks.asks![0]!.toolCallId;
-      if (p.fw === "claude") expect(id).toBe("toolu_01BREEQMQdDW8fsY1Gu1W1ZK");
+      if (p.fw === "claude") expect(id).toBe("toolu_01UZh8kiadsigq2D13pbPdou");
 
       const r1 = fold(first);
       const r2 = fold(resume);

@@ -3793,5 +3793,245 @@
     "frameworks": [
       "vercel"
     ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-fable-5-2.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-fable-5-2.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-fable-5-2.contextWindow",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. Static model-capability metadata, not usage: the carry does not repeat it (the model's identity rides result-meta.modelUsage). First observed live 2026-10-25 on echo-haiku55 and multi-result-haiku55 (1000000). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-fable-5-2.maxOutputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. Static model-capability metadata, not usage: the carry does not repeat it. First observed live 2026-10-25 on echo-haiku55 and multi-result-haiku55 (128000). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5-5.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5-5.contextWindow",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. Static model-capability metadata, not usage: the carry does not repeat it (the model's identity rides result-meta.modelUsage). First observed live 2026-10-25 on echo-haiku55 and multi-result-haiku55 (1000000). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5-5.maxOutputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. Static model-capability metadata, not usage: the carry does not repeat it. First observed live 2026-10-25 on echo-haiku55 and multi-result-haiku55 (128000). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5.contextWindow",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. Static model-capability metadata, not usage: the carry does not repeat it (the model's identity rides result-meta.modelUsage). First observed live 2026-10-25 on echo-haiku55 and multi-result-haiku55 (1000000). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5.maxOutputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. Static model-capability metadata, not usage: the carry does not repeat it. First observed live 2026-10-25 on echo-haiku55 and multi-result-haiku55 (128000). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-fable-5-2.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-fable-5-2.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-fable-5-2.contextWindow",
+    "reason": "claude: static model-capability metadata on the per-model modelUsage entry (mirrors the claude-sonnet-5-5 / claude-opus-5-5 entries for the same key): limits, not usage, with no AgUsage home. First observed live 2026-10-08 on the echo-haiku55 seed (200000 / 128000 at agent 0.3.292; 1000000 / 128000 at 0.3.296 on 2026-10-13). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-fable-5-2.maxOutputTokens",
+    "reason": "claude: static model-capability metadata on the per-model modelUsage entry (mirrors the claude-sonnet-5-5 / claude-opus-5-5 entries for the same key): limits, not usage, with no AgUsage home. First observed live 2026-10-08 on the echo-haiku55 seed (200000 / 128000). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-sonnet-5-5.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-sonnet-5.cacheCreationEphemeral1hInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (1h 0, an ambient-0 drop). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].event.message.usage.speed",
+    "reason": "claude stream_event: latency-tier hint on the streamed message usage; operational metadata with no AgUsage home \u2014 mirror of the [*].message.usage.speed entry (first seen in a stream_event 2026-11-28, partials seeds at 0.3.332).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ],
+    "path": "[*].served_by_anthropic",
+    "reason": "claude: system/init served_by_anthropic, a runtime-only init key of the CLI 2.1.332 schema with no d.ts entry (whether Anthropic serves the session); no AgJSON home. First seen 2026-11-28 at 0.3.332."
+  },
+  {
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ],
+    "path": "[*].sandbox_enabled",
+    "reason": "claude: system/init sandbox_enabled, a runtime-only init key of the CLI 2.1.332 schema with no d.ts entry (whether the session runs sandboxed); no AgJSON home. First seen 2026-11-28 at 0.3.332."
+  },
+  {
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ],
+    "path": "[*].first_request_cache_read_input_tokens",
+    "reason": "claude: result first_request_cache_read_input_tokens, a runtime-only result key of the CLI 2.1.332 schema with no d.ts entry (the cache-read input tokens of the turn's first request); a breakdown with no AgUsage slot, not carried. First seen 2026-11-28 at 0.3.332."
+  },
+  {
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ],
+    "path": "[*].thinking_display",
+    "reason": "claude: stream_event thinking_display, the display mode the CLI applied to a thinking stream (\"summarized\", or \"updates\" when the request left display unset, CLI 2.1.332); no AgJSON home, the thinking block itself is mapped. First seen 2026-11-28 at 0.3.332."
+  },
+  {
+    "path": "[*].begun_message_ids[*]",
+    "reason": "claude: CLI 2.1.332 and later (agent 0.3.332; runtime-only): the ids of the main conversation's responses that began to stream in the turn, only with partial messages on; a listed response with no assistant message died, was cut or was empty. A control summary on the result, not content of a mapped part. Carrying it would add a member, which this line does not take; it is a reviewed drop here; an empty list is common.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-fable-5-2.inputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. The uncached input count is carried derived, cache-inclusive (inputTokens + cacheReadInputTokens + cacheCreationInputTokens), as on the modelUsage inputTokens entry, so the value-matching census sees it only when both cache counters are 0. First flagged live 2026-10-25 on multi-result-haiku55 (1188 + 1180 + 1266 = 3634). (mirrored for claude-fable-5-2, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5-5.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5-5.inputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. The uncached input count is carried derived, cache-inclusive (inputTokens + cacheReadInputTokens + cacheCreationInputTokens), as on the modelUsage inputTokens entry, so the value-matching census sees it only when both cache counters are 0. First flagged live 2026-10-25 on multi-result-haiku55 (1188 + 1180 + 1266 = 3634). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) carries the per-TTL split of the cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which ext.anthropic.result-meta.modelUsageSinceLastResult carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the [*].modelUsage entry for the same key. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].model_usage_since_last_result.claude-sonnet-5.inputTokens",
+    "reason": "claude: the per-result delta of modelUsage (agent 0.3.310, runtime-only result key) is carried on ext.anthropic.result-meta.modelUsageSinceLastResult, mapped like modelUsage onto usage.byModel. The uncached input count is carried derived, cache-inclusive (inputTokens + cacheReadInputTokens + cacheCreationInputTokens), as on the modelUsage inputTokens entry, so the value-matching census sees it only when both cache counters are 0. First flagged live 2026-10-25 on multi-result-haiku55 (1188 + 1180 + 1266 = 3634). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-sonnet-5-5.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs). (mirrored for claude-sonnet-5-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].modelUsage.claude-sonnet-5.cacheCreationEphemeral5mInputTokens",
+    "reason": "claude: the per-TTL split of the per-model cache writes (ModelUsage, agent 0.3.311), already counted inside cacheCreationInputTokens, which usage.byModel carries as cacheWriteTokens; AgUsage has no TTL slot. Mirrors the allowlisted [*].message.usage.cache_creation.ephemeral_{5m,1h}_input_tokens. First observed live 2026-11-03 on echo-haiku55 and multi-result-haiku55 at agent 0.3.314 (5m equal to cacheCreationInputTokens, so it value-matches only while no 1h write occurs). (mirrored for claude-sonnet-5, first captured 2026-11-28 at 0.3.332)",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].api_error_type",
+    "reason": "claude: CLI 2.1.332 and later (agent 0.3.332; runtime-only): the response body's error.type for the API error (rate_limit_error, overloaded_error, \u2026), copied only when it is an identifier. It rides the assistant API-error frame and the result; a live bad-key run at 0.3.332 showed it, and no committed cassette holds it. A diagnostic class beside api_error_code; upstream says it alone does not tell whether a retry helps, so it decides nothing. Carrying it would add a member, which this line does not take; it is a reviewed drop here.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
   }
 ]

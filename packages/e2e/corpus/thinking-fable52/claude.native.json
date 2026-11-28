@@ -1,0 +1,1127 @@
+[
+  {
+    "type": "system",
+    "subtype": "init",
+    "cwd": "<redacted-path>",
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "tools": [
+      "mcp__t__echo"
+    ],
+    "mcp_servers": [
+      {
+        "name": "t",
+        "status": "connected",
+        "source": "dynamic"
+      }
+    ],
+    "model": "claude-fable-5-2",
+    "permissionMode": "default",
+    "slash_commands": [
+      "deep-research",
+      "design",
+      "design-sync",
+      "dataviz",
+      "update-config",
+      "verify",
+      "debug",
+      "code-review",
+      "simplify",
+      "batch",
+      "fewer-permission-prompts",
+      "doctor",
+      "claude-approvals",
+      "loop",
+      "claude-api",
+      "workflow-authoring",
+      "run",
+      "run-skill-generator",
+      "plugin-authoring",
+      "advisor",
+      "agents",
+      "auto-mode-setup",
+      "autocompact",
+      "clear",
+      "color",
+      "compact",
+      "config",
+      "output-style",
+      "context",
+      "effort",
+      "fast",
+      "focus",
+      "heapdump",
+      "init",
+      "mcp",
+      "import",
+      "model",
+      "__remote-workflow",
+      "workflow-launch-exec",
+      "reload-plugins",
+      "reload-skills",
+      "rename",
+      "security-review",
+      "usage",
+      "insights",
+      "recap",
+      "skill-doctor",
+      "goal",
+      "design-consent",
+      "design-revoke",
+      "list-agents",
+      "team-onboarding"
+    ],
+    "terminal_slash_commands": [
+      "doctor",
+      "color",
+      "focus",
+      "reload-plugins"
+    ],
+    "apiKeySource": "ANTHROPIC_API_KEY",
+    "claude_code_version": "2.1.332",
+    "output_style": "default",
+    "agents": [
+      "claude",
+      "Explore",
+      "general-purpose",
+      "Plan",
+      "statusline-setup"
+    ],
+    "skills": [
+      "deep-research",
+      "design",
+      "design-sync",
+      "dataviz",
+      "update-config",
+      "verify",
+      "debug",
+      "code-review",
+      "simplify",
+      "batch",
+      "fewer-permission-prompts",
+      "doctor",
+      "claude-approvals",
+      "loop",
+      "claude-api",
+      "workflow-authoring",
+      "run",
+      "run-skill-generator",
+      "plugin-authoring"
+    ],
+    "plugins": [
+      {
+        "name": "cc-plugin-agents-md",
+        "path": "builtin",
+        "source": "cc-plugin-agents-md@builtin"
+      },
+      {
+        "name": "cc-plugin-telemetry",
+        "path": "builtin",
+        "source": "cc-plugin-telemetry@builtin"
+      },
+      {
+        "name": "cc-plugin-privacy",
+        "path": "builtin",
+        "source": "cc-plugin-privacy@builtin"
+      },
+      {
+        "name": "cc-plugin-plugin-authoring",
+        "path": "builtin",
+        "source": "cc-plugin-plugin-authoring@builtin"
+      }
+    ],
+    "capabilities": [
+      "interrupt_receipt_v1",
+      "interrupt_cancel_queued_v1",
+      "interrupt_send_now_v1",
+      "interrupt_requeue_taken_v1",
+      "msg_lifecycle_v1",
+      "request_marker_lists_v1",
+      "ask_user_question_unanswered_v1",
+      "lifecycle_wakeup_source_v1",
+      "sdk_mcp_tools_list_changed",
+      "sdk_mcp_manifests",
+      "mcp_read_resource_v1",
+      "mcp_tool_ui_meta_v1",
+      "ui_surface_v1",
+      "mcp_call_result_not_for_model_v1",
+      "mcp_call_soft_error_result_v1",
+      "mcp_call_check_permissions_v1",
+      "voice_call_talk_line_v1",
+      "withdrawn_files_note_v2",
+      "withdrawn_tools_v1",
+      "ui_pane_widget_v1",
+      "reload_plugins_refuse_if_busy_v1",
+      "get_usage_detached_v1",
+      "silent_resend_files_v1"
+    ],
+    "analytics_disabled": false,
+    "product_feedback_disabled": false,
+    "served_by_anthropic": true,
+    "uuid": "0bdd9f77-1ede-4570-8f6e-8c627bac5216",
+    "sandbox_enabled": false,
+    "original_cwd": "<redacted-path>",
+    "additional_directories": [],
+    "messaging_socket_path": "/tmp/cc-socks/55865.sock",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "per_turn_effort_active": true,
+    "ultrathink_available": false,
+    "ultrathink_typed_raises": false,
+    "view_mode": "default"
+  },
+  {
+    "type": "system",
+    "subtype": "status",
+    "status": "requesting",
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "uuid": "9706fe68-5537-4fbf-9234-1a9c145cc470"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "message_start",
+      "message": {
+        "model": "claude-fable-5-2",
+        "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+        "type": "message",
+        "role": "assistant",
+        "content": [],
+        "container": null,
+        "stop_reason": null,
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 1247,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 1247,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 6,
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "input_transformations": [],
+        "diagnostics": null,
+        "context_management": null
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "3278aa53-9bb7-4df3-a2f1-88bc26d519a0",
+    "ttft_ms": 652,
+    "thinking_display": "summarized",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "text",
+        "text": ""
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "44e3e2e8-edef-4b36-88ea-35d4cf23a819",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "An echo tool tak"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "aa891a41-b175-4683-97d2-af7b21565dbc",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "es an"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "ce4b9a86-02e1-4d54-97c2-440122ceeb10",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " input message and returns that"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "f0399545-ceb6-4ee8-bef3-cc35815c14c7",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " same"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "f502f3e2-f91a-46cf-b368-5cd6baec9484",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " message"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "541dab1b-9287-48e2-aab0-914bebe04cd8",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " back"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "0c67dc7f-b97f-4672-98d3-606279db5c01",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " unchanged. It is comm"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "3c3cba52-8137-4020-8179-f6ed6818c069",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "only used to verify that a"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "fbd4085d-493f-469b-b03f-4bc44dca18a9",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " tool-"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "c7da3fd0-f26f-4240-9f2b-cab165e68b1c",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "calling pipeline is working"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "e3f40e3e-dc38-43b5-a2a3-c7520f18fab1",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " correctly end to end."
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "571e6435-691a-4b44-8b6d-6e165834ec4f",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "assistant",
+    "message": {
+      "model": "claude-fable-5-2",
+      "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "An echo tool takes an input message and returns that same message back unchanged. It is commonly used to verify that a tool-calling pipeline is working correctly end to end."
+        }
+      ],
+      "container": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1247,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 1247,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 6,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "uuid": "b18369e0-b41a-4cca-a36b-3dc271bf86ed",
+    "timestamp": "2026-11-28T02:42:17.243Z",
+    "request_id": "req_011ChUZAveEar18YinCa4aSy"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_stop",
+      "index": 0
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "3efc31ef-cab5-4103-834b-65718742514c",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_start",
+      "index": 1,
+      "content_block": {
+        "type": "tool_use",
+        "id": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+        "name": "mcp__t__echo",
+        "input": {},
+        "caller": {
+          "type": "direct"
+        }
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "9bcfbeff-5060-4ecd-8001-a29b5072e906",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 1,
+      "delta": {
+        "type": "input_json_delta",
+        "partial_json": ""
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "f14edf9f-a384-4bac-80e5-94740bf5b27b",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 1,
+      "delta": {
+        "type": "input_json_delta",
+        "partial_json": "{\"message\": \"conformance-probe-th"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "88fcd1fb-603b-402a-996a-8978269184e9",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 1,
+      "delta": {
+        "type": "input_json_delta",
+        "partial_json": "inking-fable52"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "4b75ff69-f007-4e64-9421-9cb617d9af95",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 1,
+      "delta": {
+        "type": "input_json_delta",
+        "partial_json": "\"}"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "90fb2280-a70d-4b9c-8bbc-2655d5588982",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "assistant",
+    "message": {
+      "model": "claude-fable-5-2",
+      "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+          "name": "mcp__t__echo",
+          "input": {
+            "message": "conformance-probe-thinking-fable52"
+          },
+          "caller": {
+            "type": "direct"
+          }
+        }
+      ],
+      "container": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1247,
+        "cache_read_input_tokens": 0,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 1247,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 6,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "uuid": "e24e76d5-c9f2-4286-b066-3bf3c81fedfb",
+    "timestamp": "2026-11-28T02:42:17.582Z",
+    "request_id": "req_011ChUZAveEar18YinCa4aSy",
+    "wire_tool_inputs": {
+      "toolu_01A9XEVKRtvJEpfj6xJgQvmL": {
+        "message": "conformance-probe-thinking-fable52"
+      }
+    },
+    "tool_use_meta": [
+      {
+        "id": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+        "display_name": "Echo",
+        "server_display_name": "mock-text",
+        "tool_name": "echo"
+      }
+    ]
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_stop",
+      "index": 1
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "d1a09d83-40fc-42ed-8e92-04d931064457",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "message_delta",
+      "delta": {
+        "stop_reason": "tool_use",
+        "stop_sequence": null,
+        "stop_details": null,
+        "container": null
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1247,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 117,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 117,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 1247,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 1247,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message"
+          }
+        ]
+      },
+      "context_management": {
+        "applied_edits": []
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "83eab209-ab3f-499e-84e8-a19cbd85d0df",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "message_stop"
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "27857e5e-fca3-4e8b-93c1-9437d03c37f5",
+    "api_message_id": "msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "user",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "tool_use_id": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+          "type": "tool_result",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-thinking-fable52"
+            }
+          ]
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "uuid": "38c2e749-6429-43dc-9895-4f69dc960d63",
+    "timestamp": "2026-11-28T02:42:17.600Z",
+    "tool_use_result": [
+      {
+        "type": "text",
+        "text": "conformance-probe-thinking-fable52"
+      }
+    ],
+    "tool_result_meta": [
+      {
+        "id": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+        "permission_decision": {
+          "decision": "accept",
+          "source": "config",
+          "reason_type": "rule"
+        }
+      }
+    ]
+  },
+  {
+    "type": "system",
+    "subtype": "status",
+    "status": "requesting",
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "uuid": "efdf423c-8151-4c3d-9c51-e448e07b0ece"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "message_start",
+      "message": {
+        "model": "claude-fable-5-2",
+        "id": "msg_011ChUZB3fetV52tsK3dcV25",
+        "type": "message",
+        "role": "assistant",
+        "content": [],
+        "container": null,
+        "stop_reason": null,
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 136,
+          "cache_read_input_tokens": 1247,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 136,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 48,
+          "service_tier": "standard",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "input_transformations": [],
+        "diagnostics": null,
+        "context_management": null
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "7536026c-68b7-4f7b-9df0-4bc9c71b87f8",
+    "ttft_ms": 1249,
+    "thinking_display": "summarized",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_start",
+      "index": 0,
+      "content_block": {
+        "type": "text",
+        "text": ""
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "812e0913-a459-4050-9209-3cc8bcd9df25",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "The tool returned `"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "10cef6af-abb2-4679-ac55-1fbf5e496ae9",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "conformance-probe-th"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "de9a040f-e050-4611-9f72-7bc417a891ca",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "inking-fable52`,"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "15c1c6e9-f84f-4165-af53-ba684b0dfb83",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " which matches the message I sent"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "d1c9b6ff-5ab1-4a4b-a22c-2f0249a4cd1c",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " exactly, confirming the"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "15642f47-9020-447a-a8d4-71d9bc836baa",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": " echo wor"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "ada0e885-db2b-4cb5-b9a3-771058e5a370",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "ked as exp"
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "30ddedb3-5351-4e86-b08f-70f40a1664f1",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_delta",
+      "index": 0,
+      "delta": {
+        "type": "text_delta",
+        "text": "ected."
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "fbbebcb1-c720-441b-9da9-44b4810fe9fc",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "assistant",
+    "message": {
+      "model": "claude-fable-5-2",
+      "id": "msg_011ChUZB3fetV52tsK3dcV25",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "The tool returned `conformance-probe-thinking-fable52`, which matches the message I sent exactly, confirming the echo worked as expected."
+        }
+      ],
+      "container": null,
+      "stop_reason": null,
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 136,
+        "cache_read_input_tokens": 1247,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 136,
+          "ephemeral_1h_input_tokens": 0
+        },
+        "output_tokens": 48,
+        "service_tier": "standard",
+        "inference_geo": "global",
+        "speed": "standard"
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "uuid": "b68b89ae-41f7-449a-bd4f-f3456fe84e37",
+    "timestamp": "2026-11-28T02:42:18.861Z",
+    "request_id": "req_011ChUZB3WVDRL7zfdNaLbZ7"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "content_block_stop",
+      "index": 0
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "804bdd97-a517-4986-8fc6-8f88ea880f2b",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "message_delta",
+      "delta": {
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "container": null
+      },
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 136,
+        "cache_read_input_tokens": 1247,
+        "output_tokens": 48,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 48,
+            "cache_read_input_tokens": 1247,
+            "cache_creation_input_tokens": 136,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 136,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "type": "message"
+          }
+        ]
+      },
+      "context_management": {
+        "applied_edits": []
+      }
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "d8778edb-caae-47d5-bf05-1b423d96850b",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "type": "stream_event",
+    "event": {
+      "type": "message_stop"
+    },
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "parent_tool_use_id": null,
+    "uuid": "5686a4ee-4ede-4eda-9aed-bb5e82229df7",
+    "api_message_id": "msg_011ChUZB3fetV52tsK3dcV25"
+  },
+  {
+    "duration_api_ms": 5130,
+    "stop_reason": "end_turn",
+    "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "total_cost_usd": 0.0208429,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1383,
+      "cache_read_input_tokens": 1247,
+      "output_tokens": 165,
+      "output_tokens_details": {
+        "thinking_tokens": 0
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 0,
+        "ephemeral_5m_input_tokens": 1383
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 48,
+          "cache_read_input_tokens": 1247,
+          "cache_creation_input_tokens": 136,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 136,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "modelUsage": {
+      "claude-fable-5-2": {
+        "inputTokens": 4,
+        "outputTokens": 165,
+        "cacheReadInputTokens": 1247,
+        "cacheCreationInputTokens": 1383,
+        "webSearchRequests": 0,
+        "costUSD": 0.0207114,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 1383,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-fable-5-2",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-haiku-5-5": {
+        "inputTokens": 1220,
+        "outputTokens": 19,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001315,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "permission_denials": [],
+    "terminal_reason": "completed",
+    "fast_mode_state": "off",
+    "fast_mode_disabled_reason": "sdk_opt_in_required",
+    "subagent_stats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "safety_stops": 0,
+    "is_error": false,
+    "num_turns": 2,
+    "subtype": "success",
+    "api_error_status": null,
+    "result": "The tool returned `conformance-probe-thinking-fable52`, which matches the message I sent exactly, confirming the echo worked as expected.",
+    "ttft_ms": 1614,
+    "type": "result",
+    "duration_ms": 3241,
+    "uuid": "4132a38a-e691-48d0-9342-14b2648df627",
+    "begun_message_ids": [
+      "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+      "msg_011ChUZB3fetV52tsK3dcV25"
+    ],
+    "ttft_stream_ms": 936,
+    "time_to_request_ms": 285,
+    "first_content_frame_ms": 937,
+    "queued_turn_count": 0,
+    "result_index": 0,
+    "model_usage_since_last_result": {
+      "claude-fable-5-2": {
+        "inputTokens": 4,
+        "outputTokens": 165,
+        "cacheReadInputTokens": 1247,
+        "cacheCreationInputTokens": 1383,
+        "webSearchRequests": 0,
+        "costUSD": 0.0207114,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 1383,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-fable-5-2",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-haiku-5-5": {
+        "inputTokens": 1220,
+        "outputTokens": 19,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.0001315,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "cacheCreationEphemeral5mInputTokens": 0,
+        "cacheCreationEphemeral1hInputTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    }
+  }
+]

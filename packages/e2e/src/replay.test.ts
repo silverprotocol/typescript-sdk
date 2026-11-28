@@ -123,6 +123,18 @@ const CLAUDE_SEEDS = [
   // First capture: 1 thinking block, 13 thinking_delta (all with summary text),
   // 1 signature_delta, 14 system/thinking_tokens frames.
   "thinking-fable51",
+  // 2026-11-28: FIRST live captures on claude-fable-5-2 at 0.3.332 (CLI 2.1.332):
+  // the echo, partials (display unset), thinking (display 'summarized') and the
+  // app-update pair (display unset), plus partials on claude-sonnet-5-5.
+  // fable-5-2 streamed no thinking under display 'summarized' at 0.3.332, so
+  // thinking-fable52 holds no thinking block and the thinking surface guards
+  // stay on thinking-fable51. The partials seeds
+  // carry the runtime-only result key begun_message_ids (a reviewed drop).
+  "echo-fable52",
+  "partials-fable52",
+  "thinking-fable52",
+  "app-update-fable52",
+  "partials-sonnet55",
   // 2026-09-23 (cohort 0.6.3, model-release playbook): FIRST live captures on
   // claude-opus-5-5 (GA 2026-09-22; needs Claude Code 2.1.280 / sdk 0.3.280 -
   // older CLIs still send the id but canonicalise it to claude-opus-5, so they

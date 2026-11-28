@@ -544,6 +544,14 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
     options: {
       model: input.model ?? "claude-sonnet-4-6",
       mcpServers: sdkMcpServers,
+      // The mock servers reach the CLI in its initialize request (SDK 0.3.332's
+      // option), not on its command line, so their Authorization header stays
+      // off argv. The SDK has deprecated the command-line default ('argv') and
+      // says a future release makes 'initialize' the default; setting it now
+      // keeps the capture boot path from changing silently at that release.
+      // The bundled CLI is always used (no pathToClaudeCodeExecutable), which
+      // the option requires.
+      mcpServersDelivery: "initialize",
       allowedTools: input.allowedTools,
       tools: input.builtinTools !== undefined ? [...input.builtinTools] : [],
       settingSources: [],

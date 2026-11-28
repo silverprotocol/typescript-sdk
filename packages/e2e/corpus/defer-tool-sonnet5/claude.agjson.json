@@ -2,38 +2,38 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_msg_011CfLK5dwfLmigbYLwRsgAG",
-    "threadId": "a53c2850-e2e4-4814-b337-0918cf0e991a"
+    "turnId": "turn_msg_011ChUZ7T3ijb7aKnCofAbPk",
+    "threadId": "7e6ffb89-7227-4fa1-88fc-a0b76e1e79ff"
   },
   {
     "type": "message.start",
     "seq": 1,
-    "id": "msg_011CfLK5dwfLmigbYLwRsgAG",
-    "turnId": "turn_msg_011CfLK5dwfLmigbYLwRsgAG",
-    "threadId": "a53c2850-e2e4-4814-b337-0918cf0e991a",
+    "id": "msg_011ChUZ7T3ijb7aKnCofAbPk",
+    "turnId": "turn_msg_011ChUZ7T3ijb7aKnCofAbPk",
+    "threadId": "7e6ffb89-7227-4fa1-88fc-a0b76e1e79ff",
     "role": "assistant",
     "model": "claude-sonnet-5"
   },
   {
     "type": "tool.start",
     "seq": 2,
-    "turnId": "turn_msg_011CfLK5dwfLmigbYLwRsgAG",
-    "toolCallId": "toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+    "turnId": "turn_msg_011ChUZ7T3ijb7aKnCofAbPk",
+    "toolCallId": "toolu_01UZh8kiadsigq2D13pbPdou",
     "name": "mcp__t__echo",
     "index": 0,
-    "messageId": "msg_011CfLK5dwfLmigbYLwRsgAG",
+    "messageId": "msg_011ChUZ7T3ijb7aKnCofAbPk",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
     "seq": 3,
-    "toolCallId": "toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+    "toolCallId": "toolu_01UZh8kiadsigq2D13pbPdou",
     "delta": "{\"message\":\"conformance-probe-defer\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 4,
-    "toolCallId": "toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+    "toolCallId": "toolu_01UZh8kiadsigq2D13pbPdou",
     "input": {
       "message": "conformance-probe-defer"
     }
@@ -41,11 +41,11 @@
   {
     "type": "message.end",
     "seq": 5,
-    "id": "msg_011CfLK5dwfLmigbYLwRsgAG",
+    "id": "msg_011ChUZ7T3ijb7aKnCofAbPk",
     "usage": {
-      "inputTokens": 3876,
+      "inputTokens": 1256,
       "cacheReadTokens": 0,
-      "cacheWriteTokens": 3874,
+      "cacheWriteTokens": 1254,
       "cumulative": true
     }
   },
@@ -80,76 +80,73 @@
       "by_type": {}
     },
     "deferredToolUse": {
-      "id": "toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+      "id": "toolu_01UZh8kiadsigq2D13pbPdou",
       "name": "mcp__t__echo",
       "input": {
         "message": "conformance-probe-defer"
       }
     },
     "modelUsage": {
-      "claude-haiku-4-5-20251001": {
-        "canonicalModel": "claude-haiku-4-5",
-        "provider": "firstParty",
-        "costBasis": "list"
-      },
       "claude-sonnet-5": {
         "canonicalModel": "claude-sonnet-5",
         "provider": "firstParty",
         "costBasis": "list"
       }
+    },
+    "modelUsageSinceLastResult": {
+      "claude-sonnet-5": {
+        "inputTokens": 1256,
+        "outputTokens": 60,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 1254,
+        "reasoningTokens": 0,
+        "costUsd": 0.0037389999999999997,
+        "serverToolRequests": 0,
+        "cumulative": false
+      }
     }
   },
   {
     "type": "hitl.ask",
-    "turnId": "turn_msg_011CfLK5dwfLmigbYLwRsgAG",
-    "askId": "approval_toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+    "turnId": "turn_msg_011ChUZ7T3ijb7aKnCofAbPk",
+    "askId": "approval_toolu_01UZh8kiadsigq2D13pbPdou",
     "kind": "approval",
-    "toolCallId": "toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+    "toolCallId": "toolu_01UZh8kiadsigq2D13pbPdou",
     "seq": 7
   },
   {
     "type": "turn.done",
     "seq": 8,
-    "turnId": "turn_msg_011CfLK5dwfLmigbYLwRsgAG",
+    "turnId": "turn_msg_011ChUZ7T3ijb7aKnCofAbPk",
     "outcome": {
       "type": "paused",
       "asks": [
         {
-          "askId": "approval_toolu_01BREEQMQdDW8fsY1Gu1W1ZK",
+          "askId": "approval_toolu_01UZh8kiadsigq2D13pbPdou",
           "kind": "approval",
-          "toolCallId": "toolu_01BREEQMQdDW8fsY1Gu1W1ZK"
+          "toolCallId": "toolu_01UZh8kiadsigq2D13pbPdou"
         }
       ]
     },
     "finishReason": "paused",
     "usage": {
-      "inputTokens": 3876,
+      "inputTokens": 1256,
       "outputTokens": 60,
       "cacheReadTokens": 0,
-      "cacheWriteTokens": 3874,
+      "cacheWriteTokens": 1254,
       "reasoningTokens": 0,
       "serverToolRequests": 0,
-      "costUsd": 0.011266,
+      "costUsd": 0.0037389999999999997,
       "costScope": "query",
       "cumulative": false,
       "byModel": {
-        "claude-haiku-4-5-20251001": {
-          "inputTokens": 912,
-          "outputTokens": 13,
-          "cacheReadTokens": 0,
-          "cacheWriteTokens": 0,
-          "reasoningTokens": 0,
-          "costUsd": 0.000977,
-          "serverToolRequests": 0,
-          "cumulative": true
-        },
         "claude-sonnet-5": {
-          "inputTokens": 3876,
+          "inputTokens": 1256,
           "outputTokens": 60,
           "cacheReadTokens": 0,
-          "cacheWriteTokens": 3874,
+          "cacheWriteTokens": 1254,
           "reasoningTokens": 0,
-          "costUsd": 0.010289,
+          "costUsd": 0.0037389999999999997,
           "serverToolRequests": 0,
           "cumulative": true
         }

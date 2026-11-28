@@ -1,0 +1,449 @@
+[
+  {
+    "seq": 0,
+    "type": "ext.anthropic.frame",
+    "kind": "status",
+    "frame": {
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+      "uuid": "9706fe68-5537-4fbf-9234-1a9c145cc470"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 1,
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "threadId": "ef13266c-f062-4770-bfa6-8538416468d1"
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "threadId": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "role": "assistant",
+    "model": "claude-fable-5-2"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "metadata": {
+      "ttft_ms": 652
+    },
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "seq": 3
+  },
+  {
+    "type": "text.start",
+    "seq": 4,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 5,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": "An echo tool tak",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 6,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": "es an",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 7,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " input message and returns that",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 8,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " same",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 9,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " message",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 10,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " back",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 11,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " unchanged. It is comm",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 12,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": "only used to verify that a",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 13,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " tool-",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 14,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": "calling pipeline is working",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 15,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "delta": " correctly end to end.",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.end",
+    "seq": 16,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7:text:0",
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "tool.start",
+    "seq": 17,
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "name": "mcp__t__echo",
+    "index": 1,
+    "messageId": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "providerExecuted": false
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 18,
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "delta": ""
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 19,
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "delta": "{\"message\": \"conformance-probe-th"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 20,
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "delta": "inking-fable52"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 21,
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "delta": "\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 22,
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "input": {
+      "message": "conformance-probe-thinking-fable52"
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 23,
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "toolCallId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+    "content": [
+      {
+        "type": "text",
+        "text": "conformance-probe-thinking-fable52"
+      }
+    ],
+    "outcome": "ok",
+    "isError": false,
+    "messageId": "toolu_01A9XEVKRtvJEpfj6xJgQvmL:result",
+    "_meta": {
+      "anthropic/toolResultMeta": {
+        "id": "toolu_01A9XEVKRtvJEpfj6xJgQvmL",
+        "permission_decision": {
+          "decision": "accept",
+          "source": "config",
+          "reason_type": "rule"
+        }
+      }
+    }
+  },
+  {
+    "seq": 24,
+    "type": "ext.anthropic.frame",
+    "kind": "status",
+    "frame": {
+      "type": "system",
+      "subtype": "status",
+      "status": "requesting",
+      "session_id": "ef13266c-f062-4770-bfa6-8538416468d1",
+      "uuid": "efdf423c-8151-4c3d-9c51-e448e07b0ece"
+    }
+  },
+  {
+    "type": "message.end",
+    "seq": 25,
+    "id": "msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "usage": {
+      "inputTokens": 1249,
+      "outputTokens": 117,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 1247,
+      "cumulative": true,
+      "reasoningTokens": 0
+    }
+  },
+  {
+    "type": "message.start",
+    "seq": 26,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "threadId": "ef13266c-f062-4770-bfa6-8538416468d1",
+    "role": "assistant",
+    "model": "claude-fable-5-2"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "metadata": {
+      "ttft_ms": 1249
+    },
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "seq": 27
+  },
+  {
+    "type": "text.start",
+    "seq": 28,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 29,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": "The tool returned `",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 30,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": "conformance-probe-th",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 31,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": "inking-fable52`,",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 32,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": " which matches the message I sent",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 33,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": " exactly, confirming the",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 34,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": " echo wor",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 35,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": "ked as exp",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.delta",
+    "seq": 36,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "delta": "ected.",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "text.end",
+    "seq": 37,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25:text:0",
+    "messageId": "msg_011ChUZB3fetV52tsK3dcV25",
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7"
+  },
+  {
+    "type": "message.end",
+    "seq": 38,
+    "id": "msg_011ChUZB3fetV52tsK3dcV25",
+    "usage": {
+      "inputTokens": 1385,
+      "outputTokens": 48,
+      "cacheReadTokens": 1247,
+      "cacheWriteTokens": 136,
+      "cumulative": true,
+      "reasoningTokens": 0
+    }
+  },
+  {
+    "seq": 39,
+    "type": "ext.anthropic.result-meta",
+    "fastModeDisabledReason": "sdk_opt_in_required",
+    "queuedTurnCount": 0,
+    "resultIndex": 0,
+    "subagentStats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "modelUsage": {
+      "claude-fable-5-2": {
+        "canonicalModel": "claude-fable-5-2",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-haiku-5-5": {
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "modelUsageSinceLastResult": {
+      "claude-fable-5-2": {
+        "inputTokens": 2634,
+        "outputTokens": 165,
+        "cacheReadTokens": 1247,
+        "cacheWriteTokens": 1383,
+        "reasoningTokens": 0,
+        "costUsd": 0.0207114,
+        "serverToolRequests": 0,
+        "cumulative": false
+      },
+      "claude-haiku-5-5": {
+        "inputTokens": 1220,
+        "outputTokens": 19,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "reasoningTokens": 0,
+        "costUsd": 0.0001315,
+        "serverToolRequests": 0,
+        "cumulative": false
+      }
+    }
+  },
+  {
+    "type": "turn.done",
+    "seq": 40,
+    "turnId": "turn_msg_011ChUZAvmRyS3pB1WQ4PGW7",
+    "outcome": {
+      "type": "success",
+      "result": "The tool returned `conformance-probe-thinking-fable52`, which matches the message I sent exactly, confirming the echo worked as expected."
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 2634,
+      "outputTokens": 165,
+      "cacheReadTokens": 1247,
+      "cacheWriteTokens": 1383,
+      "reasoningTokens": 0,
+      "serverToolRequests": 0,
+      "costUsd": 0.0208429,
+      "costScope": "query",
+      "cumulative": false,
+      "byModel": {
+        "claude-fable-5-2": {
+          "inputTokens": 2634,
+          "outputTokens": 165,
+          "cacheReadTokens": 1247,
+          "cacheWriteTokens": 1383,
+          "reasoningTokens": 0,
+          "costUsd": 0.0207114,
+          "serverToolRequests": 0,
+          "cumulative": true
+        },
+        "claude-haiku-5-5": {
+          "inputTokens": 1220,
+          "outputTokens": 19,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "reasoningTokens": 0,
+          "costUsd": 0.0001315,
+          "serverToolRequests": 0,
+          "cumulative": true
+        }
+      }
+    }
+  }
+]

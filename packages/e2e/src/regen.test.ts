@@ -278,6 +278,12 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   // 2026-11-28: the gpt-6.2 vercel echo seeds at ai 7.0.183, enrolled at capture time.
   { scenario: "echo-gpt62sol", framework: "vercel" },
   { scenario: "echo-gpt62astra", framework: "vercel" },
+  // 2026-11-28: the claude-fable-5-2 seeds and partials-sonnet55 at 0.3.332, enrolled at capture time.
+  { scenario: "echo-fable52", framework: "claude" },
+  { scenario: "partials-fable52", framework: "claude" },
+  { scenario: "thinking-fable52", framework: "claude" },
+  { scenario: "app-update-fable52", framework: "claude" },
+  { scenario: "partials-sonnet55", framework: "claude" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {
