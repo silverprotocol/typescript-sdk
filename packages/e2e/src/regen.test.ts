@@ -269,6 +269,11 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   // 2026-10-27: the gpt-6.1-terra echo seeds, enrolled at capture time.
   { scenario: "echo-gpt61terra", framework: "openai" },
   { scenario: "echo-gpt61terra", framework: "vercel" },
+  // 2026-11-28: the gpt-6.2 openai seeds at @openai/agents 0.22.0, enrolled at capture time.
+  { scenario: "echo-gpt62sol", framework: "openai" },
+  { scenario: "echo-gpt62astra", framework: "openai" },
+  { scenario: "approval-tool-gpt62sol", framework: "openai" },
+  { scenario: "approval-tool-gpt62sol-resume-approve", framework: "openai" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

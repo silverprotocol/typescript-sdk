@@ -307,8 +307,17 @@ const OPENAI_SEEDS = [
   // openai-node, no model-specific settings: the same event shape as
   // echo-gpt61sol, its reasoning item included (30 reasoning tokens).
   // Re-captured 2026-11-09 over openai-node 7.53.0: the same event sequence,
-  // 26 reasoning tokens.
+  // 26 reasoning tokens. Re-captured 2026-11-28 at @openai/agents 0.22.0: the
+  // same sequence plus one usage-details ext.openai.unparsed per response (the
+  // API now sends input_tokens_details.cache_write_tokens_details).
   "echo-gpt61terra",
+  // 2026-11-28: FIRST live captures on gpt-6.2-sol and gpt-6.2-astra at
+  // @openai/agents 0.22.0 + openai-node 7.53.0, no model-specific settings. Both
+  // reason on the answering round, not the tool round, and both responses send
+  // input_tokens_details.cache_write_tokens_details {ttl_12h_tokens,
+  // ttl_30m_tokens}, which rides the usage-details ext.openai.unparsed carry.
+  "echo-gpt62sol",
+  "echo-gpt62astra",
   // 2026-09-23: the corpus's FIRST live `phase:"commentary"` (the gate
   // for the draft.4 `phase` field). gpt-6-sol at
   // @openai/agents 0.18.0, reasoningSummary "auto" (echoed back as "detailed",
@@ -334,6 +343,11 @@ const OPENAI_SEEDS = [
   "approval-tool-gpt6sol",
   "approval-tool-gpt6sol-resume-approve",
   "approval-tool-gpt6sol-resume-reject",
+  // 2026-11-28: the approval interrupt and its approve resume on gpt-6.2-sol at
+  // @openai/agents 0.22.0, the same paused close and resumed tool result as
+  // the gpt-6-sol legs (coverage for the new model; no new surface).
+  "approval-tool-gpt62sol",
+  "approval-tool-gpt62sol-resume-approve",
   // 2026-09-24 (nested-turn capture ask; the 0.7.0 handoff regression's live
   // leg): the first live OpenAI handoff (gpt-6-sol @ @openai/agents 0.18.0).
   // The main agent transfers to "Echoer" (handoff_requested, handoff_occurred,
