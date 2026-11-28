@@ -4460,6 +4460,15 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
     for (const e of out) r.push(e);
     return r;
   };
+  /** The content one message carries, in order: its text blocks and its non-carry content blocks (every Live event's provider-raw carry left out). */
+  const blockTypesOf = (out: AgEvent[], messageId: string): unknown[] =>
+    out.flatMap((e) => {
+      if (e.type === "text.start" && e.messageId === messageId) return ["text"];
+      if (e.type !== "content.block" || e.messageId !== messageId) return [];
+      const block: unknown = e.block;
+      const type = typeof block === "object" && block !== null ? Reflect.get(block, "type") : undefined;
+      return type === "provider-raw" ? [] : [type];
+    });
 
   it("one barge-in (an audio chunk, then a bare interrupt): message.end then turn.abort close the turn, nothing of the turn follows, and it folds with no park", () => {
     const out = drive([
@@ -4709,7 +4718,7 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
     expect(r.result().turns).toHaveLength(2);
   });
 
-  it("a turn gets one terminal: a second interrupt before the generation completes, or an interrupt after a success close, adds none", () => {
+  it("a turn gets one terminal: a second interrupt before the generation completes adds none, and an interrupt after a success close aborts the next generation, never the closed turn", () => {
     const twoInterrupts = drive([
       liveEvent("inv_c", "c1", { content: audio }),
       liveEvent("inv_c", "c2", { interrupted: true }),
@@ -4723,13 +4732,143 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
       liveEvent("inv_a", "a3", { content: audio }),
       liveEvent("inv_a", "a4", { interrupted: true }),
     ]);
-    expect(afterSuccess.filter((e) => TERMINAL.has(e.type)).map((e) => e.type)).toEqual(["turn.done"]);
+    expect(afterSuccess.filter((e) => TERMINAL.has(e.type)).map((e) => [e.type, "turnId" in e ? e.turnId : ""])).toEqual([
+      ["turn.done", "turn_adk_inv_a"],
+      ["turn.abort", "turn_adk_inv_a_g1"],
+    ]);
+    // On this line the a3 audio (no flag yet) still lands on the closed turn, and _g1 holds none of it.
+    expect(blockTypesOf(afterSuccess, "msg_turn_adk_inv_a")).toEqual(["text", "audio"]);
+    expect(blockTypesOf(afterSuccess, "msg_turn_adk_inv_a_g1")).toEqual([]);
     const bothFlags = drive([
       liveEvent("inv_b", "b1", { content: audio }),
       liveEvent("inv_b", "b2", { turnComplete: true, interrupted: true }),
       liveEvent("inv_b", "b3", { interrupted: true }),
     ]);
     expect(bothFlags.filter((e) => TERMINAL.has(e.type)).map((e) => (e as { reason?: string }).reason)).toEqual(["interrupted"]);
+  });
+
+  it("a second barge-in straight after the first interrupted generation's close interrupts the next generation: both close turn.abort interrupted (whole, cut after the second usage report, or with the host-completion event), and nothing follows a terminal", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv_dbl_${i}`;
+      const natives = [
+        liveEvent(inv, "d1", { content: audio }),
+        liveEvent(inv, "d2", { interrupted: true }),
+        liveEvent(inv, "d3", usage(600 + i, 40)),
+        liveEvent(inv, "d4", { turnComplete: true }),
+        liveEvent(inv, "d5", { interrupted: true }),
+        liveEvent(inv, "d6", usage(660 + i, 20)),
+        liveEvent(inv, "d7", { turnComplete: true }),
+      ];
+      const hc = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
+      const legs: Array<[string, AgEvent[]]> = [
+        ["whole", drive(natives)],
+        ["cut after the second usage report", drive(natives.slice(0, 6))],
+        ["with the host-completion event", [...natives.flatMap((x) => hc.push(x)), ...hc.push({ type: "__host_complete__" }), ...hc.flush()]],
+      ];
+      for (const [label, out] of legs) {
+        const tag = `${label} #${i}`;
+        expect(closes(out), tag).toEqual([[`turn_adk_${inv}`, "abort:interrupted"], [`turn_adk_${inv}_g1`, "abort:interrupted"]]);
+        expect(afterTerminal(out), tag).toEqual([]);
+        expect(folds(out).needsResync, tag).toBe(false);
+      }
+    }
+  });
+
+  it("content after a success close with no interruption stays on the closed turn: no next generation opens, and only the turn.done closes", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv_noflag_${i}`;
+      const out = drive([
+        liveEvent(inv, "n1", { content: text(`Hi ${i}.`) }),
+        liveEvent(inv, "n2", { turnComplete: true }),
+        liveEvent(inv, "n3", { content: audio }),
+        liveEvent(inv, "n4", usage(600 + i, 40)),
+        liveEvent(inv, "n5", { turnComplete: true }),
+      ]);
+      expect(turnsOf(out), `#${i}`).toEqual([`turn_adk_${inv}`]);
+      expect(closes(out), `#${i}`).toEqual([[`turn_adk_${inv}`, "turn.done:success"]]);
+      expect(blockTypesOf(out, `msg_turn_adk_${inv}`), `#${i}`).toEqual(["text", "audio"]);
+    }
+  });
+
+  it("after both flags in one message and ADK's bare re-yield, a second bare flag interrupts the next generation, which closes turn.abort interrupted", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv_bf2_${i}`;
+      const out = drive([
+        liveEvent(inv, "f1", { content: audio }),
+        liveEvent(inv, "f2", { turnComplete: true, interrupted: true }),
+        liveEvent(inv, "f3", { interrupted: true }),
+        liveEvent(inv, "f4", { interrupted: true }),
+        liveEvent(inv, "f5", usage(600 + i, 40)),
+        liveEvent(inv, "f6", { turnComplete: true }),
+      ]);
+      expect(closes(out), `#${i}`).toEqual([[`turn_adk_${inv}`, "abort:interrupted"], [`turn_adk_${inv}_g1`, "abort:interrupted"]]);
+      expect(afterTerminal(out), `#${i}`).toEqual([]);
+      expect(folds(out).needsResync, `#${i}`).toBe(false);
+    }
+  });
+
+  it("after both flags in one message, a flagged event that carries content is no re-yield: its content opens the next generation, which closes turn.abort interrupted", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv_bfc_${i}`;
+      const out = drive([
+        liveEvent(inv, "c1", { content: audio }),
+        liveEvent(inv, "c2", { turnComplete: true, interrupted: true }),
+        liveEvent(inv, "c3", { interrupted: true, content: text(`More ${i}`) }),
+        liveEvent(inv, "c4", { turnComplete: true }),
+      ]);
+      expect(closes(out), `#${i}`).toEqual([[`turn_adk_${inv}`, "abort:interrupted"], [`turn_adk_${inv}_g1`, "abort:interrupted"]]);
+      expect(blockTypesOf(out, `msg_turn_adk_${inv}_g1`), `#${i}`).toEqual(["text"]);
+      expect(afterTerminal(out), `#${i}`).toEqual([]);
+    }
+  });
+
+  it("after a late interruption opens and closes _g1, the reply opens _g2, and a barge-in on that reply closes _g2 turn.abort interrupted with the reply's text in it", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv_late_reply_${i}`;
+      const out = drive([
+        liveEvent(inv, "r1", { content: audio }),
+        liveEvent(inv, "r2", { turnComplete: true }),
+        liveEvent(inv, "r3", { interrupted: true }),
+        liveEvent(inv, "r4", usage(600 + i, 40)),
+        liveEvent(inv, "r5", { turnComplete: true }),
+        liveEvent(inv, "r6", { content: text(`Reply ${i}.`) }),
+        liveEvent(inv, "r7", { interrupted: true }),
+        liveEvent(inv, "r8", { turnComplete: true }),
+      ]);
+      expect(closes(out), `#${i}`).toEqual([
+        [`turn_adk_${inv}`, "turn.done:success"],
+        [`turn_adk_${inv}_g1`, "abort:interrupted"],
+        [`turn_adk_${inv}_g2`, "abort:interrupted"],
+      ]);
+      expect(blockTypesOf(out, `msg_turn_adk_${inv}_g2`), `#${i}`).toEqual(["text"]);
+      expect(afterTerminal(out), `#${i}`).toEqual([]);
+      expect(folds(out).needsResync, `#${i}`).toBe(false);
+    }
+  });
+
+  it("an interruption after a generation that closed as success interrupts the next generation, which closes turn.abort interrupted (then its usage report and turnComplete, cut after the report, or carrying a stateDelta entry or a customMetadata entry); nothing follows a terminal", () => {
+    for (const i of [0, 1]) {
+      const inv = `inv_late_${i}`;
+      const head = [liveEvent(inv, "l1", { content: audio }), liveEvent(inv, "l2", { turnComplete: true })];
+      const report = liveEvent(inv, "l4", usage(600 + i, 40));
+      const tail = [report, liveEvent(inv, "l5", { turnComplete: true })];
+      const legs: Array<[string, JsonValue[]]> = [
+        ["then its usage report and turnComplete", [...head, liveEvent(inv, "l3", { interrupted: true }), ...tail]],
+        ["cut after the usage report", [...head, liveEvent(inv, "l3", { interrupted: true }), report]],
+        [
+          "carrying a stateDelta entry",
+          [...head, liveEvent(inv, "l3", { interrupted: true, actions: { stateDelta: { mood: `m${i}` }, artifactDelta: {}, requestedAuthConfigs: {}, requestedToolConfirmations: {} } }), ...tail],
+        ],
+        ["carrying a customMetadata entry", [...head, liveEvent(inv, "l3", { interrupted: true, customMetadata: { note: `n${i}` } }), ...tail]],
+      ];
+      for (const [label, natives] of legs) {
+        const tag = `${label} #${i}`;
+        const out = drive(natives);
+        expect(closes(out), tag).toEqual([[`turn_adk_${inv}`, "turn.done:success"], [`turn_adk_${inv}_g1`, "abort:interrupted"]]);
+        expect(afterTerminal(out), tag).toEqual([]);
+        expect(folds(out).needsResync, tag).toBe(false);
+      }
+    }
   });
 });
 

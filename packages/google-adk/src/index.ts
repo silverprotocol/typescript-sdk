@@ -75,13 +75,18 @@
  * the model's reply share one turn: ADK yields the call generation's
  * turnComplete after the function response and before the reply (a
  * gemini-3.8-live capture `live-tool-gemini38live`), so a turnComplete with no
- * model output since the last function response does not close the turn. Two
- * limits remain. A generation that follows a completed generation with no
- * pending tool exchange, and with no barge-in, lands in the closed turn and
- * parks a reducer, unless `hostCompletion` defers that close.
- * And when text is buffered at the interrupt, ADK yields only the text
- * aggregate, without the flag (utils/live_connection_utils.js), so this facet
- * sees no interrupt and the turn closes at flush as `stream-truncated`.
+ * model output since the last function response does not close the turn.
+ * An `{interrupted}` that follows a generation whose turn has already closed
+ * as success opens the next turn (liveTurnFor), which closes
+ * `turn.abort{interrupted}`. When that close is still held (with
+ * `hostCompletion`, or while an ask is pending), the interruption closes that
+ * same turn. Two limits remain.
+ * Content of a generation that follows a completed generation with no pending
+ * tool exchange lands in the closed turn and parks a reducer, unless
+ * `hostCompletion` defers that close. And when text is buffered at the
+ * interrupt, ADK yields only the text aggregate, without the flag
+ * (utils/live_connection_utils.js), so this facet sees no interrupt and the
+ * turn closes at flush as `stream-truncated`.
  */
 import {
   type AgEvent,
@@ -2321,6 +2326,13 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // opens a new turn, `<turn>_g<n>`, instead of landing in the closed one.
   const generationOf = new Map<string, number>();
   const interruptClosed = new Set<string>();
+  // Per turn key: whether the previous event carried both turnComplete and
+  // interrupted, the message after which ADK re-yields a bare {interrupted}.
+  const previousBothFlags = new Map<string, boolean>();
+  // Turns a final response closed as success on arrival (without the
+  // host-completion event only). An interruption that follows such a close
+  // interrupts the next generation, not the closed one (SPEC §8.0 item 17).
+  const successClosed = new Set<string>();
   // Turns whose last function response has no model output after it yet. On
   // the Live path the model always answers a tool result with a reply
   // generation, and ADK can yield the call generation's turnComplete between
@@ -2428,6 +2440,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (finalOfPausingAgent(turnId, event)) finalWhileAsking.add(turnId);
       return;
     }
+    // No ask is pending here, so a close without an error is a success.
+    if (errorClose === undefined) successClosed.add(turnId);
     closeOnFinalResponse(event, turnId, messageId, errorClose);
   }
 
@@ -2611,11 +2625,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   }
 
   function drive(event: AdkEvent, relayEchoOmitted = 0): void {
-    const turnId = liveTurnFor(event);
+    const turnId = liveTurnFor(event, relayEchoOmitted > 0);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
     // turnComplete and interrupted (utils/live_connection_utils.js, @google/adk
     // 2.1.0). For a generation the barge-in already closed, it adds nothing:
-    // no new turn and no second terminal, so the facet emits nothing for it.
+    // no new turn and no second terminal, so the facet emits nothing for it
+    // (liveTurnFor returns undefined).
     if (turnId === undefined) return;
     const messageId = ensureOpen(turnId);
     // A relayed repeat of the forwarded request whose parts push() removed:
@@ -2766,7 +2781,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       askingAuthors.set(turnId, authors);
     }
     // A turn gets ONE terminal: an interrupt on a turn that already closed
-    // (a second barge-in, or one after a success close) adds none.
+    // adds none. liveTurnFor sends an interrupt after an interrupt close or a
+    // success close to the next generation, so this guards only the events
+    // it keeps on a closed turn.
     if (event.interrupted === true && !closedTurns.has(turnId)) interruptPending.add(turnId);
     carryLiveUsageDetails(event, turnId, messageId, isPartial);
     if (parts.some((p) => p.functionResponse !== undefined)) awaitingReply.add(turnId);
@@ -2800,15 +2817,28 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
   /** The turn an event belongs to: `turn_<stem>_<key>` (or `turn_<stem>` with no
    *  key), with `_g<n>` for the n-th generation after a barge-in closed the
-   *  previous one. `undefined` for ADK's bare `{interrupted}` re-yield on a
-   *  generation a barge-in already closed. */
-  function liveTurnFor(event: AdkEvent): string | undefined {
+   *  previous one. `undefined` for ADK's bare `{interrupted}` re-yield: the one
+   *  that directly follows a message carrying both turnComplete and
+   *  interrupted (utils/live_connection_utils.js yields that message's final
+   *  response, then the bare flag). Any other bare `{interrupted}` after a
+   *  barge-in closed the generation interrupts the next one, and so does an
+   *  `{interrupted}` after a success close. */
+  function liveTurnFor(event: AdkEvent, omittedParts = false): string | undefined {
     const key = turnKey(event);
     const base = key !== undefined ? `turn_${invokeStem}_${key}` : `turn_${invokeStem}`;
+    const reyield = previousBothFlags.get(base) === true;
+    previousBothFlags.set(base, event.turnComplete === true && event.interrupted === true);
     const g = generationOf.get(base) ?? 0;
     const current = g === 0 ? base : `${base}_g${g}`;
-    if (!interruptClosed.has(current)) return current;
-    if (event.interrupted === true && !hasLiveContent(event)) return undefined;
+    // An interruption after a success close interrupts the next generation.
+    const interruptsNext = successClosed.has(current) && event.interrupted === true;
+    if (!interruptsNext) {
+      if (!interruptClosed.has(current)) return current;
+      // An event push() removed relayed-repeat parts from is not that
+      // re-yield even when nothing is left of it: its marker needs a turn, so
+      // it opens the next generation as an event with content would.
+      if (reyield && event.interrupted === true && !hasLiveContent(event) && !omittedParts) return undefined;
+    }
     generationOf.set(base, g + 1);
     return `${base}_g${g + 1}`;
   }
