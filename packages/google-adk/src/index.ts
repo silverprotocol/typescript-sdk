@@ -955,7 +955,8 @@ function carryUnmappableArm(
 // spec gives the last two an input-side home only, on an `AgInput` result).
 // On the resolved arm they ride one provider-raw block, keyed by the wire Part
 // field name like `carryUnmappableArm`, with the response's own `name` and
-// `id` (when the native has one) so a reader can tell which call it qualifies.
+// `id` (each when the native has it) so a reader can tell which call it
+// qualifies.
 // `undefined` when the response has none of them, so such a response maps
 // exactly as before. A reserved-credential answer never takes this carry: its
 // allowlist is the id, the name and the scrubbed response (scrubAdkAuthConfig).
@@ -969,7 +970,7 @@ function functionResponseCarry(fr: NonNullable<AdkPart["functionResponse"]>): Js
   return {
     functionResponse: {
       ...(fr.id !== undefined ? { id: JsonValue.parse(fr.id) } : {}),
-      name: JsonValue.parse(fr.name),
+      ...(fr.name !== undefined ? { name: JsonValue.parse(fr.name) } : {}),
       ...carried,
     },
   };

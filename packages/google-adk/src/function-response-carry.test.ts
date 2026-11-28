@@ -137,6 +137,18 @@ describe("FunctionResponse parts / scheduling / willContinue on the resolved arm
     expect(JSON.stringify(raw)).not.toContain("SECRET");
   });
 
+  it("a response with parts and no name keeps its tool.done, and so does its named sibling; its block carries no name key", () => {
+    const natives = [
+      call([{ name: "a", id: "c-a", args: {} }, { name: "b", id: "c-b", args: {} }]),
+      responses([{ id: "c-a", response: { ok: 1 }, parts: PARTS }, { id: "c-b", name: "b", response: { ok: 2 } }]),
+      final,
+    ];
+    const out = run(natives);
+    expect(out.filter((e) => e.type === "error")).toEqual([]);
+    expect(out.filter((e) => e.type === "tool.done").map((e) => e["toolCallId"])).toEqual(["c-a", "c-b"]);
+    expect(rawBlocks(out)).toEqual([{ type: "provider-raw", vendor: "google", raw: { functionResponse: { id: "c-a", parts: PARTS } } }]);
+  });
+
   it("the fold keeps the block in the result's message beside the tool result", () => {
     const out = run(oneCall({ ...base, ...EXTRA }));
     const r = new Reducer();
