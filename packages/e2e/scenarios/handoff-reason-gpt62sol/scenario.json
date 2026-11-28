@@ -1,0 +1,16 @@
+{
+  "name": "handoff-reason-gpt62sol",
+  "prompt": "First work out the smallest prime factor of 1147 yourself, then hand the request to the Echoer to echo that number and tell me what came back.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "Work out any arithmetic the user asks for yourself, then you MUST hand the request off to the Echoer agent with its transfer tool. Do not call the echo tool yourself and do not answer yourself.",
+  "openaiHandoff": {
+    "name": "Echoer",
+    "instructions": "You echo messages. Call the echo tool with the exact message you are given, then reply with the tool's result and nothing else.",
+    "handoffDescription": "Echoes a message with the echo tool."
+  }
+}

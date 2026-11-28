@@ -318,6 +318,13 @@ const OPENAI_SEEDS = [
   // ttl_30m_tokens}, which rides the usage-details ext.openai.unparsed carry.
   "echo-gpt62sol",
   "echo-gpt62astra",
+  // 2026-11-28: a handoff on gpt-6.2-sol at @openai/agents 0.22.0 whose main
+  // agent reasons before transferring. The target agent sends a different
+  // request prefix (other instructions and tool list); the Responses API
+  // withholds that reasoning item from the target's request and reports it in
+  // response.input_transformations (reason prefix_mismatch); the facet does not
+  // carry it (allowlisted).
+  "handoff-reason-gpt62sol",
   // 2026-09-23: the corpus's FIRST live `phase:"commentary"` (the gate
   // for the draft.4 `phase` field). gpt-6-sol at
   // @openai/agents 0.18.0, reasoningSummary "auto" (echoed back as "detailed",

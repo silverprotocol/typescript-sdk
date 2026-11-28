@@ -927,5 +927,13 @@
   "[*].wire_tool_inputs.{id}.run_in_background",
   "[*].wire_tool_inputs.{id}.subagent_type",
   "[*].wire_tool_inputs.{id}.title",
-  "[*].wire_tool_inputs.{id}.topic"
+  "[*].wire_tool_inputs.{id}.topic",
+  "[*].data.event.response.input_transformations[*].id",
+  "[*].data.event.response.input_transformations[*].type",
+  "[*].data.event.response.input_transformations[*].action",
+  "[*].data.event.response.input_transformations[*].reason",
+  "[*].data.response.providerData.input_transformations[*].id",
+  "[*].data.response.providerData.input_transformations[*].type",
+  "[*].data.response.providerData.input_transformations[*].action",
+  "[*].data.response.providerData.input_transformations[*].reason"
 ]

@@ -3705,5 +3705,69 @@
     "frameworks": [
       "vercel"
     ]
+  },
+  {
+    "path": "[*].data.event.response.input_transformations[*].id",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.input_transformations[*].type",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.input_transformations[*].action",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.input_transformations[*].reason",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.input_transformations[*].id",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.input_transformations[*].type",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.input_transformations[*].action",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.input_transformations[*].reason",
+    "reason": "openai: reasoning items the Responses API withheld from the model (openai >=7.56.0 InputTransformation); [] on most turns. Non-empty in corpus handoff-reason-gpt62sol, where the handoff target sends a different request prefix (other instructions and tool list) and the main agent's reasoning item is reported with reason prefix_mismatch. Append-only replays (approval resume) stay []. Not carried by the facet.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
   }
 ]

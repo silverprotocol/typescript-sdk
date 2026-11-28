@@ -274,6 +274,7 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "echo-gpt62astra", framework: "openai" },
   { scenario: "approval-tool-gpt62sol", framework: "openai" },
   { scenario: "approval-tool-gpt62sol-resume-approve", framework: "openai" },
+  { scenario: "handoff-reason-gpt62sol", framework: "openai" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {
