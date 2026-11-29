@@ -2650,11 +2650,37 @@ function isRelayRepeat(event: AdkEvent, record: InBandErrorRecord, earlier: read
   );
 }
 
+/** Whether an event is a relayed A2A Message in the user role: its
+ *  `a2a:response` record is a message whose role is "user". It is text the
+ *  peer sent as a user turn, never the relaying agent's model output. The
+ *  record is read, not the content, so a Message with no parts (ADK builds no
+ *  content for it) is recognised too. */
+function isRelayedUserMessage(event: AdkEvent): boolean {
+  const metadata: unknown = event.customMetadata;
+  if (!isJsonObject(metadata)) return false;
+  const response: unknown = metadata["a2a:response"];
+  return isJsonObject(response) && response["kind"] === "message" && response["role"] === "user";
+}
+
+/** The author an event's aggregate windows are keyed under: its own, except
+ *  for a relayed user Message, which is keyed "user". @google/adk 2.4.0
+ *  authored that event "user"; from 2.5.0 RemoteA2AAgent authors it as itself
+ *  (esm dist a2a/event_converter_utils.js messageToAdkEvent, :72 at 2.4.0 and
+ *  :77 at 2.5.0). Under the agent's author the peer's text was read as the
+ *  agent's aggregate resend (cut to a suffix, or dropped), it closed the
+ *  window the agent's true aggregate then needed, and it shared the agent's
+ *  in-band error source. ADK reserves "user" as an author (esm dist
+ *  agents/base_agent.js:389-391 at 2.5.0), so no agent's own windows share
+ *  that key. */
+function windowAuthorOf(event: AdkEvent): unknown {
+  return isRelayedUserMessage(event) ? "user" : event.author;
+}
+
 /** The aggregate window's key: the turn plus the event's source (author,
  *  branch and node path). A missing or non-string value is its own key, never
  *  equal to an empty string. */
 function aggregateWindowKey(turnId: string, event: AdkEvent, stream: string | null = relayStreamOf(event)): string {
-  const author: unknown = event.author;
+  const author: unknown = windowAuthorOf(event);
   const branch: unknown = event.branch;
   const path: unknown = event.nodeInfo?.path;
   return JSON.stringify([
@@ -2731,7 +2757,7 @@ function windowCandidates(
 /** The open windows of the source of an event, as [key, stream] pairs: the
  *  same turn, author and node path, and the same branch unless anyBranch. */
 function sourceWindows(windows: ReadonlyMap<string, string>, turnId: string, event: AdkEvent, anyBranch: boolean): Array<[string, unknown]> {
-  const author: unknown = event.author;
+  const author: unknown = windowAuthorOf(event);
   const branch: unknown = event.branch;
   const path: unknown = event.nodeInfo?.path;
   const wantAuthor = typeof author === "string" ? author : null;
