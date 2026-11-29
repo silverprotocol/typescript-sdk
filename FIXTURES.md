@@ -189,12 +189,38 @@ not the artifact's last, and ends with the final status and its message
 - `agent-same`: a Message with role `agent` and text `"Hel"`;
 - `user-empty`: a Message with role `user` and no parts (`parts: []`), for
   which ADK yields an event with no `content`;
+- `user-more`: `user-same`, then `"lo"` appended to the artifact (not its
+  last); ADK's aggregate `"Hello"` spans the Message;
 - `agent-more`, `agent-newtext`, `agent-otherart`: `agent-same`, then one more
   artifact chunk before the final status: `"lo"` appended to the same artifact
-  (not its last), `"Bye"` replacing it (its last), or `"Hel"` in a second
+  (not its last), `"Bye"` replacing it (its last), or `"Bye"` in a second
   artifact (its last). ADK's aggregate of the first artifact spans the
   Message in the first, is absent in the second, and follows the second
   artifact's own event in the third;
+- `agent-replace`: `agent-same`, then `"Bye"` replacing the first artifact
+  (not its last);
+- `agent-reseed`: `agent-same`, then `"X"` replacing the first artifact (not
+  its last) and `"HelX!"` replacing it again as its last chunk; ADK yields no
+  aggregate of it;
+- `agent-newart`: `agent-same`, then `"Bye"` replacing the first artifact (its
+  last), then a third artifact streamed as `"X"` and replaced by `"Xy"` (its
+  last);
+- `agent-empty`: a Message with role `agent` and no parts, for which ADK
+  yields an event with no `content`;
+- `agent-same-parallel`: `agent-same`, with the `RemoteA2AAgent` the only
+  sub-agent of a `ParallelAgent`: the peer's events carry the sub-agent's
+  branch, and ADK's aggregate carries none;
+- `agent-twoart`: after the first artifact chunk, a chunk `"Sky"` of a second
+  artifact (neither the last), then a Message with role `agent` and text
+  `"HelSky"`; ADK yields an aggregate of each artifact before the final
+  status;
+- `agent-task`, `agent-task-diverge`: a Task in place of the Message, restating
+  the first artifact as `"Hel"`, then an appended chunk `"lo"` and a Task
+  restating it as `"Hello"`; or the appended chunk `"lo"` and then one Task
+  restating it as `"Help me"`, which shares only the first chunk's text. ADK
+  yields an event for each Task with its restated text;
+- `agent-message-task`: `agent-same`, then a Task restating the first
+  artifact as `"Hel"`: the streamed text, then the Message, then the Task;
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:

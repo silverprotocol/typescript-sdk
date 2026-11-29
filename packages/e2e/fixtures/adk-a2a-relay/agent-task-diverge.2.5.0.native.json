@@ -1,0 +1,203 @@
+[
+ {
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "artifact": {
+     "artifactId": "art-1",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "Hel"
+      }
+     ]
+    },
+    "append": false,
+    "lastChunk": false
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "eZ7nHOLx",
+  "invocationId": "e-1bb9794c-29b7-4e90-9552-bf68b5e385f8",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1795923770412,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "artifact": {
+     "artifactId": "art-1",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "lo"
+      }
+     ]
+    },
+    "append": true,
+    "lastChunk": false
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "7Fd2XxoN",
+  "invocationId": "e-1bb9794c-29b7-4e90-9552-bf68b5e385f8",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1795923770412,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "task",
+    "id": "task-1",
+    "contextId": "ctx-1",
+    "status": {
+     "state": "working"
+    },
+    "artifacts": [
+     {
+      "artifactId": "art-1",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Help me"
+       }
+      ]
+     }
+    ]
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "EsPZitRr",
+  "invocationId": "e-1bb9794c-29b7-4e90-9552-bf68b5e385f8",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1795923770412,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Help me",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "3bcb86af-1ead-4b68-a720-c943bfa746fe",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "28a2d8e0-5c6f-42b4-8928-c67aeab075f5"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "status-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "final": true,
+    "status": {
+     "state": "completed",
+     "message": {
+      "kind": "message",
+      "messageId": "msg-2",
+      "role": "agent",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Done."
+       }
+      ]
+     }
+    }
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "D9Ns5OyU",
+  "invocationId": "e-1bb9794c-29b7-4e90-9552-bf68b5e385f8",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1795923770412,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Done.",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]
