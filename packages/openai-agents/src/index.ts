@@ -1877,7 +1877,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   // emitted for it. A deferred round whose still-pending call has one flushes
   // as `paused` naming that ask (INV-FLUSH (2)).
   const askedApprovals = new Map<string, string>();
-  // HO-P, the handoff round release (§8.0 item 14, draft.5): function calls
+  // The handoff round release (§8.0 item 14): function calls
   // started from the raw stream (`tool.start` this invoke) that no run-item has
   // yet named, with their names. A run-item names a call when its `rawItem`
   // carries that call's `callId`, whatever the run-item's name. Also the calls
@@ -1885,7 +1885,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   const awaitingRunItem = new Map<string, string>();
   const droppedCalls = new Map<string, string>();
 
-  /** HO-P: the `callId` a run-item's `rawItem` carries, if any. */
+  /** The `callId` a run-item's `rawItem` carries, if any (the handoff round release). */
   function runItemCallId(item: unknown): string | undefined {
     if (typeof item !== "object" || item === null || !("rawItem" in item)) return undefined;
     const raw = item.rawItem;
@@ -3243,7 +3243,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
    * `tool_output` arm (the 2026-07-03 SDK-bump adaptation).
    */
   /**
-   * HO-P, the handoff round release (§8.0 item 14, draft.5). Called at
+   * The handoff round release (§8.0 item 14). Called at
    * `handoff_occurred`, after the executed transfer's `tool.done` drained, with
    * that transfer's round (the handoff's SOURCE round); and, item 14's second
    * trigger, after the `tool.done` of a transfer's result stamped
@@ -4010,7 +4010,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       // Widened reference for the switch's `default` arm — see OpenAIRunItemEvent's
       // docstring (Task 3, audit M48).
       const runItemEvent: OpenAIRunItemEvent = event;
-      // HO-P: ANY run-item whose rawItem carries an awaited call's callId names
+      // ANY run-item whose rawItem carries an awaited call's callId names
       // that call, whatever its name (a mapped arm or the unparsed default).
       // Only an awaited function call's id clears anything.
       const namedCallId = runItemCallId(runItemEvent.item);
@@ -4035,7 +4035,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           }
           const releasedFrom = droppedCalls.get(rawItem.callId);
           if (releasedFrom !== undefined) {
-            // HO-P: a result for a call released at a handoff never becomes a
+            // A result for a call released at a handoff never becomes a
             // tool.done (its round is closed); it rides the same ext carry,
             // after the round's terminal (an ext event, not a block event).
             a.emitExt("openai", "dropped-call", {
@@ -4248,7 +4248,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // Land it as that call's tool.done, routed exactly as the tool_output
           // arm routes a function result, so the pending set drains and the
           // source round's deferred close (§8.0 item 14) emits here as its real
-          // turn.done, not as O1's flush-time turn.abort. A resumed invoke can
+          // turn.done, not as the flush-time turn.abort. A resumed invoke can
           // deliver this for a call started in the interrupted invoke
           // (agents-core 0.18.0 `resolveInterruptedTurn` runs the response's
           // pending handoffs): that leading result opens its resume turn FIRST,

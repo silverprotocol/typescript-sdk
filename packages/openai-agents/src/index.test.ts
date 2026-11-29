@@ -3645,7 +3645,6 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
   const NEXT = "turn_resp_after";
   const usageU = { inputTokens: 90, outputTokens: 12 };
   const ownerOf = (e: AgEvent): string | undefined => (e.type === "message.end" ? e.id : "turnId" in e ? e.turnId : undefined);
-  const namesSrc = (e: AgEvent): boolean => ownerOf(e) === SRC || ownerOf(e) === SRC_MSG;
   const closesSrc = (e: AgEvent): boolean =>
     (e.type === "message.end" && e.id === SRC_MSG) || ((e.type === "turn.done" || e.type === "turn.abort" || e.type === "turn.error") && e.turnId === SRC);
   function pushes(s: JsonValue[]): { batches: AgEvent[][]; flushed: AgEvent[]; all: AgEvent[] } {
@@ -3711,7 +3710,7 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     expect(terminalsOf(all, "turn_inv1_handoff_1").map((e) => e.type)).toEqual(["turn.error"]);
     expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
     expect(all.some((e) => e.type === "turn.abort")).toBe(false);
-    expect(flushed.filter(namesSrc)).toEqual([]);
+    expect(flushed).toEqual([]);
     const r = fold(all);
     expect(r.needsResync).toBe(false);
     expect(r.result().turns.find((t) => t.turnId === SRC)?.outcome).toMatchObject({ type: "success" });
@@ -3726,7 +3725,7 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     const s = [...src("resp_src", TWO, false), requested("call_a", "transfer_to_Echoer"), out];
     const { batches, flushed, all } = pushes(s);
     expectReleasedIn(batches[s.indexOf(out)] ?? [], "call_a");
-    expect(flushed.filter(namesSrc)).toEqual([]);
+    expect(flushed).toEqual([]);
     expect(terminalsOf(all, SRC)).toHaveLength(1);
     expect(fold(all).needsResync).toBe(false);
   });
@@ -3796,7 +3795,28 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     ];
     const { batches, flushed, all } = pushes(s);
     expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_s")).toBe(false);
+    expect(all.filter((e) => e.type === "ext.openai.dropped-call")).toMatchObject([{ toolCallId: "call_b", reason: "no-run-item-at-failed-handoff" }]);
     expectFlushAbort(batches, flushed);
+    expect(fold(all).needsResync).toBe(false);
+  });
+
+  it("a host-reordered feed, c1's executed result before the source round's response.completed (the engine sends response.completed first): c2 stops being pending at the result, and the round closes success at response.completed with its usage, nothing at flush", () => {
+    const out = failedOutput("call_a", "transfer_to_Echoer");
+    const withCompleted = src("resp_src", TWO, false);
+    const completed = withCompleted.at(-1) ?? null;
+    const s = [...withCompleted.slice(0, -1), requested("call_a", "transfer_to_Echoer"), out, completed, ...nextRound];
+    const { batches, flushed, all } = pushes(s);
+    const atOut = batches[s.indexOf(out)] ?? [];
+    expect(atOut.filter((e) => e.type === "ext.openai.dropped-call")).toMatchObject([{ toolCallId: "call_b", reason: "no-run-item-at-failed-handoff" }]);
+    expect(atOut.filter(closesSrc)).toEqual([]);
+    const atCompleted = batches[s.indexOf(completed)] ?? [];
+    expect(terminalsOf(atCompleted, SRC)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: usageU }]);
+    const endAtCompleted = atCompleted.filter((e) => e.type === "message.end" && e.id === SRC_MSG);
+    expect(endAtCompleted).toHaveLength(1);
+    expect(endAtCompleted[0]).not.toHaveProperty("usage");
+    expect(terminalsOf(all, SRC)).toHaveLength(1);
+    expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
+    expect(flushed).toEqual([]);
     expect(fold(all).needsResync).toBe(false);
   });
 
@@ -3808,7 +3828,7 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     expectReleasedIn(batches[s.indexOf(lookupOutput)] ?? [], "call_f");
     expect(terminalsOf(all, SRC)).toHaveLength(1);
     expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
-    expect(flushed.filter(namesSrc)).toEqual([]);
+    expect(flushed).toEqual([]);
     expect(fold(all).needsResync).toBe(false);
   });
 
@@ -4818,7 +4838,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
     const all = [...batches.flat(), ...n.flush()];
     const iNext = idx(all, "turn.start", "turnId", "turn_resp_fn2");
     expect(iNext).toBeGreaterThanOrEqual(0);
-    expect(all.slice(0, iNext).filter((e) => (e.type === "turn.done" || e.type === "turn.abort") && e.turnId === "turn_resp_fn1")).toEqual([]);
+    expect(terminalsOf(all.slice(0, iNext), "turn_resp_fn1")).toEqual([]);
     const at = batches[s.indexOf(out)] ?? [];
     const iTool = at.findIndex((e) => e.type === "tool.done" && e.toolCallId === "call_fn1");
     const iEnd = at.findIndex((e) => e.type === "message.end" && e.id === "msg_turn_resp_fn1");
