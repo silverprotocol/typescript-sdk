@@ -2648,6 +2648,21 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     });
   }
 
+  /** Whether an event is a relayed A2A Message in the user role: its
+   *  `a2a:response` record is a message whose role is "user". It is text a
+   *  remote A2A peer sent as a user turn, which ADK's RemoteA2AAgent yields
+   *  among the agent's own relayed events (esm dist
+   *  a2a/event_converter_utils.js messageToAdkEvent, authored "user" at
+   *  @google/adk 2.4.0 and as the agent from 2.5.0). The record is read, not
+   *  the content, so a Message with no parts (ADK builds no content for it) is
+   *  recognised too. */
+  function isRelayedUserMessage(event: AdkEvent): boolean {
+    const metadata: unknown = event.customMetadata;
+    if (!isJsonObject(metadata)) return false;
+    const response: unknown = metadata["a2a:response"];
+    return isJsonObject(response) && response["kind"] === "message" && response["role"] === "user";
+  }
+
   /** Settles the hold a state record put on the turn's window (see
    *  `heldByStateRecord`): a later record of the same source keeps it; any
    *  other event lifts it, and one of another source or without a partial
@@ -2727,7 +2742,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     settleStateRecordHold(turnId, event, stateRecord);
 
     // §8.3 — verbatim port of the legacy suppression, with e.push(...) → a.<primitive>.
-    const alreadyStreamed = streamedText.get(turnId) ?? "";
+    // A relayed user Message is the peer's own text, never the aggregate
+    // resend of the text the turn streamed: it is not read against the
+    // window and does not close it as an aggregate, so the window stays open
+    // for the agent's own aggregate. (ADK yields such a Message only as
+    // partial:false; a partial one is read as before.)
+    const alreadyStreamed = !isPartial && isRelayedUserMessage(event) ? "" : (streamedText.get(turnId) ?? "");
     const isAggregate = !isPartial && alreadyStreamed.length > 0;
     const aggregateText = isAggregate
       ? parts
