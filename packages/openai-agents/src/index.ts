@@ -3245,13 +3245,17 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   /**
    * HO-P, the handoff round release (§8.0 item 14, draft.5). Called at
    * `handoff_occurred`, after the executed transfer's `tool.done` drained, with
-   * that transfer's round (the handoff's SOURCE round). Each call of that round
-   * still without a result that is a `function_call` this invoke started and
-   * that no run-item has named stops being pending: it is carried as
-   * `ext.openai.dropped-call {toolCallId, name, forTurnId,
-   * reason:"no-run-item-at-handoff"}`, never as a `tool.done`. When nothing of
-   * the round is then pending, the deferred close is released here (a
-   * `message.end`, then the deferred `turn.done`), so the carry sits inside the
+   * that transfer's round (the handoff's SOURCE round); and, item 14's second
+   * trigger, after the `tool.done` of a transfer's result stamped
+   * `executionStatus: "executed"` that arrived where its `handoff_occurred` was
+   * due (agents-core 0.22.0: the handoff failed into its `errorFunction`), with
+   * `reason` "no-run-item-at-failed-handoff". Each call of that round still
+   * without a result that is a `function_call` this invoke started and that no
+   * run-item has named stops being pending: it is carried as
+   * `ext.openai.dropped-call {toolCallId, name, forTurnId, reason}`, never as
+   * a `tool.done`. When nothing of the round is then pending, the deferred
+   * close is released here (a `message.end`, then the deferred `turn.done`),
+   * after that transfer's `tool.done`, so the carry sits inside the
    * source turn, before its terminal. Otherwise the close stays deferred until
    * the remaining results land, a host-fed error, or flush (INV-FLUSH (2)). A
    * call a run-item named (e.g. `tool_called`, `tool_approval_requested`) and a
@@ -3262,14 +3266,17 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
    * filter can remove or reorder what streams, and the release follows the
    * stream.
    */
-  function releaseDroppedCalls(sourceTurnId: string | undefined): void {
+  function releaseDroppedCalls(
+    sourceTurnId: string | undefined,
+    reason: "no-run-item-at-handoff" | "no-run-item-at-failed-handoff",
+  ): void {
     if (sourceTurnId === undefined) return;
     const pending = pendingToolsByTurn.get(sourceTurnId);
     if (pending === undefined || pending.size === 0) return;
     for (const callId of [...pending]) {
       const name = awaitingRunItem.get(callId);
       if (name === undefined) continue;
-      a.emitExt("openai", "dropped-call", { toolCallId: callId, name, forTurnId: sourceTurnId, reason: "no-run-item-at-handoff" });
+      a.emitExt("openai", "dropped-call", { toolCallId: callId, name, forTurnId: sourceTurnId, reason });
       awaitingRunItem.delete(callId);
       droppedCalls.set(callId, sourceTurnId);
       pending.delete(callId);
@@ -4088,13 +4095,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // drops every later item, result.mjs #cancelStream / _addItem, so on
           // a stream that shape is defensive only; it takes turn.abort.)
           // Either close is followed by subagent.done; the result itself lands
-          // as the call's tool.done. Both are read from the item's SHAPE — a
+          // as the call's tool.done, and a failed handoff's result then
+          // releases the source round as handoff_occurred does (below). Both
+          // are read from the item's SHAPE — a
           // tool result arrived where this transfer's handoff output was due,
           // and its `executionStatus` — never from the result's text: no
           // string is matched.
           const unrun = takeOpenHandoff(rawItem.callId);
+          const failedTransfer = unrun !== undefined && event.item.executionStatus === "executed";
           if (unrun !== undefined) {
-            if (event.item.executionStatus === "executed") {
+            if (failedTransfer) {
               a.closeTurnError(unrun.turnId, { message: HANDOFF_FAILED_MESSAGE });
             } else {
               a.emit({ type: "turn.abort", turnId: unrun.turnId });
@@ -4121,6 +4131,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
             ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(rawItem.callId) ?? {})),
           });
           drainPendingTool(rawItem.callId, doneTurnId);
+          // The failed transfer releases its round as handoff_occurred does
+          // (§8.0 item 14's second trigger): the round's function calls with no
+          // run-item stop being pending, and the close is released here if
+          // nothing else of the round is pending.
+          if (failedTransfer) releaseDroppedCalls(doneTurnId, "no-run-item-at-failed-handoff");
           return;
         }
         case "message_output_created":
@@ -4265,7 +4280,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
             ...owner,
           });
           drainPendingTool(result.callId, doneTurnId);
-          releaseDroppedCalls(doneTurnId);
+          releaseDroppedCalls(doneTurnId, "no-run-item-at-handoff");
           return;
         }
         case "compaction_item_created": {

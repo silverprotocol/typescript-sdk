@@ -3536,9 +3536,10 @@ describe("createOpenaiNormalizer — handoff brackets closed by a tool_output (<
 // failed, so its nested turn closes with turn.error (§8.0 item 29: failed ⇒
 // error) and a fixed message, then subagent.done; the result lands as the
 // call's tool.done. A second transfer of the same response gets no run-item at
-// all in 0.22.0 (executeHandoffCalls drops it from the step), so the source
-// round still waits on it and closes at flush; this facet releases such a call
-// at handoff_occurred (§8.0 item 14).
+// all in 0.22.0 (executeHandoffCalls drops it from the step); the failed
+// transfer's result releases the source round as handoff_occurred does: the
+// second call stops being pending and the round closes in that push (§8.0
+// item 14's second trigger).
 describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-core 0.22.0)", () => {
   const fcItem = (callId: string, name: string): { [k: string]: JsonValue } => ({
     id: `fc_${callId}`, type: "function_call", status: "completed", arguments: "{}", call_id: callId, name,
@@ -3547,10 +3548,14 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     rawModel({ type: "response.output_item.added", item: { ...fcItem(callId, name), status: "in_progress", arguments: "" } }),
     rawModel({ type: "response.function_call_arguments.done", item_id: `fc_${callId}`, arguments: "{}" }),
   ];
+  // The source round's usage U and the next response's usage V differ, so a
+  // check that U lands on the source round's close is not vacuous.
+  const U = { input_tokens: 90, output_tokens: 12, total_tokens: 102 };
+  const V = { input_tokens: 7, output_tokens: 3, total_tokens: 10 };
   const src = (id: string, calls: [string, string][], listed: boolean): JsonValue[] => [
     rawModel({ type: "response.created", response: { id } }),
     ...calls.flatMap(([c, n]) => fc(c, n)),
-    rawModel({ type: "response.completed", response: { id, status: "completed", ...(listed ? { output: calls.map(([c, n]) => fcItem(c, n)) } : {}) } }),
+    rawModel({ type: "response.completed", response: { id, status: "completed", usage: U, ...(listed ? { output: calls.map(([c, n]) => fcItem(c, n)) } : {}) } }),
   ];
   const requested = (callId: string, name: string): JsonValue =>
     runItem("handoff_requested", {
@@ -3569,7 +3574,7 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
   const nextRound: JsonValue[] = [
     rawModel({ type: "response.created", response: { id: "resp_after" } }),
     rawModel({ type: "response.output_text.delta", item_id: "m_after", delta: "x" }),
-    rawModel({ type: "response.completed", response: { id: "resp_after", status: "completed" } }),
+    rawModel({ type: "response.completed", response: { id: "resp_after", status: "completed", usage: V } }),
   ];
   function run(s: JsonValue[]): AgEvent[] {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
@@ -3629,16 +3634,183 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     expect(JSON.stringify(evs.find((e) => e.type === "turn.error"))).not.toContain("host's own words");
   });
 
-  for (const listed of [false, true]) {
-    it(`two transfers${listed ? " (the terminal lists both calls)" : ""}: the failed one's nested turn closes turn.error; the other call gets no run-item and the source round closes at flush, turn.abort stream-truncated, as before`, () => {
-      const evs = run([...src("resp_src", TWO, listed), requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer"), ...nextRound]);
-      expect(terminalsOf(evs, "turn_inv1_handoff_1").map((e) => e.type)).toEqual(["turn.error"]);
-      expect(evs.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
-      expect(terminalsOf(evs, "turn_resp_src")).toMatchObject([{ type: "turn.abort", reason: "stream-truncated" }]);
-      expect(evs.filter((e) => e.type === "turn.error")).toHaveLength(1);
-      expect(fold(evs).needsResync).toBe(false);
-    });
+  // §8.0 item 14's second release trigger and §10 item 46's failed-transfer
+  // legs. The failed-transfer stream: transfers c1 (call_a) and c2 (call_b) in
+  // one source round with usage U, handoff_requested c1, c1's result stamped
+  // `executed` where handoff_occurred was due, no run-item for c2, then one
+  // round of the source agent (usage V). The source round and the source turn
+  // are the ones that hold c1 and c2.
+  const SRC = "turn_resp_src";
+  const SRC_MSG = "msg_turn_resp_src";
+  const NEXT = "turn_resp_after";
+  const usageU = { inputTokens: 90, outputTokens: 12 };
+  const ownerOf = (e: AgEvent): string | undefined => (e.type === "message.end" ? e.id : "turnId" in e ? e.turnId : undefined);
+  const namesSrc = (e: AgEvent): boolean => ownerOf(e) === SRC || ownerOf(e) === SRC_MSG;
+  const closesSrc = (e: AgEvent): boolean =>
+    (e.type === "message.end" && e.id === SRC_MSG) || ((e.type === "turn.done" || e.type === "turn.abort" || e.type === "turn.error") && e.turnId === SRC);
+  function pushes(s: JsonValue[]): { batches: AgEvent[][]; flushed: AgEvent[]; all: AgEvent[] } {
+    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    const batches = s.map((e) => n.push(e));
+    const flushed = n.flush();
+    return { batches, flushed, all: [...batches.flat(), ...flushed] };
   }
+  const blocksOf = (r: Reducer) => r.result().messages.flatMap((m) => m.content);
+  /** The round's close released in this batch: `doneId`'s tool.done, then the source round's message.end without usage, then one turn.done{success, U}. */
+  function expectReleasedIn(batch: AgEvent[], doneId: string): void {
+    const iDone = batch.findIndex((e) => e.type === "tool.done" && e.toolCallId === doneId);
+    const iEnd = batch.findIndex((e) => e.type === "message.end" && e.id === SRC_MSG);
+    const dones = batch.filter((e) => e.type === "turn.done" && e.turnId === SRC);
+    expect(iDone).toBeGreaterThanOrEqual(0);
+    expect(iEnd).toBeGreaterThan(iDone);
+    expect(batch[iEnd]).not.toHaveProperty("usage");
+    expect(dones).toHaveLength(1);
+    expect(batch.findIndex((e) => e.type === "turn.done" && e.turnId === SRC)).toBeGreaterThan(iEnd);
+    expect(dones[0]).toMatchObject({ outcome: { type: "success" }, usage: usageU });
+  }
+  /** Nothing closes the source round from push(); flush closes it as message.end{U}, then exactly one turn.abort stream-truncated. */
+  function expectFlushAbort(batches: AgEvent[][], flushed: AgEvent[]): void {
+    expect(batches.flat().filter(closesSrc)).toEqual([]);
+    const iEnd = flushed.findIndex((e) => e.type === "message.end" && e.id === SRC_MSG);
+    const aborts = flushed.filter((e) => e.type === "turn.abort" && e.turnId === SRC);
+    expect(flushed[iEnd]).toMatchObject({ usage: usageU });
+    expect(aborts).toHaveLength(1);
+    expect(flushed.findIndex((e) => e.type === "turn.abort" && e.turnId === SRC)).toBeGreaterThan(iEnd);
+    expect(aborts[0]).toMatchObject({ reason: "stream-truncated" });
+    expect(flushed.filter((e) => (e.type === "turn.done" || e.type === "turn.error") && e.turnId === SRC)).toEqual([]);
+  }
+
+  function releaseLeg(listed: boolean): void {
+    const out = failedOutput("call_a", "transfer_to_Echoer");
+    const s = [...src("resp_src", TWO, listed), requested("call_a", "transfer_to_Echoer"), out, ...nextRound];
+    const { batches, flushed, all } = pushes(s);
+    const at = batches[s.indexOf(out)] ?? [];
+    expect(at.map((e) => [e.type, ownerOf(e)])).toEqual([
+      ["turn.error", "turn_inv1_handoff_1"],
+      ["subagent.done", "turn_inv1_handoff_1"],
+      ["tool.done", SRC],
+      // An ext event carries no turnId; its owner is the last-opened turn at
+      // fold time, the source turn that subagent.done just restored.
+      ["ext.openai.dropped-call", undefined],
+      ["message.end", SRC_MSG],
+      ["turn.done", SRC],
+    ]);
+    expect(at[2]).toMatchObject({ toolCallId: "call_a" });
+    expect(at[3]).toEqual({
+      type: "ext.openai.dropped-call",
+      seq: at[3]?.seq,
+      toolCallId: "call_b",
+      name: "transfer_to_Shouter",
+      forTurnId: SRC,
+      reason: "no-run-item-at-failed-handoff",
+    });
+    expectReleasedIn(at, "call_a");
+    const iNext = all.findIndex((e) => e.type === "turn.start" && e.turnId === NEXT);
+    expect(iNext).toBeGreaterThan(all.findIndex((e) => e.type === "turn.done" && e.turnId === SRC));
+    expect(terminalsOf(all, SRC)).toHaveLength(1);
+    expect(terminalsOf(all, NEXT)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: { inputTokens: 7, outputTokens: 3 } }]);
+    expect(terminalsOf(all, "turn_inv1_handoff_1").map((e) => e.type)).toEqual(["turn.error"]);
+    expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
+    expect(all.some((e) => e.type === "turn.abort")).toBe(false);
+    expect(flushed.filter(namesSrc)).toEqual([]);
+    const r = fold(all);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.find((t) => t.turnId === SRC)?.outcome).toMatchObject({ type: "success" });
+    expect(blocksOf(r).some((b) => b.type === "tool-call" && b.toolCallId === "call_b")).toBe(true);
+    expect(blocksOf(r).some((b) => b.type === "tool-result" && b.toolCallId === "call_b")).toBe(false);
+  }
+  it("two transfers, §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done", () => releaseLeg(false));
+  it("two transfers (the terminal lists both calls), §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done", () => releaseLeg(true));
+
+  it("§10.46 failed-transfer leg, cut after c1's executed result: the source round closes in that push — c1's tool.done, message.end without usage, one turn.done{success, U}; flush names nothing of the source turn", () => {
+    const out = failedOutput("call_a", "transfer_to_Echoer");
+    const s = [...src("resp_src", TWO, false), requested("call_a", "transfer_to_Echoer"), out];
+    const { batches, flushed, all } = pushes(s);
+    expectReleasedIn(batches[s.indexOf(out)] ?? [], "call_a");
+    expect(flushed.filter(namesSrc)).toEqual([]);
+    expect(terminalsOf(all, SRC)).toHaveLength(1);
+    expect(fold(all).needsResync).toBe(false);
+  });
+
+  function lateLeg(status: string | null): void {
+    const late = failedOutput("call_b", "transfer_to_Shouter", status);
+    const s = [...src("resp_src", TWO, false), requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer"), late, ...nextRound];
+    const { batches, all } = pushes(s);
+    expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
+    expect(batches[s.indexOf(late)]).toMatchObject([
+      { type: "ext.openai.dropped-call", toolCallId: "call_b", forTurnId: SRC, reason: "result-after-release" },
+    ]);
+    expect(terminalsOf(all, SRC)).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
+    expect(fold(all).needsResync).toBe(false);
+  }
+  it("§10.46 failed-transfer leg, a late result for the ignored call stamped executed directly after c1's: no tool.done for it (ext.openai.dropped-call result-after-release); no park", () => lateLeg("executed"));
+  it("§10.46 failed-transfer leg, a late result for the ignored call with no executionStatus directly after c1's: no tool.done for it (ext.openai.dropped-call result-after-release); no park", () => lateLeg(null));
+
+  it("§10.46 failed-transfer negative legs: c1's result with no executionStatus, or no handoff_requested for c1 — c1's tool.done lands, nothing is released, and flush closes the source round message.end{U} then one turn.abort stream-truncated", () => {
+    const feeds: JsonValue[][] = [
+      [...src("resp_src", TWO, false), requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer", null), ...nextRound],
+      [...src("resp_src", TWO, false), failedOutput("call_a", "transfer_to_Echoer"), ...nextRound],
+    ];
+    for (const s of feeds) {
+      const { batches, flushed, all } = pushes(s);
+      expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_a")).toBe(true);
+      expect(all.some((e) => e.type === "ext.openai.dropped-call")).toBe(false);
+      expectFlushAbort(batches, flushed);
+      expect(fold(all).needsResync).toBe(false);
+    }
+  });
+
+  // A third call of the source round, beside c1 and c2.
+  const lookupCalled = runItem("tool_called", {
+    type: "tool_call_item",
+    rawItem: { type: "function_call", name: "lookup", callId: "call_f", status: "completed", arguments: "{}" },
+  });
+  const lookupOutput = runItem("tool_output", {
+    type: "tool_call_output_item",
+    rawItem: { type: "function_call_result", name: "lookup", callId: "call_f", status: "completed", output: "found" },
+    output: "found",
+  });
+  const THREE: [string, string][] = [...TWO, ["call_f", "lookup"]];
+
+  it("§10.46 failed-transfer leg, a sibling function call acknowledged (tool_called) and still pending: c2 stops being pending, nothing is released, no tool.done for c2 or f, and flush closes the source round message.end{U} then one turn.abort stream-truncated", () => {
+    const s = [...src("resp_src", THREE, false), lookupCalled, requested("call_a", "transfer_to_Echoer"), failedOutput("call_a", "transfer_to_Echoer"), ...nextRound];
+    const { batches, flushed, all } = pushes(s);
+    expect(all.filter((e) => e.type === "ext.openai.dropped-call")).toMatchObject([{ toolCallId: "call_b", reason: "no-run-item-at-failed-handoff" }]);
+    expect(all.some((e) => e.type === "tool.done" && (e.toolCallId === "call_b" || e.toolCallId === "call_f"))).toBe(false);
+    expectFlushAbort(batches, flushed);
+    expect(fold(all).needsResync).toBe(false);
+  });
+
+  it("§10.46 failed-transfer leg, a pending shell_call of the source round (tool_called, no output): the second trigger leaves it pending, and flush closes the source round message.end{U} then one turn.abort stream-truncated", () => {
+    const SH = { type: "shell_call", id: "sh_s", call_id: "call_s", status: "completed", action: { commands: ["echo hi"] } };
+    const s = [
+      rawModel({ type: "response.created", response: { id: "resp_src" } }),
+      ...fc("call_a", "transfer_to_Echoer"),
+      ...fc("call_b", "transfer_to_Shouter"),
+      rawModel({ type: "response.output_item.added", item: SH, output_index: 2 }),
+      rawModel({ type: "response.output_item.done", item: SH, output_index: 2 }),
+      rawModel({ type: "response.completed", response: { id: "resp_src", status: "completed", usage: U, output: [fcItem("call_a", "transfer_to_Echoer"), fcItem("call_b", "transfer_to_Shouter"), SH] } }),
+      runItem("tool_called", { type: "tool_call_item", rawItem: { type: "shell_call", id: "sh_s", callId: "call_s", status: "completed", action: { commands: ["echo hi"] } } }),
+      requested("call_a", "transfer_to_Echoer"),
+      failedOutput("call_a", "transfer_to_Echoer"),
+      ...nextRound,
+    ];
+    const { batches, flushed, all } = pushes(s);
+    expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_s")).toBe(false);
+    expectFlushAbort(batches, flushed);
+    expect(fold(all).needsResync).toBe(false);
+  });
+
+  it("§10.46 failed-transfer leg, the sibling's result lands after c1's: that push closes the source round — f's tool.done, message.end without usage, one turn.done{success, U}; c2 never gets a tool.done; no park", () => {
+    const out = failedOutput("call_a", "transfer_to_Echoer");
+    const s = [...src("resp_src", THREE, false), lookupCalled, requested("call_a", "transfer_to_Echoer"), out, lookupOutput, ...nextRound];
+    const { batches, flushed, all } = pushes(s);
+    expect((batches[s.indexOf(out)] ?? []).filter(closesSrc)).toEqual([]);
+    expectReleasedIn(batches[s.indexOf(lookupOutput)] ?? [], "call_f");
+    expect(terminalsOf(all, SRC)).toHaveLength(1);
+    expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
+    expect(flushed.filter(namesSrc)).toEqual([]);
+    expect(fold(all).needsResync).toBe(false);
+  });
 
   it("negative controls: the same result with no executionStatus (the <=0.8.0 ignored-transfer shape) or an unknown value keeps turn.abort with no reason", () => {
     for (const status of [null, "skipped"]) {
@@ -4617,6 +4789,47 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
     expect(turnIds(evs)).toEqual(["turn_resp_s1", "turn_resp_s2"]);
     expect(terminalsOf(evs, "turn_resp_s1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
     expect(idx(evs, "turn.done", "turnId", "turn_resp_s1")).toBeLessThan(idx(evs, "turn.start", "turnId", "turn_resp_s2"));
+  });
+
+  it("§10.59 function-call leg: a function_call with no run-item when the next response starts keeps its round open across that response; its tool_output then closes the round in that push — tool.done on the round's turn, message.end, one turn.done{success, U}", () => {
+    // In the order @openai/agents delivers them: the raw items, response_done,
+    // response.completed (usage UF), then the run-items. The next response's
+    // usage UN differs from UF, so the usage check is not vacuous.
+    const UF = { input_tokens: 41, output_tokens: 6, total_tokens: 47 };
+    const UN = { input_tokens: 5, output_tokens: 2, total_tokens: 7 };
+    const FC = { type: "function_call", id: "fc_fn1", call_id: "call_fn1", name: "echo", arguments: "{}", status: "completed" };
+    const MSG2 = { type: "message", id: "msg_fn2", role: "assistant", status: "completed", content: [{ type: "output_text", text: "ok", annotations: [] }] };
+    const round = (rid: string, item: JsonValue, usage: JsonValue, text?: { id: string; delta: string }): JsonValue[] => [
+      rawModel({ type: "response.created", response: { id: rid, model: "gpt-6-sol" }, sequence_number: 0 }),
+      rawModel({ type: "response.output_item.added", item, output_index: 0, sequence_number: 1 }),
+      ...(text !== undefined ? [rawModel({ type: "response.output_text.delta", item_id: text.id, delta: text.delta, output_index: 0, content_index: 0, sequence_number: 2 })] : []),
+      rawModel({ type: "response.output_item.done", item, output_index: 0, sequence_number: 3 }),
+      { type: "raw_model_stream_event", data: { type: "response_done", response: { id: rid, output: [item] } } },
+      rawModel({ type: "response.completed", response: { id: rid, status: "completed", output: [item], usage } }),
+    ];
+    const out = runItem("tool_output", {
+      type: "tool_call_output_item",
+      rawItem: { type: "function_call_result", name: "echo", callId: "call_fn1", status: "completed", output: "ok" },
+      output: "ok",
+    });
+    const s = [...round("resp_fn1", FC, UF), ...round("resp_fn2", MSG2, UN, { id: "msg_fn2", delta: "ok" }), out];
+    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    const batches = s.map((e) => n.push(e));
+    const all = [...batches.flat(), ...n.flush()];
+    const iNext = idx(all, "turn.start", "turnId", "turn_resp_fn2");
+    expect(iNext).toBeGreaterThanOrEqual(0);
+    expect(all.slice(0, iNext).filter((e) => (e.type === "turn.done" || e.type === "turn.abort") && e.turnId === "turn_resp_fn1")).toEqual([]);
+    const at = batches[s.indexOf(out)] ?? [];
+    const iTool = at.findIndex((e) => e.type === "tool.done" && e.toolCallId === "call_fn1");
+    const iEnd = at.findIndex((e) => e.type === "message.end" && e.id === "msg_turn_resp_fn1");
+    const iDone = at.findIndex((e) => e.type === "turn.done" && e.turnId === "turn_resp_fn1");
+    expect(at[iTool]).toMatchObject({ turnId: "turn_resp_fn1" });
+    expect(iEnd).toBeGreaterThan(iTool);
+    expect(iDone).toBeGreaterThan(iEnd);
+    expect(terminalsOf(all, "turn_resp_fn1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: { inputTokens: 41, outputTokens: 6 } }]);
+    const r = new Reducer();
+    for (const e of all) r.push(e);
+    expect(r.needsResync).toBe(false);
   });
 
   it("at the next response.created, a round still waiting on a pending result is not released: only its never-streamed listed calls stop being waited for", () => {

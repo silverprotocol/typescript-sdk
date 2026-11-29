@@ -171,14 +171,15 @@ why the transfer did not complete:
   function writes the result and the SDK marks it
   `executionStatus: "executed"`. The nested turn closes with `turn.error`. Its
   message is always the fixed string `"Handoff invocation failed"`; whatever
-  the `errorFunction` returns is the `tool.done` content. With no
+  the `errorFunction` returns is the `tool.done` content. That result also
+  releases the source round as `handoff_occurred` does (see below). With no
   `errorFunction`, the SDK rejects the run and streams no result, and the
   nested turn closes at `flush()` with `turn.abort` (`stream-truncated`).
-  The `turn.error` close needs the transfer and its result in one invoke: when
-  the handoff runs only after a resume (an approval beside the transfer), the
-  earlier invoke has already closed the nested turn at `flush()` with
-  `turn.abort` (`stream-truncated`), and the result lands as a plain
-  `tool.done`.
+  The `turn.error` close and the release need the transfer and its result in
+  one invoke: when the handoff runs only after a resume (an approval beside
+  the transfer), the earlier invoke has already closed the nested turn at
+  `flush()` with `turn.abort` (`stream-truncated`), and the result lands as a
+  plain `tool.done` and releases nothing.
 - The SDK ignored the transfer (up to 0.8.0; see below). The nested turn
   closes with `turn.abort` (no `reason`).
 
@@ -187,11 +188,15 @@ the first. What happens to the others depends on the `@openai/agents` version:
 - From 0.8.1, nothing about them reaches the stream. The SDK drops them from
   the run's history; only when the conversation is server-managed
   (`conversationId` or `previousResponseId`) does it send the model a
-  synthetic result for each. At `handoff_occurred`, each call of the source
-  round that still has no result, is a function call, and has had no run-item
-  naming it stops being pending: it gets no `tool.done` and is carried as
-  `ext.openai.dropped-call` (`reason: "no-run-item-at-handoff"`), and the
-  source round closes with its own `turn.done` in the same batch. A call the
+  synthetic result for each. When the transfer's result lands, at
+  `handoff_occurred` or, from 0.22.0, as the `executed` result of a transfer
+  whose handoff failed (see above), each call of the source round that still
+  has no result, is a function call, and has had no run-item naming it stops
+  being pending: it gets no `tool.done` and is carried as
+  `ext.openai.dropped-call` (`reason: "no-run-item-at-handoff"`, or
+  `"no-run-item-at-failed-handoff"` after a failed handoff). If nothing else
+  of the round is pending, the source round closes with its own `turn.done`
+  in the same batch, after that transfer's `tool.done`. A call the
   SDK acknowledged (a `tool_called`, an approval request, or any run-item
   naming it) stays pending, and the round closes when its result lands. A
   result that still arrives for a released call is carried the same way
@@ -208,13 +213,6 @@ The source round is still closed at `flush()` when:
   (`stream-truncated`);
 - an approval is pending beside the transfer (reachable on 0.8.x): `turn.done`
   (`paused`), naming that approval;
-- one response makes two transfer calls and the first one's handoff fails
-  (from 0.22.0; see above): the SDK gives the second call no result and no
-  other run-item, and the run continues with the next model call. The first
-  call's nested turn closes with `turn.error` and the later round with its own
-  `turn.done`; the source round, still waiting on the second call, closes at
-  `flush()` with `turn.abort` (`stream-truncated`), and the second call gets
-  no `tool.done`;
 - a program, hosted-shell or tool-search call of the round is still pending.
 
 A call replayed on a resumed invoke gets no `tool.start` from the facet, so it
