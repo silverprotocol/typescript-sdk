@@ -316,6 +316,28 @@ Run against the version `packages/e2e` pins, the script yields the same
 natives apart from run ids and timestamps. No generator gate rewrites these
 files.
 
+`packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
+`@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
+with a stub A2A `client` that streams the peer's chunks (no model, no key, no
+network). Each stream is a task, an artifact chunk `"Hel"` that is not the
+artifact's last, then the final status with the message `"Done."`; three of
+them carry one more chunk between the artifact chunk and the final status:
+- `user-other`: a Message with role `user` and text `"Hello"`;
+- `user-same`: a Message with role `user` and text `"Hel"`;
+- `agent-same`: a Message with role `agent` and text `"Hel"`;
+- `no-message`: no Message (the control).
+
+Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:
+`<stream>.<version>.native.json` holds every event `runAsync` yielded, as a
+bare array. Between the two versions the yielded events differ only in run ids,
+invocation ids, timestamps and the generated request and session ids, except
+for one member: the relayed `user` Message is authored `"user"` at 2.4.0 and by
+the peer agent (`"remote_helper"`) at 2.5.0 (`dist/esm/a2a/event_converter_utils.js`
+:72 at 2.4.0, :77 at 2.5.0). `capture.mjs` is the script that recorded them
+(`node capture.mjs <dir where @google/adk is installed> <out dir>`);
+`HASHES.txt` lists each fixture's hash beside its recording. No generator gate
+rewrites these files.
+
 `packages/e2e/fixtures/claude-stop/` holds live Claude Agent SDK runs that a
 host stops mid-turn. `@anthropic-ai/claude-agent-sdk` 0.3.319 (CLI 2.1.319)
 ran `claude-haiku-5-5` with partial messages on. The claude capture agent's
