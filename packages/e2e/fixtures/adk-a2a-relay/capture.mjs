@@ -8,6 +8,9 @@
 //   no-message   task, artifact chunk "Hel", final status "Done."  (the true aggregate alone)
 //   agent-same   the same as user-same with Message role agent "Hel"
 //   user-empty   the same as user-same with Message role user and no parts (parts: [])
+//   agent-more     agent-same, then an appended art-1 chunk "lo" (not the last), final status
+//   agent-newtext  agent-same, then a replacing art-1 chunk "Bye" (the last), final status
+//   agent-otherart agent-same, then an art-2 chunk "Hel" (the last), final status
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -27,6 +30,9 @@ const streams = {
   "no-message": [task, chunk, final],
   "agent-same": [task, chunk, message("agent", "Hel"), final],
   "user-empty": [task, chunk, message("user", undefined), final],
+  "agent-more": [task, chunk, message("agent", "Hel"), { ...chunk, artifact: { artifactId: "art-1", parts: text("lo") }, append: true, lastChunk: false }, final],
+  "agent-newtext": [task, chunk, message("agent", "Hel"), { ...chunk, artifact: { artifactId: "art-1", parts: text("Bye") }, append: false, lastChunk: true }, final],
+  "agent-otherart": [task, chunk, message("agent", "Hel"), { ...chunk, artifact: { artifactId: "art-2", parts: text("Hel") }, append: false, lastChunk: true }, final],
 };
 mkdirSync(OUT, { recursive: true });
 for (const [name, chunks] of Object.entries(streams)) {

@@ -1,12 +1,18 @@
 # recording (sha256, first 16 hex) -> fixture (sha256, first 16 hex). Each fixture is its recording, byte for byte; the last line is capture.mjs, which made the recordings.
-3a4086327c5a1fe6 agent-same.2.4.0.native.json -> 3a4086327c5a1fe6 agent-same.2.4.0.native.json
-cea84bfaaa5ea6cf agent-same.2.5.0.native.json -> cea84bfaaa5ea6cf agent-same.2.5.0.native.json
-7c25e2d33ae436e7 no-message.2.4.0.native.json -> 7c25e2d33ae436e7 no-message.2.4.0.native.json
-890612603bc83b1f no-message.2.5.0.native.json -> 890612603bc83b1f no-message.2.5.0.native.json
-eba9ec218758cb26 user-empty.2.4.0.native.json -> eba9ec218758cb26 user-empty.2.4.0.native.json
-16949fa7f291a1f7 user-empty.2.5.0.native.json -> 16949fa7f291a1f7 user-empty.2.5.0.native.json
-e9b094cb2911c28b user-other.2.4.0.native.json -> e9b094cb2911c28b user-other.2.4.0.native.json
-5f4d24548f5c6488 user-other.2.5.0.native.json -> 5f4d24548f5c6488 user-other.2.5.0.native.json
-36dbf43bb5806f72 user-same.2.4.0.native.json -> 36dbf43bb5806f72 user-same.2.4.0.native.json
-1b336dc38d364700 user-same.2.5.0.native.json -> 1b336dc38d364700 user-same.2.5.0.native.json
-a6066ae12e235168 capture.mjs
+78107490f9679a75 agent-more.2.4.0.native.json -> 78107490f9679a75 agent-more.2.4.0.native.json
+997489de1222b8a2 agent-more.2.5.0.native.json -> 997489de1222b8a2 agent-more.2.5.0.native.json
+6f6367016d47fe74 agent-newtext.2.4.0.native.json -> 6f6367016d47fe74 agent-newtext.2.4.0.native.json
+f8effd312d4fe087 agent-newtext.2.5.0.native.json -> f8effd312d4fe087 agent-newtext.2.5.0.native.json
+ae73439e623c51e8 agent-otherart.2.4.0.native.json -> ae73439e623c51e8 agent-otherart.2.4.0.native.json
+f0abbfdc65444504 agent-otherart.2.5.0.native.json -> f0abbfdc65444504 agent-otherart.2.5.0.native.json
+27bbfcb2cd9a90c8 agent-same.2.4.0.native.json -> 27bbfcb2cd9a90c8 agent-same.2.4.0.native.json
+b8d9b093fb330eea agent-same.2.5.0.native.json -> b8d9b093fb330eea agent-same.2.5.0.native.json
+cf23e9eeeef9bbb0 no-message.2.4.0.native.json -> cf23e9eeeef9bbb0 no-message.2.4.0.native.json
+f227f6799adac980 no-message.2.5.0.native.json -> f227f6799adac980 no-message.2.5.0.native.json
+63697607c88c38f4 user-empty.2.4.0.native.json -> 63697607c88c38f4 user-empty.2.4.0.native.json
+ccde79334beb7ba1 user-empty.2.5.0.native.json -> ccde79334beb7ba1 user-empty.2.5.0.native.json
+ff2e284d3dceb67b user-other.2.4.0.native.json -> ff2e284d3dceb67b user-other.2.4.0.native.json
+d7e12df5d239b089 user-other.2.5.0.native.json -> d7e12df5d239b089 user-other.2.5.0.native.json
+0e44d90925b1dee1 user-same.2.4.0.native.json -> 0e44d90925b1dee1 user-same.2.4.0.native.json
+ecc4d522f53cba58 user-same.2.5.0.native.json -> ecc4d522f53cba58 user-same.2.5.0.native.json
+d65ad9e2efcd48ea capture.mjs

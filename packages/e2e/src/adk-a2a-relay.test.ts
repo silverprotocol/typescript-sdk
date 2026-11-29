@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const DIR = join(import.meta.dirname, "..", "fixtures", "adk-a2a-relay");
-const STREAMS = ["agent-same", "no-message", "user-empty", "user-other", "user-same"] as const;
+const STREAMS = ["agent-more", "agent-newtext", "agent-otherart", "agent-same", "no-message", "user-empty", "user-other", "user-same"] as const;
 const VERSIONS = ["2.4.0", "2.5.0"] as const;
 const sha16 = (name: string) => createHash("sha256").update(readFileSync(join(DIR, name))).digest("hex").slice(0, 16);
 type Ev = { author?: string; content?: { role?: string; parts?: unknown[] }; [k: string]: unknown };
@@ -60,7 +60,16 @@ describe("adk a2a relay fixtures: what differs between 2.4.0 and 2.5.0", () => {
       expect(load(s, "2.4.0")[1]?.author, s).toBe("user");
       expect(load(s, "2.5.0")[1]?.author, s).toBe("remote_helper");
     }
-    for (const v of VERSIONS) expect(load("agent-same", v)[1]?.author).toBe("remote_helper");
+    for (const s of ["agent-same", "agent-more", "agent-newtext", "agent-otherart"]) for (const v of VERSIONS) expect(load(s, v)[1]?.author, `${s} ${v}`).toBe("remote_helper");
+  });
+
+  it("after an agent Message: ADK's art-1 aggregate spans it when art-1 continues, is absent when a replacing last chunk follows, and follows art-2's own event", () => {
+    const texts = (s: string, v: string) => load(s, v).map((e) => [e.partial ?? null, (e.content?.parts ?? []).map((p) => (p as { text?: string }).text).join("")]);
+    for (const v of VERSIONS) {
+      expect(texts("agent-more", v), v).toEqual([[true, "Hel"], [false, "Hel"], [true, "lo"], [false, "Hello"], [null, "Done."]]);
+      expect(texts("agent-newtext", v), v).toEqual([[true, "Hel"], [false, "Hel"], [false, "Bye"], [null, "Done."]]);
+      expect(texts("agent-otherart", v), v).toEqual([[true, "Hel"], [false, "Hel"], [false, "Hel"], [false, "Hel"], [null, "Done."]]);
+    }
   });
 
   it("the user Message with no parts yields an event with no content, at both versions", () => {
