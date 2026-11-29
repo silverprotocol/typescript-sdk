@@ -12,7 +12,26 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const DIR = join(import.meta.dirname, "..", "fixtures", "adk-a2a-relay");
-const STREAMS = ["agent-more", "agent-newtext", "agent-otherart", "agent-same", "no-message", "user-empty", "user-other", "user-same"] as const;
+const STREAMS = [
+  "agent-empty",
+  "agent-message-task",
+  "agent-more",
+  "agent-newart",
+  "agent-newtext",
+  "agent-otherart",
+  "agent-replace",
+  "agent-reseed",
+  "agent-same",
+  "agent-same-parallel",
+  "agent-task",
+  "agent-task-diverge",
+  "agent-twoart",
+  "no-message",
+  "user-empty",
+  "user-more",
+  "user-other",
+  "user-same",
+] as const;
 const VERSIONS = ["2.4.0", "2.5.0"] as const;
 const sha16 = (name: string) => createHash("sha256").update(readFileSync(join(DIR, name))).digest("hex").slice(0, 16);
 type Ev = { author?: string; content?: { role?: string; parts?: unknown[] }; [k: string]: unknown };
@@ -56,11 +75,11 @@ describe("adk a2a relay fixtures: bytes", () => {
 
 describe("adk a2a relay fixtures: what differs between 2.4.0 and 2.5.0", () => {
   it("a relayed user Message is authored by the user at 2.4.0 and by the peer agent at 2.5.0; an agent Message is the peer's at both", () => {
-    for (const s of ["user-other", "user-same", "user-empty"]) {
+    for (const s of ["user-other", "user-same", "user-empty", "user-more"]) {
       expect(load(s, "2.4.0")[1]?.author, s).toBe("user");
       expect(load(s, "2.5.0")[1]?.author, s).toBe("remote_helper");
     }
-    for (const s of ["agent-same", "agent-more", "agent-newtext", "agent-otherart"]) for (const v of VERSIONS) expect(load(s, v)[1]?.author, `${s} ${v}`).toBe("remote_helper");
+    for (const s of STREAMS.filter((x) => x.startsWith("agent-"))) for (const v of VERSIONS) expect(load(s, v)[1]?.author, `${s} ${v}`).toBe("remote_helper");
   });
 
   it("after an agent Message: ADK's art-1 aggregate spans it when art-1 continues, is absent when a replacing last chunk follows, and follows art-2's own event", () => {
@@ -68,11 +87,36 @@ describe("adk a2a relay fixtures: what differs between 2.4.0 and 2.5.0", () => {
     for (const v of VERSIONS) {
       expect(texts("agent-more", v), v).toEqual([[true, "Hel"], [false, "Hel"], [true, "lo"], [false, "Hello"], [null, "Done."]]);
       expect(texts("agent-newtext", v), v).toEqual([[true, "Hel"], [false, "Hel"], [false, "Bye"], [null, "Done."]]);
-      expect(texts("agent-otherart", v), v).toEqual([[true, "Hel"], [false, "Hel"], [false, "Hel"], [false, "Hel"], [null, "Done."]]);
+      expect(texts("agent-otherart", v), v).toEqual([[true, "Hel"], [false, "Hel"], [false, "Bye"], [false, "Hel"], [null, "Done."]]);
+      expect(texts("agent-replace", v), v).toEqual([[true, "Hel"], [false, "Hel"], [true, "Bye"], [false, "Bye"], [null, "Done."]]);
+      expect(texts("agent-newart", v), v).toEqual([[true, "Hel"], [false, "Hel"], [false, "Bye"], [true, "X"], [false, "Xy"], [null, "Done."]]);
+      expect(texts("user-more", v), v).toEqual([[true, "Hel"], [false, "Hel"], [true, "lo"], [false, "Hello"], [null, "Done."]]);
+      expect(texts("agent-reseed", v), v).toEqual([[true, "Hel"], [false, "Hel"], [true, "X"], [false, "HelX!"], [null, "Done."]]);
+      expect(texts("agent-twoart", v), v).toEqual([[true, "Hel"], [true, "Sky"], [false, "HelSky"], [false, "Hel"], [false, "Sky"], [null, "Done."]]);
     }
   });
 
-  it("the user Message with no parts yields an event with no content, at both versions", () => {
-    for (const v of VERSIONS) expect(Object.hasOwn(load("user-empty", v)[1]!, "content"), v).toBe(false);
+  it("a mid-stream Task restating the artifact yields its own event with the restated text, whether it extends or diverges from the streamed text", () => {
+    const texts = (s: string, v: string) => load(s, v).map((e) => [e.partial ?? null, (e.content?.parts ?? []).map((p) => (p as { text?: string }).text).join("")]);
+    for (const v of VERSIONS) {
+      expect(texts("agent-task", v), v).toEqual([[true, "Hel"], [null, "Hel"], [true, "lo"], [null, "Hello"], [null, "Done."]]);
+      expect(texts("agent-message-task", v), v).toEqual([[true, "Hel"], [false, "Hel"], [null, "Hel"], [null, "Done."]]);
+      expect(texts("agent-task-diverge", v), v).toEqual([[true, "Hel"], [true, "lo"], [null, "Help me"], [null, "Done."]]);
+    }
+  });
+
+  it("under a ParallelAgent the peer's chunks carry the sub-agent's branch and ADK's aggregate carries none", () => {
+    for (const v of VERSIONS) {
+      expect(load("agent-same-parallel", v).map((e) => [e.partial ?? null, e["branch"] ?? null]), v).toEqual([
+        [true, "fan_out.remote_helper"],
+        [false, "fan_out.remote_helper"],
+        [false, null],
+        [null, "fan_out.remote_helper"],
+      ]);
+    }
+  });
+
+  it("a user or agent Message with no parts yields an event with no content, at both versions", () => {
+    for (const v of VERSIONS) for (const s of ["user-empty", "agent-empty"]) expect(Object.hasOwn(load(s, v)[1]!, "content"), `${s} ${v}`).toBe(false);
   });
 });
