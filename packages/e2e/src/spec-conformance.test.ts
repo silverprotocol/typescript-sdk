@@ -227,6 +227,13 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 45, leg: "vercel", title: "Host records are side metadata (draft.5)", disposition: "N/A", evidence: "none", citation: "§8 applicability: the keys are the claude-agent-sdk facet's; the reducer leg binds every fold" },
   { n: 46, leg: "openai", title: "OpenAI handoff round release (draft.5, §8.0 item 14): legs a–e (the two-transfer stream releases the source round at handoff_occurred with its deferred outcome and usage; a late c2 output rides ext, never a tool.done; an early c2 output drains the round; a pending program call keeps it deferred), f′ (an acknowledged call keeps the round deferred; flush → message.end{U} then turn.abort), g (f's late output drains to turn.done{success, U}, with and without c2), h (an approval-pending call → turn.done{paused} naming only f's ask) and i (an unmapped run-item counts as a run-item)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)\" (its \"§10.44 leg …\" cases carry the item's pre-landing number)" },
   { n: 46, leg: "golden", title: "OpenAI handoff round release (draft.5): handoff-parallel-gpt6sol folds with no resync and no turn.abort; the source turn closes success with usage on its turn.done and none on its message.end; the ignored transfer keeps a tool.start with no tool.done and one ext.openai.dropped-call before the source terminal", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.46(golden)" },
+  { n: 46, leg: "openai-failed-transfer", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): fed the failed-transfer stream as @openai/agents-core 0.22.0 builds it, the push that consumes c1's tool_output emits c1's tool.done, then the source round's message.end without usage, then exactly one turn.done{success, U} for the source turn, all before the next response's turn.start; no tool.done for c2 from push() or flush(); flush() emits no event naming the source turn; the fold has needsResync false and c2 as a tool-call block with no tool-result", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.46(failed-transfer), over the engine fixture fixtures/openai-handoff/two-transfers-first-fails; the facet legs openai-agents/src/index.test.ts \"two transfers, §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done\" and \"two transfers (the terminal lists both calls), §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done\"" },
+  { n: 46, leg: "openai-failed-transfer-no-next", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): fed the failed-transfer stream cut after c1's tool_output, that push releases the close the same way and flush() emits no event naming the source turn", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, cut after c1's executed result: the source round closes in that push — c1's tool.done, message.end without usage, one turn.done{success, U}; flush names nothing of the source turn\"" },
+  { n: 46, leg: "openai-failed-transfer-late-result", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): a tool_output for c2 directly after c1's, once carrying executionStatus executed and once carrying none, yields no tool.done for c2 and no resync", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, a late result for the ignored call stamped executed directly after c1's: no tool.done for it (ext.openai.dropped-call result-after-release); no park\" and \"§10.46 failed-transfer leg, a late result for the ignored call with no executionStatus directly after c1's: no tool.done for it (ext.openai.dropped-call result-after-release); no park\"" },
+  { n: 46, leg: "openai-failed-transfer-negatives", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): c1's tool_output carrying no executionStatus, and the stream without handoff_requested c1 — c1's tool.done lands, push() emits neither the source round's message.end nor a terminal for the source turn, and flush() emits message.end{U} then exactly one turn.abort stream-truncated", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer negative legs: c1's result with no executionStatus, or no handoff_requested for c1 — c1's tool.done lands, nothing is released, and flush closes the source round message.end{U} then one turn.abort stream-truncated\"" },
+  { n: 46, leg: "openai-failed-transfer-sibling-pending", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): a third function_call f with tool_called and no output before c1's tool_output keeps the close deferred — no tool.done for c2 or f; flush() emits message.end{U} then exactly one turn.abort stream-truncated", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, a sibling function call acknowledged (tool_called) and still pending: c2 stops being pending, nothing is released, no tool.done for c2 or f, and flush closes the source round message.end{U} then one turn.abort stream-truncated\"" },
+  { n: 46, leg: "openai-failed-transfer-other-kind-pending", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): a shell_call s with tool_called and no output before c1's tool_output stays pending — push() emits neither the source round's message.end nor a terminal for the source turn; flush() emits message.end{U} then exactly one turn.abort stream-truncated", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, a pending shell_call of the source round (tool_called, no output): the second trigger leaves it pending, and flush closes the source round message.end{U} then one turn.abort stream-truncated\"" },
+  { n: 46, leg: "openai-failed-transfer-sibling-drains", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): with tool_called f before c1's tool_output and f's tool_output directly after it, the push that consumes f's tool_output emits f's tool.done, message.end without usage, then exactly one turn.done{success, U}; no tool.done for c2; no resync", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, the sibling's result lands after c1's: that push closes the source round — f's tool.done, message.end without usage, one turn.done{success, U}; c2 never gets a tool.done; no park\"" },
   { n: 46, leg: "claude", title: "OpenAI handoff round release (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 14 applicability: the release binds OpenAI-Agents-targeting normalizers" },
   { n: 46, leg: "adk", title: "OpenAI handoff round release (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 14 applicability: the release binds OpenAI-Agents-targeting normalizers" },
   { n: 46, leg: "vercel", title: "OpenAI handoff round release (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 14 applicability: the release binds OpenAI-Agents-targeting normalizers" },
@@ -284,6 +291,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 59, leg: "openai-answer", title: "OpenAI built-in round and hosted-MCP approval (rc.1): an approval answered in the same invoke closes its request once (ok or denied) with no hitl.ask of its own, and on the resuming invoke an answer closes it once, ok or denied, per INV-XINV; each invoke folded alone and the pair through one reducer leave needsResync false", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"in the order the SDK streams it, two same-invoke approval answers (onApproval) close their requests ok and denied: round 1 closes at its last answer, before round 2 starts\" and \"in the order the SDK streams it, a resumed invoke's leading approval answers close their requests, ok and denied, in turn_resume_<first request id>, and the resumed response's message.start keeps its model; each invoke and the pair fold clean\"; openai-hosted.test.ts \"hosted-mcp-resume (…): the resumed invoke closes the request once (…) under ids invoke 1 never used, and the two invokes fold clean\"; a kept decision answering a later request after its ask: openai-hosted.test.ts \"hosted-mcp-sticky-…: a kept decision answers a later request of the same server tool in its own round, after its ask, and the round closes success\"" },
   { n: 59, leg: "openai-client", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a client-executed built-in round closes only after its tool_output lands, and the next round's events name a turn derived from the next response's id", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-hosted.test.ts \"shell-call-second-round: each response is its own round, the first closing after the shell call, and nothing is aborted\"" },
   { n: 59, leg: "openai-release", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a round whose terminal response lists a web_search_call for which no run-item streams, followed by the invoke's next model response, emits that round's terminal before the next response's turn.start", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a listed built-in call whose run-item never streams stops holding its round at the next response.created, which keeps its own turn\"" },
+  { n: 59, leg: "openai-function-not-released", title: "OpenAI built-in round and hosted-MCP approval (rc.1; leg rc.5): a round with usage U whose raw items and terminal response.output hold a function_call with no run-item before the next response starts (whose usage is not U) emits no terminal before that response's turn.start, and the push that consumes the call's tool_output emits its tool.done naming the round's turn, then the round's message.end, then exactly one turn.done{success, U} for the round's turn", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.59 function-call leg: a function_call with no run-item when the next response starts keeps its round open across that response; its tool_output then closes the round in that push — tool.done on the round's turn, message.end, one turn.done{success, U}\"" },
   { n: 59, leg: "claude", title: "OpenAI built-in round and hosted-MCP approval (rc.1)", disposition: "N/A", evidence: "none", citation: "§8.0 items 14 and 20 applicability: the built-in lifecycle and its round release bind OpenAI-Agents-targeting normalizers" },
   { n: 59, leg: "adk", title: "OpenAI built-in round and hosted-MCP approval (rc.1)", disposition: "N/A", evidence: "none", citation: "§8.0 items 14 and 20 applicability: the built-in lifecycle and its round release bind OpenAI-Agents-targeting normalizers" },
   { n: 59, leg: "vercel", title: "OpenAI built-in round and hosted-MCP approval (rc.1)", disposition: "N/A", evidence: "none", citation: "§8.0 items 14 and 20 applicability: the built-in lifecycle and its round release bind OpenAI-Agents-targeting normalizers" },
@@ -3990,6 +3998,8 @@ describe("§10.45 — host records are side metadata (draft.5; §2.1)", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 // §10.46 — OpenAI handoff round release (draft.5; §8.0 item 14). The synthetic
 // legs a–i live in the openai-agents suite (COVERED-BY); the golden leg runs here.
+// The failed-transfer release leg (rc.5) runs here over the engine-built
+// fixture; its other legs are hand-built feeds in the openai-agents suite.
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("§10.46 — OpenAI handoff round release (draft.5; §8.0 item 14)", () => {
@@ -4016,6 +4026,70 @@ describe("§10.46 — OpenAI handoff round release (draft.5; §8.0 item 14)", ()
     expect(end?.["usage"]).toBeUndefined();
     expect(folded.result.turns.find((t) => t.turnId === sourceTurn)?.outcome?.type).toBe("success");
     expect(folded.result.turns.every((t) => t.outcome?.type === "success")).toBe(true);
+  });
+
+  it("(failed-transfer) two-transfers-first-fails: in the push that consumes c1's executed tool_output — c1's tool.done, the source round's message.end without usage, one turn.done{success, U} for the source turn — before the next response's turn.start; no tool.done for c2; flush names nothing of the source round; the fold has no resync and c2 as a tool-call with no tool-result", () => {
+    // The stream @openai/agents-core 0.22.0 builds when the first of two
+    // transfers fails into its handoff's errorFunction: c1 and c2 in one
+    // response with usage U, handoff_requested c1, c1's tool_output stamped
+    // executed, no handoff_occurred, no run-item for c2, then a second response
+    // of the source agent with another usage.
+    type Nat = { type?: string; name?: string; item?: { executionStatus?: unknown; rawItem?: { callId?: string } }; data?: { type?: string; event?: { type?: string; response?: { usage?: { input_tokens: number; output_tokens: number; total_tokens: number } } } } };
+    const natives = JSON.parse(readFileSync(new URL("../fixtures/openai-handoff/two-transfers-first-fails.native.json", import.meta.url), "utf8")) as Nat[];
+    const runItems = natives.filter((x) => x.type === "run_item_stream_event");
+    expect(runItems.filter((x) => x.name === "handoff_requested").map((x) => x.item?.rawItem?.callId)).toEqual(["c1"]);
+    expect(runItems.some((x) => x.name === "handoff_occurred")).toBe(false);
+    expect(runItems.some((x) => x.item?.rawItem?.callId === "c2")).toBe(false);
+    const outAt = natives.findIndex((x) => x.name === "tool_output" && x.item?.rawItem?.callId === "c1");
+    expect(natives[outAt]?.item?.executionStatus).toBe("executed");
+    const usages = natives.filter((x) => x.data?.event?.type === "response.completed").map((x) => x.data!.event!.response!.usage!);
+    expect(usages).toHaveLength(2);
+    expect(usages[0]).not.toEqual(usages[1]);
+    const U = { cumulative: false, inputTokens: usages[0]!.input_tokens, outputTokens: usages[0]!.output_tokens, totalTokens: usages[0]!.total_tokens };
+
+    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    const batches = natives.map((x) => n.push(x as never) as unknown as Array<Record<string, unknown>>);
+    const flushed = n.flush() as unknown as Array<Record<string, unknown>>;
+    const all = [...batches.flat(), ...flushed];
+
+    // the source round and the source turn are the ones that hold c1 and c2
+    const starts = all.filter((e) => e["type"] === "tool.start" && (e["toolCallId"] === "c1" || e["toolCallId"] === "c2"));
+    expect(starts.map((e) => e["toolCallId"])).toEqual(["c1", "c2"]);
+    const sourceTurn = starts[0]!["turnId"] as string;
+    const sourceMsg = starts[0]!["messageId"] as string;
+    expect(starts[1]!["turnId"]).toBe(sourceTurn);
+    expect(starts[1]!["messageId"]).toBe(sourceMsg);
+
+    const at = batches[outAt]!;
+    const iDone = at.findIndex((e) => e["type"] === "tool.done" && e["toolCallId"] === "c1");
+    const iEnd = at.findIndex((e) => e["type"] === "message.end" && e["id"] === sourceMsg);
+    const iTurn = at.findIndex((e) => e["type"] === "turn.done" && e["turnId"] === sourceTurn);
+    expect(iDone).toBeGreaterThanOrEqual(0);
+    expect(iEnd).toBeGreaterThan(iDone);
+    expect(iTurn).toBeGreaterThan(iEnd);
+    expect(at[iEnd]).not.toHaveProperty("usage");
+    const terminals = all.filter((e) => (e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error") && e["turnId"] === sourceTurn);
+    expect(terminals).toHaveLength(1);
+    expect(terminals[0]).toBe(at[iTurn]);
+    expect((terminals[0]!["outcome"] as { type?: string }).type).toBe("success");
+    expect(terminals[0]!["usage"]).toEqual(U);
+    expect(all.filter((e) => e["type"] === "message.end" && e["id"] === sourceMsg)).toHaveLength(1);
+
+    // all before the next response's turn.start
+    const turnStarts = all.filter((e) => e["type"] === "turn.start");
+    const nextTurn = turnStarts[turnStarts.findIndex((e) => e["turnId"] === sourceTurn) + 1]?.["turnId"];
+    expect(typeof nextTurn).toBe("string");
+    expect(nextTurn).not.toBe(sourceTurn);
+    expect(batches.slice(0, outAt + 1).flat().filter((e) => e["type"] === "turn.start" && e["turnId"] === nextTurn)).toEqual([]);
+
+    expect(all.filter((e) => e["type"] === "tool.done" && e["toolCallId"] === "c2")).toEqual([]);
+    expect(flushed.filter((e) => e["turnId"] === sourceTurn || e["forTurnId"] === sourceTurn || e["messageId"] === sourceMsg || (e["type"] === "message.end" && e["id"] === sourceMsg))).toEqual([]);
+
+    const folded = reduce(ingestAgEvents(all as unknown as JsonValue[]));
+    expect(folded.needsResync).toBe(false);
+    const blocks = folded.result.messages.flatMap((m) => m.content as Array<Record<string, unknown>>);
+    expect(blocks.filter((b) => b["type"] === "tool-call" && b["toolCallId"] === "c2")).toHaveLength(1);
+    expect(blocks.filter((b) => b["type"] === "tool-result" && b["toolCallId"] === "c2")).toEqual([]);
   });
 });
 
