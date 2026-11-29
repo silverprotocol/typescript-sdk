@@ -181,14 +181,20 @@ gate, `GEN_ADK_AUTH_URI=1`, so regenerating it never rewrites the others.
 `packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
 with a stub A2A `client` that streams the peer's chunks (no model, no key, no
-network). Each stream is a task, an artifact chunk `"Hel"` that is not the
-artifact's last, then the final status with the message `"Done."`; four of
-them carry one more chunk between the artifact chunk and the final status:
+network). Every stream starts with a task and an artifact chunk `"Hel"` that is
+not the artifact's last, and ends with the final status and its message
+`"Done."`. Between those, the streams carry:
 - `user-other`: a Message with role `user` and text `"Hello"`;
 - `user-same`: a Message with role `user` and text `"Hel"`;
 - `agent-same`: a Message with role `agent` and text `"Hel"`;
 - `user-empty`: a Message with role `user` and no parts (`parts: []`), for
   which ADK yields an event with no `content`;
+- `agent-more`, `agent-newtext`, `agent-otherart`: `agent-same`, then one more
+  artifact chunk before the final status: `"lo"` appended to the same artifact
+  (not its last), `"Bye"` replacing it (its last), or `"Hel"` in a second
+  artifact (its last). ADK's aggregate of the first artifact spans the
+  Message in the first, is absent in the second, and follows the second
+  artifact's own event in the third;
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:
