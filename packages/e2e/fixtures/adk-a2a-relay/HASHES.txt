@@ -1,10 +1,12 @@
 # recording (sha256, first 16 hex) -> fixture (sha256, first 16 hex). Each fixture is its recording, byte for byte; the last line is capture.mjs, which made the recordings.
-557848bc7fdb130b agent-same.2.4.0.native.json -> 557848bc7fdb130b agent-same.2.4.0.native.json
-81c3cbaa14ceebb9 agent-same.2.5.0.native.json -> 81c3cbaa14ceebb9 agent-same.2.5.0.native.json
-f83dd4af28836f15 no-message.2.4.0.native.json -> f83dd4af28836f15 no-message.2.4.0.native.json
-f26205a08c8d87db no-message.2.5.0.native.json -> f26205a08c8d87db no-message.2.5.0.native.json
-4f543f659d8ce888 user-other.2.4.0.native.json -> 4f543f659d8ce888 user-other.2.4.0.native.json
-34181e097e2816a3 user-other.2.5.0.native.json -> 34181e097e2816a3 user-other.2.5.0.native.json
-71ab307a70a188a0 user-same.2.4.0.native.json -> 71ab307a70a188a0 user-same.2.4.0.native.json
-1d0b95dad0428414 user-same.2.5.0.native.json -> 1d0b95dad0428414 user-same.2.5.0.native.json
-fe1177c833cb6e16 capture.mjs
+3a4086327c5a1fe6 agent-same.2.4.0.native.json -> 3a4086327c5a1fe6 agent-same.2.4.0.native.json
+cea84bfaaa5ea6cf agent-same.2.5.0.native.json -> cea84bfaaa5ea6cf agent-same.2.5.0.native.json
+7c25e2d33ae436e7 no-message.2.4.0.native.json -> 7c25e2d33ae436e7 no-message.2.4.0.native.json
+890612603bc83b1f no-message.2.5.0.native.json -> 890612603bc83b1f no-message.2.5.0.native.json
+eba9ec218758cb26 user-empty.2.4.0.native.json -> eba9ec218758cb26 user-empty.2.4.0.native.json
+16949fa7f291a1f7 user-empty.2.5.0.native.json -> 16949fa7f291a1f7 user-empty.2.5.0.native.json
+e9b094cb2911c28b user-other.2.4.0.native.json -> e9b094cb2911c28b user-other.2.4.0.native.json
+5f4d24548f5c6488 user-other.2.5.0.native.json -> 5f4d24548f5c6488 user-other.2.5.0.native.json
+36dbf43bb5806f72 user-same.2.4.0.native.json -> 36dbf43bb5806f72 user-same.2.4.0.native.json
+1b336dc38d364700 user-same.2.5.0.native.json -> 1b336dc38d364700 user-same.2.5.0.native.json
+a6066ae12e235168 capture.mjs

@@ -182,11 +182,13 @@ gate, `GEN_ADK_AUTH_URI=1`, so regenerating it never rewrites the others.
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
 with a stub A2A `client` that streams the peer's chunks (no model, no key, no
 network). Each stream is a task, an artifact chunk `"Hel"` that is not the
-artifact's last, then the final status with the message `"Done."`; three of
+artifact's last, then the final status with the message `"Done."`; four of
 them carry one more chunk between the artifact chunk and the final status:
 - `user-other`: a Message with role `user` and text `"Hello"`;
 - `user-same`: a Message with role `user` and text `"Hel"`;
 - `agent-same`: a Message with role `agent` and text `"Hel"`;
+- `user-empty`: a Message with role `user` and no parts (`parts: []`), for
+  which ADK yields an event with no `content`;
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:
@@ -197,8 +199,9 @@ for one member: the relayed `user` Message is authored `"user"` at 2.4.0 and by
 the peer agent (`"remote_helper"`) at 2.5.0 (`dist/esm/a2a/event_converter_utils.js`
 :72 at 2.4.0, :77 at 2.5.0). `capture.mjs` is the script that recorded them
 (`node capture.mjs <dir where @google/adk is installed> <out dir>`);
-`HASHES.txt` lists each fixture's hash beside its recording. No generator gate
-rewrites these files.
+`HASHES.txt` lists each fixture's hash beside its recording, and
+`adk-a2a-relay.test.ts` checks every fixture and `capture.mjs` against it. No
+generator gate rewrites these files.
 
 `packages/e2e/fixtures/claude-stop/` holds live Claude Agent SDK runs that a
 host stops mid-turn. `@anthropic-ai/claude-agent-sdk` 0.3.319 (CLI 2.1.319)
