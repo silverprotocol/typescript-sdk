@@ -1,0 +1,52 @@
+[
+  {
+    "invocationId": "e-c1ac001b-bc30-45c1-bd45-b7964faa523c",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-delete",
+            "name": "delete_file",
+            "response": {
+              "deleted": true
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "dby45L8W",
+    "longRunningToolIds": [],
+    "timestamp": 1795918597258
+  },
+  {
+    "invocationId": "e-c1ac001b-bc30-45c1-bd45-b7964faa523c",
+    "author": "agent",
+    "id": "wNDrDrrB",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1795918597258,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Done."
+        }
+      ]
+    },
+    "turnComplete": true,
+    "finishReason": "STOP"
+  }
+]

@@ -390,6 +390,34 @@ each fixture's hash beside its recording. The runs are live and not
 byte-reproducible. No generator gate rewrites these files. `adk-pause.test.ts`
 gates them against AgJSON §10 item 47.
 
+**ADK confirmation batch engine fixtures.** `packages/e2e/fixtures/adk-confirm-batch/`
+holds runs built by the REAL `@google/adk` engine at the version `packages/e2e`
+pins (2.5.0) over a stub model that asks for every tool in one response, with
+no key and no network. Each run is two invokes on one session, as in
+`adk-resume/`: `<name>.invoke1.native.json` pauses, and
+`<name>.invoke2.native.json` is the invoke whose message answers the pause.
+- `gated-beside-plain`: one response calls `delete_file`, which requires
+  confirmation, and `list_files`, which runs. The host answers the
+  `adk_request_confirmation` call with `{"confirmed": true}`.
+- `credential-beside-gated`: one response calls `read_mail`, which requests an
+  API-key credential and returns an interim result, and `delete_file`. The host
+  answers the `adk_request_credential` call with the requested config and a
+  placeholder key, and the `adk_request_confirmation` call with
+  `{"confirmed": true}`, in one message.
+
+In both runs the engine yields ONE `functionResponse` event for the batch. In
+it, the waiting call's response is the engine's pending literal
+(`dist/esm/tools/function_tool.js` :208), and the event carries an empty
+`requestedToolConfirmations`. The next event, the invoke's last, is the
+confirmation request, and its `requestedToolConfirmations` names the waiting call. The credential request comes before
+the batch's event, and the batch's event carries its `requestedAuthConfigs`. No
+yielded event carries the placeholder key. Ids and timestamps are the
+engine's, so a rerun is not byte-identical. The files are regenerated only by
+`GEN_ADK_CONFIRM_BATCH=1 … adk-confirm-batch-fixtures.gen.test.ts` and gated by
+`adk-confirm-batch.test.ts`, which pins each file's sha256 (first 16 hex digits),
+checks that the literal is the pinned engine's own text, and pins the stream
+facts above.
+
 `packages/e2e/fixtures/openai-hosted/` holds OpenAI Agents SDK runs that call
 built-in (hosted) tools, built by the REAL `@openai/agents` streamed `run()`
 over a structural fake Model (no key, no network, tracing off). agents-core

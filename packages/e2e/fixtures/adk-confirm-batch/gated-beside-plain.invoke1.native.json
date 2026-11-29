@@ -1,0 +1,117 @@
+[
+  {
+    "invocationId": "e-e45e0e9a-cde0-4b0a-8601-77ed6f45b253",
+    "author": "agent",
+    "id": "4urAvpaI",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1795918597252,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-delete",
+            "name": "delete_file",
+            "args": {}
+          }
+        },
+        {
+          "functionCall": {
+            "id": "call-list",
+            "name": "list_files",
+            "args": {}
+          }
+        }
+      ]
+    },
+    "turnComplete": true
+  },
+  {
+    "invocationId": "e-e45e0e9a-cde0-4b0a-8601-77ed6f45b253",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-delete",
+            "name": "delete_file",
+            "response": {
+              "error": "This tool call requires confirmation, please approve or reject."
+            }
+          }
+        },
+        {
+          "functionResponse": {
+            "id": "call-list",
+            "name": "list_files",
+            "response": {
+              "files": [
+                "a.txt",
+                "b.txt"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "timestamp": 1795918597256,
+    "id": "qZCfRg9Q",
+    "longRunningToolIds": []
+  },
+  {
+    "invocationId": "e-e45e0e9a-cde0-4b0a-8601-77ed6f45b253",
+    "author": "agent",
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_confirmation",
+            "args": {
+              "originalFunctionCall": {
+                "id": "call-delete",
+                "name": "delete_file",
+                "args": {}
+              },
+              "toolConfirmation": {
+                "hint": "Please approve or reject the tool call delete_file() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+                "confirmed": false
+              }
+            },
+            "id": "adk-5849bf02-aa1a-41a0-a4e3-32d35ae354eb"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call-delete": {
+          "hint": "Please approve or reject the tool call delete_file() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+          "confirmed": false
+        }
+      },
+      "skipSummarization": true
+    },
+    "longRunningToolIds": [
+      "adk-5849bf02-aa1a-41a0-a4e3-32d35ae354eb"
+    ],
+    "id": "TIo7GE17",
+    "timestamp": 1795918597256
+  }
+]
