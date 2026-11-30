@@ -45,6 +45,17 @@
 //   restart-after-message: "Hel", an agent Message, then "Bye" replacing, "XX" appended and marked adk_partial, "!" appended as the last
 //   task-clears-aggregation: "Hel", a Task restating it, then "lo" appended, "XX" appended and marked adk_partial, "!" appended as the last
 //   two-artifacts-same-text: "Hel" in art-1, "He" and an appended last "l" in art-2, then an appended last "lo" in art-1
+//   task-status-then-message: a Task restating "Hel", a working status "Thinking", an agent Message "Thinking"
+//   two-artifact-tasks: "Hel", a Task restating it, "Sky" in art-2, a Task restating both
+//   two-artifact-message-replace: "Hel", "Sky" in art-2, a Message "HelSky", "Bye" replacing art-1, a Message "Bye", a final status with no message
+//   custom-metadata-chunk: agent-same, with adk_custom_metadata on the chunk's event-level metadata
+//   task-status-final-twice: a Task with a status message, a final status, then another Task and another final status
+//   task-append-replace-last: a Task restating "Hel", an appended "Q", then "Hel" replacing as the last chunk
+//   file-part-append-marked: "Hel", a Task restating it, an appended chunk with a file part, an appended chunk marked adk_partial
+//   status-between-final: "The answer is 42.", a working status, an appended " Done."
+//   status-last-other-replace: "Hel", a working status, an appended last "lo", then "lo" as the last chunk of art-2
+//   status-task-grown: "Hel", a working status, an appended "lo", a Task restating "Hello" with a status message
+//   status-two-tasks: "Hel", a working status, then two Tasks restating "Hello"
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -209,4 +220,32 @@ for (const [name, [ca, cb]] of Object.entries(twinStreams)) {
     "two-artifacts-same-text": [task, H, chunk("art-2", "He", false, false), chunk("art-2", "l", true, true), chunk("art-1", "lo", true, true), final],
   };
   for (const [name, chunks] of Object.entries(aggregationStreams)) await run(name, remote("remote_helper", chunks));
+}
+
+// Restatement, status and metadata streams beside ADK's aggregation; their helpers are scoped to this block.
+{
+  const T = "task-1", C = "ctx-1";
+  const task = { kind: "task", id: T, contextId: C, status: { state: "working" } };
+  const chunk = (art, parts, append, lastChunk, metadata) => ({ kind: "artifact-update", taskId: T, contextId: C, artifact: { artifactId: art, parts: typeof parts === "string" ? text(parts) : parts, ...(metadata ? { metadata } : {}) }, append, lastChunk });
+  let mid = 0; const message = (role, t) => ({ kind: "message", messageId: `msg-${++mid}`, role, parts: text(t), taskId: T, contextId: C });
+  const midTask = (arts, status) => ({ kind: "task", id: T, contextId: C, status: { state: "working", ...(status ? { message: { kind: "message", messageId: `st-${++mid}`, role: "agent", parts: text(status) } } : {}) }, artifacts: arts.map(([id, t]) => ({ artifactId: id, parts: text(t) })) });
+  const status = (t) => ({ kind: "status-update", taskId: T, contextId: C, final: false, status: { state: "working", message: { kind: "message", messageId: `s-${++mid}`, role: "agent", parts: text(t) } } });
+  const final = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed", message: { kind: "message", messageId: "fin", role: "agent", parts: text("Done.") } } };
+  const finalBare = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed" } };
+  const H = chunk("art-1", "Hel", false, false);
+  const fileChunk = (art, t, append, last) => chunk(art, [{ kind: "text", text: t }, { kind: "file", file: { uri: "https://example.com/a.png", mimeType: "image/png" } }], append, last);
+  const statusStreams = {
+    "task-status-then-message": [task, midTask([["art-1", "Hel"]]), status("Thinking"), message("agent", "Thinking"), final],
+    "two-artifact-tasks": [task, H, midTask([["art-1", "Hel"]]), chunk("art-2", "Sky", false, false), midTask([["art-1", "Hel"], ["art-2", "Sky"]]), final],
+    "two-artifact-message-replace": [task, H, chunk("art-2", "Sky", false, false), message("agent", "HelSky"), chunk("art-1", "Bye", false, false), message("agent", "Bye"), finalBare],
+    "custom-metadata-chunk": [task, { ...chunk("art-1", "Hel", false, false), metadata: { adk_custom_metadata: { note: "x" } } }, message("agent", "Hel"), final],
+    "task-status-final-twice": [task, midTask([["art-1", "Hel"]], "Thinking"), final, midTask([["art-1", "Bye"]], "Thinking"), { ...final, status: { state: "completed", message: { kind: "message", messageId: "fin2", role: "agent", parts: text("End.") } } }],
+    "task-append-replace-last": [task, midTask([["art-1", "Hel"]]), chunk("art-1", "Q", true, false), chunk("art-1", "Hel", false, true), final],
+    "file-part-append-marked": [task, H, midTask([["art-1", "Hel"]]), fileChunk("art-1", "A", true, false), chunk("art-1", "XX", true, false, { adk_partial: true }), final],
+    "status-between-final": [task, chunk("art-1", "The answer is 42.", false, false), status("Finalizing"), chunk("art-1", " Done.", true, false), final],
+    "status-last-other-replace": [task, H, status("T"), chunk("art-1", "lo", true, true), chunk("art-2", "lo", false, true), final],
+    "status-task-grown": [task, H, status("Thinking"), chunk("art-1", "lo", true, false), midTask([["art-1", "Hello"]], "Thinking"), final],
+    "status-two-tasks": [task, H, status("Thinking"), midTask([["art-1", "Hello"]]), midTask([["art-1", "Hello"]]), final],
+  };
+  for (const [name, chunks] of Object.entries(statusStreams)) await run(name, remote("remote_helper", chunks));
 }

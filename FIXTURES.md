@@ -249,10 +249,17 @@ not the artifact's last, and end with the final status and its message
   `marked-replace-unequal`); a working status after a Message
   (`status-after-message`); a chunk carrying a data or file part beside
   its text, with or without an agent Message (`data-part`, `data-part-nomsg`,
-  `file-part`, `file-part-nomsg`); and chunks that ADK aggregates across a
+  `file-part`, `file-part-nomsg`); chunks that ADK aggregates across a
   restart after a Message, across a Task, and in two artifacts at once
   (`restart-after-message`, `task-clears-aggregation`,
-  `two-artifacts-same-text`);
+  `two-artifacts-same-text`); and Tasks, working statuses and Messages beside
+  ADK's aggregation, two artifacts restated by Tasks or replaced after a
+  Message, and a chunk whose event-level metadata carries
+  `adk_custom_metadata` (`task-status-then-message`, `two-artifact-tasks`,
+  `two-artifact-message-replace`, `custom-metadata-chunk`,
+  `task-status-final-twice`, `task-append-replace-last`,
+  `file-part-append-marked`, `status-between-final`,
+  `status-last-other-replace`, `status-task-grown`, `status-two-tasks`);
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:
