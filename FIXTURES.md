@@ -181,9 +181,9 @@ gate, `GEN_ADK_AUTH_URI=1`, so regenerating it never rewrites the others.
 `packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
 with a stub A2A `client` that streams the peer's chunks (no model, no key, no
-network). Every stream starts with a task and an artifact chunk `"Hel"` that is
-not the artifact's last, and ends with the final status and its message
-`"Done."`. Between those, the streams carry:
+network). Unless its entry says otherwise, a stream starts with a task and an
+artifact chunk `"Hel"` that is not the artifact's last, and ends with the final
+status and its message `"Done."`. Between those, the streams carry:
 - `user-other`: a Message with role `user` and text `"Hello"`;
 - `user-same`: a Message with role `user` and text `"Hel"`;
 - `agent-same`: a Message with role `agent` and text `"Hel"`;
@@ -203,8 +203,8 @@ not the artifact's last, and ends with the final status and its message
   its last) and `"HelX!"` replacing it again as its last chunk; ADK yields no
   aggregate of it;
 - `agent-newart`: `agent-same`, then `"Bye"` replacing the first artifact (its
-  last), then a third artifact streamed as `"X"` and replaced by `"Xy"` (its
-  last);
+  last), then a second artifact, `art-3`, streamed as `"X"` and replaced by
+  `"Xy"` (its last);
 - `agent-empty`: a Message with role `agent` and no parts, for which ADK
   yields an event with no `content`;
 - `agent-same-parallel`: `agent-same`, with the `RemoteA2AAgent` the only
@@ -221,6 +221,23 @@ not the artifact's last, and ends with the final status and its message
   yields an event for each Task with its restated text;
 - `agent-message-task`: `agent-same`, then a Task restating the first
   artifact as `"Hel"`: the streamed text, then the Message, then the Task;
+- the streams that `capture.mjs` builds per peer, each with its own task and
+  context ids: two restatements `"Hello"` after `"Hel"` (`agent-task-twice`,
+  `agent-message-task-hello`, `agent-message-twice`); a Message restating the
+  artifact after its last chunk appended `"lo"` or replaced it with `"Bye"`
+  (`agent-after-append-last`, `agent-after-replace-last`); a working status
+  with a message between chunks (`agent-status-between`); an agent Message
+  with other text (`agent-othertext`); a second artifact's last chunk and no
+  Message (`otherart-nomsg`); a final status with no message
+  (`agent-same-nofinal`); a chunk marked `adk_partial`, appending or replacing
+  (`agent-adkpartial`, `agent-adkpartial-replace`); a
+  last chunk replacing the artifact after a user Message (`user-replace-last`);
+  a chunk or a user Message beside the agent Message under a `ParallelAgent`
+  (`agent-more-parallel`, `agent-replace-parallel`, `user-agent-parallel`); two
+  remote agents in a `SequentialAgent`, the first ending with a final status
+  that has no message (`two-agents-same`, `two-agents-prefix`); and two
+  same-named remote agents in two `ParallelAgent` branches with equal task and
+  artifact ids (`twin-parallel`);
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:

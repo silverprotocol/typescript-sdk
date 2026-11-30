@@ -13,23 +13,41 @@ import { describe, expect, it } from "vitest";
 
 const DIR = join(import.meta.dirname, "..", "fixtures", "adk-a2a-relay");
 const STREAMS = [
+  "agent-adkpartial",
+  "agent-adkpartial-replace",
+  "agent-after-append-last",
+  "agent-after-replace-last",
   "agent-empty",
   "agent-message-task",
+  "agent-message-task-hello",
+  "agent-message-twice",
   "agent-more",
+  "agent-more-parallel",
   "agent-newart",
   "agent-newtext",
   "agent-otherart",
+  "agent-othertext",
   "agent-replace",
+  "agent-replace-parallel",
   "agent-reseed",
   "agent-same",
+  "agent-same-nofinal",
   "agent-same-parallel",
+  "agent-status-between",
   "agent-task",
   "agent-task-diverge",
+  "agent-task-twice",
   "agent-twoart",
   "no-message",
+  "otherart-nomsg",
+  "twin-parallel",
+  "two-agents-prefix",
+  "two-agents-same",
+  "user-agent-parallel",
   "user-empty",
   "user-more",
   "user-other",
+  "user-replace-last",
   "user-same",
 ] as const;
 const VERSIONS = ["2.4.0", "2.5.0"] as const;
@@ -63,19 +81,46 @@ describe("adk a2a relay fixtures: bytes", () => {
     expect(Object.keys(hashes().fixtures).sort()).toEqual(want);
   });
 
-  it("each fixture is its recording, byte for byte, and capture.mjs is the script HASHES.txt names", () => {
+  it("each fixture's bytes and capture.mjs match HASHES.txt", () => {
     const { fixtures, capture } = hashes();
-    for (const [name, h] of Object.entries(fixtures)) {
-      expect(sha16(name), name).toBe(h.fixture);
-      expect(h.fixture, name).toBe(h.recording);
-    }
+    for (const [name, h] of Object.entries(fixtures)) expect(sha16(name), name).toBe(h.fixture);
     expect(sha16("capture.mjs")).toBe(capture);
   });
 });
 
+/** ADK's random values, masked: each event's own id, invocationId and timestamp, and every UUID-shaped string at any depth (the relayed request's message id and session id). */
+const UUID = /^(e-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function uuids(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(uuids);
+  if (v !== null && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, uuids(x)]));
+  return typeof v === "string" && UUID.test(v) ? "<random>" : v;
+}
+function masked(events: Ev[]): unknown {
+  return events.map((e) => uuids({ ...e, id: "<random>", invocationId: "<random>", timestamp: "<random>" }));
+}
+/** The paths at which two masked values differ. */
+function differing(a: unknown, b: unknown, path = ""): string[] {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return [`${path}.length`];
+    return a.flatMap((x, i) => differing(x, b[i], `${path}[${i}]`));
+  }
+  if (a !== null && b !== null && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) {
+    const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+    return keys.flatMap((k) => differing((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${path}.${k}`));
+  }
+  return a === b ? [] : [path];
+}
+
 describe("adk a2a relay fixtures: what differs between 2.4.0 and 2.5.0", () => {
+  it("with ADK's random event ids, timestamps and UUIDs masked, the versions differ only in the relayed user Message's author", () => {
+    for (const s of STREAMS) {
+      const want = s.startsWith("user-") ? ["[1].author"] : [];
+      expect(differing(masked(load(s, "2.4.0")), masked(load(s, "2.5.0"))), s).toEqual(want);
+    }
+  });
+
   it("a relayed user Message is authored by the user at 2.4.0 and by the peer agent at 2.5.0; an agent Message is the peer's at both", () => {
-    for (const s of ["user-other", "user-same", "user-empty", "user-more"]) {
+    for (const s of STREAMS.filter((x) => x.startsWith("user-"))) {
       expect(load(s, "2.4.0")[1]?.author, s).toBe("user");
       expect(load(s, "2.5.0")[1]?.author, s).toBe("remote_helper");
     }

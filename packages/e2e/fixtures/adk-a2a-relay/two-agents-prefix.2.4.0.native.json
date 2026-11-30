@@ -1,0 +1,227 @@
+[
+ {
+  "author": "remote_a",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "artifact": {
+     "artifactId": "art-1",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "Hel"
+      }
+     ]
+    },
+    "append": false,
+    "lastChunk": false
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "WQElIXPF",
+  "invocationId": "e-8843f4b6-1fc3-4fa8-a538-48e8792ae06b",
+  "longRunningToolIds": [],
+  "timestamp": 1796046038194,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "remote_a",
+  "partial": false,
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "3a1f7559-f6bc-4071-a936-df3e5f8aec20",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "4dfd908f-ecb0-4567-9d6f-0771ae51c123"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "message",
+    "messageId": "msg-1",
+    "role": "agent",
+    "parts": [
+     {
+      "kind": "text",
+      "text": "Hel"
+     }
+    ],
+    "taskId": "task-1",
+    "contextId": "ctx-1"
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "wk9fUDdG",
+  "invocationId": "e-8843f4b6-1fc3-4fa8-a538-48e8792ae06b",
+  "longRunningToolIds": [],
+  "timestamp": 1796046038194,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ },
+ {
+  "author": "remote_b",
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "task",
+    "id": "task-2",
+    "contextId": "ctx-2",
+    "status": {
+     "state": "working"
+    },
+    "artifacts": [
+     {
+      "artifactId": "art-1",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Hello from B"
+       }
+      ]
+     }
+    ]
+   },
+   "a2a:task_id": "task-2",
+   "a2a:context_id": "ctx-2"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "hwOWdot1",
+  "invocationId": "e-8843f4b6-1fc3-4fa8-a538-48e8792ae06b",
+  "longRunningToolIds": [],
+  "timestamp": 1796046038194,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello from B",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "remote_b",
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "55c0d947-82c2-43f0-a273-23b7b90ea1e5",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      },
+      {
+       "kind": "text",
+       "text": "For context:"
+      },
+      {
+       "kind": "text",
+       "text": "[remote_a] said: Hel"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "4dfd908f-ecb0-4567-9d6f-0771ae51c123"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "status-update",
+    "taskId": "task-2",
+    "contextId": "ctx-2",
+    "final": true,
+    "status": {
+     "state": "completed",
+     "message": {
+      "kind": "message",
+      "messageId": "msg-2",
+      "role": "agent",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Done."
+       }
+      ]
+     }
+    }
+   },
+   "a2a:task_id": "task-2",
+   "a2a:context_id": "ctx-2"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "LXuysmkQ",
+  "invocationId": "e-8843f4b6-1fc3-4fa8-a538-48e8792ae06b",
+  "longRunningToolIds": [],
+  "timestamp": 1796046038194,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Done.",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]
