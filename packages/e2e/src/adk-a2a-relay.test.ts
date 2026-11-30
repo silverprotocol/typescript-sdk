@@ -50,14 +50,17 @@ const STREAMS = [
   "message-tail-append-last",
   "no-message",
   "otherart-nomsg",
+  "restart-after-message",
   "status-after-message",
   "status-user-final",
+  "task-clears-aggregation",
   "task-status-append",
   "task-status-twice",
   "twin-order",
   "twin-parallel",
   "two-agents-prefix",
   "two-agents-same",
+  "two-artifacts-same-text",
   "user-agent-parallel",
   "user-empty",
   "user-more",
@@ -66,8 +69,17 @@ const STREAMS = [
   "user-replace-twice",
   "user-same",
 ] as const;
-/** The streams that relay a Message with role user: their names say "user". */
-const RELAYS_USER = STREAMS.filter((s) => s.includes("user"));
+/** The streams that relay a Message with role user (capture.mjs). */
+const RELAYS_USER: readonly string[] = [
+  "status-user-final",
+  "user-agent-parallel",
+  "user-empty",
+  "user-more",
+  "user-other",
+  "user-replace-last",
+  "user-replace-twice",
+  "user-same",
+];
 const VERSIONS = ["2.4.0", "2.5.0"] as const;
 const sha16 = (name: string) => createHash("sha256").update(readFileSync(join(DIR, name))).digest("hex").slice(0, 16);
 type Ev = { author?: string; content?: { role?: string; parts?: unknown[] }; [k: string]: unknown };

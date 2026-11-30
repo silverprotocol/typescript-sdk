@@ -42,6 +42,9 @@
 //   marked-replace-unequal: "Hello", an agent Message restating it, then a replacing chunk "By" marked adk_partial
 //   data-part, data-part-nomsg, file-part, file-part-nomsg: a chunk with a text part and a data or file part, with or without an agent Message
 //   twin-order: twin-parallel where the right branch streams three working statuses, so the left's aggregate arrives while the right's window is open
+//   restart-after-message: "Hel", an agent Message, then "Bye" replacing, "XX" appended and marked adk_partial, "!" appended as the last
+//   task-clears-aggregation: "Hel", a Task restating it, then "lo" appended, "XX" appended and marked adk_partial, "!" appended as the last
+//   two-artifacts-same-text: "Hel" in art-1, "He" and an appended last "l" in art-2, then an appended last "lo" in art-1
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -187,4 +190,23 @@ for (const [name, [ca, cb]] of Object.entries(twinStreams)) {
   };
   for (const [name, chunks] of Object.entries(moreStreams)) await run(name, remote("remote_helper", chunks));
   for (const [name, [ca, cb]] of Object.entries(moreTwins)) await run(name, new adk.ParallelAgent({ name: "fan_out", subAgents: [new adk.SequentialAgent({ name: "left", subAgents: [remote("remote_helper", ca)] }), new adk.SequentialAgent({ name: "right", subAgents: [remote("remote_helper", cb)] })] }));
+}
+
+// Streams that follow ADK's own aggregation through a restart, a Task and two artifacts; their helpers are scoped to this block.
+{
+  const T = "task-1", C = "ctx-1";
+  const task = { kind: "task", id: T, contextId: C, status: { state: "working" } };
+  const chunk = (art, parts, append, lastChunk, metadata) => ({ kind: "artifact-update", taskId: T, contextId: C, artifact: { artifactId: art, parts: typeof parts === "string" ? text(parts) : parts, ...(metadata ? { metadata } : {}) }, append, lastChunk });
+  let mid = 0; const message = (role, t) => ({ kind: "message", messageId: `msg-${++mid}`, role, parts: text(t), taskId: T, contextId: C });
+  const midTask = (arts, status) => ({ kind: "task", id: T, contextId: C, status: { state: "working", ...(status ? { message: { kind: "message", messageId: `st-${++mid}`, role: "agent", parts: text(status) } } : {}) }, artifacts: arts.map(([id, t]) => ({ artifactId: id, parts: text(t) })) });
+  const status = (t) => ({ kind: "status-update", taskId: T, contextId: C, final: false, status: { state: "working", message: { kind: "message", messageId: `s-${++mid}`, role: "agent", parts: text(t) } } });
+  const final = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed", message: { kind: "message", messageId: "fin", role: "agent", parts: text("Done.") } } };
+  const finalBare = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed" } };
+  const H = chunk("art-1", "Hel", false, false);
+  const aggregationStreams = {
+    "restart-after-message": [task, H, message("agent", "Hel"), chunk("art-1", "Bye", false, false), chunk("art-1", "XX", true, false, { adk_partial: true }), chunk("art-1", "!", true, true), final],
+    "task-clears-aggregation": [task, H, midTask([["art-1", "Hel"]]), chunk("art-1", "lo", true, false), chunk("art-1", "XX", true, false, { adk_partial: true }), chunk("art-1", "!", true, true), final],
+    "two-artifacts-same-text": [task, H, chunk("art-2", "He", false, false), chunk("art-2", "l", true, true), chunk("art-1", "lo", true, true), final],
+  };
+  for (const [name, chunks] of Object.entries(aggregationStreams)) await run(name, remote("remote_helper", chunks));
 }
