@@ -1,0 +1,262 @@
+[
+ {
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "artifact": {
+     "artifactId": "art-1",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "Hello"
+      }
+     ]
+    },
+    "append": false,
+    "lastChunk": false
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "y0sKNcco",
+  "invocationId": "e-48a7b846-c448-46d8-9a1a-478fa34b7fc3",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796049587566,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "partial": false,
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "d3a7be70-1efd-4ca2-b05e-9e19f42679ef",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "244ce56b-88f2-4516-b2e7-78d148999983"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "message",
+    "messageId": "msg-15",
+    "role": "agent",
+    "parts": [
+     {
+      "kind": "text",
+      "text": "Hello"
+     }
+    ],
+    "taskId": "task-1",
+    "contextId": "ctx-1"
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "NzL7Oy9O",
+  "invocationId": "e-48a7b846-c448-46d8-9a1a-478fa34b7fc3",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796049587566,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ },
+ {
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "artifact": {
+     "artifactId": "art-1",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "By"
+      }
+     ],
+     "metadata": {
+      "adk_partial": true
+     }
+    },
+    "append": false,
+    "lastChunk": false
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "p0NbcRns",
+  "invocationId": "e-48a7b846-c448-46d8-9a1a-478fa34b7fc3",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796049587566,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "By",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "remote_helper",
+  "invocationId": "e-48a7b846-c448-46d8-9a1a-478fa34b7fc3",
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello"
+    }
+   ]
+  },
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "artifact": {
+     "artifactId": "art-1",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "Hello"
+      }
+     ]
+    },
+    "append": false,
+    "lastChunk": false
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "turnComplete": false,
+  "partial": false,
+  "id": "xAgYu1Xa",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796049587566
+ },
+ {
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "d3a7be70-1efd-4ca2-b05e-9e19f42679ef",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "244ce56b-88f2-4516-b2e7-78d148999983"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "status-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "final": true,
+    "status": {
+     "state": "completed",
+     "message": {
+      "kind": "message",
+      "messageId": "fin",
+      "role": "agent",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Done."
+       }
+      ]
+     }
+    }
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "8PtSjREX",
+  "invocationId": "e-48a7b846-c448-46d8-9a1a-478fa34b7fc3",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796049587566,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Done.",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]

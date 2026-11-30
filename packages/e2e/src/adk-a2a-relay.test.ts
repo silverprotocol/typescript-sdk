@@ -38,8 +38,23 @@ const STREAMS = [
   "agent-task-diverge",
   "agent-task-twice",
   "agent-twoart",
+  "data-part",
+  "data-part-nomsg",
+  "end-of-kept",
+  "file-part",
+  "file-part-nomsg",
+  "marked-append",
+  "marked-replace-unequal",
+  "message-same-append-last",
+  "message-tail-append",
+  "message-tail-append-last",
   "no-message",
   "otherart-nomsg",
+  "status-after-message",
+  "status-user-final",
+  "task-status-append",
+  "task-status-twice",
+  "twin-order",
   "twin-parallel",
   "two-agents-prefix",
   "two-agents-same",
@@ -48,8 +63,11 @@ const STREAMS = [
   "user-more",
   "user-other",
   "user-replace-last",
+  "user-replace-twice",
   "user-same",
 ] as const;
+/** The streams that relay a Message with role user: their names say "user". */
+const RELAYS_USER = STREAMS.filter((s) => s.includes("user"));
 const VERSIONS = ["2.4.0", "2.5.0"] as const;
 const sha16 = (name: string) => createHash("sha256").update(readFileSync(join(DIR, name))).digest("hex").slice(0, 16);
 type Ev = { author?: string; content?: { role?: string; parts?: unknown[] }; [k: string]: unknown };
@@ -114,13 +132,13 @@ function differing(a: unknown, b: unknown, path = ""): string[] {
 describe("adk a2a relay fixtures: what differs between 2.4.0 and 2.5.0", () => {
   it("with ADK's random event ids, timestamps and UUIDs masked, the versions differ only in the relayed user Message's author", () => {
     for (const s of STREAMS) {
-      const want = s.startsWith("user-") ? ["[1].author"] : [];
+      const want = RELAYS_USER.includes(s) ? ["[1].author"] : [];
       expect(differing(masked(load(s, "2.4.0")), masked(load(s, "2.5.0"))), s).toEqual(want);
     }
   });
 
   it("a relayed user Message is authored by the user at 2.4.0 and by the peer agent at 2.5.0; an agent Message is the peer's at both", () => {
-    for (const s of STREAMS.filter((x) => x.startsWith("user-"))) {
+    for (const s of RELAYS_USER) {
       expect(load(s, "2.4.0")[1]?.author, s).toBe("user");
       expect(load(s, "2.5.0")[1]?.author, s).toBe("remote_helper");
     }

@@ -319,9 +319,9 @@ files.
 `packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
 with a stub A2A `client` that streams the peer's chunks (no model, no key, no
-network). Unless its entry says otherwise, a stream starts with a task and an
-artifact chunk `"Hel"` that is not the artifact's last, and ends with the final
-status and its message `"Done."`. Between those, the streams carry:
+network). Most streams start with a task and an artifact chunk `"Hel"` that is
+not the artifact's last, and end with the final status and its message
+`"Done."`; `capture.mjs` lists every stream's chunks. The streams carry:
 - `user-other`: a Message with role `user` and text `"Hello"`;
 - `user-same`: a Message with role `user` and text `"Hel"`;
 - `agent-same`: a Message with role `agent` and text `"Hel"`;
@@ -375,7 +375,19 @@ status and its message `"Done."`. Between those, the streams carry:
   remote agents in a `SequentialAgent`, the first ending with a final status
   that has no message (`two-agents-same`, `two-agents-prefix`); and two
   same-named remote agents in two `ParallelAgent` branches with equal task and
-  artifact ids (`twin-parallel`);
+  artifact ids (`twin-parallel`), where the second branch also streams working
+  statuses (`twin-order`); a user Message before two replacing chunks
+  (`user-replace-twice`) or after a working status (`status-user-final`); an
+  agent Message followed by an appended chunk (`message-tail-append`,
+  `message-tail-append-last`, `message-same-append-last`); Tasks restating the
+  artifact with a working status message (`task-status-twice`,
+  `task-status-append`); restating Messages ending with a final status that has
+  no message (`end-of-kept`); chunks marked `adk_partial`, appended before a
+  last chunk or replacing after a Message (`marked-append`,
+  `marked-replace-unequal`); a working status after a Message
+  (`status-after-message`); and a chunk carrying a data or file part beside
+  its text, with or without an agent Message (`data-part`, `data-part-nomsg`,
+  `file-part`, `file-part-nomsg`);
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:
