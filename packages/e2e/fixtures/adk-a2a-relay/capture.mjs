@@ -21,6 +21,17 @@
 //   agent-newart   agent-same, then a replacing art-1 chunk "Bye" (the last), an art-3 chunk "X" and a replacing art-3 chunk "Xy" (the last), final status
 //   agent-task     task, chunk "Hel", a Task restating art-1 "Hel", an appended art-1 chunk "lo", a Task restating art-1 "Hello", final status
 //   agent-task-diverge  task, chunk "Hel", an appended art-1 chunk "lo", a Task restating art-1 as "Help me", final status
+// Streams built per peer (its own task and context ids), each as the literals below say:
+//   agent-task-twice, agent-message-task-hello, agent-message-twice: "Hel", then two restatements "Hello" (Tasks, a Message and a Task, or Messages)
+//   agent-after-append-last, agent-after-replace-last: "Hel", a last chunk appending "lo" or replacing with "Bye", then a Message restating it
+//   agent-status-between: "Hel", a working status with the message "Thinking", an appended "lo"
+//   agent-othertext: "Hel", then a Message with other text; otherart-nomsg: "Hel", then a second artifact's last chunk "Bye"
+//   agent-same-nofinal: agent-same with a final status that has no message; agent-adkpartial: agent-same, then "lo" marked adk_partial
+//   agent-adkpartial-replace: agent-same, then a replacing chunk "Bye" (not the last) marked adk_partial
+//   user-replace-last: "Hel", a user Message "Hel", a last chunk replacing with "Hello"
+//   agent-more-parallel, agent-replace-parallel, user-agent-parallel: under a ParallelAgent "fan_out"
+//   two-agents-same, two-agents-prefix: a SequentialAgent "seq" of remote_a and remote_b, the first ending with a final status that has no message
+//   twin-parallel: a ParallelAgent of two SequentialAgents, each holding a RemoteA2AAgent "remote_helper" with equal task and artifact ids
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -66,4 +77,69 @@ for (const [name, chunks] of Object.entries(streams)) {
   for await (const ev of runner.runAsync({ userId: "u", sessionId: sess.id, newMessage: { role: "user", parts: [{ text: "ask the peer" }] } })) events.push(JSON.parse(JSON.stringify(ev)));
   writeFileSync(join(OUT, `${name}.${version}.native.json`), JSON.stringify(events, null, 1) + "\n");
   console.log(version, name, events.length, events.map((e) => `${e.author}/${e.content?.role ?? "-"}/${e.partial}:${(e.content?.parts ?? []).map((p) => p.text).join("|")}`).join("  "));
+}
+
+const peer = (T, C = "ctx-1") => {
+  const task = { kind: "task", id: T, contextId: C, status: { state: "working" } };
+  const chunk = (art, t, append, lastChunk, metadata) => ({ kind: "artifact-update", taskId: T, contextId: C, artifact: { artifactId: art, parts: text(t), ...(metadata ? { metadata } : {}) }, append, lastChunk });
+  const message = (role, t, id = "msg-1") => ({ kind: "message", messageId: id, role, parts: text(t), taskId: T, contextId: C });
+  const midTask = (arts) => ({ kind: "task", id: T, contextId: C, status: { state: "working" }, artifacts: arts.map(([id, t]) => ({ artifactId: id, parts: text(t) })) });
+  const status = (t) => ({ kind: "status-update", taskId: T, contextId: C, final: false, status: { state: "working", message: { kind: "message", messageId: "msg-s", role: "agent", parts: text(t) } } });
+  const final = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed", message: { kind: "message", messageId: "msg-2", role: "agent", parts: text("Done.") } } };
+  const finalBare = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed" } };
+  return { task, chunk, message, midTask, status, final, finalBare };
+};
+const p = peer("task-1");
+const H = p.chunk("art-1", "Hel", false, false);
+const peerStreams = {
+  // two restatements "Hello" after "Hel"
+  "agent-task-twice": [p.task, H, p.midTask([["art-1", "Hello"]]), p.midTask([["art-1", "Hello"]]), p.final],
+  "agent-message-task-hello": [p.task, H, p.message("agent", "Hello"), p.midTask([["art-1", "Hello"]]), p.final],
+  "agent-message-twice": [p.task, H, p.message("agent", "Hello"), p.message("agent", "Hello", "msg-3"), p.final],
+  // a restatement after the artifact's last chunk
+  "agent-after-append-last": [p.task, H, p.chunk("art-1", "lo", true, true), p.message("agent", "Hello"), p.final],
+  "agent-after-replace-last": [p.task, H, p.chunk("art-1", "Bye", false, true), p.message("agent", "Bye"), p.final],
+  // a status message between chunks, other text, a second artifact with no Message
+  "agent-status-between": [p.task, H, p.status("Thinking"), p.chunk("art-1", "lo", true, false), p.final],
+  "agent-othertext": [p.task, H, p.message("agent", "Working on it"), p.final],
+  "otherart-nomsg": [p.task, H, p.chunk("art-2", "Bye", false, true), p.final],
+  // a final status with no message, a chunk marked adk_partial
+  "agent-same-nofinal": [p.task, H, p.message("agent", "Hel"), p.finalBare],
+  "agent-adkpartial": [p.task, H, p.message("agent", "Hel"), p.chunk("art-1", "lo", true, false, { adk_partial: true }), p.final],
+  "agent-adkpartial-replace": [p.task, H, p.message("agent", "Hel"), p.chunk("art-1", "Bye", false, false, { adk_partial: true }), p.final],
+  // a replacing last chunk after a user Message
+  "user-replace-last": [p.task, H, p.message("user", "Hel"), p.chunk("art-1", "Hello", false, true), p.final],
+  // under a ParallelAgent
+  "agent-more-parallel": { parallel: true, chunks: [p.task, H, p.message("agent", "Hel"), p.chunk("art-1", "lo", true, false), p.final] },
+  "agent-replace-parallel": { parallel: true, chunks: [p.task, H, p.message("agent", "Hel"), p.chunk("art-1", "Bye", false, false), p.final] },
+  "user-agent-parallel": { parallel: true, chunks: [p.task, H, p.message("user", "Q"), p.message("agent", "Hel", "msg-3"), p.final] },
+};
+// A SequentialAgent "seq" of remote_a and remote_b, each with its own client.
+const a = peer("task-1"), b = peer("task-2", "ctx-2");
+const seqStreams = {
+  "two-agents-same": [[a.task, a.chunk("art-1", "Hel", false, false), a.midTask([["art-1", "Hel"]]), a.finalBare], [b.task, b.midTask([["art-1", "Hel"]]), b.final]],
+  "two-agents-prefix": [[a.task, a.chunk("art-1", "Hel", false, false), a.message("agent", "Hel"), a.finalBare], [b.task, b.midTask([["art-1", "Hello from B"]]), b.final]],
+};
+// Two same-named RemoteA2AAgents in two ParallelAgent branches, with equal task and artifact ids.
+const twinStreams = {
+  "twin-parallel": [[p.task, H, p.message("agent", "Hel"), p.final], [p.task, p.chunk("art-1", "Zed", false, false), p.final]],
+};
+const clientOf = (chunks) => ({ async *sendMessageStream() { for (const c of chunks) yield structuredClone(c); }, async sendMessage() { throw new Error("streaming only"); } });
+const remote = (name, chunks) => new adk.RemoteA2AAgent({ name, description: "remote", client: clientOf(chunks) });
+async function run(name, agent) {
+  const runner = new adk.InMemoryRunner({ agent, appName: "relay" });
+  const sess = await runner.sessionService.createSession({ appName: runner.appName, userId: "u" });
+  const events = [];
+  for await (const ev of runner.runAsync({ userId: "u", sessionId: sess.id, newMessage: { role: "user", parts: [{ text: "ask the peer" }] } })) events.push(JSON.parse(JSON.stringify(ev)));
+  writeFileSync(join(OUT, `${name}.${version}.native.json`), JSON.stringify(events, null, 1) + "\n");
+  console.log(version, name, events.map((e) => `${e.author}@${e.branch ?? "-"}/${e.partial}/${e.turnComplete}:${(e.content?.parts ?? []).map((x) => x.text).join("|")}`).join("  "));
+}
+for (const [name, s] of Object.entries(peerStreams)) {
+  const { parallel, chunks } = Array.isArray(s) ? { chunks: s } : s;
+  const r = remote("remote_helper", chunks);
+  await run(name, parallel ? new adk.ParallelAgent({ name: "fan_out", subAgents: [r] }) : r);
+}
+for (const [name, [ca, cb]] of Object.entries(seqStreams)) await run(name, new adk.SequentialAgent({ name: "seq", subAgents: [remote("remote_a", ca), remote("remote_b", cb)] }));
+for (const [name, [ca, cb]] of Object.entries(twinStreams)) {
+  await run(name, new adk.ParallelAgent({ name: "fan_out", subAgents: [new adk.SequentialAgent({ name: "left", subAgents: [remote("remote_helper", ca)] }), new adk.SequentialAgent({ name: "right", subAgents: [remote("remote_helper", cb)] })] }));
 }
