@@ -1,0 +1,224 @@
+[
+ {
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "task",
+    "id": "task-1",
+    "contextId": "ctx-1",
+    "status": {
+     "state": "working"
+    },
+    "artifacts": [
+     {
+      "artifactId": "art-1",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Hel"
+       }
+      ]
+     }
+    ]
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "MvLMEEXX",
+  "invocationId": "e-532d20a5-f62d-4a97-9056-f1937a65c039",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796053784162,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "final": false,
+    "status": {
+     "state": "working",
+     "message": {
+      "kind": "message",
+      "messageId": "s-1",
+      "role": "agent",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Thinking"
+       }
+      ]
+     }
+    }
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "mnF5mbs3",
+  "invocationId": "e-532d20a5-f62d-4a97-9056-f1937a65c039",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796053784162,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Thinking",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "partial": false,
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "ee6ad7b7-c573-46f9-8744-ee787581fffb",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "11c94522-302d-4269-bbdd-f3fdf7f94623"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "message",
+    "messageId": "msg-2",
+    "role": "agent",
+    "parts": [
+     {
+      "kind": "text",
+      "text": "Thinking"
+     }
+    ],
+    "taskId": "task-1",
+    "contextId": "ctx-1"
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "pdf0fNRb",
+  "invocationId": "e-532d20a5-f62d-4a97-9056-f1937a65c039",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796053784162,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Thinking",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ },
+ {
+  "customMetadata": {
+   "a2a:request": {
+    "message": {
+     "kind": "message",
+     "messageId": "ee6ad7b7-c573-46f9-8744-ee787581fffb",
+     "role": "user",
+     "parts": [
+      {
+       "kind": "text",
+       "text": "ask the peer"
+      }
+     ],
+     "metadata": {
+      "adk_app_name": "relay",
+      "adk_user_id": "u",
+      "adk_session_id": "11c94522-302d-4269-bbdd-f3fdf7f94623"
+     }
+    }
+   },
+   "a2a:response": {
+    "kind": "status-update",
+    "taskId": "task-1",
+    "contextId": "ctx-1",
+    "final": true,
+    "status": {
+     "state": "completed",
+     "message": {
+      "kind": "message",
+      "messageId": "fin",
+      "role": "agent",
+      "parts": [
+       {
+        "kind": "text",
+        "text": "Done."
+       }
+      ]
+     }
+    }
+   },
+   "a2a:task_id": "task-1",
+   "a2a:context_id": "ctx-1"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "ME5k6YAA",
+  "invocationId": "e-532d20a5-f62d-4a97-9056-f1937a65c039",
+  "author": "remote_helper",
+  "longRunningToolIds": [],
+  "timestamp": 1796053784162,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Done.",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]
