@@ -235,7 +235,7 @@ not the artifact's last, and end with the final status and its message
   a chunk or a user Message beside the agent Message under a `ParallelAgent`
   (`agent-more-parallel`, `agent-replace-parallel`, `user-agent-parallel`); two
   remote agents in a `SequentialAgent`, the first ending with a final status
-  that has no message (`two-agents-same`, `two-agents-prefix`); and two
+  that has no message (`two-agents-same`, `two-agents-prefix`); two
   same-named remote agents in two `ParallelAgent` branches with equal task and
   artifact ids (`twin-parallel`), where the second branch also streams working
   statuses (`twin-order`); a user Message before two replacing chunks
@@ -247,9 +247,12 @@ not the artifact's last, and end with the final status and its message
   no message (`end-of-kept`); chunks marked `adk_partial`, appended before a
   last chunk or replacing after a Message (`marked-append`,
   `marked-replace-unequal`); a working status after a Message
-  (`status-after-message`); and a chunk carrying a data or file part beside
+  (`status-after-message`); a chunk carrying a data or file part beside
   its text, with or without an agent Message (`data-part`, `data-part-nomsg`,
-  `file-part`, `file-part-nomsg`);
+  `file-part`, `file-part-nomsg`); and chunks that ADK aggregates across a
+  restart after a Message, across a Task, and in two artifacts at once
+  (`restart-after-message`, `task-clears-aggregation`,
+  `two-artifacts-same-text`);
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:
