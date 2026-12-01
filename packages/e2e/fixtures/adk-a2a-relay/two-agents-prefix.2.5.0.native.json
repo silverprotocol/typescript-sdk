@@ -28,11 +28,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "BIrXnHSZ",
-  "invocationId": "e-c90808b8-58e7-4fb4-b719-a9a32d8b22c4",
+  "id": "QaVD1KdZ",
+  "invocationId": "e-ab36b316-e8b9-4fc1-a720-7f1ec8ca6732",
   "author": "remote_a",
   "longRunningToolIds": [],
-  "timestamp": 1796053784153,
+  "timestamp": 1796088840190,
   "content": {
    "role": "model",
    "parts": [
@@ -49,7 +49,7 @@
    "a2a:request": {
     "message": {
      "kind": "message",
-     "messageId": "e40a6d27-ad95-4460-a924-0aab6e89093d",
+     "messageId": "bb0ff984-f559-42fd-be01-9b92606599ae",
      "role": "user",
      "parts": [
       {
@@ -60,7 +60,7 @@
      "metadata": {
       "adk_app_name": "relay",
       "adk_user_id": "u",
-      "adk_session_id": "df9c4d76-3022-4fdb-be4b-6aa9cb734d56"
+      "adk_session_id": "21a4808d-674c-40ab-b2ac-6e931a5545a7"
      }
     }
    },
@@ -87,11 +87,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "KPcMS60Q",
-  "invocationId": "e-c90808b8-58e7-4fb4-b719-a9a32d8b22c4",
+  "id": "4FjKOfUH",
+  "invocationId": "e-ab36b316-e8b9-4fc1-a720-7f1ec8ca6732",
   "author": "remote_a",
   "longRunningToolIds": [],
-  "timestamp": 1796053784153,
+  "timestamp": 1796088840190,
   "content": {
    "role": "model",
    "parts": [
@@ -134,11 +134,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "m2mPjE7j",
-  "invocationId": "e-c90808b8-58e7-4fb4-b719-a9a32d8b22c4",
+  "id": "PDWCLyQ6",
+  "invocationId": "e-ab36b316-e8b9-4fc1-a720-7f1ec8ca6732",
   "author": "remote_b",
   "longRunningToolIds": [],
-  "timestamp": 1796053784154,
+  "timestamp": 1796088840190,
   "content": {
    "role": "model",
    "parts": [
@@ -155,7 +155,7 @@
    "a2a:request": {
     "message": {
      "kind": "message",
-     "messageId": "4d742fd2-0478-4564-9bf1-e09ce3258cdc",
+     "messageId": "977c1ab2-57c3-4755-873c-3aea6216f00a",
      "role": "user",
      "parts": [
       {
@@ -174,7 +174,7 @@
      "metadata": {
       "adk_app_name": "relay",
       "adk_user_id": "u",
-      "adk_session_id": "df9c4d76-3022-4fdb-be4b-6aa9cb734d56"
+      "adk_session_id": "21a4808d-674c-40ab-b2ac-6e931a5545a7"
      }
     }
    },
@@ -208,11 +208,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "JN9YdMbe",
-  "invocationId": "e-c90808b8-58e7-4fb4-b719-a9a32d8b22c4",
+  "id": "p1rCDsfh",
+  "invocationId": "e-ab36b316-e8b9-4fc1-a720-7f1ec8ca6732",
   "author": "remote_b",
   "longRunningToolIds": [],
-  "timestamp": 1796053784154,
+  "timestamp": 1796088840190,
   "content": {
    "role": "model",
    "parts": [

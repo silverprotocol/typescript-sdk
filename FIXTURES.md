@@ -252,14 +252,28 @@ not the artifact's last, and end with the final status and its message
   `file-part`, `file-part-nomsg`); chunks that ADK aggregates across a
   restart after a Message, across a Task, and in two artifacts at once
   (`restart-after-message`, `task-clears-aggregation`,
-  `two-artifacts-same-text`); and Tasks, working statuses and Messages beside
+  `two-artifacts-same-text`); Tasks, working statuses and Messages beside
   ADK's aggregation, two artifacts restated by Tasks or replaced after a
   Message, and a chunk whose event-level metadata carries
   `adk_custom_metadata` (`task-status-then-message`, `two-artifact-tasks`,
   `two-artifact-message-replace`, `custom-metadata-chunk`,
   `task-status-final-twice`, `task-append-replace-last`,
   `file-part-append-marked`, `status-between-final`,
-  `status-last-other-replace`, `status-task-grown`, `status-two-tasks`);
+  `status-last-other-replace`, `status-task-grown`, `status-two-tasks`); a
+  chunk carrying a thought part, citation metadata, or an
+  `adk_custom_metadata` key that starts `a2a:` (`thought-chunk`,
+  `citation-chunk`, `custom-metadata-relay-prefix`); a chunk with a file part
+  that is its artifact's last or is followed by a final status, then an
+  appended chunk and a Message (`file-last-then-append`,
+  `file-final-then-append`); chunks of two task ids on one artifact id
+  (`two-tasks-one-artifact`, `two-tasks-equal-text`, `two-tasks-append-last`);
+  a replacing last chunk after a Message, a Message between two last chunks,
+  and a replacing chunk before a Message (`replace-last-after-message`,
+  `replace-last-message-append-last`, `replace-then-message`); a Task, with or
+  without `adk_partial` in its metadata, before an appended chunk and a
+  Message (`marked-task`, `task-then-append-message`); and two remote agents
+  in a `SequentialAgent` with equal task, context and artifact ids
+  (`two-agents-same-ids`);
 - `no-message`: no Message (the control).
 
 Each stream is recorded at `@google/adk` 2.4.0 and at 2.5.0:

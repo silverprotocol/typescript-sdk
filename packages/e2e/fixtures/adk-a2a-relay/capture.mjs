@@ -56,6 +56,20 @@
 //   status-last-other-replace: "Hel", a working status, an appended last "lo", then "lo" as the last chunk of art-2
 //   status-task-grown: "Hel", a working status, an appended "lo", a Task restating "Hello" with a status message
 //   status-two-tasks: "Hel", a working status, then two Tasks restating "Hello"
+//   custom-metadata-relay-prefix: custom-metadata-chunk with an adk_custom_metadata key that starts "a2a:"
+//   citation-chunk: agent-same, with adk_citation_metadata on the chunk's event-level metadata
+//   thought-chunk: a chunk whose text part "hm" is marked adk_thought, then a text part "Hel"; an agent Message "Hel"
+//   file-last-then-append: "Hel" and a file part as an appended last chunk, an appended "X", an agent Message "X"
+//   file-final-then-append: "Hel" and a file part, a final status "Mid.", an appended "X", an agent Message "X", a final status
+//   two-tasks-one-artifact: "Hello" in task-1's art-1, then "Hel" and an appended last "lo" in task-2's art-1, an agent Message "Hello" on task-2
+//   replace-last-after-message: "Hel", an agent Message "Hel", then "Hel" replacing as the last chunk
+//   marked-task: "Hel", a Task restating it with adk_partial in its metadata, an appended "lo", an agent Message "Hello"
+//   replace-last-message-append-last: "Hel" as the last chunk, an agent Message "Hel", an appended last "Hel"
+//   two-tasks-equal-text: "Hel" in task-1, "Bye" as task-2's last chunk, an appended "Hel" in task-1, an agent Message "Hel"
+//   replace-then-message: "Hel", "Bye" replacing (not the last), an agent Message "Bye"
+//   task-then-append-message: "Hel", a Task restating it, an appended "lo", an agent Message "lo"
+//   two-tasks-append-last: "Hel" in task-2's art-1, then "Hello" appended as task-1's last chunk, and no Message
+//   two-agents-same-ids: two-agents-same with equal task, context and artifact ids; remote_b appends a last "Hel", then an agent Message "Hel"
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -248,4 +262,39 @@ for (const [name, [ca, cb]] of Object.entries(twinStreams)) {
     "status-two-tasks": [task, H, status("Thinking"), midTask([["art-1", "Hello"]]), midTask([["art-1", "Hello"]]), final],
   };
   for (const [name, chunks] of Object.entries(statusStreams)) await run(name, remote("remote_helper", chunks));
+}
+
+// Streams with a second task id, a thought part, citation and prefixed custom metadata, a file part before an append, and two peers with equal ids; their helpers are scoped to this block.
+{
+  const T = "task-1", C = "ctx-1";
+  const task = { kind: "task", id: T, contextId: C, status: { state: "working" } };
+  const chunkOf = (tid, art, parts, append, lastChunk) => ({ kind: "artifact-update", taskId: tid, contextId: C, artifact: { artifactId: art, parts: typeof parts === "string" ? text(parts) : parts }, append, lastChunk });
+  const chunk = (art, parts, append, lastChunk) => chunkOf(T, art, parts, append, lastChunk);
+  let mid = 0; const message = (role, t, tid = T) => ({ kind: "message", messageId: `msg-${++mid}`, role, parts: text(t), taskId: tid, contextId: C });
+  const finalOf = (t, id = "fin") => ({ kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed", message: { kind: "message", messageId: id, role: "agent", parts: text(t) } } });
+  const final = finalOf("Done.");
+  const finalBare = { kind: "status-update", taskId: T, contextId: C, final: true, status: { state: "completed" } };
+  const withFile = (t) => [{ kind: "text", text: t }, { kind: "file", file: { uri: "https://example.com/a.png", mimeType: "image/png" } }];
+  const H = chunk("art-1", "Hel", false, false);
+  const restating = (t, metadata) => ({ kind: "task", id: T, contextId: C, status: { state: "working" }, artifacts: [{ artifactId: "art-1", parts: text(t) }], ...(metadata ? { metadata } : {}) });
+  const taskIdStreams = {
+    "custom-metadata-relay-prefix": [task, { ...H, metadata: { adk_custom_metadata: { "a2a:note": "x" } } }, message("agent", "Hel"), final],
+    "citation-chunk": [task, { ...H, metadata: { adk_citation_metadata: { citations: [{ startIndex: 0, endIndex: 3, uri: "https://example.com/cite" }] } } }, message("agent", "Hel"), final],
+    "thought-chunk": [task, chunk("art-1", [{ kind: "text", text: "hm", metadata: { adk_thought: true } }, { kind: "text", text: "Hel" }], false, false), message("agent", "Hel"), final],
+    "file-last-then-append": [task, chunk("art-1", withFile("Hel"), true, true), chunk("art-1", "X", true, false), message("agent", "X"), final],
+    "file-final-then-append": [task, chunk("art-1", withFile("Hel"), false, false), finalOf("Mid.", "mid"), chunk("art-1", "X", true, false), message("agent", "X"), final],
+    "two-tasks-one-artifact": [task, chunkOf("task-1", "art-1", "Hello", false, false), chunkOf("task-2", "art-1", "Hel", false, false), chunkOf("task-2", "art-1", "lo", true, true), message("agent", "Hello", "task-2"), final],
+    "replace-last-after-message": [task, H, message("agent", "Hel"), chunk("art-1", "Hel", false, true), final],
+    "marked-task": [task, H, restating("Hel", { adk_partial: true }), chunk("art-1", "lo", true, false), message("agent", "Hello"), final],
+    "replace-last-message-append-last": [task, chunk("art-1", "Hel", false, true), message("agent", "Hel"), chunk("art-1", "Hel", true, true), final],
+    "two-tasks-equal-text": [task, chunkOf("task-1", "art-1", "Hel", false, false), chunkOf("task-2", "art-1", "Bye", false, true), chunkOf("task-1", "art-1", "Hel", true, false), message("agent", "Hel"), final],
+    "replace-then-message": [task, H, chunk("art-1", "Bye", false, false), message("agent", "Bye"), final],
+    "task-then-append-message": [task, H, restating("Hel"), chunk("art-1", "lo", true, false), message("agent", "lo"), final],
+    "two-tasks-append-last": [task, chunkOf("task-2", "art-1", "Hel", false, false), chunkOf("task-1", "art-1", "Hello", true, true), final],
+  };
+  const equalIdStreams = {
+    "two-agents-same-ids": [[task, H, finalBare], [task, chunk("art-1", "Hel", true, true), message("agent", "Hel"), final]],
+  };
+  for (const [name, chunks] of Object.entries(taskIdStreams)) await run(name, remote("remote_helper", chunks));
+  for (const [name, [ca, cb]] of Object.entries(equalIdStreams)) await run(name, new adk.SequentialAgent({ name: "seq", subAgents: [remote("remote_a", ca), remote("remote_b", cb)] }));
 }
