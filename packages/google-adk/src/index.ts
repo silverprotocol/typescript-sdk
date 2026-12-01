@@ -2825,6 +2825,44 @@ function relayWindowsEndedBy(
     .map(([key]) => key);
 }
 
+/** The relay record (`a2a:response`) of an event ADK's RemoteA2AAgent relayed. */
+function relayRecordOf(event: AdkEvent): { readonly [k: string]: JsonValue } | undefined {
+  const metadata: unknown = event.customMetadata;
+  if (!isJsonObject(metadata)) return undefined;
+  const response: unknown = metadata["a2a:response"];
+  return isJsonObject(response) ? response : undefined;
+}
+
+/** Whether a relayed record marks its event `adk_partial`, which ADK's
+ *  aggregation of relayed artifacts skips (a2a_remote_agent_run_processor
+ *  aggregatePartial reads an artifact update's artifact metadata, and any
+ *  other record's own metadata). */
+function isMarkedAdkPartial(record: { readonly [k: string]: JsonValue }): boolean {
+  const artifact = record["artifact"];
+  const metadata = record["kind"] === "artifact-update" ? (isJsonObject(artifact) ? artifact["metadata"] : undefined) : record["metadata"];
+  if (!isJsonObject(metadata)) return false;
+  const marked = metadata["adk_partial"];
+  return marked !== undefined && marked !== null && marked !== false && marked !== 0 && marked !== "";
+}
+
+/** ADK's own aggregate of a relayed artifact (buildNonPartialAggregation):
+ *  the artifact's record, partial:false and an explicit turnComplete:false,
+ *  which no peer artifact event carries. */
+function isAdkRelayAggregate(event: AdkEvent): boolean {
+  return relayRecordOf(event)?.["kind"] === "artifact-update" && event.partial === false && event.turnComplete === false;
+}
+
+/** ADK's aggregate carrying nothing the facet maps but its text and state:
+ *  no usage, grounding or citations, and no metadata entry but the relay's
+ *  four (RELAY_BOOKKEEPING_KEYS). ADK merges the chunks' metadata into it,
+ *  and a peer's entry can start with "a2a:" too. */
+function isBareAdkRelayAggregate(event: AdkEvent): boolean {
+  if (!isAdkRelayAggregate(event)) return false;
+  if (event.usageMetadata !== undefined || event.groundingMetadata !== undefined || event.citationMetadata !== undefined) return false;
+  const metadata: unknown = event.customMetadata;
+  return isJsonObject(metadata) && Object.keys(metadata).every((k) => RELAY_BOOKKEEPING_KEYS.has(k));
+}
+
 export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normalizer {
   // The per-invoke id stem, drawn ONCE here, OUTSIDE the inner, so a rebuild
   // re-drives to the same ids and no push() reads randomness.
@@ -2853,6 +2891,18 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // closes the window first, as the call the record followed had ended; any
   // of those three keeps it open, as the record came from inside the call.
   const heldByStateRecord = new Set<string>();
+  // ADK's own aggregation of each relayed artifact, as
+  // a2a_remote_agent_run_processor aggregatePartial keeps it (@google/adk
+  // 2.4.0 and 2.5.0): by author, branch, node path, task and artifact, the
+  // text of the chunks ADK aggregates. A chunk that does not append starts
+  // it again, a chunk whose artifact metadata sets adk_partial leaves it as
+  // it is, and a Task, or the final status update after ADK's aggregates,
+  // ends every entry of the source. ADK's aggregate of an artifact is the
+  // concatenation of exactly those chunks, so an aggregate whose text equals
+  // its artifact's entry repeats chunks already rendered and renders
+  // nothing. One that equals none (a host that drops partial events, an
+  // aggregate with a non-text part) is read as any repeat is.
+  const adkAggregation = new Map<string, { readonly text: string; readonly closed: boolean }>();
   // Per Interactions response (interactionId): what the facet maps of the
   // response's last event, when that event was a close (interactionsClose);
   // no entry after any other event of the response (a chunk, a media delta,
@@ -3368,6 +3418,86 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (event.partial === undefined) streamedText.delete(key);
   }
 
+  /** The text parts of an event ADK's aggregation reads: non-thought text. */
+  function aggregatedTextOf(parts: readonly AdkPart[], skipped: ReadonlySet<number>): string {
+    return parts
+      .filter((p, idx) => !skipped.has(idx) && p.thought !== true && typeof p.text === "string")
+      .map((p) => p.text ?? "")
+      .join("");
+  }
+
+  /** The adkAggregation key of an event's source, task and artifact. */
+  function aggregationKey(event: AdkEvent, task: string | null, artifact: string): string {
+    const author: unknown = windowAuthorOf(event);
+    const branch: unknown = event.branch;
+    const path: unknown = event.nodeInfo?.path;
+    return JSON.stringify([
+      typeof author === "string" ? author : null,
+      typeof branch === "string" ? branch : null,
+      typeof path === "string" ? path : null,
+      task,
+      artifact,
+    ]);
+  }
+
+  /** The window key, on a turn, of an adkAggregation entry's artifact. */
+  function aggregationWindowKey(turnId: string, key: string): string {
+    const parsed: unknown = JSON.parse(key);
+    if (!Array.isArray(parsed)) return key;
+    const artifact: unknown = parsed[4];
+    const task: unknown = parsed[3];
+    return JSON.stringify([turnId, parsed[0], parsed[1], parsed[2], relayStreamKey(typeof task === "string" ? task : null, `artifact:${typeof artifact === "string" ? artifact : ""}`)]);
+  }
+
+  /** The adkAggregation entry ADK's aggregate repeats: one of its author,
+   *  node path, task and artifact, in any branch (ADK builds the aggregate
+   *  without one), whose text equals the aggregate's, which holds text
+   *  parts alone. */
+  function mirroredAggregate(event: AdkEvent, parts: readonly AdkPart[], skipped: ReadonlySet<number>): string | undefined {
+    const relay = relayOf(event);
+    const record = relayRecordOf(event);
+    const artifact = record !== undefined && isJsonObject(record["artifact"]) ? record["artifact"]["artifactId"] : undefined;
+    if (relay === null || typeof artifact !== "string" || !isAdkRelayAggregate(event)) return undefined;
+    if (!parts.every((p, idx) => skipped.has(idx) || (p.thought !== true && typeof p.text === "string" && p.text.length > 0))) return undefined;
+    const text = aggregatedTextOf(parts, skipped);
+    if (text.length === 0) return undefined;
+    const own: unknown = JSON.parse(aggregationKey(event, relay.task, artifact));
+    if (!Array.isArray(own)) return undefined;
+    for (const [key, entry] of adkAggregation) {
+      const parsed: unknown = JSON.parse(key);
+      if (Array.isArray(parsed) && parsed[0] === own[0] && parsed[2] === own[2] && parsed[3] === own[3] && parsed[4] === own[4] && entry.text === text) return key;
+    }
+    return undefined;
+  }
+
+  /** Follows ADK's aggregation (adkAggregation) through one relayed event. */
+  function trackAdkAggregation(event: AdkEvent, parts: readonly AdkPart[], skipped: ReadonlySet<number>): void {
+    const relay = relayOf(event);
+    const record = relayRecordOf(event);
+    if (relay === null || record === undefined || isAdkRelayAggregate(event) || isMarkedAdkPartial(record)) return;
+    const kind = record["kind"];
+    if (kind === "task" || (kind === "status-update" && record["final"] === true)) {
+      const own: unknown = JSON.parse(aggregationKey(event, null, ""));
+      if (!Array.isArray(own)) return;
+      for (const key of [...adkAggregation.keys()]) {
+        const parsed: unknown = JSON.parse(key);
+        if (Array.isArray(parsed) && parsed[0] === own[0] && parsed[1] === own[1] && parsed[2] === own[2]) adkAggregation.delete(key);
+      }
+      return;
+    }
+    const artifact = isJsonObject(record["artifact"]) ? record["artifact"]["artifactId"] : undefined;
+    if (kind !== "artifact-update" || typeof artifact !== "string") return;
+    const key = aggregationKey(event, relay.task, artifact);
+    const last = record["lastChunk"] === true;
+    if (record["append"] !== true) {
+      adkAggregation.delete(key);
+      if (last) return;
+    }
+    const previous = adkAggregation.get(key);
+    const base = previous !== undefined && !previous.closed ? previous.text : "";
+    adkAggregation.set(key, { text: base + aggregatedTextOf(parts, skipped), closed: last });
+  }
+
   function readWindow(turnId: string, event: AdkEvent, parts: readonly AdkPart[], skipped: ReadonlySet<number>, isPartial: boolean) {
   const isTextPart = (p: AdkPart, idx: number): boolean =>
     !skipped.has(idx) &&
@@ -3381,15 +3511,24 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const ownKey = aggregateWindowKey(turnId, event, relayStream);
   const snapshot = !isPartial && relay !== null && relay.stream === "snapshot" ? relay : null;
   const restated = snapshot !== null ? snapshotWindows(streamedText, turnId, event, snapshot.task) : null;
+  // ADK's aggregate that repeats its artifact's chunks exactly as ADK
+  // aggregated them (adkAggregation) reads that artifact's window, if open,
+  // and renders nothing.
+  const mirrorKey = isPartial ? undefined : mirroredAggregate(event, parts, skipped);
+  const mirrorWindow = mirrorKey !== undefined ? aggregationWindowKey(turnId, mirrorKey) : undefined;
   const candidates = isPartial
     ? []
+    : mirrorWindow !== undefined
+      ? (streamedText.has(mirrorWindow) ? [mirrorWindow] : [])
     : restated !== null
       ? [...restated.artifacts, ...restated.status]
       : windowCandidates(streamedText, turnId, event, ownKey, relay, relayStream);
   const [onlyCandidate] = candidates;
-  const readKey = !isPartial && candidates.length === 1 && onlyCandidate !== undefined ? onlyCandidate : ownKey;
+  const readKey = mirrorWindow ?? (!isPartial && candidates.length === 1 && onlyCandidate !== undefined ? onlyCandidate : ownKey);
   const alreadyStreamed = isPartial
     ? (streamedText.get(ownKey) ?? "")
+    : mirrorKey !== undefined
+      ? (adkAggregation.get(mirrorKey)?.text ?? "")
     : restated !== null
       ? snapshotReading(
           restated.artifacts.map((key) => streamedText.get(key) ?? "").join(""),
@@ -3416,7 +3555,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const aggregateText = isAggregate ? eventText : "";
   const suppressAggregateText =
     isAggregate && aggregateText.length > 0 && (alreadyStreamed.startsWith(aggregateText) || suffixRepeat);
-    return { isTextPart, carriesText, ownKey, relay, relayStream, snapshot, candidates, readKey, alreadyStreamed, isAggregate, aggregateText, suppressAggregateText };
+    return { isTextPart, carriesText, ownKey, relay, relayStream, snapshot, candidates, readKey, alreadyStreamed, isAggregate, aggregateText, suppressAggregateText, mirrorKey };
   }
 
   /** Whether an event after a success close only repeats the closed turn's
@@ -3425,6 +3564,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  than opening a new one. */
   function repeatsClosedTurn(turnId: string, event: AdkEvent): boolean {
     if (event.partial === true) return false;
+    // ADK's aggregate stays only when it maps nothing there but its state.
+    if (isAdkRelayAggregate(event) && !isBareAdkRelayAggregate(event)) return false;
     const { parts } = splitPayloadParts(event.content?.parts ?? []);
     if (parts.length === 0) return false;
     const skipped = skippedParts(event, parts);
@@ -3549,6 +3690,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       isAggregate,
       aggregateText,
       suppressAggregateText,
+      mirrorKey,
     } = readWindow(turnId, event, parts, skipped, isPartial);
     let residualTail =
       isAggregate && !suppressAggregateText ? aggregateText.slice(alreadyStreamed.length) : "";
@@ -3628,6 +3770,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     else if (stateRecord) {
       for (const key of candidates) if (streamedText.has(key)) heldByStateRecord.add(key);
     } else if (!keepsWindowOpen) for (const key of [...candidates, ...relayWindowsEndedBy(streamedText, turnId, event, relay)]) streamedText.delete(key);
+    if (mirrorKey !== undefined) adkAggregation.delete(mirrorKey);
+    trackAdkAggregation(event, parts, skipped);
 
     // Round-3 review finding (regression on finding b): the resend window's
     // lifecycle is scoped PER CONTENT KEY, never per turn. `mintNullIdCallId`
