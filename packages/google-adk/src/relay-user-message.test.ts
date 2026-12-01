@@ -77,7 +77,7 @@ const EXPECTED: Record<Stream, string[]> = {
   "user-same": ["Hel", "Hel", "Done."],
   "user-empty": ["Hel", "Done."],
   "no-message": ["Hel", "Done."],
-  "agent-same": ["Hel", "Hel", "Done."],
+  "agent-same": ["Hel", "Done."],
 };
 
 describe("createAdkNormalizer — a relayed A2A Message with role user is the peer's text, never the agent's aggregate", () => {
