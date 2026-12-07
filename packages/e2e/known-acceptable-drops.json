@@ -4041,5 +4041,13 @@
     "frameworks": [
       "claude"
     ]
+  },
+  {
+    "path": "[*].data.toolInput.type",
+    "reason": "openai: @openai/agents 0.23.1 and later: the raw `model` stream event's toolInput preview for a call to a listed function tool, {type: \"start\", callId, name} on response.output_item.added and {type: \"delta\", callId, delta} on each response.function_call_arguments.delta (agents-openai openaiResponsesModel.mjs). It repeats parts the facet already maps from data.event; the facet reads only the event member, so the preview reaches no event and no carry. callId, name and delta are covered by their values in the tool events; the start/delta discriminator has no home and is a reviewed drop. First captured live in echo-gpt62sol at 0.23.1.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
   }
 ]

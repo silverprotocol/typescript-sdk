@@ -1011,5 +1011,9 @@
   "[*].modelUsage.claude-sonnet-5-5.cacheCreationEphemeral5mInputTokens",
   "[*].modelUsage.claude-sonnet-5.cacheCreationEphemeral5mInputTokens",
   "[*].api_error_type",
-  "[*].api_error_origin"
+  "[*].api_error_origin",
+  "[*].data.toolInput.type",
+  "[*].data.toolInput.callId",
+  "[*].data.toolInput.name",
+  "[*].data.toolInput.delta"
 ]
