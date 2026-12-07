@@ -1,0 +1,282 @@
+{
+ "fc-mid-stream-strip-first.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "fc-mid-stream-strip-first.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "fc-mid-stream-then-429-loop.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "fc-mid-stream-then-429-loop.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "nodetool-retry.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 11,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "Sun",
+   "ny",
+   "Sun",
+   "ny"
+  ],
+  "units": [
+   "Sunny",
+   "Sunny",
+   "It is sunny"
+  ]
+ },
+ "nodetool-retry.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 11,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "Sun",
+   "ny",
+   "Sun",
+   "ny"
+  ],
+  "units": [
+   "Sunny",
+   "Sunny",
+   "It is sunny"
+  ]
+ },
+ "strip-flush-before-fc-fresh-empty.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "alt": {
+   "reading": "callback",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "strip-flush-before-fc-fresh-empty.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "alt": {
+   "reading": "callback",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "strip-flush-before-fc-fresh-usage.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "alt": {
+   "reading": "callback",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "strip-flush-before-fc-fresh-usage.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "alt": {
+   "reading": "callback",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "strip-flush-before-fc-spread.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "alt": {
+   "reading": "callback",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "strip-flush-before-fc-spread.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "alt": {
+   "reading": "callback",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "text-and-fc-one-chunk.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 4,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "And ",
+   "so",
+   "then"
+  ],
+  "units": [
+   "And so",
+   "then",
+   "done"
+  ]
+ },
+ "text-and-fc-one-chunk.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 4,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "And ",
+   "so",
+   "then"
+  ],
+  "units": [
+   "And so",
+   "then",
+   "done"
+  ]
+ },
+ "text-fc-text.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 4,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "And ",
+   "so",
+   "then"
+  ],
+  "units": [
+   "And so",
+   "then",
+   "done"
+  ]
+ },
+ "text-fc-text.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 4,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "And ",
+   "so",
+   "then"
+  ],
+  "units": [
+   "And so",
+   "then",
+   "done"
+  ]
+ },
+ "text-fc-then-answer.prog.bare": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ },
+ "text-fc-then-answer.prog.hc": {
+  "verdict": "UNDER",
+  "over": 0,
+  "under": 6,
+  "park": true,
+  "status": "known-defect",
+  "blocks": [
+   "Let me check"
+  ],
+  "units": [
+   "Let me check",
+   "Answer"
+  ]
+ }
+}

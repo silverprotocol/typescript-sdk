@@ -3,7 +3,8 @@
  * packages/e2e pins) over scripted transports, no key and no network (adk-oracle/engine.ts, adk-oracle/legs.ts).
  * Each leg-mode writes fixtures/adk-oracle/<leg>.<mode>.native.json (the events the runner yielded) and
  * <leg>.<mode>.oracle.json (the text each model call, remote window or Live turn was meant to produce, its source,
- * and the readings).
+ * and the readings). fixtures/adk-oracle-2.4.0 (adk-oracle-versions.test.ts) is outside its scope: it never writes,
+ * deletes or compares those files.
  *
  * Never part of the gate:
  *   GEN_ADK_ORACLE=1      regenerate the fixtures (then re-stamp the expectations: see adk-oracle.test.ts); with

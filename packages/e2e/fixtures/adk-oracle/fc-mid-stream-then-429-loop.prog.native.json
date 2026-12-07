@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-fb894ec3-619b-4cf5-8382-3962184d16c0",
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
   "author": "a1",
-  "id": "v9e30Ffv",
+  "id": "0HBsezdY",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121956,
+  "timestamp": 1796627076892,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-fb894ec3-619b-4cf5-8382-3962184d16c0",
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
   "author": "a1",
-  "id": "NuEES3k5",
+  "id": "0HBsezdY",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121956,
+  "timestamp": 1796627076892,
   "content": {
    "role": "model",
    "parts": [
@@ -48,38 +48,11 @@
   "partial": true
  },
  {
-  "invocationId": "e-fb894ec3-619b-4cf5-8382-3962184d16c0",
-  "author": "a1",
-  "content": {
-   "role": "user",
-   "parts": [
-    {
-     "functionResponse": {
-      "id": "c1",
-      "name": "noop",
-      "response": {
-       "ok": true
-      }
-     }
-    }
-   ]
-  },
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "id": "wJEf36Xn",
-  "longRunningToolIds": [],
-  "timestamp": 1790554121956
- },
- {
-  "invocationId": "e-fb894ec3-619b-4cf5-8382-3962184d16c0",
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
   "author": "a1",
   "errorCode": "429",
   "errorMessage": "x",
-  "id": "a5M8RcZx",
+  "id": "cXY2o5gi",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -87,6 +60,130 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121956
+  "timestamp": 1796627076892
+ },
+ {
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
+  "author": "a1",
+  "id": "Bv8UDFJx",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076892,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hi "
+    }
+   ]
+  },
+  "partial": true
+ },
+ {
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
+  "author": "a1",
+  "id": "Bv8UDFJx",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076892,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "there"
+    }
+   ]
+  },
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
+  "author": "a1",
+  "id": "Bv8UDFJx",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076892,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hi there"
+    }
+   ]
+  },
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "STOP",
+  "partial": false
+ },
+ {
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
+  "author": "a1",
+  "id": "CzDDEDwB",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076893,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "unused"
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-6e6bf531-3a74-4633-9dc6-ba8a4275fa5b",
+  "author": "a1",
+  "id": "CzDDEDwB",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076893,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "unused"
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": false
  }
 ]

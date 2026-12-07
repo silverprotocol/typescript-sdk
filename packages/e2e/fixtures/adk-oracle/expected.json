@@ -2504,40 +2504,18 @@
   "status": "clean"
  },
  "nodetool-retry.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 11,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "Sun",
-   "ny",
-   "Sun",
-   "ny"
-  ],
-  "units": [
-   "Sunny",
-   "Sunny",
-   "It is sunny"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "nodetool-retry.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 11,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "Sun",
-   "ny",
-   "Sun",
-   "ny"
-  ],
-  "units": [
-   "Sunny",
-   "Sunny",
-   "It is sunny"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "parallel-interleaved.np.bare": {
   "verdict": "MATCH",
@@ -3816,44 +3794,30 @@
   }
  },
  "strip-flush-before-fc-fresh-empty.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
+  "under": 0,
+  "park": false,
+  "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "MATCH",
-   "over": 0,
+   "verdict": "OVER",
+   "over": 6,
    "under": 0
-  },
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  }
  },
  "strip-flush-before-fc-fresh-empty.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
+  "under": 0,
+  "park": false,
+  "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "MATCH",
-   "over": 0,
+   "verdict": "OVER",
+   "over": 6,
    "under": 0
-  },
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  }
  },
  "strip-flush-before-fc-fresh-usage-usage.np.bare": {
   "verdict": "MATCH",
@@ -3908,44 +3872,30 @@
   }
  },
  "strip-flush-before-fc-fresh-usage.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
+  "under": 0,
+  "park": false,
+  "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "MATCH",
-   "over": 0,
+   "verdict": "OVER",
+   "over": 6,
    "under": 0
-  },
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  }
  },
  "strip-flush-before-fc-fresh-usage.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
+  "under": 0,
+  "park": false,
+  "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "MATCH",
-   "over": 0,
+   "verdict": "OVER",
+   "over": 6,
    "under": 0
-  },
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  }
  },
  "strip-flush-before-fc-spread-usage.np.bare": {
   "verdict": "MATCH",
@@ -4000,44 +3950,30 @@
   }
  },
  "strip-flush-before-fc-spread.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
+  "under": 0,
+  "park": false,
+  "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "MATCH",
-   "over": 0,
+   "verdict": "OVER",
+   "over": 6,
    "under": 0
-  },
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  }
  },
  "strip-flush-before-fc-spread.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
+  "under": 0,
+  "park": false,
+  "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "MATCH",
-   "over": 0,
+   "verdict": "OVER",
+   "over": 6,
    "under": 0
-  },
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  }
  },
  "strip-split-flush-before-fc-fresh-empty.np.bare": {
   "verdict": "MATCH",
@@ -4230,38 +4166,18 @@
   "status": "clean"
  },
  "text-and-fc-one-chunk.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 4,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "And ",
-   "so",
-   "then"
-  ],
-  "units": [
-   "And so",
-   "then",
-   "done"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "text-and-fc-one-chunk.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 4,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "And ",
-   "so",
-   "then"
-  ],
-  "units": [
-   "And so",
-   "then",
-   "done"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "text-fc-text.none.bare": {
   "verdict": "MATCH",
@@ -4292,38 +4208,18 @@
   "status": "clean"
  },
  "text-fc-text.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 4,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "And ",
-   "so",
-   "then"
-  ],
-  "units": [
-   "And so",
-   "then",
-   "done"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "text-fc-text.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 4,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "And ",
-   "so",
-   "then"
-  ],
-  "units": [
-   "And so",
-   "then",
-   "done"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "text-fc-then-answer.none.bare": {
   "verdict": "MATCH",
@@ -4354,32 +4250,18 @@
   "status": "clean"
  },
  "text-fc-then-answer.prog.bare": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "text-fc-then-answer.prog.hc": {
-  "verdict": "UNDER",
+  "verdict": "MATCH",
   "over": 0,
-  "under": 6,
-  "park": true,
-  "status": "known-defect",
-  "blocks": [
-   "Let me check"
-  ],
-  "units": [
-   "Let me check",
-   "Answer"
-  ]
+  "under": 0,
+  "park": false,
+  "status": "clean"
  },
  "text-then-stop-usage.none.bare": {
   "verdict": "MATCH",

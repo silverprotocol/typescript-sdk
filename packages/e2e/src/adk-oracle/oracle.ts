@@ -83,15 +83,20 @@ export function match(blocks: string[], units: Unit[]): Score {
   return go(0, sources.map(() => 0));
 }
 
-/** Folds natives through the facet, bare or with host completion; a run that threw is closed by a host error. */
-export function fold(natives: unknown[], hc: boolean, threw: Oracle["threw"]): { blocks: string[]; park: boolean } {
+/** The events the facet emits for natives, bare or with host completion; a run that threw is closed by a host error. */
+export function emit(natives: unknown[], hc: boolean, threw: Oracle["threw"]): AgEvent[] {
   const n = createAdkNormalizer({ invokeId: "o", ...(hc ? { hostCompletion: true } : {}) });
   const out: AgEvent[] = [];
   for (const e of natives) out.push(...n.push(e as never));
   if (threw) out.push(...n.push({ type: "__host_error__", code: threw.name, message: threw.message } as never));
   else if (hc) out.push(...n.push({ type: "__host_complete__" } as never));
   out.push(...n.flush());
-  const r = reduce(out);
+  return out;
+}
+
+/** Folds natives through the facet and core (emit()), and reads the text blocks and whether the fold parks. */
+export function fold(natives: unknown[], hc: boolean, threw: Oracle["threw"]): { blocks: string[]; park: boolean } {
+  const r = reduce(emit(natives, hc, threw));
   const messages = (r.result as unknown as { messages?: Array<{ content?: Array<{ type: string; text?: unknown }> }> }).messages ?? [];
   const blocks = messages.flatMap((m) => (m.content ?? []).filter((b) => b.type === "text" && typeof b.text === "string" && b.text !== "").map((b) => b.text as string));
   return { blocks, park: r.needsResync };

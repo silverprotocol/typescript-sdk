@@ -47,7 +47,7 @@
    "call": 1,
    "agent": "t1",
    "source": "t1||",
-   "firstNative": 5,
+   "firstNative": 4,
    "segments": [
     "Answer"
    ],

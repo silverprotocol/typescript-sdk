@@ -1,0 +1,19 @@
+# fixture (sha256, first 16 hex). Each file is the fixtures/adk-oracle leg-mode of the same name (without .2.4.0) as adk-oracle-fixtures.gen.test.ts wrote it at @google/adk 2.4.0, byte for byte.
+511df8325f2658a8 fc-mid-stream-strip-first.prog.2.4.0.native.json
+520280e8d7e18d0f fc-mid-stream-strip-first.prog.2.4.0.oracle.json
+afb9b2262c18d945 fc-mid-stream-then-429-loop.prog.2.4.0.native.json
+734a0beed05557be fc-mid-stream-then-429-loop.prog.2.4.0.oracle.json
+657451fb8580debe nodetool-retry.prog.2.4.0.native.json
+e56f4cbaef235d30 nodetool-retry.prog.2.4.0.oracle.json
+70d3ca33c19f37f0 strip-flush-before-fc-fresh-empty.prog.2.4.0.native.json
+01dda074ee6c40b2 strip-flush-before-fc-fresh-empty.prog.2.4.0.oracle.json
+2846140e078a586e strip-flush-before-fc-fresh-usage.prog.2.4.0.native.json
+68fdf805fc22d4b8 strip-flush-before-fc-fresh-usage.prog.2.4.0.oracle.json
+817b7dafddd28548 strip-flush-before-fc-spread.prog.2.4.0.native.json
+e2ca0073554192d2 strip-flush-before-fc-spread.prog.2.4.0.oracle.json
+7c49b97309b8e008 text-and-fc-one-chunk.prog.2.4.0.native.json
+dfb60967569884a9 text-and-fc-one-chunk.prog.2.4.0.oracle.json
+ba43b113c16edcfb text-fc-text.prog.2.4.0.native.json
+5c48eec17e50e7af text-fc-text.prog.2.4.0.oracle.json
+d001aef9d6c81f37 text-fc-then-answer.prog.2.4.0.native.json
+8a045a12ab8c0953 text-fc-then-answer.prog.2.4.0.oracle.json

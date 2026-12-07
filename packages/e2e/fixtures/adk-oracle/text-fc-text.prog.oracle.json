@@ -43,7 +43,7 @@
    "call": 1,
    "agent": "assistant",
    "source": "assistant||",
-   "firstNative": 7,
+   "firstNative": 6,
    "segments": [
     "done"
    ],

@@ -2,8 +2,8 @@
  * A JSON object can hold a member named `__proto__` as data (JSON.parse makes it an own member). Every corpus native
  * is given one, with an object value, on each of its objects at every depth, and replayed through its facet's real
  * normalizer: no emitted event, no wire form of one, and no folded result holds such a member or an object whose
- * prototype is not Object.prototype. The engine-built google-adk natives under fixtures/adk-error and
- * fixtures/adk-oracle are replayed the same way, each bare and with host completion, as they reach paths the corpus
+ * prototype is not Object.prototype. The engine-built google-adk natives under fixtures/adk-error, fixtures/adk-oracle
+ * and fixtures/adk-oracle-2.4.0 are replayed the same way, each bare and with host completion, as they reach paths the corpus
  * does not (a relay's remote events among them). Each of their events that carries relay entries in its customMetadata
  * is also replayed without its content and invocationId, as a native the facet does not recognize and so carries
  * whole (no engine yields one; the carry rebuilds the native without those entries).
@@ -91,7 +91,7 @@ function unrecognizedRelayEvents(natives: JsonValue[]): JsonValue[] {
   });
 }
 
-const adkFixtures = ["adk-error", "adk-oracle"]
+const adkFixtures = ["adk-error", "adk-oracle", "adk-oracle-2.4.0"]
   .flatMap((d) => readdirSync(new URL(`${d}/`, FIXTURES)).filter((f) => f.endsWith(".native.json")).map((f) => `${d}/${f}`))
   .sort();
 

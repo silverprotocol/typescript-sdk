@@ -611,6 +611,23 @@ either way fails until the expectations are re-stamped with
 `GEN_ADK_ORACLE=check` regenerates into `.tmp/` and compares the records,
 not the bytes, because streams carry random ids.
 
+The set is generated at the `@google/adk` version that `packages/e2e` pins
+(2.5.0). Nine progressive-SSE leg-modes differ from their 2.4.0 streams once
+ADK's random ids, timestamps and the legs' random state value are masked;
+every other leg-mode is the same at both versions. ADK 2.5.0 no longer runs a
+tool for a function call that only a partial response carried.
+`packages/e2e/fixtures/adk-oracle-2.4.0/` keeps those nine as the generator
+wrote them at 2.4.0, byte for byte (`HASHES.txt`), with their fold records
+(`expected.json`). The generator neither writes nor deletes that directory.
+`adk-oracle-versions.test.ts` checks the bytes and pins what differs:
+- At 2.4.0 seven of the nine folds park, bare and host-completed; at 2.5.0
+  they fold clean.
+- The two `fc-mid-stream-*` folds score MATCH at both versions. At 2.4.0 the
+  partial call runs and closes with `tool.done` `ok`. At 2.5.0 ADK does not
+  run it, and the fold leaves `tool.start` with no `tool.done`. The text
+  oracle cannot see this; the test pins each fold's tool and turn-close
+  events.
+
 Two fidelity limits apply to these streams, beside the redaction every
 committed native gets:
 - Relay customMetadata entries are reduced to what the fold needs

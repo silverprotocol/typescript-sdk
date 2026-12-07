@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
-  "id": "9vtc5aE8",
+  "id": "CJEz4oiE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554119548,
+  "timestamp": 1796627076855,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
-  "id": "6ZmMHob4",
+  "id": "CJEz4oiE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554119548,
+  "timestamp": 1796627076855,
   "content": {
    "role": "model",
    "parts": [
@@ -40,7 +40,7 @@
      "functionCall": {
       "name": "lookup",
       "args": {},
-      "id": "adk-5053253b-721f-4420-a762-668abcda2704"
+      "id": "adk-caf8ab4e-af2b-45ae-b694-1d6c67acdabc"
      }
     }
    ]
@@ -48,36 +48,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
-  "content": {
-   "role": "user",
-   "parts": [
-    {
-     "functionResponse": {
-      "id": "adk-5053253b-721f-4420-a762-668abcda2704",
-      "name": "lookup",
-      "response": {
-       "ok": true
-      }
-     }
-    }
-   ]
-  },
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "id": "fq60MmGL",
-  "longRunningToolIds": [],
-  "timestamp": 1790554119549
- },
- {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
-  "author": "assistant",
-  "id": "HjIt174Z",
+  "id": "CJEz4oiE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -85,7 +58,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554119549,
+  "timestamp": 1796627076855,
   "content": {
    "role": "model",
    "parts": [
@@ -96,7 +69,7 @@
      "functionCall": {
       "name": "lookup",
       "args": {},
-      "id": "adk-5053253b-721f-4420-a762-668abcda2704"
+      "id": "adk-caf8ab4e-af2b-45ae-b694-1d6c67acdabc"
      }
     }
    ]
@@ -110,14 +83,14 @@
   "partial": false
  },
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
   "content": {
    "role": "user",
    "parts": [
     {
      "functionResponse": {
-      "id": "adk-5053253b-721f-4420-a762-668abcda2704",
+      "id": "adk-caf8ab4e-af2b-45ae-b694-1d6c67acdabc",
       "name": "lookup",
       "response": {
        "ok": true
@@ -132,14 +105,14 @@
    "requestedAuthConfigs": {},
    "requestedToolConfirmations": {}
   },
-  "id": "dNzQpadC",
+  "id": "B7svCktf",
   "longRunningToolIds": [],
-  "timestamp": 1790554119549
+  "timestamp": 1796627076855
  },
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
-  "id": "IILnzzX4",
+  "id": "BIMkTLjo",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -147,7 +120,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554119549,
+  "timestamp": 1796627076855,
   "content": {
    "role": "model",
    "parts": [
@@ -159,9 +132,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
-  "id": "qtjd38XU",
+  "id": "BIMkTLjo",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -169,7 +142,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554119549,
+  "timestamp": 1796627076855,
   "content": {
    "role": "model",
    "parts": [
@@ -181,9 +154,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-ccce0315-2647-454a-b627-f70b6abd1b4e",
+  "invocationId": "e-3de52a1e-101d-474d-ab10-10103c1eb759",
   "author": "assistant",
-  "id": "WJk59txX",
+  "id": "BIMkTLjo",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -191,7 +164,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554119549,
+  "timestamp": 1796627076855,
   "content": {
    "role": "model",
    "parts": [

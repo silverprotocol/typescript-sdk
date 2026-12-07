@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "outer",
-  "id": "OuIszi5a",
+  "id": "ALMOMvzA",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,9 +10,9 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [
-   "adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0"
+   "adk-88552399-6139-421e-a70c-24744cc29319"
   ],
-  "timestamp": 1790554121333,
+  "timestamp": 1796627076874,
   "content": {
    "role": "model",
    "parts": [
@@ -22,7 +22,7 @@
       "args": {
        "request": "x"
       },
-      "id": "adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0"
+      "id": "adk-88552399-6139-421e-a70c-24744cc29319"
      }
     }
    ]
@@ -30,183 +30,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
-  "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "83GCcYL3",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "longRunningToolIds": [],
-  "timestamp": 1790554121334,
-  "errorCode": "SAFETY",
-  "errorMessage": "Blocked for safety.",
-  "usageMetadata": {
-   "promptTokenCount": 10,
-   "candidatesTokenCount": 5,
-   "totalTokenCount": 15
-  },
-  "finishReason": "SAFETY",
-  "partial": true,
-  "nodeInfo": {
-   "path": "inner"
-  }
- },
- {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
-  "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "nzx2ZB6u",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "longRunningToolIds": [],
-  "timestamp": 1790554121334,
-  "errorCode": "SAFETY",
-  "errorMessage": "Blocked for safety.",
-  "usageMetadata": {
-   "promptTokenCount": 10,
-   "candidatesTokenCount": 5,
-   "totalTokenCount": 15
-  },
-  "finishReason": "SAFETY",
-  "partial": false,
-  "nodeInfo": {
-   "path": "inner"
-  }
- },
- {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
-  "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "je69kxSg",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "longRunningToolIds": [],
-  "timestamp": 1790554121335,
-  "content": {
-   "role": "model",
-   "parts": [
-    {
-     "text": "Sun"
-    }
-   ]
-  },
-  "partial": true,
-  "nodeInfo": {
-   "path": "inner"
-  }
- },
- {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
-  "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "XgUu4xLB",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "longRunningToolIds": [],
-  "timestamp": 1790554121335,
-  "content": {
-   "role": "model",
-   "parts": [
-    {
-     "text": "ny"
-    }
-   ]
-  },
-  "usageMetadata": {
-   "promptTokenCount": 10,
-   "candidatesTokenCount": 5,
-   "totalTokenCount": 15
-  },
-  "finishReason": "STOP",
-  "partial": true,
-  "nodeInfo": {
-   "path": "inner"
-  }
- },
- {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
-  "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "eqYFJvgo",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "longRunningToolIds": [],
-  "timestamp": 1790554121335,
-  "content": {
-   "role": "model",
-   "parts": [
-    {
-     "text": "Sunny"
-    }
-   ]
-  },
-  "usageMetadata": {
-   "promptTokenCount": 10,
-   "candidatesTokenCount": 5,
-   "totalTokenCount": 15
-  },
-  "finishReason": "STOP",
-  "partial": false,
-  "output": "Sunny",
-  "nodeInfo": {
-   "messageAsOutput": true,
-   "path": "inner",
-   "outputFor": [
-    "inner"
-   ]
-  }
- },
- {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "outer",
-  "content": {
-   "role": "user",
-   "parts": [
-    {
-     "functionResponse": {
-      "id": "adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-      "name": "inner",
-      "response": {
-       "result": "Sunny"
-      }
-     }
-    }
-   ]
-  },
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "id": "eNGLVd1x",
-  "longRunningToolIds": [],
-  "timestamp": 1790554121335
- },
- {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
-  "author": "outer",
-  "id": "l2Tk21mA",
+  "id": "ALMOMvzA",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -214,9 +40,9 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [
-   "adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0"
+   "adk-88552399-6139-421e-a70c-24744cc29319"
   ],
-  "timestamp": 1790554121335,
+  "timestamp": 1796627076874,
   "content": {
    "role": "model",
    "parts": [
@@ -226,7 +52,7 @@
       "args": {
        "request": "x"
       },
-      "id": "adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0"
+      "id": "adk-88552399-6139-421e-a70c-24744cc29319"
      }
     }
    ]
@@ -240,10 +66,10 @@
   "partial": false
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "r0JGlYWE",
+  "branch": "inner@adk-88552399-6139-421e-a70c-24744cc29319",
+  "id": "az5Ca9NM",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -251,7 +77,59 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121336,
+  "timestamp": 1796627076874,
+  "errorCode": "SAFETY",
+  "errorMessage": "Blocked for safety.",
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "SAFETY",
+  "partial": true,
+  "nodeInfo": {
+   "path": "inner"
+  }
+ },
+ {
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
+  "author": "inner",
+  "branch": "inner@adk-88552399-6139-421e-a70c-24744cc29319",
+  "id": "az5Ca9NM",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076874,
+  "errorCode": "SAFETY",
+  "errorMessage": "Blocked for safety.",
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "SAFETY",
+  "partial": false,
+  "nodeInfo": {
+   "path": "inner"
+  }
+ },
+ {
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
+  "author": "inner",
+  "branch": "inner@adk-88552399-6139-421e-a70c-24744cc29319",
+  "id": "ulEHyO4T",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1796627076875,
   "content": {
    "role": "model",
    "parts": [
@@ -266,10 +144,10 @@
   }
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "lB0qcPQY",
+  "branch": "inner@adk-88552399-6139-421e-a70c-24744cc29319",
+  "id": "ulEHyO4T",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -277,7 +155,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121336,
+  "timestamp": 1796627076875,
   "content": {
    "role": "model",
    "parts": [
@@ -298,10 +176,10 @@
   }
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "inner",
-  "branch": "inner@adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
-  "id": "vs9GEpHK",
+  "branch": "inner@adk-88552399-6139-421e-a70c-24744cc29319",
+  "id": "ulEHyO4T",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -309,7 +187,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121336,
+  "timestamp": 1796627076875,
   "content": {
    "role": "model",
    "parts": [
@@ -335,14 +213,14 @@
   }
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "outer",
   "content": {
    "role": "user",
    "parts": [
     {
      "functionResponse": {
-      "id": "adk-77bf44ec-a236-4ab4-a495-c913a1dfbfe0",
+      "id": "adk-88552399-6139-421e-a70c-24744cc29319",
       "name": "inner",
       "response": {
        "result": "Sunny"
@@ -357,14 +235,14 @@
    "requestedAuthConfigs": {},
    "requestedToolConfirmations": {}
   },
-  "id": "LfE18nqf",
+  "id": "pD0rufj9",
   "longRunningToolIds": [],
-  "timestamp": 1790554121336
+  "timestamp": 1796627076876
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "outer",
-  "id": "TVCpKbpQ",
+  "id": "TSVbXr2B",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -372,7 +250,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121337,
+  "timestamp": 1796627076876,
   "content": {
    "role": "model",
    "parts": [
@@ -384,9 +262,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "outer",
-  "id": "LEj1eXXk",
+  "id": "TSVbXr2B",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -394,7 +272,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121337,
+  "timestamp": 1796627076876,
   "content": {
    "role": "model",
    "parts": [
@@ -412,9 +290,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-11c18ff9-03bd-4060-b78c-8c14b0b9b09f",
+  "invocationId": "e-de08fb28-47ca-48c7-bd43-9bdc3d500f00",
   "author": "outer",
-  "id": "cjKLqKpV",
+  "id": "TSVbXr2B",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -422,7 +300,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121337,
+  "timestamp": 1796627076876,
   "content": {
    "role": "model",
    "parts": [
