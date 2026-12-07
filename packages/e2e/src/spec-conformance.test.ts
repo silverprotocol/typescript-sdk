@@ -3876,15 +3876,32 @@ describe("§10.44 — MCP resource links (draft.5; §8.0 item 31)", () => {
   };
   it("(golden) resource-link-gemini38/adk: the linking call's tool.done holds exactly one resource-link whose members equal the native resource_link part's, and no provider-raw for that link", () => {
     // Selected by identity, never by seq: a golden regeneration that renumbers seq keeps this leg on the same event.
+    // The linking call's id is read from the native (the functionResponse that holds the resource_link part, and the
+    // functionCall it answers), never written here: the model mints a new id on every capture.
+    const native = JSON.parse(readFileSync(new URL("resource-link-gemini38/adk.native.json", corpus), "utf8")) as unknown;
+    const nativeParts = (key: "functionCall" | "functionResponse", v: unknown, out: Array<Record<string, unknown>> = []): Array<Record<string, unknown>> => {
+      if (Array.isArray(v)) for (const x of v) nativeParts(key, x, out);
+      else if (v !== null && typeof v === "object") {
+        const o = v as Record<string, unknown>;
+        const hit = o[key];
+        if (hit !== null && typeof hit === "object" && !Array.isArray(hit)) out.push(hit as Record<string, unknown>);
+        for (const x of Object.values(o)) nativeParts(key, x, out);
+      }
+      return out;
+    };
+    const linkingIds = nativeParts("functionResponse", native).filter((r) => findLinkParts(r).length > 0).map((r) => r["id"]);
+    expect(linkingIds).toHaveLength(1);
+    expect(typeof linkingIds[0] === "string" && linkingIds[0] !== "").toBe(true);
+    expect(nativeParts("functionCall", native).filter((c) => c["id"] === linkingIds[0])).toHaveLength(1);
     const carriers = load("resource-link-gemini38", "adk").filter(
       (e) => e["type"] === "tool.done" && ((e["content"] as Array<Record<string, unknown>> | undefined) ?? []).some((b) => b["type"] === "resource-link"),
     );
-    expect(carriers.map((e) => e["toolCallId"])).toEqual(["call_164587"]);
+    expect(carriers.map((e) => e["toolCallId"])).toEqual(linkingIds);
     const ev = carriers[0] as { type: string; content: Array<Record<string, unknown>> };
     expect(ev.type).toBe("tool.done");
     const links = ev.content.filter((b) => b["type"] === "resource-link");
     expect(links).toHaveLength(1);
-    const parts = findLinkParts(JSON.parse(readFileSync(new URL("resource-link-gemini38/adk.native.json", corpus), "utf8")));
+    const parts = findLinkParts(native);
     expect(parts).toHaveLength(1);
     const { type: _t, ...members } = parts[0] as Record<string, unknown>;
     expect(links[0]).toEqual({ type: "resource-link", ...members });
