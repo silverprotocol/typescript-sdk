@@ -7668,6 +7668,13 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   type DeclaredSince0_3_323 = "managed_settings_not_delivered";
   type DeclaredSince0_3_327 = "initialize_fields_not_delivered";
   type DeclaredSince0_3_331 = "sideload_flags_disabled";
+  // The values 0.3.334 and 0.3.336 declare, named for the same reason: the
+  // table compiles against the 0.3.332 pin as well as 0.3.337.
+  type DeclaredSince0_3_334 =
+    | "resume_target_not_found"
+    | "consumer_terms_review_in_terminal"
+    | "consumer_terms_accept_on_web";
+  type DeclaredSince0_3_336 = "org_signin_ended";
 
   // EVERY documented value, exhaustively (a Record forces a compile error when
   // upstream adds one, so a new value is a decision, never a silent default).
@@ -7683,7 +7690,11 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
   // wrapper script between it and Claude Code, not a retry") and
   // initialize_fields_not_delivered (the same text). sideload_flags_disabled is
   // false too: a policy refuses the launch's own plugins, agents or MCP servers,
-  // and upstream never says a retry helps (see `startupFailureRetriable` in src).
+  // and upstream never says a retry helps. So are resume_target_not_found ("a
+  // retry finds the same unless that changes"), consumer_terms_review_in_terminal
+  // and consumer_terms_accept_on_web (the person answers the terms first) and
+  // org_signin_ended ("a retry gets the same answer"; see
+  // `startupFailureRetriable` in src).
   const EXPECTED_RETRIABLE: Record<
     | StartupFailureReason
     | DeclaredSince0_3_296
@@ -7692,7 +7703,9 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     | DeclaredSince0_3_318
     | DeclaredSince0_3_323
     | DeclaredSince0_3_327
-    | DeclaredSince0_3_331,
+    | DeclaredSince0_3_331
+    | DeclaredSince0_3_334
+    | DeclaredSince0_3_336,
     boolean
   > = {
     org_pin_api_key_conflict: false,
@@ -7720,6 +7733,10 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     managed_settings_not_delivered: false,
     initialize_fields_not_delivered: false,
     sideload_flags_disabled: false,
+    resume_target_not_found: false,
+    consumer_terms_review_in_terminal: false,
+    consumer_terms_accept_on_web: false,
+    org_signin_ended: false,
   };
 
   // The zeroed error_during_execution result a stream-json run writes before
@@ -7734,7 +7751,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
 
   it("table: every documented value is carried verbatim as startupFailureReason and decides retriable", () => {
     const table = Object.entries(EXPECTED_RETRIABLE);
-    expect(table).toHaveLength(25);
+    expect(table).toHaveLength(29);
     for (const [reason, retriable] of table) {
       const evs = drive([startupFailure(reason)]);
       expect(evs.map((e) => e.type), reason).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);
