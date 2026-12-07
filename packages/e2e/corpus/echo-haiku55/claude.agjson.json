@@ -2,38 +2,38 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP",
-    "threadId": "7eb79003-7cee-4390-b655-df9045b75ecc"
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3",
+    "threadId": "0ad64861-ec92-4d9a-a414-61601592dcd0"
   },
   {
     "type": "message.start",
     "seq": 1,
-    "id": "msg_011ChUZ9RDtpXhmzQmQuAmgP",
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP",
-    "threadId": "7eb79003-7cee-4390-b655-df9045b75ecc",
+    "id": "msg_011Chn8DegXshRbftAKWWcz3",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3",
+    "threadId": "0ad64861-ec92-4d9a-a414-61601592dcd0",
     "role": "assistant",
     "model": "claude-haiku-5-5"
   },
   {
     "type": "tool.start",
     "seq": 2,
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP",
-    "toolCallId": "toolu_01Ws1LCsHt6FWDW15jpnABqz",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3",
+    "toolCallId": "toolu_018u6dD3mLXxiva2nWPUcdrb",
     "name": "mcp__t__echo",
     "index": 0,
-    "messageId": "msg_011ChUZ9RDtpXhmzQmQuAmgP",
+    "messageId": "msg_011Chn8DegXshRbftAKWWcz3",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
     "seq": 3,
-    "toolCallId": "toolu_01Ws1LCsHt6FWDW15jpnABqz",
+    "toolCallId": "toolu_018u6dD3mLXxiva2nWPUcdrb",
     "delta": "{\"message\":\"conformance-probe-haiku55\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 4,
-    "toolCallId": "toolu_01Ws1LCsHt6FWDW15jpnABqz",
+    "toolCallId": "toolu_018u6dD3mLXxiva2nWPUcdrb",
     "input": {
       "message": "conformance-probe-haiku55"
     }
@@ -41,19 +41,19 @@
   {
     "type": "message.end",
     "seq": 5,
-    "id": "msg_011ChUZ9RDtpXhmzQmQuAmgP",
+    "id": "msg_011Chn8DegXshRbftAKWWcz3",
     "usage": {
-      "inputTokens": 1230,
+      "inputTokens": 1218,
       "cacheReadTokens": 0,
-      "cacheWriteTokens": 1228,
+      "cacheWriteTokens": 1216,
       "cumulative": true
     }
   },
   {
     "type": "tool.done",
     "seq": 6,
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP",
-    "toolCallId": "toolu_01Ws1LCsHt6FWDW15jpnABqz",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3",
+    "toolCallId": "toolu_018u6dD3mLXxiva2nWPUcdrb",
     "content": [
       {
         "type": "text",
@@ -62,10 +62,10 @@
     ],
     "outcome": "ok",
     "isError": false,
-    "messageId": "toolu_01Ws1LCsHt6FWDW15jpnABqz:result",
+    "messageId": "toolu_018u6dD3mLXxiva2nWPUcdrb:result",
     "_meta": {
       "anthropic/toolResultMeta": {
-        "id": "toolu_01Ws1LCsHt6FWDW15jpnABqz",
+        "id": "toolu_018u6dD3mLXxiva2nWPUcdrb",
         "permission_decision": {
           "decision": "accept",
           "source": "config",
@@ -77,41 +77,41 @@
   {
     "type": "message.start",
     "seq": 7,
-    "id": "msg_011ChUZ9V9Xdz9VbSTZbYhB5",
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP",
-    "threadId": "7eb79003-7cee-4390-b655-df9045b75ecc",
+    "id": "msg_011Chn8DiqpGPYTPvKUxxvga",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3",
+    "threadId": "0ad64861-ec92-4d9a-a414-61601592dcd0",
     "role": "assistant",
     "model": "claude-haiku-5-5"
   },
   {
     "type": "text.start",
     "seq": 8,
-    "id": "msg_011ChUZ9V9Xdz9VbSTZbYhB5:text:0",
-    "messageId": "msg_011ChUZ9V9Xdz9VbSTZbYhB5",
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP"
+    "id": "msg_011Chn8DiqpGPYTPvKUxxvga:text:0",
+    "messageId": "msg_011Chn8DiqpGPYTPvKUxxvga",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3"
   },
   {
     "type": "text.delta",
     "seq": 9,
-    "id": "msg_011ChUZ9V9Xdz9VbSTZbYhB5:text:0",
-    "messageId": "msg_011ChUZ9V9Xdz9VbSTZbYhB5",
-    "delta": "The echo tool returned: conformance-probe-haiku55",
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP"
+    "id": "msg_011Chn8DiqpGPYTPvKUxxvga:text:0",
+    "messageId": "msg_011Chn8DiqpGPYTPvKUxxvga",
+    "delta": "The echo tool returned: **conformance-probe-haiku55**",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3"
   },
   {
     "type": "text.end",
     "seq": 10,
-    "id": "msg_011ChUZ9V9Xdz9VbSTZbYhB5:text:0",
-    "messageId": "msg_011ChUZ9V9Xdz9VbSTZbYhB5",
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP"
+    "id": "msg_011Chn8DiqpGPYTPvKUxxvga:text:0",
+    "messageId": "msg_011Chn8DiqpGPYTPvKUxxvga",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3"
   },
   {
     "type": "message.end",
     "seq": 11,
-    "id": "msg_011ChUZ9V9Xdz9VbSTZbYhB5",
+    "id": "msg_011Chn8DiqpGPYTPvKUxxvga",
     "usage": {
-      "inputTokens": 1332,
-      "cacheReadTokens": 1228,
+      "inputTokens": 1320,
+      "cacheReadTokens": 1216,
       "cacheWriteTokens": 102,
       "cumulative": true
     }
@@ -155,12 +155,12 @@
     },
     "modelUsageSinceLastResult": {
       "claude-haiku-5-5": {
-        "inputTokens": 3754,
-        "outputTokens": 107,
-        "cacheReadTokens": 1228,
-        "cacheWriteTokens": 1330,
+        "inputTokens": 2538,
+        "outputTokens": 85,
+        "cacheReadTokens": 1216,
+        "cacheWriteTokens": 1318,
         "reasoningTokens": 0,
-        "costUsd": 0.00035162999999999997,
+        "costUsd": 0.00021981,
         "serverToolRequests": 0,
         "cumulative": false
       }
@@ -169,30 +169,30 @@
   {
     "type": "turn.done",
     "seq": 13,
-    "turnId": "turn_msg_011ChUZ9RDtpXhmzQmQuAmgP",
+    "turnId": "turn_msg_011Chn8DegXshRbftAKWWcz3",
     "outcome": {
       "type": "success",
-      "result": "The echo tool returned: conformance-probe-haiku55"
+      "result": "The echo tool returned: **conformance-probe-haiku55**"
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 2562,
-      "outputTokens": 83,
-      "cacheReadTokens": 1228,
-      "cacheWriteTokens": 1330,
+      "inputTokens": 2538,
+      "outputTokens": 85,
+      "cacheReadTokens": 1216,
+      "cacheWriteTokens": 1318,
       "reasoningTokens": 0,
       "serverToolRequests": 0,
-      "costUsd": 0.00035162999999999997,
+      "costUsd": 0.00021981,
       "costScope": "query",
       "cumulative": false,
       "byModel": {
         "claude-haiku-5-5": {
-          "inputTokens": 3754,
-          "outputTokens": 107,
-          "cacheReadTokens": 1228,
-          "cacheWriteTokens": 1330,
+          "inputTokens": 2538,
+          "outputTokens": 85,
+          "cacheReadTokens": 1216,
+          "cacheWriteTokens": 1318,
           "reasoningTokens": 0,
-          "costUsd": 0.00035162999999999997,
+          "costUsd": 0.00021981,
           "serverToolRequests": 0,
           "cumulative": true
         }

@@ -1015,5 +1015,6 @@
   "[*].data.toolInput.type",
   "[*].data.toolInput.callId",
   "[*].data.toolInput.name",
-  "[*].data.toolInput.delta"
+  "[*].data.toolInput.delta",
+  "[*].written_at"
 ]

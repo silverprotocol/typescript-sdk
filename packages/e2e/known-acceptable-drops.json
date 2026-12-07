@@ -4049,5 +4049,13 @@
     "frameworks": [
       "openai"
     ]
+  },
+  {
+    "path": "[*].written_at",
+    "reason": "claude: runtime-only (CLI 2.1.333 and later; SDK 0.3.333 adds blank slots for it in the d.ts): the RFC 3339 UTC time the process wrote the frame to stdout as a stream-json line, only on a frame that bears no timestamp. A wall-clock stamp, the same class as [*].timestamp; no AgJSON home. It rides whole-frame carries verbatim. First seen live 2026-12-07 at 0.3.337, on every claude capture taken that day.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
   }
 ]

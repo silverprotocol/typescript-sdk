@@ -7,197 +7,206 @@
       "type": "system",
       "subtype": "status",
       "status": "requesting",
-      "session_id": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
-      "uuid": "4421c341-930d-41c6-9322-57ecbfedc581"
+      "session_id": "d8ecbfb5-6d1b-4e2f-adf4-cee573d49065",
+      "uuid": "a3897abe-09f0-4dc8-b314-961f81118558",
+      "written_at": "2026-12-07T09:26:35.777Z"
     }
   },
   {
     "type": "turn.start",
     "seq": 1,
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
-    "threadId": "e4ec9dbb-e0be-41ce-b580-e14af8df6069"
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "threadId": "d8ecbfb5-6d1b-4e2f-adf4-cee573d49065"
   },
   {
     "type": "message.start",
     "seq": 2,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
-    "threadId": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "threadId": "d8ecbfb5-6d1b-4e2f-adf4-cee573d49065",
     "role": "assistant",
     "model": "claude-fable-5-2"
   },
   {
     "type": "message.metadata",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
     "metadata": {
-      "ttft_ms": 619
+      "ttft_ms": 925
     },
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
     "seq": 3
   },
   {
     "type": "text.start",
     "seq": 4,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 5,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
     "delta": "An echo tool tak",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 6,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
     "delta": "es an",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 7,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
     "delta": " input message and returns that",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 8,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " same",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": " same message",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 9,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " message",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": " unchanged. It's",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 10,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " back",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": " comm",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 11,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " unchanged. It's",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "only used to verify that t",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 12,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " comm",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "ool-",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 13,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": "only used to verify that a",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "calling pl",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 14,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " tool-",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "umbing works end to end.",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 15,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": "calling pipeline is working",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "\n\nNow I'll ech",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 16,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "delta": " end to end.",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "o the requ",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
+  },
+  {
+    "type": "text.delta",
+    "seq": 17,
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "delta": "ested message:",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.end",
-    "seq": 17,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9:text:0",
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "seq": 18,
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x:text:0",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "tool.start",
-    "seq": 18,
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "seq": 19,
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
     "name": "mcp__t__echo",
     "index": 1,
-    "messageId": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "messageId": "msg_011Chn8HUv2BqybCiJ71Tq1x",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
-    "seq": 19,
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "seq": 20,
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
     "delta": ""
   },
   {
     "type": "tool.args.delta",
-    "seq": 20,
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
-    "delta": "{\"message\": \"conformance"
-  },
-  {
-    "type": "tool.args.delta",
     "seq": 21,
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
-    "delta": "-probe-partials-f"
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
+    "delta": "{\"message\": \"conformance-"
   },
   {
     "type": "tool.args.delta",
     "seq": 22,
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
-    "delta": "able52"
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
+    "delta": "probe-partials-fable"
   },
   {
     "type": "tool.args.delta",
     "seq": 23,
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
+    "delta": "52"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 24,
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
     "delta": "\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 24,
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "seq": 25,
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
     "input": {
       "message": "conformance-probe-partials-fable52"
     }
   },
   {
     "type": "tool.done",
-    "seq": 25,
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
-    "toolCallId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+    "seq": 26,
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "toolCallId": "toolu_01VFieF7mocCnSzHoG6VSdfz",
     "content": [
       {
         "type": "text",
@@ -206,10 +215,10 @@
     ],
     "outcome": "ok",
     "isError": false,
-    "messageId": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt:result",
+    "messageId": "toolu_01VFieF7mocCnSzHoG6VSdfz:result",
     "_meta": {
       "anthropic/toolResultMeta": {
-        "id": "toolu_01GDN8NvZ6Hcx8Hfbq16JSDt",
+        "id": "toolu_01VFieF7mocCnSzHoG6VSdfz",
         "permission_decision": {
           "decision": "accept",
           "source": "config",
@@ -219,141 +228,142 @@
     }
   },
   {
-    "seq": 26,
+    "seq": 27,
     "type": "ext.anthropic.frame",
     "kind": "status",
     "frame": {
       "type": "system",
       "subtype": "status",
       "status": "requesting",
-      "session_id": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
-      "uuid": "fe2f5327-1ddd-472e-9cf4-6c6cfbf5393b"
+      "session_id": "d8ecbfb5-6d1b-4e2f-adf4-cee573d49065",
+      "uuid": "eadf1e05-7112-4ef5-95d1-96e7b1e68e38",
+      "written_at": "2026-12-07T09:26:37.989Z"
     }
   },
   {
     "type": "message.end",
-    "seq": 27,
-    "id": "msg_011ChUZAXKHrxNroRtFkH3H9",
+    "seq": 28,
+    "id": "msg_011Chn8HUv2BqybCiJ71Tq1x",
     "usage": {
-      "inputTokens": 1247,
-      "outputTokens": 113,
+      "inputTokens": 1235,
+      "outputTokens": 123,
       "cacheReadTokens": 0,
-      "cacheWriteTokens": 1245,
+      "cacheWriteTokens": 1233,
       "cumulative": true,
       "reasoningTokens": 0
     }
   },
   {
     "type": "message.start",
-    "seq": 28,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
-    "threadId": "e4ec9dbb-e0be-41ce-b580-e14af8df6069",
+    "seq": 29,
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "threadId": "d8ecbfb5-6d1b-4e2f-adf4-cee573d49065",
     "role": "assistant",
     "model": "claude-fable-5-2"
   },
   {
     "type": "message.metadata",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
     "metadata": {
-      "ttft_ms": 923
+      "ttft_ms": 960
     },
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
-    "seq": 29
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
+    "seq": 30
   },
   {
     "type": "text.start",
-    "seq": 30,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
-  },
-  {
-    "type": "text.delta",
     "seq": 31,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": "The tool returned `",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 32,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": "conformance-probe-part",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": "The tool retur",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 33,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": "ials-fable52`",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": "ned `conformance-probe",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 34,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": ", which matches the message I s",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": "-partials-fable52`",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 35,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": "ent exactly —",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": ", which matches the message I s",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 36,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": " the echo wor",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": "ent exactly —",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 37,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "delta": "ked as exp",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": " the echo wor",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.delta",
     "seq": 38,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "delta": "ked as exp",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
+  },
+  {
+    "type": "text.delta",
+    "seq": 39,
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
     "delta": "ected.",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "text.end",
-    "seq": 39,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX:text:0",
-    "messageId": "msg_011ChUZAdz8bAqR6MkKbFwyX",
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9"
+    "seq": 40,
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH:text:0",
+    "messageId": "msg_011Chn8HdKHviqGAcPK6xhTH",
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x"
   },
   {
     "type": "message.end",
-    "seq": 40,
-    "id": "msg_011ChUZAdz8bAqR6MkKbFwyX",
+    "seq": 41,
+    "id": "msg_011Chn8HdKHviqGAcPK6xhTH",
     "usage": {
-      "inputTokens": 1378,
+      "inputTokens": 1376,
       "outputTokens": 44,
-      "cacheReadTokens": 1245,
-      "cacheWriteTokens": 131,
+      "cacheReadTokens": 1233,
+      "cacheWriteTokens": 141,
       "cumulative": true,
       "reasoningTokens": 0
     }
   },
   {
-    "seq": 41,
+    "seq": 42,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "queuedTurnCount": 0,
@@ -383,28 +393,18 @@
       "by_type": {}
     },
     "modelUsage": {
-      "claude-fable-5-2": {
-        "canonicalModel": "claude-fable-5-2",
+      "claude-haiku-5-5": {
+        "canonicalModel": "claude-haiku-5-5",
         "provider": "firstParty",
         "costBasis": "list"
       },
-      "claude-haiku-5-5": {
-        "canonicalModel": "claude-haiku-5-5",
+      "claude-fable-5-2": {
+        "canonicalModel": "claude-fable-5-2",
         "provider": "firstParty",
         "costBasis": "list"
       }
     },
     "modelUsageSinceLastResult": {
-      "claude-fable-5-2": {
-        "inputTokens": 2625,
-        "outputTokens": 157,
-        "cacheReadTokens": 1245,
-        "cacheWriteTokens": 1376,
-        "reasoningTokens": 0,
-        "costUsd": 0.020321000000000002,
-        "serverToolRequests": 0,
-        "cumulative": false
-      },
       "claude-haiku-5-5": {
         "inputTokens": 1219,
         "outputTokens": 19,
@@ -414,39 +414,39 @@
         "costUsd": 0.0001314,
         "serverToolRequests": 0,
         "cumulative": false
+      },
+      "claude-fable-5-2": {
+        "inputTokens": 2611,
+        "outputTokens": 167,
+        "cacheReadTokens": 1233,
+        "cacheWriteTokens": 1374,
+        "reasoningTokens": 0,
+        "costUsd": 0.0206986,
+        "serverToolRequests": 0,
+        "cumulative": false
       }
     }
   },
   {
     "type": "turn.done",
-    "seq": 42,
-    "turnId": "turn_msg_011ChUZAXKHrxNroRtFkH3H9",
+    "seq": 43,
+    "turnId": "turn_msg_011Chn8HUv2BqybCiJ71Tq1x",
     "outcome": {
       "type": "success",
       "result": "The tool returned `conformance-probe-partials-fable52`, which matches the message I sent exactly — the echo worked as expected."
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 2625,
-      "outputTokens": 157,
-      "cacheReadTokens": 1245,
-      "cacheWriteTokens": 1376,
+      "inputTokens": 2611,
+      "outputTokens": 167,
+      "cacheReadTokens": 1233,
+      "cacheWriteTokens": 1374,
       "reasoningTokens": 0,
       "serverToolRequests": 0,
-      "costUsd": 0.020452400000000003,
+      "costUsd": 0.02083,
       "costScope": "query",
       "cumulative": false,
       "byModel": {
-        "claude-fable-5-2": {
-          "inputTokens": 2625,
-          "outputTokens": 157,
-          "cacheReadTokens": 1245,
-          "cacheWriteTokens": 1376,
-          "reasoningTokens": 0,
-          "costUsd": 0.020321000000000002,
-          "serverToolRequests": 0,
-          "cumulative": true
-        },
         "claude-haiku-5-5": {
           "inputTokens": 1219,
           "outputTokens": 19,
@@ -454,6 +454,16 @@
           "cacheWriteTokens": 0,
           "reasoningTokens": 0,
           "costUsd": 0.0001314,
+          "serverToolRequests": 0,
+          "cumulative": true
+        },
+        "claude-fable-5-2": {
+          "inputTokens": 2611,
+          "outputTokens": 167,
+          "cacheReadTokens": 1233,
+          "cacheWriteTokens": 1374,
+          "reasoningTokens": 0,
+          "costUsd": 0.0206986,
           "serverToolRequests": 0,
           "cumulative": true
         }
