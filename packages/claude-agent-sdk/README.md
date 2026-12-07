@@ -172,6 +172,44 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
   its usage only when an API-error assistant message had already ended the
   turn; otherwise its `turn.error` carries none.
 
+### Actions auto mode did not check
+
+From claude-agent-sdk 0.3.337, when auto mode refused some of a turn's actions
+without checking them, the CLI marks the turn's success result as an error:
+`is_error: true`, the final answer still in `result`, and the reason appended
+to the result's `errors`. Such a result closes the turn as `turn.error` with
+`code: "auto_mode_unchecked"`, this facet's own string for the case. When the
+assistant's frame reached the facet, the answer stays on that message; on a
+stream that holds only the result, this close does not carry it. If Claude
+Code then exits with an error, the SDK's `query()` rejects with "Claude Code
+returned an error result: " and the same text, as after any `is_error` result.
+
+- `message` is the `errors` text: its string entries trimmed, empty ones
+  dropped, joined with `"; "`, as the SDK builds its own error text. When
+  nothing is left, it is the code.
+- `retriable` is read from the `auto_mode_unchecked` values on the result's
+  `permission_denials`, never from the text. It is `false` when any value is
+  `"no_check_in_session"` (the check does not run in that session), `true`
+  when every value is `"no_verdict"` (the check gave no verdict, as in an
+  outage), and left out otherwise, for example for a value newer than this
+  facet.
+- The turn's usage rides the close, as on any success-subtype error close.
+  `structured_output` is not carried: the CLI takes it from the turn's
+  StructuredOutput tool call, which the stream already carries.
+
+The facet tells this case apart by all of: `is_error: true`, an `errors` array,
+and at least one denial with a non-empty string `auto_mode_unchecked`. A result
+that also has an `api_error_code`, a numeric `api_error_status` or a
+`terminal_reason` the CLI counts as an error ending (such as `api_error`,
+`prompt_too_long` or `tool_deferred_unavailable`) keeps the API-error close,
+and so does a result with `stop_reason: "refusal"`. An interruption or an
+API-error assistant message decides first, as before. Any other `terminal_reason`, such as `completed`, `stop_hook_prevented`
+or `hook_stopped`, takes this close. A host that turns the marking off
+(`CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR`) gets an unmarked success
+result, which closes as `turn.done`. The marked
+`error_during_execution` result with `stopped_by_permission_check: true`
+closes as an interruption (see Interrupted turns).
+
 ### Interrupted turns
 
 A result that reports an interruption closes the turn with one
