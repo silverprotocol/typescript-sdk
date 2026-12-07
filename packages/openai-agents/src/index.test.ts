@@ -4429,6 +4429,111 @@ describe("createOpenaiNormalizer — compaction_item_created (0.14.3)", () => {
   });
 });
 
+// ─────────────────────────────────────────────────────────────────────────────
+// The `toolInput` preview on a raw `model` stream event (agents-core 0.23.0).
+//
+// agents-openai attaches an optional `toolInput` beside `event` on the `model`
+// event for a call to a listed function tool: `{type:"start", callId, name}` on
+// `response.output_item.added`, `{type:"delta", callId, delta}` on
+// `response.function_call_arguments.delta`. It repeats what those raw events
+// already carry, and the facet maps the raw events, so the preview reaches no
+// event and no carry. Two contrasts pin that: the same frames with and without
+// the preview give byte-identical output, and a preview that disagrees with its
+// raw event still gives the raw event's values. A third case changes the raw
+// event's delta and shows the output does move, so the equality is not vacuous.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("createOpenaiNormalizer — the toolInput preview on a model event is ignored (agents-core 0.23.0)", () => {
+  const FC = "fc_ti";
+  const CALL = "call_ti";
+  type Preview = { start?: JsonValue; delta?: JsonValue; args?: string };
+
+  /** One function-tool round in the order agents-openai streams it. */
+  function round(p: Preview): JsonValue[] {
+    const args = p.args ?? '{"message":"hi"}';
+    const model = (event: JsonValue, toolInput?: JsonValue): JsonValue => {
+      const data: { [k: string]: JsonValue } = { type: "model", event };
+      if (toolInput !== undefined) data.toolInput = toolInput;
+      data.providerData = { rawModelEventSource: "openai-responses" };
+      return { type: "raw_model_stream_event", data };
+    };
+    return [
+      model({ type: "response.created", response: { id: "resp_ti" } }),
+      model(
+        {
+          type: "response.output_item.added",
+          output_index: 0,
+          item: { id: FC, type: "function_call", call_id: CALL, name: "echo", arguments: "" },
+        },
+        p.start,
+      ),
+      model({ type: "response.function_call_arguments.delta", output_index: 0, item_id: FC, delta: args }, p.delta),
+      model({ type: "response.function_call_arguments.done", output_index: 0, item_id: FC, arguments: args }),
+      model({
+        type: "response.completed",
+        response: {
+          id: "resp_ti",
+          status: "completed",
+          output: [{ id: FC, type: "function_call", status: "completed", arguments: args, call_id: CALL, name: "echo" }],
+          usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
+        },
+      }),
+      runItem("tool_called", {
+        type: "tool_call_item",
+        rawItem: { type: "function_call", id: FC, callId: CALL, name: "echo", status: "completed", arguments: args },
+      }),
+      runItem("tool_output", {
+        type: "tool_call_output_item",
+        rawItem: { type: "function_call_result", name: "echo", callId: CALL, status: "completed", output: "hi" },
+        output: "hi",
+      }),
+    ];
+  }
+
+  function drive(stream: JsonValue[]): { wire: string; fold: string } {
+    const n = createOpenaiNormalizer({ invokeId: "inv_ti", threadId: "thread_ti" });
+    const evs = stream.flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    return { wire: JSON.stringify(evs), fold: JSON.stringify(r.result()) };
+  }
+
+  const base = drive(round({}));
+
+  it("the same frames with the preview give byte-identical events and the same fold", () => {
+    const withPreview = drive(
+      round({
+        start: { type: "start", callId: CALL, name: "echo" },
+        delta: { type: "delta", callId: CALL, delta: '{"message":"hi"}' },
+      }),
+    );
+    expect(base.wire).toContain('"tool.start"');
+    expect(base.wire).toContain('"tool.done"');
+    expect(withPreview.wire).toBe(base.wire);
+    expect(withPreview.fold).toBe(base.fold);
+    expect(withPreview.wire).not.toContain("toolInput");
+  });
+
+  it("a preview that disagrees with its raw event changes nothing: the raw event's name and arguments stand", () => {
+    const disagreeing = drive(
+      round({
+        start: { type: "start", callId: "call_other", name: "preview_name" },
+        delta: { type: "delta", callId: "call_other", delta: '{"preview":true}' },
+      }),
+    );
+    expect(disagreeing.wire).toBe(base.wire);
+    expect(disagreeing.fold).toBe(base.fold);
+    expect(disagreeing.wire).not.toContain("preview_name");
+    expect(disagreeing.wire).not.toContain("call_other");
+  });
+
+  it("control: a different raw delta does move the output, so the comparison can fail", () => {
+    const moved = drive(round({ args: '{"message":"bye"}' }));
+    expect(moved.wire).not.toBe(base.wire);
+    expect(moved.wire).toContain("bye");
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();
