@@ -1,6 +1,6 @@
 {
   "name": "@silverprotocol/vercel-ai",
-  "version": "1.0.0-rc.9",
+  "version": "1.0.0-rc.10",
   "description": "AgJSON normalizer for the Vercel AI SDK (fullStream TextStreamPart \u2192 AgEvent[]).",
   "license": "MIT",
   "repository": {
