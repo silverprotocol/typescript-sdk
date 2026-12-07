@@ -10674,3 +10674,340 @@ describe("createClaudeNormalizer — an interrupted turn closes as turn.abort (S
     });
   });
 });
+
+// ─── SDK 0.3.337: a finished run that auto mode marked as an error ───────────
+// From SDK 0.3.337 (CLI 2.1.337), when auto mode refused some of a turn's
+// actions without checking them, the CLI rewrites the turn's success result:
+// is_error becomes true, `result` keeps the final answer, terminal_reason is
+// kept, and the reason is appended to a runtime-only `errors` array. Through
+// SDK 0.3.336 such a run closed turn.done. At 0.3.337 it closes
+// turn.error{code:"auto_mode_unchecked"}, with the message built from `errors`
+// and retriable read from the denial values.
+// The frames are synthetic, built from CLI 2.1.337's own code (the rewrite and
+// its reason text); no live run of a marked result has been recorded. Each
+// reason text matches its result's unchecked denials the way the CLI builds it
+// (a tool named once per call count; "try again or" unless a denial is
+// 'no_check_in_session'). The item 17 frame's other members are this suite's
+// generic error-arm shape.
+const UNCHECKED_ANSWER = "I could not list the directory, so here is what the README says.";
+function uncheckedReason(tools: string, noCheck: boolean): string {
+  return `Auto mode could not check some actions Claude tried, so they did not run: ${tools}. To run them, ${noCheck ? "" : "try again or "}use another permission mode. [auto_mode_unchecked]`;
+}
+const UNCHECKED_TEXT_RETRY = uncheckedReason("Bash", false);
+const UNCHECKED_TEXT_NO_RETRY = uncheckedReason("Bash (2 calls)", true);
+const UNCHECKED_TURN = "turn_msg_unchecked_use";
+
+function uncheckedUseFrame(): unknown {
+  return {
+    type: "assistant",
+    message: {
+      ...betaMessage([{ type: "tool_use", id: "toolu_unchecked_1", name: "Bash", input: { command: "ls" } }], { stop_reason: "tool_use" }),
+      id: "msg_unchecked_use",
+    },
+    parent_tool_use_id: null,
+    uuid: "00000000-0000-0000-0000-0000000007a1",
+    session_id: "sess_fixture",
+  };
+}
+
+// The denied tool_result the CLI writes for the refused call, before the result.
+function uncheckedDeniedToolResult(): unknown {
+  const text = "Auto mode could not check this action, so it did not run.";
+  return {
+    type: "user",
+    message: { role: "user", content: [{ type: "tool_result", content: text, is_error: true, tool_use_id: "toolu_unchecked_1" }] },
+    parent_tool_use_id: null,
+    uuid: "00000000-0000-0000-0000-0000000007a2",
+    session_id: "sess_fixture",
+    tool_use_result: `Error: ${text}`,
+    tool_result_meta: [{ id: "toolu_unchecked_1", non_execution_kind: "automode-unavailable" }],
+  };
+}
+
+function uncheckedAnswerFrame(): unknown {
+  return {
+    type: "assistant",
+    message: { ...betaMessage([{ type: "text", text: UNCHECKED_ANSWER, citations: null }]), id: "msg_unchecked_answer" },
+    parent_tool_use_id: null,
+    uuid: "00000000-0000-0000-0000-0000000007a3",
+    session_id: "sess_fixture",
+  };
+}
+
+function uncheckedDenial(toolUseId: string, value?: unknown): { [k: string]: unknown } {
+  return { tool_name: "Bash", tool_use_id: toolUseId, tool_input: { command: "ls" }, ...(value !== undefined ? { auto_mode_unchecked: value } : {}) };
+}
+
+// The rewritten result: CO() in CLI 2.1.337 returns {...result, is_error: true,
+// errors: [...(result.errors ?? []), <reason>]}.
+function uncheckedMarkedResult(
+  denials: unknown[] = [uncheckedDenial("toolu_unchecked_1", "no_verdict")],
+  errors: unknown[] = [UNCHECKED_TEXT_RETRY],
+  extra: { [k: string]: unknown } = {},
+): unknown {
+  return {
+    ...resultSuccess("end_turn"),
+    result: UNCHECKED_ANSWER,
+    is_error: true,
+    terminal_reason: "completed",
+    api_error_status: null,
+    permission_denials: denials,
+    errors,
+    uuid: "00000000-0000-0000-0000-0000000007a4",
+    ...extra,
+  };
+}
+
+function uncheckedRun(result: unknown = uncheckedMarkedResult()): AgEvent[] {
+  return drive([uncheckedUseFrame(), uncheckedDeniedToolResult(), uncheckedAnswerFrame(), result]);
+}
+
+function closeOf(evs: AgEvent[]): { [k: string]: unknown } {
+  const closes = turnCloses(evs);
+  expect(closes).toHaveLength(1);
+  const c = closes[0];
+  return c === undefined ? {} : Object.fromEntries(Object.entries(c));
+}
+
+describe("createClaudeNormalizer — a success result auto mode marked as an error closes turn.error{auto_mode_unchecked} (SDK 0.3.337)", () => {
+  it("all 'no_verdict': one turn.error{code auto_mode_unchecked, message from errors, retriable:true}; the fold keeps the answer as the assistant's text", () => {
+    const evs = uncheckedRun();
+    expect(closeOf(evs)).toEqual({
+      type: "turn.error",
+      turnId: UNCHECKED_TURN,
+      seq: expect.any(Number),
+      message: UNCHECKED_TEXT_RETRY,
+      code: "auto_mode_unchecked",
+      retriable: true,
+      usage: RESULT_USAGE,
+    });
+    // The refused call closes once, denied, from its tool_result; the
+    // denials carrier skips it.
+    expect(evs.filter((e) => e.type === "tool.done")).toEqual([
+      expect.objectContaining({ toolCallId: "toolu_unchecked_1", outcome: "denied" }),
+    ]);
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    const turn = r.result().turns.find((t) => t.turnId === UNCHECKED_TURN);
+    expect(turn?.outcome).toEqual({ type: "error", message: UNCHECKED_TEXT_RETRY, code: "auto_mode_unchecked", retriable: true });
+    const texts = r
+      .result()
+      .messages.flatMap((m) => m.content)
+      .flatMap((b) => (b.type === "text" ? [b.text] : []));
+    expect(texts).toContain(UNCHECKED_ANSWER);
+  });
+
+  it("any 'no_check_in_session' (here beside a 'no_verdict'): retriable:false", () => {
+    const evs = uncheckedRun(
+      uncheckedMarkedResult(
+        [uncheckedDenial("toolu_unchecked_1", "no_verdict"), uncheckedDenial("toolu_unchecked_2", "no_check_in_session")],
+        [UNCHECKED_TEXT_NO_RETRY],
+      ),
+    );
+    expect(closeOf(evs)).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked", message: UNCHECKED_TEXT_NO_RETRY, retriable: false });
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome).toMatchObject({ type: "error", retriable: false });
+  });
+
+  it("a value the facet does not know, alone or beside 'no_verdict', and no 'no_check_in_session': retriable is left out (unstated)", () => {
+    for (const [denials, text] of [
+      [[uncheckedDenial("toolu_unchecked_1", "no_future_value")], UNCHECKED_TEXT_RETRY],
+      [
+        [uncheckedDenial("toolu_unchecked_1", "no_verdict"), uncheckedDenial("toolu_unchecked_2", "no_future_value")],
+        uncheckedReason("Bash (2 calls)", false),
+      ],
+    ] as const) {
+      const evs = uncheckedRun(uncheckedMarkedResult([...denials], [text]));
+      const close = closeOf(evs);
+      expect(close).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked", message: text });
+      expect("retriable" in close).toBe(false);
+      const r = fold(evs);
+      expect(r.needsResync).toBe(false);
+      const outcome = r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome;
+      expect(outcome).toMatchObject({ type: "error", code: "auto_mode_unchecked" });
+      expect(outcome !== undefined && "retriable" in outcome).toBe(false);
+    }
+  });
+
+  it("a 'no_verdict' denial beside a denial without the member, or with an empty value: retriable:true (only non-empty values count)", () => {
+    for (const other of [uncheckedDenial("toolu_unchecked_2"), uncheckedDenial("toolu_unchecked_2", "")]) {
+      const evs = uncheckedRun(uncheckedMarkedResult([uncheckedDenial("toolu_unchecked_1", "no_verdict"), other]));
+      expect(closeOf(evs), JSON.stringify(other)).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked", retriable: true });
+    }
+  });
+
+  it("the message is built as the SDK builds its own: string entries trimmed, empties dropped, joined '; '; with none left it is the code", () => {
+    const evs = uncheckedRun(uncheckedMarkedResult(undefined, ["  earlier note  ", "", 7, "   ", UNCHECKED_TEXT_RETRY]));
+    expect(closeOf(evs)).toMatchObject({ message: `earlier note; ${UNCHECKED_TEXT_RETRY}` });
+    for (const errors of [[], ["", "  "]]) {
+      expect(closeOf(uncheckedRun(uncheckedMarkedResult(undefined, errors))), JSON.stringify(errors)).toMatchObject({
+        code: "auto_mode_unchecked",
+        message: "auto_mode_unchecked",
+      });
+    }
+  });
+
+  it("structured_output is not carried on this close (turn.error has no slot; the StructuredOutput tool call already rides the stream)", () => {
+    const evs = uncheckedRun(uncheckedMarkedResult(undefined, undefined, { structured_output: { files: ["README.md"] } }));
+    const close = closeOf(evs);
+    expect(close).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked" });
+    expect(Object.keys(close).sort()).toEqual(["code", "message", "retriable", "seq", "turnId", "type", "usage"]);
+    const meta = evs.find((e) => e.type === "ext.anthropic.result-meta");
+    expect(meta !== undefined && "structuredOutput" in meta).toBe(false);
+    expect(JSON.stringify(evs)).not.toContain("README.md\"]");
+  });
+
+  // CLI 2.1.337 marks a result whatever its terminal_reason, except the two
+  // interruption values; its own classifier counts eleven values as error
+  // endings. A marked result with one of those keeps the API-error close (code
+  // = the terminal_reason, as before); every other value takes this close.
+  const CLI_ERROR_ENDINGS = [
+    "blocking_limit",
+    "rapid_refill_breaker",
+    "prompt_too_long",
+    "image_error",
+    "model_error",
+    "api_error",
+    "malformed_tool_use_exhausted",
+    "budget_exhausted",
+    "structured_output_retry_exhausted",
+    "tool_deferred_unavailable",
+    "turn_setup_failed",
+  ];
+  it("a terminal_reason the CLI does not count as an error ending takes this close (one row each, an unknown value included)", () => {
+    for (const tr of ["completed", "stop_hook_prevented", "hook_stopped", "background_requested", "max_turns", "tool_deferred", "some_future_reason"]) {
+      const evs = uncheckedRun(uncheckedMarkedResult(undefined, undefined, { terminal_reason: tr }));
+      expect(closeOf(evs), tr).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked", message: UNCHECKED_TEXT_RETRY, retriable: true });
+      expect(fold(evs).needsResync, tr).toBe(false);
+    }
+  });
+
+  it("a terminal_reason the CLI counts as an error ending keeps the API-error close (one row each)", () => {
+    for (const tr of CLI_ERROR_ENDINGS) {
+      const evs = uncheckedRun(uncheckedMarkedResult(undefined, undefined, { terminal_reason: tr }));
+      expect(closeOf(evs), tr).toMatchObject({ type: "turn.error", code: tr, message: UNCHECKED_ANSWER, retriable: false });
+    }
+  });
+
+  describe("negative controls: every other result keeps its close", () => {
+    it("no `errors` array (an is_error result the CLI did not mark; or errors null or a string) keeps code api_error and the result text", () => {
+      const frame = withoutKey(uncheckedMarkedResult(), "errors");
+      expect(closeOf(uncheckedRun(frame))).toMatchObject({ type: "turn.error", code: "api_error", message: UNCHECKED_ANSWER, retriable: false });
+      for (const errors of [null, UNCHECKED_TEXT_RETRY]) {
+        const withErrors = { ...Object(frame), errors };
+        expect(closeOf(uncheckedRun(withErrors)), JSON.stringify(errors)).toMatchObject({
+          type: "turn.error",
+          code: "api_error",
+          message: UNCHECKED_ANSWER,
+        });
+      }
+    });
+
+    it("no denial with a string auto_mode_unchecked (absent, or not a string) keeps code api_error", () => {
+      for (const denials of [
+        [uncheckedDenial("toolu_unchecked_1")],
+        [uncheckedDenial("toolu_unchecked_1", 1)],
+        [uncheckedDenial("toolu_unchecked_1", null)],
+        [uncheckedDenial("toolu_unchecked_1", "")],
+        [],
+      ]) {
+        expect(closeOf(uncheckedRun(uncheckedMarkedResult(denials))), JSON.stringify(denials)).toMatchObject({
+          code: "api_error",
+          message: UNCHECKED_ANSWER,
+        });
+      }
+    });
+
+    it("api_error_code, a numeric api_error_status or a terminal_reason other than 'completed' decides first", () => {
+      expect(closeOf(uncheckedRun(uncheckedMarkedResult(undefined, undefined, { api_error_code: "billing_blocked" })))).toMatchObject({
+        code: "billing_blocked",
+        message: UNCHECKED_ANSWER,
+      });
+      expect(closeOf(uncheckedRun(uncheckedMarkedResult(undefined, undefined, { api_error_status: 529 })))).toMatchObject({
+        code: "api_error",
+        retriable: true,
+      });
+      expect(closeOf(uncheckedRun(uncheckedMarkedResult(undefined, undefined, { api_error_status: 401 })))).toMatchObject({
+        code: "api_error",
+        message: UNCHECKED_ANSWER,
+        retriable: false,
+      });
+      expect(
+        closeOf(uncheckedRun(uncheckedMarkedResult(undefined, undefined, { terminal_reason: "tool_deferred_unavailable", result: "" }))),
+      ).toMatchObject({ code: "tool_deferred_unavailable", message: "tool_deferred_unavailable" });
+    });
+
+    it("terminal_reason absent or empty reads as 'completed' (the marked close)", () => {
+      for (const tr of [undefined, ""]) {
+        const base = withoutKey(uncheckedMarkedResult(), "terminal_reason");
+        const frame = tr === undefined ? base : { ...(typeof base === "object" && base !== null ? base : {}), terminal_reason: tr };
+        expect(closeOf(uncheckedRun(frame)), String(tr)).toMatchObject({ code: "auto_mode_unchecked", retriable: true });
+      }
+    });
+
+    it("an assistant error frame that already decided the close keeps it (mirror; api_error_status null, so only the stash decides)", () => {
+      const marked = drive([
+        apiErrorAssistantFrame(),
+        apiErrorResultFrame({
+          api_error_status: null,
+          errors: [UNCHECKED_TEXT_RETRY],
+          permission_denials: [uncheckedDenial("toolu_unchecked_1", "no_verdict")],
+        }),
+      ]);
+      const plain = drive([
+        apiErrorAssistantFrame(),
+        apiErrorResultFrame({ api_error_status: null, permission_denials: [uncheckedDenial("toolu_unchecked_1", "no_verdict")] }),
+      ]);
+      expect(turnCloses(marked)).toEqual(turnCloses(plain));
+      expect(turnCloses(marked)[0]).toMatchObject({ type: "turn.error", code: "rate_limit" });
+    });
+
+    it("a refusal result keeps the refusal close (turn.done, finishReason refusal)", () => {
+      const evs = uncheckedRun(uncheckedMarkedResult(undefined, undefined, { stop_reason: "refusal" }));
+      expect(closeOf(evs)).toMatchObject({
+        type: "turn.done",
+        finishReason: "refusal",
+        outcome: { type: "error", code: "api_error", message: UNCHECKED_ANSWER, retriable: false },
+      });
+    });
+
+    it("the host turned the marking off (is_error false, no errors): turn.done success with the answer, as through SDK 0.3.336", () => {
+      const frame = { ...(Object(withoutKey(uncheckedMarkedResult(), "errors"))), is_error: false };
+      const evs = uncheckedRun(frame);
+      expect(closeOf(evs)).toMatchObject({ type: "turn.done", outcome: { type: "success", result: UNCHECKED_ANSWER } });
+      const r = fold(evs);
+      expect(r.needsResync).toBe(false);
+      expect(r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome).toMatchObject({ type: "success" });
+    });
+  });
+
+  // CO()'s other case: an error_during_execution result with
+  // stopped_by_permission_check true gets the same reason appended. The facet's
+  // item 17 close already closes it with one turn.abort (reason "cancelled";
+  // see `resultSignalsInterruption`); the marking changes nothing.
+  it("the error arm's marked case (error_during_execution + stopped_by_permission_check) still closes one turn.abort{cancelled}; it folds as aborted", () => {
+    const frame = {
+      ...resultError("error_during_execution"),
+      stopped_by_permission_check: true,
+      permission_denials: [uncheckedDenial("toolu_unchecked_1", "no_check_in_session")],
+      errors: ["[ede_diagnostic] result_type=user", uncheckedReason("Bash", true)],
+    };
+    const evs = drive([uncheckedUseFrame(), uncheckedDeniedToolResult(), frame]);
+    expect(closeOf(evs)).toEqual({ type: "turn.abort", turnId: UNCHECKED_TURN, seq: expect.any(Number), reason: "cancelled" });
+    const r = fold(evs);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome).toEqual({ type: "aborted", reason: "cancelled" });
+  });
+
+  it("an interruption on the success arm decides before this close: a marked result with stopped_by_permission_check or interrupted_by_shutdown closes one turn.abort{cancelled}", () => {
+    for (const flag of [{ stopped_by_permission_check: true }, { interrupted_by_shutdown: true }]) {
+      const evs = uncheckedRun(uncheckedMarkedResult(undefined, undefined, flag));
+      expect(closeOf(evs), JSON.stringify(flag)).toEqual({ type: "turn.abort", turnId: UNCHECKED_TURN, seq: expect.any(Number), reason: "cancelled" });
+      expect(fold(evs).result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome, JSON.stringify(flag)).toEqual({
+        type: "aborted",
+        reason: "cancelled",
+      });
+    }
+  });
+});

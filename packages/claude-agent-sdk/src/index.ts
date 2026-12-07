@@ -1252,6 +1252,114 @@ function resultErrorFields(msg: SDKResultSuccessMsg): { readonly message: string
   };
 }
 
+// The auto-mode values on a result's permission_denials, in order. Each entry
+// may carry `auto_mode_unchecked` (SDK 0.3.337, declared on
+// SDKPermissionDenial): "Set when auto mode refused the call without a safety
+// check. It was not judged unsafe. 'no_check_in_session': the safety check does
+// not run for this session. 'no_verdict': the check gave no verdict on this
+// call, as in an outage. … New values are additive." It is not declared at the
+// pinned SDK, so it is read through the JSON boundary, and only a non-empty
+// string counts.
+function readAutoModeUncheckedDenials(
+  denials: unknown,
+): ReadonlyArray<{ readonly toolUseId: string | undefined; readonly toolName: string | undefined; readonly value: string }> {
+  if (!Array.isArray(denials)) return [];
+  const out: Array<{ readonly toolUseId: string | undefined; readonly toolName: string | undefined; readonly value: string }> = [];
+  for (const d of denials) {
+    if (!isJsonObject(d)) continue;
+    const value = d["auto_mode_unchecked"];
+    if (typeof value !== "string" || value === "") continue;
+    const toolUseId = d["tool_use_id"];
+    const toolName = d["tool_name"];
+    out.push({
+      toolUseId: typeof toolUseId === "string" ? toolUseId : undefined,
+      toolName: typeof toolName === "string" ? toolName : undefined,
+      value,
+    });
+  }
+  return out;
+}
+
+// The close of a success result that SDK 0.3.337 marks as an error because auto
+// mode refused some of the turn's actions without checking them. Upstream's
+// SDKResultMessage doc: subtype "success" carries "with is_error true … the
+// final assistant text when permission_denials lists actions with
+// auto_mode_unchecked". The run itself finished: `result` is the answer, which
+// the stream carries as the assistant's text when the assistant frame reached
+// the facet (on a stream that holds only the result, this close does not carry
+// it), and the reason is appended to `errors` (on this arm a runtime-only
+// member, in no sdk.d.ts). The SDK builds its own error text from that array
+// (string entries, trimmed, empties dropped, joined "; "), and so does this
+// close:
+//  - code: "auto_mode_unchecked", the facet's own string. The CLI ends its
+//    reason text with the same literal.
+//  - message: that joined `errors` text, or the code when it is empty; never
+//    the answer.
+//  - retriable, read from the denial values and never from the text: false
+//    when any is 'no_check_in_session' (upstream: "the safety check does not
+//    run for this session", and the CLI's text then drops "try again"); true
+//    when every one is 'no_verdict' (the check gave no verdict, as in an
+//    outage); otherwise unstated, so the key is left out.
+// Detection needs all of: is_error true (the caller's branch), `errors` an
+// array (the SDK reads it for this case; on this arm nothing else writes it),
+// at least one denial with a non-empty string auto_mode_unchecked, and none of
+// the evidence the existing close reads first: no api_error_code, no numeric
+// api_error_status, and no terminal_reason the CLI counts as an error ending
+// (see `CLI_ERROR_TERMINAL_REASONS`). The CLI marks only a result that is not
+// already an error, so such evidence beside an `errors` array keeps its close.
+// Every other terminal_reason (completed, stop_hook_prevented, hook_stopped,
+// background_requested, max_turns, an unknown value) is a turn that ended
+// without an error, which the CLI does mark. The interruption, the stashed
+// assistant error and the refusal close are all decided before this branch is
+// reached. Any other result returns undefined, and its close is unchanged.
+const AUTO_MODE_UNCHECKED_CODE = "auto_mode_unchecked";
+// The terminal_reason values CLI 2.1.337 classes as an error ending (its own
+// classifier returns true for exactly these; every other value, an unknown one
+// included, is not an error ending). aborted_streaming and aborted_tools are
+// interruptions, which close before this case is reached.
+const CLI_ERROR_TERMINAL_REASONS = new Set<string>([
+  "blocking_limit",
+  "rapid_refill_breaker",
+  "prompt_too_long",
+  "image_error",
+  "model_error",
+  "api_error",
+  "malformed_tool_use_exhausted",
+  "budget_exhausted",
+  "structured_output_retry_exhausted",
+  "tool_deferred_unavailable",
+  "turn_setup_failed",
+]);
+function autoModeUncheckedFields(
+  msg: unknown,
+): { readonly message: string; readonly code: string; readonly retriable?: boolean } | undefined {
+  if (!isJsonObject(msg)) return undefined;
+  const errors = msg["errors"];
+  if (!Array.isArray(errors)) return undefined;
+  if (
+    readApiErrorCode(msg) !== undefined ||
+    typeof msg["api_error_status"] === "number" ||
+    (typeof msg["terminal_reason"] === "string" && CLI_ERROR_TERMINAL_REASONS.has(msg["terminal_reason"]))
+  ) {
+    return undefined;
+  }
+  const values = readAutoModeUncheckedDenials(msg["permission_denials"]).map((d) => d.value);
+  if (values.length === 0) return undefined;
+  const message = errors
+    .flatMap((e) => (typeof e === "string" && e.trim() !== "" ? [e.trim()] : []))
+    .join("; ");
+  const retriable = values.includes("no_check_in_session")
+    ? false
+    : values.every((v) => v === "no_verdict")
+      ? true
+      : undefined;
+  return {
+    message: message !== "" ? message : AUTO_MODE_UNCHECKED_CODE,
+    code: AUTO_MODE_UNCHECKED_CODE,
+    ...(retriable !== undefined ? { retriable } : {}),
+  };
+}
+
 // ─── 0.3.220 result-frame enrichment: fast mode + per-model serving identity ──
 // `fast_mode_disabled_reason` (on BOTH result arms — why fast mode was blocked)
 // and `ModelUsage.canonicalModel`/`provider` (the pricing-lookup identity behind
@@ -3697,11 +3805,17 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // that never happened. `code` is free-form (SPEC :618), so this fills
         // existing fields from the frame's own value; a live API error
         // (terminal_reason "api_error", api-error-auth) is unchanged.
-        const fields = resultErrorFields(msg);
+        // SDK 0.3.337: a finished run that auto mode marked as an error closes
+        // with its own fields (see `autoModeUncheckedFields`). Every other
+        // result keeps the fields above. structured_output is not carried on
+        // either close: turn.error has no outcome slot for it, and the CLI
+        // (2.1.337) takes it from the turn's StructuredOutput tool call, which
+        // the stream already carries as a tool call.
+        const fields = autoModeUncheckedFields(msg) ?? resultErrorFields(msg);
         a.closeTurnError(turnId, {
           message: fields.message,
           code: fields.code,
-          retriable: fields.retriable,
+          ...(fields.retriable !== undefined ? { retriable: fields.retriable } : {}),
           ...(turnUsage !== undefined ? { usage: turnUsage } : {}),
         });
         return;
