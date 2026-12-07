@@ -183,7 +183,6 @@ settings:
 
 overrides:
   uuid@<11.1.1: ^11.1.1
-  '@modelcontextprotocol/client': '>=2.2.0'
   source-map-js@<1.2.2: ^1.2.2
   rimraf@5>glob: ^14.0.2
 
@@ -262,8 +261,8 @@ importers:
         specifier: ^1.32.1
         version: 1.32.2(zod@4.6.7)
       '@openai/agents':
-        specifier: 0.22.0
-        version: 0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
+        specifier: 0.23.1
+        version: 0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.5
@@ -292,8 +291,8 @@ importers:
   packages/openai-agents:
     dependencies:
       '@openai/agents':
-        specifier: '>=0.2.0 <0.23'
-        version: 0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
+        specifier: '>=0.2.0 <0.24'
+        version: 0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
       '@silverprotocol/core':
         specifier: workspace:*
         version: link:../core
@@ -548,12 +547,12 @@ packages:
       dataloader:
         optional: true
 
-  '@modelcontextprotocol/client@2.3.1':
-    resolution: {integrity: sha512-mIGZXpHsjnZ6lD+gD/WCMpR5k8yVQQ8nNFH1N0Srf7AvnwTUMYD6pvTY8ng2+He5FfV7YMZLmrjL7cLa/cc3dQ==}
+  '@modelcontextprotocol/client@2.4.0':
+    resolution: {integrity: sha512-LgrD2OphHuG12vfKFKz6SOnq7bKHQmhGJIAYdD+MZBn2npHEyry6uD8zvktodtl5CQM85MO0anUyD9JwmUmxww==}
     engines: {node: '>=20'}
 
-  '@modelcontextprotocol/core@2.3.1':
-    resolution: {integrity: sha512-laVmIhPGpWi7rG9q+0UigblRN0Hws/Yjlb6qLFtVqryXVLkc4h+yN8z731POD2LnAGQlFe7/tXhUm7Bi0YB91g==}
+  '@modelcontextprotocol/core@2.4.0':
+    resolution: {integrity: sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q==}
     engines: {node: '>=20'}
 
   '@modelcontextprotocol/sdk@1.32.2':
@@ -566,26 +565,26 @@ packages:
       '@cfworker/json-schema':
         optional: true
 
-  '@openai/agents-core@0.22.0':
-    resolution: {integrity: sha512-gz7z2eIG+6mlScUdBG7v1k0w9SGC3KGBU5Wko9YXs8gMynBroQR6qnDGuKRzOgq2x8N9UJzn3b/KQpIAtvN9pA==}
+  '@openai/agents-core@0.23.1':
+    resolution: {integrity: sha512-6+vknPBGwIJ667IvQiArCMEXVvt7dMnOgeXt6uTfpHEhIQC2lWnZD04v6ucDopbiKRVDsa2L2N5Qf6y93DMXLQ==}
     peerDependencies:
       zod: ^4.0.0
     peerDependenciesMeta:
       zod:
         optional: true
 
-  '@openai/agents-openai@0.22.0':
-    resolution: {integrity: sha512-HJkhp6PkXfa9CIzZoMLuM16YQVV8H/zQOIc0dEcWeNe4VOoev+dJXjBzlFF8SZnlGEb+4u5XAbJ85YHYqFWr2g==}
+  '@openai/agents-openai@0.23.1':
+    resolution: {integrity: sha512-tmcsKxDjqC19WhlY1fpRwz63HHmoZwnOnZYHpK8h44uHpBrg7z9pggIIia0e+xkziY3adYNJAOMmQqK9+3WV2A==}
     peerDependencies:
       zod: ^4.0.0
 
-  '@openai/agents-realtime@0.22.0':
-    resolution: {integrity: sha512-orY61QWNz6QaNfcu6RqPfaJ2QtXLB4Yw3ErVfOzIcMo/UxPRlZejrSiv5MqTyCNqy/J9s2tKgqdrrRGdjdnucg==}
+  '@openai/agents-realtime@0.23.1':
+    resolution: {integrity: sha512-eGTLbWTjfDM2hPHNNkmRBNxSzdWipibsthEXYyMN2+Ytd+OD28SrZApOpNFyZ9RycH54uSB5mJaUAJ72Um0uDA==}
     peerDependencies:
       zod: ^4.0.0
 
-  '@openai/agents@0.22.0':
-    resolution: {integrity: sha512-ytI0Bebtd3at00nq+vTzkafdCqxbdD/xHEsIPCFdTQfjrXpGfeYQM8pPfdOnp0K4fnLshovHXEeQ/xXfg+SCPQ==}
+  '@openai/agents@0.23.1':
+    resolution: {integrity: sha512-Slxp9z3OOo70Q60hX1UtTSaCABDGfq5RjTwb0CyI/PgeJSLl3Z1iaFp8cinAIC4++S8cgr2AnSI8fQprgmiNyw==}
     peerDependencies:
       zod: ^4.0.0
 
@@ -1654,8 +1653,8 @@ packages:
   one-time@1.0.0:
     resolution: {integrity: sha512-5DXOiRKwuSEcQ/l0kGCF6Q3jcADFv5tSmRaJck/OqkVFcOzutB134KRSfF0xDrL39MNnqxbHBbUUcjZIhTgb2g==}
 
-  openai@7.53.0:
-    resolution: {integrity: sha512-PXiIZraFYMb2QYgTtWqDA16Oszj4fWRZNn7qLIAddmiJxM5uQPWBFaxp9O8MhLfTUOQ+iQsnFSRJhLPecsGovQ==}
+  openai@7.71.0:
+    resolution: {integrity: sha512-kvKhj1q0VhpW+hL4ABELLvOrneaWuBQ16gtj+BvjMwz7vSWneZIwoR1Dhah/eEM7wtt9UuoiD6+BoV3tJbG8CA==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
@@ -2048,6 +2047,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   y18n@5.0.8:
     resolution: {integrity: sha512-0pfFzegeDWJHJIAmTLRP2DwHjdF5s7jo9tuztdQxAhINCdvS+3nGINqPd00AphqJR/0LhANUS6/+7SCb98YOfA==}
     engines: {node: '>=10'}
@@ -2305,9 +2316,9 @@ snapshots:
 
   '@mikro-orm/core@7.2.6': {}
 
-  '@modelcontextprotocol/client@2.3.1':
+  '@modelcontextprotocol/client@2.4.0':
     dependencies:
-      '@modelcontextprotocol/core': 2.3.1
+      '@modelcontextprotocol/core': 2.4.0
       cross-spawn: 7.0.6
       eventsource: 3.0.7
       eventsource-parser: 3.1.1
@@ -2316,7 +2327,7 @@ snapshots:
       zod: 4.6.7
     optional: true
 
-  '@modelcontextprotocol/core@2.3.1':
+  '@modelcontextprotocol/core@2.4.0':
     dependencies:
       zod: 4.6.7
     optional: true
@@ -2343,14 +2354,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@openai/agents-core@0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)':
+  '@openai/agents-core@0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)':
     dependencies:
       '@standard-schema/spec': 1.1.0
       debug: 4.4.3
-      openai: 7.53.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
+      openai: 7.71.0(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
       tar: 7.5.22
     optionalDependencies:
-      '@modelcontextprotocol/client': 2.3.1
+      '@modelcontextprotocol/client': 2.4.0
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -2361,10 +2372,10 @@ snapshots:
       - undici
       - ws
 
-  '@openai/agents-openai@0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)':
+  '@openai/agents-openai@0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)':
     dependencies:
-      '@openai/agents-core': 0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
-      openai: 7.53.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
+      '@openai/agents-core': 0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
+      openai: 7.71.0(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -2375,12 +2386,12 @@ snapshots:
       - undici
       - ws
 
-  '@openai/agents-realtime@0.22.0(google-auth-library@10.9.1)(zod@4.6.7)':
+  '@openai/agents-realtime@0.23.1(google-auth-library@10.9.1)(zod@4.6.7)':
     dependencies:
-      '@openai/agents-core': 0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
+      '@openai/agents-core': 0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
       '@types/ws': 8.18.2
-      openai: 7.53.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
-      ws: 8.22.0
+      openai: 7.71.0(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
+      ws: 8.23.1
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -2392,12 +2403,12 @@ snapshots:
       - undici
       - utf-8-validate
 
-  '@openai/agents@0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)':
+  '@openai/agents@0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)':
     dependencies:
-      '@openai/agents-core': 0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
-      '@openai/agents-openai': 0.22.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
-      '@openai/agents-realtime': 0.22.0(google-auth-library@10.9.1)(zod@4.6.7)
-      openai: 7.53.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7)
+      '@openai/agents-core': 0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
+      '@openai/agents-openai': 0.23.1(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
+      '@openai/agents-realtime': 0.23.1(google-auth-library@10.9.1)(zod@4.6.7)
+      openai: 7.71.0(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -3369,10 +3380,10 @@ snapshots:
     dependencies:
       fn.name: 1.1.0
 
-  openai@7.53.0(google-auth-library@10.9.1)(ws@8.22.0)(zod@4.6.7):
+  openai@7.71.0(google-auth-library@10.9.1)(ws@8.23.1)(zod@4.6.7):
     optionalDependencies:
       google-auth-library: 10.9.1
-      ws: 8.22.0
+      ws: 8.23.1
       zod: 4.6.7
 
   p-retry@4.6.2:
@@ -3781,6 +3792,8 @@ snapshots:
   wrappy@1.0.2: {}
 
   ws@8.22.0: {}
+
+  ws@8.23.1: {}
 
   y18n@5.0.8:
     optional: true
