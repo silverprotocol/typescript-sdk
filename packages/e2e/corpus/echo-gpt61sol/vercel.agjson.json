@@ -24,7 +24,7 @@
     "type": "tool.start",
     "seq": 3,
     "turnId": "turn_vercel_1",
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "name": "echo",
     "messageId": "msg_turn_vercel_1_s1",
     "dynamic": true
@@ -32,79 +32,79 @@
   {
     "type": "tool.args.delta",
     "seq": 4,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "{\""
   },
   {
     "type": "tool.args.delta",
     "seq": 5,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "message"
   },
   {
     "type": "tool.args.delta",
     "seq": 6,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "\":\""
   },
   {
     "type": "tool.args.delta",
     "seq": 7,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "con"
   },
   {
     "type": "tool.args.delta",
     "seq": 8,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "formance"
   },
   {
     "type": "tool.args.delta",
     "seq": 9,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "-pro"
   },
   {
     "type": "tool.args.delta",
     "seq": 10,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "be"
   },
   {
     "type": "tool.args.delta",
     "seq": 11,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "-g"
   },
   {
     "type": "tool.args.delta",
     "seq": 12,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "pt"
   },
   {
     "type": "tool.args.delta",
     "seq": 13,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "61"
   },
   {
     "type": "tool.args.delta",
     "seq": 14,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "sol"
   },
   {
     "type": "tool.args.delta",
     "seq": 15,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "delta": "\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 16,
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "input": {
       "message": "conformance-probe-gpt61sol"
     }
@@ -113,7 +113,7 @@
     "type": "tool.done",
     "seq": 17,
     "turnId": "turn_vercel_1",
-    "toolCallId": "call_75b885e6e543400282fa7915e04611ad",
+    "toolCallId": "call_67688b7dfef5430fa005d6af98987566",
     "outcome": "ok",
     "structuredContent": {
       "content": [
@@ -136,7 +136,7 @@
     "type": "message.metadata",
     "messageId": "msg_turn_vercel_1_s1",
     "metadata": {
-      "responseId": "resp_0336f3275de0f576006b1672487e9487d0938b283a1d537dd7",
+      "responseId": "resp_08cb8010e8996067006b1af857fa7487d0b59b9f15759aaf1d",
       "model": "gpt-6.1-sol"
     },
     "turnId": "turn_vercel_1",
@@ -179,12 +179,12 @@
   {
     "type": "text.start",
     "seq": 23,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "turnId": "turn_vercel_1",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+        "itemId": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
         "phase": "final_answer"
       }
     }
@@ -192,7 +192,7 @@
   {
     "type": "text.delta",
     "seq": 24,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "con",
     "turnId": "turn_vercel_1"
@@ -200,7 +200,7 @@
   {
     "type": "text.delta",
     "seq": 25,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "formance",
     "turnId": "turn_vercel_1"
@@ -208,7 +208,7 @@
   {
     "type": "text.delta",
     "seq": 26,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "-pro",
     "turnId": "turn_vercel_1"
@@ -216,7 +216,7 @@
   {
     "type": "text.delta",
     "seq": 27,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "be",
     "turnId": "turn_vercel_1"
@@ -224,7 +224,7 @@
   {
     "type": "text.delta",
     "seq": 28,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "-g",
     "turnId": "turn_vercel_1"
@@ -232,7 +232,7 @@
   {
     "type": "text.delta",
     "seq": 29,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "pt",
     "turnId": "turn_vercel_1"
@@ -240,7 +240,7 @@
   {
     "type": "text.delta",
     "seq": 30,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "61",
     "turnId": "turn_vercel_1"
@@ -248,7 +248,7 @@
   {
     "type": "text.delta",
     "seq": 31,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "delta": "sol",
     "turnId": "turn_vercel_1"
@@ -256,12 +256,12 @@
   {
     "type": "text.end",
     "seq": 32,
-    "id": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+    "id": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
     "messageId": "msg_turn_vercel_1_s2",
     "turnId": "turn_vercel_1",
     "providerMetadata": {
       "openai": {
-        "itemId": "msg_012b3c501d0c8b9a006b16724bad8487d0a402a0fef49e85fd",
+        "itemId": "msg_0138d732d4fcb927006b1af86298bc87d092f5264932c2d42c",
         "phase": "final_answer"
       }
     }
@@ -270,7 +270,7 @@
     "type": "message.metadata",
     "messageId": "msg_turn_vercel_1_s2",
     "metadata": {
-      "responseId": "resp_012b3c501d0c8b9a006b16724ac74087d0a1437694bc0c2b2d",
+      "responseId": "resp_0138d732d4fcb927006b1af85d642887d09ea83d959b7ccee3",
       "model": "gpt-6.1-sol"
     },
     "turnId": "turn_vercel_1",
