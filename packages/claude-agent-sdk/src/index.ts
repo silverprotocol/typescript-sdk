@@ -1252,6 +1252,31 @@ function resultErrorFields(msg: SDKResultSuccessMsg): { readonly message: string
   };
 }
 
+// A result's permission_denials, in order, as the denials carrier takes them:
+// only an object entry with a string `tool_name` and a string `tool_use_id`
+// counts, and anything else (a non-array list, a non-object entry, a missing or
+// non-string member) is skipped. The CLI's own schema never sends a malformed
+// entry, but a relayed or hand-built frame can, and the carrier would turn it
+// into a tool.start / tool.done with no call id or no name (or, for a null
+// entry, a throw that loses the whole result frame). Both result arms read the
+// list through here for the carrier, so their carriers skip the same entries
+// (SPEC §8.0: never throw). The auto-mode close reads the list on its own
+// (`readAutoModeUncheckedDenials`, where an entry's id and name are optional).
+function readPermissionDenials(
+  msg: unknown,
+): ReadonlyArray<{ readonly tool_name: string; readonly tool_use_id: string }> {
+  const raw: unknown = isJsonObject(msg) ? msg["permission_denials"] : undefined;
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ readonly tool_name: string; readonly tool_use_id: string }> = [];
+  for (const d of raw) {
+    if (!isJsonObject(d)) continue;
+    const toolName = d["tool_name"];
+    const toolUseId = d["tool_use_id"];
+    if (typeof toolName === "string" && typeof toolUseId === "string") out.push({ tool_name: toolName, tool_use_id: toolUseId });
+  }
+  return out;
+}
+
 // The auto-mode values on a result's permission_denials, in order. Each entry
 // may carry `auto_mode_unchecked` (SDK 0.3.337, declared on
 // SDKPermissionDenial): "Set when auto mode refused the call without a safety
@@ -3723,8 +3748,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // INV-MSG forbids attaching to sealed messages / closed turns.
       // An API-error turn's denials take this same carrier, at the same
       // point — its close is deferred to this frame (below), so the turn is
-      // still open here, like every other turn.
-      emitDenialsCarrier(turnId, msg.permission_denials, msg.session_id);
+      // still open here, like every other turn. The list is read through the
+      // shape guard the error arm uses (`readPermissionDenials`): a malformed
+      // entry is skipped, so both arms skip the same entries.
+      emitDenialsCarrier(turnId, readPermissionDenials(msg), msg.session_id);
       if (resultSignalsInterruption(msg)) {
         // SPEC §8.0 item 17 (see `resultSignalsInterruption`), checked before
         // every other close on this arm: the turn was interrupted, so it closes
@@ -3892,18 +3919,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         startupFailureReason !== undefined
           ? startupFailureRetriable(startupFailureReason)
           : subtype !== "error_max_turns";
-      // Denials ride the SAME carrier as on the success arm, at the same point.
-      // This arm is discriminant-validated only, so the array is shape-guarded
-      // (a malformed entry is skipped; SPEC §8.0: never throw).
-      const rawDenials: unknown = isJsonObject(msg) ? msg["permission_denials"] : undefined;
-      const denials = Array.isArray(rawDenials)
-        ? rawDenials.flatMap((d: unknown) =>
-            isJsonObject(d) && typeof d["tool_name"] === "string" && typeof d["tool_use_id"] === "string"
-              ? [{ tool_name: d["tool_name"], tool_use_id: d["tool_use_id"] }]
-              : [],
-          )
-        : [];
-      emitDenialsCarrier(turnId, denials, msg.session_id);
+      // Denials ride the SAME carrier as on the success arm, at the same point,
+      // through the same shape guard (a malformed entry is skipped; SPEC §8.0:
+      // never throw).
+      emitDenialsCarrier(turnId, readPermissionDenials(msg), msg.session_id);
       if (resultSignalsInterruption(msg)) {
         // SPEC §8.0 item 17, checked before the retriable rule and the stashed
         // close (both consumed above): the turn closes with one turn.abort, not

@@ -1354,6 +1354,112 @@ describe("createClaudeNormalizer — permission_denials on an error-subtype resu
     const partial = drive([{ ...resultError("error_max_turns"), permission_denials: [null, DENIALS[0]] }]);
     expect(partial.filter((e) => e.type === "tool.done")).toHaveLength(1);
   });
+
+  // The shape guard both result arms share. The success arm used to pass
+  // permission_denials to the carrier as typed, so a malformed entry (relayed
+  // or hand-built; the CLI's own schema never sends one) became a tool.start /
+  // tool.done with no toolCallId or no name, which AgEvent.parse rejects, and a
+  // null entry threw, so the no-throw guard dropped the whole result frame and
+  // its turn never closed. Both arms now read the list through one guard.
+  describe("the shape guard both result arms share", () => {
+    // Each row is malformed as a whole or holds only malformed entries. The
+    // wrong-typed rows hold one good member beside one wrong one, so a guard
+    // that checks only one member, or accepts null or another type for it,
+    // fails here.
+    const MALFORMED_DENIALS: unknown[] = [
+      "nope",
+      null,
+      7,
+      { 0: DENIALS[0] },
+      [null],
+      ["toolu_x"],
+      [[DENIALS[0]]],
+      [{ tool_name: 1 }],
+      [{ tool_use_id: "x" }],
+      [{ tool_name: "bash" }],
+      [{ tool_name: 1, tool_use_id: "x" }],
+      [{ tool_name: {}, tool_use_id: "x" }],
+      [{ tool_name: null, tool_use_id: "x" }],
+      [{ tool_name: true, tool_use_id: "x" }],
+      [{ tool_name: "bash", tool_use_id: null }],
+      [{ tool_name: "bash", tool_use_id: true }],
+      [{ tool_name: "bash", tool_use_id: 7 }],
+      [{ tool_name: "bash", tool_use_id: {} }],
+      [{ tool_name: "bash", tool_use_id: ["x"] }],
+    ];
+
+    it("success arm: malformed denials are skipped, never thrown on, and the stream stays byte-identical to no denials", () => {
+      const bare = drive([resultSuccess("end_turn")]);
+      expect(JSON.stringify(drive([{ ...resultSuccess("end_turn"), permission_denials: [] }]))).toBe(JSON.stringify(bare));
+      for (const bad of MALFORMED_DENIALS) {
+        expect(() => drive([{ ...resultSuccess("end_turn"), permission_denials: bad }])).not.toThrow();
+        expect(JSON.stringify(drive([{ ...resultSuccess("end_turn"), permission_denials: bad }]))).toBe(JSON.stringify(bare));
+      }
+    });
+
+    it("error arm: the same table is skipped the same way", () => {
+      const bare = drive([resultError("error_max_turns")]);
+      for (const bad of MALFORMED_DENIALS) {
+        expect(JSON.stringify(drive([{ ...resultError("error_max_turns"), permission_denials: bad }]))).toBe(JSON.stringify(bare));
+      }
+    });
+
+    it("success arm: only the well-formed entries of a mixed list get a pair, in list order, and they fold", () => {
+      const mixed = [
+        null,
+        DENIALS[0],
+        { tool_name: "bash" },
+        "toolu_x",
+        { tool_name: "bash", tool_use_id: null },
+        DENIALS[1],
+        { tool_use_id: 3, tool_name: "Read" },
+        { tool_name: 1, tool_use_id: "toolu_bad" },
+      ];
+      const evs = drive([{ ...resultSuccess("end_turn"), permission_denials: mixed }]);
+      expect(denialCarrier(evs)).toEqual(denialCarrier(drive([{ ...resultSuccess("end_turn"), permission_denials: DENIALS }])));
+      expect(
+        evs.filter((e) => e.type === "tool.start").map((e) => ("toolCallId" in e ? e.toolCallId : undefined)),
+      ).toEqual(["toolu_denied_1", "toolu_denied_2"]);
+      const r = new Reducer();
+      for (const e of evs) r.push(e);
+      expect(r.needsResync).toBe(false);
+    });
+
+    it("MIRROR: both arms skip the same malformed entries (the carriers match event for event, turn id and seq aside)", () => {
+      for (const bad of [...MALFORMED_DENIALS, [null, DENIALS[0]], [DENIALS[1], { tool_name: "x" }, DENIALS[0]]]) {
+        const ok = drive([{ ...resultSuccess("end_turn"), permission_denials: bad }]);
+        const err = drive([{ ...resultError("error_max_turns"), permission_denials: bad }]);
+        expect(denialCarrier(err, true)).toEqual(denialCarrier(ok, true));
+      }
+    });
+
+    it("NEGATIVE CONTROL: a well-formed success-arm list is unchanged, extra members on an entry included", () => {
+      const withExtras = DENIALS.map((d) => ({ ...d, decision_reason: "rule", extra: { nested: [1, 2] } }));
+      const evs = drive([{ ...resultSuccess("end_turn"), permission_denials: withExtras }]);
+      expect(JSON.stringify(evs)).toBe(JSON.stringify(drive([{ ...resultSuccess("end_turn"), permission_denials: DENIALS }])));
+      expect(denialCarrier(evs)).toHaveLength(6);
+    });
+
+    it("an empty-string name or id is a string, so it passes the guard on both arms, as before it, and its pair is a valid event", () => {
+      for (const entry of [{ tool_name: "", tool_use_id: "toolu_empty_name" }, { tool_name: "bash", tool_use_id: "" }]) {
+        const ok = drive([{ ...resultSuccess("end_turn"), permission_denials: [entry] }]);
+        const err = drive([{ ...resultError("error_max_turns"), permission_denials: [entry] }]);
+        expect(denialCarrier(ok)).toHaveLength(4);
+        expect(denialCarrier(err, true)).toEqual(denialCarrier(ok, true));
+      }
+    });
+
+    it("the auto-mode close reads the list on its own: an entry with only auto_mode_unchecked gets no denied pair but still marks the close", () => {
+      // readAutoModeUncheckedDenials keeps an entry's id and name optional, so
+      // the shape guard above does not decide this close.
+      const evs = uncheckedRun(uncheckedMarkedResult([{ auto_mode_unchecked: "no_verdict" }]));
+      expect(closeOf(evs)).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked", retriable: true, message: UNCHECKED_TEXT_RETRY });
+      expect(evs.filter((e) => e.type === "tool.done")).toEqual([
+        expect.objectContaining({ toolCallId: "toolu_unchecked_1", outcome: "denied" }),
+      ]);
+      expect(denialCarrier(evs)).toEqual([]);
+    });
+  });
 });
 
 // ─── a result frame's usage never throws out of push() (SPEC §8.0) ──────────
