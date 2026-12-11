@@ -158,7 +158,7 @@
     },
     {
       "sdkVersion": "7.1.4",
-      "date": "2026-12-10",
+      "date": "2026-12-11",
       "silverprotocol": "1.0.0-rc.12",
       "tier": "live",
       "evidence": "ai 7.1.1 -> 7.1.4 with @ai-sdk/openai 4.0.130 -> 4.0.133, @ai-sdk/mcp 2.0.110 -> 2.0.113, gateway 4.0.163 -> 4.0.166 and provider-utils 5.0.88 -> 5.0.91; provider stays 4.0.40, and ai, @ai-sdk/openai and @ai-sdk/mcp share one provider-utils and one provider. The TextStreamPart union and each member type are byte-identical to 7.1.1. New in ai, none of it on the stream the facet folds: standalone message helpers (summary messages, grouping and splitting message exchanges, mapping tool results, token usage, validating model messages) that streamText does not call; an optional `summary` flag on the ModelMessage schemas, which only validates input; customProvider now looks model ids up as own properties; and the browser chat transport treats one more error message as a disconnect. @ai-sdk/openai 4.0.133 changes only its version string. @ai-sdk/mcp 2.0.113: automatic tool-list pagination now throws on a repeated cursor or past 100 pages; the capture agent lists tools once, without pagination. Keyless at 7.1.4: typecheck, the facet and e2e suites, replay of every committed vercel cassette, and the packed-package smoke test are green. Live, 2026-12-10: tool-error-gpt6sol (gpt-6-sol) first, then echo-gpt61sol (gpt-6.1-sol), echo-gpt61terra (gpt-6.1-terra), echo-gpt62sol (gpt-6.2-sol) and echo-gpt62astra (gpt-6.2-astra) re-captured green at 7.1.4. Each keeps the event sequence, tool calls and turn close of its 7.1.1 cassette, and the MCP tool's isError result still closes tool.done with outcome error. Census: no drops and no new fields."
