@@ -325,6 +325,20 @@ export interface AdkEvent {
      *  of its execution for this invocation" — FIRST-CLASS on the official
      *  `EventActions` since 2.0.0 (was already on this contract + ledger). */
     endOfAgent?: boolean;
+    /** The structured answer SetModelResponseTool validated for an agent's
+     *  output schema (`setModelResponse?: unknown`, @google/adk 2.6.0
+     *  event_actions.d.ts). ADK sets it on the tool's functionResponse event
+     *  and on the final model event it yields with the answer as JSON text
+     *  (agents/llm_agent.js). Carried through the `unmappedActions` ledger. */
+    setModelResponse?: JsonValue;
+    /** A compaction summary over a timestamp range of earlier events
+     *  (`compaction?: EventCompaction`, @google/adk 2.6.0: startTimestamp,
+     *  endTimestamp, compactedContent). Built by ADK's events summarizer and
+     *  app compaction (apps/llm_event_summarizer.js, apps/compaction.js), whose
+     *  events are appended to the session after a run rather than yielded, and
+     *  round-tripped by the Vertex session service. Carried through the
+     *  `unmappedActions` ledger. */
+    compaction?: JsonValue;
   };
   /** Gemini token usage metadata (maps to AgUsage on turn.done). */
   usageMetadata?: {
@@ -409,6 +423,20 @@ export interface AdkEvent {
    *  carried via the event-level unmapped-fields provider-raw block, same
    *  ratchet precedent as `modelVersion`. */
   interactionId?: string;
+  /** LlmResponse fields new in `@google/adk` 2.6.0 (llm_response.d.ts), each
+   *  carried via the event-level unmapped-fields provider-raw block, same
+   *  ratchet precedent as `modelVersion`/`interactionId`:
+   *  "Number of prompt tokens written to the prompt cache for this response"
+   *  (set only when the app opts into context caching). */
+  cacheCreationTokenCount?: number;
+  /** "Average log probability of the generated tokens" (2.6.0). */
+  avgLogprobs?: number;
+  /** "Detailed log probabilities for chosen and top candidate tokens" (2.6.0;
+   *  genai `LogprobsResult`). */
+  logprobsResult?: JsonValue;
+  /** "Context cache metadata if caching was used for this response" (2.6.0;
+   *  models/cache_metadata.d.ts). */
+  cacheMetadata?: JsonValue;
   /** CompactedEvent subtype projection (`@google/adk`
    *  dist/types/events/compacted_event.d.ts, `CompactedEvent extends Event` —
    *  OUTSIDE the drift gate's flattened Event/LlmResponse eventField
@@ -2377,6 +2405,17 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["agentState"] = carried.value;
     }
     if (actions.endOfAgent !== undefined) unmappedActions["endOfAgent"] = actions.endOfAgent;
+    // 2.6.0: setModelResponse is the answer a model gave for the app's output
+    // schema, and compaction a summary of earlier session events; both can hold
+    // anything a session holds, so both take the node-data reduction.
+    if (actions.setModelResponse !== undefined) {
+      const carried = carryNodeValue(actions.setModelResponse);
+      if (carried !== undefined) unmappedActions["setModelResponse"] = carried.value;
+    }
+    if (actions.compaction !== undefined) {
+      const carried = carryNodeValue(actions.compaction);
+      if (carried !== undefined) unmappedActions["compaction"] = carried.value;
+    }
     if (Object.keys(unmappedActions).length > 0) {
       a.contentBlock(messageId, {
         type: "provider-raw",
@@ -2424,6 +2463,12 @@ function driveAdkTopLevel(
   if (event.branch !== undefined) unmappedEvent["branch"] = event.branch;
   if (event.modelVersion !== undefined) unmappedEvent["modelVersion"] = event.modelVersion;
   if (event.interactionId !== undefined) unmappedEvent["interactionId"] = event.interactionId;
+  // 2.6.0 LlmResponse fields: context-cache accounting and log probabilities.
+  if (event.cacheCreationTokenCount !== undefined)
+    unmappedEvent["cacheCreationTokenCount"] = JsonValue.parse(event.cacheCreationTokenCount);
+  if (event.cacheMetadata !== undefined) unmappedEvent["cacheMetadata"] = JsonValue.parse(event.cacheMetadata);
+  if (event.avgLogprobs !== undefined) unmappedEvent["avgLogprobs"] = JsonValue.parse(event.avgLogprobs);
+  if (event.logprobsResult !== undefined) unmappedEvent["logprobsResult"] = JsonValue.parse(event.logprobsResult);
   // CompactedEvent subtype projection (1.5.0 peer bump; see the AdkEvent
   // field docs): never on the runAsync boundary — session-replay tolerance
   // only, so it can never fire on live-captured wire. `isScratchpad`

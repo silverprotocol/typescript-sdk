@@ -3272,6 +3272,53 @@ describe("createAdkNormalizer — adk 2.0.0 EventActions.agentState (object-valu
   });
 });
 
+describe("createAdkNormalizer — adk 2.6.0 LlmResponse and EventActions members → provider-raw carries", () => {
+  // @google/adk 2.6.0 adds four LlmResponse fields (llm_response.d.ts:
+  // cacheCreationTokenCount, avgLogprobs, logprobsResult, cacheMetadata) and two
+  // EventActions members (event_actions.d.ts: setModelResponse, compaction).
+  // Each rides the existing provider-raw ledger of its plane; an event without
+  // them emits exactly what it did before.
+  const cacheMetadata = { cacheName: "projects/p/locations/l/cachedContents/c1", expireTime: 1797400000, fingerprint: "f0", invocationsUsed: 1, contentsCount: 3, createdAt: 1797390000 };
+  const logprobsResult = { chosenCandidates: [{ token: "Hi", logProbability: -0.25 }], topCandidates: [{ candidates: [{ token: "Hi", logProbability: -0.25 }] }] };
+  const final = (extra: Partial<AdkEvent> = {}) => event([{ text: "Hi" }], { partial: false, turnComplete: true, finishReason: "STOP", ...extra });
+
+  it("carries the four LlmResponse members verbatim in one event-level provider-raw block", () => {
+    const out = run([final({ cacheCreationTokenCount: 4096, cacheMetadata, avgLogprobs: -0.25, logprobsResult })]);
+    expect(findProviderRawWith(out, "cacheMetadata")?.block.raw).toEqual({ cacheCreationTokenCount: 4096, cacheMetadata, avgLogprobs: -0.25, logprobsResult });
+    for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+  });
+
+  it("carries setModelResponse and compaction in the actions provider-raw block", () => {
+    const compaction = { startTimestamp: 1797390000000, endTimestamp: 1797390500000, compactedContent: { role: "model", parts: [{ text: "Earlier: the user asked for a refund." }] } };
+    const out = run([final({ actions: { setModelResponse: { answer: "x", items: [1, 2] }, compaction } })]);
+    expect(findProviderRawWith(out, "setModelResponse")?.block.raw).toEqual({ setModelResponse: { answer: "x", items: [1, 2] }, compaction });
+    for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+  });
+
+  it("a setModelResponse value holding a credential is reduced as every node-data carry is", () => {
+    const credential = { authType: "oauth2", oauth2: { clientId: "client", accessToken: "SEED_access_token_value" } };
+    const out = run([final({ actions: { setModelResponse: { answer: "x", credential } } })]);
+    const raw = findProviderRawWith(out, "setModelResponse");
+    expect(raw).toBeDefined();
+    expect(JSON.stringify(out)).not.toContain("SEED_access_token_value");
+    expect(raw?.block.raw["setModelResponse"]).toMatchObject({ answer: "x" });
+  });
+
+  it("the folded result of the carried members is valid and needs no resync", () => {
+    const evs = run([final({ cacheCreationTokenCount: 4096, cacheMetadata, avgLogprobs: -0.25, logprobsResult, actions: { setModelResponse: { answer: "x" } } })]);
+    const r = new Reducer();
+    for (const ev of evs) r.push(ev);
+    expect(r.needsResync).toBe(false);
+    expect(() => AgReduceResult.parse(r.result())).not.toThrow();
+  });
+
+  it("an event without the 2.6.0 members emits no provider-raw block and names none of them (negative control)", () => {
+    const out = run([final({ actions: { stateDelta: { step: 1 } } })]);
+    expect(providerRawBlocks(out)).toHaveLength(0);
+    for (const k of ["cacheCreationTokenCount", "cacheMetadata", "avgLogprobs", "logprobsResult", "setModelResponse", "compaction"]) expect(JSON.stringify(out)).not.toContain(k);
+  });
+});
+
 describe("createAdkNormalizer — genai 2.20.0 Part.mediaProcessing → provider-raw carry", () => {
   // The ONE new genai `Part` field 2.17.1 -> 2.20.0: "How the model processes
   // this part's media for understanding." — the MediaProcessing enum
