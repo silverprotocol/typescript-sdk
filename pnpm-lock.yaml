@@ -251,8 +251,8 @@ importers:
         specifier: 0.3.337
         version: 0.3.337(@anthropic-ai/sdk@1.19.0(zod@4.6.7))(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(zod@4.6.7)
       '@google/adk':
-        specifier: 2.5.0
-        version: 2.5.0(@grpc/grpc-js@1.14.7)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)
+        specifier: 2.6.0
+        version: 2.6.0(@grpc/grpc-js@1.14.7)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)
       '@google/genai':
         specifier: 2.32.0
         version: 2.32.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
@@ -282,7 +282,7 @@ importers:
     dependencies:
       '@google/adk':
         specifier: '>=1.0.0 <3'
-        version: 2.5.0(@grpc/grpc-js@1.14.7)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)
+        version: 2.6.0(@grpc/grpc-js@1.14.7)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)
       '@silverprotocol/core':
         specifier: workspace:*
         version: link:../core
@@ -435,12 +435,13 @@ packages:
     resolution: {integrity: sha512-XMJIk7GIeavFLP5A3YEUlowKa5Y5PZRrnnuTJcqR0k+lFKkv7+IWpdRp+Xbqb8xNDrvQaE2hP2RYPUylyD5EdA==}
     engines: {node: '>=18.0.0'}
 
-  '@google/adk@2.5.0':
-    resolution: {integrity: sha512-BvU1bYnFy1vo18kXhN/IMetkWcBz450EZvz8GhtqkkFHU07gKLo+Yql2fGFG2Z8+az0bupzddeNywvt0aR3O2w==}
+  '@google/adk@2.6.0':
+    resolution: {integrity: sha512-BzBtsvEmE072ixH1TVBVzqP6+ezznMICOv4cGOMppBanKUBc9CYIHieysIydHlS9sd23VR8UpU2aXr8jVs8Qfw==}
     peerDependencies:
       '@google-cloud/aiplatform': ^6.10.0
       '@google-cloud/secret-manager': ^7.2.0
       '@google-cloud/storage': ^7.17.1
+      '@kubernetes/client-node': ^1.4.0
       '@mikro-orm/mariadb': ^7.2.5
       '@mikro-orm/mssql': ^7.2.5
       '@mikro-orm/mysql': ^7.2.5
@@ -454,6 +455,8 @@ packages:
       '@google-cloud/secret-manager':
         optional: true
       '@google-cloud/storage':
+        optional: true
+      '@kubernetes/client-node':
         optional: true
       '@mikro-orm/mariadb':
         optional: true
@@ -523,18 +526,6 @@ packages:
 
   '@js-sdsl/ordered-map@4.4.2':
     resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
-
-  '@jsep-plugin/assignment@1.4.0':
-    resolution: {integrity: sha512-nw2Px23Eirx0PFTVoPrb3FEq9Wkmg6vxcDtt38MtBCf1G0tjLCB9cK+3seOXyiw+6+aalgYhvJabQbWwMVKlEQ==}
-    engines: {node: '>= 10.16.0'}
-    peerDependencies:
-      jsep: ^0.4.0||^1.0.0
-
-  '@jsep-plugin/regex@1.1.0':
-    resolution: {integrity: sha512-2Vkbda+XRjK6VTI6Lrh0sNBuMT8mZ51EhqMvO+V2rSdmqjs7NAGssxPZfkL23EFzYfSrvxyd1ZjOdqPQMM50og==}
-    engines: {node: '>= 10.16.0'}
-    peerDependencies:
-      jsep: ^0.4.0||^1.0.0
 
   '@mikro-orm/core@7.2.13':
     resolution: {integrity: sha512-KvSwvt3sHVh0tmd2cxfXcDdR4zDMKZR4daInDSRftODQAmcH42lkFhsDxrnM6MWAV2lsQgGDB5pRc3vTJNbm+A==}
@@ -1449,10 +1440,6 @@ packages:
     resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
     hasBin: true
 
-  jsep@1.6.0:
-    resolution: {integrity: sha512-Y8Tr54CX7B5YGAwo7/n8eumidEX3Opx98RyyQVnlHqUaZcPA8uUzL2v1rshr9ypW9Q6hNjfJtg3sL+8kaNE7TA==}
-    engines: {node: '>= 20.16.0'}
-
   json-bigint@1.0.0:
     resolution: {integrity: sha512-SiPv/8VpZuWbvLSMtTDU8hEfrZWg/mH/nV/b4o0CYbSxu1UIQPLdwKOCIyLQX+VIPO5vrLX3i8qtqFyhdPSUSQ==}
 
@@ -1468,11 +1455,6 @@ packages:
 
   json-schema@0.4.0:
     resolution: {integrity: sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==}
-
-  jsonpath-plus@10.4.0:
-    resolution: {integrity: sha512-T92WWatJXmhBbKsgH/0hl+jxjdXrifi5IKeMY02DWggRxX0UElcbVzPlmgLTbvsPeW1PasQ6xE2Q75stkhGbsA==}
-    engines: {node: '>=18.0.0'}
-    hasBin: true
 
   jwa@2.0.1:
     resolution: {integrity: sha512-hRF04fqJIP8Abbkq5NKGN0Bbr3JxlQ+qhZufXVr0DvujKy93ZCbXZMHDL4EOtodSbCWxOqR8MS1tXA5hwqCXDg==}
@@ -2206,7 +2188,7 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@google/adk@2.5.0(@grpc/grpc-js@1.14.7)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)':
+  '@google/adk@2.6.0(@grpc/grpc-js@1.14.7)(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))(express@5.3.0)':
     dependencies:
       '@a2a-js/sdk': 0.3.14(@grpc/grpc-js@1.14.7)(express@5.3.0)
       '@google-cloud/vertexai': 1.12.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
@@ -2227,7 +2209,6 @@ snapshots:
       adm-zip: 0.6.1
       google-auth-library: 10.9.1
       js-yaml: 5.5.1
-      jsonpath-plus: 10.4.0
       lodash-es: 4.18.1
       uuid: 11.1.1
       winston: 3.19.0
@@ -2311,14 +2292,6 @@ snapshots:
 
   '@js-sdsl/ordered-map@4.4.2':
     optional: true
-
-  '@jsep-plugin/assignment@1.4.0(jsep@1.6.0)':
-    dependencies:
-      jsep: 1.6.0
-
-  '@jsep-plugin/regex@1.1.0(jsep@1.6.0)':
-    dependencies:
-      jsep: 1.6.0
 
   '@mikro-orm/core@7.2.13': {}
 
@@ -3245,8 +3218,6 @@ snapshots:
     dependencies:
       argparse: 3.0.4
 
-  jsep@1.6.0: {}
-
   json-bigint@1.0.0:
     dependencies:
       bignumber.js: 9.3.1
@@ -3261,12 +3232,6 @@ snapshots:
   json-schema-typed@8.0.2: {}
 
   json-schema@0.4.0: {}
-
-  jsonpath-plus@10.4.0:
-    dependencies:
-      '@jsep-plugin/assignment': 1.4.0(jsep@1.6.0)
-      '@jsep-plugin/regex': 1.1.0(jsep@1.6.0)
-      jsep: 1.6.0
 
   jwa@2.0.1:
     dependencies:
