@@ -11148,6 +11148,47 @@ describe("createClaudeNormalizer — a success result auto mode marked as an err
     expect(r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome).toMatchObject({ type: "error", retriable: false });
   });
 
+  // The 'nobody_to_ask' reason text is assembled from string fragments of the
+  // CLI 2.1.345 binary, not from its code like the 2.1.337 texts above.
+  const NOBODY_TEXT =
+    "Some actions needed approval and nobody could be asked, so they did not run: Bash. To run them, use auto mode or add a specific allow rule. [auto_mode_unchecked]";
+
+  it("any 'nobody_to_ask' (SDK 0.3.345), wherever it sits in the list and whatever sits beside it: retriable:false", () => {
+    const nobodyText = NOBODY_TEXT;
+    for (const denials of [
+      [uncheckedDenial("toolu_unchecked_1", "nobody_to_ask")],
+      [uncheckedDenial("toolu_unchecked_1", "no_verdict"), uncheckedDenial("toolu_unchecked_2", "nobody_to_ask")],
+      [uncheckedDenial("toolu_unchecked_1", "nobody_to_ask"), uncheckedDenial("toolu_unchecked_2", "no_verdict")],
+      [uncheckedDenial("toolu_unchecked_1", "nobody_to_ask"), uncheckedDenial("toolu_unchecked_2", "no_future_value")],
+      [
+        uncheckedDenial("toolu_unchecked_1", "no_verdict"),
+        uncheckedDenial("toolu_unchecked_2", "nobody_to_ask"),
+        uncheckedDenial("toolu_unchecked_3", "no_check_in_session"),
+      ],
+    ]) {
+      const evs = uncheckedRun(uncheckedMarkedResult(denials, [nobodyText]));
+      expect(closeOf(evs), JSON.stringify(denials)).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked", message: nobodyText, retriable: false });
+      const r = fold(evs);
+      expect(r.needsResync).toBe(false);
+      expect(r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome).toMatchObject({ type: "error", retriable: false });
+    }
+  });
+
+  it("retriable follows the 'nobody_to_ask' value, never the text: the value with a 'try again' text is false, and 'no_verdict' with the nobody text is true", () => {
+    const valueWithRetryText = uncheckedRun(uncheckedMarkedResult([uncheckedDenial("toolu_unchecked_1", "nobody_to_ask")], [UNCHECKED_TEXT_RETRY]));
+    expect(closeOf(valueWithRetryText)).toMatchObject({ code: "auto_mode_unchecked", message: UNCHECKED_TEXT_RETRY, retriable: false });
+    const textWithoutValue = uncheckedRun(uncheckedMarkedResult([uncheckedDenial("toolu_unchecked_1", "no_verdict")], [NOBODY_TEXT]));
+    expect(closeOf(textWithoutValue)).toMatchObject({ code: "auto_mode_unchecked", message: NOBODY_TEXT, retriable: true });
+  });
+
+  it("a near-miss spelling of 'nobody_to_ask' is an unknown value: retriable is left out", () => {
+    for (const value of ["Nobody_to_ask", "nobody_to_ask ", "nobody-to-ask"]) {
+      const close = closeOf(uncheckedRun(uncheckedMarkedResult([uncheckedDenial("toolu_unchecked_1", value)], [NOBODY_TEXT])));
+      expect(close, value).toMatchObject({ type: "turn.error", code: "auto_mode_unchecked" });
+      expect("retriable" in close, value).toBe(false);
+    }
+  });
+
   it("a value the facet does not know, alone or beside 'no_verdict', and no 'no_check_in_session': retriable is left out (unstated)", () => {
     for (const [denials, text] of [
       [[uncheckedDenial("toolu_unchecked_1", "no_future_value")], UNCHECKED_TEXT_RETRY],

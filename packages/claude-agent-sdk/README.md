@@ -247,10 +247,15 @@ returned an error result: " and the same text, as after any `is_error` result.
   nothing is left, it is the code.
 - `retriable` is read from the `auto_mode_unchecked` values on the result's
   `permission_denials`, never from the text. It is `false` when any value is
-  `"no_check_in_session"` (the check does not run in that session), `true`
-  when every value is `"no_verdict"` (the check gave no verdict, as in an
-  outage), and left out otherwise, for example for a value newer than this
-  facet.
+  `"no_check_in_session"` (the check does not run in that session) or
+  `"nobody_to_ask"`, `true` when every value is `"no_verdict"` (the check
+  gave no verdict, as in an outage), and left out otherwise, for example for
+  a value newer than this facet. `"nobody_to_ask"` (claude-agent-sdk 0.3.345)
+  means that outside auto mode the call needed a person's approval in place
+  of the check and nobody could be asked, so this close can also end a turn
+  in a session that is not in auto mode. Upstream does not say whether a
+  retry helps; `false` is this facet's reading of the CLI's own text, which
+  names auto mode or an allow rule as the remedy, not trying again.
 - The turn's usage rides the close, as on any success-subtype error close.
   `structured_output` is not carried: the CLI takes it from the turn's
   StructuredOutput tool call, which the stream already carries.

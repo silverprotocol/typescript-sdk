@@ -1298,7 +1298,9 @@ function readPermissionDenials(
 // SDKPermissionDenial): "Set when auto mode refused the call without a safety
 // check. It was not judged unsafe. 'no_check_in_session': the safety check does
 // not run for this session. 'no_verdict': the check gave no verdict on this
-// call, as in an outage. … New values are additive." It is not declared at the
+// call, as in an outage. … New values are additive." SDK 0.3.345 adds
+// 'nobody_to_ask': "outside auto mode the call needed a person's approval in
+// place of the check, and nobody could be asked." It is not declared at the
 // pinned SDK, so it is read through the JSON boundary, and only a non-empty
 // string counts.
 function readAutoModeUncheckedDenials(
@@ -1338,7 +1340,10 @@ function readAutoModeUncheckedDenials(
 //    the answer.
 //  - retriable, read from the denial values and never from the text: false
 //    when any is 'no_check_in_session' (upstream: "the safety check does not
-//    run for this session", and the CLI's text then drops "try again"); true
+//    run for this session", and the CLI's text then drops "try again") or
+//    'nobody_to_ask' (upstream says only that nobody could be asked; the
+//    CLI's text for it names auto mode or an allow rule as the remedy and no
+//    retry, so false is this facet's judgement from that text); true
 //    when every one is 'no_verdict' (the check gave no verdict, as in an
 //    outage); otherwise unstated, so the key is left out.
 // Detection needs all of: is_error true (the caller's branch), `errors` an
@@ -1354,6 +1359,9 @@ function readAutoModeUncheckedDenials(
 // assistant error and the refusal close are all decided before this branch is
 // reached. Any other result returns undefined, and its close is unchanged.
 const AUTO_MODE_UNCHECKED_CODE = "auto_mode_unchecked";
+// The auto_mode_unchecked values that close with retriable false: the CLI's
+// text for each names a remedy other than trying again (see `retriable` above).
+const NOT_RETRIABLE_AUTO_MODE_UNCHECKED: ReadonlySet<string> = new Set(["no_check_in_session", "nobody_to_ask"]);
 // The terminal_reason values CLI 2.1.337 classes as an error ending (its own
 // classifier returns true for exactly these; every other value, an unknown one
 // included, is not an error ending). aborted_streaming and aborted_tools are
@@ -1389,7 +1397,7 @@ function autoModeUncheckedFields(
   const message = errors
     .flatMap((e) => (typeof e === "string" && e.trim() !== "" ? [e.trim()] : []))
     .join("; ");
-  const retriable = values.includes("no_check_in_session")
+  const retriable = values.some((v) => NOT_RETRIABLE_AUTO_MODE_UNCHECKED.has(v))
     ? false
     : values.every((v) => v === "no_verdict")
       ? true
