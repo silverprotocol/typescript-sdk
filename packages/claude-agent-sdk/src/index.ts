@@ -1173,6 +1173,22 @@ function readStartupFailureReason(v: unknown): string | undefined {
     : undefined;
 }
 
+// `thinking_display`, a runtime-only key on a stream_event frame's envelope
+// (recorded from CLI 2.1.319): the thinking display the CLI applied to the
+// message that `message_start` opens. Undeclared in sdk.d.ts, so it is read
+// through the JSON boundary, and only on that message_start: every recording
+// stamps it there, and where a later frame of the message repeats it the value
+// is the same. Only the literal "summarized" counts: the CLI then streams a
+// summary of the model's thinking, which is what
+// `reasoning.start.mode: "summarized"` (SPEC §4) says. Every other value leaves
+// `mode` unset: "updates" (sent when the request left the display unset),
+// "omitted", "highlights", an unknown value, or no key. The facet never infers
+// "full". The complete arm does not read the key, by decision (a complete
+// frame can carry it too), so a run without partial messages sets no `mode`.
+function readThinkingSummarized(v: unknown): boolean {
+  return isJsonObject(v) && v["thinking_display"] === "summarized";
+}
+
 // `turn.error.retriable` for a result that carries `startup_failure_reason`.
 // The type's own lead sentence frames the whole enum as a refusal to start:
 // "Why Claude Code refused to start, so a host can offer the fix instead of a
@@ -2271,6 +2287,13 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
      * (draft.5 §8.0 item 4) and keeps the input and cache fields.
      */
     usageDelta: boolean;
+    /**
+     * True when the latest `message_start` of this lifecycle said the CLI applied the
+     * summarized thinking display (`thinking_display: "summarized"`, see
+     * `readThinkingSummarized`). Its streamed thinking blocks then open with
+     * `reasoning.start.mode: "summarized"`.
+     */
+    thinkingSummarized: boolean;
   };
   // workspace#7 — per-block accumulation between content_block_start and its
   // content_block_stop. `emitted` marks blocks that arrive complete inside the
@@ -2491,6 +2514,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           : undefined;
       if (continued !== undefined) {
         continued.streamed = true;
+        // The joining message_start decides, as an opening one does.
+        continued.thinkingSummarized = readThinkingSummarized(msg);
         carryTtft(msg, continued);
         carryTurnBinding(msg, continued);
         return;
@@ -2518,6 +2543,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         ttftCarried: false,
         framedThrough: 0,
         turnBindingCarried: false,
+        thinkingSummarized: readThinkingSummarized(msg),
       };
       pending = open;
       // The turn's trigger rides its turn.start, so the turn opens explicitly
@@ -2583,7 +2609,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         }
         case "thinking": {
           const id = `${messageId}:reasoning:${index}`;
-          a.reasoningStart(id, messageId);
+          a.reasoningStart(id, messageId, p.thinkingSummarized ? { mode: "summarized" } : undefined);
           p.streamBlocks.set(index, {
             kind: "reasoning",
             id,
@@ -3093,6 +3119,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           ttftCarried: false,
           framedThrough: 0,
           turnBindingCarried: false,
+          thinkingSummarized: false,
         };
         pending = open;
         // The turn's trigger rides its turn.start (see `openerTrigger`).

@@ -125,7 +125,13 @@ after the partials is deduplicated automatically (nothing is folded twice), and
 the final reduced state is identical either way except for the assistant
 message's `usage.outputTokens`, which only the stream reports (see
 [Usage](#usage)). Time-to-first-token rides `message.metadata` as `ttft_ms`
-when the SDK reports it. With parallel tool calls the SDK can deliver one
+when the SDK reports it. When a message's `message_start` partial says the CLI
+applied the summarized thinking display (`thinking_display: "summarized"`), each
+thinking block streamed in that message opens with `reasoning.start` carrying
+`mode: "summarized"`. Any other display value, a redacted thinking block, and a
+run without partial messages leave `mode` unset; the normalizer never sets
+`"full"`. `reduce()` does not fold `mode`, so the reduced state is the same
+either way. With parallel tool calls the SDK can deliver one
 call's result while a later call's input is still streaming; the normalizer
 lands that result in its own tool message and never seals the streamed
 assistant message on a tool result: the message closes with the next message

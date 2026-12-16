@@ -3960,7 +3960,7 @@
       "claude"
     ],
     "path": "[*].thinking_display",
-    "reason": "claude: stream_event thinking_display, the display mode the CLI applied to a thinking stream (\"summarized\", or \"updates\" when the request left display unset, CLI 2.1.332); no AgJSON home, the thinking block itself is mapped. First seen 2026-11-28 at 0.3.332."
+    "reason": "claude: stream_event thinking_display, the display mode the CLI applied to the message its message_start opens (\"summarized\", or \"updates\" when the request left display unset, CLI 2.1.332). \"summarized\" is consumed: that message's streamed thinking blocks open with reasoning.start.mode \"summarized\" (SPEC §4), so the value lands only where a thinking block streamed, and a message with none leaves it unmatched. Every other value has no AgJSON home (the facet never infers a mode); the thinking block itself is mapped. Entry kept reviewed:any because no transform fits a value-conditional carry. First seen 2026-11-28 at 0.3.332."
   },
   {
     "path": "[*].begun_message_ids[*]",

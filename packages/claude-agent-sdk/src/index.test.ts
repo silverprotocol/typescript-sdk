@@ -5496,6 +5496,238 @@ describe("createClaudeNormalizer — stream_event partials (workspace#7)", () =>
     expect(rs.result()).toEqual(rc.result());
   });
 
+  // `thinking_display` rides the message_start envelope (runtime-only, recorded
+  // from CLI 2.1.319). Only "summarized" sets reasoning.start.mode; nothing else
+  // does.
+  describe("reasoning.start.mode from the CLI's thinking_display", () => {
+    const withDisplay = (frame: SDKMessage, display: unknown): unknown => ({ ...frame, thinking_display: display });
+    const thinkingStream = (startFrame: unknown): unknown[] => [
+      startFrame,
+      streamFrame(cbStartThinking(0)),
+      thinkingDeltaFrame(0, "let me "),
+      thinkingDeltaFrame(0, "think"),
+      streamFrame(cbDeltaSignature(0, "sig-xyz")),
+      streamFrame(cbStop(0)),
+      streamFrame(cbStartText(1)),
+      streamFrame(cbDeltaText(1, "ok")),
+      streamFrame(cbStop(1)),
+      streamFrame(msgStop()),
+      completeFrame([
+        { type: "thinking", thinking: "let me think", signature: "sig-xyz" },
+        { type: "text", text: "ok", citations: null },
+      ]),
+      resultSuccess("end_turn"),
+    ];
+    const run = (frames: unknown[]): AgEvent[] => {
+      const n = createClaudeNormalizer();
+      return [...pushAll(n, frames), ...n.flush()];
+    };
+    const starts = (evs: AgEvent[], type: "reasoning.start" | "text.start"): AgEvent[] =>
+      evs.filter((e) => isClosedEvent(e) && e.type === type);
+    const fold = (evs: AgEvent[]) => {
+      const r = new Reducer();
+      for (const e of evs) r.push(e);
+      return r.result();
+    };
+
+    it('"summarized" on message_start: the thinking block opens with mode "summarized", the text block gets none, and the fold is unchanged', () => {
+      const evs = run(thinkingStream(withDisplay(streamFrame(messageStart()), "summarized")));
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(1);
+      expect(reasoning[0]).toMatchObject({ type: "reasoning.start", id: `${STREAM_ID}:reasoning:0`, mode: "summarized" });
+      for (const t of starts(evs, "text.start")) expect(t).not.toHaveProperty("mode");
+      // Live-only: reduce() does not fold `mode`, so the reduced state equals
+      // the same stream without the key.
+      expect(fold(evs)).toEqual(fold(run(thinkingStream(streamFrame(messageStart())))));
+    });
+
+    // NEGATIVE CONTROL: every other value, and no key, is byte-identical to the
+    // stream that never carried one ("updates" is what the CLI sends when the
+    // request left the display unset; "full" is never inferred).
+    it.each<[string, unknown]>([
+      ["updates", "updates"],
+      ["omitted", "omitted"],
+      ["highlights", "highlights"],
+      ["full", "full"],
+      ["empty string", ""],
+      ["upper case", "SUMMARIZED"],
+      ["padded", " summarized"],
+      ["null", null],
+      ["number", 1],
+      ["true", true],
+      ["object", { mode: "summarized" }],
+      ["array", ["summarized"]],
+    ])("thinking_display %s sets no mode, byte-identical to no key", (_label, display) => {
+      const evs = run(thinkingStream(withDisplay(streamFrame(messageStart()), display)));
+      assertAllValid(evs);
+      for (const r of starts(evs, "reasoning.start")) expect(r).not.toHaveProperty("mode");
+      // Serialized, so member order is compared too.
+      expect(JSON.stringify(evs)).toBe(JSON.stringify(run(thinkingStream(streamFrame(messageStart())))));
+    });
+
+    it("only a message_start envelope is read: the key on a content_block_start frame sets no mode", () => {
+      const frames = thinkingStream(streamFrame(messageStart()));
+      frames[1] = withDisplay(streamFrame(cbStartThinking(0)), "summarized");
+      const evs = run(frames);
+      for (const r of starts(evs, "reasoning.start")) expect(r).not.toHaveProperty("mode");
+    });
+
+    it("the display is per message: a later message_start without the key opens its thinking with no mode", () => {
+      const second = "msg_stream_2";
+      const evs = run([
+        withDisplay(streamFrame(messageStart()), "summarized"),
+        streamFrame(cbStartThinking(0)),
+        thinkingDeltaFrame(0, "first"),
+        streamFrame(cbStop(0)),
+        streamFrame(msgStop()),
+        streamFrame(messageStart(second)),
+        streamFrame(cbStartThinking(0)),
+        thinkingDeltaFrame(0, "second"),
+        streamFrame(cbStop(0)),
+        streamFrame(msgStop()),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(2);
+      expect(reasoning[0]).toMatchObject({ id: `${STREAM_ID}:reasoning:0`, mode: "summarized" });
+      expect(reasoning[1]).toMatchObject({ id: `${second}:reasoning:0` });
+      expect(reasoning[1]).not.toHaveProperty("mode");
+    });
+
+    it("a redacted_thinking block never gets a mode, even under \"summarized\"", () => {
+      const evs = run([
+        withDisplay(streamFrame(messageStart()), "summarized"),
+        streamFrame({ type: "content_block_start", index: 0, content_block: { type: "redacted_thinking", data: "blob" } }),
+        streamFrame(cbStop(0)),
+        streamFrame(msgStop()),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(1);
+      expect(reasoning[0]).not.toHaveProperty("mode");
+    });
+
+    it("a complete assistant frame never sets a mode, even when it carries the key", () => {
+      const evs = run([
+        withDisplay(completeFrame([{ type: "thinking", thinking: "let me think", signature: "sig-xyz" }]), "summarized"),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(1);
+      expect(reasoning[0]).not.toHaveProperty("mode");
+    });
+
+    it("a message_start that joins a lifecycle the complete frame opened applies its display to the blocks streamed after it", () => {
+      const evs = run([
+        completeFrame([{ type: "text", text: "ok", citations: null }]),
+        withDisplay(streamFrame(messageStart()), "summarized"),
+        streamFrame(cbStartThinking(1)),
+        thinkingDeltaFrame(1, "later"),
+        streamFrame(cbStop(1)),
+        streamFrame(msgStop()),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(1);
+      expect(reasoning[0]).toMatchObject({ id: `${STREAM_ID}:reasoning:1`, mode: "summarized" });
+    });
+
+    it.each<[string, unknown]>([
+      ["no key", undefined],
+      ["updates", "updates"],
+    ])("a joining message_start with %s leaves the blocks streamed after it without a mode", (_label, display) => {
+      const start = streamFrame(messageStart());
+      const evs = run([
+        completeFrame([{ type: "text", text: "ok", citations: null }]),
+        display === undefined ? start : withDisplay(start, display),
+        streamFrame(cbStartThinking(1)),
+        thinkingDeltaFrame(1, "later"),
+        streamFrame(cbStop(1)),
+        streamFrame(msgStop()),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(1);
+      expect(reasoning[0]).not.toHaveProperty("mode");
+    });
+
+    it("the latest message_start of a lifecycle decides: a later same-id one without the key clears the display", () => {
+      const evs = run([
+        completeFrame([{ type: "text", text: "ok", citations: null }]),
+        withDisplay(streamFrame(messageStart()), "summarized"),
+        streamFrame(cbStartThinking(1)),
+        thinkingDeltaFrame(1, "first"),
+        streamFrame(cbStop(1)),
+        streamFrame(messageStart()),
+        streamFrame(cbStartThinking(2)),
+        thinkingDeltaFrame(2, "second"),
+        streamFrame(cbStop(2)),
+        streamFrame(msgStop()),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning).toHaveLength(2);
+      expect(reasoning[0]).toMatchObject({ id: `${STREAM_ID}:reasoning:1`, mode: "summarized" });
+      expect(reasoning[1]).toMatchObject({ id: `${STREAM_ID}:reasoning:2` });
+      expect(reasoning[1]).not.toHaveProperty("mode");
+    });
+
+    it('every thinking block streamed in a "summarized" message gets the mode (thinking, text, thinking)', () => {
+      const evs = run([
+        withDisplay(streamFrame(messageStart()), "summarized"),
+        streamFrame(cbStartThinking(0)),
+        thinkingDeltaFrame(0, "one"),
+        streamFrame(cbStop(0)),
+        streamFrame(cbStartText(1)),
+        streamFrame(cbDeltaText(1, "mid")),
+        streamFrame(cbStop(1)),
+        streamFrame(cbStartThinking(2)),
+        thinkingDeltaFrame(2, "two"),
+        streamFrame(cbStop(2)),
+        streamFrame(msgStop()),
+        resultSuccess("end_turn"),
+      ]);
+      assertAllValid(evs);
+      expect(starts(evs, "reasoning.start")).toEqual([
+        expect.objectContaining({ id: `${STREAM_ID}:reasoning:0`, mode: "summarized" }),
+        expect.objectContaining({ id: `${STREAM_ID}:reasoning:2`, mode: "summarized" }),
+      ]);
+      for (const t of starts(evs, "text.start")) expect(t).not.toHaveProperty("mode");
+    });
+
+    // The recorded Stop runs (packages/e2e/fixtures/claude-stop): `thinking`
+    // ran with the summarized display, `text` with it unset ("updates"). Each
+    // streams a top-level thinking block.
+    const recorded = (name: string): AgEvent[] => {
+      const raw: unknown = JSON.parse(
+        readFileSync(fileURLToPath(new URL(`../../e2e/fixtures/claude-stop/${name}.native.json`, import.meta.url)), "utf8"),
+      );
+      if (!Array.isArray(raw)) throw new Error(`claude-stop/${name}: not an array`);
+      return run(raw);
+    };
+
+    it('recorded: the "summarized" thinking run opens its one thinking block with mode "summarized"', () => {
+      const evs = recorded("thinking");
+      assertAllValid(evs);
+      expect(starts(evs, "reasoning.start")).toEqual([expect.objectContaining({ mode: "summarized" })]);
+    });
+
+    it('recorded: the "updates" text run opens its thinking blocks with no mode', () => {
+      const evs = recorded("text");
+      assertAllValid(evs);
+      const reasoning = starts(evs, "reasoning.start");
+      expect(reasoning.length).toBeGreaterThan(0);
+      for (const r of reasoning) expect(r).not.toHaveProperty("mode");
+    });
+  });
+
   it("a streamed tool input nested past JSON_SAFE_MAX_DEPTH is bounded on tool.args.assembled, and one just inside the bound is kept whole", () => {
     // Nested arrays `levels` deep under the input's one key: the deepest node
     // sits at depth `levels + 1` from the input's root.
