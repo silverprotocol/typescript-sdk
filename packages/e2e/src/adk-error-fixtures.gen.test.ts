@@ -34,6 +34,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  type BaseTool,
   ChromeBuiltInLlm,
   FunctionTool,
   Gemini,
@@ -211,7 +212,7 @@ const functionCalls = (calls: Array<[string, Record<string, unknown>]>): Chunk =
 const agent = (name: string, calls: Call[], extra: Record<string, unknown> = {}): LlmAgent =>
   new LlmAgent({ name, model: new ScriptedGemini(name, calls), instruction: "Answer the user.", ...extra });
 
-const credentialTool = (): FunctionTool =>
+const credentialTool = (): BaseTool =>
   new FunctionTool({
     name: "read_mail",
     description: "Read mail.",
@@ -223,7 +224,7 @@ const credentialTool = (): FunctionTool =>
     },
   });
 
-const lookupTool = (): FunctionTool =>
+const lookupTool = (): BaseTool =>
   new FunctionTool({
     name: "lookup",
     description: "Look something up.",
@@ -238,7 +239,7 @@ const failingLookupCallback = ({ tool }: { tool: { name: string } }): undefined 
   return undefined;
 };
 
-const deleteTool = (): FunctionTool =>
+const deleteTool = (): BaseTool =>
   new FunctionTool({
     name: "delete_file",
     description: "Delete a file.",

@@ -32,7 +32,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BaseLlm, FunctionTool, InMemoryRunner, LlmAgent } from "@google/adk";
+import { BaseLlm, type BaseTool, FunctionTool, InMemoryRunner, LlmAgent } from "@google/adk";
 import { z } from "zod";
 import type { JsonValue } from "@silverprotocol/core";
 
@@ -62,7 +62,7 @@ class BatchStubModel extends BaseLlm {
 
 const empty = z.object({});
 
-const gatedTool = (): FunctionTool =>
+const gatedTool = (): BaseTool =>
   new FunctionTool({
     name: "delete_file",
     description: "Delete a file.",
@@ -71,7 +71,7 @@ const gatedTool = (): FunctionTool =>
     execute: async () => ({ deleted: true }),
   });
 
-const plainTool = (): FunctionTool =>
+const plainTool = (): BaseTool =>
   new FunctionTool({
     name: "list_files",
     description: "List the files.",
@@ -81,7 +81,7 @@ const plainTool = (): FunctionTool =>
 
 const API_KEY_AUTH = { authScheme: { type: "apiKey", in: "header", name: "X-Key" }, credentialKey: "mail-key" };
 
-const credentialTool = (): FunctionTool =>
+const credentialTool = (): BaseTool =>
   new FunctionTool({
     name: "read_mail",
     description: "Read the mail.",
@@ -111,7 +111,7 @@ function requests(events: JsonValue[], name: string): Array<{ id: string; args: 
   return out;
 }
 
-async function pair(calls: Call[], tools: FunctionTool[], answer: (invoke1: JsonValue[]) => Array<Record<string, unknown>>): Promise<[JsonValue[], JsonValue[]]> {
+async function pair(calls: Call[], tools: BaseTool[], answer: (invoke1: JsonValue[]) => Array<Record<string, unknown>>): Promise<[JsonValue[], JsonValue[]]> {
   const agent = new LlmAgent({ name: "agent", model: new BatchStubModel(calls), instruction: "Use the tools.", tools });
   const runner = new InMemoryRunner({ agent });
   const s = await runner.sessionService.createSession({ appName: runner.appName, userId: "user-1" });

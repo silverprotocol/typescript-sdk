@@ -43,6 +43,7 @@ import { join } from "node:path";
 import { describe, it } from "vitest";
 import {
   BaseLlm,
+  type BaseTool,
   BasePlugin,
   FunctionTool,
   Gemini,
@@ -141,7 +142,7 @@ class StripPauseEnd extends BasePlugin {
   }
 }
 
-const credentialTool = (): FunctionTool =>
+const credentialTool = (): BaseTool =>
   new FunctionTool({
     name: "read_mail",
     description: "Read mail.",
@@ -153,7 +154,7 @@ const credentialTool = (): FunctionTool =>
     },
   });
 
-const confirmationTool = (): FunctionTool =>
+const confirmationTool = (): BaseTool =>
   new FunctionTool({
     name: "delete_file",
     description: "Delete a file.",

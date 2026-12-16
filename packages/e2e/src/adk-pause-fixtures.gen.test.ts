@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { describe, it } from "vitest";
 import {
   BaseLlm,
+  type BaseTool,
   DEFAULT_ROUTE,
   Gemini,
   StreamingMode,
@@ -64,7 +65,7 @@ class StubModel extends BaseLlm {
   }
 }
 
-const echoTool = (): FunctionTool =>
+const echoTool = (): BaseTool =>
   new FunctionTool({
     name: "echo",
     description: "Echo a message.",
@@ -384,7 +385,7 @@ describe.runIf(process.env["GEN_ADK_PAUSE_FOLLOW"] === "1")("pauses the invocati
       yield { usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 3, totalTokenCount: 15 } };
     }
   }
-  const credentialTool = (): FunctionTool =>
+  const credentialTool = (): BaseTool =>
     new FunctionTool({
       name: "read_mail",
       description: "Read mail.",

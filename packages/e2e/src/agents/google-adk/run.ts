@@ -48,7 +48,7 @@
  * no mock server booted.
  */
 
-import { FunctionTool, InMemoryRunner, LlmAgent, MCPToolset, type StreamingMode } from "@google/adk";
+import { type BaseTool, FunctionTool, InMemoryRunner, LlmAgent, MCPToolset, type StreamingMode } from "@google/adk";
 import { ThinkingLevel, type GenerateContentConfig, type HarmBlockThreshold, type HarmCategory } from "@google/genai";
 import { z } from "zod";
 import type { JsonValue } from "@silverprotocol/core";
@@ -165,7 +165,7 @@ export function applyAdkStateStep(
 }
 
 /** The `apply_state_step` FunctionTool over a script. */
-export function adkStateTool(script: ReadonlyArray<Readonly<Record<string, JsonValue>>>): FunctionTool {
+export function adkStateTool(script: ReadonlyArray<Readonly<Record<string, JsonValue>>>): BaseTool {
   return new FunctionTool({
     name: ADK_STATE_TOOL,
     description:
