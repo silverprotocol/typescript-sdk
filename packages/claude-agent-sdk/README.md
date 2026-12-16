@@ -81,8 +81,22 @@ events.push(...n.flush());        // seal anything still open at end-of-stream
 `push()` returns the `AgEvent[]` synthesized from each native `SDKMessage`;
 `flush()` drains buffered end-of-stream state. Any async/sync iterable of
 `SDKMessage` works — a live `query()` run, or messages you captured earlier.
-Malformed input never throws — it routes through the lossless
-`ext.anthropic.unparsed` channel instead.
+Malformed input never throws. Where it fails decides what happens; these are
+the main cases, not a complete list:
+
+- A frame that fails the shape checks that tell `SDKMessage` kinds apart (not
+  an object, no string `type`, or, for example, an `assistant` frame without a
+  `message.id` string and a `message.content` array) rides
+  `ext.anthropic.unparsed` whole. As in every whole-frame carry, `__proto__`
+  members and `fallback_credit_token` keys are removed.
+- A frame that passes those checks but holds a member the normalizer cannot
+  read (for example a `user` frame whose `message.content` is a number, or an
+  `assistant` frame without `usage`) is dropped. Anything it had emitted is
+  discarded, and one non-terminal `error` event takes its place, with
+  `message: "normalizer error"` and the error's name as `code`.
+- A few optional members are skipped while the rest of the frame is mapped,
+  with no event of their own. For example, a `permission_denials` entry
+  without a string `tool_name` and a string `tool_use_id` adds no tool events.
 
 ### Unmapped frames
 
