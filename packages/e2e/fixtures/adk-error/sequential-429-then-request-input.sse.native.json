@@ -1,10 +1,10 @@
 [
   {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
     "author": "first",
     "errorCode": "429",
     "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "2y1T2zCx",
+    "id": "b8a5WLu0",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -12,12 +12,12 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193140
+    "timestamp": 1797409839008
   },
   {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
     "author": "second",
-    "id": "JohhnXPj",
+    "id": "mH4DYRCn",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -25,9 +25,9 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [
-      "adk-72d90c61-4a1d-4d96-bd0b-8a51e039dd3a"
+      "adk-409c07c0-ee3e-4844-99e7-c4a59b70c92f"
     ],
-    "timestamp": 1792039193140,
+    "timestamp": 1797409839008,
     "content": {
       "role": "model",
       "parts": [
@@ -37,7 +37,7 @@
             "args": {
               "message": "Which city?"
             },
-            "id": "adk-72d90c61-4a1d-4d96-bd0b-8a51e039dd3a"
+            "id": "adk-409c07c0-ee3e-4844-99e7-c4a59b70c92f"
           }
         }
       ]
@@ -51,7 +51,7 @@
     "partial": false
   },
   {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
     "author": "second",
     "actions": {
       "stateDelta": {},
@@ -60,14 +60,14 @@
       "requestedToolConfirmations": {},
       "skipSummarization": true
     },
-    "id": "L6gXz6vn",
+    "id": "i5a7a1CZ",
     "longRunningToolIds": [],
-    "timestamp": 1792039193140
+    "timestamp": 1797409839009
   },
   {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
     "author": "second",
-    "id": "dKug5sGy",
+    "id": "MZoa8IrB",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -75,85 +75,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193140,
-    "usageMetadata": {
-      "promptTokenCount": 20,
-      "candidatesTokenCount": 4,
-      "totalTokenCount": 24
-    },
-    "finishReason": "STOP",
-    "partial": false
-  },
-  {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
-    "author": "second",
-    "id": "Qkx0B5sx",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1792039193140,
-    "content": {
-      "role": "model",
-      "parts": [
-        {
-          "text": "Unused"
-        }
-      ]
-    },
-    "partial": true
-  },
-  {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
-    "author": "second",
-    "id": "Qkx0B5sx",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1792039193140,
-    "content": {
-      "role": "model",
-      "parts": [
-        {
-          "text": "."
-        }
-      ]
-    },
-    "usageMetadata": {
-      "promptTokenCount": 20,
-      "candidatesTokenCount": 4,
-      "totalTokenCount": 24
-    },
-    "finishReason": "STOP",
-    "partial": true
-  },
-  {
-    "invocationId": "e-4616a224-198a-4687-b8c5-6624bf32408f",
-    "author": "second",
-    "id": "Qkx0B5sx",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1792039193140,
-    "content": {
-      "role": "model",
-      "parts": [
-        {
-          "text": "Unused."
-        }
-      ]
-    },
+    "timestamp": 1797409839009,
     "usageMetadata": {
       "promptTokenCount": 20,
       "candidatesTokenCount": 4,

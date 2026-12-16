@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
-  "id": "IXXVbMOm",
+  "id": "ylLqRxHE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121737,
+  "timestamp": 1797409295706,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
-  "id": "TnEMx0kD",
+  "id": "ylLqRxHE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121737,
+  "timestamp": 1797409295706,
   "content": {
    "role": "model",
    "parts": [
@@ -45,9 +45,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
-  "id": "Lu4mGdhv",
+  "id": "ylLqRxHE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -55,32 +55,18 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121737,
+  "timestamp": 1797409295706,
   "usageMetadata": {
    "promptTokenCount": 10,
    "candidatesTokenCount": 5,
    "totalTokenCount": 15
-  }
- },
- {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
-  "author": "a1",
-  "actions": {
-   "stateDelta": {
-    "k": 0.8127656740755228
-   },
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
   },
-  "id": "TnhyjDtM",
-  "longRunningToolIds": [],
-  "timestamp": 1790554121737
+  "partial": false
  },
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
-  "id": "8DAImzfB",
+  "id": "AvfxlLP2",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -88,7 +74,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121737,
+  "timestamp": 1797409295706,
   "content": {
    "role": "model",
    "parts": [
@@ -100,9 +86,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
-  "id": "StkYhxGf",
+  "id": "AvfxlLP2",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -110,7 +96,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121737,
+  "timestamp": 1797409295706,
   "content": {
    "role": "model",
    "parts": [
@@ -123,9 +109,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
-  "id": "wUl19lhz",
+  "id": "AvfxlLP2",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -133,7 +119,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121737,
+  "timestamp": 1797409295706,
   "content": {
    "role": "model",
    "parts": [
@@ -146,18 +132,48 @@
   "partial": false
  },
  {
-  "invocationId": "e-8991abdb-056b-4ddb-bef4-f71033512d35",
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
   "author": "a1",
   "actions": {
    "stateDelta": {
-    "k": 0.47098333044060403
+    "k": 0.05719254636083282
    },
    "artifactDelta": {},
    "requestedAuthConfigs": {},
    "requestedToolConfirmations": {}
   },
-  "id": "uT9DFLfJ",
+  "id": "cUlb2oW1",
   "longRunningToolIds": [],
-  "timestamp": 1790554121737
+  "timestamp": 1797409295706
+ },
+ {
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
+  "author": "a1",
+  "errorCode": "UNKNOWN_ERROR",
+  "errorMessage": "no script left for a1",
+  "id": "ZanAePYm",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295707
+ },
+ {
+  "invocationId": "e-57abdb87-dac4-47df-a5c2-87e41c9e5d85",
+  "author": "a1",
+  "actions": {
+   "stateDelta": {
+    "k": 0.4263239003013862
+   },
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "id": "TDT9cL0M",
+  "longRunningToolIds": [],
+  "timestamp": 1797409295707
  }
 ]

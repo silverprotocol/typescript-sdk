@@ -256,6 +256,17 @@ keeps every other fixture's bytes. A relay run's natives pass the same relay
 reduction as the oracle set (`adk-relay-reduce.ts`: `a2a:request` keeps no
 member; the task and context ids stay) before they are written.
 
+The runs are generated at the `@google/adk` version that `packages/e2e` pins
+(2.6.0). Nine differ from their 2.5.0 streams once ADK's random ids and
+timestamps are masked, for two engine reasons: from 2.6.0 an agent stops at
+its own signalled pause, where a content-less usage report closing the pausing
+step made 2.5.0 run the model again; and an in-band error that ends a step with
+tool calls ends the agent's run, where 2.5.0 ran a further model step.
+`packages/e2e/fixtures/adk-error-2.5.0/` keeps those nine as the generator
+wrote them at 2.5.0, byte for byte (`HASHES.txt`); `in-band-errors.test.ts`
+folds them against their 2.5.0 expectations beside the 2.6.0 runs, and
+`adk-engine-2.5.0.test.ts` checks the bytes and pins both engine changes.
+
 `packages/e2e/fixtures/adk-pause/` holds ADK pause/completion streams built by
 the REAL `@google/adk` engine with a stub model (no key, no network), plus two
 truncations cut from a complete run. They exercise engine-produced shapes a
@@ -274,6 +285,11 @@ callback appends content after its final response), cited by its
 the engine itself generates (carrying `state`, `nonce` and a PKCE challenge),
 with every credential member seeded by a `SEED_` placeholder. It has its own
 gate, `GEN_ADK_AUTH_URI=1`, so regenerating it never rewrites the others.
+Two runs, `after-pause-usage-tail` and `after-pause-sse-credential`, differ at
+2.6.0: the pausing agent stops at its pause, so neither invocation outlives it.
+`packages/e2e/fixtures/adk-pause-2.5.0/` keeps their 2.5.0 streams, byte for
+byte (`HASHES.txt`); `adk-pause.test.ts` folds those for the outlived-pause
+cases and pins the 2.6.0 shape.
 
 `packages/e2e/fixtures/adk-p124/` holds the engine-built vectors of AgJSON
 §8.0 item 26's pause signal when a second agent runs after the pausing one:
@@ -289,7 +305,9 @@ plugin. Like `adk-pause/` they are not corpus cassettes (the model is a stub).
 They are regenerated only by `GEN_ADK_P124=1 … adk-p124-fixtures.gen.test.ts`
 and gated by `adk-p124.test.ts`. The runs are not byte-reproducible (event
 ids, UUIDs and timestamps change per run), so the test reads content, not
-bytes. Not producible at the pin: a MODEL-emitted `adk_request_input` on an
+bytes. `sse-seq-credential-strip` is regenerated at 2.6.0, where the pausing
+agent stops at its pause; `packages/e2e/fixtures/adk-p124-2.5.0/` keeps its
+2.5.0 instances, which `adk-p124.test.ts` folds beside them. Not producible at the pin: a MODEL-emitted `adk_request_input` on an
 agent without `requestInputTool`, which ADK answers at once with a
 tool-not-found error response, so no ask stays pending. The only
 credential-like string is the fake header name `X-Key`, as in `adk-pause/`.
@@ -476,8 +494,7 @@ byte-reproducible. No generator gate rewrites these files. `adk-pause.test.ts`
 gates them against AgJSON §10 item 47.
 
 **ADK confirmation batch engine fixtures.** `packages/e2e/fixtures/adk-confirm-batch/`
-holds runs built by the REAL `@google/adk` engine at the version `packages/e2e`
-pins (2.5.0) over a stub model that asks for every tool in one response, with
+holds runs built by the REAL `@google/adk` 2.5.0 engine over a stub model that asks for every tool in one response, with
 no key and no network. Each run is two invokes on one session, as in
 `adk-resume/`: `<name>.invoke1.native.json` pauses, and
 `<name>.invoke2.native.json` is the invoke whose message answers the pause.
@@ -492,7 +509,7 @@ no key and no network. Each run is two invokes on one session, as in
 
 In both runs the engine yields ONE `functionResponse` event for the batch. In
 it, the waiting call's response is the engine's pending literal
-(`dist/esm/tools/function_tool.js` :208), and the event carries an empty
+(`dist/esm/tools/function_tool.js` :208 at 2.5.0, :240 at 2.6.0), and the event carries an empty
 `requestedToolConfirmations`. The next event, the invoke's last, is the
 confirmation request, and its `requestedToolConfirmations` names the waiting call. The credential request comes before
 the batch's event, and the batch's event carries its `requestedAuthConfigs`. No
@@ -612,13 +629,28 @@ either way fails until the expectations are re-stamped with
 not the bytes, because streams carry random ids.
 
 The set is generated at the `@google/adk` version that `packages/e2e` pins
-(2.5.0). Nine progressive-SSE leg-modes differ from their 2.4.0 streams once
-ADK's random ids, timestamps and the legs' random state value are masked;
-every other leg-mode is the same at both versions. ADK 2.5.0 no longer runs a
-tool for a function call that only a partial response carried.
-`packages/e2e/fixtures/adk-oracle-2.4.0/` keeps those nine as the generator
-wrote them at 2.4.0, byte for byte (`HASHES.txt`), with their fold records
-(`expected.json`). The generator neither writes nor deletes that directory.
+(2.6.0). With ADK's random ids, timestamps and the legs' random state value
+masked, 51 leg-modes differ from their 2.5.0 streams, and every fold's record is
+the same at both versions. From 2.6.0 a step whose final response has no content
+(an after-model callback emptied it and kept its usage) does not end the
+agent's turn, so ADK calls the model again: a before-model callback that answers
+a later call answers twice, which the leg's units count, and a callback that
+empties every final runs the model up to the run's model-call cap
+(`strip-every-final-usage-loop` caps it at 8 so its stream stays small; ADK's
+default is 500). Also from 2.6.0, `set_model_response` shows its call, its
+response and a final model text holding the answer, and a relayed peer's
+failure and final aggregate change shape. `packages/e2e/fixtures/adk-oracle-2.5.0/`
+keeps those 51 as the generator wrote them at 2.5.0, byte for byte
+(`HASHES.txt`), with their fold records (`expected.json`);
+`adk-oracle-2.5.0.test.ts` checks the bytes and pins what differs.
+
+Nine progressive-SSE leg-modes differ between their 2.4.0 and 2.5.0 streams;
+ADK 2.5.0 no longer runs a tool for a function call that only a partial
+response carried. `packages/e2e/fixtures/adk-oracle-2.4.0/` keeps those nine as
+the generator wrote them at 2.4.0, byte for byte (`HASHES.txt`), with their
+fold records (`expected.json`); their 2.5.0 streams are in
+`adk-oracle-2.5.0/` for a leg-mode that changed again at 2.6.0, else in
+`adk-oracle/`. The generator neither writes nor deletes either directory.
 `adk-oracle-versions.test.ts` checks the bytes and pins what differs:
 - At 2.4.0 seven of the nine folds park, bare and host-completed; at 2.5.0
   they fold clean.

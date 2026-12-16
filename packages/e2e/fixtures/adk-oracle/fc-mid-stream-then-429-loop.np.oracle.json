@@ -18,12 +18,6 @@
     "call": 1,
     "seg": 0,
     "text": "Hi there"
-   },
-   {
-    "source": "a1||",
-    "call": 2,
-    "seg": 0,
-    "text": "unused"
    }
   ]
  },
@@ -45,16 +39,6 @@
    "firstNative": 5,
    "segments": [
     "Hi there"
-   ],
-   "threw": false
-  },
-  {
-   "call": 2,
-   "agent": "a1",
-   "source": "a1||",
-   "firstNative": 8,
-   "segments": [
-    "unused"
    ],
    "threw": false
   }

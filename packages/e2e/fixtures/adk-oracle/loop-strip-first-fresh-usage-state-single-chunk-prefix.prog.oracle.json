@@ -18,12 +18,24 @@
     "call": 1,
     "seg": 0,
     "text": "Hel"
+   },
+   {
+    "source": "worker||",
+    "call": 2,
+    "seg": 0,
+    "text": "Hel"
    }
   ],
   "callback": [
    {
     "source": "worker||",
     "call": 1,
+    "seg": 0,
+    "text": "Hel"
+   },
+   {
+    "source": "worker||",
+    "call": 2,
     "seg": 0,
     "text": "Hel"
    }
@@ -47,7 +59,17 @@
    "call": 1,
    "agent": "worker",
    "source": "worker||",
-   "firstNative": 4,
+   "firstNative": 3,
+   "segments": [
+    "Hel"
+   ],
+   "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 6,
    "segments": [
     "Hel"
    ],

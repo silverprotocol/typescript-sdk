@@ -3,7 +3,7 @@
  "mode": "prog",
  "hcOnly": true,
  "threw": null,
- "note": "every final is stripped (usage kept); a LoopAgent's two passes; the strip removes a duplicate final; the streamed text is the answer (the default mode has no stream)",
+ "note": "every final is stripped (usage kept); a LoopAgent's two passes; from @google/adk 2.6.0 a step whose final was stripped calls the model again, until the run's model-call cap (8 here; ADK's default is 500); the strip removes a duplicate final; the streamed text is the answer (the default mode has no stream)",
  "expected": "callback",
  "readings": {
   "raw": [
@@ -18,6 +18,42 @@
     "call": 1,
     "seg": 0,
     "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 2,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 3,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 4,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 5,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 6,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 7,
+    "seg": 0,
+    "text": "Hi there"
    }
   ],
   "callback": [
@@ -30,6 +66,42 @@
    {
     "source": "worker||",
     "call": 1,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 2,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 3,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 4,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 5,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 6,
+    "seg": 0,
+    "text": "Hi there"
+   },
+   {
+    "source": "worker||",
+    "call": 7,
     "seg": 0,
     "text": "Hi there"
    }
@@ -51,6 +123,66 @@
    "agent": "worker",
    "source": "worker||",
    "firstNative": 3,
+   "segments": [
+    "Hi there"
+   ],
+   "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 6,
+   "segments": [
+    "Hi there"
+   ],
+   "threw": false
+  },
+  {
+   "call": 3,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 9,
+   "segments": [
+    "Hi there"
+   ],
+   "threw": false
+  },
+  {
+   "call": 4,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 12,
+   "segments": [
+    "Hi there"
+   ],
+   "threw": false
+  },
+  {
+   "call": 5,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 15,
+   "segments": [
+    "Hi there"
+   ],
+   "threw": false
+  },
+  {
+   "call": 6,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 18,
+   "segments": [
+    "Hi there"
+   ],
+   "threw": false
+  },
+  {
+   "call": 7,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 21,
    "segments": [
     "Hi there"
    ],

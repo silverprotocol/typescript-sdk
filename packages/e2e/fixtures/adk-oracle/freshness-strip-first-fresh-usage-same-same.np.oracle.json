@@ -18,12 +18,24 @@
     "call": 1,
     "seg": 0,
     "text": "Same"
+   },
+   {
+    "source": "worker||",
+    "call": 2,
+    "seg": 0,
+    "text": "Same"
    }
   ],
   "callback": [
    {
     "source": "worker||",
     "call": 1,
+    "seg": 0,
+    "text": "Same"
+   },
+   {
+    "source": "worker||",
+    "call": 2,
     "seg": 0,
     "text": "Same"
    }
@@ -48,6 +60,16 @@
    "agent": "worker",
    "source": "worker||",
    "firstNative": 3,
+   "segments": [
+    "Same"
+   ],
+   "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "worker",
+   "source": "worker||",
+   "firstNative": 6,
    "segments": [
     "Same"
    ],

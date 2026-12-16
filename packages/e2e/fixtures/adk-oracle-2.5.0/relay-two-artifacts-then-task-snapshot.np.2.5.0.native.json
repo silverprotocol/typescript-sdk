@@ -1,0 +1,127 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "9e7ff785-6aa4-4e76-82b5-e3b8d5f14e06",
+   "a2a:context_id": "4a4786e2-81e7-4f64-936d-2b7c3c21d4e0"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "hJpTpNKA",
+  "invocationId": "e-c0761a49-ad29-4609-bd58-7e494cb0b75c",
+  "longRunningToolIds": [],
+  "timestamp": 1790677551107,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a2"
+    }
+   },
+   "a2a:task_id": "9e7ff785-6aa4-4e76-82b5-e3b8d5f14e06",
+   "a2a:context_id": "4a4786e2-81e7-4f64-936d-2b7c3c21d4e0"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "zAtuJZzp",
+  "invocationId": "e-c0761a49-ad29-4609-bd58-7e494cb0b75c",
+  "longRunningToolIds": [],
+  "timestamp": 1790677551137,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "World",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "customMetadata": {
+   "a2a:request": {},
+   "a2a:response": {
+    "kind": "task",
+    "status": {
+     "state": "completed"
+    },
+    "artifacts": [
+     {
+      "artifactId": "a1",
+      "parts": [
+       {
+        "kind": "text"
+       }
+      ]
+     },
+     {
+      "artifactId": "a2",
+      "parts": [
+       {
+        "kind": "text"
+       }
+      ]
+     }
+    ]
+   },
+   "a2a:task_id": "9e7ff785-6aa4-4e76-82b5-e3b8d5f14e06",
+   "a2a:context_id": "4a4786e2-81e7-4f64-936d-2b7c3c21d4e0"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "OAs5ip05",
+  "invocationId": "e-c0761a49-ad29-4609-bd58-7e494cb0b75c",
+  "longRunningToolIds": [],
+  "timestamp": 1790677551167,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    },
+    {
+     "text": "World",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]

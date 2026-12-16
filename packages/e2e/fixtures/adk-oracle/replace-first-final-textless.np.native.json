@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-69bab2e0-b77d-4e35-be3e-dfbadf9f05c9",
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
   "author": "worker",
-  "id": "1NfU15EG",
+  "id": "OOJZ7wWn",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121349,
+  "timestamp": 1797409295658,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-69bab2e0-b77d-4e35-be3e-dfbadf9f05c9",
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
   "author": "worker",
-  "id": "SVECPanO",
+  "id": "OOJZ7wWn",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121349,
+  "timestamp": 1797409295658,
   "content": {
    "role": "model",
    "parts": [
@@ -50,9 +50,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-69bab2e0-b77d-4e35-be3e-dfbadf9f05c9",
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
   "author": "worker",
-  "id": "HVTePwXH",
+  "id": "OOJZ7wWn",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -60,17 +60,18 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121349,
+  "timestamp": 1797409295658,
   "usageMetadata": {
    "promptTokenCount": 10,
    "candidatesTokenCount": 5,
    "totalTokenCount": 15
-  }
+  },
+  "partial": false
  },
  {
-  "invocationId": "e-69bab2e0-b77d-4e35-be3e-dfbadf9f05c9",
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
   "author": "worker",
-  "id": "0MD2X792",
+  "id": "QrDjs0TD",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -78,7 +79,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121349,
+  "timestamp": 1797409295658,
   "content": {
    "role": "model",
    "parts": [
@@ -90,9 +91,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-69bab2e0-b77d-4e35-be3e-dfbadf9f05c9",
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
   "author": "worker",
-  "id": "eEh2aAdB",
+  "id": "QrDjs0TD",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -100,7 +101,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121350,
+  "timestamp": 1797409295658,
   "content": {
    "role": "model",
    "parts": [
@@ -118,9 +119,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-69bab2e0-b77d-4e35-be3e-dfbadf9f05c9",
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
   "author": "worker",
-  "id": "e8LHY2Vt",
+  "id": "QrDjs0TD",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -128,7 +129,85 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121350,
+  "timestamp": 1797409295659,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hi there"
+    }
+   ]
+  },
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "STOP",
+  "partial": false
+ },
+ {
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
+  "author": "worker",
+  "id": "uUZvtibJ",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295659,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hi "
+    }
+   ]
+  },
+  "partial": true
+ },
+ {
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
+  "author": "worker",
+  "id": "uUZvtibJ",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295659,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "there"
+    }
+   ]
+  },
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-f8bcba16-3b98-4b30-9222-95c8e7579455",
+  "author": "worker",
+  "id": "uUZvtibJ",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295659,
   "content": {
    "role": "model",
    "parts": [

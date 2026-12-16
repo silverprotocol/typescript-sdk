@@ -436,12 +436,14 @@ const LEGS: Leg[] = [
   // (a host feeds it as the host-terminal event).
   { name: "workflow-node-error-unrecovered", modes: ["none", "sse"], build: () => new Workflow({ name: "flow", edges: [["START", agent("assistant", [{ chunks: [block({ usage: BLOCK_USAGE })] }])]] }),
     check: (r) => { expect(errorRows(r.events)[0]).toBe("assistant:SAFETY:report"); expect(r.thrown?.name).toBe("NodeReportedError"); } },
-  // A credential pause whose step the aggregator closes with a content-less usage report, so ADK re-runs the model;
-  // that later step meets a rate-limit error. SSE only: the default mode has no such report and does not re-run.
+  // A credential pause whose step the aggregator closes with a content-less usage report. To @google/adk 2.5.0 ADK
+  // re-ran the model after that report, and the later step met a rate-limit error; from 2.6.0 the agent stops at its
+  // pause, and the report ends the run (the 2.5.0 stream is in fixtures/adk-error-2.5.0). SSE only: the default mode
+  // has no such report.
   { name: "credential-pause-usage-report-then-429", modes: ["sse"], build: () => agent("assistant", [{ chunks: [functionCall("read_mail", {})] }, { throws: rateLimit() }], { tools: [credentialTool()] }),
     check: (r) => {
       const pause = firstIndex(r.events, isAuthPause), report = firstIndex(r.events, (e) => !hasText(e) && (e.content?.parts ?? []).length === 0 && e.usageMetadata !== undefined && e.errorCode === undefined), error = firstIndex(r.events, (e) => e.errorCode === "429");
-      expect(pause).toBeGreaterThanOrEqual(0); expect(report).toBeGreaterThan(pause); expect(error).toBeGreaterThan(report);
+      expect(pause).toBeGreaterThanOrEqual(0); expect(report).toBeGreaterThan(pause); expect(error).toBe(-1); expect(report).toBe(r.events.length - 1);
     } },
   // A confirmation pause in a non-last sub-agent; the next sub-agent's Interactions-route call ends "failed".
   { name: "confirmation-pause-then-interactions-failed", modes: ["none", "sse"], build: () => new SequentialAgent({ name: "root", subAgents: [
@@ -449,14 +451,16 @@ const LEGS: Leg[] = [
       new LlmAgent({ name: "second", model: new FailedInteractionGemini("second"), instruction: "Answer the user." })] }),
     check: (r) => { const c = firstIndex(r.events, isConfirmation), e = firstIndex(r.events, (x) => x.errorCode === "INTERNAL"); expect(c).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(c); expect(errorRows(r.events)).toEqual(["second:INTERNAL:report"]); } },
   // The pausing step's tool handling throws (the credential call runs, then a later call's before-tool callback
-  // throws), so no pause-end event is emitted; ADK yields the throw in-band as the step's last event and, because
-  // the step had tool calls, runs a further model round.
+  // throws), so no pause-end event is emitted; ADK yields the throw in-band as the step's last event. To 2.5.0,
+  // because the step had tool calls, ADK ran a further model round; from 2.6.0 the in-band error ends the agent's run
+  // (the 2.5.0 streams are in fixtures/adk-error-2.5.0).
   { name: "credential-step-tool-throw-then-rerun", modes: ["none", "sse"], build: () => agent("assistant", [{ chunks: [functionCalls([["read_mail", {}], ["lookup", { query: "inbox" }]])] }, answer("Please authorize the mail tool")], { tools: [credentialTool(), lookupTool()], beforeToolCallback: failingLookupCallback }),
-    check: (r) => { const e = firstIndex(r.events, (x) => x.errorCode !== undefined); expect(errorRows(r.events)).toEqual(["assistant:UNKNOWN_ERROR:report"]); expect(firstIndex(r.events, isAuthPause)).toBe(-1); expect((r.events as Ev[]).slice(e + 1).some(hasText)).toBe(true); } },
+    check: (r) => { const e = firstIndex(r.events, (x) => x.errorCode !== undefined); expect(errorRows(r.events)).toEqual(["assistant:UNKNOWN_ERROR:report"]); expect(firstIndex(r.events, isAuthPause)).toBe(-1); expect(e).toBe(r.events.length - 1); } },
   // The pause is signalled (the credential request's function response), then the same step's stream throws a
-  // rate-limit error that ADK yields in-band; the step had tool calls, so ADK runs a further model round. SSE only.
+  // rate-limit error that ADK yields in-band. To 2.5.0, because the step had tool calls, ADK ran a further model
+  // round; from 2.6.0 the error ends the agent's run (the 2.5.0 stream is in fixtures/adk-error-2.5.0). SSE only.
   { name: "credential-pause-stream-throw-then-rerun", modes: ["sse"], build: () => agent("assistant", [{ chunks: [functionCall("read_mail", {})], throwAfter: rateLimit() }, answer("Please authorize the mail tool")], { tools: [credentialTool()] }),
-    check: (r) => { const p = firstIndex(r.events, isAuthPause), e = firstIndex(r.events, (x) => x.errorCode === "429"); expect(p).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(p); expect((r.events as Ev[]).slice(e + 1).some(hasText)).toBe(true); } },
+    check: (r) => { const p = firstIndex(r.events, isAuthPause), e = firstIndex(r.events, (x) => x.errorCode === "429"); expect(p).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(p); expect(e).toBe(r.events.length - 1); } },
   // After a signalled pause, an in-band error: the first sub-agent pauses on a credential request, the second meets
   // a rate-limit error.
   { name: "sequential-credential-pause-then-429", modes: ["none", "sse"], build: () => new SequentialAgent({ name: "root", subAgents: [
@@ -464,9 +468,10 @@ const LEGS: Leg[] = [
       agent("second", [{ throws: rateLimit() }])] }),
     check: (r) => { const p = firstIndex(r.events, isAuthPause), e = firstIndex(r.events, (x) => x.errorCode === "429"); expect(p).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(p); expect(errorRows(r.events)).toEqual(["second:429:report"]); } },
   // A request-input call whose pause is not signalled: the same step's tool handling throws before the
-  // skip-summarization event, and the model's further round meets a rate-limit error that ends the run.
+  // skip-summarization event. To 2.5.0 the model's further round met a rate-limit error that ended the run; from
+  // 2.6.0 the in-band tool error ends the agent's run (the 2.5.0 streams are in fixtures/adk-error-2.5.0).
   { name: "request-input-tool-throw-then-429", modes: ["none", "sse"], build: () => agent("assistant", [{ chunks: [functionCalls([[requestInputTool.name, { message: "Which city?" }], ["lookup", { query: "cities" }]])] }, { throws: rateLimit() }], { tools: [requestInputTool, lookupTool()], beforeToolCallback: failingLookupCallback }),
-    check: (r) => { expect(firstIndex(r.events, isSkipSummarization)).toBe(-1); expect(errorRows(r.events)).toEqual(["assistant:UNKNOWN_ERROR:report", "assistant:429:report"]); } },
+    check: (r) => { expect(firstIndex(r.events, isSkipSummarization)).toBe(-1); expect(errorRows(r.events)).toEqual(["assistant:UNKNOWN_ERROR:report"]); expect(firstIndex(r.events, (x) => x.errorCode !== undefined)).toBe(r.events.length - 1); } },
   // A Workflow whose dynamic entry runs one agent twice concurrently (no sub-branch), each run ending on the same
   // response-level block.
   { name: "workflow-runnode-same-agent-twice-blocked", modes: ["none", "sse"], build: () => { const a = agent("assistant", [{ chunks: [block({ usage: BLOCK_USAGE })] }]); return new Workflow({ name: "flow", dynamicEntry: async (ctx: { runNode: (n: unknown, input: string) => Promise<unknown> }) => { await Promise.all([ctx.runNode(a, "first"), ctx.runNode(a, "second")]); return "done"; } } as never) as unknown as RunnerAgent; },

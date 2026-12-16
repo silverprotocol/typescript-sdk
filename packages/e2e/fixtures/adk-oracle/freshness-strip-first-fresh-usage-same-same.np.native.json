@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-6b0bb789-d7fc-470e-af5f-f075bf4c49d0",
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
   "author": "worker",
-  "id": "g1dNVgzy",
+  "id": "1VPAHuHE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121932,
+  "timestamp": 1797409295725,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-6b0bb789-d7fc-470e-af5f-f075bf4c49d0",
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
   "author": "worker",
-  "id": "KYDuMhPr",
+  "id": "1VPAHuHE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121932,
+  "timestamp": 1797409295725,
   "content": {
    "role": "model",
    "parts": [
@@ -45,9 +45,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-6b0bb789-d7fc-470e-af5f-f075bf4c49d0",
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
   "author": "worker",
-  "id": "DgIUAWxk",
+  "id": "1VPAHuHE",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -55,17 +55,18 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121932,
+  "timestamp": 1797409295725,
   "usageMetadata": {
    "promptTokenCount": 10,
    "candidatesTokenCount": 5,
    "totalTokenCount": 15
-  }
+  },
+  "partial": false
  },
  {
-  "invocationId": "e-6b0bb789-d7fc-470e-af5f-f075bf4c49d0",
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
   "author": "worker",
-  "id": "5WgO58Dh",
+  "id": "4065x7Xm",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -73,7 +74,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121932,
+  "timestamp": 1797409295725,
   "content": {
    "role": "model",
    "parts": [
@@ -85,9 +86,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-6b0bb789-d7fc-470e-af5f-f075bf4c49d0",
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
   "author": "worker",
-  "id": "KDt7NRrQ",
+  "id": "4065x7Xm",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -95,7 +96,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121932,
+  "timestamp": 1797409295725,
   "content": {
    "role": "model",
    "parts": [
@@ -108,9 +109,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-6b0bb789-d7fc-470e-af5f-f075bf4c49d0",
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
   "author": "worker",
-  "id": "C1hRJbD3",
+  "id": "4065x7Xm",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -118,7 +119,75 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121932,
+  "timestamp": 1797409295725,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Same"
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": false
+ },
+ {
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
+  "author": "worker",
+  "id": "CZAveNKM",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295725,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Sa"
+    }
+   ]
+  },
+  "partial": true
+ },
+ {
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
+  "author": "worker",
+  "id": "CZAveNKM",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295725,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "me"
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-989beae0-67c4-47b4-9e84-709ca192bb9a",
+  "author": "worker",
+  "id": "CZAveNKM",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295725,
   "content": {
    "role": "model",
    "parts": [

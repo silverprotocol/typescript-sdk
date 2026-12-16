@@ -52,6 +52,14 @@
     "Hi there"
    ],
    "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "a1",
+   "source": "a1||",
+   "firstNative": 6,
+   "segments": [],
+   "threw": true
   }
  ]
 }

@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -9,8 +8,8 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "94abe70e-1fc7-449c-8537-cc8b040586d9",
-   "a2a:context_id": "e2cc25f7-1ed6-4416-9652-55a56d8c319d"
+   "a2a:task_id": "68186482-2bae-4a3f-b2c7-842f1180ca54",
+   "a2a:context_id": "aa4fe0fb-fee1-413e-9c4e-1c859db8e8db"
   },
   "actions": {
    "stateDelta": {},
@@ -19,10 +18,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "wwoMu3Kx",
-  "invocationId": "e-4538b00c-c0d3-4650-ac79-1a078f233764",
+  "id": "plz9C2cD",
+  "invocationId": "e-1da02920-dab6-4214-b355-6b6d875be7bb",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677549295,
+  "timestamp": 1797409298093,
   "content": {
    "role": "model",
    "parts": [
@@ -35,10 +35,14 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-4538b00c-c0d3-4650-ac79-1a078f233764",
-  "errorMessage": "connection reset",
+  "invocationId": "e-1da02920-dab6-4214-b355-6b6d875be7bb",
+  "errorMessage": "A2A request failed: connection reset",
+  "customMetadata": {
+   "a2a:error": {},
+   "a2a:request": {}
+  },
   "turnComplete": true,
-  "id": "YkWzPmH8",
+  "id": "GTRH4sV7",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -46,10 +50,9 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790677549323
+  "timestamp": 1797409298115
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -58,8 +61,8 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "d2c53c31-7a9f-4402-a060-8a1e717b4065",
-   "a2a:context_id": "dfd6a00f-c595-44ee-9504-d8f92dfc6ffe"
+   "a2a:task_id": "a2b8da27-3f7f-46b3-a03e-81c01baf7e01",
+   "a2a:context_id": "88de8de0-17c8-4607-a329-28567efccfc1"
   },
   "actions": {
    "stateDelta": {},
@@ -68,10 +71,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "SyJglKFI",
-  "invocationId": "e-4538b00c-c0d3-4650-ac79-1a078f233764",
+  "id": "Uisc4nCb",
+  "invocationId": "e-1da02920-dab6-4214-b355-6b6d875be7bb",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677549390,
+  "timestamp": 1797409298157,
   "content": {
    "role": "model",
    "parts": [
@@ -83,7 +87,6 @@
   }
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -92,8 +95,8 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "d2c53c31-7a9f-4402-a060-8a1e717b4065",
-   "a2a:context_id": "dfd6a00f-c595-44ee-9504-d8f92dfc6ffe"
+   "a2a:task_id": "a2b8da27-3f7f-46b3-a03e-81c01baf7e01",
+   "a2a:context_id": "88de8de0-17c8-4607-a329-28567efccfc1"
   },
   "actions": {
    "stateDelta": {},
@@ -102,10 +105,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "BawHTFwH",
-  "invocationId": "e-4538b00c-c0d3-4650-ac79-1a078f233764",
+  "id": "3UKTly3o",
+  "invocationId": "e-1da02920-dab6-4214-b355-6b6d875be7bb",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677549414,
+  "timestamp": 1797409298180,
   "content": {
    "role": "model",
    "parts": [
@@ -118,7 +122,7 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-4538b00c-c0d3-4650-ac79-1a078f233764",
+  "invocationId": "e-1da02920-dab6-4214-b355-6b6d875be7bb",
   "content": {
    "role": "model",
    "parts": [
@@ -127,6 +131,12 @@
     }
    ]
   },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
@@ -134,19 +144,13 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "d2c53c31-7a9f-4402-a060-8a1e717b4065",
-   "a2a:context_id": "dfd6a00f-c595-44ee-9504-d8f92dfc6ffe"
+   "a2a:task_id": "a2b8da27-3f7f-46b3-a03e-81c01baf7e01",
+   "a2a:context_id": "88de8de0-17c8-4607-a329-28567efccfc1"
   },
   "turnComplete": false,
   "partial": false,
-  "id": "Q7BtN8XW",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
+  "id": "4QEsPOfM",
   "longRunningToolIds": [],
-  "timestamp": 1790677549414
+  "timestamp": 1797409298180
  }
 ]

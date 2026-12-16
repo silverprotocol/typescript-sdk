@@ -18,12 +18,24 @@
     "call": "before-model",
     "seg": 0,
     "text": "Hel"
+   },
+   {
+    "source": "a1||",
+    "call": "before-model#1",
+    "seg": 0,
+    "text": "Hel"
    }
   ],
   "callback": [
    {
     "source": "a1||",
     "call": "before-model",
+    "seg": 0,
+    "text": "Hel"
+   },
+   {
+    "source": "a1||",
+    "call": "before-model#1",
     "seg": 0,
     "text": "Hel"
    }

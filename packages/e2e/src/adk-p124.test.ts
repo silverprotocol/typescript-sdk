@@ -17,7 +17,10 @@
  *    follows. `next` is not the pausing agent: no signal, so flush() closes a
  *    truncation, and a host-terminal event closes item 35's turn.error.
  *  - sse-seq-credential-strip: the same, but the pausing agent's own finals
- *    arrive while the ask is pending: they signal, so it closes paused.
+ *    arrive while the ask is pending: they signal, so it closes paused. From
+ *    @google/adk 2.6.0 the pausing agent stops at its pause, so its one final is
+ *    the content-less usage report closing its step; at 2.5.0 a further model
+ *    step answered too (fixtures/adk-p124-2.5.0 keeps those streams).
  *
  * Two PLANTED legs (rewritten natives, labelled as such) isolate what the
  * engine shapes cannot vary alone: (1) sse-seq-credential-strip with
@@ -53,6 +56,9 @@ const INSTANCES = [1, 2] as const;
 
 const load = (shape: string, instance: number): Native[] =>
   JSON.parse(readFileSync(join(DIR, `${shape}.${instance}.native.json`), "utf8")) as Native[];
+const KEPT_250_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "adk-p124-2.5.0");
+const load250 = (shape: string, instance: number): Native[] =>
+  JSON.parse(readFileSync(join(KEPT_250_DIR, `${shape}.${instance}.2.5.0.native.json`), "utf8")) as Native[];
 const asJson = (natives: Native[]): JsonValue[] => JSON.parse(JSON.stringify(natives)) as JsonValue[];
 
 const parts = (e: Native) => e.content?.parts ?? [];
@@ -214,6 +220,20 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
       const err = drive(natives, "error");
       expectClean(err.events, err.r);
       expect(closes(err.events).map(strip)).toEqual([PAUSED(ids), { type: "turn.error", code: "HostError" }]);
+    });
+
+    it(`${SSE_STRIP}.${i} at 2.5.0 (the kept stream, where a further model step of the pausing agent answered after the pause): the same paused close, bare and on a host error; 2.6.0 has fewer of the pausing agent's finals after the ask`, () => {
+      const old = load250(SSE_STRIP, i);
+      const ids = askIds(old);
+      const bare = drive(asJson(old), "none");
+      expectClean(bare.events, bare.r);
+      expect(closes(bare.events).map(strip)).toEqual([PAUSED(ids)]);
+      const err = drive(asJson(old), "error");
+      expectClean(err.events, err.r);
+      expect(closes(err.events).map(strip)).toEqual([PAUSED(ids), { type: "turn.error", code: "HostError" }]);
+      const agentFinals = (n: Native[]) => n.filter((e, k) => k > askIndex(n) && e.author === "agent" && isFinal(e)).length;
+      expect(agentFinals(load(SSE_STRIP, i))).toBeGreaterThan(0);
+      expect(agentFinals(load(SSE_STRIP, i))).toBeLessThan(agentFinals(old));
     });
 
     it(`PLANTED ${SSE_STRIP}.${i} with \`agent\`'s finals re-authored as \`next\` (the author the only change): no signal — a truncation at flush, item 35's turn.error on a host error`, () => {

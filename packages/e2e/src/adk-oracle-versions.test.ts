@@ -1,12 +1,13 @@
 /**
  * The google-adk oracle leg-modes whose engine streams differ between @google/adk 2.4.0 and 2.5.0.
  *
- * fixtures/adk-oracle holds every leg as adk-oracle-fixtures.gen.test.ts generates it at the version packages/e2e
- * pins (2.5.0). Nine progressive-SSE leg-modes differ from their 2.4.0 streams, with ADK's random ids, timestamps
- * and the legs' random state value masked; every other leg-mode is the same at both. fixtures/adk-oracle-2.4.0 keeps
+ * Nine progressive-SSE leg-modes differ between their 2.4.0 and 2.5.0 streams, with ADK's random ids, timestamps and
+ * the legs' random state value masked; every other leg-mode is the same at both. fixtures/adk-oracle-2.4.0 keeps
  * those nine as the generator wrote them at 2.4.0, byte for byte (HASHES.txt), with their fold records
- * (expected.json). The generator neither writes nor deletes that directory, and the oracle gate does not read it:
- * this file does.
+ * (expected.json). Their 2.5.0 streams are in fixtures/adk-oracle-2.5.0 for a leg-mode whose stream also changed at
+ * 2.6.0 (adk-oracle-2.5.0.test.ts), else in fixtures/adk-oracle, which the generator writes at the pinned version.
+ * The generator neither writes nor deletes either kept directory, and the oracle gate does not read them: this file
+ * reads the 2.4.0 one.
  *
  * What it holds, while the peer range admits 2.4.0:
  * - at 2.4.0 seven of the nine fold with a park, bare and host-completed; at 2.5.0 they fold clean;
@@ -21,6 +22,8 @@ import type { AgEvent } from "@silverprotocol/core";
 import { emit, scoreLeg, type FoldRecord, type Oracle } from "./adk-oracle/oracle.js";
 
 const NOW = new URL("../fixtures/adk-oracle/", import.meta.url);
+const KEPT_250 = new URL("../fixtures/adk-oracle-2.5.0/", import.meta.url);
+const kept250 = new Set(readdirSync(KEPT_250));
 const OLD = new URL("../fixtures/adk-oracle-2.4.0/", import.meta.url);
 
 const PARKS = [
@@ -40,7 +43,9 @@ const read = <T>(dir: URL, name: string) => JSON.parse(readFileSync(new URL(name
 const at = (version: "2.4.0" | "2.5.0", leg: string) =>
   version === "2.4.0"
     ? { o: read<Oracle>(OLD, oldName(leg, "oracle")), natives: read<unknown[]>(OLD, oldName(leg, "native")) }
-    : { o: read<Oracle>(NOW, `${leg}.prog.oracle.json`), natives: read<unknown[]>(NOW, `${leg}.prog.native.json`) };
+    : kept250.has(`${leg}.prog.2.5.0.native.json`)
+      ? { o: read<Oracle>(KEPT_250, `${leg}.prog.2.5.0.oracle.json`), natives: read<unknown[]>(KEPT_250, `${leg}.prog.2.5.0.native.json`) }
+      : { o: read<Oracle>(NOW, `${leg}.prog.oracle.json`), natives: read<unknown[]>(NOW, `${leg}.prog.native.json`) };
 const sha16 = (name: string) => createHash("sha256").update(readFileSync(new URL(name, OLD))).digest("hex").slice(0, 16);
 
 describe("adk oracle 2.4.0 fixtures: bytes", () => {

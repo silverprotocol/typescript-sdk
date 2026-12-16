@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -9,8 +8,8 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "2a773df9-130c-4209-9971-603c4c601c4e",
-   "a2a:context_id": "cbb43b44-06a7-49f0-8fbd-dbc58fe1855c"
+   "a2a:task_id": "27c55f55-84ba-4664-95c9-8c5afc508ce1",
+   "a2a:context_id": "d91c05cc-e9f2-4b88-b310-384a2d9e314b"
   },
   "actions": {
    "stateDelta": {},
@@ -19,10 +18,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "P7mgMcnO",
-  "invocationId": "e-c31be6eb-cb25-4d95-8766-3768149575b0",
+  "id": "gOE7tK2t",
+  "invocationId": "e-330e30d3-cd0a-4d13-b325-3679c391fadd",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677550801,
+  "timestamp": 1797409299128,
   "content": {
    "role": "model",
    "parts": [
@@ -35,10 +35,14 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-c31be6eb-cb25-4d95-8766-3768149575b0",
-  "errorMessage": "connection reset",
+  "invocationId": "e-330e30d3-cd0a-4d13-b325-3679c391fadd",
+  "errorMessage": "A2A request failed: connection reset",
+  "customMetadata": {
+   "a2a:error": {},
+   "a2a:request": {}
+  },
   "turnComplete": true,
-  "id": "y9wRyerb",
+  "id": "xPOLsHSQ",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -46,10 +50,9 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790677550823
+  "timestamp": 1797409299150
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
@@ -58,8 +61,8 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "dbada775-6f50-4e75-958d-7b3320ab2bb5",
-   "a2a:context_id": "9d9ff214-c50b-40ea-93c0-237934c78dc7"
+   "a2a:task_id": "47d32848-b5c0-4efc-97dd-3f54012ce095",
+   "a2a:context_id": "03c0d2e1-0250-4e78-8950-b84d59412d16"
   },
   "actions": {
    "stateDelta": {},
@@ -68,10 +71,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "ImnwfAAV",
-  "invocationId": "e-c31be6eb-cb25-4d95-8766-3768149575b0",
+  "id": "3M2Ofsba",
+  "invocationId": "e-330e30d3-cd0a-4d13-b325-3679c391fadd",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677550871,
+  "timestamp": 1797409299194,
   "content": {
    "role": "model",
    "parts": [

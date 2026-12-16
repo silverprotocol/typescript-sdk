@@ -52,6 +52,14 @@
     "Hel"
    ],
    "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "a1",
+   "source": "a1||",
+   "firstNative": 5,
+   "segments": [],
+   "threw": true
   }
  ]
 }

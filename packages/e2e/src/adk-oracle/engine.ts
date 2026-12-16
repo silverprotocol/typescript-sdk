@@ -226,7 +226,7 @@ function settle(calls: CallLog[]): CallLog[] {
 const thrownOf = (e: unknown) => ({ name: (e as Any)?.name ?? "Error", message: String((e as Any)?.message ?? e) });
 
 /** Runs a root once over runAsync (SSE, progressive SSE, or the default mode). */
-export async function capture(root: Any, { mode = "sse", progressive = false, plugins = [] as Any[], prompt = "go" }: { mode?: "sse" | "none"; progressive?: boolean; plugins?: Any[]; prompt?: string } = {}): Promise<Captured> {
+export async function capture(root: Any, { mode = "sse", progressive = false, plugins = [] as Any[], prompt = "go", maxLlmCalls }: { mode?: "sse" | "none"; progressive?: boolean; plugins?: Any[]; prompt?: string; maxLlmCalls?: number } = {}): Promise<Captured> {
   if (progressive) process.env["ADK_ENABLE_PROGRESSIVE_SSE_STREAMING"] = "1";
   else delete process.env["ADK_ENABLE_PROGRESSIVE_SSE_STREAMING"];
   state.calls = []; state.stripped = []; state.served = [];
@@ -236,7 +236,7 @@ export async function capture(root: Any, { mode = "sse", progressive = false, pl
     const natives: Record<string, unknown>[] = [];
     let thrown: Captured["thrown"] = null;
     try {
-      for await (const ev of runner.runAsync({ userId: "u", sessionId: s.id, newMessage: { role: "user", parts: [{ text: prompt }] }, runConfig: { streamingMode: mode === "none" ? adk.StreamingMode.NONE : adk.StreamingMode.SSE } })) natives.push(plain(ev));
+      for await (const ev of runner.runAsync({ userId: "u", sessionId: s.id, newMessage: { role: "user", parts: [{ text: prompt }] }, runConfig: { streamingMode: mode === "none" ? adk.StreamingMode.NONE : adk.StreamingMode.SSE, ...(maxLlmCalls !== undefined ? { maxLlmCalls } : {}) } })) natives.push(plain(ev));
     } catch (e) { thrown = thrownOf(e); }
     return { natives, thrown, calls: settle(state.calls), stripped: state.stripped.slice(), served: state.served.slice() };
   } finally { delete process.env["ADK_ENABLE_PROGRESSIVE_SSE_STREAMING"]; }

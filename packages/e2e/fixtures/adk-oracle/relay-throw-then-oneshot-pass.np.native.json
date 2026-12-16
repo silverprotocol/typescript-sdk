@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,8 +11,8 @@
      }
     }
    },
-   "a2a:task_id": "b84314bb-5054-4d07-9a17-13f377527f23",
-   "a2a:context_id": "c65ebc7c-0647-4ff8-a8f8-675b1d78f339"
+   "a2a:task_id": "deb58b97-3a3b-4fba-9063-6dc5c7ea6230",
+   "a2a:context_id": "b1e0990d-010e-4444-be3d-3fa5ed59c75a"
   },
   "actions": {
    "stateDelta": {},
@@ -22,10 +21,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "vyj6umyl",
-  "invocationId": "e-d1162243-34d9-408c-b566-d8ed479f1b4f",
+  "id": "23r9xARE",
+  "invocationId": "e-42cefbc8-7e99-4c0c-984c-dc97e56662a5",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677550182,
+  "timestamp": 1797409298574,
   "content": {
    "role": "model",
    "parts": [
@@ -39,10 +39,14 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-d1162243-34d9-408c-b566-d8ed479f1b4f",
-  "errorMessage": "connection reset",
+  "invocationId": "e-42cefbc8-7e99-4c0c-984c-dc97e56662a5",
+  "errorMessage": "A2A request failed: connection reset",
+  "customMetadata": {
+   "a2a:error": {},
+   "a2a:request": {}
+  },
   "turnComplete": true,
-  "id": "lxYBUNI1",
+  "id": "UE3TCBzr",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -50,10 +54,9 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790677550213
+  "timestamp": 1797409298597
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
@@ -62,8 +65,8 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "a862d0f6-bcc9-43f4-9e51-bfb85fbb7d2f",
-   "a2a:context_id": "38915720-cc79-4b70-883b-d0394a06589a"
+   "a2a:task_id": "1f8a68d8-d0ed-4d8a-bd0c-11eb743875d9",
+   "a2a:context_id": "76c1e4c5-230a-4993-bf6e-faac4c1d1c7e"
   },
   "actions": {
    "stateDelta": {},
@@ -72,10 +75,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "W3RZIPvk",
-  "invocationId": "e-d1162243-34d9-408c-b566-d8ed479f1b4f",
+  "id": "uAUi07XH",
+  "invocationId": "e-42cefbc8-7e99-4c0c-984c-dc97e56662a5",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677550259,
+  "timestamp": 1797409298641,
   "content": {
    "role": "model",
    "parts": [

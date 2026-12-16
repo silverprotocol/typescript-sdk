@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-2abbd6e0-c4c9-480b-b82b-041fda491816",
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
   "author": "worker",
-  "id": "gZfXgSdV",
+  "id": "vG1yWMSg",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121933,
+  "timestamp": 1797409295726,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-2abbd6e0-c4c9-480b-b82b-041fda491816",
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
   "author": "worker",
-  "id": "UKM1N9HD",
+  "id": "vG1yWMSg",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121933,
+  "timestamp": 1797409295726,
   "content": {
    "role": "model",
    "parts": [
@@ -45,9 +45,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-2abbd6e0-c4c9-480b-b82b-041fda491816",
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
   "author": "worker",
-  "id": "AjQEFb3L",
+  "id": "vG1yWMSg",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -55,17 +55,18 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121933,
+  "timestamp": 1797409295726,
   "usageMetadata": {
    "promptTokenCount": 10,
    "candidatesTokenCount": 5,
    "totalTokenCount": 15
-  }
+  },
+  "partial": false
  },
  {
-  "invocationId": "e-2abbd6e0-c4c9-480b-b82b-041fda491816",
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
   "author": "worker",
-  "id": "KB2hQJAL",
+  "id": "UkUp938Q",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -73,7 +74,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121933,
+  "timestamp": 1797409295726,
   "content": {
    "role": "model",
    "parts": [
@@ -85,9 +86,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-2abbd6e0-c4c9-480b-b82b-041fda491816",
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
   "author": "worker",
-  "id": "x8Lehr6Q",
+  "id": "UkUp938Q",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -95,7 +96,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121933,
+  "timestamp": 1797409295726,
   "content": {
    "role": "model",
    "parts": [
@@ -108,9 +109,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-2abbd6e0-c4c9-480b-b82b-041fda491816",
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
   "author": "worker",
-  "id": "WRgCt9mj",
+  "id": "UkUp938Q",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -118,7 +119,75 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121933,
+  "timestamp": 1797409295726,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Same"
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": false
+ },
+ {
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
+  "author": "worker",
+  "id": "TsJnFsw2",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295726,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Sa"
+    }
+   ]
+  },
+  "partial": true
+ },
+ {
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
+  "author": "worker",
+  "id": "TsJnFsw2",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295726,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "me"
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-e16a93ad-ff47-415c-9c8c-5fce6fe2344b",
+  "author": "worker",
+  "id": "TsJnFsw2",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295726,
   "content": {
    "role": "model",
    "parts": [

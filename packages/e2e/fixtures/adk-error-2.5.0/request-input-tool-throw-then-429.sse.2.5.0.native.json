@@ -1,0 +1,77 @@
+[
+  {
+    "invocationId": "e-861f9056-9c8e-4295-bbde-d30a6ebe4ff7",
+    "author": "assistant",
+    "id": "qkAWEd0t",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [
+      "adk-9d644be6-5cef-40ce-83e1-be42fc040ff3"
+    ],
+    "timestamp": 1792039193153,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_input",
+            "args": {
+              "message": "Which city?"
+            },
+            "id": "adk-9d644be6-5cef-40ce-83e1-be42fc040ff3"
+          }
+        },
+        {
+          "functionCall": {
+            "name": "lookup",
+            "args": {
+              "query": "cities"
+            },
+            "id": "adk-24a609b9-74db-46e3-b4d1-3729e940f19d"
+          }
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-861f9056-9c8e-4295-bbde-d30a6ebe4ff7",
+    "author": "assistant",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "The lookup backend is unavailable.",
+    "id": "DshSClNe",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193153
+  },
+  {
+    "invocationId": "e-861f9056-9c8e-4295-bbde-d30a6ebe4ff7",
+    "author": "assistant",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "oAncst2P",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193153
+  }
+]

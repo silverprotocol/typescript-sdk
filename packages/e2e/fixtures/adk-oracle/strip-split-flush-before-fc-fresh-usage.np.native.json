@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "jyuuVPWs",
+  "id": "3mEomZRu",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121929,
+  "timestamp": 1797409295722,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "7yogpWKy",
+  "id": "3mEomZRu",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121929,
+  "timestamp": 1797409295722,
   "content": {
    "role": "model",
    "parts": [
@@ -44,9 +44,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "3AgH6gyz",
+  "id": "3mEomZRu",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -54,17 +54,18 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121930,
+  "timestamp": 1797409295722,
   "usageMetadata": {
    "promptTokenCount": 10,
    "candidatesTokenCount": 5,
    "totalTokenCount": 15
-  }
+  },
+  "partial": false
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "wPIZZP2P",
+  "id": "jatPpRLI",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -72,7 +73,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121930,
+  "timestamp": 1797409295722,
   "content": {
    "role": "model",
    "parts": [
@@ -80,7 +81,7 @@
      "functionCall": {
       "name": "lookup",
       "args": {},
-      "id": "adk-8c474ccf-385f-43ef-9004-cfe9bf35caad"
+      "id": "adk-1c52980d-73a4-4703-976c-36db7e716975"
      }
     }
    ]
@@ -88,14 +89,14 @@
   "partial": false
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
   "content": {
    "role": "user",
    "parts": [
     {
      "functionResponse": {
-      "id": "adk-8c474ccf-385f-43ef-9004-cfe9bf35caad",
+      "id": "adk-1c52980d-73a4-4703-976c-36db7e716975",
       "name": "lookup",
       "response": {
        "ok": true
@@ -110,14 +111,14 @@
    "requestedAuthConfigs": {},
    "requestedToolConfirmations": {}
   },
-  "id": "BBbdQGKp",
+  "id": "LP9mFBWp",
   "longRunningToolIds": [],
-  "timestamp": 1790554121930
+  "timestamp": 1797409295722
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "6ppeSbPb",
+  "id": "urj5vmd0",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -125,7 +126,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121930,
+  "timestamp": 1797409295722,
   "content": {
    "role": "model",
    "parts": [
@@ -137,9 +138,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "y5roMTx8",
+  "id": "urj5vmd0",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -147,7 +148,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121930,
+  "timestamp": 1797409295722,
   "content": {
    "role": "model",
    "parts": [
@@ -159,9 +160,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-fb9fc0c7-8e9a-4ee6-90e8-a28a92b78ad9",
+  "invocationId": "e-d33a2e16-84a4-423a-9950-782aa902b2d6",
   "author": "assistant",
-  "id": "CW9qicWb",
+  "id": "urj5vmd0",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -169,7 +170,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121930,
+  "timestamp": 1797409295722,
   "content": {
    "role": "model",
    "parts": [

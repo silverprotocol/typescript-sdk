@@ -1,0 +1,1232 @@
+{
+ "fc-mid-stream-then-429-loop.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "fc-mid-stream-then-429-loop.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "fc-mid-stream-then-429-loop.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "fc-mid-stream-then-429-loop.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "freshness-strip-first-fresh-usage-done-after-done.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-done-after-done.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-done-after-done.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-done-after-done.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-same-same.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 4,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-same-same.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 4,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-same-same.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 4,
+   "under": 0
+  }
+ },
+ "freshness-strip-first-fresh-usage-same-same.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 4,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-before-model-prefix.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-before-model-prefix.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-before-model-prefix.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-before-model-prefix.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-single-chunk-prefix.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-single-chunk-prefix.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-single-chunk-prefix.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-single-chunk-prefix.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-before-model-prefix.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-before-model-prefix.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-before-model-prefix.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-before-model-prefix.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-single-chunk-prefix.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-single-chunk-prefix.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-single-chunk-prefix.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state-single-chunk-prefix.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-state.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-streamed-prefix.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-streamed-prefix.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-streamed-prefix.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage-streamed-prefix.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "loop-strip-first-fresh-usage.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "nodetool-retry.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "nodetool-retry.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "reflect-retry-malformed.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "reflect-retry-malformed.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "reflect-retry-malformed.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "reflect-retry-malformed.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-artifact-chunks-then-task-snapshot.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-artifact-chunks-then-task-snapshot.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-artifact-throw-then-oneshot-pass.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-artifact-throw-then-oneshot-pass.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-loop-two-clean-passes.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-loop-two-clean-passes.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-planner-loop-two-runs.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-planner-loop-two-runs.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-status-and-artifact-then-task-snapshot.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-status-and-artifact-then-task-snapshot.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-status-stream-then-task-snapshot-extends.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-status-stream-then-task-snapshot-extends.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-status-stream-then-task-snapshot.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-status-stream-then-task-snapshot.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-throw-then-loop-pass.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-throw-then-loop-pass.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-throw-then-oneshot-pass.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-throw-then-oneshot-pass.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-two-artifacts-then-task-snapshot.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "relay-two-artifacts-then-task-snapshot.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean"
+ },
+ "replace-first-final-extension.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 6,
+   "under": 0
+  }
+ },
+ "replace-first-final-extension.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 6,
+   "under": 0
+  }
+ },
+ "replace-first-final-extension.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 6,
+   "under": 0
+  }
+ },
+ "replace-first-final-extension.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 6,
+   "under": 0
+  }
+ },
+ "replace-first-final-prefix.np.bare": {
+  "verdict": "OVER",
+  "over": 2,
+  "under": 0,
+  "park": false,
+  "status": "stated-residual",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Hel",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-prefix.np.hc": {
+  "verdict": "OVER",
+  "over": 2,
+  "under": 0,
+  "park": false,
+  "status": "stated-residual",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Hel",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-prefix.prog.bare": {
+  "verdict": "OVER",
+  "over": 2,
+  "under": 0,
+  "park": false,
+  "status": "stated-residual",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Hel",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-prefix.prog.hc": {
+  "verdict": "OVER",
+  "over": 2,
+  "under": 0,
+  "park": false,
+  "status": "stated-residual",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Hel",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-redacted.np.bare": {
+  "verdict": "OVER",
+  "over": 5,
+  "under": 0,
+  "park": false,
+  "status": "known-defect",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Redacted.",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Redacted.",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-redacted.np.hc": {
+  "verdict": "OVER",
+  "over": 5,
+  "under": 0,
+  "park": false,
+  "status": "known-defect",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Redacted.",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Redacted.",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-redacted.prog.bare": {
+  "verdict": "OVER",
+  "over": 5,
+  "under": 0,
+  "park": false,
+  "status": "known-defect",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Redacted.",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Redacted.",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-redacted.prog.hc": {
+  "verdict": "OVER",
+  "over": 5,
+  "under": 0,
+  "park": false,
+  "status": "known-defect",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 9,
+   "under": 0
+  },
+  "blocks": [
+   "Hel",
+   "lo",
+   "Redacted.",
+   "Hi ",
+   "there"
+  ],
+  "units": [
+   "Redacted.",
+   "Hi there"
+  ]
+ },
+ "replace-first-final-textless.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "replace-first-final-textless.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "replace-first-final-textless.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "replace-first-final-textless.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "set-model-response.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 14,
+   "under": 0
+  }
+ },
+ "set-model-response.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 14,
+   "under": 0
+  }
+ },
+ "set-model-response.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 14,
+   "under": 0
+  }
+ },
+ "set-model-response.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "OVER",
+   "over": 14,
+   "under": 0
+  }
+ },
+ "strip-every-final-usage-loop.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  }
+ },
+ "strip-every-final-usage-loop.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  }
+ },
+ "strip-every-final-usage-loop.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  }
+ },
+ "strip-every-final-usage-loop.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "raw",
+   "verdict": "MATCH",
+   "over": 0,
+   "under": 0
+  }
+ },
+ "strip-first-final-usage-then-before-model-prefix.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "strip-first-final-usage-then-before-model-prefix.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "strip-first-final-usage-then-before-model-prefix.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "strip-first-final-usage-then-before-model-prefix.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 5,
+   "under": 0
+  }
+ },
+ "strip-flush-before-fc-fresh-usage-usage.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 12,
+   "under": 0
+  }
+ },
+ "strip-flush-before-fc-fresh-usage-usage.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 12,
+   "under": 0
+  }
+ },
+ "strip-flush-before-fc-fresh-usage.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 12,
+   "under": 0
+  }
+ },
+ "strip-flush-before-fc-fresh-usage.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 12,
+   "under": 0
+  }
+ },
+ "strip-flush-before-fc-fresh-usage.prog.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 6,
+   "under": 0
+  }
+ },
+ "strip-flush-before-fc-fresh-usage.prog.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 6,
+   "under": 0
+  }
+ },
+ "strip-split-flush-before-fc-fresh-usage.np.bare": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 12,
+   "under": 0
+  }
+ },
+ "strip-split-flush-before-fc-fresh-usage.np.hc": {
+  "verdict": "MATCH",
+  "over": 0,
+  "under": 0,
+  "park": false,
+  "status": "clean",
+  "alt": {
+   "reading": "callback",
+   "verdict": "OVER",
+   "over": 12,
+   "under": 0
+  }
+ }
+}

@@ -52,6 +52,14 @@
     "Answer"
    ],
    "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "t1",
+   "source": "t1||",
+   "firstNative": 7,
+   "segments": [],
+   "threw": true
   }
  ]
 }

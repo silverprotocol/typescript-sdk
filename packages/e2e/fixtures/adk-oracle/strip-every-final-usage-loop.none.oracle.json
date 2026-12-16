@@ -3,7 +3,7 @@
  "mode": "none",
  "hcOnly": true,
  "threw": null,
- "note": "every final is stripped (usage kept); a LoopAgent's two passes; the strip removes a duplicate final; the streamed text is the answer (the default mode has no stream)",
+ "note": "every final is stripped (usage kept); a LoopAgent's two passes; from @google/adk 2.6.0 a step whose final was stripped calls the model again, until the run's model-call cap (8 here; ADK's default is 500); the strip removes a duplicate final; the streamed text is the answer (the default mode has no stream)",
  "expected": "callback",
  "readings": {
   "raw": [

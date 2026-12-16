@@ -6,6 +6,12 @@
  * that threw is fed its thrown error (the run's sidecar) as the host-terminal
  * event instead. Two adk-pause credential runs are fed a host-terminal event
  * after their pause.
+ *
+ * The streams are those the generator writes at the @google/adk version
+ * packages/e2e pins (2.6.0). The adk-error runs whose 2.5.0 streams differ
+ * are kept in e2e/fixtures/adk-error-2.5.0 and folded too, against the 2.5.0
+ * expectations: to 2.5.0 ADK ran a further model step after a signalled pause
+ * or an in-band error ending a step with tool calls; from 2.6.0 it does not.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -36,7 +42,6 @@ const LEGS: Record<string, Expected> = {
   "chrome-loop-error-each-iteration": { errors: ["NotSupportedError", "NotSupportedError"], close: { paused: false, code: "NotSupportedError" } },
   "confirmation-pause-then-interactions-failed": { errors: ["INTERNAL"], close: { paused: true, code: "INTERNAL" } },
   "credential-pause-stream-throw-then-rerun": { errors: ["429"], close: { paused: true, code: "429" } },
-  "credential-pause-usage-report-then-429": { errors: ["429"], close: { paused: true, code: "429" } },
   "credential-step-tool-throw-then-rerun": { errors: ["UNKNOWN_ERROR"], close: { paused: false, code: "UNKNOWN_ERROR" } },
   "interactions-loop-failed-each-iteration": { errors: ["INTERNAL", "INTERNAL"], close: { paused: false, code: "INTERNAL" } },
   "live-socket-error-after-text": { errors: [], close: { paused: false, code: "Error" } },
@@ -59,7 +64,7 @@ const LEGS: Record<string, Expected> = {
   "relay-text-then-block": { errors: ["SAFETY"], close: { paused: false, code: "SAFETY" } },
   "relay-then-reply-loop-block-no-text-no-usage": { errors: ["SAFETY", "SAFETY"], close: { paused: false, code: "SAFETY" } },
   "relay-then-reply-loop-block-no-text-usage": { errors: ["SAFETY", "SAFETY"], close: { paused: false, code: "SAFETY" } },
-  "request-input-tool-throw-then-429": { errors: ["UNKNOWN_ERROR", "429"], close: { paused: false, code: "UNKNOWN_ERROR" } },
+  "request-input-tool-throw-then-429": { errors: ["UNKNOWN_ERROR"], close: { paused: false, code: "UNKNOWN_ERROR" } },
   "sequential-429-then-answer": { errors: ["429"], close: { paused: false, code: "429" } },
   "sequential-429-then-credential": { errors: ["429"], close: { paused: true, code: "429" } },
   "sequential-429-then-request-input": { errors: ["429"], close: { paused: true, code: "429" } },
@@ -71,6 +76,14 @@ const LEGS: Record<string, Expected> = {
   "workflow-node-retry": { errors: ["SAFETY", "SAFETY"], close: { paused: false, code: "SAFETY" } },
   // The run throws after both blocks; the thrown error is fed as the host-terminal event.
   "workflow-runnode-same-agent-twice-blocked": { errors: ["SAFETY", "SAFETY"], close: { paused: false, code: "DynamicNodeFailError" } },
+};
+/** The expectations for the kept @google/adk 2.5.0 streams, where they differ from 2.6.0's: the credential pause's
+ *  usage report was followed by a further model step that met a rate-limit error, and the request-input step's tool
+ *  error was followed by a further model step that met one. */
+const LEGS_250: Record<string, Expected> = {
+  ...LEGS,
+  "credential-pause-usage-report-then-429": { errors: ["429"], close: { paused: true, code: "429" } },
+  "request-input-tool-throw-then-429": { errors: ["UNKNOWN_ERROR", "429"], close: { paused: false, code: "UNKNOWN_ERROR" } },
 };
 /** The adk-pause runs fed a host-terminal event after their signalled pause. */
 const PAUSE_THEN_HOST_ERROR = ["plain-credential", "after-pause-sse-credential"];
@@ -100,6 +113,8 @@ function thrownOf(path: string): HostError | undefined {
 interface Run {
   file: string;
   leg: string;
+  /** The @google/adk version the stream was generated at. */
+  version: "2.5.0" | "2.6.0";
   host: boolean;
   natives: Native[];
   hostError: HostError | undefined;
@@ -107,12 +122,12 @@ interface Run {
   flushed: AgEvent[];
   all: AgEvent[];
 }
-function fold(file: string, leg: string, natives: Native[], host: boolean, hostError: HostError | undefined, invokeId = "adk"): Run {
+function fold(file: string, leg: string, natives: Native[], host: boolean, hostError: HostError | undefined, invokeId = "adk", version: Run["version"] = "2.6.0"): Run {
   const n = createAdkNormalizer({ invokeId, ...(host ? { hostCompletion: true } : {}) });
   const perNative = natives.map((e) => n.push(e));
   const tail = hostError !== undefined ? n.push({ type: ADK_HOST_ERROR_TYPE, ...hostError }) : host ? n.push({ type: ADK_HOST_COMPLETE_TYPE }) : [];
   const flushed = n.flush();
-  return { file, leg, host, natives, hostError, perNative, flushed, all: [...perNative.flat(), ...tail, ...flushed] };
+  return { file, leg, version, host, natives, hostError, perNative, flushed, all: [...perNative.flat(), ...tail, ...flushed] };
 }
 
 const allErrorFixtureRuns: Run[] = readdirSync(join(FIXTURES, "adk-error"))
@@ -125,24 +140,47 @@ const allErrorFixtureRuns: Run[] = readdirSync(join(FIXTURES, "adk-error"))
     const thrown = thrownOf(path);
     return [false, true].map((host) => fold(f, leg, natives, host, thrown));
   });
-/** The engine-built adk-error runs that meet an in-band error after a
- *  signalled pause, fed a host-terminal event at the end. */
+/** The kept @google/adk 2.5.0 adk-error streams (`<leg>.<mode>.2.5.0.native.json`). */
+const KEPT_250 = join(FIXTURES, "adk-error-2.5.0");
+const kept250Runs: Run[] = readdirSync(KEPT_250)
+  .filter((f) => f.endsWith(".2.5.0.native.json"))
+  .sort()
+  .flatMap((f) => {
+    const path = join(KEPT_250, f);
+    const leg = f.replace(/\.(none|sse|progressive|live)\.2\.5\.0\.native\.json$/, "");
+    const natives = readNatives(path);
+    const thrown = thrownOf(path);
+    return [false, true].map((host) => fold(f, leg, natives, host, thrown, "adk", "2.5.0"));
+  });
+/** A run's expectation, by the version its stream was generated at. */
+const expectOf = (r: Run): Expected | undefined => (r.version === "2.5.0" ? LEGS_250 : LEGS)[r.leg];
+/** The engine-built adk-error run that meets an in-band error after a signalled pause (at 2.5.0; from 2.6.0 the
+ *  agent stops at its pause), fed a host-terminal event at the end. */
 const PAUSE_ERROR_THEN_HOST_ERROR = ["credential-pause-usage-report-then-429"];
-const pauseErrorRuns: Run[] = PAUSE_ERROR_THEN_HOST_ERROR.flatMap((leg) =>
-  readdirSync(join(FIXTURES, "adk-error"))
-    .filter((f) => f.startsWith(`${leg}.`) && f.endsWith(".native.json"))
-    .sort()
-    .flatMap((f) => {
-      const natives = readNatives(join(FIXTURES, "adk-error", f));
-      return [false, true].map((host) => fold(f, leg, natives, host, THROWN_AFTER_PAUSE_WITH_USAGE));
-    }),
-);
-const pauseRuns: Run[] = PAUSE_THEN_HOST_ERROR.flatMap((leg) => {
-  const f = `${leg}.native.json`;
-  const natives = readNatives(join(FIXTURES, "adk-pause", f));
-  return [false, true].map((host) => fold(f, leg, natives, host, THROWN_AFTER_PAUSE));
-});
+const pauseRunsOf = (dir: string, suffix: string, version: Run["version"]): Run[] =>
+  PAUSE_ERROR_THEN_HOST_ERROR.flatMap((leg) =>
+    readdirSync(dir)
+      .filter((f) => f.startsWith(`${leg}.`) && f.endsWith(suffix))
+      .sort()
+      .flatMap((f) => {
+        const natives = readNatives(join(dir, f));
+        return [false, true].map((host) => fold(f, leg, natives, host, THROWN_AFTER_PAUSE_WITH_USAGE, "adk", version));
+      }),
+  );
+const pauseErrorRuns: Run[] = pauseRunsOf(KEPT_250, ".2.5.0.native.json", "2.5.0");
+/** The same leg at 2.6.0: the signalled pause and the usage report end the run, with no in-band error. */
+const pauseStopRuns: Run[] = pauseRunsOf(join(FIXTURES, "adk-error"), ".native.json", "2.6.0");
+const pauseRuns: Run[] = [
+  ...PAUSE_THEN_HOST_ERROR.flatMap((leg) => {
+    const f = `${leg}.native.json`;
+    const natives = readNatives(join(FIXTURES, "adk-pause", f));
+    return [false, true].map((host) => fold(f, leg, natives, host, THROWN_AFTER_PAUSE));
+  }),
+  ...pauseStopRuns,
+];
 const label = (r: Run) => `${r.file} ${r.host ? "host completion" : "bare"}`;
+/** The runs that meet an invocation error, at both versions. */
+const errorRunsBoth = (): Run[] => [...errorRuns, ...kept250Runs.filter(meetsInvocationError)];
 
 const inBand = (e: Native): HostError | undefined => {
   const code = e["errorCode"];
@@ -154,7 +192,8 @@ const inBand = (e: Native): HostError | undefined => {
 const meetsInvocationError = (r: Run): boolean => r.hostError !== undefined || r.natives.some((e) => inBand(e) !== undefined);
 const errorRuns: Run[] = allErrorFixtureRuns.filter(meetsInvocationError);
 /** ADK's SSE prompt-feedback runs: in that mode ADK drops the prompt block, so
- *  the run reaches the normalizer as a usage-only final or as nothing. */
+ *  the run reaches the normalizer as a usage-only final or as nothing. From
+ *  2.6.0 also the credential pause whose usage report ends the run. */
 const noErrorRuns: Run[] = allErrorFixtureRuns.filter((r) => !meetsInvocationError(r));
 /** A turn.done's outcome type and paused asks, read without narrowing the event union. */
 const outcomeType = (e: AgEvent): unknown => {
@@ -277,8 +316,15 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
     expect(errorRuns.length).toBeGreaterThanOrEqual(2 * Object.keys(LEGS).length);
   });
 
+  it("every kept @google/adk 2.5.0 run has a 2.5.0 expectation, and the runs every other test here folds include them", () => {
+    expect(kept250Runs.length).toBeGreaterThan(0);
+    for (const r of kept250Runs) expect(LEGS_250[r.leg], label(r)).toBeDefined();
+    expect(errorRunsBoth().filter((r) => r.version === "2.5.0").length).toBeGreaterThan(0);
+  });
+
   it("ADK's SSE prompt-feedback runs, in which ADK drops the prompt block, meet no invocation error: no error event and no turn.error, each opened turn has exactly one terminal, and the fold is clean", () => {
-    expect(new Set(noErrorRuns.map((r) => r.file))).toEqual(new Set(["prompt-feedback-only-no-usage.sse.native.json", "prompt-feedback-only-usage.sse.native.json"]));
+    // From @google/adk 2.6.0 the credential pause whose usage report ends the run meets none either.
+    expect(new Set(noErrorRuns.map((r) => r.file))).toEqual(new Set(["prompt-feedback-only-no-usage.sse.native.json", "prompt-feedback-only-usage.sse.native.json", "credential-pause-usage-report-then-429.sse.native.json"]));
     for (const r of noErrorRuns) {
       expect(r.all.filter((e) => e.type === "error" || e.type === "turn.error"), label(r)).toEqual([]);
       expectCleanFold(r);
@@ -286,10 +332,10 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
   });
 
   it("every run folds without a resync, every opened turn has exactly one terminal and nothing after it, and no turn closes as success but, without the host-completion event, the one an answer closes before the first in-band error", () => {
-    for (const r of [...errorRuns, ...pauseRuns, ...pauseErrorRuns]) {
+    for (const r of [...errorRunsBoth(), ...pauseRuns, ...pauseErrorRuns]) {
       expectCleanFold(r);
       const successes = r.all.filter((e) => e.type === "turn.done" && outcomeType(e) === "success");
-      if (!r.host && LEGS[r.leg]?.earlyClose === true) {
+      if (!r.host && expectOf(r)?.earlyClose === true) {
         expect(successes, label(r)).toHaveLength(1);
         expect(r.all.indexOf(successes[0]!), label(r)).toBeLessThan(r.all.findIndex((e) => e.type === "error"));
       } else expect(successes, label(r)).toEqual([]);
@@ -297,8 +343,8 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
   });
 
   it("each in-band invocation error yields exactly one error event, carrying its errorCode, from the push() that received it; an aggregate that repeats one yields none, and flush() yields none", () => {
-    for (const r of errorRuns) {
-      const expected = LEGS[r.leg];
+    for (const r of errorRunsBoth()) {
+      const expected = expectOf(r);
       if (expected === undefined) throw new Error(`no expectation for ${r.leg}`);
       const errors = r.file.includes(".sse.") ? (expected.sseErrors ?? expected.errors) : expected.errors;
       expect(r.all.flatMap((e) => (e.type === "error" ? [e.code] : [])), label(r)).toEqual(errors);
@@ -313,15 +359,15 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
   });
 
   it("the text of each message folds once, as it was streamed", () => {
-    for (const r of errorRuns) {
+    for (const r of errorRunsBoth()) {
       const folded = r.all.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])).join("");
       expect(folded, label(r)).toBe(streamedText(r.natives));
     }
   });
 
   it("with no signalled pause and no answer closing a turn before the first in-band error, the invocation's turn closes with exactly one turn.error after every content event, carrying the host-terminal event's code when one was fed, else the first in-band error's, and the field-wise sum of the non-partial usage reports with a repeating aggregate counted once", () => {
-    for (const r of errorRuns) {
-      const expected = LEGS[r.leg];
+    for (const r of errorRunsBoth()) {
+      const expected = expectOf(r);
       if (expected === undefined || expected.close.paused || (expected.earlyClose === true && !r.host)) continue;
       const ends = r.all.filter((e) => TERMINAL.has(e.type));
       expect(ends.map((e) => e.type), label(r)).toEqual(["turn.error"]);
@@ -382,7 +428,7 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
   });
 
   it("with a signalled pause, the asking turn closes turn.done paused with its asks, then exactly one other top-level turn, opened after that close and carrying one message with no content, closes turn.error; bare, flush() opens no turn or message but that one", () => {
-    const paused = [...errorRuns.filter((r) => LEGS[r.leg]?.close.paused === true), ...pauseRuns, ...pauseErrorRuns];
+    const paused = [...errorRunsBoth().filter((r) => expectOf(r)?.close.paused === true), ...pauseRuns, ...pauseErrorRuns];
     expect(paused.length).toBeGreaterThan(0);
     for (const r of paused) {
       const ends = r.all.filter((e) => TERMINAL.has(e.type));
@@ -393,7 +439,7 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
       expect(done.finishReason, label(r)).toBe("paused");
       const asks = outcomeAsks(done);
       expect(Array.isArray(asks) ? asks.length : 0, label(r)).toBeGreaterThan(0);
-      expect(error.code, label(r)).toBe(r.hostError?.code ?? LEGS[r.leg]?.close.code);
+      expect(error.code, label(r)).toBe(r.hostError?.code ?? expectOf(r)?.close.code);
       expect(error.usage, label(r)).toEqual(r.hostError?.usage);
       const errorMessage = r.all.find((e) => e.type === "message.start" && e.turnId === error.turnId);
       const errorTurn = r.all.filter((e) => e.turnId === error.turnId || (e.type === "message.end" && e.id === errorMessage?.id));
@@ -408,10 +454,13 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
   });
 
   it("after a signalled pause and an in-band error, a host-terminal event closes the asking turn paused, then the one error turn with the host's code and only the host's usage, on the engine-built runs, bare and with host completion", () => {
+    // The engine-built run of this shape is the kept @google/adk 2.5.0 stream: from 2.6.0 the agent stops at its pause.
     expect(pauseErrorRuns.length).toBeGreaterThanOrEqual(2);
+    expect(pauseStopRuns.length).toBeGreaterThanOrEqual(2);
+    for (const r of pauseStopRuns) expect(r.natives.some((e) => inBand(e) !== undefined), `${label(r)}: 2.6.0 stops at the pause`).toBe(false);
     for (const r of pauseErrorRuns) {
       expectCleanFold(r);
-      expect(r.all.flatMap((e) => (e.type === "error" ? [e.code] : [])), label(r)).toEqual(LEGS[r.leg]?.errors);
+      expect(r.all.flatMap((e) => (e.type === "error" ? [e.code] : [])), label(r)).toEqual(expectOf(r)?.errors);
       const ends = r.all.filter((e) => TERMINAL.has(e.type));
       expect(ends.map((e) => e.type), label(r)).toEqual(["turn.done", "turn.error"]);
       const [done, error] = ends;

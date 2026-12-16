@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "id": "VBGcJpxI",
+  "id": "r8WXCt9W",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121364,
+  "timestamp": 1797409295671,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "id": "PMaDKJee",
+  "id": "r8WXCt9W",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121364,
+  "timestamp": 1797409295671,
   "content": {
    "role": "model",
    "parts": [
@@ -44,9 +44,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "id": "wNCUGbWF",
+  "id": "r8WXCt9W",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -54,13 +54,13 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121364,
+  "timestamp": 1797409295671,
   "content": {
    "role": "model",
    "parts": [
     {
      "functionCall": {
-      "id": "adk_handle_model_error_d608673f-bec4-4d5d-8cb1-193a066b6fba",
+      "id": "adk_handle_model_error_fa23b0b6-4b21-4fba-93a8-e5aaeb434e17",
       "name": "adk_handle_model_error",
       "args": {
        "response_type": "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN",
@@ -72,39 +72,13 @@
      }
     }
    ]
-  }
+  },
+  "partial": true
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "content": {
-   "role": "user",
-   "parts": [
-    {
-     "functionResponse": {
-      "id": "adk_handle_model_error_d608673f-bec4-4d5d-8cb1-193a066b6fba",
-      "name": "adk_handle_model_error",
-      "response": {
-       "reflection_guidance": "The call to the model failed.\n\n**Reflection Guidance:**\n- This is retry attempt **1** of **3**\n- Analyze the error and the arguments you provided. Do not repeat the exact same call.\n\nFormulate a new plan based on your analysis and try a corrected or different approach."
-      }
-     }
-    }
-   ]
-  },
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "id": "VbwomNdY",
-  "longRunningToolIds": [],
-  "timestamp": 1790554121364
- },
- {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
-  "author": "assistant",
-  "id": "ysS3eKB3",
+  "id": "r8WXCt9W",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -112,13 +86,13 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121364,
+  "timestamp": 1797409295671,
   "content": {
    "role": "model",
    "parts": [
     {
      "functionCall": {
-      "id": "adk_handle_model_error_d2c69fc6-dafe-47b5-b913-efdbe1fd8d60",
+      "id": "adk_handle_model_error_fa54545f-d187-4a1c-a599-162d6f99f7ee",
       "name": "adk_handle_model_error",
       "args": {
        "response_type": "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN",
@@ -130,20 +104,21 @@
      }
     }
    ]
-  }
+  },
+  "partial": false
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
   "content": {
    "role": "user",
    "parts": [
     {
      "functionResponse": {
-      "id": "adk_handle_model_error_d2c69fc6-dafe-47b5-b913-efdbe1fd8d60",
+      "id": "adk_handle_model_error_fa54545f-d187-4a1c-a599-162d6f99f7ee",
       "name": "adk_handle_model_error",
       "response": {
-       "reflection_guidance": "The call to the model failed.\n\n**Reflection Guidance:**\n- This is retry attempt **1** of **3**\n- Analyze the error and the arguments you provided. Do not repeat the exact same call.\n\nFormulate a new plan based on your analysis and try a corrected or different approach."
+       "reflection_guidance": "The call to the model failed.\n\n**Reflection Guidance:**\n- This is retry attempt **2** of **3**\n- Analyze the error and the arguments you provided. Do not repeat the exact same call.\n\nFormulate a new plan based on your analysis and try a corrected or different approach."
       }
      }
     }
@@ -155,14 +130,14 @@
    "requestedAuthConfigs": {},
    "requestedToolConfirmations": {}
   },
-  "id": "nW7KRUmW",
+  "id": "d5BY0mlv",
   "longRunningToolIds": [],
-  "timestamp": 1790554121365
+  "timestamp": 1797409295671
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "id": "tI12TDvw",
+  "id": "x9iC8NJ2",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -170,7 +145,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121365,
+  "timestamp": 1797409295671,
   "content": {
    "role": "model",
    "parts": [
@@ -182,9 +157,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "id": "O5r3tRqD",
+  "id": "x9iC8NJ2",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -192,7 +167,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121365,
+  "timestamp": 1797409295672,
   "content": {
    "role": "model",
    "parts": [
@@ -205,9 +180,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-36a72f38-c6bc-4799-8b45-ebb9ff185214",
+  "invocationId": "e-f49b2c91-a251-4900-a18a-09423992812c",
   "author": "assistant",
-  "id": "o0Xr0QhO",
+  "id": "x9iC8NJ2",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -215,7 +190,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121365,
+  "timestamp": 1797409295672,
   "content": {
    "role": "model",
    "parts": [

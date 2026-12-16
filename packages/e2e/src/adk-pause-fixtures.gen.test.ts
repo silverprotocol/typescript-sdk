@@ -14,6 +14,8 @@
  *
  * adk-pause.test.ts asserts SPEC draft.4 §10 item 25 (step-1 scope) over the
  * committed output. Truncated streams are cut from a complete run.
+ * fixtures/adk-pause-2.5.0 (the 2.5.0 streams of runs that changed at 2.6.0) is
+ * outside its scope: it never writes or deletes those files.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

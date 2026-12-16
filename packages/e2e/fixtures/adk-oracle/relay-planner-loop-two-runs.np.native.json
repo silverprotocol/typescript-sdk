@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
@@ -9,8 +8,8 @@
      "artifactId": "art-1"
     }
    },
-   "a2a:task_id": "0c1b3db5-4c28-4961-9fed-7296ea43a46e",
-   "a2a:context_id": "450b0372-72a0-47d8-af45-abb3925dec62"
+   "a2a:task_id": "4c18fdb4-ab04-495d-a5e9-9202ce83101d",
+   "a2a:context_id": "681e71e6-f673-45c7-b053-b631dc82c074"
   },
   "actions": {
    "stateDelta": {},
@@ -19,10 +18,11 @@
    "requestedToolConfirmations": {},
    "escalate": false
   },
-  "id": "Yn5R5kYz",
-  "invocationId": "e-a8fb39d6-0668-4bf5-8e20-08f87f5b32c5",
+  "id": "tyG1AN5U",
+  "invocationId": "e-aa851ed5-9ee0-4f1e-a368-dc9b00e40d8a",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677551509,
+  "timestamp": 1797409299776,
   "content": {
    "role": "model",
    "parts": [
@@ -35,36 +35,19 @@
  },
  {
   "author": "helper",
-  "partial": false,
+  "invocationId": "e-aa851ed5-9ee0-4f1e-a368-dc9b00e40d8a",
+  "turnComplete": true,
   "customMetadata": {
-   "a2a:response": {
-    "kind": "artifact-update",
-    "artifact": {
-     "artifactId": "art-1"
-    }
-   },
-   "a2a:task_id": "2d601d73-4da2-498e-a04c-0f9ebb11f574",
-   "a2a:context_id": "450b0372-72a0-47d8-af45-abb3925dec62"
+   "a2a:context_id": "681e71e6-f673-45c7-b053-b631dc82c074"
   },
+  "id": "blRy9eJK",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "RdhKoLnl",
-  "invocationId": "e-a8fb39d6-0668-4bf5-8e20-08f87f5b32c5",
   "longRunningToolIds": [],
-  "timestamp": 1790677551583,
-  "content": {
-   "role": "model",
-   "parts": [
-    {
-     "text": "Same",
-     "thought": false
-    }
-   ]
-  }
+  "timestamp": 1797409299799
  }
 ]

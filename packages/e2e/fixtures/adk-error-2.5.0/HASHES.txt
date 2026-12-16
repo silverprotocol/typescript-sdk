@@ -1,0 +1,10 @@
+# fixture (sha256, first 16 hex). Each file is the fixtures/adk-error file of the same name (without .2.5.0) as its generator wrote it at @google/adk 2.5.0, byte for byte.
+002fd14e162b54a1 credential-pause-stream-throw-then-rerun.sse.2.5.0.native.json
+eb2e27929851f6cb credential-pause-usage-report-then-429.sse.2.5.0.native.json
+00456fea938b06da credential-step-tool-throw-then-rerun.none.2.5.0.native.json
+037de82f9da9fc2f credential-step-tool-throw-then-rerun.sse.2.5.0.native.json
+2aaa5983dc8af2ff request-input-tool-throw-then-429.none.2.5.0.native.json
+2dad9ae1747083f6 request-input-tool-throw-then-429.sse.2.5.0.native.json
+20094385c479dc59 sequential-429-then-credential.sse.2.5.0.native.json
+066aa4d0e96f38bb sequential-429-then-request-input.sse.2.5.0.native.json
+98ab8e09e8319ecb sequential-credential-pause-then-429.sse.2.5.0.native.json

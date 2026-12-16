@@ -3,8 +3,8 @@
  * packages/e2e pins) over scripted transports, no key and no network (adk-oracle/engine.ts, adk-oracle/legs.ts).
  * Each leg-mode writes fixtures/adk-oracle/<leg>.<mode>.native.json (the events the runner yielded) and
  * <leg>.<mode>.oracle.json (the text each model call, remote window or Live turn was meant to produce, its source,
- * and the readings). fixtures/adk-oracle-2.4.0 (adk-oracle-versions.test.ts) is outside its scope: it never writes,
- * deletes or compares those files.
+ * and the readings). fixtures/adk-oracle-2.4.0 (adk-oracle-versions.test.ts) and fixtures/adk-oracle-2.5.0
+ * (adk-oracle-2.5.0.test.ts) are outside its scope: it never writes, deletes or compares those files.
  *
  * Never part of the gate:
  *   GEN_ADK_ORACLE=1      regenerate the fixtures (then re-stamp the expectations: see adk-oracle.test.ts); with
@@ -50,7 +50,7 @@ async function generate(dir: URL): Promise<string[]> {
     for (const mode of leg.modes) {
       state.tag = leg.tag !== false;
       const built = leg.build(mode);
-      const r = built.capture ? await built.capture() : await capture(built.root!, { mode: mode === "none" ? "none" : "sse", progressive: mode === "prog", plugins: built.plugins ?? [] });
+      const r = built.capture ? await built.capture() : await capture(built.root!, { mode: mode === "none" ? "none" : "sse", progressive: mode === "prog", plugins: built.plugins ?? [], ...(built.maxLlmCalls !== undefined ? { maxLlmCalls: built.maxLlmCalls } : {}) });
       const mapped: Mapped[] = built.mapped ? built.mapped(r) : mapCalls(r.natives, r.calls);
       const base = unitsOf(mapped);
       const raw = leg.units ? leg.units(base, mapped, mode, r) : base;

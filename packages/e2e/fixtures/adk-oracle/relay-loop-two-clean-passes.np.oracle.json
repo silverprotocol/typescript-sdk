@@ -12,12 +12,6 @@
     "call": "helper#0",
     "seg": 0,
     "text": "Hello"
-   },
-   {
-    "source": "helper|||a1",
-    "call": "helper#1",
-    "seg": 0,
-    "text": "Hello"
    }
   ]
  },

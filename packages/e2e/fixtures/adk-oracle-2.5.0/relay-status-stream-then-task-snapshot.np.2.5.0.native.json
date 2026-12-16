@@ -1,0 +1,116 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "65a0398d-62df-4606-aaf6-c409750e443a",
+   "a2a:context_id": "18b1e4ef-02d5-4f0d-8c38-d84616d749c2"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "1yRNBLbS",
+  "invocationId": "e-8e6a7793-b794-4d82-a06c-c05e85ef1b94",
+  "longRunningToolIds": [],
+  "timestamp": 1790677550314,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "65a0398d-62df-4606-aaf6-c409750e443a",
+   "a2a:context_id": "18b1e4ef-02d5-4f0d-8c38-d84616d749c2"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "msL6Azph",
+  "invocationId": "e-8e6a7793-b794-4d82-a06c-c05e85ef1b94",
+  "longRunningToolIds": [],
+  "timestamp": 1790677550335,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "customMetadata": {
+   "a2a:request": {},
+   "a2a:response": {
+    "kind": "task",
+    "status": {
+     "state": "completed",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "65a0398d-62df-4606-aaf6-c409750e443a",
+   "a2a:context_id": "18b1e4ef-02d5-4f0d-8c38-d84616d749c2"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "PnCgo2x8",
+  "invocationId": "e-8e6a7793-b794-4d82-a06c-c05e85ef1b94",
+  "longRunningToolIds": [],
+  "timestamp": 1790677550357,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]

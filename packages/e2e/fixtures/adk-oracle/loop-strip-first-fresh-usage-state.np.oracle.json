@@ -47,11 +47,19 @@
    "call": 1,
    "agent": "a1",
    "source": "a1||",
-   "firstNative": 4,
+   "firstNative": 3,
    "segments": [
     "Hi there"
    ],
    "threw": false
+  },
+  {
+   "call": 2,
+   "agent": "a1",
+   "source": "a1||",
+   "firstNative": 7,
+   "segments": [],
+   "threw": true
   }
  ]
 }

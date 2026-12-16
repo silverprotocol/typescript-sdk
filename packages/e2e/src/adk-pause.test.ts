@@ -47,6 +47,12 @@ type Tagged = { ev: AgEvent; from: "push" | "flush"; invoke: number };
 const TERMINALS = new Set(["turn.done", "turn.error", "turn.abort"]);
 
 const load = (name: string): JsonValue[] => JSON.parse(readFileSync(join(DIR, `${name}.native.json`), "utf8")) as JsonValue[];
+/** The kept @google/adk 2.5.0 streams of the pauses that 2.5.0 outlived and 2.6.0 does not (fixtures/adk-pause-2.5.0). */
+const KEPT_250_DIR = join(E2E, "fixtures", "adk-pause-2.5.0");
+const KEPT_250: ReadonlySet<string> = new Set(["after-pause-usage-tail", "after-pause-sse-credential"]);
+const load250 = (name: string): JsonValue[] => JSON.parse(readFileSync(join(KEPT_250_DIR, `${name}.2.5.0.native.json`), "utf8")) as JsonValue[];
+/** A pause the invocation outlives: the kept 2.5.0 stream where 2.6.0 no longer outlives it. */
+const loadOutlived = (name: string): JsonValue[] => (KEPT_250.has(name) ? load250(name) : load(name));
 
 const SENTINEL = { type: HOST_COMPLETE_MARKER } as JsonValue;
 
@@ -122,7 +128,9 @@ const SUCCESS_CLOSE_TAIL: Record<(typeof SUCCESS_CLOSE_SHAPES)[number], { type: 
 };
 /** Pauses the invocation outlives: an ADK event follows the pause end in the
  *  same invocation and carries state and content (adk-pause-fixtures.gen.test.ts,
- *  GEN_ADK_PAUSE_FOLLOW). */
+ *  GEN_ADK_PAUSE_FOLLOW). From @google/adk 2.6.0 the agent stops at its own
+ *  signalled pause, so the usage-tail and SSE-credential shapes are 2.5.0's
+ *  (KEPT_250); the other four outlive the pause at 2.6.0 too. */
 const AFTER_PAUSE = [
   "after-pause-usage-tail",
   "after-pause-callback",
@@ -243,17 +251,38 @@ describe("ADK pause / completion closure (§10 item 25, step-1 scope)", () => {
 });
 
 describe("pauses the invocation outlives (§8.0 item 26: the paused close at the invocation's end)", () => {
-  it("after-pause-usage-tail without the opt-in: the paused close carries the invocation's usage, both usage-only reports (natives #3 and #5)", () => {
-    const { r, tagged } = fold(load("after-pause-usage-tail"));
+  it("after-pause-usage-tail at 2.5.0, without the opt-in: the paused close carries the invocation's usage, both usage-only reports (natives #3 and #5)", () => {
+    const { r, tagged } = fold(load250("after-pause-usage-tail"));
     expect(r.needsResync).toBe(false);
     const [term] = terminals(tagged);
     expect(term?.from).toBe("flush");
     expect((term!.ev as { usage?: unknown }).usage).toMatchObject({ inputTokens: 24, outputTokens: 6, totalTokens: 30 });
   });
 
+  it("from 2.6.0 the agent stops at its signalled pause: after-pause-usage-tail and after-pause-sse-credential end at the pause, and close paused once, from flush() without the opt-in and on the sentinel with it, with the one usage report the stream holds", () => {
+    for (const name of KEPT_250) {
+      const natives = load(name);
+      expect(natives.length, name).toBeLessThan(load250(name).length);
+      for (const hostCompleted of [false, true]) {
+        const { r, tagged } = foldWith(hostCompleted, natives);
+        expect(r.needsResync, name).toBe(false);
+        expectOneTerminalAndNothingAfter(tagged);
+        const terms = terminals(tagged);
+        expect(terms, name).toHaveLength(1);
+        expect(terms[0]!.from, name).toBe(hostCompleted ? "push" : "flush");
+        expect(outcomeOf(terms[0]!.ev).type, name).toBe("paused");
+        expect(outcomeOf(terms[0]!.ev).asks, name).toHaveLength(1);
+        expect(tagged.some((t) => t.ev.type === "text.delta"), name).toBe(false);
+      }
+    }
+    const { tagged } = fold(load("after-pause-usage-tail"));
+    expect((terminals(tagged)[0]!.ev as { usage?: unknown }).usage).toMatchObject({ inputTokens: 12, outputTokens: 3, totalTokens: 15 });
+  });
+
   for (const name of AFTER_PAUSE) {
-    it(`${name}: without the opt-in, the paused close comes from flush() — one paused terminal, the stream's last event, no park`, () => {
-      const { r, tagged } = fold(load(name));
+    const at = KEPT_250.has(name) ? " (the 2.5.0 stream)" : "";
+    it(`${name}${at}: without the opt-in, the paused close comes from flush() — one paused terminal, the stream's last event, no park`, () => {
+      const { r, tagged } = fold(loadOutlived(name));
       expect(r.needsResync).toBe(false);
       expectOneTerminalAndNothingAfter(tagged);
       const terms = terminals(tagged);
@@ -263,8 +292,8 @@ describe("pauses the invocation outlives (§8.0 item 26: the paused close at the
       expect(outcomeOf(terms[0]!.ev).type).toBe("paused");
     });
 
-    it(`${name}: with the sentinel fed, the paused close waits for it — one paused terminal, the stream's last event, no park`, () => {
-      const { r, tagged } = foldWith(true, load(name));
+    it(`${name}${at}: with the sentinel fed, the paused close waits for it — one paused terminal, the stream's last event, no park`, () => {
+      const { r, tagged } = foldWith(true, loadOutlived(name));
       expect(r.needsResync).toBe(false);
       expectOneTerminalAndNothingAfter(tagged);
       const terms = terminals(tagged);

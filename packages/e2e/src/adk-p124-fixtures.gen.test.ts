@@ -8,6 +8,8 @@
  * writes each run's yielded events verbatim (JSON round-trip) as
  * `<shape>.<instance>.native.json`, two instances per shape, each a fresh
  * runner and session (so ids and timestamps differ between instances).
+ * fixtures/adk-p124-2.5.0 (the 2.5.0 instances of a shape that changed at 2.6.0)
+ * is outside its scope: it never writes or deletes those files.
  *
  *   GEN_ADK_P124=1 npx vitest run --config ../../vitest.config.ts src/adk-p124-fixtures.gen.test.ts
  *

@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-861f9056-9c8e-4295-bbde-d30a6ebe4ff7",
+    "invocationId": "e-b26bb172-12b0-4ac7-bd52-2d40b380a514",
     "author": "assistant",
-    "id": "qkAWEd0t",
+    "id": "LwjEmM4M",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,9 +10,9 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [
-      "adk-9d644be6-5cef-40ce-83e1-be42fc040ff3"
+      "adk-3e2ff9b7-e2c3-4290-bb93-a154017d2e3e"
     ],
-    "timestamp": 1792039193153,
+    "timestamp": 1797409839029,
     "content": {
       "role": "model",
       "parts": [
@@ -22,7 +22,7 @@
             "args": {
               "message": "Which city?"
             },
-            "id": "adk-9d644be6-5cef-40ce-83e1-be42fc040ff3"
+            "id": "adk-3e2ff9b7-e2c3-4290-bb93-a154017d2e3e"
           }
         },
         {
@@ -31,7 +31,7 @@
             "args": {
               "query": "cities"
             },
-            "id": "adk-24a609b9-74db-46e3-b4d1-3729e940f19d"
+            "id": "adk-b8dddca8-2653-43ad-bdcc-2896a52ad04f"
           }
         }
       ]
@@ -45,11 +45,11 @@
     "partial": false
   },
   {
-    "invocationId": "e-861f9056-9c8e-4295-bbde-d30a6ebe4ff7",
+    "invocationId": "e-b26bb172-12b0-4ac7-bd52-2d40b380a514",
     "author": "assistant",
     "errorCode": "UNKNOWN_ERROR",
     "errorMessage": "The lookup backend is unavailable.",
-    "id": "DshSClNe",
+    "id": "fBtL25Yw",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -57,21 +57,6 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193153
-  },
-  {
-    "invocationId": "e-861f9056-9c8e-4295-bbde-d30a6ebe4ff7",
-    "author": "assistant",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "oAncst2P",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1792039193153
+    "timestamp": 1797409839029
   }
 ]
