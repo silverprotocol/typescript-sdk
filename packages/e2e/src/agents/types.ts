@@ -109,6 +109,11 @@ export interface CaptureRunInput {
   /** google-adk only: runAsync's RunConfig.streamingMode (scenario.ts
    *  adkStreamingMode); the values are ADK's StreamingMode strings. */
   adkStreamingMode?: StreamingMode;
+  /** google-adk only: the LlmAgent's outputSchema as field name -> value type
+   *  (scenario.ts adkOutputSchema). */
+  adkOutputSchema?: Readonly<Record<string, "string" | "number" | "boolean">>;
+  /** google-adk only: the runner's contextCacheConfig (scenario.ts adkContextCache). */
+  adkContextCache?: { readonly minTokens?: number; readonly ttlSeconds?: number; readonly cacheIntervals?: number };
   /** claude-agent-sdk only: programmatic subagents for the query's
    *  options.agents, with the Agent tool enabled and auto-allowed; a
    *  background:true launch keeps the input open until its task_notification

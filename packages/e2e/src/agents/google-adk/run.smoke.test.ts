@@ -51,3 +51,12 @@ describe("runAdkCapture — module-load smoke", () => {
     await expect(iter[Symbol.asyncIterator]().next()).rejects.toThrow(/GOOGLE_API_KEY/);
   });
 });
+
+describe("adkOutputSchema — the scenario's field map as ADK's outputSchema", () => {
+  it("builds the field map into a zod object with those fields, in order, each of its value type", () => {
+    const schema = runModule.adkOutputSchema({ answer: "string", score: "number", done: "boolean" });
+    expect(Object.keys(schema.shape)).toEqual(["answer", "score", "done"]);
+    expect(schema.parse({ answer: "a", score: 1, done: true })).toEqual({ answer: "a", score: 1, done: true });
+    expect(() => schema.parse({ answer: "a", score: "1", done: true })).toThrow();
+  });
+});

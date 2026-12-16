@@ -184,6 +184,28 @@ export const Scenario = z.object({
   // as a production SSE host runs it. It applies to runAsync captures only; a
   // Live capture (adkLive) streams by construction. Absent: no streamingMode key.
   adkStreamingMode: z.enum(ADK_RUNASYNC_STREAMING_MODES).optional(),
+  // Output-schema knob (google-adk only, 2026-12-16): the LlmAgent's
+  // outputSchema, as field name -> value type, built into a zod object. With
+  // MCP tools on a model that cannot use an output schema and tools together
+  // (anything but Vertex Gemini 2+), ADK answers through its set_model_response
+  // tool. runAsync captures only (not adkWorkflow or adkLive).
+  adkOutputSchema: z
+    .record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.enum(["string", "number", "boolean"]))
+    .refine((o) => Object.keys(o).length > 0, "adkOutputSchema needs at least one field")
+    .optional(),
+  // Context-cache knob (google-adk only, 2026-12-16): the runner's
+  // contextCacheConfig (@google/adk 2.6.0). ADK creates an explicit cache from a
+  // later model request once an earlier one in the session reached minTokens
+  // prompt tokens (gemini-3.x needs a cacheable prefix of 4096 or more), so the
+  // scenario needs a long systemPrompt and a tool call. runAsync captures only.
+  adkContextCache: z
+    .object({
+      minTokens: z.number().int().nonnegative().optional(),
+      ttlSeconds: z.number().int().positive().optional(),
+      cacheIntervals: z.number().int().positive().optional(),
+    })
+    .strict()
+    .optional(),
   // Subagent knob (claude-agent-sdk only; the nested-turn package's capture ask,
   // 2026-09-24). Each entry is a programmatic subagent the agent passes as the
   // query's options.agents, with the built-in Agent tool enabled and

@@ -697,6 +697,26 @@ describe("adkStreamingMode: the knob guard", () => {
   });
 });
 
+describe("adkOutputSchema and adkContextCache: the knob guards and the schema", () => {
+  const output = Scenario.parse({ name: "structured", prompt: "x", adkOutputSchema: { answer: "string", score: "number", done: "boolean" } });
+  const cache = Scenario.parse({ name: "cached", prompt: "x", adkContextCache: { minTokens: 4096, ttlSeconds: 600 } });
+
+  it("passes on an adk agent that exports the knob's proof, fails without it or off adk", () => {
+    expect(() => assertKnobsHonored(output, "adk", { ADK_OUTPUT_SCHEMA: "x" })).not.toThrow();
+    expect(() => assertKnobsHonored(output, "adk", {})).toThrow(/does not export ADK_OUTPUT_SCHEMA/);
+    expect(() => assertKnobsHonored(output, "openai", { ADK_OUTPUT_SCHEMA: "x" })).toThrow(/only the adk capture agent honors/);
+    expect(() => assertKnobsHonored(cache, "adk", { ADK_CONTEXT_CACHE: "x" })).not.toThrow();
+    expect(() => assertKnobsHonored(cache, "adk", {})).toThrow(/does not export ADK_CONTEXT_CACHE/);
+  });
+
+  it("the schema rejects an empty field map, an unknown value type, a field name that is not an identifier and an unknown cache member", () => {
+    expect(() => Scenario.parse({ name: "s", prompt: "x", adkOutputSchema: {} })).toThrow();
+    expect(() => Scenario.parse({ name: "s", prompt: "x", adkOutputSchema: { answer: "date" } })).toThrow();
+    expect(() => Scenario.parse({ name: "s", prompt: "x", adkOutputSchema: { "an answer": "string" } })).toThrow();
+    expect(() => Scenario.parse({ name: "s", prompt: "x", adkContextCache: { minTokens: 1, ttl: 5 } })).toThrow();
+  });
+});
+
 describe("assertAdkShapeHonors: adk knobs the chosen capture shape would drop", () => {
   const safety = [{ category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_LOW_AND_ABOVE" }];
   const parse = (extra: Record<string, unknown>) => Scenario.parse({ name: "shape", prompt: "x", ...extra });
@@ -705,6 +725,15 @@ describe("assertAdkShapeHonors: adk knobs the chosen capture shape would drop", 
     expect(() => assertAdkShapeHonors(parse({ adkStreamingMode: "sse", adkWorkflow: "pause" }))).toThrow(/adkStreamingMode with adkWorkflow/);
     expect(() => assertAdkShapeHonors(parse({ adkStreamingMode: "sse", adkLive: {} }))).toThrow(/adkStreamingMode with adkLive/);
     expect(() => assertAdkShapeHonors(parse({ adkSafetySettings: safety, adkLive: {} }))).toThrow(/adkSafetySettings with adkLive/);
+  });
+
+  it("refuses adkOutputSchema and adkContextCache with adkWorkflow or adkLive", () => {
+    for (const knob of [{ adkOutputSchema: { answer: "string" } }, { adkContextCache: { minTokens: 4096 } }]) {
+      const name = Object.keys(knob)[0]!;
+      expect(() => assertAdkShapeHonors(parse({ ...knob, adkWorkflow: "pause" }))).toThrow(new RegExp(`${name} with adkWorkflow`));
+      expect(() => assertAdkShapeHonors(parse({ ...knob, adkLive: {} }))).toThrow(new RegExp(`${name} with adkLive`));
+      expect(() => assertAdkShapeHonors(parse({ ...knob, adkStreamingMode: "sse" }))).not.toThrow();
+    }
   });
 
   it("passes the shapes whose agent applies the knob", () => {

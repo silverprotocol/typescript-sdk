@@ -292,7 +292,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -304,6 +304,8 @@ export const KNOB_SUPPORT: Readonly<
   adkCrossSessionState: { frameworks: ["adk"], proof: "ADK_OTHER_USER_ID" },
   adkSafetySettings: { frameworks: ["adk"], proof: "ADK_SAFETY_SETTINGS" },
   adkStreamingMode: { frameworks: ["adk"], proof: "ADK_STREAMING_MODE" },
+  adkOutputSchema: { frameworks: ["adk"], proof: "ADK_OUTPUT_SCHEMA" },
+  adkContextCache: { frameworks: ["adk"], proof: "ADK_CONTEXT_CACHE" },
   // The nested-turn capture ask (2026-09-24): each agent proves the knob by
   // exporting the named symbol; until it does, a capture fails loud.
   claudeSubagents: { frameworks: ["claude"], proof: "claudeSubagentOptions" },
@@ -357,6 +359,11 @@ export function assertAdkShapeHonors(scenario: Scenario): void {
     if (scenario.adkLive !== undefined) refuse("adkStreamingMode", "adkLive");
   }
   if (scenario.adkSafetySettings !== undefined && scenario.adkLive !== undefined) refuse("adkSafetySettings", "adkLive");
+  for (const knob of ["adkOutputSchema", "adkContextCache"] as const) {
+    if (scenario[knob] === undefined) continue;
+    if (scenario.adkWorkflow !== undefined) refuse(knob, "adkWorkflow");
+    if (scenario.adkLive !== undefined) refuse(knob, "adkLive");
+  }
 }
 
 export function assertKnobsHonored(scenario: Scenario, framework: Framework, agentModule: object): void {

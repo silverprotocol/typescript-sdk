@@ -104,6 +104,21 @@ export interface AdkCaptureInput extends CaptureRunInput {
   adkStreamingMode?: StreamingMode;
 }
 
+/** The config path the `adkOutputSchema` knob drives, and the harness's proof
+ *  that this agent honors the knob (its knob guard, KNOB_SUPPORT). */
+export const ADK_OUTPUT_SCHEMA = "LlmAgent.outputSchema";
+
+/** The scenario's field map as the zod object ADK takes for an outputSchema. */
+export function adkOutputSchema(fields: Readonly<Record<string, "string" | "number" | "boolean">>): z.ZodObject<Record<string, z.ZodString | z.ZodNumber | z.ZodBoolean>> {
+  return z.object(
+    Object.fromEntries(Object.entries(fields).map(([name, type]) => [name, type === "string" ? z.string() : type === "number" ? z.number() : z.boolean()])),
+  );
+}
+
+/** The config path the `adkContextCache` knob drives, and the harness's proof
+ *  that this agent honors the knob (its knob guard, KNOB_SUPPORT). */
+export const ADK_CONTEXT_CACHE = "Runner.contextCacheConfig";
+
 /** The config path the `adkStreamingMode` knob drives, and the harness's proof
  *  that this agent honors the knob (its knob guard, KNOB_SUPPORT). */
 export const ADK_STREAMING_MODE = "runConfig.streamingMode";
@@ -271,8 +286,9 @@ export async function* runAdkCapture(input: AdkCaptureInput): AsyncIterable<Json
       instruction: input.systemPrompt ?? "You are a helpful assistant.",
       tools: input.adkStateScript !== undefined ? [...toolsets, adkStateTool(input.adkStateScript)] : toolsets,
       ...(generateContentConfig !== undefined ? { generateContentConfig } : {}),
+      ...(input.adkOutputSchema !== undefined ? { outputSchema: adkOutputSchema(input.adkOutputSchema) } : {}),
     });
-    const runner = new InMemoryRunner({ agent });
+    const runner = new InMemoryRunner({ agent, ...(input.adkContextCache !== undefined ? { contextCacheConfig: { ...input.adkContextCache } } : {}) });
     const session = await runner.sessionService.createSession({
       appName: runner.appName,
       userId: "user-1",
