@@ -111,6 +111,7 @@ import {
   ADK_REQUEST_CREDENTIAL,
   snakeKey,
   pickAllowed,
+  isAdkReservedStateKey,
   scrubStateMap,
   scrubAdkAuthConfig,
   scrubbedResponse,
@@ -569,6 +570,29 @@ function nativeWithoutRelayBookkeeping(native: JsonValue): JsonValue {
     if (kept !== undefined) out.push([key, kept]);
   }
   return changed ? Object.fromEntries(out) : native;
+}
+
+/** A native with each ADK-reserved session-state entry (isAdkReservedStateKey)
+ *  removed from its `actions.stateDelta`, or the `actions.state_delta` of an
+ *  event serialized from Python, as a new value; every other member is
+ *  unchanged, and the argument is not changed. A native with no such entry is
+ *  returned as it is. The rebuilt objects' members are defined, never assigned,
+ *  and one named __proto__ is not copied (SPEC §13.7). */
+function nativeWithoutReservedState(native: JsonValue): JsonValue {
+  if (!isJsonObject(native)) return native;
+  const actions = native["actions"];
+  if (!isJsonObject(actions)) return native;
+  let changed = false;
+  const actionEntries: Array<[string, JsonValue]> = [];
+  for (const [key, value] of Object.entries(actions)) {
+    if (key === "__proto__") continue;
+    if ((key === "stateDelta" || key === "state_delta") && isJsonObject(value) && Object.keys(value).some(isAdkReservedStateKey)) {
+      changed = true;
+      actionEntries.push([key, Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__" && !isAdkReservedStateKey(k)))]);
+    } else actionEntries.push([key, value]);
+  }
+  if (!changed) return native;
+  return Object.fromEntries(Object.entries(native).filter(([k]) => k !== "__proto__").map(([k, v]): [string, JsonValue] => [k, k === "actions" ? Object.fromEntries(actionEntries) : v]));
 }
 
 // ─── the forwarded request a remote agent repeats ─────────────────────────────
@@ -3084,7 +3108,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         // (c), which reaches the unparsed payload): a native ADK did not
         // shape, such as one serialized from Python, can hold a state entry with
         // an exchanged token.
-        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutRelayBookkeeping(event)) });
+        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithoutRelayBookkeeping(event))) });
         return a.drain();
       }
       // An Interactions response's repeated close (see lastInteractionsEvent).

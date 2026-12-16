@@ -118,6 +118,8 @@ agEvents.push(...n.flush());        // seal anything still open
 
 > **Cross-session state.** ADK's `user:` and `app:` state entries ride `state.delta` under their prefixed keys (SPEC §8.0 item 30) and a thread `state.snapshot` replaces them. The working copy holds the value ADK yielded — a point-in-time copy of the per-user / per-application store ADK re-merges on every session read — so a host that renders or restores the working copy across threads may show a value another session has since replaced. A mapping of these two prefixes onto `memory.write` (`user:` → scope `user`, `app:` → scope `agent`) is not part of this facet's output.
 
+> **ADK-reserved session state.** From `@google/adk` 2.6.0, ADK reserves the session-state keys whose name, after at most one leading `app:`, `user:` or `temp:` scope, begins with `__adk_internal_`, for its own components; it drops them from the state a caller passes in and offers the same filter to consumers of `runAsync` (`publicEvent`), but the events the runner yields still carry them in `actions.stateDelta`. The facet omits an entry under such a key, whatever its value, from the `state.delta` it emits and from the `actions.stateDelta` (or `actions.state_delta`) of a native it carries as `ext.google.unparsed`. A host on an older ADK that named one of its own state keys with that prefix loses that key from the wire; a key with the prefix elsewhere in its name, or under a second scope, is carried as before.
+
 Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
