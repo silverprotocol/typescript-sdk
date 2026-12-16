@@ -44,7 +44,8 @@
  * inventory ratchets "does the INSTALLED reference SDKs' field vocabulary
  * still match what the hand-typed contract assumes", via TWO separate
  * sections, each resolved from a DIFFERENT npm package (kept separate for the
- * same attributability reason as openai-agents' two sections):
+ * same attributability reason as openai-agents' two sections), plus a third
+ * from `@google/adk` for the event's `actions` member:
  *   1. `partKind` — the Gemini `Part` interface's own field names
  *      (`@google/genai`'s `dist/genai.d.ts`, `export declare interface Part`)
  *      — the part-kind vocabulary the facet's `driveAdkPart` switches on.
@@ -53,6 +54,10 @@
  *      `dist/types/models/llm_response.d.ts`; `Event extends LlmResponse`,
  *      both interfaces' own fields flattened into one inventory; retargeted
  *      2026-07-13 from `@iqai/adk`'s bundled class declarations).
+ *   3. `eventActions` — the `EventActions` interface field names
+ *      (`@google/adk`'s `dist/types/events/event_actions.d.ts`), the type of
+ *      `Event.actions` (added 2026-12-16: 2.6.0's `setModelResponse` and
+ *      `compaction` were invisible to `eventField`).
  *
  * # Resolution
  *
@@ -399,6 +404,23 @@ function extractAdkEventFields(llmResponseDtsText, eventDtsText) {
   return [...new Set([...extractFieldNames(llmResponseBody), ...extractFieldNames(eventBody)])];
 }
 
+/**
+ * Extract the `EventActions` interface field names from the official
+ * `@google/adk` typings (`dist/types/events/event_actions.d.ts`). `Event`
+ * types `actions` as `EventActions`, so a new action member is new event
+ * content that the `eventField` inventory cannot see (2.6.0 added
+ * `setModelResponse` and `compaction` there and only `eventField`'s four
+ * LlmResponse members surfaced).
+ */
+function extractAdkEventActionsFields(eventActionsDtsText) {
+  const marker = "export interface EventActions {";
+  const body = extractBraceBlockBody(eventActionsDtsText, marker);
+  if (body == null) {
+    throw new Error("events/event_actions.d.ts: `export interface EventActions { … }` not found");
+  }
+  return extractFieldNames(body);
+}
+
 // -----------------------------------------------------------------------------
 // SDK resolution (graceful skip when not installed)
 // -----------------------------------------------------------------------------
@@ -497,9 +519,10 @@ async function resolveGoogleAdkSdks() {
   }
   const llmResponseDtsPath = resolve(adkPkg.dir, "dist", "types", "models", "llm_response.d.ts");
   const eventDtsPath = resolve(adkPkg.dir, "dist", "types", "events", "event.d.ts");
-  if (!existsSync(llmResponseDtsPath) || !existsSync(eventDtsPath)) {
+  const eventActionsDtsPath = resolve(adkPkg.dir, "dist", "types", "events", "event_actions.d.ts");
+  if (!existsSync(llmResponseDtsPath) || !existsSync(eventDtsPath) || !existsSync(eventActionsDtsPath)) {
     throw new SdkNotInstalled(
-      `dist/types/models/llm_response.d.ts / dist/types/events/event.d.ts not found under resolved package root ${adkPkg.dir}`,
+      `dist/types/models/llm_response.d.ts / dist/types/events/event.d.ts / dist/types/events/event_actions.d.ts not found under resolved package root ${adkPkg.dir}`,
     );
   }
 
@@ -517,12 +540,13 @@ async function resolveGoogleAdkSdks() {
     throw new SdkNotInstalled(`dist/genai.d.ts not found under resolved package root ${genaiPkg.dir}`);
   }
 
-  const [llmResponseDts, eventDts, genaiDts] = await Promise.all([
+  const [llmResponseDts, eventDts, eventActionsDts, genaiDts] = await Promise.all([
     readFile(llmResponseDtsPath, "utf8"),
     readFile(eventDtsPath, "utf8"),
+    readFile(eventActionsDtsPath, "utf8"),
     readFile(genaiDtsPath, "utf8"),
   ]);
-  return { adkVersion: adkPkg.version, llmResponseDts, eventDts, genaiVersion: genaiPkg.version, genaiDts };
+  return { adkVersion: adkPkg.version, llmResponseDts, eventDts, eventActionsDts, genaiVersion: genaiPkg.version, genaiDts };
 }
 
 // -----------------------------------------------------------------------------
@@ -696,6 +720,13 @@ async function gatherInventories() {
       installed: extractAdkEventFields(sdk.llmResponseDts, sdk.eventDts),
       manifestMembers: manifest.sections.eventField.members,
       manifestValidationLabel: "google-adk sdk-surface.json (eventField)",
+    });
+    inventories.push({
+      facet: "google-adk",
+      label: `google-adk EventActions field (installed @google/adk ${sdk.adkVersion}, manifest verifiedAt ${manifest.sections.eventActions.verifiedAt})`,
+      installed: extractAdkEventActionsFields(sdk.eventActionsDts),
+      manifestMembers: manifest.sections.eventActions.members,
+      manifestValidationLabel: "google-adk sdk-surface.json (eventActions)",
     });
   } catch (err) {
     if (err instanceof SdkNotInstalled) {

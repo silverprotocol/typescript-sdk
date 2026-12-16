@@ -365,6 +365,57 @@
           "note": "NEW in `@google/adk` 2.0.0 (event.d.ts: \"Workflow: scope tag used to isolate multi-agent conversations so peer scopes don't see each other's events\" \u2014 `isolationScope?: string`, e.g. `<nodePath>@<runId>`; derived per node in node_runner.js, stamped on the node's user event in run_llm_agent_as_node.js, and honoured by content_request_processor.js when assembling the LLM request's history). Stamped ONLY by the 2.0.0 workflow plane (dist/esm/workflow/*) and round-tripped by vertex_ai_session_service.js; a plain LlmAgent runner.runAsync stream never carries it, so it NEVER appears on the standing gemini37 trio's wire \u2014 carried via the event-level unmappedEvent provider-raw ledger (driveAdkTopLevel) as workflow-plane / session-replay ingestion tolerance per the CompactedEvent/isScratchpad + interactionId precedents (present-check, JsonValue.parse at the boundary; mirror + byte-identical negative-control tests). A more precise home (a scope/lineage field alongside `branch` and handoff routing) is a plausible future spec-process enhancement, same as branch. Future census norm-path: [*].isolationScope."
         }
       }
+    },
+    "eventActions": {
+      "$comment": "The `EventActions` interface field names (the official `@google/adk`'s `dist/types/events/event_actions.d.ts`), the type of `Event.actions`. Inventoried apart from eventField because a new action member is new event content that eventField cannot see (2.6.0 added setModelResponse and compaction here). The disposition summary for the whole `actions` member stays on eventField.actions.",
+      "sdkPackage": "@google/adk",
+      "verifiedAt": "2.5.0",
+      "members": {
+        "skipSummarization": {
+          "disposition": "handled",
+          "note": "Read by isAdkPauseEnd (src/index.ts): a content-less event with skipSummarization true ends an ADK pause (the requestInputTool shape). On any other event it is not emitted: it is ADK's instruction not to summarize a function response, with no AgJSON meaning."
+        },
+        "stateDelta": {
+          "disposition": "handled",
+          "note": "-> state.delta {patch} via scrubStateMap (src/auth-objects.ts), which omits temp: entries, the ADK-Python OAuth-prefixed entries and credential-shaped values (SPEC \u00a78.0 items 28 and 30)."
+        },
+        "artifactDelta": {
+          "disposition": "carried",
+          "note": "Rides the unmappedActions provider-raw carry, per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\"). An empty object is not carried: ADK gives every event one (createEventActions)."
+        },
+        "transferToAgent": {
+          "disposition": "handled",
+          "note": "-> handoff {kind: \"transfer\", toAgentName}, per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        },
+        "escalate": {
+          "disposition": "handled",
+          "note": "true -> handoff {kind: \"escalate\"}, per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        },
+        "requestedAuthConfigs": {
+          "disposition": "handled",
+          "note": "-> hitl.ask {kind: \"auth\"} folded into turn.done.outcome.paused.asks[] (SPEC section 8 items 12 and 18); also read by isAdkPauseEnd and isAdkPausePlaceholder. See eventField.actions."
+        },
+        "requestedToolConfirmations": {
+          "disposition": "handled",
+          "note": "-> hitl.ask {kind: \"approval\"} folded into turn.done.outcome.paused.asks[] (SPEC section 8 items 12 and 18); also read by isAdkPauseEnd and isAdkPausePlaceholder. See eventField.actions."
+        },
+        "agentState": {
+          "disposition": "carried",
+          "note": "Rides the unmappedActions provider-raw carry after the node-data reduction (carryNodeValue; 2.0.0 writes an object), per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        },
+        "endOfAgent": {
+          "disposition": "carried",
+          "note": "Rides the unmappedActions provider-raw carry, per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        },
+        "setModelResponse": {
+          "disposition": "carried",
+          "note": "@google/adk 2.6.0: the answer the model gave for the agent's output schema through the set_model_response tool. Rides the unmappedActions provider-raw carry (carryNodeValue), per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        },
+        "compaction": {
+          "disposition": "carried",
+          "note": "@google/adk 2.6.0: a summary of earlier session events over a timestamp range. Rides the unmappedActions provider-raw carry (carryNodeValue), per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        }
+      }
     }
   }
 }
