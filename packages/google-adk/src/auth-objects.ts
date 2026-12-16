@@ -181,6 +181,21 @@ const ADK_TEMP_STATE_PREFIX = "temp:";
 // §8.0 item 28 (b)): a key with another prefix before one of these, a key
 // without the colon, and a value nested inside another entry are not reached.
 const ADK_OAUTH_STATE_PREFIXES: readonly string[] = ["adk_oauth_state:", "adk_oauth_credential:"];
+// @google/adk 2.6.0 reserves the session-state keys whose name, after at most
+// one leading "app:", "user:" or "temp:" scope, begins with "__adk_internal_"
+// for its own components (sessions/internal_state.js isInternalStateKey). ADK
+// drops them from a caller's state and offers the same filter to consumers of
+// runAsync (publicEvent), but the events it yields still carry them in
+// actions.stateDelta. An entry under such a key is omitted whatever its value.
+const ADK_STATE_SCOPE_PREFIXES: readonly string[] = ["app:", "user:", "temp:"];
+const ADK_RESERVED_STATE_PREFIX = "__adk_internal_";
+
+/** Whether `key` is an ADK-reserved session-state key, by ADK's own rule: one
+ *  scope prefix stripped (the first that matches), then the reserved prefix. */
+export function isAdkReservedStateKey(key: string): boolean {
+  const scope = ADK_STATE_SCOPE_PREFIXES.find((p) => key.startsWith(p));
+  return (scope === undefined ? key : key.slice(scope.length)).startsWith(ADK_RESERVED_STATE_PREFIX);
+}
 const AUTH_CREDENTIAL_TYPES: ReadonlySet<string> = new Set(["apiKey", "http", "oauth2", "openIdConnect", "serviceAccount"]);
 // resourceRef (auth_credential.d.ts:244) names a stored credential: ADK's
 // presence readers treat an object holding it as a held credential.
@@ -242,7 +257,8 @@ function holdsObject(v: unknown, match: (o: { readonly [k: string]: unknown }) =
 }
 
 /** The state map ADK yields, minus its "temp:" entries, its entries under the
- *  OAuth-flow prefixes above, and every entry that holds an ADK AuthCredential,
+ *  OAuth-flow prefixes above, its ADK-reserved entries, and every entry that
+ *  holds an ADK AuthCredential,
  *  in the original key order. A map with none of
  *  those is carried exactly as before. When entries were omitted, a remaining
  *  entry that is not JSON is dropped rather than thrown on, since a throw would
@@ -253,7 +269,11 @@ export function scrubStateMap(raw: unknown): JsonValue {
   if (!isObjectRecord(raw) || isAuthCredentialObject(raw)) return holdsAuthCredential(raw) ? {} : JsonValue.parse(raw);
   const keys = Object.keys(raw);
   const omitted = keys.map(
-    (k) => k.startsWith(ADK_TEMP_STATE_PREFIX) || ADK_OAUTH_STATE_PREFIXES.some((p) => k.startsWith(p)) || holdsAuthCredential(raw[k]),
+    (k) =>
+      k.startsWith(ADK_TEMP_STATE_PREFIX) ||
+      ADK_OAUTH_STATE_PREFIXES.some((p) => k.startsWith(p)) ||
+      isAdkReservedStateKey(k) ||
+      holdsAuthCredential(raw[k]),
   );
   if (!omitted.includes(true)) return JsonValue.parse(raw);
   const kept: [string, JsonValue][] = [];
