@@ -148,7 +148,8 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 23, leg: "adk-continuation-partless", title: "§10.23(adk) CONTINUATION part-less, no finishMessage: the ADK 2.2.1 part-less shape {errorCode, finishReason, usageMetadata} with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded, no error event", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): part-less errorCode CONTINUATION with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded; with an errorMessage the same event follows §8.0 item 35 unchanged (one error, then turn.error at flush, no turn.done)\" via createAdkNormalizer (synthetic)" },
   { n: 35, leg: "adk-continuation-finishmessage", title: "§10.35(adk) CONTINUATION part-less with finishMessage — today's route: the same part-less event with an errorMessage → one in-band error {code CONTINUATION}, then turn.error {code CONTINUATION} at flush(), no turn.done", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): part-less errorCode CONTINUATION with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded; with an errorMessage the same event follows §8.0 item 35 unchanged (one error, then turn.error at flush, no turn.done)\" — the control half (synthetic)" },
   { n: 24, leg: "scan", title: "Tool-result errorText scoping (draft.4): no replay golden carries errorText on a non-error result", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.24(scan), a scan of every corpus/*/*.agjson.json" },
-  { n: 24, leg: "adk", title: "ADK failure envelope (draft.4, §8.0 item 25; rc.1 scoping): the error/denied/placeholder/negative vectors; a response already classified by isError:true carries neither errorText nor errorCode even beside error and error_code; a rejection literal in error, or CONFIRMATION_REJECTED in the string error_code, else in the string errorCode, folds to denied with no errorText, no isError and no errorCode; with both siblings present, error_code decides", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk) via createAdkNormalizer (4fa8ba4), incl. \"isError:true beside error x and error_code E → outcome error with isError and neither errorText nor errorCode: the isError classification comes first (rc.1, §8.0 item 25's scoped rule)\" and \"a rejection literal in error, or CONFIRMATION_REJECTED in error_code/errorCode, → outcome denied with no errorText, no isError and no errorCode (rc.1, §8.0 item 25 (b))\"" },
+  { n: 24, leg: "adk", title: "ADK failure envelope (draft.4, §8.0 item 25; rc.1 scoping): the error/denied/placeholder/negative vectors; a response already classified by isError:true carries neither errorText nor errorCode even beside error and error_code; a rejection literal in error, or CONFIRMATION_REJECTED in the string error_code, else in the string errorCode, folds to denied with no errorText, no isError and no errorCode; with both siblings present, error_code decides; ADK's confirmation-pending literal is the pause placeholder on whichever event it arrives (rc.7): on an event that names no call it is no error, beside a settled response and before the confirmation request, beside a credential placeholder, and with no request following; beside CONFIRMATION_REJECTED in either spelling it stays denied; beside isError:true, without its full stop, with text after it, or under message, it is an error", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk) via createAdkNormalizer (4fa8ba4), incl. \"isError:true beside error x and error_code E → outcome error with isError and neither errorText nor errorCode: the isError classification comes first (rc.1, §8.0 item 25's scoped rule)\" and \"a rejection literal in error, or CONFIRMATION_REJECTED in error_code/errorCode, → outcome denied with no errorText, no isError and no errorCode (rc.1, §8.0 item 25 (b))\", \"the pending literal on an event that names no call, beside a settled response and followed by the confirmation request → no error for the gated call, one approval ask on the request call's id, paused close …\", \"the pending literal beside a credential placeholder whose event names only the other call → no outcome error for either call\", \"the pending literal with no confirmation request following → no error for that call …\", \"the pending literal beside CONFIRMATION_REJECTED in error_code, and in errorCode, on an event that names no call → denied with no errorText, no isError and no errorCode (rc.7, §8.0 item 25 (b))\", \"the pending literal beside isError:true → error with isError and no errorText; the literal without its full stop, or with text after it → error with errorText; the literal under message beside error x → error with errorText x\"" },
+  { n: 24, leg: "adk-pending-literal-engine", title: "ADK failure envelope, the confirmation-pending literal on engine-built natives (rc.7, §8.0 item 25 (a)): driven with each engine-built batch native in which one event answers a confirmation-gated call beside another call, with and without the host-completion event, no tool.done for the gated call carries outcome error, isError true or errorText, no tool.done is an error, the approval ask names the adk_request_confirmation call, the turn closes paused naming the asks in order, and the fold does not resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk-pending-literal-engine) \"(adk-pending-literal-engine) …\" over fixtures/adk-confirm-batch/{gated-beside-plain,credential-beside-gated}.invoke1.native.json" },
   { n: 25, leg: "fold", title: "Framework pause and completion closure (draft.4; the paused close at the invocation's end, draft.7): a pause closes paused as the turn's last event — from push() on the completion signal, else from flush() — an invocation that emits after the pause signal folds without a resync in both modes, completed-without-signal Workflow and cut-short invokes close turn.abort from flush(), never success, no park", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(fold) over the engine-built fixtures/adk-pause natives (3c82c3a); step-1 scope mirrored by adk-pause.test.ts" },
   { n: 25, leg: "answer-id", title: "Framework pause and completion closure (draft.4): each ask's toolCallId is the adk_request_* call id (the answering id), one ask per pending request, kind per §8.0 item 26", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(answer-id) over fixtures/adk-pause (step 2, 352850a)" },
   { n: 25, leg: "host-completion", title: "Framework pause and completion closure (draft.4): with the §8.0 obligation-4 host-completion event fed, a completed invoke closes turn.done success from push(); a pause closes paused from push() on it, the turn's last event", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(host-completion), createAdkNormalizer({ hostCompletion: true }) + ADK_HOST_COMPLETE_TYPE (step 2, 352850a)" },
@@ -2120,6 +2121,85 @@ describe("§10.24(adk) + §10.23(adk) — the ADK failure envelope and the unmap
     expect(asks[0]!.kind).toBe("approval");
     const errs = out.filter((e) => e.type === "tool.done" && (e as { toolCallId?: string }).toolCallId === CALL && (e as { outcome?: string }).outcome === "error");
     expect(errs).toHaveLength(0);
+  });
+  // §8.0 item 25 (a) (rc.7): ADK's confirmation-pending literal identifies the pause placeholder on whichever event it arrives.
+  const PENDING = "This tool call requires confirmation, please approve or reject.";
+  const CALL2 = "adk-call-2";
+  const REQ = "adk-confirm-req-1";
+  const twoCallsEv = (second: string): AdkEvent => ({ invocationId: "inv1", author: "agent", content: { role: "model", parts: [{ functionCall: { name: "delete_file", args: { path: "x" }, id: CALL } }, { functionCall: { name: second, args: {}, id: CALL2 } }] }, partial: false } as unknown as AdkEvent);
+  const twoAnswersEv = (second: string, secondResponse: Record<string, unknown>, actions?: Record<string, unknown>): AdkEvent =>
+    ({ invocationId: "inv1", author: "agent", content: { role: "user", parts: [{ functionResponse: { name: "delete_file", response: { error: PENDING }, id: CALL } }, { functionResponse: { name: second, response: secondResponse, id: CALL2 } }] }, ...(actions ? { actions } : {}) } as unknown as AdkEvent);
+  const requestEv = (): AdkEvent => ({ invocationId: "inv1", author: "agent", content: { role: "model", parts: [{ functionCall: { name: "adk_request_confirmation", args: { originalFunctionCall: { name: "delete_file", args: { path: "x" }, id: CALL }, toolConfirmation: { hint: "approve?", confirmed: false } }, id: REQ } }] }, actions: { requestedToolConfirmations: { [CALL]: { hint: "approve?", confirmed: false } } }, longRunningToolIds: [REQ] } as unknown as AdkEvent);
+  const driveHost = (evs: AdkEvent[], hostCompleted: boolean): AgEvent[] => {
+    const n = hostCompleted ? createAdkNormalizer({ hostCompletion: true }) : createAdkNormalizer();
+    const out: AgEvent[] = [];
+    for (const e of evs) expect(() => out.push(...n.push(e))).not.toThrow();
+    if (hostCompleted) out.push(...n.push({ type: ADK_HOST_COMPLETE_TYPE } as never));
+    out.push(...n.flush());
+    for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+    return out;
+  };
+  const donesOf = (out: AgEvent[], id: string) => (out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "tool.done" && e["toolCallId"] === id);
+  const expectNoErrorShape = (dones: Array<Record<string, unknown>>, tag: string) => {
+    expect(dones.length, `${tag}: the call has a tool.done`).toBeGreaterThan(0);
+    for (const d of dones) {
+      expect(d["outcome"], tag).not.toBe("error");
+      expect(d["isError"], tag).not.toBe(true);
+      expect("errorText" in d, tag).toBe(false);
+    }
+  };
+  for (const hostCompleted of [false, true]) {
+    it(`the pending literal on an event that names no call, beside a settled response and followed by the confirmation request → no error for the gated call, one approval ask on the request call's id, paused close — host completion ${hostCompleted ? "fed" : "not fed"}`, () => {
+      const out = driveHost([twoCallsEv("list_files"), twoAnswersEv("list_files", { files: ["x"] }, { requestedToolConfirmations: {}, requestedAuthConfigs: {} }), requestEv()], hostCompleted);
+      expectNoErrorShape(donesOf(out, CALL), "the gated call");
+      const second = donesOf(out, CALL2);
+      expect(second).toHaveLength(1);
+      expect(second[0]!["outcome"]).toBe("ok");
+      const asks = (out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "hitl.ask");
+      expect(asks).toHaveLength(1);
+      expect(asks[0]).toMatchObject({ kind: "approval", toolCallId: REQ });
+      const terminals = (out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error");
+      expect(terminals).toHaveLength(1);
+      expect(terminals[0]!["type"]).toBe("turn.done");
+      const outcome = terminals[0]!["outcome"] as { type: string; asks: Array<Record<string, unknown>> };
+      expect(outcome.type).toBe("paused");
+      expect(outcome.asks.map((a) => a["askId"])).toEqual([asks[0]!["askId"]]);
+      expect(out[out.length - 1]).toBe(terminals[0]);
+    });
+    it(`the pending literal with no confirmation request following → no error for that call — host completion ${hostCompleted ? "fed" : "not fed"}`, () => {
+      const finalText = { invocationId: "inv1", author: "agent", content: { role: "model", parts: [{ text: "Waiting for your approval." }] }, partial: false, turnComplete: true, finishReason: "STOP" } as unknown as AdkEvent;
+      const out = driveHost([callEv(), answerEv({ error: PENDING }, { actions: { requestedToolConfirmations: {}, requestedAuthConfigs: {} } }), finalText], hostCompleted);
+      expectNoErrorShape(donesOf(out, CALL), "the call");
+      expect((out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "hitl.ask")).toHaveLength(0);
+    });
+  }
+  it("the pending literal beside a credential placeholder whose event names only the other call → no outcome error for either call", () => {
+    const out = drive([
+      twoCallsEv("read_mail"),
+      { invocationId: "inv1", author: "agent", content: { role: "user", parts: [{ functionResponse: { name: "delete_file", response: { error: PENDING }, id: CALL } }, { functionResponse: { name: "read_mail", response: { status: "pending auth" }, id: CALL2 } }] }, actions: { requestedAuthConfigs: { [CALL2]: { authScheme: { type: "apiKey", name: "X-Key", in: "header" }, credentialKey: "k" } }, requestedToolConfirmations: {} } } as unknown as AdkEvent,
+    ]);
+    for (const id of [CALL, CALL2]) {
+      const dones = donesOf(out, id);
+      expect(dones.length, id).toBeGreaterThan(0);
+      for (const d of dones) expect(d["outcome"], id).not.toBe("error");
+    }
+  });
+  it("the pending literal beside CONFIRMATION_REJECTED in error_code, and in errorCode, on an event that names no call → denied with no errorText, no isError and no errorCode (rc.7, §8.0 item 25 (b))", () => {
+    for (const response of [{ error: PENDING, error_code: "CONFIRMATION_REJECTED" }, { error: PENDING, errorCode: "CONFIRMATION_REJECTED" }]) {
+      const d = doneFor(response, { actions: { requestedToolConfirmations: {}, requestedAuthConfigs: {} } });
+      expect(d["outcome"], JSON.stringify(response)).toBe("denied");
+      for (const k of ["errorText", "isError", "errorCode"]) expect(k in d, `${JSON.stringify(response)} carries no ${k}`).toBe(false);
+    }
+  });
+  it("the pending literal beside isError:true → error with isError and no errorText; the literal without its full stop, or with text after it → error with errorText; the literal under message beside error x → error with errorText x", () => {
+    const none = { actions: { requestedToolConfirmations: {}, requestedAuthConfigs: {} } };
+    const flagged = doneFor({ error: PENDING, isError: true });
+    expect(flagged).toMatchObject({ outcome: "error", isError: true });
+    expect("errorText" in flagged).toBe(false);
+    for (const text of [PENDING.slice(0, -1), `${PENDING} Retry.`]) {
+      expect(doneFor({ error: text }, none), text).toMatchObject({ outcome: "error", errorText: text });
+    }
+    expect(doneFor({ error: "x", message: PENDING }, none)).toMatchObject({ outcome: "error", errorText: "x" });
   });
   it("{error:\"This tool call is rejected.\"} → outcome denied with no errorText", () => {
     const d = doneFor({ error: "This tool call is rejected." });
@@ -6699,4 +6779,59 @@ describe("§10.31 — ADK's reserved session-state names (rc.6; §8.0 item 28(b)
     expect(patches).toBeGreaterThan(0);
     expect(carriedNatives).toBeGreaterThan(0);
   });
+});
+
+// §10.24 — the confirmation-pending literal over the engine-built fixtures (rc.7; §8.0 item 25 (a)).
+// fixtures/adk-confirm-batch holds what the pinned @google/adk yields when one event answers a
+// confirmation-gated call beside another call: the placeholder arrives on an event whose actions do
+// not name the gated call, and the confirmation request follows on a later event.
+describe("§10.24(adk-pending-literal-engine) — ADK's confirmation-pending literal on the engine-built batch fixtures (rc.7; §8.0 item 25 (a))", () => {
+  type Rec = Record<string, unknown>;
+  const PENDING = "This tool call requires confirmation, please approve or reject.";
+  const dir = new URL("../fixtures/adk-confirm-batch/", import.meta.url);
+  const load = (name: string): Rec[] => JSON.parse(readFileSync(new URL(`${name}.native.json`, dir), "utf8")) as Rec[];
+  const partsOf = (e: Rec): Rec[] => ((e["content"] as Rec | undefined)?.["parts"] as Rec[] | undefined) ?? [];
+  const namedIn = (e: Rec, member: string): string[] => Object.keys(((e["actions"] as Rec | undefined)?.[member] as Rec | undefined) ?? {});
+  for (const [name, askKinds] of [["gated-beside-plain.invoke1", ["approval"]], ["credential-beside-gated.invoke1", ["auth", "approval"]]] as const) {
+    for (const hostCompleted of [false, true]) {
+      it(`(adk-pending-literal-engine) ${name}, host completion ${hostCompleted ? "fed" : "not fed"}: the gated call's placeholder is no error, the turn closes paused naming the asks, and the fold does not resync`, () => {
+        const natives = load(name);
+        // The fixture holds the shape: the literal on an event that does not name its call, the request later.
+        const at = natives.findIndex((e) => partsOf(e).some((p) => ((p["functionResponse"] as Rec | undefined)?.["response"] as Rec | undefined)?.["error"] === PENDING));
+        expect(at, `${name}: a response carrying the literal`).toBeGreaterThanOrEqual(0);
+        const gated = (partsOf(natives[at]!).find((p) => ((p["functionResponse"] as Rec | undefined)?.["response"] as Rec | undefined)?.["error"] === PENDING)!["functionResponse"] as Rec)["id"] as string;
+        expect(namedIn(natives[at]!, "requestedToolConfirmations")).not.toContain(gated);
+        expect(namedIn(natives[at]!, "requestedAuthConfigs")).not.toContain(gated);
+        const later = natives.findIndex((e, i) => i > at && namedIn(e, "requestedToolConfirmations").includes(gated));
+        expect(later, `${name}: the confirmation request follows`).toBeGreaterThan(at);
+        const requestId = (partsOf(natives[later]!).find((p) => (p["functionCall"] as Rec | undefined)?.["name"] === "adk_request_confirmation")!["functionCall"] as Rec)["id"] as string;
+
+        const n = hostCompleted ? createAdkNormalizer({ hostCompletion: true }) : createAdkNormalizer();
+        const out: AgEvent[] = [];
+        for (const e of natives) expect(() => out.push(...n.push(e as never))).not.toThrow();
+        if (hostCompleted) out.push(...n.push({ type: ADK_HOST_COMPLETE_TYPE } as never));
+        out.push(...n.flush());
+        for (const e of out) expect(() => AgEvent.parse(e)).not.toThrow();
+        const recs = out as unknown as Rec[];
+        const dones = recs.filter((e) => e["type"] === "tool.done" && e["toolCallId"] === gated);
+        expect(dones.length).toBeGreaterThan(0);
+        for (const d of dones) {
+          expect(d["outcome"]).not.toBe("error");
+          expect(d["isError"]).not.toBe(true);
+          expect("errorText" in d).toBe(false);
+        }
+        expect(recs.filter((e) => e["type"] === "tool.done" && e["outcome"] === "error")).toHaveLength(0);
+        const asks = recs.filter((e) => e["type"] === "hitl.ask");
+        expect(asks.map((a) => a["kind"])).toEqual([...askKinds]);
+        expect(asks.filter((a) => a["kind"] === "approval").map((a) => a["toolCallId"])).toEqual([requestId]);
+        const terminals = recs.filter((e) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error");
+        expect(terminals).toHaveLength(1);
+        const outcome = terminals[0]!["outcome"] as { type: string; asks: Rec[] };
+        expect(terminals[0]!["type"]).toBe("turn.done");
+        expect(outcome.type).toBe("paused");
+        expect(outcome.asks.map((a) => a["askId"])).toEqual(asks.map((a) => a["askId"]));
+        expect(reduce(out).needsResync).toBe(false);
+      });
+    }
+  }
 });
