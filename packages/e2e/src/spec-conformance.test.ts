@@ -174,6 +174,9 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 31, leg: "adk-oauth-keys", title: "Credential objects omitted from shared state (draft.4), the ADK OAuth-flow prefixes (rc.4): a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted from state.delta; a state delta holding only named entries yields one state.delta whose patch is {}; the event-type sequence equals that of the same native with the named entries removed", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/oauth-state-keys.test.ts \"a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted; the near misses ride byte-identical\", \"a state delta holding only named entries yields one state.delta whose patch is {}\", \"the event-type sequence is that of the same native with the named entries removed\"" },
   { n: 31, leg: "adk-oauth-natives", title: "Credential objects omitted from shared state (draft.4), ADK-Python natives (rc.4): driven with each committed ADK-Python Workflow native, with and without the host-completion event, the request event yields exactly one state.delta whose patch is {}; the flow's state value appears in no emitted event and no part of the fold except inside the ADK-issued authorization URI, as a member or inside its serialization in the streamed arguments; the PKCE code verifier's value appears in none", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-natives) … one state.delta whose patch is {}; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere\"" },
   { n: 31, leg: "adk-oauth-controls", title: "Credential objects omitted from shared state (draft.4), near-miss keys (rc.4): a synthetic state map holding one entry under a named prefix beside a key without the colon, a key with another prefix first and an ordinary entry whose value holds a string member keyed like the prefix yields a patch of exactly those three entries, each byte-identical", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-controls) … a patch of exactly the three near-miss entries, each byte-identical\"" },
+  { n: 31, leg: "adk-reserved-keys", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names (rc.6): a state map holding six reserved-name entries (bare with a JSON-string value, user: with an object value, app:, temp:, a true and a null) beside seven near-miss entries and an ordinary entry yields exactly one state.delta whose patch holds the near-miss and ordinary entries alone, byte-identical; no planted leaf reaches an event or the fold; the event-type sequence equals that of the native without the reserved-name entries; a map of reserved-name entries alone yields one state.delta whose patch is {}", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-keys) … a patch of exactly the near-miss and ordinary entries, each byte-identical\"" },
+  { n: 31, leg: "adk-reserved-unparsed", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names in a carried native (rc.6): a native the normalizer cannot map, built with actions.stateDelta and with actions.state_delta, whose map holds the reserved-name entries beside temp:x, the near-miss entries and an ordinary entry, and which holds a top-level state member keyed with a reserved name, yields exactly one ext.google.unparsed event whose native equals the pushed native with exactly the reserved-name entries of that one map removed; a map of reserved-name entries alone is carried as {}; the pushed native is unchanged and push() does not throw", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-unparsed) … one unparsed event whose native is the pushed native less the reserved-name entries of that one map\"" },
+  { n: 31, leg: "adk-reserved-goldens", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names on the goldens (rc.6): no committed replay golden holds a state.delta patch key, or a key of the actions state map of a native carried in an unparsed event, that the reserved-name test matches", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-goldens) …\", a scan of every corpus/*/*.agjson.json" },
   { n: 31, leg: "claude", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 31, leg: "openai", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 31, leg: "vercel", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
@@ -6549,5 +6552,151 @@ describe("§10.31 — ADK OAuth-flow shared-state entries (rc.4; §8.0 item 28(b
     expect(JSON.stringify(patch)).toBe(JSON.stringify(controls));
     expect(JSON.stringify(out).includes("PLANTED_state_value")).toBe(false);
     expect(JSON.stringify(reduce(out).result).includes("PLANTED_state_value")).toBe(false);
+  });
+});
+
+// §10.31 — ADK's reserved session-state names (rc.6), RUNNABLE, facet-driven over synthetic natives,
+// plus a scan of the replay goldens. The reserved-name test is restated here from §8.0 item 28 (b):
+// the key begins with `__adk_internal_`, directly or after one leading `app:`, `user:` or `temp:`.
+describe("§10.31 — ADK's reserved session-state names (rc.6; §8.0 item 28(b)): an entry under a name ADK reserves for its own components leaves state.delta and the state map of a carried native by name; near misses ride", () => {
+  type Rec = Record<string, unknown>;
+  const RESERVED = "__adk_internal_";
+  const reservedName = (key: string): boolean => {
+    const scope = ["app:", "user:", "temp:"].find((p) => key.startsWith(p));
+    return (scope === undefined ? key : key.slice(scope.length)).startsWith(RESERVED);
+  };
+  const LEAVES = ["S31R-leaf-json", "S31R-leaf-object", "S31R-leaf-deeper", "S31R-leaf-app", "S31R-leaf-temp"];
+  /** The six reserved-name entries, interleaved with the seven near misses and one ordinary entry, in native key order. */
+  const entries: [string, unknown][] = [
+    ["__adk_internal_a", JSON.stringify({ token: LEAVES[0] })],
+    ["app:user:__adk_internal_a", "near-miss-second-scope"],
+    ["user:__adk_internal_a", { access: LEAVES[1], more: { refresh: LEAVES[2] } }],
+    ["x:__adk_internal_a", "near-miss-other-prefix"],
+    ["app:__adk_internal_a", LEAVES[3]],
+    ["my__adk_internal_a", "near-miss-inside-the-name"],
+    ["temp:__adk_internal_a", LEAVES[4]],
+    ["user:my__adk_internal_a", "near-miss-scoped-inside-the-name"],
+    ["__adk_internal_b", true],
+    ["__adk_internala", "near-miss-no-trailing-underscore"],
+    ["__adk_internal_", null],
+    ["__ADK_INTERNAL_a", "near-miss-case"],
+    ["holder", { __adk_internal_a: "nested-member-kept", n: 1 }],
+    ["note", "ordinary-kept"],
+  ];
+  const reservedEntries = entries.filter(([k]) => reservedName(k));
+  const keptEntries = entries.filter(([k]) => !reservedName(k));
+  const drive = (native: unknown): AgEvent[] => {
+    const before = JSON.stringify(native);
+    const n = createAdkNormalizer();
+    const out: AgEvent[] = [];
+    expect(() => out.push(...n.push(native as never))).not.toThrow();
+    out.push(...n.flush());
+    for (const e of out) expect(() => AgEvent.parse(e), JSON.stringify(e).slice(0, 120)).not.toThrow();
+    expect(JSON.stringify(native), "the pushed native is unchanged").toBe(before);
+    return out;
+  };
+  const leaked = (text: string): string[] => LEAVES.filter((l) => text.includes(l));
+
+  it("the entry set is the item's: six reserved names, seven near misses and one ordinary entry", () => {
+    expect(reservedEntries.map(([k]) => k)).toEqual(["__adk_internal_a", "user:__adk_internal_a", "app:__adk_internal_a", "temp:__adk_internal_a", "__adk_internal_b", "__adk_internal_"]);
+    expect(keptEntries).toHaveLength(8);
+    expect(leaked(JSON.stringify(Object.fromEntries(reservedEntries))).sort()).toEqual([...LEAVES].sort());
+    expect(leaked(JSON.stringify(Object.fromEntries(keptEntries)))).toEqual([]);
+  });
+
+  it("(adk-reserved-keys) six reserved-name entries beside seven near misses and an ordinary entry: a patch of exactly the near-miss and ordinary entries, each byte-identical; no planted leaf in an event or the fold; the event types of the native without them; reserved names alone give a patch of {}", () => {
+    const recognised = (stateDelta: Rec) => ({
+      invocationId: "inv_10_31_reserved",
+      author: "agent",
+      content: { role: "model", parts: [{ text: "done" }] },
+      turnComplete: true,
+      finishReason: "STOP",
+      actions: { stateDelta },
+    });
+    const out = drive(recognised(Object.fromEntries(entries)));
+    const deltas = out.filter((e) => e.type === "state.delta") as unknown as Rec[];
+    expect(deltas).toHaveLength(1);
+    expect(JSON.stringify(deltas[0]!["patch"])).toBe(JSON.stringify(Object.fromEntries(keptEntries)));
+    const fold = reduce(out);
+    expect(fold.needsResync).toBe(false);
+    expect(leaked(JSON.stringify(out))).toEqual([]);
+    expect(leaked(JSON.stringify(fold.result))).toEqual([]);
+    expect(Object.keys(deltas[0]!["patch"] as Rec).filter(reservedName)).toEqual([]);
+    expect(Object.keys((fold.result.state ?? {}) as Rec).filter(reservedName)).toEqual([]);
+    expect(JSON.stringify(fold.result.state)).toBe(JSON.stringify(Object.fromEntries(keptEntries)));
+    const without = drive(recognised(Object.fromEntries(keptEntries)));
+    expect(out.map((e) => e.type)).toEqual(without.map((e) => e.type));
+
+    const alone = drive(recognised(Object.fromEntries(reservedEntries)));
+    const aloneDeltas = alone.filter((e) => e.type === "state.delta") as unknown as Rec[];
+    expect(aloneDeltas).toHaveLength(1);
+    expect(aloneDeltas[0]!["patch"]).toEqual({});
+    expect(leaked(JSON.stringify(alone))).toEqual([]);
+    expect(reduce(alone).needsResync).toBe(false);
+  });
+
+  for (const member of ["stateDelta", "state_delta"] as const) {
+    it(`(adk-reserved-unparsed) a native the normalizer cannot map, its map under actions.${member}: one unparsed event whose native is the pushed native less the reserved-name entries of that one map; temp:x, the near misses, the sibling member and the top-level state member ride; reserved names alone leave {}`, () => {
+      const unmappable = (map: Rec) => ({
+        invocationId: 7,
+        actions: { [member]: map, skipSummarization: true },
+        state: { __adk_internal_a: "top-level-state-member-kept" },
+      });
+      const withTemp: [string, unknown][] = [["temp:x", "temp-entry-kept"], ...entries];
+      const native = unmappable(Object.fromEntries(withTemp));
+      const out = drive(native);
+      expect(out.filter((e) => e.type === "state.delta")).toHaveLength(0);
+      const carried = out.filter((e) => e.type === "ext.google.unparsed") as unknown as Rec[];
+      expect(carried).toHaveLength(1);
+      const expected = unmappable(Object.fromEntries(withTemp.filter(([k]) => !reservedName(k))));
+      expect(JSON.stringify(carried[0]!["native"])).toBe(JSON.stringify(expected));
+      expect(leaked(JSON.stringify(out))).toEqual([]);
+      expect(JSON.stringify(out).includes("temp-entry-kept")).toBe(true);
+      expect(JSON.stringify(out).includes("top-level-state-member-kept")).toBe(true);
+
+      const alone = drive(unmappable(Object.fromEntries(reservedEntries)));
+      const aloneCarried = alone.filter((e) => e.type === "ext.google.unparsed") as unknown as Rec[];
+      expect(aloneCarried).toHaveLength(1);
+      expect(JSON.stringify(aloneCarried[0]!["native"])).toBe(JSON.stringify(unmappable({})));
+      expect(leaked(JSON.stringify(alone))).toEqual([]);
+    });
+  }
+
+  it("(adk-reserved-goldens) no committed replay golden holds a state.delta patch key, or a key of the actions state map of a native carried in an unparsed event, that the reserved-name test matches", () => {
+    const corpus = new URL("../corpus/", import.meta.url);
+    const hits: string[] = [];
+    let goldens = 0;
+    let patches = 0;
+    let carriedNatives = 0;
+    const isRec = (v: unknown): v is Rec => v !== null && typeof v === "object" && !Array.isArray(v);
+    for (const dir of readdirSync(corpus, { withFileTypes: true })) {
+      if (!dir.isDirectory()) continue;
+      for (const name of readdirSync(new URL(`${dir.name}/`, corpus))) {
+        if (!name.endsWith(".agjson.json")) continue;
+        goldens += 1;
+        const events = JSON.parse(readFileSync(new URL(`${dir.name}/${name}`, corpus), "utf8")) as Rec[];
+        events.forEach((e, i) => {
+          const type = String(e["type"]);
+          if (type === "state.delta" && isRec(e["patch"])) {
+            patches += 1;
+            for (const k of Object.keys(e["patch"])) if (reservedName(k)) hits.push(`${dir.name}/${name}[${i}] patch.${k}`);
+          }
+          if (/^ext\..+\.unparsed$/.test(type)) {
+            carriedNatives += 1;
+            const actions = isRec(e["native"]) ? (e["native"] as Rec)["actions"] : undefined;
+            if (!isRec(actions)) return;
+            for (const m of ["stateDelta", "state_delta"]) {
+              const map = actions[m];
+              if (isRec(map)) for (const k of Object.keys(map)) if (reservedName(k)) hits.push(`${dir.name}/${name}[${i}] native.actions.${m}.${k}`);
+            }
+          }
+        });
+      }
+    }
+    expect(hits).toEqual([]);
+    // The scan read the goldens and met both surfaces: an empty pass is not a pass.
+    expect(goldens).toBeGreaterThan(0);
+    expect(patches).toBeGreaterThan(0);
+    expect(carriedNatives).toBeGreaterThan(0);
   });
 });
