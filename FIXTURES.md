@@ -445,8 +445,14 @@ the peer agent (`"remote_helper"`) at 2.5.0 (`dist/esm/a2a/event_converter_utils
 generator gate rewrites these files.
 
 `packages/e2e/fixtures/claude-stop/` holds live Claude Agent SDK runs that a
-host stops mid-turn. `@anthropic-ai/claude-agent-sdk` 0.3.319 (CLI 2.1.319)
-ran `claude-haiku-5-5` with partial messages on. The claude capture agent's
+host stops mid-turn. `@anthropic-ai/claude-agent-sdk` ran `claude-haiku-5-5`
+with partial messages on: 0.3.319 (CLI 2.1.319) for `tool`, and 0.3.348 (CLI
+2.1.348) for `text`, `thinking` and `subagent`, re-recorded on 2026-12-17 with
+the same prompts and triggers. From 0.3.348 the top-level stream's
+`content_block_stop`, `message_delta` and `message_stop` arrive before the
+interrupt notice; in the `subagent` run the same three frames arrive after the
+subagent's interrupt notice and before the top-level one. One of the three 0.3.348 `subagent` runs did not stop: the main turn
+finished before the subagent's first frame, so it is not used. The claude capture agent's
 `interruptOn` option called `Query.interrupt()` once, at the first frame that
 matched its trigger, and then kept reading until the stream ended. The runs:
 - `text`: the first text delta of a long story (`interruptOn: "text_delta"`);

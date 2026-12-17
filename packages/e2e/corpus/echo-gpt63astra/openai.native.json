@@ -1,0 +1,2844 @@
+[
+  {
+    "data": {
+      "type": "response_started",
+      "providerData": {
+        "type": "response.created",
+        "sequence_number": 0,
+        "response": {
+          "input_transformations": [],
+          "id": "resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
+          "object": "response",
+          "created_at": 1797491405,
+          "completed_at": null,
+          "status": "in_progress",
+          "background": false,
+          "frequency_penalty": 0,
+          "presence_penalty": 0,
+          "moderation": null,
+          "model": "gpt-6.3-astra",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "previous_response_id": null,
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "output": [],
+          "error": null,
+          "incomplete_details": null,
+          "tools": [
+            {
+              "type": "function",
+              "name": "echo",
+              "description": "Echoes the input message back as text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "output_schema": null,
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto",
+          "parallel_tool_calls": true,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "top_p": 1,
+          "top_logprobs": 0,
+          "temperature": 1,
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "summary": null,
+            "mode": "standard"
+          },
+          "user": null,
+          "usage": null,
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "input_tokens_details": {
+                "text_tokens": 0,
+                "image_tokens": 0
+              },
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              }
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "safety_identifier": null,
+          "store": true,
+          "metadata": {},
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "service_tier": "auto",
+          "truncation": "disabled",
+          "image": {
+            "context_compression": "disabled"
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.created",
+        "sequence_number": 0,
+        "response": {
+          "input_transformations": [],
+          "id": "resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
+          "object": "response",
+          "created_at": 1797491405,
+          "completed_at": null,
+          "status": "in_progress",
+          "background": false,
+          "frequency_penalty": 0,
+          "presence_penalty": 0,
+          "moderation": null,
+          "model": "gpt-6.3-astra",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "previous_response_id": null,
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "output": [],
+          "error": null,
+          "incomplete_details": null,
+          "tools": [
+            {
+              "type": "function",
+              "name": "echo",
+              "description": "Echoes the input message back as text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "output_schema": null,
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto",
+          "parallel_tool_calls": true,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "top_p": 1,
+          "top_logprobs": 0,
+          "temperature": 1,
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "summary": null,
+            "mode": "standard"
+          },
+          "user": null,
+          "usage": null,
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "input_tokens_details": {
+                "text_tokens": 0,
+                "image_tokens": 0
+              },
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              }
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "safety_identifier": null,
+          "store": true,
+          "metadata": {},
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "service_tier": "auto",
+          "truncation": "disabled",
+          "image": {
+            "context_compression": "disabled"
+          }
+        }
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.in_progress",
+        "sequence_number": 1,
+        "response": {
+          "input_transformations": [],
+          "id": "resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
+          "object": "response",
+          "created_at": 1797491405,
+          "completed_at": null,
+          "status": "in_progress",
+          "background": false,
+          "frequency_penalty": 0,
+          "presence_penalty": 0,
+          "moderation": null,
+          "model": "gpt-6.3-astra",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "previous_response_id": null,
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "output": [],
+          "error": null,
+          "incomplete_details": null,
+          "tools": [
+            {
+              "type": "function",
+              "name": "echo",
+              "description": "Echoes the input message back as text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "output_schema": null,
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto",
+          "parallel_tool_calls": true,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "top_p": 1,
+          "top_logprobs": 0,
+          "temperature": 1,
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "summary": null,
+            "mode": "standard"
+          },
+          "user": null,
+          "usage": null,
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "input_tokens_details": {
+                "text_tokens": 0,
+                "image_tokens": 0
+              },
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              }
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "safety_identifier": null,
+          "store": true,
+          "metadata": {},
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "service_tier": "auto",
+          "truncation": "disabled",
+          "image": {
+            "context_compression": "disabled"
+          }
+        }
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "sequence_number": 2,
+        "output_index": 0,
+        "item": {
+          "type": "function_call",
+          "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+          "call_id": "call_8f81625845024305883a64bfef319287",
+          "name": "echo",
+          "arguments": "",
+          "status": "in_progress"
+        }
+      },
+      "toolInput": {
+        "type": "start",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "name": "echo"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 3,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "{\"",
+        "obfuscation": "0Pso8IL5JRcmu3"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "{\""
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 4,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "message",
+        "obfuscation": "RnS6ODzwX"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "message"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 5,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "\":\"",
+        "obfuscation": "RqyF1mcgw1WEX"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "\":\""
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 6,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "con",
+        "obfuscation": "id072zl3ErU9o"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "con"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 7,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "formance",
+        "obfuscation": "sGs6D2Ty"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "formance"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 8,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "-pro",
+        "obfuscation": "XBl74bmwt6re"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "-pro"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 9,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "be",
+        "obfuscation": "DZ9OYCRMQVuPrV"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "be"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 10,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "-g",
+        "obfuscation": "dtRnCluAKGLKFV"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "-g"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 11,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "pt",
+        "obfuscation": "UQvvgT7mfYj0oy"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "pt"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 12,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "63",
+        "obfuscation": "VkdftROTXsKJ8G"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "63"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 13,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "astra",
+        "obfuscation": "9fUwrqn05r8"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "astra"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "sequence_number": 14,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "delta": "\"}",
+        "obfuscation": "ykQdWyTByC8eSz"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "delta": "\"}"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.done",
+        "sequence_number": 15,
+        "item_id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "output_index": 0,
+        "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "sequence_number": 16,
+        "output_index": 0,
+        "item": {
+          "type": "function_call",
+          "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+          "call_id": "call_8f81625845024305883a64bfef319287",
+          "name": "echo",
+          "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+          "status": "completed"
+        }
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
+        "requestId": "req_54aa6bd4adbc4c2bbdba58f05a89f4fd",
+        "output": [
+          {
+            "type": "function_call",
+            "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+            "callId": "call_8f81625845024305883a64bfef319287",
+            "name": "echo",
+            "status": "completed",
+            "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+            "providerData": {
+              "type": "function_call",
+              "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b"
+            }
+          }
+        ],
+        "usage": {
+          "inputTokens": 110,
+          "outputTokens": 24,
+          "totalTokens": 134,
+          "inputTokensDetails": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_30m_tokens": 0,
+              "ttl_12h_tokens": 0
+            }
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 0
+          },
+          "requestUsageEntries": [
+            {
+              "inputTokens": 110,
+              "outputTokens": 24,
+              "totalTokens": 134,
+              "inputTokensDetails": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0,
+                "cache_write_tokens_details": {
+                  "ttl_30m_tokens": 0,
+                  "ttl_12h_tokens": 0
+                }
+              },
+              "outputTokensDetails": {
+                "reasoning_tokens": 0
+              },
+              "endpoint": "responses.create"
+            }
+          ]
+        },
+        "providerData": {
+          "input_transformations": [],
+          "object": "response",
+          "created_at": 1797491405,
+          "completed_at": 1797491406,
+          "status": "completed",
+          "background": false,
+          "frequency_penalty": 0,
+          "presence_penalty": 0,
+          "moderation": null,
+          "model": "gpt-6.3-astra",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "previous_response_id": null,
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "error": null,
+          "incomplete_details": null,
+          "tools": [
+            {
+              "type": "function",
+              "name": "echo",
+              "description": "Echoes the input message back as text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "output_schema": null,
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto",
+          "parallel_tool_calls": true,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "top_p": 1,
+          "top_logprobs": 0,
+          "temperature": 1,
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "summary": null,
+            "mode": "standard"
+          },
+          "user": null,
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "input_tokens_details": {
+                "text_tokens": 0,
+                "image_tokens": 0
+              },
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              }
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "safety_identifier": null,
+          "store": true,
+          "metadata": {},
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "service_tier": "default",
+          "truncation": "disabled",
+          "image": {
+            "context_compression": "disabled"
+          }
+        }
+      },
+      "providerData": {
+        "type": "response.completed",
+        "sequence_number": 17
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.completed",
+        "sequence_number": 17,
+        "response": {
+          "input_transformations": [],
+          "id": "resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
+          "object": "response",
+          "created_at": 1797491405,
+          "completed_at": 1797491406,
+          "status": "completed",
+          "background": false,
+          "frequency_penalty": 0,
+          "presence_penalty": 0,
+          "moderation": null,
+          "model": "gpt-6.3-astra",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "previous_response_id": null,
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "output": [
+            {
+              "type": "function_call",
+              "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+              "call_id": "call_8f81625845024305883a64bfef319287",
+              "name": "echo",
+              "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+              "status": "completed"
+            }
+          ],
+          "error": null,
+          "incomplete_details": null,
+          "tools": [
+            {
+              "type": "function",
+              "name": "echo",
+              "description": "Echoes the input message back as text.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "output_schema": null,
+              "strict": false
+            }
+          ],
+          "tool_choice": "auto",
+          "parallel_tool_calls": true,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "top_p": 1,
+          "top_logprobs": 0,
+          "temperature": 1,
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "summary": null,
+            "mode": "standard"
+          },
+          "user": null,
+          "usage": {
+            "input_tokens": 110,
+            "input_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_30m_tokens": 0,
+                "ttl_12h_tokens": 0
+              }
+            },
+            "output_tokens": 24,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 134
+          },
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "output_tokens": 0,
+              "total_tokens": 0,
+              "input_tokens_details": {
+                "text_tokens": 0,
+                "image_tokens": 0
+              },
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              }
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "safety_identifier": null,
+          "store": true,
+          "metadata": {},
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "service_tier": "default",
+          "truncation": "disabled",
+          "image": {
+            "context_compression": "disabled"
+          }
+        }
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "tool_called",
+    "item": {
+      "type": "tool_call_item",
+      "rawItem": {
+        "providerData": {
+          "type": "function_call",
+          "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b"
+        },
+        "id": "fc_042edd6e89a6fa4b006b238ace0b5087d09492a69794af1e1b",
+        "type": "function_call",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "name": "echo",
+        "status": "completed",
+        "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}"
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_output",
+    "item": {
+      "type": "tool_call_output_item",
+      "rawItem": {
+        "type": "function_call_result",
+        "name": "echo",
+        "callId": "call_8f81625845024305883a64bfef319287",
+        "status": "completed",
+        "output": [
+          {
+            "type": "input_text",
+            "text": "conformance-probe-gpt63astra"
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      },
+      "output": "{\"type\":\"text\",\"text\":\"conformance-probe-gpt63astra\"}",
+      "executionStatus": "executed"
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_started",
+      "providerData": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238acefe1087d0a106be0446af9b5b",
+          "object": "response",
+          "created_at": 1797491407,
+          "status": "in_progress",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": null,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "auto",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": null,
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 0
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238acefe1087d0a106be0446af9b5b",
+          "object": "response",
+          "created_at": 1797491407,
+          "status": "in_progress",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": null,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "auto",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": null,
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 0
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.in_progress",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238acefe1087d0a106be0446af9b5b",
+          "object": "response",
+          "created_at": 1797491407,
+          "status": "in_progress",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": null,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "auto",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": null,
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 1
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+          "type": "function_call",
+          "status": "in_progress",
+          "arguments": "",
+          "call_id": "call_wa8wiBiQ83DagyLNE8kevaSN",
+          "name": "echo"
+        },
+        "output_index": 0,
+        "sequence_number": 2
+      },
+      "toolInput": {
+        "type": "start",
+        "callId": "call_wa8wiBiQ83DagyLNE8kevaSN",
+        "name": "echo"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.delta",
+        "delta": "{\"message\":\"conformance-probe-gpt63astra\"}",
+        "item_id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+        "obfuscation": "6RG0BQ",
+        "output_index": 0,
+        "sequence_number": 3
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "call_wa8wiBiQ83DagyLNE8kevaSN",
+        "delta": "{\"message\":\"conformance-probe-gpt63astra\"}"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.function_call_arguments.done",
+        "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+        "item_id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+        "output_index": 0,
+        "sequence_number": 4
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+          "type": "function_call",
+          "status": "completed",
+          "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+          "call_id": "call_wa8wiBiQ83DagyLNE8kevaSN",
+          "name": "echo"
+        },
+        "output_index": 0,
+        "sequence_number": 5
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "resp_042edd6e89a6fa4b006b238acefe1087d0a106be0446af9b5b",
+        "requestId": "req_aa7534a8189048eebf46ba08d28a8af0",
+        "output": [
+          {
+            "type": "function_call",
+            "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+            "callId": "call_wa8wiBiQ83DagyLNE8kevaSN",
+            "name": "echo",
+            "status": "completed",
+            "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+            "providerData": {
+              "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+              "type": "function_call"
+            }
+          }
+        ],
+        "usage": {
+          "inputTokens": 152,
+          "outputTokens": 40,
+          "totalTokens": 192,
+          "inputTokensDetails": {
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 0
+          },
+          "requestUsageEntries": [
+            {
+              "inputTokens": 152,
+              "outputTokens": 40,
+              "totalTokens": 192,
+              "inputTokensDetails": {
+                "cache_write_tokens": 0,
+                "cache_write_tokens_details": {
+                  "ttl_12h_tokens": 0,
+                  "ttl_30m_tokens": 0
+                },
+                "cached_tokens": 0
+              },
+              "outputTokensDetails": {
+                "reasoning_tokens": 0
+              },
+              "endpoint": "responses.create"
+            }
+          ]
+        },
+        "providerData": {
+          "object": "response",
+          "created_at": 1797491407,
+          "status": "completed",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": 1797491409,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "default",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "user": null,
+          "metadata": {}
+        }
+      },
+      "providerData": {
+        "type": "response.completed",
+        "sequence_number": 6
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.completed",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238acefe1087d0a106be0446af9b5b",
+          "object": "response",
+          "created_at": 1797491407,
+          "status": "completed",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": 1797491409,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [
+            {
+              "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+              "type": "function_call",
+              "status": "completed",
+              "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}",
+              "call_id": "call_wa8wiBiQ83DagyLNE8kevaSN",
+              "name": "echo"
+            }
+          ],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "default",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": {
+            "input_tokens": 152,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 40,
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            },
+            "total_tokens": 192
+          },
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 6
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "tool_called",
+    "item": {
+      "type": "tool_call_item",
+      "rawItem": {
+        "providerData": {
+          "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+          "type": "function_call"
+        },
+        "id": "fc_042edd6e89a6fa4b006b238ad19cdc87d0b922a4ae08e73cd5",
+        "type": "function_call",
+        "callId": "call_wa8wiBiQ83DagyLNE8kevaSN",
+        "name": "echo",
+        "status": "completed",
+        "arguments": "{\"message\":\"conformance-probe-gpt63astra\"}"
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_output",
+    "item": {
+      "type": "tool_call_output_item",
+      "rawItem": {
+        "type": "function_call_result",
+        "name": "echo",
+        "callId": "call_wa8wiBiQ83DagyLNE8kevaSN",
+        "status": "completed",
+        "output": [
+          {
+            "type": "input_text",
+            "text": "conformance-probe-gpt63astra"
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      },
+      "output": "{\"type\":\"text\",\"text\":\"conformance-probe-gpt63astra\"}",
+      "executionStatus": "executed"
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_started",
+      "providerData": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238ad2702c87d094f02f9b43710863",
+          "object": "response",
+          "created_at": 1797491410,
+          "status": "in_progress",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": null,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "auto",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": null,
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 0
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238ad2702c87d094f02f9b43710863",
+          "object": "response",
+          "created_at": 1797491410,
+          "status": "in_progress",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": null,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "auto",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": null,
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 0
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.in_progress",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238ad2702c87d094f02f9b43710863",
+          "object": "response",
+          "created_at": 1797491410,
+          "status": "in_progress",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": null,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "auto",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": null,
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 1
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+          "type": "reasoning",
+          "content": [],
+          "encrypted_content": "gAAAAABrI4rT9qm5z22GCvT3yLpT2fV3s1vMbMzkyk_ka04bNKr55_J5HjyE1vPf0iqvdR4EtM29mUsATlmFSj_lB2HuwNTNs8f70ioWJ3oQxtr-Akq94Wqtt7pXqxW5t52k3RWwzkuV244Ao1IrMUtt8jaXZOnBtw8GYaOgPEkwNyE1h7UUD47DNb9K6wBak1CeF8vF5j48ncCTOaDS4t5Hwg-mbcHxc8N0lt1ZxbI2H42BrP-bUmTt8hftGCnrzleJA4kjDeaQ5UoNmRxi6uA7kcSh0eKrpq8GhmccW2UjlmhIkIeZVrc4QZcqkwXu2gpDKadN_orvxc2_Ltu0P2Lc9dB1p5lFqUqC-WNY89Om9GXNmxGDxy6A4hMeVemqn97NLxhwv7rvyp0Grk0rz-b2F35kIIF6F-4BZoyaHuGBZd5OmpZqPvgKxYNY2Q_KZOzoERMl8g1NHI_HvsnSiEa4FZnTv5o6WAEyz68E-rc7ZtHvVgxV2wi7t0_-54NXeEI4Y6vLeYU8L2cSvzhMGtWR2_FbH8PAhDQ4OKSeJvfjJV4SchDRlVocDrCDElx9Vrgpot4Lt2bhOMosh2rJidQQXlAZqrZ8y_87-AHgAnEIFN3K7jXR1v-WmXzs_TBdoD-2wdTFnCJwzmqHgayazxOOsiUk2RWh23k19wYS6sAFnN5P5bViM15VTsScSAJIKitIn5DLnTwi3Gw0-mdHqO7kiXSHkm0Y6RGRWspD1KuDIIBMkSuucvmvROTBGTpqLnupZd9RKdrseQz2r1cvUJ5svQT88OnccZzFjlWgRImIvskZR-pOmChiIejgISqw-CMmUeUzIOlheeSLgItGcE413TwMyzYZ3bU-4tdcjlxvXDoMT_Ns_H8HHNpftIvfnpvXw1_ryukeLFq90zav-olF5Mbnqb5-axb2iX1t79QEeYqh2LmAGAAal4_T0l87-DzGl6wvnaBO-1RQeygUerRdRYXupfL1GpigqZyNV6sWJITb81Z3QLW6XnuYFkZkHtTa9ghuPzJQsB8krnZ0ATjyrEzXcalB63iQd7LzwK8lBlbHlUb8HQ_IUhxATkRrXQ66h4nVLLg6dYoUU4YJ8P99r39qxG3R18U5hcQY0g81sKWEVyTov4aPNYgLK1Tq2N7-TQXDL0MmNmJoKglZFsLm4izsxjZUwofsi9G9de7xjV1N4gBndt-9Oz64-F0sXzba9SOIYB2h4gMXof6U2nKCOOPXqpuFmMZqCpvO7hlnEfM31fHW1elDfqhBJ4eZkWDso1FdGk4hpXvTsxtTSKOLpP7S3nk6KRIoatdBSMSB_5ayLqNug-Lw_xnia_vPotd3AOV0N7NA-Z19MUBUHGBMfE2MeeEOkfylODkyhIZ8HjzMRArRwEGgbc3Cd3WsML08_hxbrlq6",
+          "summary": []
+        },
+        "output_index": 0,
+        "sequence_number": 2
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+          "type": "reasoning",
+          "content": [],
+          "encrypted_content": "gAAAAABrI4rTdhIxgyYRBRbsn9MAwWX8WtT1VdgiRCrv1TGjdPeHX-vX6Vkic88kSgWEqHtS25qDSDJaKa1jKdFeB8ZtUwXPAtrbF98m5Wx3g7MwkvdgStm7ix2P8zp_RT5vT6FED7sDd3np2ra0IRn6r7kEj_5hXNRLWBg7cGvRmfrVTxRdbll-5QbFK0psgKLI-aTaivsEHtYp6QOyl804PjNKbo83c-n0jeOTCNuQHtGgo3pG508pELOqx7OwX_ql5z8QSJBPXFra2FXdRhh5h09U9dI3PpixIyDAFOZ67AhcjGftiVyluO8ncqLSg139jG_NSHrpDdtAena1x5zeEWfP3VhrgLVzvjsx4LjxQTTTFS5r5G9ZppDlIRqbGUDIpBaXEW2Ole21eSrCWm7LT8O7CmhQqrsCGYbzqIvHwdVZOidYRD6bdGCQdLR3o-t82sOC_Rv90VSU3yCRVKWMnyhgIXRj8xyPRDVGJdT3-Ed-6qZm1Yg3CXSSdTRvmb19rNR-IW_bz4J_cvRQue5NA-5pP9amQgZ9syoa5khUVz20pEbrttTgwywnt2nYuA00IdeKai7DKEh6mFrG-s9yjVvIifdx7nzE8AnYWldrvWbk0JQDu7v-b6RlV6Y697O3EB6DxlAufwoJaHQ0rggh3y70O1r7j0ctroMiqH_zwSZBo9JZVkFNUyN6AZYHdfDwsLEroVOLUX-uScFDSqos13xjF5OlwtJIwtLF1SlczhhK_pOUoKvf2bQq66UOJ9RNCmzasCLczvyqxdEEKpFfKlXLcr03o0ZEeFu70KFrF15Nr2ZP4BVYWoCg1FtZIBHAtKJk4pn6pNdoTMvHelc3zgSk9BaNg2ZP-CN_EESqfvS84IyIDvL8XxV_RMfXQxKjgftC9xtOCt21chDZrde0cRDtS2Lc1_v0QVzUCYM6FihXSJ_GCOCMoiNgi05LjWcu5NODYnhVLqVAsx9nGPDevBVsx-TO6SN-Dt5Ft4z7D9KNgpMwPAQ3UbqNYc2pABNM0PFd3ON1xVjQcO0qFljxqgZxf1Ode7Nu81XUfZ0dHm1gbFwxSwNGnm7MdSVhrOmG5PVMZ45bAkMpFFxRT4COY64MQucC0GHAu2ojQ6qbf_fX0bS8gYX7lLjmN07floca3NFiHfeMqbmBIBrpxe2Sj-PjP3KJlTHdxAGEa6JAzaeKe3IMuB0pCTpOzWtc6PYb7JEUKRaiZJtXk3VuSDqe-rHHr9JkAXhyFOAsaRQoPJ4aCAqwYslJnSbN3TfM-qCAMCypOy1oQu8Dctz_VUOQ_R8d5m7PwEWDXnQuR4AhRfV5SpOLzmpR63YjRWaZlA-6aDS5AixP7OPjui_-AWPZbAwx94sat0mz3ARxqigoOAyl7dIJNS2nvtfegjSY7o6RWgHH199xpoNASVp_NVs6g785Uv5Ytg4A2bAPN5u7SeSOUgQGwztZA2K5HkRkg3hOOCV5UrZNspo5WuPnKS_fsQ-nnRCC1nhKbpk6GcdtQ8YKjRze-7cZ07VJZIecrzhLNfd0rfs12wn-_Y4iswUiMyAsDfl9qP-97jTWZK1ig07gySXx-qvm_BsZ2Or8FISMr1XQoPk7VdgXhFKLBgwW5B4GS_6YFyorhfX5Nj4mpeJVEdFyFmhcPQyMAQcA3bA0f_nSP1hHxVzW_9cyyEPcEurpX7tX9CzOGMKlrIciSOEBMGYS-mdiDAlQEzYJjlhI0I6nlIgKOQCdXahac9M_XjRJnofK-l_NWND2e4zIotMj8WbTs-CiKz2eHfbHPdv76D3xE3sSpvqkaCW6vobRpFWxZmXhKRkCNPN2EGBAOvevr4t-4OgycWNGEFDmcJ9r0xM4Yh1aIk7i75vCygaoDH1NS9JmoRfkhWkN51k4dld6fmtH9xR4blO2JCPlN4SZdgp-o2WDqWYcu4oyCfwEu2X2b1OvT8GWQxhUyF-iCy-CntGf1i7g1dWyBJVnyyAePwkt3xE-EKIHMC5K_Ev_rZLb9wkr9np7RpaSiAAhAYDmYf_A7cVF22L4oRd_f0McuIEuXSigA1SvVLW1O0U95RZdTl6BZCwFZOJO6_Ti3OS1L2HqjNknIhIDDMVudpnlHk000-S8sJeJHcsmvJM-3Fz5LIggj-k80ypAEBi_phJQ-e0mA1brmwd0KmFvJUPEIeUzqsvi9QtaMdpg5HVNh4cGhq6XCP9H_GEGFIroSs46UHStpRuuH_M1UwCpYsbVU8oJqWrMQHGqcJhJCFuyrrPqZViu1kxNa3zzVZ4ETlubRLyJIXoxI8eMtb1h2bZIMv1bGVCS589xQCXiu7dsHjZnDcQCWp_BD5gax-aIloSGgwPfb-ViIWYjRPYex9P8txkbIYuGBxgASQd-bbcujMuCEG6ar2LkENEhZmRmhBY4AJWuR6dTS5deTzzfDZWi_BCmM4iBL4wUc4tHIhYjdefBeoyvQEy-t60PrSCh0ruk8YZpqx4VL5wGBykf-Pz-9x4Os6-k9u7VPaOuzpBnhUOpMXwy1WwwraIiDHYQFCR1873MLnJSo-6gRyKGb8GjsdbiU9qNvp-q_1-Xvf03xdJsI3MzhXWFyrZXxcjvaEeD9awFHOpBxY2fGQqfuQilyJdLU8b8CcxAkM2mV72bdz81u2uZx-0a31f3rwCMAmM-4qUlO68VTKk_2Zh947Ud5g2XvAFWMpFMFgmKjRfwFQECI5Y4Gby5XVByue-GXSW29-XxEbcdbXEfOyW4w4q3ZR1CiHnn_jvFYcMpur2DbWYOMnFj6IKOF15ba0p0oPjl7vSv1l8dVHZjsFZCfp3xGN9EmeMLNnYq51rxlP0qbMQg56cJqz0TULR5n_YIcAY9CesEe0cCZbPoAok97adPib2YboZeKEAfYkbq85jT6BxCPrlFSzwFM7k-aojBQfqNAxuG5pI=",
+          "summary": []
+        },
+        "output_index": 0,
+        "sequence_number": 3
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+          "type": "message",
+          "status": "in_progress",
+          "content": [],
+          "phase": "final_answer",
+          "role": "assistant"
+        },
+        "output_index": 1,
+        "sequence_number": 4
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.content_part.added",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "output_index": 1,
+        "part": {
+          "type": "output_text",
+          "annotations": [],
+          "logprobs": [],
+          "text": ""
+        },
+        "sequence_number": 5
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "con",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "cIa0obiXISaBy",
+        "output_index": 1,
+        "sequence_number": 6
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "con",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "cIa0obiXISaBy",
+        "output_index": 1,
+        "sequence_number": 6
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "formance",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "jpcTpvSo",
+        "output_index": 1,
+        "sequence_number": 7
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "formance",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "jpcTpvSo",
+        "output_index": 1,
+        "sequence_number": 7
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "-pro",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "rsWECq09ZWAC",
+        "output_index": 1,
+        "sequence_number": 8
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "-pro",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "rsWECq09ZWAC",
+        "output_index": 1,
+        "sequence_number": 8
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "be",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "ue1wx4LKyHEiAp",
+        "output_index": 1,
+        "sequence_number": 9
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "be",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "ue1wx4LKyHEiAp",
+        "output_index": 1,
+        "sequence_number": 9
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "-g",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "nynOp4Pl7An5hJ",
+        "output_index": 1,
+        "sequence_number": 10
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "-g",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "nynOp4Pl7An5hJ",
+        "output_index": 1,
+        "sequence_number": 10
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "pt",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "QO6XKSVTVw1rIW",
+        "output_index": 1,
+        "sequence_number": 11
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "pt",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "QO6XKSVTVw1rIW",
+        "output_index": 1,
+        "sequence_number": 11
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "63",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "XkgJg0Nd04O5jk",
+        "output_index": 1,
+        "sequence_number": 12
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "63",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "XkgJg0Nd04O5jk",
+        "output_index": 1,
+        "sequence_number": 12
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "astra",
+      "itemId": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+      "providerData": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "hCl34aAI1Dn",
+        "output_index": 1,
+        "sequence_number": 13
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.delta",
+        "content_index": 0,
+        "delta": "astra",
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "obfuscation": "hCl34aAI1Dn",
+        "output_index": 1,
+        "sequence_number": 13
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_text.done",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "logprobs": [],
+        "output_index": 1,
+        "sequence_number": 14,
+        "text": "conformance-probe-gpt63astra"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.content_part.done",
+        "content_index": 0,
+        "item_id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "output_index": 1,
+        "part": {
+          "type": "output_text",
+          "annotations": [],
+          "logprobs": [],
+          "text": "conformance-probe-gpt63astra"
+        },
+        "sequence_number": 15
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+          "type": "message",
+          "status": "completed",
+          "content": [
+            {
+              "type": "output_text",
+              "annotations": [],
+              "logprobs": [],
+              "text": "conformance-probe-gpt63astra"
+            }
+          ],
+          "phase": "final_answer",
+          "role": "assistant"
+        },
+        "output_index": 1,
+        "sequence_number": 16
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "resp_042edd6e89a6fa4b006b238ad2702c87d094f02f9b43710863",
+        "requestId": "req_87bbfca4840e4b80ba4ee794fcc454e4",
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+            "content": [],
+            "providerData": {
+              "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+              "type": "reasoning",
+              "content": [],
+              "encrypted_content": "gAAAAABrI4rULGgLtOCotzh9nXeVarzoc4taP1EY8KwNp7F2xDIOo52CdG1GPGNVfnScOID-ErRg79sAizVPxTc538hK37ENaAzelMsLNPl3B9XE4ZOcQ8ydOA_jsXaOCrkqoW88ujTDLduq23hSZ96j3XG48L_Jh7BuF-Dm9geDSXB7xAyImna6R2pgm6N5c-AuJqS5y7c_Wk_Z1UOkf8tq8BQX6qXXfhouHdBgdVq5IlB18DzmaOubG6nO6rzkJxndX5d8I6ll39U7cPcB7o-SDLXyFdFDDvj3i02HlyCkWQqKEOye6U9tvodGPoCIFZUaEoCa7ebt9K0PXHBpseKSUbt6S8CFBLk_qx5LtLLN7nODpY8p67a4DUHLSk1kc5Bk9BOo30yvXI5LePijUc7hLEKaXRjWSvRTqWNYMp6lgGKXG5fUAnUbftI9bjzAv4SlcYWJtUusY_3w8LAKq8oKooM7dgk9S9glwCQ6ogLHWSlFvKuXIBkZqXJS8gVYsUOnddwPR-kH-uQ92O-1XY8ONBuOoOWV5PUWSI27lBQz_xyJOlk7vNFV1EEC-uePTZDErKJCOfVm-3oaGTFL9xEHdQjN1ui5JKuK15sNm23Hwaq8j5hIiBquu8yQsB8uGZu-PpPw9WSvI4OqWyiSawrDKmFpg6AHLu6cx6TeMQ6t2ytVMDM9EMZB6X3ZcVJx186C0NMai4s_aw4V76Y-ccGWnSLye1FsZGWwr8LQwYQCIZD5oOWnKC98EdYHW0yzf9GSsc1AnK7EQOeBShAosVpkNhaOozGdA-uIDEwk1kTAj_qj-ovdNdAXFjCi5MZLU4HmGP1a1MXUD-U5DZ57NKshChVLOD9TWZhlpWdGNFSuuV9L6fmF-5SpIqpPxMRYnHEGkF5Z9JXXDbmMUdd9yXHTFmxWHSiGGZ9Fi6Cf9ITywycUjcPbpvNvGYYn2J74tFfa8pmRTn_9wkhQEMjnZgDxeGShN9STeP_5LkazNcQaQ0zqQAy6Ge6rovJXdG7zNnT8aEJh0FKBOkwVkqjqB4opGGzGtGtlJLhblniFYqkbI0XgGmabDE2P8FdFpuX82azs40qXbkrXwJ2jAR7zAaiclEPBmVH7csw6lY8aAgEXLKZ58YP2UyTnlJHTL7fYyBBhmF0Kk8kz-36DfmBHTI4Gyj_BADhzQ-jfXztddrY5h_wr1YhhEUs27qfGZXLeS4PxzQYoozRRWSG-q6MW66bt6MKJPp924F2i91-wTOd6jT9Smu1ND8qb8JaikJi2V6aCaZOUp-B4y2zLzRfyxJyU0UULYU0Z51WUt2dpNvDJhyXgRw6WuZ_rgzsTkF3oJTpW_vGQ4Rfbw8C9NUbfD0QMM7OcXKvT25fyiDjT1kgOUhmMLCwwpFGe2OeqM4PhjpHjXb438JpZK7vlqzgiwasfiRVG1wWJX2gW2OuLgYjya9d2iCmqYojmzI9oLVrsMJut_kDqfE86SAV7UP0z6mORiymAbwDjOIoOrTuryysOmXQQD5wg-sOvhxhVvrSBHevLb9V5y3x3n2J-kOLB33DfmV__NpRKqx_Ds7f1uzzrJtjswpZbVQsBEFS_JbTS2VSPvgSUcitY9jS4BfvRFWRw_qiYYgND8DAMF9Ud_1lupNqK6S5CMFkZQjChsoBiAAsMAviNLsoUVlCQWNz9c3537DREqwhLNf8-TPLT6I2QPZI0ZNBjCq6bWt50Bp9pu2uUN_LWiPKSFTQUjGRrdEWlbZxP0L0Qj0UzboEoXTkMnJIVqZ-4zI-dumAFMzhCWfWgWX8i8OiLppLUIqWNBy1n9QhJQyhumWEOsAjPRw8fAmp8URAUpFWFPpqc5hHOccskzmazsOPt4St96wIp2TYh5jdvKtlIMlNYGKrMTMYbcHqb_FWLT77YsZ1ztzvNZ3XQ2CgmgWKHqIT1axge1zFPYNPedcJVlIA-rDl7Ucom_5igE4m_LJadimphXVQklsr27iy4VblEUqHytForE2RtpnWUT89TRA9d9amnnWQODm7VC-bc2HqsfD5exzT8fB6Y46EMhaT6CzP0-WkOQJ16_EXEZShaa1EOCtEwtFGZHJ_OBNQZAiW_-qYD---8j4fhnLnutNCU-H5TKNFv74iCouJESHrndKt1Blw9jepNAS8F9xgtmzk3U4BY8YYH5ImKZF88F2mnxzu2X81VdEpm79XdBBQiXp05VYbC0qLgHS5pNJ-aOnBkljwISkMUWmoTLiGDRkZT9wnz0uZFrfbG2N2vJpTdHaOp_jmJW4o8TbXwQ-wpUjTOOCLsLl9Or2lMax3vbaSD8Pkgu5jpGYY31wNwTtGJvxrK659YuvSWbLlgrO_uIIosFmHBvDWam7QCMcQR0oxkCWpuF36D13I9tEvZ1eJONx8A7RGh7zStpwC1n__D6Lf7aqE43SsXsObjc9DT5ZeSqsb9J_pMk9U1IcDOZiP7NMRFRDodtoN9WKXnRqUe1UYBtZrExFL_syFNQbSzlw2uzIGvhAEAsJuDVybAl08cqk52sK9lIdn9fL7M8qle71HGy8UiRyHwoEcn9KjKCWWrl2qqTZwWF4B7v3tgyozfPaomDAa5IhIjkXrBdoAOn2BYiVRIdvHkb3zCTqpgbND36xtd8tn08Re-IaMLQtOGgt99kziSk2sEe4GbqLWDtOPToRgc31s9YIqsAwCXgv491hVfSrquDh5QSZF_LH7gbZa3n_6EH16T0ZDBek1Q5BgZjoy_HhAR4QO9ZO_lVTgGjIqqcxkvMXW10tFqAW_0KT66D37M-Vt8pLaKHtMiNIGCy2YQiOmQqD188t76qsSXihcRktXlmh6pRkMnEBrM96XN2svN4kiiwbSznmPS62J91fqtDbll-lbl5IeI4az7fDUMABEsG3q-aeJa7cDWzeV48lPmGxS6IiqIoQmfhcs="
+            }
+          },
+          {
+            "id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "conformance-probe-gpt63astra",
+                "providerData": {
+                  "annotations": [],
+                  "logprobs": []
+                }
+              }
+            ],
+            "status": "completed",
+            "phase": "final_answer",
+            "providerData": {
+              "phase": "final_answer"
+            }
+          }
+        ],
+        "usage": {
+          "inputTokens": 194,
+          "outputTokens": 24,
+          "totalTokens": 218,
+          "inputTokensDetails": {
+            "cache_write_tokens": 0,
+            "cache_write_tokens_details": {
+              "ttl_12h_tokens": 0,
+              "ttl_30m_tokens": 0
+            },
+            "cached_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 10
+          },
+          "requestUsageEntries": [
+            {
+              "inputTokens": 194,
+              "outputTokens": 24,
+              "totalTokens": 218,
+              "inputTokensDetails": {
+                "cache_write_tokens": 0,
+                "cache_write_tokens_details": {
+                  "ttl_12h_tokens": 0,
+                  "ttl_30m_tokens": 0
+                },
+                "cached_tokens": 0
+              },
+              "outputTokensDetails": {
+                "reasoning_tokens": 10
+              },
+              "endpoint": "responses.create"
+            }
+          ]
+        },
+        "providerData": {
+          "object": "response",
+          "created_at": 1797491410,
+          "status": "completed",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": 1797491412,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "default",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "user": null,
+          "metadata": {}
+        }
+      },
+      "providerData": {
+        "type": "response.completed",
+        "sequence_number": 17
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.completed",
+        "response": {
+          "id": "resp_042edd6e89a6fa4b006b238ad2702c87d094f02f9b43710863",
+          "object": "response",
+          "created_at": 1797491410,
+          "status": "completed",
+          "access_programs": {
+            "cyber": "standard"
+          },
+          "background": false,
+          "completed_at": 1797491412,
+          "error": null,
+          "frequency_penalty": 0,
+          "image": {
+            "context_compression": "disabled"
+          },
+          "incomplete_details": null,
+          "input_transformations": [],
+          "instructions": "You MUST call the tool mcp__t__echo with message='conformance-probe-gpt63astra'. Do not answer from memory.",
+          "max_output_tokens": null,
+          "max_tool_calls": null,
+          "model": "gpt-6.3-astra",
+          "moderation": null,
+          "output": [
+            {
+              "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+              "type": "reasoning",
+              "content": [],
+              "encrypted_content": "gAAAAABrI4rULGgLtOCotzh9nXeVarzoc4taP1EY8KwNp7F2xDIOo52CdG1GPGNVfnScOID-ErRg79sAizVPxTc538hK37ENaAzelMsLNPl3B9XE4ZOcQ8ydOA_jsXaOCrkqoW88ujTDLduq23hSZ96j3XG48L_Jh7BuF-Dm9geDSXB7xAyImna6R2pgm6N5c-AuJqS5y7c_Wk_Z1UOkf8tq8BQX6qXXfhouHdBgdVq5IlB18DzmaOubG6nO6rzkJxndX5d8I6ll39U7cPcB7o-SDLXyFdFDDvj3i02HlyCkWQqKEOye6U9tvodGPoCIFZUaEoCa7ebt9K0PXHBpseKSUbt6S8CFBLk_qx5LtLLN7nODpY8p67a4DUHLSk1kc5Bk9BOo30yvXI5LePijUc7hLEKaXRjWSvRTqWNYMp6lgGKXG5fUAnUbftI9bjzAv4SlcYWJtUusY_3w8LAKq8oKooM7dgk9S9glwCQ6ogLHWSlFvKuXIBkZqXJS8gVYsUOnddwPR-kH-uQ92O-1XY8ONBuOoOWV5PUWSI27lBQz_xyJOlk7vNFV1EEC-uePTZDErKJCOfVm-3oaGTFL9xEHdQjN1ui5JKuK15sNm23Hwaq8j5hIiBquu8yQsB8uGZu-PpPw9WSvI4OqWyiSawrDKmFpg6AHLu6cx6TeMQ6t2ytVMDM9EMZB6X3ZcVJx186C0NMai4s_aw4V76Y-ccGWnSLye1FsZGWwr8LQwYQCIZD5oOWnKC98EdYHW0yzf9GSsc1AnK7EQOeBShAosVpkNhaOozGdA-uIDEwk1kTAj_qj-ovdNdAXFjCi5MZLU4HmGP1a1MXUD-U5DZ57NKshChVLOD9TWZhlpWdGNFSuuV9L6fmF-5SpIqpPxMRYnHEGkF5Z9JXXDbmMUdd9yXHTFmxWHSiGGZ9Fi6Cf9ITywycUjcPbpvNvGYYn2J74tFfa8pmRTn_9wkhQEMjnZgDxeGShN9STeP_5LkazNcQaQ0zqQAy6Ge6rovJXdG7zNnT8aEJh0FKBOkwVkqjqB4opGGzGtGtlJLhblniFYqkbI0XgGmabDE2P8FdFpuX82azs40qXbkrXwJ2jAR7zAaiclEPBmVH7csw6lY8aAgEXLKZ58YP2UyTnlJHTL7fYyBBhmF0Kk8kz-36DfmBHTI4Gyj_BADhzQ-jfXztddrY5h_wr1YhhEUs27qfGZXLeS4PxzQYoozRRWSG-q6MW66bt6MKJPp924F2i91-wTOd6jT9Smu1ND8qb8JaikJi2V6aCaZOUp-B4y2zLzRfyxJyU0UULYU0Z51WUt2dpNvDJhyXgRw6WuZ_rgzsTkF3oJTpW_vGQ4Rfbw8C9NUbfD0QMM7OcXKvT25fyiDjT1kgOUhmMLCwwpFGe2OeqM4PhjpHjXb438JpZK7vlqzgiwasfiRVG1wWJX2gW2OuLgYjya9d2iCmqYojmzI9oLVrsMJut_kDqfE86SAV7UP0z6mORiymAbwDjOIoOrTuryysOmXQQD5wg-sOvhxhVvrSBHevLb9V5y3x3n2J-kOLB33DfmV__NpRKqx_Ds7f1uzzrJtjswpZbVQsBEFS_JbTS2VSPvgSUcitY9jS4BfvRFWRw_qiYYgND8DAMF9Ud_1lupNqK6S5CMFkZQjChsoBiAAsMAviNLsoUVlCQWNz9c3537DREqwhLNf8-TPLT6I2QPZI0ZNBjCq6bWt50Bp9pu2uUN_LWiPKSFTQUjGRrdEWlbZxP0L0Qj0UzboEoXTkMnJIVqZ-4zI-dumAFMzhCWfWgWX8i8OiLppLUIqWNBy1n9QhJQyhumWEOsAjPRw8fAmp8URAUpFWFPpqc5hHOccskzmazsOPt4St96wIp2TYh5jdvKtlIMlNYGKrMTMYbcHqb_FWLT77YsZ1ztzvNZ3XQ2CgmgWKHqIT1axge1zFPYNPedcJVlIA-rDl7Ucom_5igE4m_LJadimphXVQklsr27iy4VblEUqHytForE2RtpnWUT89TRA9d9amnnWQODm7VC-bc2HqsfD5exzT8fB6Y46EMhaT6CzP0-WkOQJ16_EXEZShaa1EOCtEwtFGZHJ_OBNQZAiW_-qYD---8j4fhnLnutNCU-H5TKNFv74iCouJESHrndKt1Blw9jepNAS8F9xgtmzk3U4BY8YYH5ImKZF88F2mnxzu2X81VdEpm79XdBBQiXp05VYbC0qLgHS5pNJ-aOnBkljwISkMUWmoTLiGDRkZT9wnz0uZFrfbG2N2vJpTdHaOp_jmJW4o8TbXwQ-wpUjTOOCLsLl9Or2lMax3vbaSD8Pkgu5jpGYY31wNwTtGJvxrK659YuvSWbLlgrO_uIIosFmHBvDWam7QCMcQR0oxkCWpuF36D13I9tEvZ1eJONx8A7RGh7zStpwC1n__D6Lf7aqE43SsXsObjc9DT5ZeSqsb9J_pMk9U1IcDOZiP7NMRFRDodtoN9WKXnRqUe1UYBtZrExFL_syFNQbSzlw2uzIGvhAEAsJuDVybAl08cqk52sK9lIdn9fL7M8qle71HGy8UiRyHwoEcn9KjKCWWrl2qqTZwWF4B7v3tgyozfPaomDAa5IhIjkXrBdoAOn2BYiVRIdvHkb3zCTqpgbND36xtd8tn08Re-IaMLQtOGgt99kziSk2sEe4GbqLWDtOPToRgc31s9YIqsAwCXgv491hVfSrquDh5QSZF_LH7gbZa3n_6EH16T0ZDBek1Q5BgZjoy_HhAR4QO9ZO_lVTgGjIqqcxkvMXW10tFqAW_0KT66D37M-Vt8pLaKHtMiNIGCy2YQiOmQqD188t76qsSXihcRktXlmh6pRkMnEBrM96XN2svN4kiiwbSznmPS62J91fqtDbll-lbl5IeI4az7fDUMABEsG3q-aeJa7cDWzeV48lPmGxS6IiqIoQmfhcs=",
+              "summary": []
+            },
+            {
+              "id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+              "type": "message",
+              "status": "completed",
+              "content": [
+                {
+                  "type": "output_text",
+                  "annotations": [],
+                  "logprobs": [],
+                  "text": "conformance-probe-gpt63astra"
+                }
+              ],
+              "phase": "final_answer",
+              "role": "assistant"
+            }
+          ],
+          "parallel_tool_calls": true,
+          "presence_penalty": 0,
+          "previous_response_id": null,
+          "prompt_cache_key": null,
+          "prompt_cache_retention": "24h",
+          "reasoning": {
+            "context": "all_turns",
+            "effort": "medium",
+            "mode": "standard",
+            "summary": null
+          },
+          "safety_identifier": null,
+          "service_tier": "default",
+          "store": true,
+          "temperature": 1,
+          "text": {
+            "format": {
+              "type": "text"
+            },
+            "verbosity": "low"
+          },
+          "tool_choice": "auto",
+          "tool_usage": {
+            "image_gen": {
+              "input_tokens": 0,
+              "input_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "output_tokens": 0,
+              "output_tokens_details": {
+                "image_tokens": 0,
+                "text_tokens": 0
+              },
+              "total_tokens": 0
+            },
+            "web_search": {
+              "num_requests": 0
+            }
+          },
+          "tools": [
+            {
+              "type": "function",
+              "description": "Echoes the input message back as text.",
+              "name": "echo",
+              "output_schema": null,
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "description": "The text to echo",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#",
+                "required": [],
+                "additionalProperties": true
+              },
+              "strict": false
+            }
+          ],
+          "top_logprobs": 0,
+          "top_p": 1,
+          "truncation": "disabled",
+          "usage": {
+            "input_tokens": 194,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cache_write_tokens_details": {
+                "ttl_12h_tokens": 0,
+                "ttl_30m_tokens": 0
+              },
+              "cached_tokens": 0
+            },
+            "output_tokens": 24,
+            "output_tokens_details": {
+              "reasoning_tokens": 10
+            },
+            "total_tokens": 218
+          },
+          "user": null,
+          "metadata": {}
+        },
+        "sequence_number": 17
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-responses"
+      }
+    },
+    "source": "openai-responses",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "reasoning_item_created",
+    "item": {
+      "type": "reasoning_item",
+      "rawItem": {
+        "providerData": {
+          "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+          "type": "reasoning",
+          "content": [],
+          "encrypted_content": "gAAAAABrI4rULGgLtOCotzh9nXeVarzoc4taP1EY8KwNp7F2xDIOo52CdG1GPGNVfnScOID-ErRg79sAizVPxTc538hK37ENaAzelMsLNPl3B9XE4ZOcQ8ydOA_jsXaOCrkqoW88ujTDLduq23hSZ96j3XG48L_Jh7BuF-Dm9geDSXB7xAyImna6R2pgm6N5c-AuJqS5y7c_Wk_Z1UOkf8tq8BQX6qXXfhouHdBgdVq5IlB18DzmaOubG6nO6rzkJxndX5d8I6ll39U7cPcB7o-SDLXyFdFDDvj3i02HlyCkWQqKEOye6U9tvodGPoCIFZUaEoCa7ebt9K0PXHBpseKSUbt6S8CFBLk_qx5LtLLN7nODpY8p67a4DUHLSk1kc5Bk9BOo30yvXI5LePijUc7hLEKaXRjWSvRTqWNYMp6lgGKXG5fUAnUbftI9bjzAv4SlcYWJtUusY_3w8LAKq8oKooM7dgk9S9glwCQ6ogLHWSlFvKuXIBkZqXJS8gVYsUOnddwPR-kH-uQ92O-1XY8ONBuOoOWV5PUWSI27lBQz_xyJOlk7vNFV1EEC-uePTZDErKJCOfVm-3oaGTFL9xEHdQjN1ui5JKuK15sNm23Hwaq8j5hIiBquu8yQsB8uGZu-PpPw9WSvI4OqWyiSawrDKmFpg6AHLu6cx6TeMQ6t2ytVMDM9EMZB6X3ZcVJx186C0NMai4s_aw4V76Y-ccGWnSLye1FsZGWwr8LQwYQCIZD5oOWnKC98EdYHW0yzf9GSsc1AnK7EQOeBShAosVpkNhaOozGdA-uIDEwk1kTAj_qj-ovdNdAXFjCi5MZLU4HmGP1a1MXUD-U5DZ57NKshChVLOD9TWZhlpWdGNFSuuV9L6fmF-5SpIqpPxMRYnHEGkF5Z9JXXDbmMUdd9yXHTFmxWHSiGGZ9Fi6Cf9ITywycUjcPbpvNvGYYn2J74tFfa8pmRTn_9wkhQEMjnZgDxeGShN9STeP_5LkazNcQaQ0zqQAy6Ge6rovJXdG7zNnT8aEJh0FKBOkwVkqjqB4opGGzGtGtlJLhblniFYqkbI0XgGmabDE2P8FdFpuX82azs40qXbkrXwJ2jAR7zAaiclEPBmVH7csw6lY8aAgEXLKZ58YP2UyTnlJHTL7fYyBBhmF0Kk8kz-36DfmBHTI4Gyj_BADhzQ-jfXztddrY5h_wr1YhhEUs27qfGZXLeS4PxzQYoozRRWSG-q6MW66bt6MKJPp924F2i91-wTOd6jT9Smu1ND8qb8JaikJi2V6aCaZOUp-B4y2zLzRfyxJyU0UULYU0Z51WUt2dpNvDJhyXgRw6WuZ_rgzsTkF3oJTpW_vGQ4Rfbw8C9NUbfD0QMM7OcXKvT25fyiDjT1kgOUhmMLCwwpFGe2OeqM4PhjpHjXb438JpZK7vlqzgiwasfiRVG1wWJX2gW2OuLgYjya9d2iCmqYojmzI9oLVrsMJut_kDqfE86SAV7UP0z6mORiymAbwDjOIoOrTuryysOmXQQD5wg-sOvhxhVvrSBHevLb9V5y3x3n2J-kOLB33DfmV__NpRKqx_Ds7f1uzzrJtjswpZbVQsBEFS_JbTS2VSPvgSUcitY9jS4BfvRFWRw_qiYYgND8DAMF9Ud_1lupNqK6S5CMFkZQjChsoBiAAsMAviNLsoUVlCQWNz9c3537DREqwhLNf8-TPLT6I2QPZI0ZNBjCq6bWt50Bp9pu2uUN_LWiPKSFTQUjGRrdEWlbZxP0L0Qj0UzboEoXTkMnJIVqZ-4zI-dumAFMzhCWfWgWX8i8OiLppLUIqWNBy1n9QhJQyhumWEOsAjPRw8fAmp8URAUpFWFPpqc5hHOccskzmazsOPt4St96wIp2TYh5jdvKtlIMlNYGKrMTMYbcHqb_FWLT77YsZ1ztzvNZ3XQ2CgmgWKHqIT1axge1zFPYNPedcJVlIA-rDl7Ucom_5igE4m_LJadimphXVQklsr27iy4VblEUqHytForE2RtpnWUT89TRA9d9amnnWQODm7VC-bc2HqsfD5exzT8fB6Y46EMhaT6CzP0-WkOQJ16_EXEZShaa1EOCtEwtFGZHJ_OBNQZAiW_-qYD---8j4fhnLnutNCU-H5TKNFv74iCouJESHrndKt1Blw9jepNAS8F9xgtmzk3U4BY8YYH5ImKZF88F2mnxzu2X81VdEpm79XdBBQiXp05VYbC0qLgHS5pNJ-aOnBkljwISkMUWmoTLiGDRkZT9wnz0uZFrfbG2N2vJpTdHaOp_jmJW4o8TbXwQ-wpUjTOOCLsLl9Or2lMax3vbaSD8Pkgu5jpGYY31wNwTtGJvxrK659YuvSWbLlgrO_uIIosFmHBvDWam7QCMcQR0oxkCWpuF36D13I9tEvZ1eJONx8A7RGh7zStpwC1n__D6Lf7aqE43SsXsObjc9DT5ZeSqsb9J_pMk9U1IcDOZiP7NMRFRDodtoN9WKXnRqUe1UYBtZrExFL_syFNQbSzlw2uzIGvhAEAsJuDVybAl08cqk52sK9lIdn9fL7M8qle71HGy8UiRyHwoEcn9KjKCWWrl2qqTZwWF4B7v3tgyozfPaomDAa5IhIjkXrBdoAOn2BYiVRIdvHkb3zCTqpgbND36xtd8tn08Re-IaMLQtOGgt99kziSk2sEe4GbqLWDtOPToRgc31s9YIqsAwCXgv491hVfSrquDh5QSZF_LH7gbZa3n_6EH16T0ZDBek1Q5BgZjoy_HhAR4QO9ZO_lVTgGjIqqcxkvMXW10tFqAW_0KT66D37M-Vt8pLaKHtMiNIGCy2YQiOmQqD188t76qsSXihcRktXlmh6pRkMnEBrM96XN2svN4kiiwbSznmPS62J91fqtDbll-lbl5IeI4az7fDUMABEsG3q-aeJa7cDWzeV48lPmGxS6IiqIoQmfhcs="
+        },
+        "id": "rs_042edd6e89a6fa4b006b238ad3cf5c87d0ab0aab5ce162283c",
+        "type": "reasoning",
+        "content": []
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "message_output_created",
+    "item": {
+      "type": "message_output_item",
+      "rawItem": {
+        "providerData": {
+          "phase": "final_answer"
+        },
+        "id": "msg_042edd6e89a6fa4b006b238ad3f08887d0984aabb5465c02c9",
+        "type": "message",
+        "role": "assistant",
+        "phase": "final_answer",
+        "status": "completed",
+        "content": [
+          {
+            "providerData": {
+              "annotations": [],
+              "logprobs": []
+            },
+            "type": "output_text",
+            "text": "conformance-probe-gpt63astra"
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  }
+]

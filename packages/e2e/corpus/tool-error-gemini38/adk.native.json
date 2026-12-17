@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-7b58cc02-dae4-4515-91dc-de74c689ad96",
+    "invocationId": "e-ad834cdc-31ac-4747-9ae4-358bad10d5ed",
     "author": "spike",
-    "id": "FYjrzH9w",
+    "id": "7bURxHGy",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,16 +10,16 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1796632941831,
+    "timestamp": 1797491563240,
     "content": {
       "parts": [
         {
           "functionCall": {
             "name": "fail",
             "args": {},
-            "id": "call_14874276847672543948"
+            "id": "call_16373307124018789873"
           },
-          "thoughtSignature": "EsgDCsUDAVjVB3sgCIPqXM9rat4YwcZJerBw0iv8GRPwCQwEyxNexQPQgcMqc5BpoRoTVQNpWvs1pN9lnfYwc7EWvxpLbUmm0aORknOYHr77F0LJSjAqzyBxOH0nFZSf1O8cEacn58imSskv17A9oEf6c0BeA/VoJttLH/XUMrVznYpZaqNJHSpTN0Lr5wVTvfzFGg+u4zukul0mBQ876r52Lz1sLf6ONh4c+GOBq0ExT0B86bjtimbj3mDn0Qlom0th37VHEQ5vzfqzEqyLPd33WbI2FO3ZZXZ7LMmR2WMCNZF/uE6+TVvpMrKmQFtajjVg5VLBj3yt1czfqr+PrP3pWeHoCa+zMmJYFBzfvSv0dM58rArE6lbBo+FKxMC9nt2MefJDvh0kOWu2cYjY8VgRRAB0JhzDSAo7N2YDdI5IMi0irUZgwu+SQr7TzQ8k9+pRSRNp3rqHGXDmazkHKVxmGmpYGAS4vTJ2GCckaLrhjgzH0Z2Q4C2T37J5SGlkj+ObACciMt1idMPa0c5QSF3u1Ue2IMYTwoAUIVyKdsR041F7pPeTad1cuJ9r8XvINSW9406yyZsfqcMVoU5b9pyRBZCZzetfMPXt"
+          "thoughtSignature": "EoQECoEEAVjVB3s+6VmM677oSDuCAFrgK7dLG/ZnY5KKO4flkDj4ZqS1PyyFK6nW63cp7//FtM5XCT3KMAOFVcFGlfjdexUFeLfRGQeD2FQ/WLa9xquAtm+ic9R+T+QTKKVNUsOR8ZsRlxVsGdus4g6+exv/LFD2QHgaQHWQPM9ceA1X02XPsGcEerRk79w89x+gn9tw9JMI/i9fZRMADPKk0OpN2X4SM7P11k3PptYjKrf6Z1u+4QxGkQP9BbWa8zELmXFI2vCCensmR5cept8uAdGND2oH6DmYASPwOPjop2Ld17+rzeeWrdLnYzEZ1iIlDSLwh5oXy3Dmti27Zd8sZocrqJJpBJgaki0ex8QGiWtJsNK7dJb8bPd+fHQCvvlZHRgs/SyY11YzJNjDyLfdp7JkBkuE98D91l8PUlUnZ1Fvu4WGbjmRtX/od2QJLnb9kZKZsHJwewI8GvC8j8v3MeqwlDjVOgAU+dOYw74iqDF3jv07WTvA/5Py9E9Ygwdb83kumL4ukCC2SpRyzn6r7jBrpnkzFijk7VZSknRIPBsPpSolkHeZSAYtRPy6tafn/yVZ6o9d9H+J+dcjClJm2wDEFX5bwtTIrvuEX2R4t7rqxZ7DcQdKxEqznFtN8/B7tjKX+cMlhmtUeCBLzQ1EihxecZlgJ9FGkOgbpJeBRoG2e9BH"
         }
       ],
       "role": "model"
@@ -27,27 +27,27 @@
     "usageMetadata": {
       "promptTokenCount": 89,
       "candidatesTokenCount": 8,
-      "totalTokenCount": 164,
+      "totalTokenCount": 178,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
           "tokenCount": 89
         }
       ],
-      "thoughtsTokenCount": 67,
+      "thoughtsTokenCount": 81,
       "serviceTier": "standard"
     },
     "finishReason": "STOP"
   },
   {
-    "invocationId": "e-7b58cc02-dae4-4515-91dc-de74c689ad96",
+    "invocationId": "e-ad834cdc-31ac-4747-9ae4-358bad10d5ed",
     "author": "spike",
     "content": {
       "role": "user",
       "parts": [
         {
           "functionResponse": {
-            "id": "call_14874276847672543948",
+            "id": "call_16373307124018789873",
             "name": "fail",
             "response": {
               "content": [
@@ -68,14 +68,14 @@
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {}
     },
-    "id": "a85fMPWh",
+    "id": "fNmF96Og",
     "longRunningToolIds": [],
-    "timestamp": 1796632945919
+    "timestamp": 1797491563261
   },
   {
-    "invocationId": "e-7b58cc02-dae4-4515-91dc-de74c689ad96",
+    "invocationId": "e-ad834cdc-31ac-4747-9ae4-358bad10d5ed",
     "author": "spike",
-    "id": "TRUvR28k",
+    "id": "oO8SLBBA",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -83,27 +83,27 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1796632945923,
+    "timestamp": 1797491565605,
     "content": {
       "parts": [
         {
-          "text": "The `fail` tool returned the following error:\n\n- **Error Code:** `E_MOCK`\n- **Error Message:** `boom`\n\nFull error payload:\n```json\n{\"error\":{\"code\":\"E_MOCK\",\"message\":\"boom\"}}\n```",
-          "thoughtSignature": "EtMCCtACAVjVB3uFw7Wia7QZs8opJ2s9Usm6B0dpUof4BN8sPRmrwvhf9moWANg7HGv9oljhjmZWfci2TecKVMCKzVwSzx65sFIA6xioE8qGBqYyuNzqpjmHYKOfZxqRpPiKl0MK/xDirNWlCx0/O8g7qPhJWmtdLxkwo8JOJsfv1RO6Bv8wwkLImC38oNxKhidwpfqTm76zKm0BZ2+Fip/WVVrHPiolSNYbeUGU6z76oPOBpOtcLpEGee7B68SAS0Kl9PslmjSkZF+cHSdJ/x8QUl7HoFbBE5SIYs4hYs9KFt6KNhYXxVcjlZel+nurkLgI6HWBBB/iJd2QrJeCf3HIszrkz2HsnZzUhfGmZN9dfHmLhF9IYlHg2DuY/qkZbSesnhFyiiYzz+L1CI1ljAjK+1jHV3qaubKUHwNtPkF1DiCDri3zrxbEpOXaNjI+ITPYxVUi"
+          "text": "The `fail` tool returned the following error:\n\n- **Error code:** `E_MOCK`\n- **Error message:** `boom`",
+          "thoughtSignature": "EvkCCvYCAVjVB3unzw0lAgpgzHmOSiQ8EJjkKZXuCFZKi5ng8BoVtxsxuOu9lxn95n8FsgOKDXdwwppc8BOpHx/I4Nl80gEUoObaNep75YPQZg2HSLSu9UhFFG7m/TNK7SaszCvaaFqhg2gMjoSkG6Gg+Wir5nNVv8kne57hMzA6b5+iDff6wZhyfrbQYGcudviioByRYvB49RINx/Rtl5I0IGLKNywLYgXJmVBYtsz9VfzDftEXBsvEpfeRocquesncA4LkBqx1h1tTp+d+sj4cYyx6gctce64NFRmopwiUd4xygBkoSlIZL8oSXhP2Rq6G/06ri4F60a+IXcRRhj2X0yy6xhVDZHjzAl4QA8eJP3sP9/MXqUWVNb8l7hJM3nXEXTFHHzKZMydxIxolhadf8R/RSaY3B6gUE+IQpi3fVB6R8xbVgAEni/Lb3fzwe9htqWL6o3ulhS8jMjkI/QB/5PAzTclUYCoNGI0oqYjsALjBOlAniQIuUlY="
         }
       ],
       "role": "model"
     },
     "usageMetadata": {
-      "promptTokenCount": 203,
-      "candidatesTokenCount": 56,
+      "promptTokenCount": 217,
+      "candidatesTokenCount": 31,
       "totalTokenCount": 308,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
-          "tokenCount": 203
+          "tokenCount": 217
         }
       ],
-      "thoughtsTokenCount": 49,
+      "thoughtsTokenCount": 60,
       "serviceTier": "standard"
     },
     "finishReason": "STOP"

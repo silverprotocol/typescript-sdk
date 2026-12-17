@@ -336,7 +336,11 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
   // it (the live workflow captures): without it a completed Workflow
   // flushes turn.abort; with it the facet closes success from push(). Every
   // other ADK golden ends on an in-band close, which the marker leaves as is.
-  const MARKER_CLOSES = new Set(["workflow-complete-gemini38"]);
+  // structured-output-gemini38: @google/adk 2.6.0's output-schema final (the
+  // event ADK builds after set_model_response) carries no completion marker, so
+  // without the host-completion event flush() closes the turn as a truncated
+  // stream; with it the turn closes success.
+  const MARKER_CLOSES = new Set(["workflow-complete-gemini38", "structured-output-gemini38"]);
 
   // The bare natives of a golden: a cassette captured since the live workflow
   // captures records the marker itself (capture-cli sets hostCompletion for adk).

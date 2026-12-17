@@ -1016,5 +1016,20 @@
   "[*].data.toolInput.callId",
   "[*].data.toolInput.name",
   "[*].data.toolInput.delta",
-  "[*].written_at"
+  "[*].written_at",
+  "[*].usageMetadata.cachedContentTokenCount",
+  "[*].cacheMetadata.fingerprint",
+  "[*].cacheMetadata.contentsCount",
+  "[*].cacheMetadata.cacheName",
+  "[*].cacheMetadata.expireTime",
+  "[*].cacheMetadata.invocationsUsed",
+  "[*].cacheMetadata.createdAt",
+  "[*].content.parts[*].functionCall.args.answer",
+  "[*].content.parts[*].functionResponse.response.answer",
+  "[*].actions.setModelResponse.answer",
+  "[*].content.parts[*].functionCall.args.length",
+  "[*].content.parts[*].functionResponse.response.length",
+  "[*].actions.setModelResponse.length",
+  "[*].usageMetadata.cacheTokensDetails[*].modality",
+  "[*].usageMetadata.cacheTokensDetails[*].tokenCount"
 ]

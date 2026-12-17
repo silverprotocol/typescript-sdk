@@ -284,6 +284,11 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "thinking-fable52", framework: "claude" },
   { scenario: "app-update-fable52", framework: "claude" },
   { scenario: "partials-sonnet55", framework: "claude" },
+  // 2026-12-17: the gpt-6.3-astra echo seeds and the @google/adk 2.6.0 seeds, enrolled at capture time.
+  { scenario: "echo-gpt63astra", framework: "openai" },
+  { scenario: "echo-gpt63astra", framework: "vercel" },
+  { scenario: "structured-output-gemini38", framework: "adk" },
+  { scenario: "context-cache-gemini38", framework: "adk" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

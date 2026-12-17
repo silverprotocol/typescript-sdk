@@ -1,0 +1,134 @@
+[
+  {
+    "invocationId": "e-0ec0a900-7079-4bb6-86e9-3ea8189bb610",
+    "author": "spike",
+    "id": "jHwZMS4J",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1797491390686,
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "echo",
+            "args": {
+              "message": "conformance-probe-cache"
+            },
+            "id": "call_14271824544606814657"
+          },
+          "thoughtSignature": "ErQDCrEDAVjVB3s7GAyeNHLxfI8p/ELVJ3lRU1dr0/mwK4YE+AKlxeIqoHiGEl1/rfXk8pTbQLFcF65y9+Lc2R6xYiy1Hwu9W7PsEj5jS2RfCo3XfZwzwtGOxRpfUzEWsGdNfsGMZNpqRxgKdxBujtOiaBAq8MJXIylKmYucOrkKNVDUJZrirhJ6yKSm3R/4sYQ1ESnvHpLuXqgnUkiL098JsqDX9ZLbzUYzJCB/2M9Kv8d4kU+j+Vk6x8EfUuRCTfSk62jl13/ofUTXkBYxXqpgUuewlkCTtI7QRtoqa2EoE67EuXNusuf2n52ah8d/XL1X1Bg4/3ph9sEh8OFrHdaCTqSSUsH643mzgDP/OLoOcxk/EBO87byueGjDb3nHMa3rP5NYEIEItuO0ZFqm3B6UbBu/cNJBqlDy1KVUJFuEa3uZhLeVJQfFwugHCXV4AXIEzQTYtND6EFdZWuRe2pEgFBdAkV5FflUNmSm50c+QRyC2QF3JzV9FL+3B+RyhK3b0UWY1A6Ps2TIXkHz0UFRfuUS0bpSRGQy95lCGCvoknkIvOKMyVekvAvhKY8lLpx9voIo9sA=="
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 5377,
+      "candidatesTokenCount": 19,
+      "totalTokenCount": 5465,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 5377
+        }
+      ],
+      "thoughtsTokenCount": 69,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP",
+    "cacheMetadata": {
+      "fingerprint": "e61dac1fae4f5467",
+      "contentsCount": 0
+    }
+  },
+  {
+    "invocationId": "e-0ec0a900-7079-4bb6-86e9-3ea8189bb610",
+    "author": "spike",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_14271824544606814657",
+            "name": "echo",
+            "response": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "conformance-probe-cache"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "JZkrR7k8",
+    "longRunningToolIds": [],
+    "timestamp": 1797491390693
+  },
+  {
+    "invocationId": "e-0ec0a900-7079-4bb6-86e9-3ea8189bb610",
+    "author": "spike",
+    "id": "XGf6vjLl",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1797491394546,
+    "content": {
+      "parts": [
+        {
+          "text": "The `echo` tool returned: `conformance-probe-cache`.",
+          "thoughtSignature": "Ev8BCvwBAVjVB3sf5wwOX1G+uUdORl5nQS0ZJ0vpcY76Xl/1H4BOmtJr3Z4YKyUP6OuR3fQRawytc/HwZoPS4W/JJdGcJtkGryzyMBLqXVlST/nHma9J1muUWh1zlbxBAjV11bBN8mqFCDUsCh2gAlipIfQQ9J4BpmacAc7dljNBBNkiM5+f3sWjqPQsYwKZNR1LS739JrXm+Wapoefo8kNU/9YM4UvH7RV1TSCO+xQeNubwDWPr1X2xSsLYcFPjxGkzaxtgXQKv8fdq3iO9Dg1+O+LHR8Ke/OKVJFsOi0/gmomt7NZ513SlL6tRumMxwkRF5zdLztb2sAaxlTrIsuiz"
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 5491,
+      "candidatesTokenCount": 15,
+      "totalTokenCount": 5526,
+      "cachedContentTokenCount": 5395,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 5491
+        }
+      ],
+      "cacheTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 5395
+        }
+      ],
+      "thoughtsTokenCount": 20,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP",
+    "cacheMetadata": {
+      "fingerprint": "162ea011d8ca8f2d",
+      "contentsCount": 2,
+      "cacheName": "cachedContents/ohcflv8q19us0uyz4b9edre0f75zq9kzrtma2jqy",
+      "expireTime": 1797491990.847,
+      "invocationsUsed": 1,
+      "createdAt": 1797491392.591
+    }
+  },
+  {
+    "type": "__host_complete__"
+  }
+]

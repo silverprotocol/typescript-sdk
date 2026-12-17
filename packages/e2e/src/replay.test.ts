@@ -330,6 +330,9 @@ const OPENAI_SEEDS = [
   // ttl_30m_tokens}, which rides the usage-details ext.openai.unparsed carry.
   "echo-gpt62sol",
   "echo-gpt62astra",
+  // 2026-12-17: FIRST live capture on gpt-6.3-astra (GA 2026-12-11) at
+  // @openai/agents 0.23.2 + openai-node 7.76.0, no model-specific settings.
+  "echo-gpt63astra",
   // 2026-11-28: a handoff on gpt-6.2-sol at @openai/agents 0.22.0 whose main
   // agent reasons before transferring. The target agent sends a different
   // request prefix (other instructions and tool list); the Responses API
@@ -529,6 +532,15 @@ const ADK_SEEDS = [
   // (gemini-4-argon), captured at @google/adk 2.2.1 / genai 2.28.0 and enrolled
   // at capture time. Its event sequence matches echo-gemini38's.
   "echo-gemini4argon",
+  // 2026-12-17: @google/adk 2.6.0 seeds on gemini-3.8-flash, enrolled at
+  // capture time. structured-output-gemini38: an agent with an output schema and
+  // an MCP tool answers through ADK's set_model_response tool, whose response
+  // carries actions.setModelResponse, then a final text holding the JSON.
+  // context-cache-gemini38: the runner's contextCacheConfig
+  // over a long instruction; the later model request reads from the cache that
+  // ADK created, and the reports carry cacheMetadata.
+  "structured-output-gemini38",
+  "context-cache-gemini38",
 ] as const;
 
 /**
@@ -571,6 +583,9 @@ const VERCEL_SEEDS = [
   // right before the close.
   "echo-gpt62sol",
   "echo-gpt62astra",
+  // 2026-12-17: FIRST live vercel capture on gpt-6.3-astra at ai 7.1.7 +
+  // @ai-sdk/openai 4.0.136, no model-specific settings.
+  "echo-gpt63astra",
   // 2026-10-25: OpenAI's provider-executed web search on the vercel facet
   // (gpt-6.1-sol @ ai 7.0.146 / @ai-sdk/openai 4.0.98, the vercelWebSearch
   // knob): two provider-executed web_search calls, 36 `source` parts (frame

@@ -1,0 +1,15 @@
+{
+  "name": "structured-output-gemini38",
+  "prompt": "Use the echo tool to echo the word structured, then give your final answer.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "You MUST call the echo tool with message='structured' before you give your final answer. Do not answer from memory.",
+  "adkOutputSchema": {
+    "answer": "string",
+    "length": "number"
+  }
+}

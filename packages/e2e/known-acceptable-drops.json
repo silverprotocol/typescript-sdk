@@ -4057,5 +4057,21 @@
     "frameworks": [
       "claude"
     ]
+  },
+  {
+    "path": "[*].usageMetadata.cacheTokensDetails[*].modality",
+    "reason": "adk: Gemini per-modality cached-token breakdown (TEXT/IMAGE/\u2026 buckets) \u2014 the TOTAL is mapped (cachedContentTokenCount -> usage.cacheReadTokens, transforms.json); AgUsage has no per-modality vocabulary. First observed live: context-cache-gemini38 (gemini-3.8-flash, @google/adk 2.6.0 contextCacheConfig, 2026-12-17).",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
+  },
+  {
+    "path": "[*].usageMetadata.cacheTokensDetails[*].tokenCount",
+    "reason": "adk: the count half of the per-modality cached-token breakdown above \u2014 same disposition, see [*].usageMetadata.cacheTokensDetails[*].modality.",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
   }
 ]

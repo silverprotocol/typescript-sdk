@@ -263,5 +263,18 @@
   "[*].model_usage_since_last_result.claude-sonnet-5-5.cacheReadInputTokens": "[*].modelUsageSinceLastResult.claude-sonnet-5-5.cacheReadTokens",
   "[*].model_usage_since_last_result.claude-sonnet-5.cacheCreationInputTokens": "[*].modelUsageSinceLastResult.claude-sonnet-5.cacheWriteTokens",
   "[*].modelUsage.claude-fable-5-2.cacheReadInputTokens": "[*].usage.byModel.claude-fable-5-2.cacheReadTokens",
-  "[*].modelUsage.claude-fable-5-2.inputTokens": "[*].usage.byModel.claude-fable-5-2.inputTokens"
+  "[*].modelUsage.claude-fable-5-2.inputTokens": "[*].usage.byModel.claude-fable-5-2.inputTokens",
+  "[*].usageMetadata.cachedContentTokenCount": "[*].usage.cacheReadTokens",
+  "[*].cacheMetadata.fingerprint": "[*].block.raw.cacheMetadata.fingerprint",
+  "[*].cacheMetadata.contentsCount": "[*].block.raw.cacheMetadata.contentsCount",
+  "[*].cacheMetadata.cacheName": "[*].block.raw.cacheMetadata.cacheName",
+  "[*].cacheMetadata.expireTime": "[*].block.raw.cacheMetadata.expireTime",
+  "[*].cacheMetadata.invocationsUsed": "[*].block.raw.cacheMetadata.invocationsUsed",
+  "[*].cacheMetadata.createdAt": "[*].block.raw.cacheMetadata.createdAt",
+  "[*].content.parts[*].functionCall.args.answer": "[*].input.answer",
+  "[*].content.parts[*].functionResponse.response.answer": "[*].content[*].data.answer",
+  "[*].actions.setModelResponse.answer": "[*].block.raw.setModelResponse.answer",
+  "[*].content.parts[*].functionCall.args.length": "[*].input.length",
+  "[*].content.parts[*].functionResponse.response.length": "[*].content[*].data.length",
+  "[*].actions.setModelResponse.length": "[*].block.raw.setModelResponse.length"
 }
