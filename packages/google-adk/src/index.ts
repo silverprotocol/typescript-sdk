@@ -1265,19 +1265,30 @@ function turnKey(ev: AdkEvent): string | undefined {
 //   3. A declined approval → "denied", no errorText, no isError: an `error`
 //      equal to a rejection literal or starting with the policy-engine prefix,
 //      or an error_code/errorCode of CONFIRMATION_REJECTED.
-//   4. An `error` present and not null/false/0/"" → "error" + isError, with
+//   4. An `error` equal to ADK's confirmation-pending literal → "ok": the pause
+//      placeholder again, on whichever event it arrives (§8.0 item 25 (a),
+//      rc.7). On a batch that answers a gated call beside another call, ADK
+//      yields the placeholder on an event whose actions do not name it, and
+//      the confirmation request on a later event. Rule 3 runs first, so a
+//      rejection code beside the literal stays "denied"; rule 1 runs first,
+//      so the literal beside isError:true stays "error". Only the exact
+//      string under `error` matches.
+//   5. An `error` present and not null/false/0/"" → "error" + isError, with
 //      errorText when it is a string and errorCode from a string
 //      error_code/errorCode.
-//   5. Otherwise "ok" (incl. `{status:"error", …}`, out of scope per item 25).
+//   6. Otherwise "ok" (incl. `{status:"error", …}`, out of scope per item 25).
 // `content` always carries the response verbatim (functionResponseToToolDoneFields).
 // Literals pinned at @google/adk 2.1.0: function_tool.js:144,
 // security_plugin.js:75 and :113, run_skill_inline_script_tool.js:160-163.
+// The pending literal: function_tool.js :240 and
+// computer_use/computer_use_tool.js :84 at 2.6.0.
 const ADK_REJECTION_ERRORS: ReadonlySet<string> = new Set([
   "This tool call is rejected.",
   "Tool call rejected from confirmation flow.",
 ]);
 const ADK_POLICY_REJECTION_PREFIX = "This tool call is rejected by policy engine.";
 const ADK_REJECTION_ERROR_CODE = "CONFIRMATION_REJECTED";
+const ADK_CONFIRMATION_PENDING_ERROR = "This tool call requires confirmation, please approve or reject.";
 
 type ToolResultClassification = {
   outcome: ToolOutcome;
@@ -1312,6 +1323,7 @@ function classifyFunctionResponse(
   ) {
     return { outcome: "denied" };
   }
+  if (error === ADK_CONFIRMATION_PENDING_ERROR) return { outcome: "ok" };
   if (error !== undefined && error !== null && error !== false && error !== 0 && error !== "") {
     return {
       outcome: "error",

@@ -4074,6 +4074,114 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
     }
   });
 
+  describe("rule 4: ADK's confirmation-pending literal is the pause placeholder on whichever event it arrives (§8.0 item 25 (a), rc.7)", () => {
+    // ADK yields the literal under `error` (function_tool.js :240 and
+    // computer_use/computer_use_tool.js :84 at 2.6.0). On a batch that answers
+    // a gated call beside another call, the event holding the placeholder does
+    // not name it, and the confirmation request comes on a later event
+    // (fixtures/adk-confirm-batch). The vectors mirror spec-conformance §10
+    // item 24's rc.7 bullets.
+    const PENDING = "This tool call requires confirmation, please approve or reject.";
+    const GATED = "c_gated";
+    const OTHER = "c_other";
+    const twoCalls = (): AdkEvent =>
+      event(
+        [GATED, OTHER].map((id) => ({ functionCall: { name: "lookup_weather", args: {}, id } })),
+        { partial: false },
+      );
+    const batch = (other: { [k: string]: JsonValue }, actions: AdkEvent["actions"] = {}): AdkEvent => ({
+      invocationId: "inv_fixture_1",
+      author: "spike",
+      content: {
+        role: "user",
+        parts: [
+          { functionResponse: { name: "lookup_weather", response: { error: PENDING }, id: GATED } },
+          { functionResponse: { name: "lookup_weather", response: other, id: OTHER } },
+        ],
+      },
+      actions,
+    });
+    const confirmationRequest = (): AdkEvent =>
+      event([{ functionCall: { name: "adk_request_confirmation", args: { originalFunctionCall: { id: GATED, name: "lookup_weather", args: {} }, toolConfirmation: { confirmed: false } }, id: "adk-req-1" } }], {
+        actions: { requestedToolConfirmations: { [GATED]: { confirmed: false } } },
+        longRunningToolIds: ["adk-req-1"],
+      });
+    const finalText = (): AdkEvent => event([{ text: "Done." }], { partial: false, finishReason: "STOP", turnComplete: true });
+    const runBoth = (events: AdkEvent[]): AgEvent[][] =>
+      [false, true].map((hostCompleted) => {
+        const n = createAdkNormalizer({ invokeId: "adk", ...(hostCompleted ? { hostCompletion: true } : {}) });
+        const out = events.flatMap((e) => n.push(toJson(e)));
+        if (hostCompleted) out.push(...n.push({ type: "__host_complete__" }));
+        out.push(...n.flush());
+        for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+        return out;
+      });
+    const donesFor = (out: AgEvent[], id: string) => out.filter((e) => e.type === "tool.done" && e.toolCallId === id);
+    const noErrorKeys = (d: AgEvent) => {
+      expect(d).not.toMatchObject({ outcome: "error" });
+      for (const k of ["errorText", "isError"]) expect(keysOf(d)).not.toContain(k);
+    };
+
+    it("on a batch event that names no call, beside another call's result, before the confirmation request, with and without the host-completion event → the placeholder's tool.done is not an error; the other call's is ok", () => {
+      for (const out of runBoth([twoCalls(), batch({ files: ["x"] }), confirmationRequest()])) {
+        const gated = donesFor(out, GATED);
+        expect(gated.length).toBeGreaterThan(0);
+        for (const d of gated) noErrorKeys(d);
+        expect(donesFor(out, OTHER)).toEqual([expect.objectContaining({ outcome: "ok" })]);
+      }
+    });
+
+    it("beside a credential's interim result on an event whose requestedAuthConfigs names only the other call → no error for either", () => {
+      const out = run([twoCalls(), batch({ status: "pending auth" }, { requestedAuthConfigs: { [OTHER]: { authScheme: { type: "apiKey" } } } })]);
+      for (const id of [GATED, OTHER]) for (const d of donesFor(out, id)) noErrorKeys(d);
+      expect(donesFor(out, GATED).length).toBeGreaterThan(0);
+    });
+
+    it("followed by a final response and the end of the stream, with no confirmation request, with and without the host-completion event → not an error", () => {
+      for (const out of runBoth([call(), answer({ error: PENDING }), finalText()])) {
+        const dones = donesFor(out, CALL);
+        expect(dones).toHaveLength(1);
+        for (const d of dones) noErrorKeys(d);
+      }
+    });
+
+    it("beside CONFIRMATION_REJECTED, in either spelling → denied, with no errorText, isError or errorCode", () => {
+      const rejected: Array<{ [k: string]: JsonValue }> = [
+        { error: PENDING, error_code: "CONFIRMATION_REJECTED" },
+        { error: PENDING, errorCode: "CONFIRMATION_REJECTED" },
+      ];
+      for (const response of rejected) {
+        const done = doneFor(response);
+        expect(done).toMatchObject({ outcome: "denied", content: [{ type: "data", data: response }] });
+        for (const k of ["errorText", "isError", "errorCode"]) expect(keysOf(done)).not.toContain(k);
+      }
+    });
+
+    it("beside isError:true → error with isError and no errorText", () => {
+      const done = doneFor({ error: PENDING, isError: true });
+      expect(done).toMatchObject({ outcome: "error", isError: true });
+      expect(keysOf(done)).not.toContain("errorText");
+    });
+
+    it("only the exact string under `error` matches (negative controls): no final full stop, text after it, or the literal under another member → error", () => {
+      for (const text of [PENDING.slice(0, -1), `${PENDING} Retry.`]) {
+        expect(doneFor({ error: text })).toMatchObject({ outcome: "error", isError: true, errorText: text });
+      }
+      expect(doneFor({ error: "x", message: PENDING })).toMatchObject({ outcome: "error", isError: true, errorText: "x" });
+    });
+
+    it("the response stays verbatim in content", () => {
+      expect(doneFor({ error: PENDING })).toMatchObject({ outcome: "ok", content: [{ type: "data", name: "lookup_weather", data: { error: PENDING } }] });
+    });
+
+    it("the batch folds through the Reducer with no resync", () => {
+      const r = new Reducer();
+      for (const ev of run([twoCalls(), batch({ files: ["x"] }), confirmationRequest()])) r.push(ev);
+      expect(r.needsResync).toBe(false);
+      expect(() => AgReduceResult.parse(r.result())).not.toThrow();
+    });
+  });
+
   it("a mixed stream (error, denied, ok, then the confirmation placeholder) folds cleanly through the Reducer", () => {
     // The placeholder comes LAST: on the real @google/adk 2.1.0 engine a
     // confirmation pause ENDS the invocation. With parallel calls, ADK yields
