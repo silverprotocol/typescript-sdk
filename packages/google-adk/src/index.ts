@@ -45,16 +45,26 @@
  * NOTE on field casing: the verified Gemini wire shape uses camelCase
  * (`functionCall`, `thoughtSignature`, `inlineData`, `mimeType`, `executableCode`,
  * `codeExecutionResult`, `turnComplete`, `finishReason`) — the genai REST/JS
- * surface. The Python ADK uses the snake_case aliases (`turn_complete`,
- * `function_call`); a runtime adapter would map those before this seam. This
- * fixture contract is the camelCase wire projection.
+ * surface, and the spelling of every event ADK-JS's runner yields. The Python
+ * ADK uses the snake_case aliases (`turn_complete`, `function_call`); a host
+ * that feeds events serialized from Python maps them before `push()`. A
+ * recognised event's members are read in the camelCase spelling only, except
+ * the arguments of ADK's credential and confirmation calls, a tool response's
+ * `error_code`, and the relay's `a2a:response` entry in `custom_metadata`,
+ * read in either spelling, and the credential-object checks, which omit a
+ * credential in either spelling. Every other snake_case member (`invocation_id`,
+ * `actions.state_delta`, `long_running_tool_ids`, `turn_complete`, …) is not
+ * read. A native that is not an ADK event rides `ext.google.unparsed` whole,
+ * less the same omissions from `custom_metadata` and `actions.state_delta` as
+ * from their camelCase spellings. This fixture contract is the camelCase wire
+ * projection.
  *
  * NOTE on turn ids across invokes: a turn id is `turn_<invokeId>_<invocationId>`,
  * and its message id `msg_<turnId>`. ADK's `invocationId` alone is not unique
  * across the invokes a host folds together: ADK-JS mints a fresh one on every
- * `runAsync`, but ADK-Python's resumable resume reuses `invocation_id`, and this
- * facet also accepts events serialized from Python (SPEC §8.0 "Ids across
- * invokes": a resumed-invocation id never satisfies the rule). The per-invoke
+ * `runAsync`, but ADK-Python's resumable resume reuses its invocation id, and
+ * that id reaches the facet as `invocationId` once a host maps the event (SPEC
+ * §8.0 "Ids across invokes": a resumed-invocation id never satisfies the rule). The per-invoke
  * stem makes the ids unique; see {@link AdkNormalizerOptions.invokeId}.
  *
  * NOTE on the Live (bidi) path: one live session is one ADK invocation, and it
