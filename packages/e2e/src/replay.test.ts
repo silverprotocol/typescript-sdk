@@ -951,11 +951,61 @@ describe("replay CI gate — ADK seed corpus (machinery/snapshot self-consistenc
  * Per-key replace (draft.4 §5): a `<framework>.session-state.json`
  * sidecar is the framework's OWN shared state, read back after the run (ADK's
  * session.state); it is ground truth, never replayed (FIXTURES.md). The
- * reference fold of the committed golden must hold exactly that state. The
- * suite walks the corpus, so a new sidecar is gated the day it is committed.
+ * reference fold of the committed golden must hold that state less the
+ * top-level entries spec §8.0 item 28 (b) omits from state.delta (rc.6, §10
+ * item 38): a "temp:" key, a key under either ADK OAuth-flow prefix, a key ADK
+ * reserves ("__adk_internal_" directly or after one leading "app:", "user:" or
+ * "temp:"), and an entry that is or holds an ADK credential object. The
+ * sidecar file stays as captured. The suite walks the corpus, so a new sidecar
+ * is gated the day it is committed.
  */
+const STATE_TEMP_PREFIX = "temp:";
+const STATE_OAUTH_PREFIXES = ["adk_oauth_state:", "adk_oauth_credential:"];
+const STATE_SCOPE_PREFIXES = ["app:", "user:", "temp:"];
+const STATE_RESERVED_PREFIX = "__adk_internal_";
+const CREDENTIAL_TYPES = new Set(["apiKey", "http", "oauth2", "openIdConnect", "serviceAccount"]);
+const CREDENTIAL_MEMBERS = ["apiKey", "api_key", "http", "oauth2", "serviceAccount", "service_account", "resourceRef", "resource_ref"];
+
+/** An ADK AuthCredential object, or a value holding one at any depth. */
+function holdsCredential(v: JsonValue): boolean {
+  if (Array.isArray(v)) return v.some(holdsCredential);
+  if (v === null || typeof v !== "object") return false;
+  const o = v as { readonly [k: string]: JsonValue };
+  const typed = ["authType", "auth_type"].some((k) => typeof o[k] === "string" && CREDENTIAL_TYPES.has(o[k] as string));
+  if (typed && CREDENTIAL_MEMBERS.some((m) => o[m] !== undefined && o[m] !== null)) return true;
+  return Object.values(o).some(holdsCredential);
+}
+
+/** Whether §8.0 item 28 (b) omits the top-level state entry `key` → `value`. */
+function omittedStateEntry(key: string, value: JsonValue): boolean {
+  if (key.startsWith(STATE_TEMP_PREFIX) || STATE_OAUTH_PREFIXES.some((p) => key.startsWith(p))) return true;
+  const scope = STATE_SCOPE_PREFIXES.find((p) => key.startsWith(p));
+  if ((scope === undefined ? key : key.slice(scope.length)).startsWith(STATE_RESERVED_PREFIX)) return true;
+  return holdsCredential(value);
+}
+
+/** The sidecar state less its omitted top-level entries, in key order. */
+function stateLessOmitted(truth: JsonValue): JsonValue {
+  if (truth === null || typeof truth !== "object" || Array.isArray(truth)) return truth;
+  return Object.fromEntries(Object.entries(truth).filter(([k, v]) => !omittedStateEntry(k, v)));
+}
+
 describe("shared state — the reference fold equals the framework's own session state (session-state sidecars)", () => {
-  it("every <framework>.session-state.json equals reduce(golden).state, and the fold does not park", async () => {
+  it("the §8.0 item 28 (b) filter omits what the spec names and keeps everything else (control)", () => {
+    const cred = { authType: "apiKey", apiKey: "k" };
+    const truth = {
+      "temp:t": 1, "adk_oauth_state:x": "s", "adk_oauth_credential:y": null, "__adk_internal_a": 1,
+      "app:__adk_internal_b": 2, "user:__adk_internal_c": 3, "temp:__adk_internal_d": 4, "c": cred, "n": { deep: [cred] }, "snake": { auth_type: "apiKey", api_key: "k" },
+      "keep": 1, "app:keep": true, "user:keep": "x", "app:user:__adk_internal_e": 5, "x__adk_internal_f": 6,
+      "adk_oauth_state": 7, "typed": { authType: "apiKey" }, "snakeTyped": { auth_type: "apiKey", api_key: null },
+    } as JsonValue;
+    expect(stateLessOmitted(truth)).toEqual({
+      "keep": 1, "app:keep": true, "user:keep": "x", "app:user:__adk_internal_e": 5, "x__adk_internal_f": 6,
+      "adk_oauth_state": 7, "typed": { authType: "apiKey" }, "snakeTyped": { auth_type: "apiKey", api_key: null },
+    });
+  });
+
+  it("every <framework>.session-state.json, less the entries §8.0 item 28 (b) omits, equals reduce(golden).state, and the fold does not park", async () => {
     const checked: string[] = [];
     for (const scn of (await readdir(CORPUS_ROOT)).sort()) {
       const sidecars = (await readdir(join(CORPUS_ROOT, scn)).catch(() => [] as string[])).filter((f) => f.endsWith(".session-state.json"));
@@ -964,7 +1014,7 @@ describe("shared state — the reference fold equals the framework's own session
         const truth = JSON.parse(await readFile(join(CORPUS_ROOT, scn, f), "utf8")) as JsonValue;
         const { reducer } = foldThroughReducer(await readSnapshotForFramework(scn, framework));
         expect({ where: `${scn}/${framework}`, needsResync: reducer.needsResync }).toEqual({ where: `${scn}/${framework}`, needsResync: false });
-        expect({ where: `${scn}/${framework}`, state: reducer.result().state }).toEqual({ where: `${scn}/${framework}`, state: truth });
+        expect({ where: `${scn}/${framework}`, state: reducer.result().state }).toEqual({ where: `${scn}/${framework}`, state: stateLessOmitted(truth) });
         checked.push(`${scn}/${framework}`);
       }
     }

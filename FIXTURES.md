@@ -9,7 +9,11 @@ which SDK version, model, and date produced the capture). A scenario that
 scripts framework shared state also carries a session-state sidecar
 (`<framework>.session-state.json`): the framework's own state, read back after
 the run. It is ground truth for the `reduce()` state fold and is never
-replayed; the replay gate checks that the fold of the golden equals it. A scenario that also asks for a cross-session read carries a
+replayed; the replay gate checks that the fold of the golden equals it, less
+the top-level entries spec §8.0 item 28 (b) omits from `state.delta` (a
+`temp:` key, a key under either ADK OAuth-flow prefix, a key ADK reserves for
+its own components, and an entry that is or holds a credential object). The
+sidecar file stays as captured. A scenario that also asks for a cross-session read carries a
 cross-session-state sidecar (`<framework>.cross-session-state.json`): the
 initial state of two fresh sessions opened after the run, one for the
 capture's user (`sameUser`) and one for another user (`otherUser`). It shows
