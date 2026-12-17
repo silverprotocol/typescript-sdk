@@ -324,7 +324,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 66, leg: "openai", title: "ADK interrupted close (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 66 binds normalizers targeting ADK (the Live `interrupted` signal, §8.0 item 17); not an item-66 leg for this framework" },
   { n: 66, leg: "vercel", title: "ADK interrupted close (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 66 binds normalizers targeting ADK (the Live `interrupted` signal, §8.0 item 17); not an item-66 leg for this framework" },
   { n: 67, title: "Terminal usage coverage (rc.1): for every top-level turn of every replay golden whose turn.done carries usage, each of inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, toolUseInputTokens and totalTokens present on both objects, whatever either object's cumulative flag, is at least the final message.end.usage of each of the turn's own messages; every nested terminal and every turn.abort carries no usage; a top-level turn.error is outside the first clause (informative in the item). Disclosed population at 447fb1ef: 81 goldens, 100 top-level turn.done with usage, pairs on claude and vercel goldens only (claude 68 / vercel 18 — no openai or adk message.end carries usage outside the three interrupted-abort turns), toolUseInputTokens compared on no golden, totalTokens on vercel only, 2 top-level turn.error outside the leg", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.67, a field-wise sweep of every corpus/*/*.agjson.json that prints and asserts the disclosed population" },
-  { n: 68, leg: "adk", title: "ADK internal metadata off carries (rc.2): in one fold of fresh synthetic natives, two of each shape (an id-bearing function-call event, partial and final, whose customMetadata holds the integrity stamp, the restored marker, a third prefixed entry, a nested other and a host whose nested value holds a prefixed key; an event with no branch and no nodeInfo whose only unmapped value is a customMetadata of prefixed entries only; an unmappable native carrying the bag beside other, under customMetadata and under custom_metadata), no provider-raw raw.customMetadata and no ext.google.unparsed native holds a top-level __adk_internal_ entry; no stamp and no third-entry leaf reaches the serialized stream or a text block's deltas; other and host ride byte-identical, the nested prefixed key under host and the near-miss name __adk_internalx included; the prefixed-only bag yields no provider-raw member and, alone, no provider-raw block; the unmappable native carries no emptied member; the stream and its fold deep-equal those from the natives without the prefixed entries; push() throws nothing; no corpus native names the prefix, so every replay golden is unchanged", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.68, facet-driven via createAdkNormalizer; the replay goldens: replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\" (the leg scans the corpus and fixtures for the prefix: zero files); the facet legs google-adk/src/index.test.ts \"a function-call event, partial and final, whose customMetadata holds the integrity stamp, the restored marker and another prefixed entry carries only the other entries, a nested prefixed key below a carried entry and a near-miss name included; the pushed native is not changed, and the events equal those of the natives without the prefixed entries\"; \"a customMetadata that held only prefixed entries is not carried: an event with nothing else unmapped yields no provider-raw block, and its events and fold equal those of the native without the member\"; \"a native that is not an ADK event rides ext.google.unparsed without the prefixed entries, under customMetadata and under custom_metadata: other entries stay, and a member left empty is dropped\"" },
+  { n: 68, leg: "adk", title: "ADK internal metadata off carries (rc.2): in one fold of fresh synthetic natives, two of each shape (an id-bearing function-call event, partial and final, whose customMetadata holds the integrity stamp, the restored marker, a third prefixed entry, a nested other and a host whose nested value holds a prefixed key; an event with no branch and no nodeInfo whose only unmapped value is a customMetadata of prefixed entries only; an unmappable native carrying the bag beside other, under customMetadata and under custom_metadata), no provider-raw raw.customMetadata and no ext.google.unparsed native holds a top-level __adk_internal_ entry; no stamp and no third-entry leaf reaches the serialized stream or a text block's deltas; other and host ride byte-identical, the nested prefixed key under host and the near-miss name __adk_internalx included; the prefixed-only bag yields no provider-raw member and, alone, no provider-raw block; the unmappable native carries no emptied member; the stream and its fold deep-equal those from the natives without the prefixed entries; push() throws nothing; no corpus native, golden or engine fixture holds a top-level prefixed entry under a customMetadata or custom_metadata member, so every replay golden is unchanged", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.68, facet-driven via createAdkNormalizer; the replay goldens: replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\" (the leg walks every JSON file of the corpus and fixtures for a customMetadata or custom_metadata member with a top-level prefixed entry: none); the facet legs google-adk/src/index.test.ts \"a function-call event, partial and final, whose customMetadata holds the integrity stamp, the restored marker and another prefixed entry carries only the other entries, a nested prefixed key below a carried entry and a near-miss name included; the pushed native is not changed, and the events equal those of the natives without the prefixed entries\"; \"a customMetadata that held only prefixed entries is not carried: an event with nothing else unmapped yields no provider-raw block, and its events and fold equal those of the native without the member\"; \"a native that is not an ADK event rides ext.google.unparsed without the prefixed entries, under customMetadata and under custom_metadata: other entries stay, and a member left empty is dropped\"" },
   { n: 68, leg: "claude", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
   { n: 68, leg: "openai", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
   { n: 68, leg: "vercel", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
@@ -5479,17 +5479,94 @@ describe("§10.68 — ADK internal metadata off carries (rc.2): no top-level __a
     expect(isDeepStrictEqual(JSON.parse(JSON.stringify(reduce(out))), JSON.parse(JSON.stringify(reduce(ref))))).toBe(true);
   });
 
-  it("no committed corpus native or engine fixture names the prefix, so the rule changes no byte of any replay golden (the replay gate holds them)", () => {
+  /**
+   * Every `customMetadata` / `custom_metadata` object member found anywhere in a parsed JSON value, a JSON
+   * document held in a string leaf included, that has a top-level entry named with the prefix. The prefix
+   * anywhere else (a state key, a nested key below a kept entry, a string value) is not this item's surface.
+   */
+  const prefixedMetadata = (root: unknown): { found: string[]; seen: number } => {
+    const found: string[] = [];
+    let seen = 0;
+    const stack: { v: unknown; at: string }[] = [{ v: root, at: "$" }];
+    while (stack.length > 0) {
+      const { v, at } = stack.pop()!;
+      if (typeof v === "string") {
+        const c = v.trimStart()[0];
+        if ((c === "{" || c === "[") && v.includes("etadata")) {
+          try {
+            stack.push({ v: JSON.parse(v), at: `${at}<json>` });
+          } catch {
+            // not a JSON document: a plain string leaf
+          }
+        }
+        continue;
+      }
+      if (v === null || typeof v !== "object") continue;
+      if (Array.isArray(v)) {
+        v.forEach((x, i) => stack.push({ v: x, at: `${at}[${i}]` }));
+        continue;
+      }
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        if ((k === "customMetadata" || k === "custom_metadata") && x !== null && typeof x === "object" && !Array.isArray(x)) {
+          seen += 1;
+          for (const name of Object.keys(x as Record<string, unknown>)) if (name.startsWith(PREFIX)) found.push(`${at}.${k}.${name}`);
+        }
+        stack.push({ v: x, at: `${at}.${k}` });
+      }
+    }
+    return { found, seen };
+  };
+
+  it("the corpus walk finds a top-level prefixed entry under either spelling of the member, at any depth and inside a JSON string leaf, and nothing else", () => {
+    const planted = {
+      events: [
+        { customMetadata: { [`${PREFIX}a`]: 1, other: { [`${PREFIX}nested`]: 2 }, [NEAR_MISS]: 3 } },
+        { deep: [{ raw: { custom_metadata: { [`${PREFIX}b`]: true } } }] },
+        { body: JSON.stringify({ customMetadata: { [`${PREFIX}c`]: "x" } }) },
+      ],
+    };
+    expect(prefixedMetadata(planted).found.sort()).toEqual([
+      `$.events[0].customMetadata.${PREFIX}a`,
+      `$.events[1].deep[0].raw.custom_metadata.${PREFIX}b`,
+      `$.events[2].body<json>.customMetadata.${PREFIX}c`,
+    ]);
+    const clean = {
+      actions: { stateDelta: { [`${PREFIX}state_key`]: "v", [`user:${PREFIX}state_key`]: "v" } },
+      customMetadata: { other: { [`${PREFIX}nested`]: 1 }, [NEAR_MISS]: 2, note: `${PREFIX}in_a_value` },
+      custom_metadata: [`${PREFIX}in_an_array`],
+      text: `{"customMetadata": not json ${PREFIX}`,
+    };
+    expect(prefixedMetadata(clean)).toEqual({ found: [], seen: 1 });
+  });
+
+  it("no committed corpus native, golden or engine fixture holds a top-level prefixed entry under a customMetadata or custom_metadata member, so the rule changes no byte of any replay golden (the replay gate holds them)", () => {
     const hits: string[] = [];
+    let files = 0;
+    let members = 0;
     const walk = (dir: URL) => {
       for (const name of readdirSync(dir, { withFileTypes: true })) {
         const p = new URL(name.isDirectory() ? `${name.name}/` : name.name, dir);
         if (name.isDirectory()) walk(p);
-        else if (name.isFile() && readFileSync(p, "utf8").includes(PREFIX)) hits.push(p.pathname);
+        else if (name.isFile() && name.name.endsWith(".json")) {
+          files += 1;
+          let parsed: unknown;
+          try {
+            parsed = JSON.parse(readFileSync(p, "utf8"));
+          } catch {
+            hits.push(`${p.pathname}: not JSON`);
+            continue;
+          }
+          const { found, seen } = prefixedMetadata(parsed);
+          members += seen;
+          for (const at of found) hits.push(`${p.pathname}: ${at}`);
+        }
       }
     };
     for (const root of [new URL("../corpus/", import.meta.url), new URL("../fixtures/", import.meta.url)]) if (existsSync(root)) walk(root);
     expect(hits).toEqual([]);
+    // The walk read the corpus and met the member it guards: an empty pass is not a pass.
+    expect(files).toBeGreaterThan(0);
+    expect(members).toBeGreaterThan(0);
   });
 });
 
