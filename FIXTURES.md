@@ -504,7 +504,7 @@ byte-reproducible. No generator gate rewrites these files. `adk-pause.test.ts`
 gates them against AgJSON §10 item 47.
 
 **ADK confirmation batch engine fixtures.** `packages/e2e/fixtures/adk-confirm-batch/`
-holds runs built by the REAL `@google/adk` 2.5.0 engine over a stub model that asks for every tool in one response, with
+holds runs built by the REAL `@google/adk` engine over a stub model that asks for every tool in one response, with
 no key and no network. Each run is two invokes on one session, as in
 `adk-resume/`: `<name>.invoke1.native.json` pauses, and
 `<name>.invoke2.native.json` is the invoke whose message answers the pause.
@@ -523,12 +523,33 @@ it, the waiting call's response is the engine's pending literal
 `requestedToolConfirmations`. The next event, the invoke's last, is the
 confirmation request, and its `requestedToolConfirmations` names the waiting call. The credential request comes before
 the batch's event, and the batch's event carries its `requestedAuthConfigs`. No
-yielded event carries the placeholder key. Ids and timestamps are the
-engine's, so a rerun is not byte-identical. The files are regenerated only by
+yielded event carries the placeholder key. `gated-beside-plain` was built at
+2.5.0, and `credential-beside-gated` at 2.6.0, where the resume's first event
+also records the consumed credential answer in `stateDelta`, under one key the
+engine reserves (`__adk_internal_…`). Ids and timestamps are the engine's, so a
+rerun is not byte-identical. The files are regenerated only by
 `GEN_ADK_CONFIRM_BATCH=1 … adk-confirm-batch-fixtures.gen.test.ts` and gated by
 `adk-confirm-batch.test.ts`, which pins each file's sha256 (first 16 hex digits),
 checks that the literal is the pinned engine's own text, and pins the stream
 facts above.
+
+**ADK Google credential resume fixtures.** `packages/e2e/fixtures/adk-google-credentials/`
+holds a run built by the REAL `@google/adk` 2.6.0 engine over a stub model, with
+no key and no network: `oauth-exchange`, two invokes on one session as above.
+A `GoogleTool` with an OAuth client asks for a credential; the host answers
+the `adk_request_credential` call with an authorization response; ADK
+exchanges it at Google's token endpoint, the one request the generator answers
+itself with a stubbed `fetch`, and the resume's first event stores the
+credential in `stateDelta` as a JSON string under a key the engine reserves,
+beside the consumed-answer key. Every client and token value is a visibly
+synthetic `SYNTHETIC_…` string. The files are regenerated only by
+`GEN_ADK_GOOGLE_CREDENTIALS=1 … adk-google-credentials-fixtures.gen.test.ts`
+and gated by `adk-google-credentials.test.ts`, which pins each file's sha256
+(first 16 hex digits) and the engine facts above, then reads this run and the
+`credential-beside-gated` resume through the facet: no `state.delta` holds a
+reserved entry (AgJSON §8.0 item 28 (b)), an all-reserved map is the empty
+patch, no emitted event holds a synthetic value, and a planted control that
+renames the reserved key finds the stored entry on the wire.
 
 `packages/e2e/fixtures/openai-hosted/` holds OpenAI Agents SDK runs that call
 built-in (hosted) tools, built by the REAL `@openai/agents` streamed `run()`

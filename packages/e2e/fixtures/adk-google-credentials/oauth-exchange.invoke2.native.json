@@ -1,0 +1,58 @@
+[
+  {
+    "invocationId": "e-b364f930-e5b8-4bd6-a559-efd8e5a095bf",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-list",
+            "name": "list_files",
+            "response": {
+              "files": [
+                "a.txt"
+              ],
+              "authorized": true
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {
+        "__adk_internal_google_token_cache": "{\"token\":\"SYNTHETIC_access_token\",\"refresh_token\":\"SYNTHETIC_refresh_token\",\"token_uri\":\"https://oauth2.googleapis.com/token\",\"client_id\":\"SYNTHETIC_client_id\",\"scopes\":[\"https://www.googleapis.com/auth/drive.readonly\"],\"expiry\":\"2026-12-17T11:49:01.541Z\"}",
+        "__adk_internal_auth_consumed_adk-06ce8a8d-8a3d-4ba4-931b-91ee266d2653": true
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "RWxDPx56",
+    "longRunningToolIds": [],
+    "timestamp": 1797504541545
+  },
+  {
+    "invocationId": "e-b364f930-e5b8-4bd6-a559-efd8e5a095bf",
+    "author": "agent",
+    "id": "KNZ9VBji",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1797504541546,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Done."
+        }
+      ]
+    },
+    "turnComplete": true,
+    "finishReason": "STOP"
+  }
+]

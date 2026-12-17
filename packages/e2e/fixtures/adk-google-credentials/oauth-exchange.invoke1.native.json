@@ -1,0 +1,147 @@
+[
+  {
+    "invocationId": "e-b364f930-e5b8-4bd6-a559-efd8e5a095bf",
+    "author": "agent",
+    "id": "DOzHoyrO",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1797504541385,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-list",
+            "name": "list_files",
+            "args": {}
+          }
+        }
+      ]
+    },
+    "turnComplete": true
+  },
+  {
+    "invocationId": "e-b364f930-e5b8-4bd6-a559-efd8e5a095bf",
+    "author": "agent",
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_credential",
+            "args": {
+              "function_call_id": "call-list",
+              "auth_config": {
+                "credentialKey": "__adk_internal_google_token_cache",
+                "authScheme": {
+                  "type": "oauth2",
+                  "flows": {
+                    "authorizationCode": {
+                      "authorizationUrl": "https://accounts.google.com/o/oauth2/auth",
+                      "tokenUrl": "https://oauth2.googleapis.com/token",
+                      "scopes": {
+                        "https://www.googleapis.com/auth/drive.readonly": "Access to https://www.googleapis.com/auth/drive.readonly"
+                      }
+                    }
+                  }
+                },
+                "rawAuthCredential": {
+                  "authType": "oauth2",
+                  "oauth2": {
+                    "clientId": "SYNTHETIC_client_id",
+                    "clientSecret": "SYNTHETIC_client_secret"
+                  }
+                },
+                "exchangedAuthCredential": {
+                  "authType": "oauth2",
+                  "oauth2": {
+                    "clientId": "SYNTHETIC_client_id",
+                    "clientSecret": "SYNTHETIC_client_secret",
+                    "authUri": "https://accounts.google.com/o/oauth2/auth?client_id=SYNTHETIC_client_id&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.readonly&state=b357e3ac-2a54-4004-be00-26a5c8a2659b&access_type=offline&prompt=consent",
+                    "state": "b357e3ac-2a54-4004-be00-26a5c8a2659b"
+                  }
+                }
+              }
+            },
+            "id": "adk-06ce8a8d-8a3d-4ba4-931b-91ee266d2653"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "longRunningToolIds": [
+      "adk-06ce8a8d-8a3d-4ba4-931b-91ee266d2653"
+    ],
+    "id": "L0i1H6uy",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "timestamp": 1797504541389
+  },
+  {
+    "invocationId": "e-b364f930-e5b8-4bd6-a559-efd8e5a095bf",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-list",
+            "name": "list_files",
+            "response": {
+              "result": "User authorization is required to access Google services for list_files. Please complete the authorization flow."
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {
+        "call-list": {
+          "credentialKey": "__adk_internal_google_token_cache",
+          "authScheme": {
+            "type": "oauth2",
+            "flows": {
+              "authorizationCode": {
+                "authorizationUrl": "https://accounts.google.com/o/oauth2/auth",
+                "tokenUrl": "https://oauth2.googleapis.com/token",
+                "scopes": {
+                  "https://www.googleapis.com/auth/drive.readonly": "Access to https://www.googleapis.com/auth/drive.readonly"
+                }
+              }
+            }
+          },
+          "rawAuthCredential": {
+            "authType": "oauth2",
+            "oauth2": {
+              "clientId": "SYNTHETIC_client_id",
+              "clientSecret": "SYNTHETIC_client_secret"
+            }
+          },
+          "exchangedAuthCredential": {
+            "authType": "oauth2",
+            "oauth2": {
+              "clientId": "SYNTHETIC_client_id",
+              "clientSecret": "SYNTHETIC_client_secret",
+              "authUri": "https://accounts.google.com/o/oauth2/auth?client_id=SYNTHETIC_client_id&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.readonly&state=b357e3ac-2a54-4004-be00-26a5c8a2659b&access_type=offline&prompt=consent",
+              "state": "b357e3ac-2a54-4004-be00-26a5c8a2659b"
+            }
+          }
+        }
+      },
+      "requestedToolConfirmations": {}
+    },
+    "id": "rUMeBixJ",
+    "longRunningToolIds": [],
+    "timestamp": 1797504541389
+  }
+]

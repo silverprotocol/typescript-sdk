@@ -152,6 +152,11 @@ describe("adk confirmation batch engine fixture credential-beside-gated", () => 
     ]);
     expect(i2.slice(2).flatMap((e) => parts(e).map((p) => p.text))).toEqual(["Done."]);
   });
+
+  it("the resume's first event records the consumed credential answer in stateDelta, under one key the engine reserves (adk-google-credentials.test.ts reads it through the facet)", () => {
+    const delta = (i2[0] as { actions?: { stateDelta?: Record<string, unknown> } }).actions?.stateDelta ?? {};
+    expect(Object.entries(delta)).toEqual([[expect.stringMatching(/^__adk_internal_/), true]]);
+  });
 });
 
 describe("adk confirmation batch engine fixtures: bytes", () => {
@@ -162,8 +167,8 @@ describe("adk confirmation batch engine fixtures: bytes", () => {
 });
 
 const HASHES: Record<string, string> = {
-  "credential-beside-gated.invoke1.native.json": "4388c07fa4efffd4",
-  "credential-beside-gated.invoke2.native.json": "dc859d8bc4ca5e41",
+  "credential-beside-gated.invoke1.native.json": "dde01faa2f83049f",
+  "credential-beside-gated.invoke2.native.json": "fbaf3bf05677bae6",
   "gated-beside-plain.invoke1.native.json": "935ad581de74ebfd",
   "gated-beside-plain.invoke2.native.json": "51c77af9b996205c",
 };
