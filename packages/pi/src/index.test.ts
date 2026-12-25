@@ -946,6 +946,22 @@ describe("what stays off the stream", () => {
     }
   });
 
+  it("keeps it out of events it does not know, too", () => {
+    const m = system({ ...said, ...changed });
+    const shapes: Obj[] = [
+      { type: "context_changed", message: m },
+      { type: "context_changed", context: { messages: [m, { role: "user", content: "kept" }] } },
+      { message: m },
+      { type: PI_HOST_ASK, note: m },
+    ];
+    for (const e of shapes) {
+      const r = run([...OPEN, e, CLOSE]);
+      expect(JSON.stringify(r.out)).not.toMatch(LEAF);
+      expect(JSON.stringify(r.of("ext.silverprotocol.frame").concat(r.of("ext.silverprotocol.unparsed")))).toContain('{"role":"system","toolsAdded":2,"toolsRemoved":1}');
+    }
+    expect(JSON.stringify(run([...OPEN, shapes[1]!, CLOSE]).out)).toContain("kept");
+  });
+
   it("marks it on message_start only, also after flush", () => {
     const n = createPiNormalizer();
     const count = (e: Obj) => n.push(e).map((x) => x.type);
@@ -956,6 +972,7 @@ describe("what stays off the stream", () => {
     n.flush();
     const late = n.push({ type: "message_start", message: m });
     expect(late.map((x) => x.type)).toEqual([MARKER]);
+    expect(late[0]).not.toHaveProperty("turnId");
     expect(JSON.stringify(late)).not.toMatch(LEAF);
     expect(count(end(m))).toEqual([]);
   });

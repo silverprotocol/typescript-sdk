@@ -130,17 +130,16 @@ const ASSISTANT_KEYS = [
   "thinkingLevel", "usage", "stopReason", "rawStopReason", "errorMessage", "endTurn", "timestamp", "durationMs",
 ] as const;
 
+/** All that is kept of a system message: the prompt and the tool schemas stay
+ *  out of the copy, so no path can emit them. */
+function systemCounts(m: { [k: string]: unknown }): Rec {
+  const count = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
+  return { role: "system", toolsAdded: count(m["toolsAdded"]), toolsRemoved: count(m["toolsRemoved"]) };
+}
+
 function projectMessage(m: unknown): Rec {
   if (!isObj(m)) return {};
-  if (m["role"] === "system") {
-    // Prompt text and tool schemas stay out of the copy, so no path can emit them.
-    const count = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
-    return {
-      role: "system",
-      toolsAdded: count(m["toolsAdded"]),
-      toolsRemoved: count(m["toolsRemoved"]),
-    };
-  }
+  if (m["role"] === "system") return systemCounts(m);
   if (m["role"] === "toolResult") return withoutDetails(rec(json(m)) ?? {});
   if (m["role"] !== "assistant") return rec(json(m)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
@@ -179,7 +178,7 @@ const KNOWN = new Set([
 ]);
 
 function project(e: unknown, signal: { readonly aborted: boolean } | undefined): Rec {
-  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withoutCallDetails(json(e)) };
+  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withoutPrivate(json(e)) };
   const type = e["type"];
   switch (type) {
     case "agent_start":
@@ -201,7 +200,7 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined):
       return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutDetails(result) };
     }
     default: {
-      const native = rec(withoutCallDetails(json(e))) ?? {};
+      const native = rec(withoutPrivate(json(e))) ?? {};
       return KNOWN.has(type) ? native : { type: "", kind: type, native };
     }
   }
@@ -222,13 +221,15 @@ function withoutDetails({ details: _, ...rest }: Rec): Rec {
   return rest;
 }
 
-/** The same for an event this facet does not know: a later Pi may put a tool's
- *  `details` in a new shape. It is looked for wherever a call is named. Host
- *  events go through it too: a malformed one is carried as it came. */
-function withoutCallDetails(v: JsonValue): JsonValue {
-  if (Array.isArray(v)) return v.map(withoutCallDetails);
+/** The same for an event this facet does not know, and for system messages: a
+ *  later Pi may deliver either in a new shape. A tool's `details` are looked for
+ *  wherever a call is named. Host events go through it too: a malformed one is
+ *  carried as it came. */
+function withoutPrivate(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(withoutPrivate);
   if (!isObj(v)) return v;
-  let o: Rec = Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutCallDetails(x)]));
+  if (v["role"] === "system") return systemCounts(v);
+  let o: Rec = Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutPrivate(x)]));
   if ("toolCallId" in o || o["role"] === "toolResult") {
     o = withoutDetails(o);
     for (const k of ["result", "partialResult"]) {

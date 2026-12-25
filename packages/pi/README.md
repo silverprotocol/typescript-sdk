@@ -103,7 +103,7 @@ reason. It is not on the live ask, and an app may show it to a person.
 | Tool `details` | left out |
 | Diagnostics | type and code only |
 | Custom messages | **sent whole**, live only |
-| Event types this package doesn't know | sent without a tool's `details`, live only |
+| Event types this package doesn't know | sent without system messages or a tool's `details`, live only |
 
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
 patches there, and the model never sees them. This package leaves them out, and
@@ -113,9 +113,9 @@ always carried.
 
 **Custom messages reach your clients whole.** Keep private data out of your own
 message types, or filter the `ext` events before you send them on. Events this
-package doesn't know are sent too. From those it removes `details` only from a
-tool-result message, or from an object that names a `toolCallId`, its `result` and
-its `partialResult`.
+package doesn't know are sent too. In those, an object whose `role` is `"system"`
+becomes its two counts, and `details` are removed only from a tool-result message,
+or from an object that names a `toolCallId`, its `result` and its `partialResult`.
 
 **Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
 `turn.done.outcome.message` when the model refused or was stopped for safety. If
@@ -146,7 +146,8 @@ first failure is reported.
   before the model is called, is counted as a new reply.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
 - **Pushing after `flush()` is not supported.** It doesn't throw, but the events come
-  back as ext events and are not part of the record. Use a new normalizer for each run.
+  back as ext events (a system message as its usual marker) and are not part of the
+  record. Use a new normalizer for each run.
 - A tool event that arrives after its run closed is carried as an ext event, not
   as a result.
 
