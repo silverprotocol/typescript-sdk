@@ -509,11 +509,14 @@ async function resolveVercelSdk() {
   }
 }
 
-/** pi: version-only, like vercel-ai. It is checked once packages/e2e pins Pi. */
+/** pi: version-only, like vercel-ai. Pi is ESM-only: its "." export has no
+ *  `require` or `default` condition, so `require.resolve` of the package name
+ *  throws even where it is installed. Its package.json is exported, and is read
+ *  directly. */
 async function resolvePiSdk() {
   try {
     const requireFromE2e = createRequire(e2ePackageJson);
-    const pkg = resolvePackageRoot(requireFromE2e, "@earendil-works/pi-agent-core");
+    const pkg = JSON.parse(readFileSync(requireFromE2e.resolve("@earendil-works/pi-agent-core/package.json"), "utf8"));
     return { version: pkg.version };
   } catch (err) {
     throw new SdkNotInstalled(String(err instanceof Error ? err.message : err));
