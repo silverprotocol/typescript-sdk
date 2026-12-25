@@ -3281,6 +3281,11 @@ describe("createAdkNormalizer — adk 2.6.0 LlmResponse and EventActions members
   const cacheMetadata = { cacheName: "projects/p/locations/l/cachedContents/c1", expireTime: 1797400000, fingerprint: "f0", invocationsUsed: 1, contentsCount: 3, createdAt: 1797390000 };
   const logprobsResult = { chosenCandidates: [{ token: "Hi", logProbability: -0.25 }], topCandidates: [{ candidates: [{ token: "Hi", logProbability: -0.25 }] }] };
   const final = (extra: Partial<AdkEvent> = {}) => event([{ text: "Hi" }], { partial: false, turnComplete: true, finishReason: "STOP", ...extra });
+  const toJsonRecord = (e: AdkEvent): { [k: string]: JsonValue } => {
+    const v = toJson(e);
+    if (typeof v !== "object" || v === null || Array.isArray(v)) throw new Error("not an object");
+    return v;
+  };
 
   it("carries the four LlmResponse members verbatim in one event-level provider-raw block", () => {
     const out = run([final({ cacheCreationTokenCount: 4096, cacheMetadata, avgLogprobs: -0.25, logprobsResult })]);
@@ -3293,6 +3298,18 @@ describe("createAdkNormalizer — adk 2.6.0 LlmResponse and EventActions members
     const out = run([final({ actions: { setModelResponse: { answer: "x", items: [1, 2] }, compaction } })]);
     expect(findProviderRawWith(out, "setModelResponse")?.block.raw).toEqual({ setModelResponse: { answer: "x", items: [1, 2] }, compaction });
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+  });
+
+  it("carries a falsy value of each member: present is not the same as truthy", () => {
+    const falsy = (member: string): JsonValue[] => (member === "setModelResponse" ? [0, false, "", null] : member === "cacheCreationTokenCount" || member === "avgLogprobs" ? [0] : [null]);
+    const carriedBy = (extra: { [k: string]: JsonValue }, member: string) => {
+      const n = createAdkNormalizer({ invokeId: "adk" });
+      return findProviderRawWith([...n.push({ ...toJsonRecord(final()), ...extra }), ...n.flush()], member)?.block.raw;
+    };
+    for (const member of ["cacheCreationTokenCount", "cacheMetadata", "avgLogprobs", "logprobsResult"])
+      for (const value of falsy(member)) expect(carriedBy({ [member]: value }, member), `${member} ${JSON.stringify(value)}`).toEqual({ [member]: value });
+    for (const member of ["setModelResponse", "compaction"])
+      for (const value of falsy(member)) expect(carriedBy({ actions: { [member]: value } }, member), `${member} ${JSON.stringify(value)}`).toEqual({ [member]: value });
   });
 
   it("a setModelResponse value holding a credential is reduced as every node-data carry is", () => {

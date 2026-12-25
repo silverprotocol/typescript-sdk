@@ -316,10 +316,10 @@ describe("createAdkNormalizer — ADK in-band invocation errors over engine-buil
     expect(errorRuns.length).toBeGreaterThanOrEqual(2 * Object.keys(LEGS).length);
   });
 
-  it("every kept @google/adk 2.5.0 run has a 2.5.0 expectation, and the runs every other test here folds include them", () => {
+  it("every kept @google/adk 2.5.0 run has a 2.5.0 expectation, and errorRunsBoth() holds every one of them", () => {
     expect(kept250Runs.length).toBeGreaterThan(0);
     for (const r of kept250Runs) expect(LEGS_250[r.leg], label(r)).toBeDefined();
-    expect(errorRunsBoth().filter((r) => r.version === "2.5.0").length).toBeGreaterThan(0);
+    expect(errorRunsBoth().filter((r) => r.version === "2.5.0")).toHaveLength(kept250Runs.length);
   });
 
   it("ADK's SSE prompt-feedback runs, in which ADK drops the prompt block, meet no invocation error: no error event and no turn.error, each opened turn has exactly one terminal, and the fold is clean", () => {
