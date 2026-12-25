@@ -3,8 +3,8 @@
  * (`@earendil-works/pi-agent-core`, the `Agent` class).
  *
  * Input: each `AgentEvent` an `Agent.subscribe` listener receives, with the
- * run's abort signal as the second argument. Observed at Pi 1.11.0. Pi is an
- * OPTIONAL peer and is never imported: events are read structurally.
+ * run's abort signal as the second argument. Observed at Pi 1.1.0 to 1.11.0;
+ * before 1.1.0 Pi did not say whether a blocked call ran. Pi is an OPTIONAL peer and is never imported: events are read structurally.
  *
  * Frame. A Pi run (`agent_start` to `agent_end`) is one AgJSON turn, and a Pi
  * turn (`turn_start` to `turn_end`) is one step. The assistant message is
@@ -18,9 +18,11 @@
  *    long reply never costs a copy of itself per delta.
  *  - `structuredContent` is on `tool_execution_end` only. The toolResult
  *    message that follows repeats the rest, so the result lands at the end
- *    event and the message emits nothing.
+ *    event and the message emits nothing. One case waits for the messages:
+ *    calls that share an id and run at once. Their end events do not say which
+ *    call ended, and the messages come in the order of the calls.
  *  - A listener that throws before this one can hide any event from it, so the
- *    turn opens on the first event seen, whatever it is.
+ *    turn opens on the first run event seen, whatever it is.
  *  - A tool event can arrive after `agent_end`. A result cannot land on a
  *    closed turn, so it rides the frame carry.
  *  - Nothing on the stream says that a run waits for a person or that a person
@@ -34,7 +36,7 @@ import type {
   AgBlock,
   AgEvent,
   AgFinishReason,
-  AgUsage,
+  AgTrigger,
   JsonValue,
   Normalizer,
 } from "@silverprotocol/core";
@@ -42,6 +44,7 @@ import {
   AgMeta,
   AgPausedAsk,
   AgProviderMeta,
+  AgUsage,
   StreamAssembler,
   copyJson,
   toJsonValueSafe,
@@ -51,16 +54,19 @@ import {
 // ─── public surface ──────────────────────────────────────────────────────────
 
 /** `type` of the event a host pushes when the run itself threw and Pi emitted
- *  no terminal (the low-level `agentLoop()`): `{type, message, code?}`. */
+ *  no terminal (the low-level `agentLoop()`): `{type, message, code?, usage?}`.
+ *  `usage` is an AgJSON usage for work no Pi event reported. */
 export const PI_HOST_ERROR = "__host_error__";
 
 /**
  * `type` of the event a host pushes when a call waits for a person:
  * `{type, ask}`, where `ask` is an AgJSON paused ask and `ask.toolCallId` is
- * Pi's own tool call id. Push it before the run ends. The turn closes `paused`
- * while an ask is pending. An ask tied to a call stops being pending when that
- * call finishes, unless the call was blocked with `terminate: true`, which is
- * how a Pi hook parks a run.
+ * Pi's own tool call id. Push it from the hook, before it waits or blocks.
+ *
+ * A call blocked with `terminate: true` after its ask is parked: the turn closes
+ * `paused` and the call has no result yet. If Pi carries on in the same run
+ * (a queued message makes it), the block becomes the call's error result and the
+ * ask is over. An ask also ends when its call finishes in any other way.
  *
  * @beta
  */
@@ -75,38 +81,36 @@ export const PI_HOST_ASK = "__host_ask__";
  */
 export const PI_HOST_DENIED = "__host_denied__";
 
+/**
+ * Options of {@link createPiNormalizer} that can still change after 1.0.
+ *
+ * @beta
+ */
+export interface PiNormalizerBetaOptions {
+  /** What started this run, for example `{ kind: "resume" }`. Pi does not say. */
+  trigger?: AgTrigger;
+  /** Emit the user messages Pi repeats on its stream (the prompt, steering and
+   *  follow-ups) as `role:"user"` messages. Default false: a host already holds
+   *  the messages it sent. */
+  userMessages?: boolean;
+  /** Carry the system messages Pi puts on its stream, which hold the prompt and
+   *  full tool schemas, as an `unparsed` ext event. Default false: only a marker
+   *  that one was left out is emitted. */
+  systemMessages?: boolean;
+  /** Called with a tool result's `details` before anything can emit them. Return
+   *  a replacement, or `undefined` to omit them. Pi's own tools put local paths
+   *  and file patches there. If it throws, the details are omitted. */
+  redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;
+}
+
 /** Options for {@link createPiNormalizer}. */
-export interface PiNormalizerOptions {
+export interface PiNormalizerOptions extends PiNormalizerBetaOptions {
   /** The stem of this run's turn and message ids. It must be unique per run
    *  within a thread. Default: 64 random bits. Pass one for repeatable output. */
   invokeId?: string;
   /** The thread the host persists this run under. Pi reports none, so without
    *  it the placeholder `"pi"` is stamped, which is not a thread identity. */
   threadId?: string;
-  /**
-   * Emit the user messages Pi repeats on its stream (the prompt, steering and
-   * follow-ups) as `role:"user"` messages. Default false: a host already holds
-   * the messages it sent.
-   *
-   * @beta
-   */
-  userMessages?: boolean;
-  /**
-   * Carry the system messages Pi puts on its stream, which hold the prompt and
-   * full tool schemas, as `ext.silverprotocol.unparsed`. Default false: only a
-   * marker that one was left out is emitted.
-   *
-   * @beta
-   */
-  systemMessages?: boolean;
-  /**
-   * Called with a tool result's `details` before they are emitted as `uiData`.
-   * Return a replacement, or `undefined` to omit them. Pi's own tools put local
-   * paths and file patches there. If it throws, the details are omitted.
-   *
-   * @beta
-   */
-  redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;
 }
 
 /** A {@link Normalizer} whose `push` also takes the listener's abort signal. */
@@ -118,9 +122,11 @@ export interface PiNormalizer extends Normalizer {
 
 // ─── small readers ───────────────────────────────────────────────────────────
 
-/** The `ext.<vendor>.*` segment and the `_meta` key prefix this facet owns. */
+/** The `ext.<vendor>.*` segment this facet emits under. */
 const EXT_VENDOR = "silverprotocol";
-const TOOL_RUN_META = `${EXT_VENDOR}/piToolRun`;
+/** The host record on a tool result. It folds, so it is stored: never derive it
+ *  from the ext segment, which can change. */
+const TOOL_RUN_META = "silverprotocol/piToolRun";
 const THREAD_ID = "pi";
 
 type Rec = { [k: string]: JsonValue };
@@ -157,6 +163,7 @@ function projectMessage(m: unknown, opts: PiNormalizerOptions): Rec {
       ...(opts.systemMessages === true ? { native: json(m) } : {}),
     };
   }
+  if (m["role"] === "toolResult") return withDetails(rec(json(m)) ?? {}, str(m["toolName"]) ?? "", opts);
   if (m["role"] !== "assistant") return rec(json(m)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
   if (Array.isArray(m["diagnostics"])) {
@@ -201,7 +208,7 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
     case "turn_start":
       return { type };
     case "agent_end": // its `messages` repeat the run
-      return { type, aborted: signal?.aborted === true };
+      return { type, aborted: isAborted(signal) };
     case "turn_end": // its `toolResults` repeat the run
     case "message_start":
     case "message_end":
@@ -220,6 +227,14 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
       const native = rec(json(e)) ?? {};
       return KNOWN.has(type) ? native : { type: "", kind: type, native };
     }
+  }
+}
+
+function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
+  try {
+    return signal?.aborted === true;
+  } catch {
+    return false; // never lose the run's end to an unreadable signal
   }
 }
 
@@ -315,7 +330,8 @@ function rawFinish(api: string, raw: string): AgFinishReason | undefined {
       default: return undefined;
     }
   }
-  if (api === "openai-completions") return raw === "content_filter" ? "safety_blocked" : undefined;
+  // OpenRouter appends its upstream's own reason: "content_filter.<reason>".
+  if (api === "openai-completions") return raw.split(".")[0] === "content_filter" ? "safety_blocked" : undefined;
   if (api.includes("responses")) return raw === "incomplete.content_filter" ? "safety_blocked" : undefined;
   return undefined;
 }
@@ -348,13 +364,15 @@ function parseObject(text: string): JsonValue {
 // ─── the normalizer ──────────────────────────────────────────────────────────
 
 interface TextBlock { kind: "text" | "reasoning"; id: string; text: string; ended: boolean; meta?: string }
-interface ToolBlock { kind: "tool"; native?: string; wire?: string; held: string[]; args: string; assembled?: string }
+interface ToolBlock { kind: "tool"; native?: string; wire?: string; name?: string; held: string[]; args: string; assembled?: string }
 type Block = TextBlock | ToolBlock;
+/** A tool call's end event that has not landed: `wire` is its AgJSON call id. */
+interface Held { native: string; wire: string; event: Rec }
 interface OpenMessage { id: string; api: string; provider?: string; blocks: Map<number, Block>; usage?: AgUsage; streamed: boolean }
 
 function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   const a = new StreamAssembler();
-  const threadId = options.threadId ?? THREAD_ID;
+  const threadId = options.threadId || THREAD_ID;
   let turns = 0;
   let messages = 0;
   let steps = 0;
@@ -362,33 +380,81 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   let stepId: string | undefined;
   let cur: OpenMessage | undefined; // the open assistant message
   const usedCallIds = new Set<string>(); // every wire tool call id of this invoke
+  /** A message that never streamed: a real reply, or one the host injected.
+   *  The next event tells, so its message.end waits for that event. */
+  let sealing: { id: string; m: Rec; usage?: AgUsage } | undefined;
   // Reset with each turn:
   let calls: AgUsage[] = []; // usage per model call
-  let streamedError: Rec | undefined; // a real failure that a later synthetic one can hide
-  let last: Rec | undefined; // the message of the last turn_end
-  const waiting = new Map<string, string[]>(); // Pi call id → wire ids with no final result yet
+  let stepCalls = 0; // model calls seen in the open step
+  let firstError: Rec | undefined; // the first model call that failed
+  let last: Rec | undefined; // the last model call, or the message of the last turn_end
+  const waiting = new Map<string, string[]>(); // Pi call id → wire ids not started
+  const active = new Map<string, string[]>(); // Pi call id → wire ids running
+  const ended = new Map<string, Rec[]>(); // Pi call id → end events that match more than one call
   const landed = new Map<string, number>(); // Pi call id → results landed, their message still to come
   const asks = new Map<string, AgPausedAsk>();
   const denied = new Set<string>();
+  let parked: Held[] = [];
 
   function ensureTurn(): string {
     if (turnId === undefined) {
       turnId = `turn_${stem}_${++turns}`;
-      a.openTurn(turnId, threadId);
+      a.openTurn(turnId, threadId, turns === 1 && options.trigger !== undefined ? { trigger: options.trigger } : undefined);
     }
     return turnId;
   }
 
+  function endStep(usage?: AgUsage): void {
+    if (stepId !== undefined && turnId !== undefined) a.emit({ type: "step.done", id: stepId, turnId, ...(usage !== undefined ? { usage } : {}) });
+    stepId = undefined;
+    stepCalls = 0;
+  }
+
+  /** Forget the turn. Its terminal has been emitted. */
   function endTurn(): void {
     turnId = undefined;
     stepId = undefined;
+    stepCalls = 0;
     calls = [];
-    streamedError = undefined;
+    firstError = undefined;
     last = undefined;
     waiting.clear();
+    active.clear();
+    ended.clear();
     landed.clear();
     asks.clear();
     denied.clear();
+    parked = [];
+  }
+
+  /** Emit the waiting message.end. Only a model call's usage counts. */
+  function seal(modelCall: boolean): void {
+    if (sealing === undefined) return;
+    const { id, m, usage } = sealing;
+    sealing = undefined;
+    a.closeMessage(id, modelCall ? usage : undefined);
+    if (!modelCall) return;
+    stepCalls++;
+    if (usage !== undefined) calls.push(usage);
+    last = m;
+    if (m["stopReason"] === "error") firstError ??= m;
+  }
+
+  /** Decide a waiting message from the event that follows it. */
+  function settle(e: Rec): void {
+    if (sealing === undefined || e["type"] === PI_HOST_ASK || e["type"] === PI_HOST_DENIED) return;
+    const failed = (m: Rec | undefined): boolean => m?.["stopReason"] === "error" || m?.["stopReason"] === "aborted";
+    const next = rec(e["message"]);
+    switch (e["type"]) {
+      case "message_start":
+      case "message_end":
+        // A failure right after a failure is Pi reporting a hook that threw.
+        return seal(next?.["role"] === "assistant" && failed(next) && failed(sealing.m));
+      case "turn_start":
+        return seal(false);
+      default:
+        return seal(true);
+    }
   }
 
   const frame = (kind: string, native: JsonValue): void => a.emitExt(EXT_VENDOR, "frame", { kind, frame: native });
@@ -478,6 +544,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     for (let n = 2; usedCallIds.has(wire); n++) wire = `${native === "" ? `call_${msg.id}` : native}~${n}`;
     usedCallIds.add(wire);
     b.native = native;
+    b.name = name;
     b.wire = wire;
     waiting.set(native, [...(waiting.get(native) ?? []), wire]);
     a.toolStart({ toolCallId: wire, name, messageId: msg.id, ...(wire !== native ? { toolMetadata: AgMeta.parse({ piToolCallId: native }) } : {}) });
@@ -567,6 +634,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       }
       if (b.kind === "tool") {
         if (c["type"] !== "toolCall") return true;
+        if (b.wire !== undefined && ((b.native !== "" && c["id"] !== b.native) || c["name"] !== b.name)) return true;
         continue;
       }
       if (c["type"] !== (b.kind === "text" ? "text" : "thinking")) return true;
@@ -577,25 +645,20 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     return false;
   }
 
-  /** Seal a message whose content is not known to be complete. */
-  function endOpenBlocks(msg: OpenMessage): void {
-    for (const b of msg.blocks.values()) {
-      if (b.kind !== "tool") {
-        if (!b.ended) endText(msg, b, {});
-      } else if (b.assembled === undefined) {
-        startTool(msg, b, {}, true);
-        assembleTool(b, parseObject(b.args), {});
-      }
-    }
+  /** End the text of a message that stopped early. A call that was still
+   *  streaming stays unfinished: completing it would invent its arguments. */
+  function endOpenText(msg: OpenMessage): void {
+    for (const b of msg.blocks.values()) if (b.kind !== "tool" && !b.ended) endText(msg, b, {});
   }
 
   /** Pi never ended this message: its provider stream or a listener threw. */
   function abandon(): void {
     if (cur === undefined) return;
-    endOpenBlocks(cur);
-    a.closeMessage(cur.id, cur.usage);
-    if (cur.usage !== undefined) calls.push(cur.usage);
+    const { id, usage } = cur;
+    endOpenText(cur);
     cur = undefined;
+    sealing = { id, m: {}, ...(usage !== undefined ? { usage } : {}) };
+    seal(true);
   }
 
   function endAssistant(m: Rec): void {
@@ -606,7 +669,6 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     const streamed = msg.streamed;
     if (contradicts(msg, content, failed)) {
       // AgJSON cannot replace streamed text in place: withdraw the message and send the final one.
-      endOpenBlocks(msg);
       for (const b of msg.blocks.values()) {
         if (b.kind !== "tool" || b.wire === undefined) continue;
         // The ids stay used: AgJSON has no exception for a removed message, so
@@ -637,23 +699,13 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
         a.providerRaw(msg.id, EXT_VENDOR, c);
       }
     });
-    endOpenBlocks(msg);
+    endOpenText(msg);
     const usage = mapUsage(m["usage"]) ?? msg.usage;
     a.emit({ type: "message.metadata", messageId: msg.id, metadata: AgMeta.parse(messageMetadata(m)) });
-    a.closeMessage(msg.id, usage);
     cur = undefined;
-    // A host can inject an assistant message; it streams nothing and is not a
-    // model call. A call that answered without streaming is counted at turn_end.
-    if (streamed) {
-      if (usage !== undefined) calls.push(usage);
-      if (stop === "error") streamedError ??= m;
-      counted = true;
-    } else {
-      counted = false;
-    }
+    sealing = { id: msg.id, m, ...(usage !== undefined ? { usage } : {}) };
+    if (streamed) seal(true);
   }
-  /** Whether the last ended assistant message is already in `calls`. */
-  let counted = false;
 
   // ── other messages ──
 
@@ -700,21 +752,62 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     });
   }
 
+  function land(turn: string, { native, wire, event }: Held): void {
+    const result = rec(event["result"]) ?? {};
+    const ran = event["durationMs"] !== undefined;
+    toolResult(wire, turn, result, event["isError"] === true, { denied: denied.has(native) && !ran, run: { ...pick(event, ["durationMs"]), ...(event["hostToolName"] !== undefined ? { toolName: event["hostToolName"] } : {}) } });
+    denied.delete(native); // one refusal, one call
+    for (const [id, ask] of asks) if (ask.toolCallId === wire) asks.delete(id);
+  }
+
+  /** Land an end event, or hold it when it parks the run for an answer: Pi
+   *  gives such a call a placeholder, and its real result comes in a later run. */
+  function finish(turn: string, call: Held): void {
+    const { native, wire, event } = call;
+    const blocked = event["durationMs"] === undefined && rec(event["result"])?.["terminate"] === true;
+    const asked = [...asks.values()].some((ask) => ask.toolCallId === wire);
+    if (!blocked || !asked || denied.has(native)) return land(turn, call);
+    parked.push(call);
+    // The placeholder is not a result, but its text is the host's own reason: keep it on the ask.
+    const why = mapContent(rec(event["result"])?.["content"]).flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
+    for (const [id, ask] of asks) {
+      if (ask.toolCallId !== wire || why === "" || why === ask.message) continue;
+      if (ask.message === undefined) asks.set(id, { ...ask, message: why });
+      else if (ask.reason === undefined) asks.set(id, { ...ask, reason: why });
+    }
+  }
+
+  /** The run went on, or was cancelled: the placeholders were the results. */
+  function unpark(turn: string): void {
+    const calls = parked;
+    parked = [];
+    for (const call of calls) land(turn, call);
+  }
+
+  function beginTool(e: Rec): void {
+    const native = str(e["toolCallId"]) ?? "";
+    const [wire, ...rest] = waiting.get(native) ?? [];
+    if (wire === undefined) return;
+    waiting.set(native, rest);
+    active.set(native, [...(active.get(native) ?? []), wire]);
+  }
+
   function toolEvent(e: Rec, final: boolean): void {
     const native = str(e["toolCallId"]) ?? "";
-    const queue = waiting.get(native) ?? [];
-    const wire = queue[0];
+    if ((active.get(native) ?? []).length === 0) beginTool(e); // its start event was hidden
+    const running = active.get(native) ?? [];
+    const wire = running[0];
     // No open call: the event is late, or belongs to an earlier run.
     if (turnId === undefined || wire === undefined) return frame(str(e["type"]) ?? "", e);
-    const result = rec(e["result"]) ?? {};
-    if (!final) return toolResult(wire, turnId, result, false, { more: true });
-    const ran = e["durationMs"] !== undefined;
-    toolResult(wire, turnId, result, e["isError"] === true, { denied: denied.has(native) && !ran, run: pick(e, ["durationMs"]) });
-    waiting.set(native, queue.slice(1));
+    if (running.length > 1) {
+      if (final) ended.set(native, [...(ended.get(native) ?? []), e]);
+      else frame(str(e["type"]) ?? "", e); // progress of one of several calls: which one is not known
+      return;
+    }
+    if (!final) return toolResult(wire, turnId, rec(e["result"]) ?? {}, false, { more: true });
+    active.delete(native);
     landed.set(native, (landed.get(native) ?? 0) + 1);
-    // Blocked with terminate is how a hook parks a run for an answer.
-    const parked = !ran && result["terminate"] === true && !denied.has(native);
-    if (!parked) for (const [id, ask] of asks) if (ask.toolCallId === wire) asks.delete(id);
+    finish(turnId, { native, wire, event: e });
   }
 
   function toolResultMessage(m: Rec, turn: string): void {
@@ -724,103 +817,149 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       landed.set(native, n - 1); // repeats the result already landed
       return;
     }
+    const running = active.get(native) ?? [];
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "details", "usage"]) };
+    const events = ended.get(native) ?? [];
+    if (events.length > 0 && running[0] !== undefined) {
+      // Messages come in call order. Take the end event with this message's
+      // content, for the parts only the end event has.
+      const same = (e: Rec): boolean =>
+        e["durationMs"] === own["durationMs"] &&
+        JSON.stringify([rec(e["result"])?.["content"] ?? [], rec(e["result"])?.["details"]]) === JSON.stringify([m["content"], m["details"]]);
+      const i = Math.max(0, events.findIndex(same));
+      ended.set(native, events.filter((_, k) => k !== i));
+      active.set(native, running.slice(1));
+      return finish(turn, { native, wire: running[0], event: events[i] ?? own });
+    }
     // A result the host supplied, or one whose end event this listener never got.
-    const queue = waiting.get(native) ?? [];
-    const wire = queue[0] ?? native;
-    if (wire === "" || (queue.length === 0 && usedCallIds.has(native))) return frame("toolResult", m);
+    const open = running.length > 0 ? active : waiting;
+    const [wire = native, ...rest] = open.get(native) ?? [];
+    if (wire === "" || ((open.get(native) ?? []).length === 0 && usedCallIds.has(native))) return frame("toolResult", m);
+    open.set(native, rest);
     usedCallIds.add(wire);
-    waiting.set(native, queue.slice(1));
-    const name = str(m["toolName"]) ?? "";
-    toolResult(wire, turn, withDetails(m, name, options), m["isError"] === true, { run: pick(m, ["durationMs", "toolName"]) });
+    land(turn, { native, wire, event: { ...own, hostToolName: m["toolName"] ?? "" } });
   }
 
   // ── closes ──
 
-  function closeRun(aborted: boolean): void {
-    if (turnId === undefined) return; // a repeated agent_end
-    abandon();
-    // A run that threw after a real failure reports the throw; the failure is the cause.
-    const end = last?.["stopReason"] === "error" ? (streamedError ?? last) : last;
-    const stop = str(end?.["stopReason"]);
+  /** A parked call is Pi's sign that the run stopped for an answer. */
+  const pauseSignalled = (): boolean => parked.length > 0 && asks.size > 0;
+
+  /** Results that could not be matched to one of several calls with the same id. */
+  function carryEnded(): void {
+    for (const events of ended.values()) for (const e of events) frame("tool_execution_end", e);
+    ended.clear();
+  }
+
+  function closePaused(turn: string): void {
+    carryEnded();
     const usage = sumUsage(calls);
-    const withUsage = usage !== undefined ? { usage } : {};
+    endStep();
+    a.closeTurnDone(turn, { outcome: { type: "paused", asks: [...asks.values()] }, finishReason: "paused", ...(usage !== undefined ? { usage } : {}) });
+    endTurn();
+  }
+
+  function closeRun(aborted: boolean): void {
+    if (turnId === undefined && turns > 0) return; // a repeated agent_end
+    const turn = ensureTurn();
+    carryEnded();
+    // A hook that throws after a failed call makes Pi report the hook. The first
+    // failure is the cause, so it is the one shown.
+    const end = last?.["stopReason"] === "error" ? (firstError ?? last) : last;
+    const stop = str(end?.["stopReason"]);
     const finished = stop === "stop" || stop === "length";
     if (stop === "aborted" || (aborted && !finished)) {
-      a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
+      unpark(turn);
+      endStep();
+      a.emit({ type: "turn.abort", turnId: turn, reason: "cancelled" });
       return endTurn();
     }
+    if (stop !== "error" && asks.size > 0) return closePaused(turn);
+    const usage = sumUsage(calls);
+    const withUsage = usage !== undefined ? { usage } : {};
     const raw = str(end?.["rawStopReason"]);
     const typed = raw !== undefined ? rawFinish(str(end?.["api"]) ?? "", raw) : undefined;
+    endStep();
     if (stop === "error") {
-      const message = str(end?.["errorMessage"]) || "The run ended with an error";
-      if (typed === undefined) a.closeTurnError(turnId, { message, ...withUsage });
-      else a.closeTurnDone(turnId, { outcome: { type: "error", message }, finishReason: typed, ...(typed === "safety_blocked" && raw !== undefined ? { safety: [{ category: raw }] } : {}), ...withUsage });
-      return endTurn();
-    }
-    if (asks.size > 0) {
-      a.closeTurnDone(turnId, { outcome: { type: "paused", asks: [...asks.values()] }, finishReason: "paused", ...withUsage });
+      const message = str(end?.["errorMessage"]) || RUN_FAILED;
+      if (typed === undefined) a.closeTurnError(turn, { message, ...withUsage });
+      else a.closeTurnDone(turn, { outcome: { type: "error", message }, finishReason: typed, ...(typed === "safety_blocked" && raw !== undefined ? { safety: [{ category: raw }] } : {}), ...withUsage });
       return endTurn();
     }
     const known: { [k: string]: AgFinishReason } = { stop: "stop", length: "token_limit", toolUse: "tool_call", deferred: "other" };
     const finishReason = typed ?? (stop !== undefined && Object.hasOwn(known, stop) ? known[stop]! : "unknown");
     const fallback = finishReason === "other" || finishReason === "unknown";
-    a.closeTurnDone(turnId, { outcome: { type: "success" }, finishReason, ...(fallback && stop !== undefined ? { finishReasonRaw: stop } : {}), ...withUsage });
+    a.closeTurnDone(turn, { outcome: { type: "success" }, finishReason, ...(fallback && stop !== undefined ? { finishReasonRaw: stop } : {}), ...withUsage });
+    endTurn();
+  }
+
+  function hostError(e: Rec): void {
+    abandon();
+    carryEnded();
+    // An error after a park: the paused turn keeps its asks, and the error gets a turn of its own.
+    if (turnId !== undefined && pauseSignalled()) closePaused(turnId);
+    const turn = ensureTurn();
+    const code = str(e["code"]);
+    const reported = AgUsage.safeParse(e["usage"]);
+    const usage = sumUsage(reported.success ? [...calls, reported.data] : calls);
+    endStep();
+    a.closeTurnError(turn, { message: str(e["message"]) || RUN_FAILED, ...(code !== undefined ? { code } : {}), ...(usage !== undefined ? { usage } : {}) });
     endTurn();
   }
 
   function drive(e: Rec): void {
+    settle(e);
+    const m = rec(e["message"]) ?? {};
     switch (e["type"]) {
       case "agent_start":
         ensureTurn();
         return;
       case "turn_start": {
         const turn = ensureTurn();
-        if (stepId !== undefined) a.emit({ type: "step.done", id: stepId, turnId: turn });
+        unpark(turn); // a queued message made Pi go on
+        endStep();
         stepId = `step_${turn}_${++steps}`;
         a.emit({ type: "step.start", id: stepId, turnId: turn });
         return;
       }
       case "message_start":
-        if (rec(e["message"])?.["role"] !== "assistant") return; // message_end repeats it
+        ensureTurn();
+        if (m["role"] !== "assistant") return; // message_end repeats it
         abandon();
-        cur = openAssistant(rec(e["message"]) ?? {});
-        cur.streamed = rec(e["message"])?.["stopReason"] === "pending";
+        // Pi reports a failure in the step that parked the run.
+        if (m["stopReason"] === "error" && turnId !== undefined && pauseSignalled()) closePaused(turnId);
+        cur = openAssistant(m);
+        cur.streamed = m["stopReason"] === "pending";
         return;
       case "message_update":
         return update(e);
       case "message_end":
-        return endMessage(rec(e["message"]) ?? {});
+        return endMessage(m);
       case "turn_end": {
-        const turn = ensureTurn();
+        ensureTurn();
         abandon();
-        last = rec(e["message"]) ?? {};
-        const usage = mapUsage(last["usage"]);
-        if (!counted && usage !== undefined) calls.push(usage);
-        counted = false;
-        if (stepId !== undefined) a.emit({ type: "step.done", id: stepId, turnId: turn, ...(usage !== undefined ? { usage } : {}) });
-        stepId = undefined;
+        last = m;
+        const usage = mapUsage(m["usage"]);
+        // Its message events were hidden from this listener.
+        if (stepCalls === 0 && usage !== undefined) calls.push(usage);
+        endStep(usage);
         return;
       }
       case "agent_end":
+        abandon();
         return closeRun(e["aborted"] === true);
       case "tool_execution_start":
-        return; // the call is already open, from the assistant message
+        return beginTool(e);
       case "tool_execution_update":
         return toolEvent(e, false);
       case "tool_execution_end":
         return toolEvent(e, true);
-      case PI_HOST_ERROR: {
-        const turn = ensureTurn();
-        abandon();
-        const code = str(e["code"]);
-        const usage = sumUsage(calls);
-        a.closeTurnError(turn, { message: str(e["message"]) || "The run ended with an error", ...(code !== undefined ? { code } : {}), ...(usage !== undefined ? { usage } : {}) });
-        return endTurn();
-      }
+      case PI_HOST_ERROR:
+        return hostError(e);
       case PI_HOST_ASK: {
         const parsed = AgPausedAsk.safeParse(e["ask"]);
         if (!parsed.success || turnId === undefined) return frame(PI_HOST_ASK, e);
-        const wire = parsed.data.toolCallId === undefined ? undefined : (waiting.get(parsed.data.toolCallId)?.[0] ?? parsed.data.toolCallId);
+        const wire = parsed.data.toolCallId === undefined ? undefined : (active.get(parsed.data.toolCallId)?.at(-1) ?? waiting.get(parsed.data.toolCallId)?.[0] ?? parsed.data.toolCallId);
         const ask: AgPausedAsk = { ...parsed.data, ...(wire !== undefined ? { toolCallId: wire } : {}) };
         asks.set(ask.askId, ask);
         a.emit({ type: "hitl.ask", turnId, ...ask });
@@ -846,8 +985,14 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return a.drain();
     },
     flush(): AgEvent[] {
+      seal(true);
       abandon();
-      return [...a.drain(), ...a.flush()];
+      carryEnded();
+      if (turnId !== undefined && pauseSignalled()) closePaused(turnId);
+      endStep();
+      const out = [...a.drain(), ...a.flush()];
+      endTurn(); // anything pushed later is late
+      return out;
     },
   };
 }
@@ -865,7 +1010,7 @@ function messageMetadata(m: Rec): Rec {
   return {
     ...pick(m, [
       "api", "provider", "responseModel", "responseId", "stopReason", "rawStopReason", "endTurn", "timestamp",
-      "durationMs", "thinkingLevel", "providerThinkingLevel", "diagnostics", "deferred", "errorMessage",
+      "durationMs", "thinkingLevel", "providerThinkingLevel", "diagnostics", "deferred",
     ]),
     ...(mapped !== undefined && usage !== undefined
       ? {
@@ -878,6 +1023,7 @@ function messageMetadata(m: Rec): Rec {
 }
 
 const UNREADABLE = "__unreadable__";
+const RUN_FAILED = "The run ended with an error";
 
 function mintInvokeNonce(): string {
   const bytes = new Uint8Array(8);
@@ -891,13 +1037,16 @@ function mintInvokeNonce(): string {
  * call `flush()` once when the run settles.
  */
 export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormalizer {
-  const stem = options.invokeId ?? `pi_${mintInvokeNonce()}`;
-  const inner = withAtomicPush(() => createInner(options, stem));
+  const { invokeId, threadId, ...rest } = options ?? {};
+  // A caller without types can pass anything here, and these two reach every event.
+  const opts: PiNormalizerOptions = { ...rest, ...(typeof threadId === "string" ? { threadId } : {}) };
+  const stem = typeof invokeId === "string" && invokeId !== "" ? invokeId : `pi_${mintInvokeNonce()}`;
+  const inner = withAtomicPush(() => createInner(opts, stem));
   return {
     push(native, signal) {
       let e: Rec;
       try {
-        e = project(native, signal, options);
+        e = project(native, signal, opts);
       } catch {
         e = { type: UNREADABLE }; // a getter threw; the guard reports it as an error event
       }

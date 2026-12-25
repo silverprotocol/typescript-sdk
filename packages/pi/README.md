@@ -51,14 +51,23 @@ push({ type: PI_HOST_ASK, ask });
 push({ type: PI_HOST_DENIED, toolCallId: toolCall.id });
 ```
 
-Here `push` is `pi.push` plus your own `send`. A parked run closes `paused` with
-the ask on it. Queued steering or follow-up messages make Pi carry on in spite of
-the park, so clear them first.
+Here `push` is `pi.push` plus your own `send`.
 
-To resume with a late result, pass it to `agent.prompt([toolResult])`. A result
-written into `agent.state.messages` before `continue()` never reaches the stream.
+**A parked call has no result yet.** The run closes `paused` with the ask on it.
+Pi's placeholder is not sent as a result; your block reason is kept on the ask.
 
-## What is left out
+- **To resume,** remove Pi's placeholder from `agent.state.messages`, then call
+  `agent.prompt([toolResult])` with a new normalizer. A result written into
+  `agent.state.messages` before `continue()` never reaches the stream.
+- **If the run fails after the park,** the turn still closes `paused`, and the
+  error gets a turn of its own.
+- **If Pi carries on in the same run,** the block becomes the call's error result
+  and the ask is over. Queued steering or follow-up messages cause this, so clear
+  them before you park.
+- **If the run fails while your hook is still waiting,** the turn closes with the
+  error. The ask was sent live but is not in the stored record.
+
+## What is left out, and what is not
 
 | What | Default | Option |
 | --- | --- | --- |
@@ -66,9 +75,13 @@ written into `agent.state.messages` before `continue()` never reaches the stream
 | User messages Pi repeats | not emitted | `userMessages: true` |
 | Tool `details` | emitted as `uiData`; they can hold local paths | `redactDetails` |
 | Diagnostics | type and code only | none |
+| Custom messages, and event types this package doesn't know | **sent whole**, live only | none |
 
-Pi's error text is passed on as Pi wrote it. If your provider or gateway can put
-secrets in error messages, filter `turn.error` before showing it to users.
+**Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
+`turn.done.outcome.message` when the model refused or was stopped for safety. If
+your provider or gateway can put secrets in error messages, filter both before
+showing them to users. When a hook throws after a failed model call, only the
+first failure is reported.
 
 ## Limits
 
@@ -82,9 +95,12 @@ secrets in error messages, filter `turn.error` before showing it to users.
   `prompt.blocked`.
 - **A `deferred` reply closes as a success with no answer yet**
   (`finishReason: "other"`, `finishReasonRaw: "deferred"`).
+- **When a model call fails, text that already streamed stays,** even if Pi's
+  final message no longer has it. A tool call that was cut off has no arguments.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
-- A tool event that arrives after its run closed is carried as
-  `ext.silverprotocol.frame`, not as a result.
+- A tool event that arrives after its run closed is carried as an ext event, not
+  as a result.
 
-Built and tested against Pi 1.11.0. Pi's minor releases can contain breaking
-changes, so the supported range stops at the next one.
+Tested on recorded runs of a real Pi 1.11.0 `Agent` with Pi's fake provider, and
+the same runs give the same events on every release from 1.1.0. Pi's minor
+releases can contain breaking changes, so the supported range stops at the next one.

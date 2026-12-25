@@ -1,0 +1,96 @@
+/**
+ * Replays what a real Pi 1.11.0 `Agent` sent its listener (fixtures/agent.json,
+ * made by fixtures/record.mjs with Pi's own fake provider). Every run must fold
+ * cleanly, and its events must match fixtures/agent.golden.json exactly.
+ *
+ * To accept a change: UPDATE_PI_GOLDEN=1 npx vitest run packages/pi, then read the diff.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { AgEvent, reduce } from "@silverprotocol/core";
+import { createPiNormalizer } from "./index.js";
+
+interface Push { event: unknown; aborted?: boolean }
+const file = (name: string): URL => new URL(`../fixtures/${name}`, import.meta.url);
+const { scenes } = JSON.parse(readFileSync(file("agent.json"), "utf8")) as { scenes: { name: string; runs: Push[][] }[] };
+
+function replay(runs: Push[][]): AgEvent[][] {
+  return runs.map((pushes, i) => {
+    const n = createPiNormalizer({ invokeId: `run${i + 1}`, threadId: "T" });
+    return [...pushes.flatMap(({ event, aborted }) => n.push(event, { aborted: aborted === true })), ...n.flush()];
+  });
+}
+
+/** One line per scene: how each turn closed, then each message with its results. */
+function summary(runs: AgEvent[][]): string {
+  const { turns, messages } = reduce(runs.flat()).result;
+  const closes = turns.map((t) => [t.outcome?.type, t.finishReason].filter(Boolean).join(":"));
+  const parts = messages.map((m) => `${m.role}[${m.content.map((b) => (b.type === "tool-result" ? `${b.toolCallId}=${b.outcome}` : b.type === "tool-call" ? `call ${b.toolCallId}` : b.type)).join(" ")}]`);
+  return `${closes.join(", ")} | ${parts.join(" ")}`;
+}
+
+const EXPECTED: Record<string, string> = {
+  "text": "success:stop | assistant[text]",
+  "reasoning, text, a tool with progress": "success:stop | assistant[reasoning text call c1] tool[c1=ok] assistant[text]",
+  "two tools, the second ends first": "success:stop | assistant[call s call f] tool[f=ok] tool[s=ok] assistant[text]",
+  "blocked by a hook": "success:stop | assistant[call c1] tool[c1=error] assistant[text]",
+  "refused by a person": "success:stop | assistant[call c1] tool[c1=denied] assistant[text]",
+  "refused once, then blocked by policy under the same id": "success:stop | assistant[call c1] tool[c1=denied] assistant[call c1~2] tool[c1~2=error] assistant[text]",
+  // The parked call has no result until the second run brings one.
+  "parked, then resumed with the result": "paused:paused, success:stop | assistant[call c1] tool[c1=ok] assistant[text]",
+  "parked, but a queued message goes on": "success:stop | assistant[call c1] tool[c1=error] assistant[text]",
+  "parked, then a hook throws": "paused:paused, error | assistant[call c1] assistant[]",
+  "parked, then cancelled": "aborted | assistant[call c1] tool[c1=error]",
+  "one call parked beside one that ran": "paused:paused | assistant[call c1 call c2] tool[c2=ok]",
+  "asked, approved while the hook waits": "success:stop | assistant[call c1] tool[c1=ok] assistant[text]",
+  "asked, approved, ran, and ended the run": "success:tool_call | assistant[call c1] tool[c1=ok]",
+  "parked without an ask": "success:tool_call | assistant[call c1] tool[c1=error]",
+  "cancelled mid-text": "aborted | assistant[text]",
+  "cancelled, but the tool ignores it and ends the run": "aborted | assistant[call c1] tool[c1=ok]",
+  "cancelled after the answer was finished": "success:stop | assistant[text]",
+  "provider error": "error | assistant[text]",
+  "rejected before any stream event": "error | assistant[]",
+  "a hook throws after a streamed failure": "error | assistant[text] assistant[]",
+  "a hook throws after a rejected request": "error | assistant[] assistant[]",
+  "a host callback throws": "error | assistant[]",
+  "a host callback throws between turns": "error | assistant[call c1] tool[c1=ok] assistant[]",
+  "steering during a tool": "success:stop | assistant[call c1] tool[c1=ok] assistant[text]",
+  "a follow-up": "success:stop | assistant[text] assistant[text]",
+  "cut off by length, with a tool call": "success:stop | assistant[call c1] tool[c1=error] assistant[text]",
+  "cut off by length": "success:token_limit | assistant[text]",
+  "deferred": "success:other | assistant[]",
+  "unknown tool": "success:stop | assistant[call c1] tool[c1=error] assistant[text]",
+  "custom and injected messages": "success:stop | assistant[text] assistant[text]",
+  "the same id in two turns": "success:stop | assistant[call c1] tool[c1=ok] assistant[call c1~2] tool[c1~2=ok] assistant[text]",
+  "the same id twice in one message, the second ends first": "success:stop | assistant[call c call c~2] tool[c=ok] tool[c~2=ok] assistant[text]",
+  "tools changed": "success:stop | assistant[text]",
+  "an earlier listener throws at agent_start": "error | assistant[]",
+  "an earlier listener throws at agent_end": "error | assistant[text] assistant[]",
+  "a later listener throws at agent_end": "success:stop, error | assistant[text] assistant[]",
+  "a later listener throws mid-text": "error | assistant[text] assistant[]",
+  // The late results ride the frame carry: a closed turn cannot take them.
+  "tool events after agent_end": "error | assistant[call s call f] assistant[]",
+};
+
+if (process.env["UPDATE_PI_GOLDEN"] !== undefined) {
+  writeFileSync(file("agent.golden.json"), `{\n${scenes.map((s) => `${JSON.stringify(s.name)}:${JSON.stringify(replay(s.runs))}`).join(",\n")}\n}\n`);
+}
+const golden = JSON.parse(readFileSync(file("agent.golden.json"), "utf8")) as Record<string, unknown>;
+
+describe("recorded runs of the real Agent", () => {
+  it("covers every scene", () => {
+    expect(scenes.map((s) => s.name).sort()).toEqual(Object.keys(EXPECTED).sort());
+    expect(Object.keys(golden).sort()).toEqual(Object.keys(EXPECTED).sort());
+  });
+
+  it.each(scenes)("$name", ({ name, runs }) => {
+    const out = replay(runs);
+    for (const run of out) {
+      expect(run.map((e) => e.seq)).toEqual(run.map((_, i) => i));
+      for (const e of run) expect(AgEvent.safeParse(e).success, JSON.stringify(e)).toBe(true);
+    }
+    expect(reduce(out.flat()).needsResync).toBe(false);
+    expect(summary(out)).toBe(EXPECTED[name]);
+    expect(JSON.parse(JSON.stringify(out))).toEqual(golden[name]);
+  });
+});
