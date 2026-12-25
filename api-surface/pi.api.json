@@ -45,7 +45,7 @@
     "module": "index",
     "tag": "beta",
     "decl": [
-      "export interface PiNormalizerBetaOptions {\n    trigger?: AgTrigger;\n    userMessages?: boolean;\n    systemMessages?: boolean;\n    redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;\n}"
+      "export interface PiNormalizerBetaOptions {\n    systemMessages?: boolean;\n    redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;\n}"
     ]
   },
   "PiNormalizerOptions": {

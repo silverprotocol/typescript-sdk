@@ -113,11 +113,6 @@ describe("frame", () => {
     for (const e of [toolEnd("c1"), { type: PI_HOST_DENIED, toolCallId: "c1" }]) expect(run([e]).of("turn.start")).toHaveLength(0);
   });
 
-  it("stamps the trigger on the first turn only", () => {
-    const r = run([...OPEN, ...textReply(), CLOSE, ...OPEN, ...textReply(), CLOSE], { trigger: { kind: "resume" } });
-    expect(r.turns.map((t) => t.trigger)).toEqual([{ kind: "resume" }, undefined]);
-  });
-
   it("survives options and signals of the wrong type", () => {
     for (const o of [null, { threadId: 7, invokeId: {} }, { threadId: "", invokeId: "" }]) {
       const e = createPiNormalizer(o as never).push({ type: "agent_start" })[0];
@@ -347,8 +342,10 @@ describe("streaming", () => {
 
   it("closes an open reply before any other message", () => {
     const half = [...OPEN, start(), upd("text_start", 0, [text("")]), upd("text_delta", 0, [text("a")], { delta: "a" })];
-    const r = run([...half, end({ role: "user", content: "hi", timestamp: 1 }), ...textReply(), CLOSE], { userMessages: true });
-    expect(r.messages.map((m) => m.role)).toEqual(["assistant", "user", "assistant"]);
+    const r = run([...half, end({ role: "app_note", text: "n" }), ...textReply(), CLOSE]);
+    const types = r.out.map((e) => e.type);
+    expect(types.indexOf("message.end")).toBeLessThan(types.indexOf("ext.silverprotocol.frame"));
+    expect(r.messages.map((m) => m.role)).toEqual(["assistant", "assistant"]);
   });
 
   it("reads messages with missing members", () => {
@@ -693,12 +690,12 @@ describe("approvals", () => {
   it("leaves a parked call without a result, and lands the real one in the next run", () => {
     const parked = [...OPEN, ...callReply(call("c1")), ask, blocked(true), toolMsg("c1"), CALL_END, CLOSE];
     const first = createPiNormalizer({ invokeId: "a", threadId: "T" });
-    const second = createPiNormalizer({ invokeId: "b", threadId: "T", trigger: { kind: "resume" } });
+    const second = createPiNormalizer({ invokeId: "b", threadId: "T" });
     const out = [...parked.flatMap((e) => first.push(e)), ...first.flush(), ...[...OPEN, toolMsg("c1", { content: [text("real")] }), ...textReply(), CLOSE].flatMap((e) => second.push(e)), ...second.flush()];
     const { result, needsResync } = reduce(out);
     expect(needsResync).toBe(false);
     expect(result.messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result")).toMatchObject([{ toolCallId: "c1", outcome: "ok", content: [{ text: "real" }] }]);
-    expect(result.turns.map((t) => [t.outcome?.type, t.trigger?.kind])).toEqual([["paused", undefined], ["success", "resume"]]);
+    expect(result.turns.map((t) => t.outcome?.type)).toEqual(["paused", "success"]);
   });
 
   it("keeps the hook's own reason on the ask", () => {
@@ -908,12 +905,10 @@ describe("what stays off the stream", () => {
     expect(JSON.stringify(r.out)).not.toMatch(/MSG|STACK|URL/);
   });
 
-  it("emits user messages only when asked", () => {
-    const natives = [...OPEN, end({ role: "user", content: "hi", timestamp: 1 }), ...textReply(), CLOSE];
-    expect(run(natives).messages.map((m) => m.role)).toEqual(["assistant"]);
-    const r = run(natives, { userMessages: true });
-    expect(r.messages).toMatchObject([{ role: "user", content: [{ type: "text", text: "hi" }] }, { role: "assistant" }]);
-    expect(r.of("message.start")[0]).toHaveProperty("stepId");
+  it("does not repeat the user messages the host sent", () => {
+    const r = run([...OPEN, end({ role: "user", content: "hi there", timestamp: 1 }), ...textReply(), CLOSE]);
+    expect(r.messages.map((m) => m.role)).toEqual(["assistant"]);
+    expect(JSON.stringify(r.out)).not.toContain("hi there");
   });
 
   it("emits no __proto__ member from arguments, details or a frame", () => {

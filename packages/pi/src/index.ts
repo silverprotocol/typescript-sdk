@@ -36,7 +36,6 @@ import type {
   AgBlock,
   AgEvent,
   AgFinishReason,
-  AgTrigger,
   JsonValue,
   Normalizer,
 } from "@silverprotocol/core";
@@ -87,12 +86,6 @@ export const PI_HOST_DENIED = "__host_denied__";
  * @beta
  */
 export interface PiNormalizerBetaOptions {
-  /** What started this run, for example `{ kind: "resume" }`. Pi does not say. */
-  trigger?: AgTrigger;
-  /** Emit the user messages Pi repeats on its stream (the prompt, steering and
-   *  follow-ups) as `role:"user"` messages. Default false: a host already holds
-   *  the messages it sent. */
-  userMessages?: boolean;
   /** Carry the system messages Pi puts on its stream, which hold the prompt and
    *  full tool schemas, as an `unparsed` ext event. Default false: only a marker
    *  that one was left out is emitted. */
@@ -401,7 +394,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   function ensureTurn(): string {
     if (turnId === undefined) {
       turnId = `turn_${stem}_${++turns}`;
-      a.openTurn(turnId, threadId, turns === 1 && options.trigger !== undefined ? { trigger: options.trigger } : undefined);
+      a.openTurn(turnId, threadId);
     }
     return turnId;
   }
@@ -723,15 +716,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       a.emitExt(EXT_VENDOR, "omitted", { what: "system-message", toolsAdded: m["toolsAdded"] ?? 0, toolsRemoved: m["toolsRemoved"] ?? 0 });
     } else if (role === "toolResult") {
       toolResultMessage(m, turn);
-    } else if (role === "user") {
-      if (options.userMessages !== true) return;
-      const id = `msg_${turn}_${++messages}`;
-      a.openMessage({ id, role: "user", turnId: turn, threadId, ...(stepId !== undefined ? { stepId } : {}) });
-      mapContent(m["content"]).forEach((block) => a.contentBlock(id, block));
-      a.closeMessage(id);
-    } else {
+    } else if (role !== "user") {
       frame(role ?? "", m);
-    }
+    } // Pi repeats the host's own user messages: nothing to add.
   }
 
   // ── tools ──

@@ -99,7 +99,7 @@ reason. It is not on the live ask, and an app may show it to a person.
 | What | Default | Option |
 | --- | --- | --- |
 | System messages (your prompt and tool schemas) | a marker, no content | `systemMessages: true` |
-| User messages Pi repeats | not emitted | `userMessages: true` |
+| User messages Pi repeats | not emitted; a steered message leaves no mark in the record | none |
 | Tool `details` | emitted as `uiData`; they can hold local paths | `redactDetails` |
 | Diagnostics | type and code only | none |
 | Custom messages, and event types this package doesn't know | **sent whole**, live only | none |
