@@ -5,6 +5,19 @@ streaming → `AgEvent[]`) — fixture-tested. It **sits on top of your OpenAI
 Agents run** and translates its native stream into framework-neutral AgJSON;
 it doesn't replace the SDK you already use.
 
+> **Works with the Responses API only, for now.** That is the SDK's default for
+> OpenAI models. If an agent uses Chat Completions (`OpenAIChatCompletionsModel`,
+> `useResponses: false` or `setDefaultOpenAIAPI("chat_completions")`), a model
+> through the AI SDK adapter (`aisdk()` from `@openai/agents-extensions`), or a
+> `Model` class of your own, its text, reasoning, tool calls and usage are not
+> mapped, and a plain chat can produce no event at all. (Text of a message that
+> has no id arrives as `ext.openai.late-message`.) When only one of several
+> agents uses such a model, every turn can still close as a success.
+> The run itself is not affected: the SDK's `finalOutput` and `history` are
+> complete. Until this is fixed, use the Responses API where your provider offers
+> it, or take the reply from the SDK's result. You also need a streamed run
+> (`{ stream: true }`): a run without it has no event stream to normalize.
+
 ## Install
 
 ```sh
@@ -79,7 +92,8 @@ agEvents.push(...n.flush());         // seal anything still open
 ```
 
 `push()` returns the `AgEvent[]` synthesized from each native stream event
-(`RunItemStreamEvent`s or raw Responses-API events — both handled); `flush()`
+(run items, and the Responses events the SDK wraps as
+`raw_model_stream_event`); `flush()`
 drains buffered end-of-stream state. Any async/sync iterable of those native
 events works — a live streamed run, or events you captured earlier.
 
