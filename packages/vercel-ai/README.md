@@ -111,8 +111,8 @@ as success:
 
 **Read the pause from `outcome.type`,** not from `finishReason`: a reply that was
 also cut short keeps `token_limit`, `safety_blocked` or `other` there. You can
-answer its asks too. An older `ai` reports a failed (6.0.0) or cut-off (before
-7.0.149) reply as `other`, so with an ask open it closes paused as well.
+answer its asks too. An older `ai` or provider package can report a failed or
+cut-off reply as `other`, so with an ask open it closes paused as well.
 
 To answer, start a new run with your stored AI SDK messages and one tool message:
 
@@ -130,7 +130,7 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
   tools and then fails.
 - **Take the decision on your server,** for the asks it stored. If your clients
   send the messages back, set the SDK's `experimental_toolApprovalSecret` (ai 7).
-  The signature it adds to a request is not on the ask, but it is in the raw frame
+  The `signature` it adds to a request is not on the ask, but it is in the raw frame
   (below). Whoever holds a signed request can approve that call, so don't send
   the frame to clients you wouldn't let approve.
 - **The result lands in the new turn,** as a tool message with the same
@@ -146,11 +146,20 @@ request has no frame: read the ask instead, and don't handle both. A request you
 `toolApproval` policy (ai 7) answered by itself makes no ask, and keeps its frame
 on both lines.
 
+### Block ids
+
+Text and reasoning ids are the SDK's own, except that a block whose id the run has
+already used gets `<message id>:<id>`. Versions before this rule sent the repeated
+id, so if you match blocks by id without folding, expect new ids for those blocks.
+Tool call ids are never changed: a call that arrives after a block with the same id
+still makes the fold ask for a resync. No provider we know of does that.
+
 ### Events stored by an earlier version
 
 Versions 0.7.0 to 0.12.17 and 1.0.0-rc.1 to 1.0.0-rc.16 could give two text or
 reasoning blocks of one run the same id, mostly when a model thought, called a tool and then answered.
-The fold rejects the second block, so that answer is missing from the folded result.
+The fold rejects the second block: that answer is missing from the folded result,
+the turn stays open, and later runs folded into the same `Reducer` are lost too.
 Upgrading doesn't change events you already stored, but you can repair them before
 you fold them:
 
