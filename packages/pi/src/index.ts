@@ -1,0 +1,911 @@
+/**
+ * `@silverprotocol/pi`: AgJSON normalizer for the Pi agent framework
+ * (`@earendil-works/pi-agent-core`, the `Agent` class).
+ *
+ * Input: each `AgentEvent` an `Agent.subscribe` listener receives, with the
+ * run's abort signal as the second argument. Observed at Pi 1.11.0. Pi is an
+ * OPTIONAL peer and is never imported: events are read structurally.
+ *
+ * Frame. A Pi run (`agent_start` to `agent_end`) is one AgJSON turn, and a Pi
+ * turn (`turn_start` to `turn_end`) is one step. The assistant message is
+ * sealed before its tools run, so a tool result lands in its own message
+ * through `tool.done.messageId`.
+ *
+ * Facts of the Pi stream this file is built on:
+ *  - No event carries a run, thread or message id. All ids are minted here.
+ *  - `message_update.message` and `.partial` are live objects that hold the
+ *    whole message so far. {@link project} copies the few members needed, so a
+ *    long reply never costs a copy of itself per delta.
+ *  - `structuredContent` is on `tool_execution_end` only. The toolResult
+ *    message that follows repeats the rest, so the result lands at the end
+ *    event and the message emits nothing.
+ *  - A listener that throws before this one can hide any event from it, so the
+ *    turn opens on the first event seen, whatever it is.
+ *  - A tool event can arrive after `agent_end`. A result cannot land on a
+ *    closed turn, so it rides the frame carry.
+ *  - Nothing on the stream says that a run waits for a person or that a person
+ *    refused a call. The host says so with {@link PI_HOST_ASK} and
+ *    {@link PI_HOST_DENIED}.
+ *
+ * `push()` never throws: `Agent` awaits its listeners, and a listener that
+ * throws fails the user's run.
+ */
+import type {
+  AgBlock,
+  AgEvent,
+  AgFinishReason,
+  AgUsage,
+  JsonValue,
+  Normalizer,
+} from "@silverprotocol/core";
+import {
+  AgMeta,
+  AgPausedAsk,
+  AgProviderMeta,
+  StreamAssembler,
+  copyJson,
+  toJsonValueSafe,
+  withAtomicPush,
+} from "@silverprotocol/core";
+
+// ─── public surface ──────────────────────────────────────────────────────────
+
+/** `type` of the event a host pushes when the run itself threw and Pi emitted
+ *  no terminal (the low-level `agentLoop()`): `{type, message, code?}`. */
+export const PI_HOST_ERROR = "__host_error__";
+
+/**
+ * `type` of the event a host pushes when a call waits for a person:
+ * `{type, ask}`, where `ask` is an AgJSON paused ask and `ask.toolCallId` is
+ * Pi's own tool call id. Push it before the run ends. The turn closes `paused`
+ * while an ask is pending. An ask tied to a call stops being pending when that
+ * call finishes, unless the call was blocked with `terminate: true`, which is
+ * how a Pi hook parks a run.
+ *
+ * @beta
+ */
+export const PI_HOST_ASK = "__host_ask__";
+
+/**
+ * `type` of the event a host pushes when a person refused a call:
+ * `{type, toolCallId}`. Push it before the hook returns its block. The call's
+ * result is then recorded as `denied`; without it a blocked call is an `error`.
+ *
+ * @beta
+ */
+export const PI_HOST_DENIED = "__host_denied__";
+
+/** Options for {@link createPiNormalizer}. */
+export interface PiNormalizerOptions {
+  /** The stem of this run's turn and message ids. It must be unique per run
+   *  within a thread. Default: 64 random bits. Pass one for repeatable output. */
+  invokeId?: string;
+  /** The thread the host persists this run under. Pi reports none, so without
+   *  it the placeholder `"pi"` is stamped, which is not a thread identity. */
+  threadId?: string;
+  /**
+   * Emit the user messages Pi repeats on its stream (the prompt, steering and
+   * follow-ups) as `role:"user"` messages. Default false: a host already holds
+   * the messages it sent.
+   *
+   * @beta
+   */
+  userMessages?: boolean;
+  /**
+   * Carry the system messages Pi puts on its stream, which hold the prompt and
+   * full tool schemas, as `ext.silverprotocol.unparsed`. Default false: only a
+   * marker that one was left out is emitted.
+   *
+   * @beta
+   */
+  systemMessages?: boolean;
+  /**
+   * Called with a tool result's `details` before they are emitted as `uiData`.
+   * Return a replacement, or `undefined` to omit them. Pi's own tools put local
+   * paths and file patches there. If it throws, the details are omitted.
+   *
+   * @beta
+   */
+  redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;
+}
+
+/** A {@link Normalizer} whose `push` also takes the listener's abort signal. */
+export interface PiNormalizer extends Normalizer {
+  /** `signal` is the second argument `Agent.subscribe` passes to a listener.
+   *  Without it, a cancel that no Pi event reports closes as a success. */
+  push(native: unknown, signal?: { readonly aborted: boolean }): AgEvent[];
+}
+
+// ─── small readers ───────────────────────────────────────────────────────────
+
+/** The `ext.<vendor>.*` segment and the `_meta` key prefix this facet owns. */
+const EXT_VENDOR = "silverprotocol";
+const TOOL_RUN_META = `${EXT_VENDOR}/piToolRun`;
+const THREAD_ID = "pi";
+
+type Rec = { [k: string]: JsonValue };
+const isObj = (v: unknown): v is { [k: string]: unknown } => typeof v === "object" && v !== null && !Array.isArray(v);
+const rec = (v: JsonValue | undefined): Rec | undefined => (isObj(v) ? (v as Rec) : undefined);
+const arr = (v: JsonValue | undefined): JsonValue[] => (Array.isArray(v) ? v : []);
+const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+/** A JSON copy that shares nothing with the host's object and holds no `__proto__` member. */
+const json = (v: unknown): JsonValue => copyJson(toJsonValueSafe(v));
+/** `from`'s named members that are present, as JSON. */
+function pick(from: { [k: string]: unknown }, keys: readonly string[]): Rec {
+  const out: Rec = {};
+  for (const k of keys) if (from[k] !== undefined) out[k] = json(from[k]);
+  return out;
+}
+
+// ─── projection: the live Pi event → the few members this facet reads ────────
+
+const ASSISTANT_KEYS = [
+  "role", "content", "api", "provider", "model", "responseModel", "responseId", "providerThinkingLevel",
+  "thinkingLevel", "usage", "stopReason", "rawStopReason", "errorMessage", "endTurn", "timestamp", "durationMs",
+] as const;
+
+function projectMessage(m: unknown, opts: PiNormalizerOptions): Rec {
+  if (!isObj(m)) return {};
+  if (m["role"] === "system") {
+    // Prompt text and tool schemas stay out of the copy, so no path can emit them.
+    const count = (v: unknown): number => (Array.isArray(v) ? v.length : 0);
+    return {
+      role: "system",
+      toolsAdded: count(m["toolsAdded"]),
+      toolsRemoved: count(m["toolsRemoved"]),
+      ...(opts.systemMessages === true ? { native: json(m) } : {}),
+    };
+  }
+  if (m["role"] !== "assistant") return rec(json(m)) ?? {};
+  const out = pick(m, ASSISTANT_KEYS);
+  if (Array.isArray(m["diagnostics"])) {
+    // Type and code only: a diagnostic's details can hold a URL, a response body or a stack.
+    out["diagnostics"] = m["diagnostics"].filter(isObj).map((d) => {
+      const code = isObj(d["error"]) ? d["error"]["code"] : undefined;
+      return { ...pick(d, ["type"]), ...(typeof code === "string" || typeof code === "number" ? { code } : {}) };
+    });
+  }
+  // `data` is provider conversion state with no declared content.
+  if (isObj(m["deferred"])) out["deferred"] = pick(m["deferred"], ["provider", "modelId", "api", "id", "expiresAt", "pollAfterMs"]);
+  return out;
+}
+
+/** The members of one streamed update. Never the message, never `partial`. */
+function projectUpdate(e: { [k: string]: unknown }): Rec {
+  const a = isObj(e["assistantMessageEvent"]) ? e["assistantMessageEvent"] : {};
+  const m = isObj(e["message"]) ? e["message"] : {};
+  const out: Rec = {
+    type: "message_update",
+    ...pick(a, ["contentIndex", "delta", "content", "toolCall"]),
+    kind: str(a["type"]) ?? "",
+    message: pick(m, ["role", "model", "api", "provider", "usage"]),
+  };
+  const i = num(a["contentIndex"]);
+  const block: unknown = i !== undefined && Array.isArray(m["content"]) ? m["content"][i] : undefined;
+  // What the update itself does not carry: a call's identity, a block's signature.
+  if (isObj(block)) out["block"] = pick(block, ["id", "name", "textSignature", "thinkingSignature", "redacted"]);
+  return out;
+}
+
+const KNOWN = new Set([
+  "agent_start", "agent_end", "turn_start", "turn_end", "message_start", "message_update", "message_end",
+  "tool_execution_start", "tool_execution_update", "tool_execution_end", PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_DENIED,
+]);
+
+function project(e: unknown, signal: { readonly aborted: boolean } | undefined, opts: PiNormalizerOptions): Rec {
+  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: json(e) };
+  const type = e["type"];
+  switch (type) {
+    case "agent_start":
+    case "turn_start":
+      return { type };
+    case "agent_end": // its `messages` repeat the run
+      return { type, aborted: signal?.aborted === true };
+    case "turn_end": // its `toolResults` repeat the run
+    case "message_start":
+    case "message_end":
+      return { type, message: projectMessage(e["message"], opts) };
+    case "message_update":
+      return projectUpdate(e);
+    case "tool_execution_start":
+      return { type, ...pick(e, ["toolCallId", "toolName"]) };
+    case "tool_execution_update":
+    case "tool_execution_end": {
+      const toolName = str(e["toolName"]) ?? "";
+      const result = rec(json(type === "tool_execution_end" ? e["result"] : e["partialResult"])) ?? {};
+      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName, result: withDetails(result, toolName, opts) };
+    }
+    default: {
+      const native = rec(json(e)) ?? {};
+      return KNOWN.has(type) ? native : { type: "", kind: type, native };
+    }
+  }
+}
+
+function withDetails(result: Rec, toolName: string, opts: PiNormalizerOptions): Rec {
+  if (opts.redactDetails === undefined || result["details"] === undefined) return result;
+  const { details, ...rest } = result;
+  let kept: JsonValue | undefined;
+  try {
+    const r = opts.redactDetails(details, toolName);
+    kept = r === undefined ? undefined : json(r);
+  } catch {
+    kept = undefined;
+  }
+  return kept === undefined ? rest : { ...rest, details: kept };
+}
+
+// ─── values ──────────────────────────────────────────────────────────────────
+
+/**
+ * Pi `Usage` → AgUsage. Pi's `input` excludes cache tokens and AgJSON's
+ * includes them, so they are added back (SPEC §4). Pi's `output` already
+ * includes reasoning. `totalTokens` is carried only where it agrees with the
+ * other counters: some providers' totals include a count Pi does not expose.
+ * An all-zero usage means "not reported", and maps to nothing.
+ */
+function mapUsage(v: JsonValue | undefined): AgUsage | undefined {
+  const u = rec(v);
+  if (u === undefined) return undefined;
+  const [input, output, read, write, total] = ["input", "output", "cacheRead", "cacheWrite", "totalTokens"].map((k) => num(u[k]) ?? 0) as [number, number, number, number, number];
+  if (input + output + read + write + total === 0) return undefined;
+  const reasoning = num(u["reasoning"]);
+  const cost = num(rec(u["cost"])?.["total"]);
+  const inputTokens = input + read + write;
+  return {
+    inputTokens,
+    outputTokens: output,
+    cacheReadTokens: read,
+    cacheWriteTokens: write,
+    ...(reasoning !== undefined ? { reasoningTokens: reasoning } : {}),
+    ...(total === inputTokens + output ? { totalTokens: total } : {}),
+    ...(cost !== undefined ? { costUsd: cost } : {}),
+  };
+}
+
+/** The turn's usage: the per-call reports added field by field (SPEC §8.0 item
+ *  4). A total or a cost missing from one call would make the sum wrong, so it
+ *  is then left out. */
+function sumUsage(calls: readonly AgUsage[]): AgUsage | undefined {
+  if (calls.length === 0) return undefined;
+  const add = (k: "inputTokens" | "outputTokens" | "cacheReadTokens" | "cacheWriteTokens" | "reasoningTokens" | "totalTokens" | "costUsd"): number =>
+    calls.reduce((n, c) => n + (c[k] ?? 0), 0);
+  const all = (k: "totalTokens" | "costUsd"): boolean => calls.every((c) => c[k] !== undefined);
+  return {
+    inputTokens: add("inputTokens"),
+    outputTokens: add("outputTokens"),
+    cacheReadTokens: add("cacheReadTokens"),
+    cacheWriteTokens: add("cacheWriteTokens"),
+    ...(calls.some((c) => c.reasoningTokens !== undefined) ? { reasoningTokens: add("reasoningTokens") } : {}),
+    ...(all("totalTokens") ? { totalTokens: add("totalTokens") } : {}),
+    ...(all("costUsd") ? { costUsd: add("costUsd") } : {}),
+  };
+}
+
+const isGoogle = (api: string): boolean => api.startsWith("google-");
+
+/** Provider stop reasons that Pi folds into a coarser `stopReason`. An api or a
+ *  value not listed uses Pi's own `stopReason`. */
+function rawFinish(api: string, raw: string): AgFinishReason | undefined {
+  if (api === "anthropic-messages") {
+    return raw === "pause_turn" ? "pause_turn" : raw === "refusal" ? "refusal" : raw === "sensitive" ? "safety_blocked" : undefined;
+  }
+  if (api === "bedrock-converse-stream") {
+    switch (raw) {
+      case "model_context_window_exceeded": return "context_window_exceeded";
+      case "guardrail_intervened":
+      case "content_filtered": return "safety_blocked";
+      case "malformed_tool_use": return "malformed_tool_call";
+      default: return undefined;
+    }
+  }
+  if (isGoogle(api)) {
+    switch (raw) {
+      case "MALFORMED_FUNCTION_CALL": return "malformed_tool_call";
+      case "UNEXPECTED_TOOL_CALL": return "unexpected_tool_call";
+      case "SAFETY":
+      case "RECITATION":
+      case "BLOCKLIST":
+      case "PROHIBITED_CONTENT":
+      case "SPII":
+      case "IMAGE_SAFETY":
+      case "IMAGE_PROHIBITED_CONTENT":
+      case "IMAGE_RECITATION": return "safety_blocked";
+      default: return undefined;
+    }
+  }
+  if (api === "openai-completions") return raw === "content_filter" ? "safety_blocked" : undefined;
+  if (api.includes("responses")) return raw === "incomplete.content_filter" ? "safety_blocked" : undefined;
+  return undefined;
+}
+
+/** Tool result content → blocks. An untyped Pi tool can omit `content`. */
+function mapContent(v: JsonValue | undefined): AgBlock[] {
+  if (typeof v === "string") return [{ type: "text", text: v }];
+  return arr(v).map((c): AgBlock => {
+    const b = rec(c);
+    const signature = str(b?.["textSignature"]);
+    if (b?.["type"] === "text" && typeof b["text"] === "string") {
+      return { type: "text", text: b["text"], ...(signature !== undefined ? { providerMetadata: AgProviderMeta.parse({ textSignature: signature }) } : {}) };
+    }
+    if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") {
+      return { type: "image", source: { type: "base64", mediaType: b["mimeType"], data: b["data"] } };
+    }
+    return { type: "provider-raw", vendor: EXT_VENDOR, raw: c };
+  });
+}
+
+function parseObject(text: string): JsonValue {
+  try {
+    const v: unknown = JSON.parse(text);
+    return isObj(v) ? json(v) : {};
+  } catch {
+    return {};
+  }
+}
+
+// ─── the normalizer ──────────────────────────────────────────────────────────
+
+interface TextBlock { kind: "text" | "reasoning"; id: string; text: string; ended: boolean; meta?: string }
+interface ToolBlock { kind: "tool"; native?: string; wire?: string; held: string[]; args: string; assembled?: string }
+type Block = TextBlock | ToolBlock;
+interface OpenMessage { id: string; api: string; provider?: string; blocks: Map<number, Block>; usage?: AgUsage; streamed: boolean }
+
+function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
+  const a = new StreamAssembler();
+  const threadId = options.threadId ?? THREAD_ID;
+  let turns = 0;
+  let messages = 0;
+  let steps = 0;
+  let turnId: string | undefined; // the open turn
+  let stepId: string | undefined;
+  let cur: OpenMessage | undefined; // the open assistant message
+  const usedCallIds = new Set<string>(); // every wire tool call id of this invoke
+  // Reset with each turn:
+  let calls: AgUsage[] = []; // usage per model call
+  let streamedError: Rec | undefined; // a real failure that a later synthetic one can hide
+  let last: Rec | undefined; // the message of the last turn_end
+  const waiting = new Map<string, string[]>(); // Pi call id → wire ids with no final result yet
+  const landed = new Map<string, number>(); // Pi call id → results landed, their message still to come
+  const asks = new Map<string, AgPausedAsk>();
+  const denied = new Set<string>();
+
+  function ensureTurn(): string {
+    if (turnId === undefined) {
+      turnId = `turn_${stem}_${++turns}`;
+      a.openTurn(turnId, threadId);
+    }
+    return turnId;
+  }
+
+  function endTurn(): void {
+    turnId = undefined;
+    stepId = undefined;
+    calls = [];
+    streamedError = undefined;
+    last = undefined;
+    waiting.clear();
+    landed.clear();
+    asks.clear();
+    denied.clear();
+  }
+
+  const frame = (kind: string, native: JsonValue): void => a.emitExt(EXT_VENDOR, "frame", { kind, frame: native });
+
+  // ── assistant message ──
+
+  function openAssistant(m: Rec): OpenMessage {
+    const turn = ensureTurn();
+    const id = `msg_${turn}_${++messages}`;
+    const model = str(m["model"]);
+    a.openMessage({ id, role: "assistant", turnId: turn, threadId, ...(stepId !== undefined ? { stepId } : {}), ...(model !== undefined ? { model } : {}) });
+    const provider = str(m["provider"]);
+    return { id, api: str(m["api"]) ?? "", blocks: new Map(), streamed: false, ...(provider !== undefined ? { provider } : {}) };
+  }
+
+  function openText(msg: OpenMessage, i: number, kind: "text" | "reasoning"): TextBlock {
+    const b: TextBlock = { kind, id: `${msg.id}_b${i}`, text: "", ended: false };
+    msg.blocks.set(i, b);
+    if (kind === "text") a.textStart(b.id, msg.id);
+    else a.reasoningStart(b.id, msg.id);
+    return b;
+  }
+
+  function addText(msg: OpenMessage, b: TextBlock, delta: string): void {
+    if (delta === "") return;
+    b.text += delta;
+    if (b.kind === "text") a.textDelta(b.id, msg.id, delta, { cumulative: false });
+    else a.reasoningDelta(b.id, msg.id, delta, { cumulative: false });
+  }
+
+  /** The replay string a block carries in `providerMetadata`, verbatim. */
+  function replayMeta(msg: OpenMessage, b: TextBlock, c: Rec): Rec | undefined {
+    if (b.kind === "text") {
+      const s = str(c["textSignature"]);
+      return s === undefined ? undefined : { textSignature: s };
+    }
+    const s = str(c["thinkingSignature"]);
+    return s === undefined || hasOpaqueSignature(msg.api) ? undefined : { thinkingSignature: s };
+  }
+
+  function endText(msg: OpenMessage, b: TextBlock, c: Rec): void {
+    const meta = replayMeta(msg, b, c);
+    const key = meta === undefined ? undefined : JSON.stringify(meta);
+    const changed = key !== undefined && key !== b.meta;
+    if (b.ended) {
+      // Pi can complete the replay string after the block ended. An empty delta
+      // merges it into the block; a second end event is not allowed.
+      if (changed) a.emit({ type: b.kind === "text" ? "text.delta" : "reasoning.delta", id: b.id, messageId: msg.id, delta: "", providerMetadata: AgProviderMeta.parse(meta) });
+    } else {
+      const fields = changed ? { providerMetadata: AgProviderMeta.parse(meta) } : {};
+      if (b.kind === "text") a.textEnd(b.id, msg.id, fields);
+      else a.emit({ type: "reasoning.end", id: b.id, messageId: msg.id, ...fields });
+      b.ended = true;
+    }
+    if (key !== undefined) b.meta = key;
+  }
+
+  /** Reasoning that must go back to the provider unchanged. */
+  function emitOpaque(msg: OpenMessage, b: TextBlock, c: Rec): void {
+    const value = str(c["thinkingSignature"]);
+    if (value === undefined || value === "") return;
+    if (hasOpaqueSignature(msg.api)) {
+      a.reasoningOpaque(b.id, msg.id, { kind: c["redacted"] === true ? "redacted" : "signature", value, provider: isGoogle(msg.api) ? "google" : "anthropic" });
+    } else if (msg.api.includes("responses")) {
+      const encrypted = str(rec(parseObject(value))?.["encrypted_content"]);
+      if (encrypted !== undefined) a.reasoningOpaque(b.id, msg.id, { kind: "encrypted", value: encrypted, provider: "openai" });
+    }
+  }
+
+  function toolBlock(msg: OpenMessage, i: number): ToolBlock {
+    const have = msg.blocks.get(i);
+    if (have?.kind === "tool") return have;
+    const b: ToolBlock = { kind: "tool", held: [], args: "" };
+    msg.blocks.set(i, b);
+    return b;
+  }
+
+  /** Emit tool.start once Pi has given the call an id and a name. Some
+   *  OpenAI-compatible servers send them after the first arguments. */
+  function startTool(msg: OpenMessage, b: ToolBlock, c: Rec, final: boolean): void {
+    if (b.wire !== undefined) return;
+    const native = str(c["id"]) ?? "";
+    const name = str(c["name"]) ?? "";
+    if (!final && (native === "" || name === "")) return;
+    let wire = native === "" ? `call_${msg.id}` : native;
+    // Pi does not check that ids are unique within a run, and AgJSON requires it.
+    for (let n = 2; usedCallIds.has(wire); n++) wire = `${native === "" ? `call_${msg.id}` : native}~${n}`;
+    usedCallIds.add(wire);
+    b.native = native;
+    b.wire = wire;
+    waiting.set(native, [...(waiting.get(native) ?? []), wire]);
+    a.toolStart({ toolCallId: wire, name, messageId: msg.id, ...(wire !== native ? { toolMetadata: AgMeta.parse({ piToolCallId: native }) } : {}) });
+    for (const d of b.held) a.toolArgsDelta(wire, d, { cumulative: false });
+    b.held = [];
+  }
+
+  function assembleTool(b: ToolBlock, input: JsonValue, c: Rec): void {
+    if (b.wire === undefined) return;
+    const signature = str(c["thoughtSignature"]);
+    const namespace = str(c["namespace"]);
+    const argumentsError = str(c["argumentsError"]);
+    const fields = {
+      input,
+      ...(signature !== undefined ? { signature } : {}),
+      ...(namespace !== undefined ? { providerMetadata: AgProviderMeta.parse({ namespace }) } : {}),
+      // The arguments were not valid JSON and Pi replaced them with {}.
+      ...(argumentsError !== undefined ? { toolMetadata: AgMeta.parse({ argumentsError, ...(b.wire !== b.native ? { piToolCallId: b.native ?? "" } : {}) }) } : {}),
+    };
+    const key = JSON.stringify(fields);
+    if (key === b.assembled) return;
+    b.assembled = key;
+    a.emit({ type: "tool.args.assembled", toolCallId: b.wire, ...fields });
+  }
+
+  function update(e: Rec): void {
+    const m = rec(e["message"]) ?? {};
+    const msg = (cur ??= openAssistant(m));
+    msg.streamed = true;
+    msg.usage = mapUsage(m["usage"]) ?? msg.usage;
+    const i = num(e["contentIndex"]);
+    const c = rec(e["block"]) ?? {};
+    const delta = str(e["delta"]) ?? "";
+    if (i === undefined) return frame(str(e["kind"]) ?? "", e);
+    switch (e["kind"]) {
+      case "text_start":
+      case "thinking_start":
+        openText(msg, i, e["kind"] === "text_start" ? "text" : "reasoning");
+        return;
+      case "text_delta":
+      case "thinking_delta": {
+        const kind = e["kind"] === "text_delta" ? "text" : "reasoning";
+        const have = msg.blocks.get(i);
+        addText(msg, have?.kind === kind ? have : openText(msg, i, kind), delta);
+        return;
+      }
+      case "text_end":
+      case "thinking_end": {
+        const b = msg.blocks.get(i);
+        if (b === undefined || b.kind === "tool") return;
+        const text = str(e["content"]) ?? "";
+        // A redacted block's text is Pi's own placeholder, not reasoning.
+        if (c["redacted"] !== true && text.startsWith(b.text)) addText(msg, b, text.slice(b.text.length));
+        endText(msg, b, c);
+        return;
+      }
+      case "toolcall_start":
+      case "toolcall_delta": {
+        const b = toolBlock(msg, i);
+        startTool(msg, b, c, false);
+        if (delta === "") return;
+        b.args += delta;
+        if (b.wire === undefined) b.held.push(delta);
+        else a.toolArgsDelta(b.wire, delta, { cumulative: false });
+        return;
+      }
+      case "toolcall_end": {
+        const call = rec(e["toolCall"]) ?? c;
+        const b = toolBlock(msg, i);
+        startTool(msg, b, call, false);
+        assembleTool(b, call["arguments"] ?? {}, call);
+        return;
+      }
+      default:
+        frame(str(e["kind"]) ?? "", e);
+    }
+  }
+
+  /** True when the finished content contradicts text already sent. */
+  function contradicts(msg: OpenMessage, content: Rec[], failed: boolean): boolean {
+    for (const [i, b] of msg.blocks) {
+      const c = content[i];
+      if (c === undefined) {
+        // A failed call can report no content at all. What streamed stays.
+        if (failed) continue;
+        return true;
+      }
+      if (b.kind === "tool") {
+        if (c["type"] !== "toolCall") return true;
+        continue;
+      }
+      if (c["type"] !== (b.kind === "text" ? "text" : "thinking")) return true;
+      if (c["redacted"] === true) continue;
+      const text = str(b.kind === "text" ? c["text"] : c["thinking"]) ?? "";
+      if (!text.startsWith(b.text) && !(failed && b.text.startsWith(text))) return true;
+    }
+    return false;
+  }
+
+  /** Seal a message whose content is not known to be complete. */
+  function endOpenBlocks(msg: OpenMessage): void {
+    for (const b of msg.blocks.values()) {
+      if (b.kind !== "tool") {
+        if (!b.ended) endText(msg, b, {});
+      } else if (b.assembled === undefined) {
+        startTool(msg, b, {}, true);
+        assembleTool(b, parseObject(b.args), {});
+      }
+    }
+  }
+
+  /** Pi never ended this message: its provider stream or a listener threw. */
+  function abandon(): void {
+    if (cur === undefined) return;
+    endOpenBlocks(cur);
+    a.closeMessage(cur.id, cur.usage);
+    if (cur.usage !== undefined) calls.push(cur.usage);
+    cur = undefined;
+  }
+
+  function endAssistant(m: Rec): void {
+    const content = arr(m["content"]).map((c) => rec(c) ?? {});
+    const stop = str(m["stopReason"]);
+    const failed = stop === "error" || stop === "aborted";
+    let msg = (cur ??= openAssistant(m));
+    const streamed = msg.streamed;
+    if (contradicts(msg, content, failed)) {
+      // AgJSON cannot replace streamed text in place: withdraw the message and send the final one.
+      endOpenBlocks(msg);
+      for (const b of msg.blocks.values()) {
+        if (b.kind !== "tool" || b.wire === undefined) continue;
+        // The ids stay used: AgJSON has no exception for a removed message, so
+        // the calls that are sent again get fresh ids.
+        waiting.set(b.native ?? "", (waiting.get(b.native ?? "") ?? []).filter((w) => w !== b.wire));
+      }
+      a.closeMessage(msg.id);
+      a.emit({ type: "message.remove", id: msg.id, turnId: ensureTurn() });
+      msg = cur = openAssistant(m);
+    }
+    content.forEach((c, i) => {
+      const have = msg.blocks.get(i);
+      if (c["type"] === "toolCall") {
+        const b = toolBlock(msg, i);
+        startTool(msg, b, c, true);
+        if (b.args === "" && b.assembled === undefined && b.wire !== undefined) a.toolArgsDelta(b.wire, JSON.stringify(c["arguments"] ?? {}), { cumulative: false });
+        assembleTool(b, c["arguments"] ?? {}, c);
+      } else if (c["type"] === "text" || c["type"] === "thinking") {
+        const kind = c["type"] === "text" ? "text" : "reasoning";
+        const text = c["redacted"] === true ? "" : (str(kind === "text" ? c["text"] : c["thinking"]) ?? "");
+        const signed = c["textSignature"] !== undefined || c["thinkingSignature"] !== undefined;
+        if (have === undefined && text === "" && !signed) return; // Pi's placeholder on a failed run
+        const b = have !== undefined && have.kind !== "tool" ? have : openText(msg, i, kind);
+        if (text.startsWith(b.text)) addText(msg, b, text.slice(b.text.length));
+        endText(msg, b, c);
+        if (kind === "reasoning") emitOpaque(msg, b, c);
+      } else {
+        a.providerRaw(msg.id, EXT_VENDOR, c);
+      }
+    });
+    endOpenBlocks(msg);
+    const usage = mapUsage(m["usage"]) ?? msg.usage;
+    a.emit({ type: "message.metadata", messageId: msg.id, metadata: AgMeta.parse(messageMetadata(m)) });
+    a.closeMessage(msg.id, usage);
+    cur = undefined;
+    // A host can inject an assistant message; it streams nothing and is not a
+    // model call. A call that answered without streaming is counted at turn_end.
+    if (streamed) {
+      if (usage !== undefined) calls.push(usage);
+      if (stop === "error") streamedError ??= m;
+      counted = true;
+    } else {
+      counted = false;
+    }
+  }
+  /** Whether the last ended assistant message is already in `calls`. */
+  let counted = false;
+
+  // ── other messages ──
+
+  function endMessage(m: Rec): void {
+    const role = str(m["role"]);
+    if (role === "assistant") return endAssistant(m);
+    abandon();
+    const turn = ensureTurn();
+    if (role === "system") {
+      if (m["native"] !== undefined) return a.emitExt(EXT_VENDOR, "unparsed", { native: m["native"] });
+      // The prompt and the tool schemas are the host's. Say that they were left out.
+      a.emitExt(EXT_VENDOR, "omitted", { what: "system-message", toolsAdded: m["toolsAdded"] ?? 0, toolsRemoved: m["toolsRemoved"] ?? 0 });
+    } else if (role === "toolResult") {
+      toolResultMessage(m, turn);
+    } else if (role === "user") {
+      if (options.userMessages !== true) return;
+      const id = `msg_${turn}_${++messages}`;
+      a.openMessage({ id, role: "user", turnId: turn, threadId, ...(stepId !== undefined ? { stepId } : {}) });
+      mapContent(m["content"]).forEach((block) => a.contentBlock(id, block));
+      a.closeMessage(id);
+    } else {
+      frame(role ?? "", m);
+    }
+  }
+
+  // ── tools ──
+
+  function toolResult(wire: string, turn: string, result: Rec, isError: boolean, extra: { more?: boolean; denied?: boolean; run?: Rec }): void {
+    const details = result["details"];
+    const structured = result["structuredContent"];
+    const outcome = extra.denied === true ? "denied" : isError ? "error" : "ok";
+    const run: Rec = { ...pick(result, ["usage", "terminate"]), ...extra.run };
+    a.toolDone({
+      toolCallId: wire,
+      turnId: turn,
+      messageId: `${turn}:${wire}:result`,
+      content: mapContent(result["content"]),
+      outcome,
+      ...(outcome === "error" ? { isError: true } : {}),
+      ...(structured !== undefined ? { structuredContent: structured } : {}),
+      ...(details !== undefined && !(isObj(details) && Object.keys(details).length === 0) ? { uiData: details } : {}),
+      ...(Object.keys(run).length > 0 ? { _meta: AgMeta.parse({ [TOOL_RUN_META]: run }) } : {}),
+      ...(extra.more === true ? { more: true, preliminary: true } : {}),
+    });
+  }
+
+  function toolEvent(e: Rec, final: boolean): void {
+    const native = str(e["toolCallId"]) ?? "";
+    const queue = waiting.get(native) ?? [];
+    const wire = queue[0];
+    // No open call: the event is late, or belongs to an earlier run.
+    if (turnId === undefined || wire === undefined) return frame(str(e["type"]) ?? "", e);
+    const result = rec(e["result"]) ?? {};
+    if (!final) return toolResult(wire, turnId, result, false, { more: true });
+    const ran = e["durationMs"] !== undefined;
+    toolResult(wire, turnId, result, e["isError"] === true, { denied: denied.has(native) && !ran, run: pick(e, ["durationMs"]) });
+    waiting.set(native, queue.slice(1));
+    landed.set(native, (landed.get(native) ?? 0) + 1);
+    // Blocked with terminate is how a hook parks a run for an answer.
+    const parked = !ran && result["terminate"] === true && !denied.has(native);
+    if (!parked) for (const [id, ask] of asks) if (ask.toolCallId === wire) asks.delete(id);
+  }
+
+  function toolResultMessage(m: Rec, turn: string): void {
+    const native = str(m["toolCallId"]) ?? "";
+    const n = landed.get(native) ?? 0;
+    if (n > 0) {
+      landed.set(native, n - 1); // repeats the result already landed
+      return;
+    }
+    // A result the host supplied, or one whose end event this listener never got.
+    const queue = waiting.get(native) ?? [];
+    const wire = queue[0] ?? native;
+    if (wire === "" || (queue.length === 0 && usedCallIds.has(native))) return frame("toolResult", m);
+    usedCallIds.add(wire);
+    waiting.set(native, queue.slice(1));
+    const name = str(m["toolName"]) ?? "";
+    toolResult(wire, turn, withDetails(m, name, options), m["isError"] === true, { run: pick(m, ["durationMs", "toolName"]) });
+  }
+
+  // ── closes ──
+
+  function closeRun(aborted: boolean): void {
+    if (turnId === undefined) return; // a repeated agent_end
+    abandon();
+    // A run that threw after a real failure reports the throw; the failure is the cause.
+    const end = last?.["stopReason"] === "error" ? (streamedError ?? last) : last;
+    const stop = str(end?.["stopReason"]);
+    const usage = sumUsage(calls);
+    const withUsage = usage !== undefined ? { usage } : {};
+    const finished = stop === "stop" || stop === "length";
+    if (stop === "aborted" || (aborted && !finished)) {
+      a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
+      return endTurn();
+    }
+    const raw = str(end?.["rawStopReason"]);
+    const typed = raw !== undefined ? rawFinish(str(end?.["api"]) ?? "", raw) : undefined;
+    if (stop === "error") {
+      const message = str(end?.["errorMessage"]) || "The run ended with an error";
+      if (typed === undefined) a.closeTurnError(turnId, { message, ...withUsage });
+      else a.closeTurnDone(turnId, { outcome: { type: "error", message }, finishReason: typed, ...(typed === "safety_blocked" && raw !== undefined ? { safety: [{ category: raw }] } : {}), ...withUsage });
+      return endTurn();
+    }
+    if (asks.size > 0) {
+      a.closeTurnDone(turnId, { outcome: { type: "paused", asks: [...asks.values()] }, finishReason: "paused", ...withUsage });
+      return endTurn();
+    }
+    const known: { [k: string]: AgFinishReason } = { stop: "stop", length: "token_limit", toolUse: "tool_call", deferred: "other" };
+    const finishReason = typed ?? (stop !== undefined && Object.hasOwn(known, stop) ? known[stop]! : "unknown");
+    const fallback = finishReason === "other" || finishReason === "unknown";
+    a.closeTurnDone(turnId, { outcome: { type: "success" }, finishReason, ...(fallback && stop !== undefined ? { finishReasonRaw: stop } : {}), ...withUsage });
+    endTurn();
+  }
+
+  function drive(e: Rec): void {
+    switch (e["type"]) {
+      case "agent_start":
+        ensureTurn();
+        return;
+      case "turn_start": {
+        const turn = ensureTurn();
+        if (stepId !== undefined) a.emit({ type: "step.done", id: stepId, turnId: turn });
+        stepId = `step_${turn}_${++steps}`;
+        a.emit({ type: "step.start", id: stepId, turnId: turn });
+        return;
+      }
+      case "message_start":
+        if (rec(e["message"])?.["role"] !== "assistant") return; // message_end repeats it
+        abandon();
+        cur = openAssistant(rec(e["message"]) ?? {});
+        cur.streamed = rec(e["message"])?.["stopReason"] === "pending";
+        return;
+      case "message_update":
+        return update(e);
+      case "message_end":
+        return endMessage(rec(e["message"]) ?? {});
+      case "turn_end": {
+        const turn = ensureTurn();
+        abandon();
+        last = rec(e["message"]) ?? {};
+        const usage = mapUsage(last["usage"]);
+        if (!counted && usage !== undefined) calls.push(usage);
+        counted = false;
+        if (stepId !== undefined) a.emit({ type: "step.done", id: stepId, turnId: turn, ...(usage !== undefined ? { usage } : {}) });
+        stepId = undefined;
+        return;
+      }
+      case "agent_end":
+        return closeRun(e["aborted"] === true);
+      case "tool_execution_start":
+        return; // the call is already open, from the assistant message
+      case "tool_execution_update":
+        return toolEvent(e, false);
+      case "tool_execution_end":
+        return toolEvent(e, true);
+      case PI_HOST_ERROR: {
+        const turn = ensureTurn();
+        abandon();
+        const code = str(e["code"]);
+        const usage = sumUsage(calls);
+        a.closeTurnError(turn, { message: str(e["message"]) || "The run ended with an error", ...(code !== undefined ? { code } : {}), ...(usage !== undefined ? { usage } : {}) });
+        return endTurn();
+      }
+      case PI_HOST_ASK: {
+        const parsed = AgPausedAsk.safeParse(e["ask"]);
+        if (!parsed.success || turnId === undefined) return frame(PI_HOST_ASK, e);
+        const wire = parsed.data.toolCallId === undefined ? undefined : (waiting.get(parsed.data.toolCallId)?.[0] ?? parsed.data.toolCallId);
+        const ask: AgPausedAsk = { ...parsed.data, ...(wire !== undefined ? { toolCallId: wire } : {}) };
+        asks.set(ask.askId, ask);
+        a.emit({ type: "hitl.ask", turnId, ...ask });
+        return;
+      }
+      case PI_HOST_DENIED: {
+        const id = str(e["toolCallId"]);
+        if (id === undefined) return frame(PI_HOST_DENIED, e);
+        denied.add(id);
+        return;
+      }
+      default:
+        if (e["kind"] !== undefined) frame(str(e["kind"]) ?? "", e["native"] ?? null);
+        else a.emitExt(EXT_VENDOR, "unparsed", { native: e["native"] ?? null });
+    }
+  }
+
+  return {
+    push(native: unknown): AgEvent[] {
+      const e = native as Rec; // only createPiNormalizer calls this, with a projected record
+      if (e["type"] === UNREADABLE) throw new TypeError("unreadable event");
+      drive(e);
+      return a.drain();
+    },
+    flush(): AgEvent[] {
+      abandon();
+      return [...a.drain(), ...a.flush()];
+    },
+  };
+}
+
+/** Apis whose thinking signature is an opaque blob for the same provider. */
+function hasOpaqueSignature(api: string): boolean {
+  return api === "anthropic-messages" || api === "bedrock-converse-stream" || isGoogle(api);
+}
+
+/** Pi's facts about one model call that AgJSON has no field for. */
+function messageMetadata(m: Rec): Rec {
+  const usage = rec(m["usage"]);
+  const mapped = mapUsage(usage);
+  const cost = rec(usage?.["cost"]);
+  return {
+    ...pick(m, [
+      "api", "provider", "responseModel", "responseId", "stopReason", "rawStopReason", "endTurn", "timestamp",
+      "durationMs", "thinkingLevel", "providerThinkingLevel", "diagnostics", "deferred", "errorMessage",
+    ]),
+    ...(mapped !== undefined && usage !== undefined
+      ? {
+          ...pick(usage, ["cacheWrite1h", "imageOutput"]),
+          ...(cost !== undefined ? { cost } : {}),
+          ...(mapped.totalTokens === undefined ? { providerTotalTokens: usage["totalTokens"] ?? 0 } : {}),
+        }
+      : {}),
+  };
+}
+
+const UNREADABLE = "__unreadable__";
+
+function mintInvokeNonce(): string {
+  const bytes = new Uint8Array(8);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * A normalizer for one Pi run. Build a new one for each `prompt()` or
+ * `continue()`, push every event the listener receives with its signal, and
+ * call `flush()` once when the run settles.
+ */
+export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormalizer {
+  const stem = options.invokeId ?? `pi_${mintInvokeNonce()}`;
+  const inner = withAtomicPush(() => createInner(options, stem));
+  return {
+    push(native, signal) {
+      let e: Rec;
+      try {
+        e = project(native, signal, options);
+      } catch {
+        e = { type: UNREADABLE }; // a getter threw; the guard reports it as an error event
+      }
+      return inner.push(e);
+    },
+    flush: () => inner.flush(),
+  };
+}
+
+export default createPiNormalizer;
+export type { AgEvent, JsonValue };
