@@ -2245,6 +2245,7 @@ function driveAdkTopLevel(
   pendingAsks: Map<string, AgPausedAsk[]>,
   reserved: ReservedAskState,
   streamedTranscription: Map<string, string>,
+  carriedModelVersion: Map<string, string>,
   turnClosed: boolean
 ): void {
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
@@ -2518,7 +2519,15 @@ function driveAdkTopLevel(
   const unmappedEvent: { [k: string]: JsonValue } = {};
   if (event.candidateIndex !== undefined) unmappedEvent["candidateIndex"] = event.candidateIndex;
   if (event.branch !== undefined) unmappedEvent["branch"] = event.branch;
-  if (event.modelVersion !== undefined) unmappedEvent["modelVersion"] = event.modelVersion;
+  // A partial event carries modelVersion only when it differs from the value
+  // its turn last carried; any other event always does. @google/adk 2.7.0 puts
+  // it on every chunk of a streamed response, and the Live API's chunks had it
+  // before, so each chunk of a stream gained a block. A stream cut short still
+  // names its model, and chunks of two models that alternate each carry theirs.
+  if (event.modelVersion !== undefined && !(event.partial === true && carriedModelVersion.get(turnId) === event.modelVersion)) {
+    unmappedEvent["modelVersion"] = event.modelVersion;
+    carriedModelVersion.set(turnId, event.modelVersion);
+  }
   if (event.interactionId !== undefined) unmappedEvent["interactionId"] = event.interactionId;
   // 2.6.0 LlmResponse fields: context-cache accounting and log probabilities.
   if (event.cacheCreationTokenCount !== undefined)
@@ -3052,6 +3061,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const lastInteractionsEvent = new Map<string, string>();
   // Per turn and role: the transcription chunks streamed so far (see driveAdkTopLevel).
   const streamedTranscription = new Map<string, string>();
+  // Per turn: the modelVersion last carried (see driveAdkTopLevel).
+  const carriedModelVersion = new Map<string, string>();
   // Per turn: the Live usage reports' modality details, one entry per report.
   const usageDetailsByTurn = new Map<string, JsonValue[]>();
   const openTurns = new Set<string>();
@@ -3920,7 +3931,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId)); // standalone and content arms
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId)); // standalone and content arms
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);

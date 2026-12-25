@@ -289,7 +289,7 @@
         },
         "modelVersion": {
           "disposition": "carried",
-          "note": "NEW on the official-SDK retarget (2026-07-13): `@google/adk` 1.3.0 LlmResponse field absent from @iqai/adk's surface ('the model version that produced this response'). Genuinely optional response metadata \u2014 closed by the same opportunistic-carry precedent as candidateIndex/branch: added to AdkEvent + the event-level unmappedEvent provider-raw ledger. Absent from all recorded fixtures (they pre-date the field), so no golden-snapshot impact."
+          "note": "NEW on the official-SDK retarget (2026-07-13): `@google/adk` 1.3.0 LlmResponse field absent from @iqai/adk's surface ('the model version that produced this response'). Genuinely optional response metadata \u2014 closed by the same opportunistic-carry precedent as candidateIndex/branch: added to AdkEvent + the event-level unmappedEvent provider-raw ledger. Since @google/adk 2.7.0 every chunk of a streamed response has it, as Live chunks did before; a partial event carries it only when it differs from the value its turn last carried."
         },
         "interactionId": {
           "disposition": "carried",
