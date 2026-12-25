@@ -149,6 +149,17 @@ them:
   that holds the file can read it, so a client cannot display it by itself; a
   host that wants to show it fetches the file and serves its own copy.
 
+Earlier versions dropped these parts without a warning. When you upgrade, check
+two things for every tool that returns images or files:
+- **You are happy for clients to see them.** Everything in the item is carried
+  because the tool returned it. A URL is carried unchanged, so a signed URL, or
+  one with a user name, password or token in it, reaches every client that
+  receives the event and anything that stores it. File contents and file names
+  can hold private data too. Have the tool return something safe to show, or
+  remove the block before you send or store the event.
+- **Your transport and storage can take the size.** One inline image can make a
+  single event several megabytes.
+
 A part that fits no block rides `ext.openai.unparsed`, with the call's
 `toolCallId`. The SDK itself turns audio and MCP resources into JSON text before
 they reach the stream, so those arrive as text.
