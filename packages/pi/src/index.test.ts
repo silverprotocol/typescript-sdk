@@ -15,7 +15,11 @@ const USAGE = { input: 10, output: 5, cacheRead: 3, cacheWrite: 2, reasoning: 1,
 const text = (t: string, more: Obj = {}): Obj => ({ type: "text", text: t, ...more });
 const thinking = (t: string, more: Obj = {}): Obj => ({ type: "thinking", thinking: t, ...more });
 const call = (id: string, args: Obj = {}, more: Obj = {}): Obj => ({ type: "toolCall", id, name: "t", arguments: args, ...more });
-const msg = (content: Obj[], more: Obj = {}): Obj => ({ role: "assistant", content, api: "anthropic-messages", provider: "anthropic", model: "m-1", usage: USAGE, stopReason: "stop", timestamp: 1, ...more });
+const msg = (content: Obj[], more: Obj = {}): Obj => ({ role: "assistant", content, api: "anthropic-messages", provider: "anthropic", model: "m-1", usage: USAGE, stopReason: "stop", thinkingLevel: "off", timestamp: 1, ...more });
+const ZERO = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
+/** What Pi reports when a hook or listener threw: no usage and no thinking level. */
+const report = (errorMessage: string, more: Obj = {}): Obj => msg([text("")], { stopReason: "error", errorMessage, usage: ZERO, thinkingLevel: undefined, ...more });
+const whole = (m: Obj): Obj[] => [{ type: "message_start", message: m }, end(m)];
 const upd = (type: string, i: number, content: Obj[], more: Obj = {}, m: Obj = {}): Obj => {
   const message = msg(content, { stopReason: "pending", ...m });
   return { type: "message_update", message, assistantMessageEvent: { type, contentIndex: i, partial: message, ...more } };
@@ -391,6 +395,13 @@ describe("tools", () => {
     ]);
   });
 
+  it("lands a shared-id result from its message when no end event fits", () => {
+    const begin = { type: "tool_execution_start", toolCallId: "c", toolName: "t", args: {} };
+    const r = run([...OPEN, ...callReply(call("c"), call("c")), begin, begin, toolEnd("c", {}, { content: [text("x")] }), toolMsg("c", { content: [text("y")] }), CALL_END, CLOSE]);
+    expect(r.of("tool.done")).toMatchObject([{ toolCallId: "c", content: [{ text: "y" }] }]);
+    expect(r.of("ext.silverprotocol.frame")).toHaveLength(1);
+  });
+
   it("carries the results of calls that share an id when no message tells them apart", () => {
     const begin = { type: "tool_execution_start", toolCallId: "c", toolName: "t", args: {} };
     for (const last of [[CLOSE], [{ type: PI_HOST_ERROR, message: "x" }], []]) {
@@ -471,6 +482,9 @@ describe("tools", () => {
     const supplied = [...OPEN, toolMsg("old", { details: { path: "/secret" } }), ...textReply(), CLOSE];
     expect(JSON.stringify(run(supplied, { redactDetails: (_d, name) => ({ name }) }).out)).toContain('"uiData":{"name":"t"}');
     expect(blocks(run(natives, { redactDetails: () => ({ path: "…" }) }))[1]).toMatchObject({ uiData: { path: "…" } });
+    const progress = [...OPEN, ...callReply(call("c1")), { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { details: { path: "/secret" } } }];
+    expect(JSON.stringify(run(progress).out)).toContain("/secret");
+    expect(JSON.stringify(run(progress, { redactDetails: () => undefined }).out)).not.toContain("/secret");
     for (const redactDetails of [() => undefined, () => { throw new Error("x"); }]) {
       expect(JSON.stringify(run(natives, { redactDetails }).out)).not.toContain("/secret");
     }
@@ -543,8 +557,8 @@ describe("how a run ends", () => {
 
   it("reports the first failure for a request that was rejected before it streamed, too", () => {
     const first = msg([], { stopReason: "error", errorMessage: "401" });
-    const second = msg([text("")], { stopReason: "error", errorMessage: "hook" });
-    const r = run([...OPEN, { type: "message_start", message: first }, end(first), { type: "message_start", message: second }, end(second), turnEnd(second), CLOSE]);
+    const second = report("hook");
+    const r = run([...OPEN, ...whole(first), ...whole(second), turnEnd(second), CLOSE]);
     expect(r.of("turn.error")).toMatchObject([{ message: "401" }]);
   });
 
@@ -576,6 +590,8 @@ describe("how a run ends", () => {
     const out = [...OPEN, ...callReply(call("c1"))].flatMap((e) => n.push(e)).concat(n.flush(), n.push(toolEnd("c1")), n.flush());
     expect(reduce(out).needsResync).toBe(false);
     expect((out.at(-1) as Ev).type).toBe("ext.silverprotocol.frame");
+    const tail = [turnEnd(msg([])), CLOSE, { type: "new_event" }].flatMap((e) => n.push(e));
+    expect(tail.map((e) => (e as Ev)["kind"])).toEqual(["turn_end", "agent_end", "new_event"]);
   });
 });
 
@@ -622,10 +638,12 @@ describe("approvals", () => {
 
   it("keeps the hook's own reason on the ask", () => {
     const close = (a: Obj) => (run([...OPEN, ...callReply(call("c1")), { type: PI_HOST_ASK, ask: { askId: "a1", kind: "approval", toolCallId: "c1", ...a } }, blocked(true), toolMsg("c1"), CALL_END, CLOSE]).turn.outcome as Ev)["asks"][0];
-    expect(close({})).toMatchObject({ message: "no" });
+    expect(close({})).toMatchObject({ reason: "no" });
+    expect(close({})).not.toHaveProperty("message"); // a person reads the message; this text was for the model
     expect(close({ message: "Run t?" })).toMatchObject({ message: "Run t?", reason: "no" });
-    expect(close({ message: "Run t?", reason: "mine" })).toMatchObject({ reason: "mine" });
+    expect(close({ message: "Run t?", reason: "mine", metadata: { k: 1 } })).toMatchObject({ reason: "mine", metadata: { k: 1, blockReason: "no" } });
     expect(close({ message: "no" })).not.toHaveProperty("reason");
+    expect(close({ reason: "no" })).not.toHaveProperty("metadata");
   });
 
   it("makes the block the result when the run goes on after a park", () => {
@@ -645,7 +663,8 @@ describe("approvals", () => {
     const parked = [...OPEN, ...callReply(call("c1")), ask, blocked(true), toolMsg("c1")];
     const fail = msg([text("")], { stopReason: "error", errorMessage: "hook", usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 } });
     const reported = [{ type: "message_start", message: fail }, end(fail), turnEnd(fail), CLOSE];
-    for (const tail of [[{ type: PI_HOST_ERROR, message: "hook" }], reported]) {
+    // The last two: another listener hid the failure's first events.
+    for (const tail of [[{ type: PI_HOST_ERROR, message: "hook" }], reported, reported.slice(1), reported.slice(2)]) {
       const r = run([...parked, ...tail]);
       expect(r.turns).toMatchObject([{ outcome: { type: "paused", asks: [{ askId: "a1" }] }, usage: { inputTokens: 15 } }, { outcome: { type: "error", message: "hook" } }]);
       expect(r.turns[1]!.usage).toBeUndefined();
@@ -654,6 +673,59 @@ describe("approvals", () => {
 
   it("closes a parked run paused when its stream is cut", () => {
     expect(run([...OPEN, ...callReply(call("c1")), ask, blocked(true)]).turn.outcome).toMatchObject({ type: "paused" });
+  });
+
+  it("is not paused by a park when another call of the step keeps Pi going", () => {
+    const two = [...OPEN, ...callReply(call("c1"), call("c2")), ask, blocked(true)];
+    const fail = report("hook");
+    const tails: [Obj[], string][] = [
+      [[toolEnd("c2"), { type: PI_HOST_ERROR, message: "x" }], "error"],
+      [[toolEnd("c2"), ...whole(fail), turnEnd(fail), CLOSE], "error"],
+      [[toolEnd("c2"), end(fail), turnEnd(fail), CLOSE], "error"], // its message_start was hidden
+      [[toolEnd("c2")], "aborted"],
+      [[], "aborted"], // cut before the other call ended
+      [[{ type: PI_HOST_ERROR, message: "x" }], "error"],
+    ];
+    for (const [tail, outcome] of tails) {
+      const r = run([...two, ...tail]);
+      expect(r.turns.map((t) => t.outcome?.type)).toEqual([outcome]);
+      expect(r.of("tool.done").filter((e) => e["toolCallId"] === "c1")).toMatchObject([{ outcome: "error" }]);
+    }
+    // Both calls asked Pi to stop, so it did.
+    expect(run([...two, toolEnd("c2", {}, { terminate: true })]).turn.outcome).toMatchObject({ type: "paused" });
+    // The next step starts over.
+    const later = [...OPEN, ...callReply(call("c0")), toolEnd("c0"), toolMsg("c0"), CALL_END, { type: "turn_start" }, ...callReply(call("c1")), ask, blocked(true)];
+    expect(run(later).turn.outcome).toMatchObject({ type: "paused" });
+  });
+
+  it("parks only the call that was asked about, blocked, and told to stop", () => {
+    const other = { type: PI_HOST_ASK, ask: { askId: "a1", kind: "approval", message: "?", toolCallId: "c2" } };
+    const oneResult = (natives: Obj[]) => run([...OPEN, ...natives]).of("tool.done").filter((e) => e["toolCallId"] === "c1");
+    expect(oneResult([...callReply(call("c1")), blocked(true)])).toHaveLength(1);
+    expect(oneResult([...callReply(call("c1"), call("c2")), other, blocked(true)])).toHaveLength(1);
+    expect(oneResult([...callReply(call("c1")), ask, blocked(false)])).toHaveLength(1);
+    expect(oneResult([...callReply(call("c1")), ask, { type: PI_HOST_DENIED, toolCallId: "c1" }, blocked(true)])).toHaveLength(1);
+    expect(oneResult([...callReply(call("c1")), ask, blocked(true)])).toHaveLength(0);
+  });
+
+  it("releases a parked call's block once", () => {
+    const more = [{ type: "turn_start" }, ...textReply()];
+    const r = run([...OPEN, ...callReply(call("c1")), ask, blocked(true), toolMsg("c1"), CALL_END, ...more, ...more, CLOSE]);
+    expect(r.of("tool.done")).toHaveLength(1);
+  });
+
+  it("cancels a parked run whose hook then threw", () => {
+    const fail = report("hook", { stopReason: "aborted" });
+    const r = run([...OPEN, ...callReply(call("c1")), ask, blocked(true), toolMsg("c1"), ...whole(fail), turnEnd(fail), CLOSE]);
+    expect(r.turns.map((t) => t.outcome?.type)).toEqual(["aborted"]);
+    expect(r.messages.map((m) => m.role)).toEqual(["assistant", "tool", "assistant"]);
+  });
+
+  it("does not hold a late refusal against the next call with that id", () => {
+    const late = { type: PI_HOST_DENIED, toolCallId: "c1" };
+    const r = run([...OPEN, ...callReply(call("c1")), blocked(false), late, toolMsg("c1"), CALL_END, { type: "turn_start" }, ...callReply(call("c1")), blocked(false), CALL_END, CLOSE]);
+    expect(r.of("tool.done").map((e) => e["outcome"])).toEqual(["error", "error"]);
+    expect(r.of("ext.silverprotocol.frame")).toMatchObject([{ kind: PI_HOST_DENIED }]);
   });
 
   it("closes with one error when the hook was still waiting", () => {
@@ -714,10 +786,19 @@ describe("usage", () => {
     expect(r.turn.usage).toMatchObject({ inputTokens: 15 });
   });
 
+  it("tells a reply that never streamed from an injected message when a failure follows", () => {
+    const fail = report("hook");
+    const usageOf = (first: Obj, next: Obj) => run([...OPEN, ...whole(first), ...whole(next), turnEnd(next), CLOSE]).messages[0]!.usage?.inputTokens;
+    expect(usageOf(msg([text("a")]), fail)).toBe(15);
+    expect(usageOf(msg([text("a")], { thinkingLevel: undefined }), fail)).toBeUndefined();
+    // Followed by a real reply, it was injected, whether that reply failed or not.
+    expect(usageOf(msg([text("a")]), msg([text("b")]))).toBeUndefined();
+    expect(usageOf(msg([text("a")]), msg([], { stopReason: "error", errorMessage: "401" }))).toBeUndefined();
+  });
+
   it("counts a reply that never streamed", () => {
     const m = msg([text("whole")]);
     const c = msg([call("c1")], { stopReason: "toolUse" });
-    const whole = (x: Obj) => [{ type: "message_start", message: x }, end(x)];
     const r = run([...OPEN, ...whole(c), { type: "tool_execution_start", toolCallId: "c1", toolName: "t", args: {} }, toolEnd("c1"), toolMsg("c1"), turnEnd(c), { type: "turn_start" }, ...whole(m), turnEnd(m), CLOSE]);
     expect(r.messages.filter((x) => x.role === "assistant").map((x) => x.usage?.inputTokens)).toEqual([15, 15]);
     expect(r.turn.usage).toMatchObject({ inputTokens: 30 });

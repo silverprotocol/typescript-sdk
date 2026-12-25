@@ -395,6 +395,8 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   const asks = new Map<string, AgPausedAsk>();
   const denied = new Set<string>();
   let parked: Held[] = [];
+  let goesOn = false; // a call of this step did not ask Pi to stop, so Pi will go on
+  let flushed = false;
 
   function ensureTurn(): string {
     if (turnId === undefined) {
@@ -425,6 +427,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     asks.clear();
     denied.clear();
     parked = [];
+    goesOn = false;
   }
 
   /** Emit the waiting message.end. Only a model call's usage counts. */
@@ -443,13 +446,14 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   /** Decide a waiting message from the event that follows it. */
   function settle(e: Rec): void {
     if (sealing === undefined || e["type"] === PI_HOST_ASK || e["type"] === PI_HOST_DENIED) return;
-    const failed = (m: Rec | undefined): boolean => m?.["stopReason"] === "error" || m?.["stopReason"] === "aborted";
-    const next = rec(e["message"]);
     switch (e["type"]) {
       case "message_start":
       case "message_end":
-        // A failure right after a failure is Pi reporting a hook that threw.
-        return seal(next?.["role"] === "assistant" && failed(next) && failed(sealing.m));
+        // Injected messages come before the model call, so another message follows
+        // them. Only one message can follow a real reply this closely: Pi's own
+        // report that a hook threw. Pi stamps a thinking level on every reply and
+        // none on that report.
+        return seal(isFailureReport(rec(e["message"])) && sealing.m["thinkingLevel"] !== undefined);
       case "turn_start":
         return seal(false);
       default:
@@ -768,12 +772,13 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     const asked = [...asks.values()].some((ask) => ask.toolCallId === wire);
     if (!blocked || !asked || denied.has(native)) return land(turn, call);
     parked.push(call);
-    // The placeholder is not a result, but its text is the host's own reason: keep it on the ask.
+    // The placeholder is not a result, but its text is the host's own: keep it on
+    // the ask. Never as the message, which a person reads: it was written for the model.
     const why = mapContent(rec(event["result"])?.["content"]).flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
     for (const [id, ask] of asks) {
       if (ask.toolCallId !== wire || why === "" || why === ask.message) continue;
-      if (ask.message === undefined) asks.set(id, { ...ask, message: why });
-      else if (ask.reason === undefined) asks.set(id, { ...ask, reason: why });
+      if (ask.reason === undefined) asks.set(id, { ...ask, reason: why });
+      else if (ask.reason !== why) asks.set(id, { ...ask, metadata: AgMeta.parse({ ...ask.metadata, blockReason: why }) });
     }
   }
 
@@ -799,6 +804,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     const wire = running[0];
     // No open call: the event is late, or belongs to an earlier run.
     if (turnId === undefined || wire === undefined) return frame(str(e["type"]) ?? "", e);
+    if (final && rec(e["result"])?.["terminate"] !== true) goesOn = true;
     if (running.length > 1) {
       if (final) ended.set(native, [...(ended.get(native) ?? []), e]);
       else frame(str(e["type"]) ?? "", e); // progress of one of several calls: which one is not known
@@ -826,10 +832,14 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       const same = (e: Rec): boolean =>
         e["durationMs"] === own["durationMs"] &&
         JSON.stringify([rec(e["result"])?.["content"] ?? [], rec(e["result"])?.["details"]]) === JSON.stringify([m["content"], m["details"]]);
-      const i = Math.max(0, events.findIndex(same));
-      ended.set(native, events.filter((_, k) => k !== i));
+      const matches = events.filter(same);
+      const structured = new Set(matches.map((e) => JSON.stringify(rec(e["result"])?.["structuredContent"])));
       active.set(native, running.slice(1));
-      return finish(turn, { native, wire: running[0], event: events[i] ?? own });
+      // Several end events fit and they differ: which call each belongs to is not
+      // known. They stay in `ended`, which carries them at the close.
+      if (matches.length === 0 || structured.size > 1) return land(turn, { native, wire: running[0], event: own });
+      ended.set(native, events.filter((e) => e !== matches[0]));
+      return finish(turn, { native, wire: running[0], event: matches[0]! });
     }
     // A result the host supplied, or one whose end event this listener never got.
     const open = running.length > 0 ? active : waiting;
@@ -842,8 +852,18 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
 
   // ── closes ──
 
-  /** A parked call is Pi's sign that the run stopped for an answer. */
-  const pauseSignalled = (): boolean => parked.length > 0 && asks.size > 0;
+  /** Whether Pi stopped for an answer. A parked call alone does not say so: Pi
+   *  stops only when every call of the step has ended and asked it to. */
+  function pauseSignalled(): boolean {
+    const open = [...waiting.values(), ...active.values()].some((wires) => wires.length > 0);
+    return parked.length > 0 && asks.size > 0 && !goesOn && !open;
+  }
+
+  /** The run failed or was cut: keep a signalled pause, else the blocks were the results. */
+  function settleParked(turn: string): void {
+    if (pauseSignalled()) closePaused(turn);
+    else unpark(turn);
+  }
 
   /** Results that could not be matched to one of several calls with the same id. */
   function carryEnded(): void {
@@ -852,7 +872,6 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   }
 
   function closePaused(turn: string): void {
-    carryEnded();
     const usage = sumUsage(calls);
     endStep();
     a.closeTurnDone(turn, { outcome: { type: "paused", asks: [...asks.values()] }, finishReason: "paused", ...(usage !== undefined ? { usage } : {}) });
@@ -861,7 +880,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
 
   function closeRun(aborted: boolean): void {
     if (turnId === undefined && turns > 0) return; // a repeated agent_end
-    const turn = ensureTurn();
+    let turn = ensureTurn();
     carryEnded();
     // A hook that throws after a failed call makes Pi report the hook. The first
     // failure is the cause, so it is the one shown.
@@ -875,6 +894,10 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return endTurn();
     }
     if (stop !== "error" && asks.size > 0) return closePaused(turn);
+    if (stop === "error" && parked.length > 0) {
+      settleParked(turn);
+      turn = ensureTurn();
+    }
     const usage = sumUsage(calls);
     const withUsage = usage !== undefined ? { usage } : {};
     const raw = str(end?.["rawStopReason"]);
@@ -897,7 +920,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     abandon();
     carryEnded();
     // An error after a park: the paused turn keeps its asks, and the error gets a turn of its own.
-    if (turnId !== undefined && pauseSignalled()) closePaused(turnId);
+    if (turnId !== undefined) settleParked(turnId);
     const turn = ensureTurn();
     const code = str(e["code"]);
     const reported = AgUsage.safeParse(e["usage"]);
@@ -908,6 +931,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   }
 
   function drive(e: Rec): void {
+    if (flushed) return frame(str(e["type"]) || str(e["kind"]) || "", e);
     settle(e);
     const m = rec(e["message"]) ?? {};
     switch (e["type"]) {
@@ -917,6 +941,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       case "turn_start": {
         const turn = ensureTurn();
         unpark(turn); // a queued message made Pi go on
+        goesOn = false;
         endStep();
         stepId = `step_${turn}_${++steps}`;
         a.emit({ type: "step.start", id: stepId, turnId: turn });
@@ -926,8 +951,11 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
         ensureTurn();
         if (m["role"] !== "assistant") return; // message_end repeats it
         abandon();
-        // Pi reports a failure in the step that parked the run.
-        if (m["stopReason"] === "error" && turnId !== undefined && pauseSignalled()) closePaused(turnId);
+        // A failure in the step that parked the run.
+        if (turnId !== undefined && parked.length > 0) {
+          if (m["stopReason"] === "aborted") unpark(turnId);
+          else settleParked(turnId);
+        }
         cur = openAssistant(m);
         cur.streamed = m["stopReason"] === "pending";
         return;
@@ -967,7 +995,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       }
       case PI_HOST_DENIED: {
         const id = str(e["toolCallId"]);
-        if (id === undefined) return frame(PI_HOST_DENIED, e);
+        // Only for a call still open: a late refusal must not reach the next call with this id.
+        const open = [...(active.get(id ?? "") ?? []), ...(waiting.get(id ?? "") ?? [])];
+        if (id === undefined || open.length === 0) return frame(PI_HOST_DENIED, e);
         denied.add(id);
         return;
       }
@@ -988,13 +1018,19 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       seal(true);
       abandon();
       carryEnded();
-      if (turnId !== undefined && pauseSignalled()) closePaused(turnId);
+      if (turnId !== undefined) settleParked(turnId);
       endStep();
       const out = [...a.drain(), ...a.flush()];
-      endTurn(); // anything pushed later is late
+      endTurn();
+      flushed = true; // anything pushed later is late
       return out;
     },
   };
+}
+
+/** Pi's report of a run that threw (`Agent.handleRunFailure`). */
+function isFailureReport(m: Rec | undefined): boolean {
+  return m?.["role"] === "assistant" && (m["stopReason"] === "error" || m["stopReason"] === "aborted") && m["thinkingLevel"] === undefined;
 }
 
 /** Apis whose thinking signature is an opaque blob for the same provider. */

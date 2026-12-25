@@ -1,6 +1,6 @@
 /**
- * Replays what a real Pi 1.11.0 `Agent` sent its listener (fixtures/agent.json,
- * made by fixtures/record.mjs with Pi's own fake provider). Every run must fold
+ * Replays what a real Pi `Agent` sent its listener (fixtures/agent.json,
+ * made by fixtures/record.mjs with Pi's own fake provider or a scripted stream). Every run must fold
  * cleanly, and its events must match fixtures/agent.golden.json exactly.
  *
  * To accept a change: UPDATE_PI_GOLDEN=1 npx vitest run packages/pi, then read the diff.
@@ -42,6 +42,14 @@ const EXPECTED: Record<string, string> = {
   "parked, then a hook throws": "paused:paused, error | assistant[call c1] assistant[]",
   "parked, then cancelled": "aborted | assistant[call c1] tool[c1=error]",
   "one call parked beside one that ran": "paused:paused | assistant[call c1 call c2] tool[c2=ok]",
+  "one call parked, the other keeps the run going": "success:stop | assistant[call c1 call c2] tool[c2=ok] tool[c1=error] assistant[text]",
+  // Pi had not stopped for the answer, so this is not a pause.
+  "one call parked, the other keeps the run going, then a hook throws": "error | assistant[call c1 call c2] tool[c2=ok] tool[c1=error] assistant[]",
+  "a reply that never streamed": "success:stop | assistant[text]",
+  "a reply that never streamed, then a hook throws": "error | assistant[text] assistant[]",
+  "an injected message, then a host callback throws": "error | assistant[text] assistant[]",
+  "the final text differs from what streamed": "success:stop | assistant[text]",
+  "the same id twice, the same text, different structured results": "success:stop | assistant[call c call c~2] tool[c=ok] tool[c~2=ok] assistant[text]",
   "asked, approved while the hook waits": "success:stop | assistant[call c1] tool[c1=ok] assistant[text]",
   "asked, approved, ran, and ended the run": "success:tool_call | assistant[call c1] tool[c1=ok]",
   "parked without an ask": "success:tool_call | assistant[call c1] tool[c1=error]",
@@ -92,5 +100,27 @@ describe("recorded runs of the real Agent", () => {
     expect(reduce(out.flat()).needsResync).toBe(false);
     expect(summary(out)).toBe(EXPECTED[name]);
     expect(JSON.parse(JSON.stringify(out))).toEqual(golden[name]);
+  });
+
+  const of = (name: string) => reduce(replay(scenes.find((s) => s.name === name)!.runs).flat()).result;
+
+  it("keep the usage of a reply that never streamed, and none of an injected message", () => {
+    for (const name of ["a reply that never streamed", "a reply that never streamed, then a hook throws"]) {
+      expect(of(name).messages[0]!.usage).toMatchObject({ inputTokens: 100 });
+      expect(of(name).turns[0]!.usage).toMatchObject({ inputTokens: 100 });
+    }
+    const injected = of("an injected message, then a host callback throws");
+    expect(injected.messages[0]).not.toHaveProperty("usage");
+    expect(injected.turns[0]).not.toHaveProperty("usage");
+  });
+
+  it("never attach a structured result to a call it may not belong to", () => {
+    const name = "the same id twice, the same text, different structured results";
+    const results = of(name).messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
+    for (const r of results) expect(r).not.toHaveProperty("structuredContent");
+    const carried = replay(scenes.find((s) => s.name === name)!.runs).flat().filter((e) => e.type.endsWith(".frame"));
+    expect(carried).toHaveLength(2);
+    const matched = of("the same id twice in one message, the second ends first").messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
+    expect(matched).toMatchObject([{ toolCallId: "c", structuredContent: { x: 1 } }, { toolCallId: "c~2", structuredContent: { x: 2 } }]);
   });
 });

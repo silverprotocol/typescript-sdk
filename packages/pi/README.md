@@ -51,11 +51,17 @@ push({ type: PI_HOST_ASK, ask });
 push({ type: PI_HOST_DENIED, toolCallId: toolCall.id });
 ```
 
-Here `push` is `pi.push` plus your own `send`. Give each ask in a run its own
-`askId`: a second ask with the same id replaces the first.
+Here `push` is `pi.push` plus your own `send`.
+
+- **Push the ask before the hook blocks,** with that call's own `toolCallId`. An
+  ask that comes after the blocked result is too late to hold it back.
+- **Give each ask in a run its own `askId`.** A second ask with the same id
+  replaces the first.
 
 **A parked call has no result yet.** The run closes `paused` with the ask on it.
-Pi's placeholder is not sent as a result; your block reason is kept on the ask.
+Pi's placeholder is not sent as a result. Your block text is stored with the ask in
+the paused record, as its `reason`, or as `metadata.blockReason` if you gave a
+reason. It is not on the live ask, and an app may show it to a person.
 
 - **To resume,** remove Pi's placeholder from `agent.state.messages`, then call
   `agent.prompt([toolResult])` with a new normalizer. A result written into
@@ -63,8 +69,9 @@ Pi's placeholder is not sent as a result; your block reason is kept on the ask.
 - **If the run fails after the park,** the turn still closes `paused`, and the
   error gets a turn of its own.
 - **If Pi carries on in the same run,** the block becomes the call's error result
-  and the ask is over. Queued steering or follow-up messages cause this, so clear
-  them before you park.
+  and the ask is over. Pi stops only when every call of the step ends with
+  `terminate: true`, so a sibling call that ran keeps it going. So does a queued
+  steering or follow-up message.
 - **If the run fails while your hook is still waiting,** the turn closes with the
   error. The ask was sent live but is not in the stored record.
 
@@ -98,10 +105,14 @@ first failure is reported.
   (`finishReason: "other"`, `finishReasonRaw: "deferred"`).
 - **When a model call fails, text that already streamed stays,** even if Pi's
   final message no longer has it. A tool call that was cut off has no arguments.
+- **Two calls with the same id at the same time** keep their own results. If their
+  text is identical but their structured results differ, the structured results are
+  left off and carried as ext events, because Pi doesn't say which is whose.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
 - A tool event that arrives after its run closed is carried as an ext event, not
   as a result.
 
-Tested on recorded runs of a real Pi 1.11.0 `Agent` with Pi's fake provider, and
-the same runs give the same events on every release from 1.1.0. Pi's minor
-releases can contain breaking changes, so the supported range stops at the next one.
+The tests replay recorded runs of a real Pi 1.11.0 `Agent`, without a live
+provider. `fixtures/record.mjs` in the repository makes the recordings and runs on
+older releases too. Pi's minor releases can contain breaking changes, so the
+supported range stops at the next one.
