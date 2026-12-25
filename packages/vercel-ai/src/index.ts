@@ -492,20 +492,43 @@ const END_SEALS: ReadonlyArray<readonly [string, AgOpaqueKind]> = [
 ];
 const STREAM_SEALS = END_SEALS.filter(([member]) => member !== "reasoningEncryptedContent");
 
-/** The seals a part's metadata holds, or undefined. A provider that repeats one value under two names gives it once. */
+/** The seals a part's metadata holds, or undefined. Google gives one value under two provider names; it goes out once.
+ *  Should a bag hold two different ones, the fold keeps the last. */
 function sealsOf(part: { [k: string]: unknown }, members: typeof END_SEALS): Seal[] | undefined {
   const out: Seal[] = [];
-  for (const [provider, entry] of Object.entries(rec(part["providerMetadata"]) ?? {}))
+  for (const [provider, entry] of Object.entries(rec(part["providerMetadata"]) ?? {})) {
+    if (provider === "__proto__") continue;
     for (const [member, kind] of members) {
       const value = str(rec(entry)?.[member]);
-      if (value !== undefined && !out.some((s) => s.value === value)) out.push({ kind, value, provider });
+      if (value === undefined || (value === "" && kind !== "encrypted")) continue;
+      if (member === "thoughtSignature" && out.some((s) => s.value === value)) continue;
+      out.push({ kind, value, provider });
     }
+  }
   return out.length > 0 ? out : undefined;
 }
 
 /** Gemini's `thoughtSignature` on a part, under whichever provider name it came. */
 function thoughtSignature(part: { [k: string]: unknown }): string | undefined {
   return sealsOf(part, [["thoughtSignature", "signature"]])?.[0]?.value;
+}
+
+/** What Google reads back from a signed tool result. */
+const RESULT_MEMBERS = ["thoughtSignature", "serverToolCallId", "serverToolType"];
+
+/** The named members of the provider bags that hold a `thoughtSignature`, as `providerMetadata`; nothing else a
+ *  provider put beside it. */
+function signedMeta(part: { [k: string]: unknown }, members: readonly string[]): { providerMetadata?: AgProviderMeta } {
+  const signed = Object.entries(rec(part["providerMetadata"]) ?? {}).flatMap(([provider, entry]) => {
+    const bag = rec(entry);
+    if (provider === "__proto__" || !str(bag?.["thoughtSignature"])) return [];
+    const kept = members.flatMap((m) => {
+      const v = str(bag?.[m]);
+      return v === undefined ? [] : [[m, v] as const];
+    });
+    return [[provider, Object.fromEntries(kept)] as const];
+  });
+  return signed.length > 0 ? { providerMetadata: AgProviderMeta.parse(Object.fromEntries(signed)) } : {};
 }
 
 /** Ask `metadata` key: the PROVIDER runs this call (a hosted MCP tool). An answer goes to the SDK like any other, and
@@ -711,23 +734,25 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   }
 
   /** Close any open text/reasoning streams (abort/host-error paths). */
-  function endOpenStreams(): void {
+  function endOpenStreams(atFlush: boolean): void {
     if (msgId === undefined) return;
     for (const id of openTextIds) a.textEnd(id, msgId);
     openTextIds.clear();
     textById.clear();
     for (const id of openReasoningIds) {
       a.reasoningEnd(id, msgId);
-      for (const seal of reasoningSeals.get(id) ?? []) a.reasoningOpaque(id, msgId, seal);
+      // A part closed the message: the value it had so far still goes out. At
+      // flush it is dropped (SPEC INV-FLUSH: no reasoning.opaque there).
+      if (!atFlush) for (const seal of reasoningSeals.get(id) ?? []) a.reasoningOpaque(id, msgId, seal);
     }
     reasoningSeals.clear();
     openReasoningIds.clear();
   }
 
   /** messageEnd BEFORE any turn-terminal event (the ordering rule). */
-  function closeOpenMessage(usage?: AgUsage): void {
+  function closeOpenMessage(usage?: AgUsage, atFlush = false): void {
     if (msgId === undefined) return;
-    endOpenStreams();
+    endOpenStreams(atFlush);
     a.closeMessage(msgId, usage);
     if (stepId !== undefined) a.emit({ type: "step.done", id: stepId });
     msgId = undefined;
@@ -802,13 +827,19 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // Scoped to EMPTY deltas: non-empty deltas passed the old guard too,
         // so pre-7.0.42-shaped streams must normalize byte-identically — their
         // bag keeps the census's standing disclosed-drop disposition. A Gemini
-        // signature is the exception: it can sit on a delta that has text.
-        if ((text.length === 0 || thoughtSignature(part) !== undefined) && part["providerMetadata"] !== undefined) {
+        // signature is the exception: it can sit on a delta that has text, and
+        // then only the signature is carried.
+        const signed = text.length > 0 ? signedMeta(part, ["thoughtSignature"]) : {};
+        if (signed.providerMetadata !== undefined) {
+          textById.set(id, (textById.get(id) ?? "") + text);
+          a.emit({ type: "text.delta", id, messageId: msg, delta: text, ...signed });
+          return;
+        }
+        if (text.length === 0 && part["providerMetadata"] !== undefined) {
           const meta = rec(safeJson(part["providerMetadata"]));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
-            textById.set(id, (textById.get(id) ?? "") + text);
             a.emit({
               type: "text.delta",
               id,
@@ -852,6 +883,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const id = openBlockId("reasoning", native, msg);
         openReasoningIds.add(id);
         a.reasoningStart(id, msg);
+        reasoningSeals.delete(id);
         keepSeals(id, part);
         return;
       }
@@ -975,8 +1007,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           ...(mcp?.ui !== undefined ? { _meta: { ui: mcp.ui } } : {}),
           ...(preliminary ? { more: true, preliminary: true } : {}),
           ...(typeof part["dynamic"] === "boolean" ? { dynamic: part["dynamic"] } : {}),
-          // Gemini signs a result too; the SDK sends the bag back with it.
-          ...(thoughtSignature(part) !== undefined ? { providerMetadata: partProviderMeta(part) } : {}),
+          // Gemini signs a result too, and reads these members when it goes back.
+          ...signedMeta(part, RESULT_MEMBERS),
         });
         return;
       }
@@ -992,6 +1024,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           isError: true,
           errorText: message,
           content: [{ type: "text", text: message }],
+          ...signedMeta(part, RESULT_MEMBERS), // the SDK sends a failed result back the same way
         });
         return;
       }
@@ -1311,14 +1344,14 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // Arm B: in-band error and the stream just ended (doStream
           // rejection — verified: [start, error] then EOF). Self-seal with the
           // stashed fields (message + optional code/retriable).
-          closeOpenMessage();
+          closeOpenMessage(undefined, true);
           a.closeTurnError(turnId, stashedError);
           endTurn();
           stashedError = undefined;
         } else {
           // Truncated stream with no error signal: seal the message; the
           // engine's flush (INV-FLUSH) aborts the still-open turn.
-          closeOpenMessage();
+          closeOpenMessage(undefined, true);
         }
       }
     }

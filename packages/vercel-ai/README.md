@@ -164,14 +164,19 @@ still makes the fold ask for a resync. No provider we know of does that.
 ### Signed reasoning
 
 Anthropic and Gemini sign parts of a reply and expect them back on the next request.
-The events and the folded messages carry those values:
+The events and the folded messages carry those values. They are found by member name
+(`signature`, `redactedData`, `thoughtSignature`), under any provider name:
 
 | From | Where |
 | --- | --- |
 | Anthropic thinking | the `reasoning` block's `opaque`, kind `signature`, or `redacted` for redacted thinking |
 | Gemini thinking | the `reasoning` block's `opaque`, kind `signature` |
 | Gemini tool call | the `tool-call` block's `signature` |
-| Gemini tool result or text | that block's `providerMetadata` |
+| Gemini tool result or text | that block's `providerMetadata`, as `thoughtSignature`; a server tool's result also has `serverToolCallId` and `serverToolType` |
+
+This package doesn't turn them back into a request: for that, keep the AI SDK's own
+messages. A stream that stops inside a thinking block, with no closing part, loses
+that block's value.
 
 They are opaque: a client has no use for them, and needn't be shown them. If you send
 your clients the events, these values go along.
