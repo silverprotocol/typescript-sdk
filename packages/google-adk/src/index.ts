@@ -1659,6 +1659,57 @@ function carriesPayload(part: AdkPart): boolean {
   );
 }
 
+/** The remote task's state, and the parts of an event (by native index) that
+ *  relay its progress. */
+interface RelayedProgress {
+  readonly state: "submitted" | "working";
+  readonly parts: ReadonlySet<number>;
+}
+
+/** The text parts ADK's A2A relay marked as thought and the remote agent did
+ *  not. From @google/adk 2.7.0 RemoteA2AAgent marks every part of a
+ *  "submitted" or "working" status so. The event's `a2a:response` entry holds
+ *  the status as the remote agent sent it: its state, and per part the
+ *  `adk_thought` metadata of the agent's own thoughts, which ADK reads by
+ *  truthiness. ADK converts a task's artifact parts first, then its status
+ *  message's, but can skip a part, and adds one for a file link it blocks. So a
+ *  part is matched only when both hold the same number of parts and the part
+ *  sent at its position has the same text; any other part identifies none.
+ *  Neither does the spelling a relay on a2a-sdk 1.x records (no `kind`), which
+ *  ADK-JS does not write. The remote agent decides the record's size, so the
+ *  parts are walked once and never copied. */
+function relayedProgress(event: AdkEvent): RelayedProgress | undefined {
+  const content = event.content?.parts;
+  const bag: unknown = event.customMetadata;
+  const response: unknown = isJsonObject(bag) ? bag["a2a:response"] : undefined;
+  if (!Array.isArray(content) || !isJsonObject(response)) return undefined;
+  const kind: unknown = response["kind"];
+  const status: unknown = response["status"];
+  if ((kind !== "status-update" && kind !== "task") || !isJsonObject(status)) return undefined;
+  const state: unknown = status["state"];
+  if (state !== "submitted" && state !== "working") return undefined;
+  const artifacts: unknown = response["artifacts"];
+  const marked = new Set<number>();
+  let index = 0;
+  const walk = (holder: unknown): boolean => {
+    const parts: unknown = isJsonObject(holder) ? holder["parts"] : undefined;
+    if (!Array.isArray(parts)) return true;
+    if (index + parts.length > content.length) return false;
+    for (const part of parts) {
+      const text = content[index]?.text;
+      if (isJsonObject(part) && typeof text === "string" && part["text"] === text) {
+        const metadata: unknown = part["metadata"];
+        if (!isJsonObject(metadata) || !metadata["adk_thought"]) marked.add(index);
+      }
+      index++;
+    }
+    return true;
+  };
+  if (Array.isArray(artifacts)) for (const artifact of artifacts) if (!walk(artifact)) return undefined;
+  if (!walk(status["message"]) || index !== content.length) return undefined;
+  return { state, parts: marked };
+}
+
 function driveAdkPart(
   a: StreamAssembler,
   part: AdkPart,
@@ -1671,6 +1722,7 @@ function driveAdkPart(
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
   blockIds: BlockIdMint,
+  progress: RelayedProgress | undefined,
   citations?: AgCitation[]
 ): string {
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
@@ -1732,7 +1784,15 @@ function driveAdkPart(
     const id = mintBlockId(blockIds, "reasoning");
     a.reasoningStart(id, messageId);
     // typeof, not `!== undefined`: a JSON-null text is absent (null guard).
-    if (typeof part.text === "string" && part.text.length > 0) a.reasoningDelta(id, messageId, part.text);
+    if (typeof part.text === "string" && part.text.length > 0) {
+      const remoteTaskState = progress?.parts.has(index) === true ? progress.state : undefined;
+      a.reasoningDelta(
+        id,
+        messageId,
+        part.text,
+        remoteTaskState !== undefined ? { providerMetadata: AgProviderMeta.parse({ google: { remoteTaskState } }) } : undefined
+      );
+    }
     a.reasoningEnd(id, messageId, { provider: "google" });
     if (part.thoughtSignature !== undefined && part.thoughtSignature.length > 0) {
       a.reasoningOpaque(id, messageId, {
@@ -2935,6 +2995,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // into.
     if (relayEchoOmitted > 0) a.emitExt("google", "relay-echo-omitted", { parts: relayEchoOmitted });
     const parts = event.content?.parts ?? [];
+    const progress = relayedProgress(event);
     const isPartial = event.partial === true;
     // ADK renders an object `output` as the same event's text part, byte-equal
     // to JSON.stringify(output) (workflow/base_node.js toContent → valueToText).
@@ -3052,6 +3113,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         toolCallMint,
         nullIdResponseIds,
         blockIds,
+        progress,
         index === citedPartIndex ? citations : undefined
       );
       if (isPartial) accumulated += contributed;
