@@ -548,7 +548,7 @@ export function isLossyFinishReason(reason: string): boolean {
 // is carried (the provider-raw carry and the ext.google.unparsed native, where
 // an event serialized from Python spells it custom_metadata). Every other
 // entry, including one a remote agent wrote, rides unchanged.
-const RELAY_BOOKKEEPING_KEYS: ReadonlySet<string> = new Set(["a2a:request", "a2a:response", "a2a:task_id", "a2a:context_id"]);
+const RELAY_BOOKKEEPING_KEYS: ReadonlySet<string> = new Set(["a2a:request", "a2a:response", "a2a:task_id", "a2a:context_id", "a2a:error"]);
 
 /** A customMetadata value without the relay's bookkeeping entries, as a new
  *  value; the argument is not changed. A value holding none of them, or one
@@ -623,6 +623,41 @@ function nativeWithoutReservedState(native: JsonValue): JsonValue {
 //     from its message alone and a submitted task from its artifacts alone.
 // So in each case the repeat is every content part after the first k, where
 // k is the number of parts the recorded artifacts hold (0 when none).
+
+// ─── an error message ADK reports without an error code ──────────────────────
+// ADK's A2A relay can report a remote agent's failed call without a code, in a
+// text the transport or the remote agent wrote, not for a client; nothing on
+// the event tells every such failure apart from another producer's message
+// without a code. So the facet leaves the text of all of them out and emits one
+// fixed statement in its place, which says nothing that depends on it. The text
+// stays in the ADK event.
+const UNCODED_ERROR_STATEMENT = "ADK reported an error message without an error code. The message is left out.";
+
+/** Whether a native value is an error code: a string with at least one visible
+ *  character. Nothing else is one: not a string of white space, control or
+ *  invisible characters, nor a value of another type. This is the one test for
+ *  whether an error message may be emitted. */
+function isErrorCode(code: unknown): code is string {
+  return typeof code === "string" && /[^\s\p{C}\p{DI}]/u.test(code);
+}
+
+/** Whether a native event has an error message, of any type, and no error code. */
+function hasUncodedError(code: unknown, message: unknown): boolean {
+  return !isErrorCode(code) && message !== undefined && message !== null;
+}
+
+/** A native carried as `ext.google.unparsed` with an error message without a
+ *  code replaced by the fixed statement, in either spelling, as a new value. A
+ *  code in one spelling is the native's code, whatever the other holds. */
+function nativeWithErrorStatement(native: JsonValue): JsonValue {
+  if (!isJsonObject(native)) return native;
+  const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
+  if (!hasUncodedError(code, native["errorMessage"] ?? native["error_message"])) return native;
+  const out = Object.entries(native)
+    .filter(([k]) => k !== "__proto__")
+    .map(([k, v]): [string, JsonValue] => ((k === "errorMessage" || k === "error_message") && v !== null ? [k, UNCODED_ERROR_STATEMENT] : [k, v]));
+  return Object.fromEntries(out);
+}
 
 /** The number of leading content parts a relayed event keeps (the parts of
  *  the artifacts its `a2a:response` records, 0 when none), when that entry
@@ -1957,7 +1992,8 @@ function driveAdkTopLevel(
   turnId: string,
   pendingAsks: Map<string, AgPausedAsk[]>,
   reserved: ReservedAskState,
-  streamedTranscription: Map<string, string>
+  streamedTranscription: Map<string, string>,
+  turnClosed: boolean
 ): void {
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
   // a `finished: true` transcription whose text is the chunks joined
@@ -2238,6 +2274,11 @@ function driveAdkTopLevel(
     const kept = withoutRelayBookkeeping(JsonValue.parse(event.customMetadata));
     if (kept !== undefined) unmappedEvent["customMetadata"] = kept;
   }
+  // An error message without an error code (ADK's A2A relay can report a failed
+  // call so): the fixed statement rides here in its place. On a turn that has
+  // already closed it is not emitted: a block after the terminal would leave a
+  // consumer's fold waiting for a resync.
+  if (!turnClosed && hasUncodedError(event.errorCode, event.errorMessage)) unmappedEvent["errorMessage"] = UNCODED_ERROR_STATEMENT;
   if (Object.keys(unmappedEvent).length > 0) {
     a.contentBlock(messageId, {
       type: "provider-raw",
@@ -2628,9 +2669,16 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // The error-close predicate, spelled ONCE: both errorCode AND errorMessage
     // present ⇒ turn.error (values captured here so the close below needs no
     // re-narrowing).
+    // Looser than isErrorCode on purpose: any code that is not undefined still
+    // closes the turn as an error. One that is no code for the message gives the
+    // fixed statement, and a blank string gives no code.
+    const blankCode = typeof event.errorCode === "string" && !isErrorCode(event.errorCode);
     const errorClose =
       event.errorCode !== undefined && event.errorMessage !== undefined
-        ? { code: event.errorCode, message: event.errorMessage }
+        ? {
+            ...(blankCode ? {} : { code: event.errorCode }),
+            message: hasUncodedError(event.errorCode, event.errorMessage) ? UNCODED_ERROR_STATEMENT : event.errorMessage,
+          }
         : undefined;
     // ── The nodeInfo gate (R&D item 6, step 1) ──
     // ADK's final-response rule is PER AGENT. On a Workflow invoke a node's
@@ -2685,7 +2733,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     event: AdkEvent,
     turnId: string,
     messageId: string,
-    errorClose: { code: string; message: string } | undefined,
+    errorClose: { code?: string; message: string } | undefined,
   ): void {
     closedTurns.add(turnId);
     const rawFinish = event.finishReason ?? event.errorCode;
@@ -2717,7 +2765,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (errorClose !== undefined) {
       a.closeTurnError(turnId, {
         message: errorClose.message,
-        code: errorClose.code,
+        ...(errorClose.code !== undefined ? { code: errorClose.code } : {}),
         ...(usage !== undefined ? { usage } : {}),
       });
     } else {
@@ -3015,7 +3063,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription); // standalone/content arms (Tasks 4–5)
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId)); // standalone/content arms (Tasks 4–5)
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);
@@ -3140,7 +3188,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         // (c), which reaches the unparsed payload): a native ADK did not
         // shape, such as one serialized from Python, can hold a state entry with
         // an exchanged token.
-        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithoutRelayBookkeeping(event))) });
+        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithoutRelayBookkeeping(nativeWithErrorStatement(event)))) });
         return a.drain();
       }
       // An Interactions response's repeated close (see lastInteractionsEvent).
