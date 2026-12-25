@@ -107,14 +107,17 @@ reason. It is not on the live ask, and an app may show it to a person.
 
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
 patches there, and the model never sees them. The mark is `true` when there were any,
-and says nothing about them. To show them, for example as a diff, take them from Pi's event and set
-`uiData` on the `tool.done` yourself. `structuredContent` is always carried.
+and says nothing about them. To show them, for example as a diff, take them from Pi's
+event and set `uiData` on the `tool.done` yourself. `structuredContent` is always
+carried.
 
 **Custom messages reach your clients whole.** Keep private data out of your own
-message types, or filter the `ext` events before you send them on. Events this
-package doesn't know are sent too. In those, an object whose `role` is `"system"`
-keeps only that `role`, and `details` are removed only from a tool-result message, or
-from an object that names a `toolCallId`, its `result` and its `partialResult`.
+message types, or filter the `ext` events before you send them on.
+
+**Events this package doesn't know are sent too, minus two things.** A message whose
+`role` is exactly `"system"` keeps only that `role`. `details` are removed from a
+tool-result message, and from an object that names a `toolCallId`, its `result` and
+its `partialResult`. Anything else in them is sent as it came.
 
 **Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
 `turn.done.outcome.message` when the model refused or was stopped for safety. If
