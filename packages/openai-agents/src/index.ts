@@ -579,7 +579,8 @@ export interface OpenAIToolSearchCallItem {
  *  namespace}` / a serialized function-tool definition / `{type:"namespace",
  *  name, description, tools:[...]}` / hosted-MCP provider data) — a
  *  structured retrieval LISTING, never natural-language text. Carried
- *  verbatim as a single AgBlock `data` block (the spec's escape hatch for
+ *  as a single AgBlock `data` block, a hosted MCP entry by its listing
+ *  members (`MCP_ENTRY_MEMBERS`), the rest verbatim (the spec's escape hatch for
  *  structured non-text tool content — mirrors `computer_call_result`'s
  *  `file`-block treatment of its OWN non-text payload) rather than inventing
  *  a text rendering with no wire precedent; this is ALREADY full-fidelity
@@ -1533,6 +1534,93 @@ function splitAnnotations(raw: readonly JsonValue[], partText: string): { citati
  *  run-item field is envelope-only-validated wire data (JsonValue boundary). */
 function vendorPhase(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+// ─── hosted MCP tool entries ─────────────────────────────────────────────────
+/** A `{tool_names, read_only}` filter, by its two known members. */
+function mcpToolFilter(v: JsonValue | undefined): JsonValue | undefined {
+  if (!isJsonObject(v)) return undefined;
+  const out: { [k: string]: JsonValue } = {};
+  if (isStringArray(v.tool_names)) out.tool_names = v.tool_names;
+  if (typeof v.read_only === "boolean") out.read_only = v.read_only;
+  return out;
+}
+
+function isStringArray(v: JsonValue | undefined): v is string[] {
+  return Array.isArray(v) && v.every((s) => typeof s === "string");
+}
+
+/**
+ * The members of a hosted MCP tool entry (`type: "mcp"`) this facet carries.
+ * The entry is the host's own tool configuration, so it also holds connection
+ * settings; those are not part of the listing. A member absent from this table,
+ * one a later SDK adds included, is not carried, and neither is a listed member
+ * whose value does not have the shape its reader checks.
+ */
+const MCP_ENTRY_MEMBERS: ReadonlyMap<string, (v: JsonValue) => JsonValue | undefined> = new Map([
+  ["type", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
+  ["server_label", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
+  ["server_description", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
+  ["connector_id", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
+  ["allowed_tools", (v: JsonValue) => (isStringArray(v) ? v : mcpToolFilter(v))],
+  ["allowed_callers", (v: JsonValue) => (isStringArray(v) ? v : undefined)],
+  [
+    "require_approval",
+    (v: JsonValue) => {
+      if (typeof v === "string") return v;
+      if (!isJsonObject(v)) return undefined;
+      const always = mcpToolFilter(v.always);
+      const never = mcpToolFilter(v.never);
+      return { ...(always !== undefined ? { always } : {}), ...(never !== undefined ? { never } : {}) };
+    },
+  ],
+  ["defer_loading", (v: JsonValue) => (typeof v === "boolean" ? v : undefined)],
+]);
+
+/** The connection settings of a hosted MCP server, in the wire and the SDK
+ *  option spellings, as they appear beside a server label on an object that is
+ *  not itself an `mcp` entry (whose other members are carried). */
+const MCP_CONNECTION_MEMBERS: ReadonlySet<string> = new Set([
+  "server_url",
+  "serverUrl",
+  "authorization",
+  "headers",
+  "tunnel_id",
+  "tunnelId",
+]);
+
+/**
+ * A copy of `value` in which every hosted MCP tool entry, at any depth, is
+ * reduced to {@link MCP_ENTRY_MEMBERS}. An object of another type that names a
+ * server label loses {@link MCP_CONNECTION_MEMBERS}, and a container network
+ * policy its `domain_secrets`. Everything else is carried as `JsonValue.parse`
+ * gives it. A function tool's `parameters` are a schema, whose properties map
+ * names to objects, so a parameter called `headers` or `server_url` is kept.
+ */
+function carriedToolConfig(value: unknown): JsonValue {
+  return reduceToolConfig(JsonValue.parse(value));
+}
+
+function reduceToolConfig(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(reduceToolConfig);
+  if (!isJsonObject(value)) return value;
+  const out: { [k: string]: JsonValue } = {};
+  if (value.type === "mcp") {
+    for (const [k, v] of Object.entries(value)) {
+      const kept = MCP_ENTRY_MEMBERS.get(k)?.(v);
+      if (kept !== undefined) out[k] = kept;
+    }
+    return out;
+  }
+  const labelled = typeof value.server_label === "string" || typeof value.serverLabel === "string";
+  for (const [k, v] of Object.entries(value)) {
+    // Assigning this key would set the copy's prototype (§13.7).
+    if (k === "__proto__") continue;
+    if (labelled && MCP_CONNECTION_MEMBERS.has(k)) continue;
+    if (k === "domain_secrets" && Array.isArray(v)) continue;
+    out[k] = reduceToolConfig(v);
+  }
+  return out;
 }
 
 /** SPEC §8.0 item 27 (draft.4): the first-class `phase` for an OpenAI
@@ -3565,7 +3653,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   function driveApprovalAnswer(rawItem: OpenAIHostedToolCallItem): void {
     const requestId: unknown = rawItem.providerData?.approval_request_id;
     if (typeof requestId !== "string" || requestId.length === 0 || answeredRequests.has(requestId)) {
-      a.emitExt("openai", "unparsed", { name: "tool_called", item: JsonValue.parse(rawItem) });
+      a.emitExt("openai", "unparsed", { name: "tool_called", item: carriedToolConfig(rawItem) });
       return;
     }
     const reason: unknown = rawItem.providerData?.reason;
@@ -3576,7 +3664,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     const doneTurnId = resolvePendingTurnId(requestId);
     const leading = doneTurnId === undefined ? openTurnForLeadingResult(requestId) : undefined;
     if (doneTurnId === undefined && leading === undefined) {
-      a.emitExt("openai", "unparsed", { name: "tool_called", item: JsonValue.parse(rawItem) });
+      a.emitExt("openai", "unparsed", { name: "tool_called", item: carriedToolConfig(rawItem) });
       return;
     }
     answeredRequests.add(requestId);
@@ -3876,7 +3964,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     if (toolCallId === undefined) {
       // Genuinely unresolvable correlation id — never fabricate one (Tenet 6),
       // and open no turn for it: the carry is not block content.
-      a.emitExt("openai", "unparsed", { name: "tool_search_called", item: JsonValue.parse(rawItem) });
+      a.emitExt("openai", "unparsed", { name: "tool_search_called", item: carriedToolConfig(rawItem) });
       drainListedBuiltin(rawItem.id);
       return;
     }
@@ -3908,7 +3996,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
    * Map a `tool_search_output_created` run-item — the paired completion (see
    * `OpenAIToolSearchOutputItem`'s doc). `tools` is a structured retrieval
    * listing (tool references/definitions), never natural-language text —
-   * carried verbatim as a single AgBlock `data` block (the spec's escape
+   * carried as a single AgBlock `data` block, a hosted MCP entry by its listing
+   * members (see `MCP_ENTRY_MEMBERS`), the rest verbatim (the spec's escape
    * hatch for structured non-text tool content) rather than inventing a text
    * rendering with no wire precedent; this is ALREADY full-fidelity (no lossy
    * collapse occurs, unlike `shell_call_output`'s stdout/stderr join), so no
@@ -3920,10 +4009,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   function driveToolSearchOutput(rawItem: OpenAIToolSearchOutputItem): void {
     const toolCallId = resolveToolSearchCallId(rawItem);
     if (toolCallId === undefined) {
-      a.emitExt("openai", "unparsed", { name: "tool_search_output_created", item: JsonValue.parse(rawItem) });
+      a.emitExt("openai", "unparsed", { name: "tool_search_output_created", item: carriedToolConfig(rawItem) });
       return;
     }
-    const content: AgBlock[] = [{ type: "data", name: "tool_search_results", data: JsonValue.parse(rawItem.tools) }];
+    const content: AgBlock[] = [{ type: "data", name: "tool_search_results", data: carriedToolConfig(rawItem.tools) }];
     const doneTurnId = resolvePendingTurnId(toolCallId);
     // agents-core 0.18.0 discovery attribution (`toolSearchAgentName`) — the
     // ONE protocol delta in the 0.17.0→0.18.0 span. Carried verbatim on the
@@ -4346,7 +4435,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // run-items (audit M48; previously a silent no-op here).
           a.emitExt("openai", "unparsed", {
             name: runItemEvent.name,
-            item: JsonValue.parse(runItemEvent.item),
+            item: carriedToolConfig(runItemEvent.item),
           });
           return;
       }
@@ -4387,11 +4476,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         // Graceful guard (Tenet 6): route a genuinely unrecognisable payload through
         // the lossless vendor channel rather than throwing. Nest under `native` so a
         // payload carrying its own `type` key does NOT clobber the event type.
-        // A COPY via JsonValue.parse, like every other carry path: plain input
+        // A COPY (`carriedToolConfig` parses), like every other carry path: plain input
         // arrives by reference, so carrying it as-is would alias the host's
         // object into an emitted event, and would forward an own `__proto__`
         // key (review checks, 2026-09-24).
-        a.emitExt("openai", "unparsed", { native: JsonValue.parse(native) });
+        a.emitExt("openai", "unparsed", { native: carriedToolConfig(native) });
         return a.drain();
       }
       drive(native);
