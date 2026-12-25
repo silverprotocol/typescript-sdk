@@ -368,7 +368,8 @@ describe.runIf(process.env["GEN_ADK_AUTH_URI"] === "1")("an OAuth2 credential re
  *  - after-pause-usage-tail: the pausing agent's model stream ends with a
  *    usage-only chunk; the step loop does not stop on a final response when the
  *    step's last event is such an empty metadata event after tool calls
- *    (agents/llm_agent.js:458), so the model runs again in the same invocation;
+ *    (agents/llm_agent.js:458 at 2.1.0), so to 2.5.0 the model ran again in the
+ *    same invocation. From 2.6.0 the agent stops at its pause;
  *  - after-pause-callback / after-pause-input-callback: an after-agent callback
  *    on the pausing agent (agents/base_agent.js runAsync skips it only on
  *    `endInvocation`);
@@ -500,9 +501,10 @@ describe.runIf(process.env["GEN_ADK_PAUSE_FOLLOW"] === "1")("pauses the invocati
    *  - after-pause-sse-credential: a credential request under
    *    streamingMode "sse" through ADK's real aggregator. The aggregator's
    *    tail has no content but carries usage AND the finish reason; the step
-   *    loop still reads it as an empty metadata event after tool calls
-   *    (agents/llm_agent.js:458 does not test the finish reason), so the model
-   *    runs again in the same invocation.
+   *    loop read it as an empty metadata event after tool calls
+   *    (agents/llm_agent.js:458 at 2.1.0 does not test the finish reason), so to
+   *    2.5.0 the model ran again in the same invocation. From 2.6.0 the agent
+   *    stops at its pause.
    */
   it("writes after-pause-sequential-confirmation and after-pause-sse-credential", async () => {
     const out: Record<string, JsonValue[]> = {};

@@ -259,7 +259,7 @@ describe("pauses the invocation outlives (§8.0 item 26: the paused close at the
     expect((term!.ev as { usage?: unknown }).usage).toMatchObject({ inputTokens: 24, outputTokens: 6, totalTokens: 30 });
   });
 
-  it("from 2.6.0 the agent stops at its signalled pause: after-pause-usage-tail and after-pause-sse-credential end at the pause, and close paused once, from flush() without the opt-in and on the sentinel with it, with the one usage report the stream holds", () => {
+  it("from 2.6.0 the agent stops at its signalled pause: after-pause-usage-tail and after-pause-sse-credential end at the pause, and close paused once, from flush() without the opt-in and on the sentinel with it; after-pause-usage-tail's close carries its one usage report", () => {
     for (const name of KEPT_250) {
       const natives = load(name);
       expect(natives.length, name).toBeLessThan(load250(name).length);

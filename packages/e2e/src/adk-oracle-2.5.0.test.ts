@@ -10,7 +10,7 @@
  *
  * What it holds, while the peer range admits 2.5.0:
  * - every one of those folds has the same record at 2.5.0 as at 2.6.0;
- * - from 2.6.0 a step whose final response carries no content (here, an after-model callback that removed the text
+ * - from 2.6.0, in SSE, a step whose final response carries no content (here, an after-model callback that removed the text
  *   and kept the usage) does not end the agent's turn, and ADK calls the model again: a before-model callback that
  *   answers a later call answers twice, and a callback that strips every final runs the model up to the run's
  *   model-call cap, whose error ends the stream;

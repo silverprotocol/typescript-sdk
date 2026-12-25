@@ -191,22 +191,24 @@ the engine's own. The runs cover:
   second, or the second and third, answer; and a lone rate-limit error that
   ends the run;
 - a Workflow node whose blocked call is not recovered, so the run throws;
-- a credential pause whose step ends on a content-less usage report, so the
-  model runs again and meets a rate-limit error (SSE);
+- a credential pause whose step ends on a content-less usage report, where the
+  agent stops (SSE; at 2.5.0 the model ran again and met a rate-limit error);
 - a confirmation pause in a non-last sub-agent, then a failed status on the
   next sub-agent's Interactions-route call;
 - a signalled credential pause, then a rate-limit error that the same step's
-  model stream yields, then a further model round; the pause stands (SSE);
+  model stream yields, where the agent stops; the pause stands (SSE; at 2.5.0 a
+  further model round followed);
 - a credential call followed, in the same step, by a call whose before-tool
   callback throws: ADK never emits the credential request, so no ask reaches
-  the wire and no pause is signalled, and the model runs again;
+  the wire and no pause is signalled, and the error ends the agent's run (at
+  2.5.0 the model ran again);
 - a credential pause in a first sub-agent, then a rate-limit error in the
   second;
 - a request-input call whose pause is never signalled (a later call's
-  before-tool callback throws before the skip-summarization event), then a
-  rate-limit error in the further model round. The first error does not end
-  the invocation, since the model runs again; the rate-limit error does. No
-  other engine path was found in which an error precedes the pause end.
+  before-tool callback throws before the skip-summarization event), so the
+  error ends the agent's run. At 2.5.0 that error did not end the invocation:
+  the model ran again and met a rate-limit error, which did. Before 2.6.0, no
+  other engine path was found in which an error precedes the pause end;
 - a Workflow whose dynamic entry runs one agent twice concurrently, with no
   sub-branch, each run ending on the same response-level block; the run
   then throws, so the sidecar holds the thrown error;
@@ -238,7 +240,9 @@ the default mode's behaviour, not an omission:
 - in `credential-pause-usage-report-then-429` and
   `credential-pause-stream-throw-then-rerun`, the pausing step ends on a
   content-less usage report, or its stream throws after the pause, only in
-  SSE, so only there does ADK run the model again;
+  SSE. The `-then-429` and `-then-rerun` in these names, and in the two
+  `-tool-throw-` legs, say what followed at 2.5.0; at 2.6.0 the agent stops
+  first;
 - in `parallel-workflow-one-block-a-first`, the failing node's only
   default-mode event also ends it, so no sibling can finish after it;
 - `block-usage-on-finish.progressive` is SSE with ADK's progressive streaming
@@ -681,11 +685,13 @@ not the bytes, because streams carry random ids.
 The set is generated at the `@google/adk` version that `packages/e2e` pins
 (2.6.0). With ADK's random ids, timestamps and the legs' random state value
 masked, 51 leg-modes differ from their 2.5.0 streams, and every fold's record is
-the same at both versions. From 2.6.0 a step whose final response has no content
-(an after-model callback emptied it and kept its usage) does not end the
-agent's turn, so ADK calls the model again: a before-model callback that answers
-a later call answers twice, which the leg's units count, and a callback that
-empties every final runs the model up to the run's model-call cap
+the same at both versions. From 2.6.0, in SSE, a final response without content
+that follows the call's streamed text (an after-model callback emptied it and
+kept its usage) does not end the agent's turn, so ADK calls the model again,
+unless the callback also wrote session state; in the default mode it ends the
+turn, as before. In SSE a before-model callback that answers a later call
+answers twice, which the leg's units count, and a callback that empties every
+final runs the model up to the run's model-call cap
 (`strip-every-final-usage-loop` caps it at 8 so its stream stays small; ADK's
 default is 500). Also from 2.6.0, `set_model_response` shows its call, its
 response and a final model text holding the answer, and a relayed peer's

@@ -28,10 +28,10 @@
  *    `next`'s final response follows.
  *  - sse-seq-credential-strip: the credential shape under streamingMode SSE
  *    through ADK's own Gemini class with its transport stubbed, with the same
- *    plugin. ADK runs the pausing agent's model again after the credential
- *    request (agents/llm_agent.js step loop), so `agent`'s own final responses
- *    (the aggregator's content-less STOP tail, then its text) arrive while the
- *    ask is pending and before `next`'s.
+ *    plugin. From 2.6.0 the pausing agent stops at its pause, so only one of
+ *    `agent`'s own final responses (the aggregator's content-less STOP tail)
+ *    arrives while the ask is pending and before `next`'s. At 2.5.0 ADK ran the
+ *    agent's model again, and its text arrived there too.
  *
  * Not producible at the pin: an `adk_request_input` call that the MODEL emits
  * on an agent without requestInputTool. ADK cannot resolve the tool and
