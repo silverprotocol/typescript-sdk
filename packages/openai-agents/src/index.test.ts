@@ -3781,6 +3781,26 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
     ]);
   });
 
+  it("an own __proto__ key on an object of another type is not carried, and sets no prototype", () => {
+    // The `__proto__` check in `reduceToolConfig` is a second layer; core's parse drops
+    // the key first. Removing the check alone therefore leaves this test green: it goes
+    // red only when the parse is gone too. Keep the check.
+    // JSON.parse makes it an own key; an object literal would set the prototype instead.
+    const odd: JsonValue = JSON.parse('{"type":"custom_kind","name":"x","__proto__":{"planted":true}}');
+    expect(Object.hasOwn(odd as object, "__proto__")).toBe(true);
+    const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+    const done = searchRun([odd], "client").flatMap((x) => f.push(x));
+    const g = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+    const [ext] = g.push({ type: "later_event", odd });
+    const listed0: unknown = (doneData(done) as unknown[])[0];
+    const carried: unknown = ext !== undefined && "native" in ext ? (ext.native as { odd: unknown }).odd : undefined;
+    for (const copy of [listed0, carried]) {
+      expect(copy).toEqual({ type: "custom_kind", name: "x" });
+      expect(Object.getPrototypeOf(copy)).toBe(Object.prototype);
+      expect(Object.hasOwn(copy as object, "__proto__")).toBe(false);
+    }
+  });
+
   it("control: a listing with no hosted MCP entry is carried unchanged, an empty one included", () => {
     const n = (tools: JsonValue[]): unknown => {
       const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
