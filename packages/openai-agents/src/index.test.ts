@@ -4040,6 +4040,7 @@ describe("createOpenaiNormalizer — image and file parts of a tool result, carr
     ["a bare GIF", [{ type: "input_image", image: "R0lGODlhAQAB" }], { type: "image", source: { type: "base64", mediaType: "image/gif", data: "R0lGODlhAQAB" } }],
     ["a data URL with no type and bytes of no known type", [{ type: "input_file", file: "data:;base64,AAAA" }], { type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: "AAAA" } }],
     ["a plain-text data URL whose text could be base64", [{ type: "input_file", file: "data:text/plain,abcd" }], { type: "file", source: { type: "url", url: "data:text/plain,abcd" } }],
+    ["a URL of another scheme", [{ type: "input_image", image: "gs://bucket/i.png" }], { type: "image", source: { type: "url", url: "gs://bucket/i.png" } }],
     ["a data URL whose payload is not base64", [{ type: "input_file", file: "data:text/plain;base64,a%20b" }], { type: "file", source: { type: "url", url: "data:text/plain;base64,a%20b" } }],
     ["a data URL under url", [{ type: "input_file", file: { url: `data:application/pdf;base64,${PDF}` } }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF } }],
     ["a bare object whose data is a data URL", { type: "image", image: { data: `data:image/png;base64,${PNG}`, mediaType: "image/png" } }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
@@ -4171,6 +4172,41 @@ describe("createOpenaiNormalizer — image and file parts of a tool result, carr
     it("the description joins the result's own _meta", () => {
       expect(meta(run([parts[3] ?? null], false, { _meta: { mine: 1 } }))).toEqual({ mine: 1, "openai/omittedParts": [{ kind: "image" }] });
       expect(meta(run([parts[3] ?? null], true, { _meta: { mine: 1 } }))).toEqual({ mine: 1 });
+    });
+
+    it("the key is the facet's own: a supplied one is never carried", () => {
+      const supplied = { _meta: { mine: 1, "openai/omittedParts": M } };
+      const text = [{ type: "input_text", text: "a" }];
+      for (const on of [true, false]) {
+        expect(meta(run(text, on, supplied))).toEqual({ mine: 1 });
+        expect(meta(run(text, on, { _meta: { "openai/omittedParts": M } }))).toBeUndefined();
+      }
+      expect(meta(run([parts[3] ?? null], true, supplied))).toEqual({ mine: 1 });
+      expect(meta(run([parts[3] ?? null], false, supplied))).toEqual({ mine: 1, "openai/omittedParts": [{ kind: "image" }] });
+    });
+
+    it("a media type longer than the standard allows is left out", () => {
+      const of = (t: string): unknown => meta(run([{ type: "input_file", file: `data:${t};base64,JVBERg==` }], false));
+      expect(of(`a/${"b".repeat(127)}`)).toEqual({ "openai/omittedParts": [{ kind: "file", mediaType: `a/${"b".repeat(127)}`, bytes: 4 }] });
+      for (const t of [`a/${"b".repeat(128)}`, `${"a".repeat(128)}/b`]) expect(of(t)).toEqual({ "openai/omittedParts": [{ kind: "file", bytes: 4 }] });
+    });
+
+    it("control: a result after a handoff released its call rides the dropped-call event whole, option or not", () => {
+      for (const carryToolImagesAndFiles of [true, false]) {
+        const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m", carryToolImagesAndFiles });
+        const fc = (id: string, name: string): JsonValue => ({ type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "" });
+        const rawItem = { type: "function_call_result", name: "snap", callId: "c2", status: "completed", output: [parts[2] ?? null] };
+        const evs = [
+          rawModel({ type: "response.created", response: { id: "r" } }),
+          rawModel({ type: "response.output_item.added", output_index: 0, item: fc("h1", "transfer_to_B") }),
+          rawModel({ type: "response.output_item.added", output_index: 1, item: fc("c2", "snap") }),
+          rawModel({ type: "response.completed", response: { id: "r", status: "completed", output: [] } }),
+          runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", id: "fc_h1", callId: "h1", name: "transfer_to_B", arguments: "{}" } }),
+          runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "h1", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
+          runItem("tool_output", { type: "tool_call_output_item", rawItem, output: "" }),
+        ].flatMap((e) => n.push(e)).concat(n.flush());
+        expect(evs.filter((ev) => ev.type === "ext.openai.dropped-call")).toContainEqual(expect.objectContaining({ reason: "result-after-release", result: rawItem }));
+      }
     });
 
     it("a bare-object form", () => {

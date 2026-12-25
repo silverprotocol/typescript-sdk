@@ -1325,7 +1325,8 @@ function describeOmittedPart(part: JsonValue, block: AgBlock | undefined): Omitt
   if ((block?.type !== "image" && block?.type !== "file") || block.source.type !== "base64") return { kind };
   const { mediaType, data } = block.source;
   // The bare type only: a media type's parameters can hold a file name.
-  const bare = /^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*(?=$|;)/i.exec(mediaType)?.[0];
+  // Each side is at most 127 characters (RFC 6838); a longer one is left out.
+  const bare = /^[a-z0-9][a-z0-9.+-]{0,126}\/[a-z0-9][a-z0-9.+-]{0,126}(?=$|;)/i.exec(mediaType)?.[0];
   const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
   return { kind, ...(bare !== undefined ? { mediaType: bare.toLowerCase() } : {}), bytes: (data.length / 4) * 3 - padding };
 }
@@ -1361,9 +1362,13 @@ function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], ca
   return { content, unmapped, omitted };
 }
 
-/** A tool result's `_meta` with the description of its omitted parts, when it has any. */
+/** A tool result's `_meta` with the description of its omitted parts, when it
+ *  has any. The key is the facet's own: one the tool supplies is not carried. */
 function withOmittedParts(meta: AgMeta | undefined, omitted: OmittedToolPart[]): AgMeta | undefined {
-  return omitted.length === 0 ? meta : AgMeta.parse({ ...meta, [OMITTED_PARTS_META_KEY]: omitted });
+  if (omitted.length > 0) return AgMeta.parse({ ...meta, [OMITTED_PARTS_META_KEY]: omitted });
+  if (meta === undefined || !Object.hasOwn(meta, OMITTED_PARTS_META_KEY)) return meta;
+  const { [OMITTED_PARTS_META_KEY]: _supplied, ...rest } = meta;
+  return Object.keys(rest).length > 0 ? rest : undefined;
 }
 
 // ─── usage mapping: OpenAI response usage → AgUsage ──────────────────────────
@@ -1831,12 +1836,20 @@ export interface OpenaiNormalizerOptions {
    */
   threadId?: string;
   /**
-   * Carry the images and files a tool returns to clients, as `image` and `file`
-   * blocks in the tool result. Default `false`: the result then only says that
+   * Carry the image and file parts of a function tool's result to clients, as
+   * `image` and `file` blocks in the tool result. Default `false`: the result then only says that
    * something was left out, on `tool.done._meta["openai/omittedParts"]`, as
    * `{kind, mediaType?, bytes?}` for each part. Earlier 0.12 versions dropped
    * these parts and said nothing; the default keeps an upgrade from starting to
-   * send content your clients never received. Version 1.0 always carries them.
+   * send content your clients never received.
+   *
+   * It covers those parts only. Whatever it is set to, text is carried, and the
+   * SDK turns some returned files into text; so are a computer tool's
+   * screenshots, generated images, and a result that arrives after a handoff
+   * released its call (`ext.openai.dropped-call`). See the README.
+   *
+   * The option exists on 0.12 only: on 1.0, versions up to 1.0.0-rc.16 drop
+   * these parts, later ones always carry them, and passing it is a type error.
    */
   carryToolImagesAndFiles?: boolean;
 }

@@ -133,28 +133,42 @@ Without `_meta` the output is unchanged.
 
 ## Images and files in tool results
 
-By default this version does **not** send clients the images and files a tool
-returns. The model receives them; the event stream only says that something was
+By default this version leaves out the image and file parts of a function tool's
+result. The model receives them; the event stream only says that something was
 left out, on the result's `tool.done`, one entry for each part in order:
 
 ```ts
 _meta: { "openai/omittedParts": [{ kind: "image", mediaType: "image/png", bytes: 48213 }] }
 ```
 
+**These still reach clients, as in earlier 0.12 versions, whatever the option
+below is set to:**
+- Anything the SDK turns into text before it reaches the stream. That is the case
+  for a file with data but no file name, for audio and MCP resources, and for a
+  whole list when the SDK does not recognise one item in it. The text can hold
+  the full file contents or a URL.
+- A computer tool's screenshots and generated images.
+- A result that arrives after a handoff has released its call. It rides
+  `ext.openai.dropped-call` as the tool returned it, images and files included.
+
 `kind` is `"image"`, `"file"` or `"other"`. `mediaType` and `bytes` are there
 only when the tool returned the data itself, not a URL or a file id. The entry
 never holds the content, the file name, the URL or the id.
 
 This is a known departure from the spec, which gives images and files a block of
-their own. Earlier 0.12 versions dropped these parts without a word. The default
-keeps an upgrade from starting to send your clients content they never received.
-Version 1.0 always carries them.
+their own: the content is left out on purpose, and the option below carries it.
+Earlier 0.12 versions dropped these parts without a word. The default keeps an
+upgrade from starting to send your clients content they never received.
 
 To carry them here too, turn it on:
 
 ```ts
 const normalizer = createOpenaiNormalizer({ carryToolImagesAndFiles: true });
 ```
+
+The option exists on 0.12 only. On 1.0, versions up to 1.0.0-rc.16 drop these
+parts and later ones always carry them; passing the option there is a type error,
+so remove it when you move.
 
 Each part then arrives in `content`, in the order the tool gave them, as an
 `image` or `file` block with the source, the file name, and the part's `detail`
@@ -165,6 +179,8 @@ and `providerData` on `providerMetadata`:
 - An OpenAI file id arrives as `{type: "file", fileId}`. It names a file, not a
   place to load it from, so a host that wants to show it fetches the file and
   serves its own copy.
+- A bare string counts as file contents only when it is base64 that starts as a
+  PNG, JPEG, WebP, GIF or PDF does.
 
 A part that fits no block, such as a relative path, rides
 `ext.openai.unparsed` with the call's `toolCallId`.
@@ -178,11 +194,6 @@ files:
 - **Your transport and storage can take the size.** One inline image can make a
   single event several megabytes, on either carrier. The folded message keeps
   the same bytes, so stored records and replays grow with it.
-
-The option covers image and file parts only. Text a tool returns is always
-carried, a URL inside it included, and so is audio or an MCP resource, which the
-SDK turns into JSON text. A result that arrives after a handoff has released its
-call rides `ext.openai.dropped-call` as the tool returned it, as before.
 
 ## Ids across invokes
 
