@@ -4835,7 +4835,9 @@ describe("createOpenaiNormalizer — a model stream the facet does not map says 
   it("a Chat Completions reply with no tool: one non-terminal error, where there was no event at all", () => {
     const evs = run([started, chunk({ role: "assistant", content: "An" }), delta("An"), chunk({ content: "swer" }), delta("swer"), chunk({}), done("Answer"), message("Answer")]);
     expect(evs).toMatchObject([signal]);
-    // The signal holds nothing of the provider's stream.
+    // It says what was seen first, then the likely causes.
+    expect(evs).toMatchObject([{ message: expect.stringMatching(/^A model reply arrived without the OpenAI Responses API events .* Likely causes: .*Chat Completions.*filtered out or reordered/) }]);
+    // The signal holds nothing of the reply.
     expect(JSON.stringify(evs)).not.toMatch(/Answer|swer|provider|FAKE_ID/);
   });
 
@@ -4896,6 +4898,12 @@ describe("createOpenaiNormalizer — a model stream the facet does not map says 
     expect(evs.some((ev) => ev.type === "turn.abort" || ev.type === "turn.error")).toBe(false);
     expect(signals(evs)).toMatchObject([signal]);
     expect(JSON.stringify(evs)).not.toContain("Answer");
+  });
+
+  it("a host that filters the model events out of a Responses stream gets it too, as the reply is missing there", () => {
+    const filtered = responses("r1").filter((e) => !JSON.stringify(e).includes('"data":{"type":"model"'));
+    expect(filtered.length).toBeLessThan(responses("r1").length);
+    expect(signals(run(filtered))).toMatchObject([signal]);
   });
 
   it("control: a Responses stream never says it", () => {
