@@ -51,7 +51,8 @@ push({ type: PI_HOST_ASK, ask });
 push({ type: PI_HOST_DENIED, toolCallId: toolCall.id });
 ```
 
-Here `push` is `pi.push` plus your own `send`.
+Here `push` is `pi.push` plus your own `send`. Give each ask in a run its own
+`askId`: a second ask with the same id replaces the first.
 
 **A parked call has no result yet.** The run closes `paused` with the ask on it.
 Pi's placeholder is not sent as a result; your block reason is kept on the ask.
