@@ -123,4 +123,33 @@ describe("recorded runs of the real Agent", () => {
     const matched = of("the same id twice in one message, the second ends first").messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
     expect(matched).toMatchObject([{ toolCallId: "c", structuredContent: { x: 1 } }, { toolCallId: "c~2", structuredContent: { x: 2 } }]);
   });
+
+  it("share no object with a pushed event, so changing one later changes nothing already returned", () => {
+    const mutate = (v: unknown, seen = new Set<object>()): void => {
+      if (v === null || typeof v !== "object" || seen.has(v)) return;
+      seen.add(v);
+      for (const x of Object.values(v)) mutate(x, seen);
+      if (Array.isArray(v)) v.push("MUTATED");
+      else (v as Record<string, unknown>)["__mutated__"] = 1;
+    };
+    const probe = { a: [{}] };
+    mutate(probe);
+    expect(JSON.stringify(probe)).toBe('{"a":[{"__mutated__":1},"MUTATED"],"__mutated__":1}');
+    for (const { name, runs } of structuredClone(scenes)) {
+      for (const pushes of runs) {
+        const n = createPiNormalizer({ invokeId: "r", threadId: "T" });
+        const out: AgEvent[] = [];
+        let before = "[]";
+        for (const { event, aborted } of pushes) {
+          out.push(...n.push(event, { aborted: aborted === true }));
+          before = JSON.stringify(out);
+          mutate(event);
+          expect(JSON.stringify(out), name).toBe(before);
+        }
+        out.push(...n.flush());
+        expect(JSON.stringify(out), name).not.toContain("MUTATED");
+        expect(JSON.stringify(out), name).not.toContain("__mutated__");
+      }
+    }
+  });
 });

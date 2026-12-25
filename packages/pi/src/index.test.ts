@@ -463,6 +463,18 @@ describe("tools", () => {
     }
   });
 
+  it("carries the results of calls that share an id when the run is cancelled before their messages come", () => {
+    const begin = { type: "tool_execution_start", toolCallId: "c", toolName: "t", args: {} };
+    const batch = [...OPEN, ...callReply(call("c"), call("c")), begin, begin, toolEnd("c")];
+    const fail = report("aborted", { stopReason: "aborted" });
+    for (const natives of [batch, [...batch, CLOSE], [...batch, ...whole(fail), turnEnd(fail), CLOSE]]) {
+      const r = run(natives, {}, true);
+      expect(r.turns.map((t) => t.outcome?.type)).toEqual(["aborted"]);
+      expect(r.of("tool.done")).toHaveLength(0);
+      expect(r.of("ext.silverprotocol.frame").map((e) => e["kind"])).toEqual(["tool_execution_end"]);
+    }
+  });
+
   it("lands a result once, from the end event, with its host-side parts", () => {
     const usage = { ...USAGE };
     const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_start", toolCallId: "c1", toolName: "t", args: {} }, toolEnd("c1", {}, { details: { path: "/p" }, structuredContent: { n: 1 }, usage }), toolMsg("c1"), CALL_END, CLOSE]);
