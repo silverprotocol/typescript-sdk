@@ -10,9 +10,12 @@ it doesn't replace the SDK you already use.
 > `useResponses: false` or `setDefaultOpenAIAPI("chat_completions")`), a model
 > through the AI SDK adapter (`aisdk()` from `@openai/agents-extensions`), or a
 > `Model` class of your own, its text, reasoning, tool calls and usage are not
-> mapped, and a plain chat can produce no event at all. (Text of a message that
+> mapped. (Text of a message that
 > has no id arrives as `ext.openai.late-message`.) When only one of several
 > agents uses such a model, every turn can still close as a success.
+> Each such reply adds one non-terminal `error` event with the code
+> `unsupported_model_stream`, in the place where the reply is missing. It holds
+> nothing of the reply. `reduce()` does not store it, so watch for it live.
 > The run itself is not affected: the SDK's `finalOutput` and `history` are
 > complete. Until this is fixed, use the Responses API where your provider offers
 > it, or take the reply from the SDK's result. You also need a streamed run
