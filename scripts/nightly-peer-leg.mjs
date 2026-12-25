@@ -64,6 +64,29 @@ const LOCKSTEP_FAMILIES = {
   },
 };
 
+/**
+ * Same-version families: every package of the scope is published at one
+ * version and pins its siblings exactly, so a sibling is forced to the PEER's
+ * version, not to its own latest. Forcing the peer alone would leave e2e's pin
+ * of a sibling at the old version beside the new one the peer brings, and the
+ * leg would then report the clash between the two copies. Members are derived
+ * from e2e's devDependencies, as above.
+ */
+const SAME_VERSION_SCOPES = { "@earendil-works/pi-agent-core": "@earendil-works/" };
+
+function sameVersionSiblings(peer) {
+  const scope = SAME_VERSION_SCOPES[peer];
+  if (scope === undefined) return [];
+  const e2e = JSON.parse(readFileSync(resolve(typescriptRoot, "packages/e2e/package.json"), "utf8"));
+  return Object.keys(e2e.devDependencies ?? {}).filter((n) => n.startsWith(scope) && n !== peer);
+}
+
+/** Is `pkg@version` on the registry? The version list answers it, so "not
+ *  published yet" is never confused with a registry failure (which throws). */
+function isPublished(pkg, version) {
+  return [JSON.parse(npmView([pkg, "versions", "--json"]))].flat().includes(version);
+}
+
 /** `npm view` with the same retry posture as check-peer-latest.mjs's
  *  fetchLatest: nightly red must mean "look at me", never "the registry
  *  blipped". Throws (with the real cause) after the last attempt. */
@@ -111,6 +134,10 @@ function resolveFamilyOverrides(peer, version) {
   const overrides = { [peer]: version };
   const family = LOCKSTEP_FAMILIES[peer]?.() ?? [];
   for (const sibling of family) overrides[sibling] = latestOf(sibling);
+  for (const sibling of sameVersionSiblings(peer)) {
+    overrides[sibling] = version;
+    if (!isPublished(sibling, version)) return { overrides, skew: `${sibling}@${version} is not published yet` };
+  }
   if (family.length > 0) {
     const pins = {};
     for (const [name, ver] of Object.entries(overrides)) {

@@ -8,7 +8,8 @@
       "@silverprotocol/claude-agent-sdk": ["../../packages/claude-agent-sdk/src/index.ts"],
       "@silverprotocol/openai-agents": ["../../packages/openai-agents/src/index.ts"],
       "@silverprotocol/google-adk": ["../../packages/google-adk/src/index.ts"],
-      "@silverprotocol/vercel-ai": ["../../packages/vercel-ai/src/index.ts"]
+      "@silverprotocol/vercel-ai": ["../../packages/vercel-ai/src/index.ts"],
+      "@silverprotocol/pi": ["../../packages/pi/src/index.ts"]
     }
   },
   "references": [
@@ -16,7 +17,8 @@
     { "path": "../claude-agent-sdk" },
     { "path": "../openai-agents" },
     { "path": "../google-adk" },
-    { "path": "../vercel-ai" }
+    { "path": "../vercel-ai" },
+    { "path": "../pi" }
   ],
   "include": ["src"]
 }
