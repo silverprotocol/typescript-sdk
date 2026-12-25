@@ -707,6 +707,7 @@ describe("adkOutputSchema and adkContextCache: the knob guards and the schema", 
     expect(() => assertKnobsHonored(output, "openai", { ADK_OUTPUT_SCHEMA: "x" })).toThrow(/only the adk capture agent honors/);
     expect(() => assertKnobsHonored(cache, "adk", { ADK_CONTEXT_CACHE: "x" })).not.toThrow();
     expect(() => assertKnobsHonored(cache, "adk", {})).toThrow(/does not export ADK_CONTEXT_CACHE/);
+    expect(() => assertKnobsHonored(cache, "openai", { ADK_CONTEXT_CACHE: "x" })).toThrow(/only the adk capture agent honors/);
   });
 
   it("the schema rejects an empty field map, an unknown value type, a field name that is not an identifier and an unknown cache member", () => {
@@ -714,6 +715,14 @@ describe("adkOutputSchema and adkContextCache: the knob guards and the schema", 
     expect(() => Scenario.parse({ name: "s", prompt: "x", adkOutputSchema: { answer: "date" } })).toThrow();
     expect(() => Scenario.parse({ name: "s", prompt: "x", adkOutputSchema: { "an answer": "string" } })).toThrow();
     expect(() => Scenario.parse({ name: "s", prompt: "x", adkContextCache: { minTokens: 1, ttl: 5 } })).toThrow();
+    expect(() => Scenario.parse({ name: "s", prompt: "x", adkOutputSchema: { "1answer": "string" } })).toThrow();
+  });
+
+  it("the schema keeps the cache members ADK takes, and rejects a value outside their bounds", () => {
+    for (const ok of [{ minTokens: 0 }, { ttlSeconds: 1 }, { cacheIntervals: 1 }, { cacheIntervals: 100 }, {}])
+      expect(Scenario.parse({ name: "s", prompt: "x", adkContextCache: ok }).adkContextCache, JSON.stringify(ok)).toEqual(ok);
+    for (const bad of [{ minTokens: -1 }, { minTokens: 1.5 }, { ttlSeconds: 0 }, { ttlSeconds: 1.5 }, { cacheIntervals: 0 }, { cacheIntervals: 1.5 }, { cacheIntervals: 101 }])
+      expect(() => Scenario.parse({ name: "s", prompt: "x", adkContextCache: bad }), JSON.stringify(bad)).toThrow();
   });
 });
 

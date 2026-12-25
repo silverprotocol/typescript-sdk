@@ -273,6 +273,8 @@ describe("pauses the invocation outlives (§8.0 item 26: the paused close at the
         expect(outcomeOf(terms[0]!.ev).type, name).toBe("paused");
         expect(outcomeOf(terms[0]!.ev).asks, name).toHaveLength(1);
         expect(tagged.some((t) => t.ev.type === "text.delta"), name).toBe(false);
+        expect(tagged[tagged.length - 1], name).toBe(terms[0]);
+        if (hostCompleted) expect((terms[0]!.ev as { finishReason?: unknown }).finishReason, name).toBe("paused");
       }
     }
     const { tagged } = fold(load("after-pause-usage-tail"));

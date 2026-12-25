@@ -516,6 +516,17 @@ describe("runCapture", () => {
     expect(seen).toEqual(["sse", "absent"]);
   });
 
+  it("forwards scenario.adkOutputSchema and scenario.adkContextCache verbatim, and sets neither key when the scenario has none", async () => {
+    const adkOutputSchema = { answer: "string", length: "number" };
+    const adkContextCache = { minTokens: 4096, ttlSeconds: 600 };
+    const knobs = (input: unknown) => Object.fromEntries(Object.entries(input as object).filter(([k]) => k === "adkOutputSchema" || k === "adkContextCache"));
+    for (const extra of [{ adkOutputSchema }, { adkContextCache }, {}]) {
+      const c = makeInputCapturingDeps();
+      await runCapture(Scenario.parse({ name: "knob-run", prompt: "x", ...extra }), c.deps, { ports: [], framework: "claude" });
+      expect(knobs(c.input())).toEqual(extra);
+    }
+  });
+
   it("forwards scenario.adkStateScript and records the session state the agent reports via onSessionState", async () => {
     const script = [{ cfg: { a: 1, b: 2 }, "temp:scratch": "x" }, { cfg: { a: 5 } }];
     let seenScript: unknown;

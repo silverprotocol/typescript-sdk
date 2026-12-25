@@ -241,7 +241,7 @@ the default mode's behaviour, not an omission:
   `credential-pause-stream-throw-then-rerun`, the pausing step ends on a
   content-less usage report, or its stream throws after the pause, only in
   SSE. The `-then-429` and `-then-rerun` in these names, and in the two
-  `-tool-throw-` legs, say what followed at 2.5.0; at 2.6.0 the agent stops
+  `-tool-throw-` legs, say what followed at 2.5.0; at 2.6.0 the run ends
   first;
 - in `parallel-workflow-one-block-a-first`, the failing node's only
   default-mode event also ends it, so no sibling can finish after it;

@@ -202,7 +202,9 @@ export const Scenario = z.object({
     .object({
       minTokens: z.number().int().nonnegative().optional(),
       ttlSeconds: z.number().int().positive().optional(),
-      cacheIntervals: z.number().int().positive().optional(),
+      // ADK refuses more than 100 when the runner is built, after the capture's
+      // served-model call; refuse it at parse instead.
+      cacheIntervals: z.number().int().positive().max(100).optional(),
     })
     .strict()
     .optional(),

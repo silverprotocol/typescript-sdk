@@ -236,25 +236,28 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
       expect(agentFinals(load(SSE_STRIP, i))).toBeLessThan(agentFinals(old));
     });
 
-    it(`PLANTED ${SSE_STRIP}.${i} with \`agent\`'s finals re-authored as \`next\` (the author the only change): no signal — a truncation at flush, item 35's turn.error on a host error`, () => {
-      const real = load(SSE_STRIP, i);
-      const ask = askIndex(real);
-      let moved = 0;
-      const planted = real.map((e, k) => {
-        if (k > ask && e.author === "agent" && isFinal(e)) {
-          moved++;
-          return { ...e, author: "next" };
-        }
-        return e;
+    for (const [at, read] of [["", load], [" at 2.5.0 (the kept stream)", load250]] as const)
+      it(`PLANTED ${SSE_STRIP}.${i}${at} with \`agent\`'s finals re-authored as \`next\` (the author the only change): no signal — a truncation at flush, item 35's turn.error on a host error`, () => {
+        const real = read(SSE_STRIP, i);
+        const ask = askIndex(real);
+        let moved = 0;
+        const planted = real.map((e, k) => {
+          if (k > ask && e.author === "agent" && isFinal(e)) {
+            moved++;
+            return { ...e, author: "next" };
+          }
+          return e;
+        });
+        expect(moved).toBeGreaterThan(0);
+        // At 2.5.0 the pausing agent's own text partials stay `agent`'s while the ask is pending: they alone do not signal.
+        expect(planted.some((e, k) => k > ask && e.author === "agent" && parts(e).some((x) => "text" in x))).toBe(read === load250);
+        const bare = drive(asJson(planted), "none");
+        expectClean(bare.events, bare.r);
+        expect(closes(bare.events).map(strip)).toEqual([{ type: "turn.abort", reason: "stream-truncated" }]);
+        const err = drive(asJson(planted), "error");
+        expectClean(err.events, err.r);
+        expect(closes(err.events).map(strip)).toEqual([{ type: "turn.error", code: "HostError" }]);
       });
-      expect(moved).toBeGreaterThan(0);
-      const bare = drive(asJson(planted), "none");
-      expectClean(bare.events, bare.r);
-      expect(closes(bare.events).map(strip)).toEqual([{ type: "turn.abort", reason: "stream-truncated" }]);
-      const err = drive(asJson(planted), "error");
-      expectClean(err.events, err.r);
-      expect(closes(err.events).map(strip)).toEqual([{ type: "turn.error", code: "HostError" }]);
-    });
   }
 
   /** Run identity, masked for the plant/engine differential: every UUID-shaped
