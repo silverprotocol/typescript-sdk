@@ -90,10 +90,6 @@ export interface PiNormalizerBetaOptions {
    *  full tool schemas, as an `unparsed` ext event. Default false: only a marker
    *  that one was left out is emitted. */
   systemMessages?: boolean;
-  /** Called with a tool result's `details` before anything can emit them. Return
-   *  a replacement, or `undefined` to omit them. Pi's own tools put local paths
-   *  and file patches there. If it throws, the details are omitted. */
-  redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;
 }
 
 /** Options for {@link createPiNormalizer}. */
@@ -120,6 +116,11 @@ const EXT_VENDOR = "silverprotocol";
 /** The host record on a tool result. It folds, so it is stored: never derive it
  *  from the ext segment, which can change. */
 const TOOL_RUN_META = "silverprotocol/piToolRun";
+/** Marks a tool result whose `details` were left out. They are the tool's own
+ *  host-side record: any tool can put local paths or file patches there, and
+ *  the model never reads them. They are dropped in the projection, so no path
+ *  can emit them. */
+const DETAILS_OMITTED = "detailsOmitted";
 const THREAD_ID = "pi";
 
 type Rec = { [k: string]: JsonValue };
@@ -156,7 +157,7 @@ function projectMessage(m: unknown, opts: PiNormalizerOptions): Rec {
       ...(opts.systemMessages === true ? { native: json(m) } : {}),
     };
   }
-  if (m["role"] === "toolResult") return withDetails(rec(json(m)) ?? {}, str(m["toolName"]) ?? "", opts);
+  if (m["role"] === "toolResult") return withoutDetails(rec(json(m)) ?? {});
   if (m["role"] !== "assistant") return rec(json(m)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
   if (Array.isArray(m["diagnostics"])) {
@@ -194,7 +195,7 @@ const KNOWN = new Set([
 ]);
 
 function project(e: unknown, signal: { readonly aborted: boolean } | undefined, opts: PiNormalizerOptions): Rec {
-  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: json(e) };
+  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withoutCallDetails(json(e)) };
   const type = e["type"];
   switch (type) {
     case "agent_start":
@@ -212,13 +213,12 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
       return { type, ...pick(e, ["toolCallId", "toolName"]) };
     case "tool_execution_update":
     case "tool_execution_end": {
-      const toolName = str(e["toolName"]) ?? "";
       const result = rec(json(type === "tool_execution_end" ? e["result"] : e["partialResult"])) ?? {};
-      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName, result: withDetails(result, toolName, opts) };
+      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutDetails(result) };
     }
     default: {
       const native = rec(json(e)) ?? {};
-      return KNOWN.has(type) ? native : { type: "", kind: type, native };
+      return KNOWN.has(type) ? native : { type: "", kind: type, native: withoutCallDetails(native) };
     }
   }
 }
@@ -231,17 +231,27 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
   }
 }
 
-function withDetails(result: Rec, toolName: string, opts: PiNormalizerOptions): Rec {
-  if (opts.redactDetails === undefined || result["details"] === undefined) return result;
-  const { details, ...rest } = result;
-  let kept: JsonValue | undefined;
-  try {
-    const r = opts.redactDetails(details, toolName);
-    kept = r === undefined ? undefined : json(r);
-  } catch {
-    kept = undefined;
+/** `o` without its `details`, marked when there was something in them. */
+function withoutDetails(o: Rec): Rec {
+  const { details, ...rest } = o;
+  const empty = details === undefined || details === null || (isObj(details) && Object.keys(details).length === 0);
+  return empty ? rest : { ...rest, [DETAILS_OMITTED]: true };
+}
+
+/** The same for an event this facet does not know: a later Pi may put a tool's
+ *  `details` in a new shape. It is looked for wherever a call is named. */
+function withoutCallDetails(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(withoutCallDetails);
+  if (!isObj(v)) return v;
+  let o: Rec = Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutCallDetails(x)]));
+  if ("toolCallId" in o) {
+    o = withoutDetails(o);
+    for (const k of ["result", "partialResult"]) {
+      const r = rec(o[k]);
+      if (r !== undefined) o[k] = withoutDetails(r);
+    }
   }
-  return kept === undefined ? rest : { ...rest, details: kept };
+  return o;
 }
 
 // ─── values ──────────────────────────────────────────────────────────────────
@@ -724,10 +734,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   // ── tools ──
 
   function toolResult(wire: string, turn: string, result: Rec, isError: boolean, extra: { more?: boolean; denied?: boolean; run?: Rec }): void {
-    const details = result["details"];
     const structured = result["structuredContent"];
     const outcome = extra.denied === true ? "denied" : isError ? "error" : "ok";
-    const run: Rec = { ...pick(result, ["usage", "terminate"]), ...extra.run };
+    const run: Rec = { ...pick(result, ["usage", "terminate", DETAILS_OMITTED]), ...extra.run };
     a.toolDone({
       toolCallId: wire,
       turnId: turn,
@@ -736,7 +745,6 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       outcome,
       ...(outcome === "error" ? { isError: true } : {}),
       ...(structured !== undefined ? { structuredContent: structured } : {}),
-      ...(details !== undefined && !(isObj(details) && Object.keys(details).length === 0) ? { uiData: details } : {}),
       ...(Object.keys(run).length > 0 ? { _meta: AgMeta.parse({ [TOOL_RUN_META]: run }) } : {}),
       ...(extra.more === true ? { more: true, preliminary: true } : {}),
     });
@@ -810,14 +818,14 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return;
     }
     const running = active.get(native) ?? [];
-    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "details", "usage"]) };
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage", DETAILS_OMITTED]) };
     const events = ended.get(native) ?? [];
     if (events.length > 0 && running[0] !== undefined) {
       // Messages come in call order. Take the end event with this message's
       // content, for the parts only the end event has.
       const same = (e: Rec): boolean =>
         e["durationMs"] === own["durationMs"] &&
-        JSON.stringify([rec(e["result"])?.["content"] ?? [], rec(e["result"])?.["details"]]) === JSON.stringify([m["content"], m["details"]]);
+        JSON.stringify(rec(e["result"])?.["content"] ?? []) === JSON.stringify(m["content"]);
       const matches = events.filter(same);
       const structured = new Set(matches.map((e) => JSON.stringify(rec(e["result"])?.["structuredContent"])));
       active.set(native, running.slice(1));

@@ -100,14 +100,25 @@ reason. It is not on the live ask, and an app may show it to a person.
 | --- | --- | --- |
 | System messages (your prompt and tool schemas) | a marker, no content | `systemMessages: true` |
 | User messages Pi repeats | not emitted; a steered message leaves no mark in the record | none |
-| Tool `details` | emitted as `uiData`; they can hold local paths | `redactDetails` |
+| Tool `details` | left out, with a mark on the result | none |
 | Diagnostics | type and code only | none |
 | Custom messages, and event types this package doesn't know | **sent whole**, live only | none |
+
+**Tool `details` are the tool's own record.** Any tool can put local paths or file
+patches there, and the model never sees them. The result carries
+`_meta["silverprotocol/piToolRun"].detailsOmitted: true` instead. To show them,
+for example as a diff, take them from Pi's event and set `uiData` on the
+`tool.done` yourself. `structuredContent` is always carried.
+
+**Custom messages reach your clients.** This package sends them whole, as it does
+events it doesn't know. Keep private data out of your own message types, or filter
+the `ext` events before you send them on.
 
 **Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
 `turn.done.outcome.message` when the model refused or was stopped for safety. If
 your provider or gateway can put secrets in error messages, filter both before
-showing them to users. When a hook throws after a failed model call, only the
+showing them to users. OpenAI's invalid-key error, for one, shows the start and the
+last four characters of the key. When a hook throws after a failed model call, only the
 first failure is reported.
 
 ## Limits

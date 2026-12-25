@@ -477,13 +477,13 @@ describe("tools", () => {
     const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_start", toolCallId: "c1", toolName: "t", args: {} }, toolEnd("c1", {}, { details: { path: "/p" }, structuredContent: { n: 1 }, usage }), toolMsg("c1"), CALL_END, CLOSE]);
     expect(r.of("tool.done")).toHaveLength(1);
     expect(r.of("ext.silverprotocol.frame")).toHaveLength(0);
-    expect(blocks(r)[1]).toMatchObject({ outcome: "ok", structuredContent: { n: 1 }, uiData: { path: "/p" }, _meta: { "silverprotocol/piToolRun": { durationMs: 4, usage: { input: 10 } } } });
+    expect(blocks(r)[1]).toMatchObject({ outcome: "ok", structuredContent: { n: 1 }, _meta: { "silverprotocol/piToolRun": { durationMs: 4, usage: { input: 10 }, detailsOmitted: true } } });
     expect(r.turn.usage).toMatchObject({ inputTokens: 15 }); // the tool's own spend is not added
   });
 
   it("sends progress as full snapshots and defaults missing content", () => {
     const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { details: { pct: 50 } } }, { ...toolEnd("c1"), result: { details: {} } }, CALL_END, CLOSE]);
-    expect(r.of("tool.done")).toMatchObject([{ more: true, content: [], outcome: "ok", uiData: { pct: 50 } }, { content: [], outcome: "ok" }]);
+    expect(r.of("tool.done")).toMatchObject([{ more: true, content: [], outcome: "ok", _meta: { "silverprotocol/piToolRun": { detailsOmitted: true } } }, { content: [], outcome: "ok" }]);
     expect(blocks(r)[1]).not.toHaveProperty("preliminary");
   });
 
@@ -535,20 +535,43 @@ describe("tools", () => {
     expect(r.of("ext.silverprotocol.frame")).toHaveLength(1);
   });
 
-  it("lets the host replace or drop details, and drops them when its function throws", () => {
-    const natives = [...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { details: { path: "/secret" } }), CALL_END, CLOSE];
-    const late = [...OPEN, ...callReply(call("c1")), toolEnd("c1"), toolMsg("c1"), CALL_END, { type: "turn_start" }, toolMsg("c1", { details: { path: "/secret" } }), ...textReply(), CLOSE, toolEnd("c1", {}, { details: { path: "/secret" } })];
-    expect(JSON.stringify(run(late).out).match(/secret/g)).toHaveLength(2);
-    expect(JSON.stringify(run(late, { redactDetails: () => undefined }).out)).not.toContain("secret");
-    const supplied = [...OPEN, toolMsg("old", { details: { path: "/secret" } }), ...textReply(), CLOSE];
-    expect(JSON.stringify(run(supplied, { redactDetails: (_d, name) => ({ name }) }).out)).toContain('"uiData":{"name":"t"}');
-    expect(blocks(run(natives, { redactDetails: () => ({ path: "…" }) }))[1]).toMatchObject({ uiData: { path: "…" } });
-    const progress = [...OPEN, ...callReply(call("c1")), { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { details: { path: "/secret" } } }];
-    expect(JSON.stringify(run(progress).out)).toContain("/secret");
-    expect(JSON.stringify(run(progress, { redactDetails: () => undefined }).out)).not.toContain("/secret");
-    for (const redactDetails of [() => undefined, () => { throw new Error("x"); }]) {
-      expect(JSON.stringify(run(natives, { redactDetails }).out)).not.toContain("/secret");
+  it("never emits a tool's details, and marks where they were", () => {
+    const details = { path: "/secret" };
+    const one = [...OPEN, ...callReply(call("c1"))];
+    const done = [...one, toolEnd("c1"), toolMsg("c1"), CALL_END];
+    const begin = { type: "tool_execution_start", toolCallId: "c", toolName: "t", args: {} };
+    const paths: { [k: string]: Obj[] } = {
+      "the result": [...one, toolEnd("c1", {}, { details }), toolMsg("c1", { details }), CALL_END, CLOSE],
+      "progress": [...one, { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { details } }],
+      "a result the host supplied": [...OPEN, toolMsg("old", { details }), ...textReply(), CLOSE],
+      "a repeated result message": [...done, { type: "turn_start" }, toolMsg("c1", { details }), ...textReply(), CLOSE],
+      "an event after the close": [...done, CLOSE, toolEnd("c1", {}, { details })],
+      "a result no message claims": [...OPEN, ...callReply(call("c"), call("c")), begin, begin, toolEnd("c", {}, { details }), CALL_END, CLOSE],
+      "an unknown event": [...OPEN, { type: "tool_execution_new", toolCallId: "c1", details }, CLOSE],
+      "an unknown event with a result": [...OPEN, { type: "tool_execution_new", toolCallId: "c1", result: { details } }, CLOSE],
+      "an unknown event with progress": [...OPEN, { type: "tool_execution_new", toolCallId: "c1", partialResult: { details } }, CLOSE],
+      "an unknown event with nested results": [...OPEN, { type: "batch_new", results: [{ toolCallId: "c1", details }] }, CLOSE],
+      "a native with no type": [...OPEN, { toolCallId: "c1", details }, CLOSE],
+    };
+    for (const [name, natives] of Object.entries(paths)) {
+      const wire = JSON.stringify(run(natives).out);
+      expect(wire, name).not.toContain("secret");
+      expect(wire.match(/"detailsOmitted":true/g), name).toHaveLength(1);
     }
+  });
+
+  it("reads a result whose content is a plain string", () => {
+    const r = run([...OPEN, toolMsg("old", { content: "plain" }), ...textReply(), CLOSE]);
+    expect(r.of("tool.done")).toMatchObject([{ content: [{ type: "text", text: "plain" }] }]);
+  });
+
+  it("does not mark a result that had no details, and keeps other members named details", () => {
+    for (const details of [undefined, null, {}]) {
+      const r = run([...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { details }), toolMsg("c1", { details }), CALL_END, CLOSE]);
+      expect(JSON.stringify(r.out)).not.toContain("detailsOmitted");
+    }
+    const r = run([...OPEN, ...callReply(call("c1", { details: "arg" })), toolEnd("c1", {}, { structuredContent: { details: "typed" } }), { type: "new_event", details: "kept" }, end({ role: "app_note", details: "mine" }), CLOSE]);
+    for (const kept of ["arg", "typed", "kept", "mine"]) expect(JSON.stringify(r.out)).toContain(`"details":"${kept}"`);
   });
 });
 
