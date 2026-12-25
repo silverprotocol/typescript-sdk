@@ -27,6 +27,8 @@ import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer } from "@silverprotocol/pi";
+import { overPiRecords } from "./pi-record.js";
 import { HOST_COMPLETE_MARKER, inferFramework, splitHostCompleteMarker } from "./replay.js";
 
 const CORPUS = new URL("../corpus/", import.meta.url);
@@ -62,6 +64,7 @@ function drive(file: string, natives: JsonValue[]): AgEvent[] {
     fw === "openai" ? createOpenaiNormalizer({ invokeId: "openai" })
     : fw === "adk" ? createAdkNormalizer({ invokeId: "adk", ...(hostCompleted ? { hostCompletion: true } : {}) })
     : fw === "vercel" ? createVercelNormalizer({ invokeId: "vercel" })
+    : fw === "pi" ? overPiRecords(createPiNormalizer({ invokeId: "pi" }))
     : createClaudeNormalizer({ invokeId: "claude" });
   const out: AgEvent[] = [];
   for (const e of withMemberEverywhere(native) as JsonValue[]) out.push(...n.push(e));
@@ -229,6 +232,7 @@ function driveWith(file: string, natives: JsonValue[], shape: (native: JsonValue
     fw === "openai" ? createOpenaiNormalizer({ invokeId: "openai" })
     : fw === "adk" ? createAdkNormalizer({ invokeId: "adk", ...(hostCompleted ? { hostCompletion: true } : {}) })
     : fw === "vercel" ? createVercelNormalizer({ invokeId: "vercel" })
+    : fw === "pi" ? overPiRecords(createPiNormalizer({ invokeId: "pi" }))
     : createClaudeNormalizer({ invokeId: "claude" });
   const out: AgEvent[] = [];
   for (const e of shape(native) as JsonValue[]) out.push(...n.push(e));
@@ -284,7 +288,7 @@ describe("facet events from natives planted with each value kind beside a carrie
       // This count reaching 0 means the facet no longer does so: remove withoutPlantedOnlyWireInput then.
       expect(claudeWireInputOnlyPlanted).toBeGreaterThan(0);
       // Non-vacuity: the sibling planted beside the member reaches tool input on every facet, and shared state on google-adk.
-      for (const fw of ["claude", "openai", "adk", "vercel"]) expect(carried, fw).toContain(`${fw} tool.args.assembled`);
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) expect(carried, fw).toContain(`${fw} tool.args.assembled`);
       expect(carried).toContain("adk state.delta");
       expect(({} as { x?: unknown }).x).toBeUndefined();
     }, 240_000);

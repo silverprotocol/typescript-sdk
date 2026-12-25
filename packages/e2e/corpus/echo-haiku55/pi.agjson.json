@@ -1,0 +1,312 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "text.start",
+    "seq": 3,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 4,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "delta": "I'll ech",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 5,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "delta": "o that",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 6,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "delta": " message using the t",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 7,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "delta": "ool.",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 8,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "tool.start",
+    "seq": 9,
+    "turnId": "turn_pi_1",
+    "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+    "name": "echo",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 10,
+    "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+    "delta": "{\"message\": \"conformance"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 11,
+    "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+    "delta": "-probe-haiku55"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 12,
+    "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+    "delta": "\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+    "input": {
+      "message": "conformance-probe-haiku55"
+    },
+    "turnId": "turn_pi_1",
+    "seq": 13
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "anthropic-messages",
+      "provider": "anthropic",
+      "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J",
+      "stopReason": "toolUse",
+      "rawStopReason": "tool_use",
+      "timestamp": 1798253041866,
+      "durationMs": 1146,
+      "thinkingLevel": "off",
+      "cacheWrite1h": 0,
+      "cost": {
+        "input": 4.0000000000000003e-7,
+        "output": 0.0000345,
+        "cacheRead": 0,
+        "cacheWrite": 0.00006925,
+        "total": 0.00010415000000000001,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 14
+  },
+  {
+    "type": "message.end",
+    "seq": 15,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 558,
+      "outputTokens": 69,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 554,
+      "reasoningTokens": 0,
+      "totalTokens": 627,
+      "costUsd": 0.00010415000000000001
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 16,
+    "turnId": "turn_pi_1",
+    "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+    "messageId": "turn_pi_1:toolu_01PeMXouJEWAVbCGw8Tz7YdW:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "conformance-probe-haiku55"
+      }
+    ],
+    "outcome": "ok",
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 3
+      }
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 558,
+      "outputTokens": 69,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 554,
+      "reasoningTokens": 0,
+      "totalTokens": 627,
+      "costUsd": 0.00010415000000000001
+    },
+    "seq": 17
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 18
+  },
+  {
+    "type": "message.start",
+    "seq": 19,
+    "id": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_2",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "text.start",
+    "seq": 20,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 21,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "The echo t",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 22,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "ool returned: `conformance",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 23,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "-probe-haiku55",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 24,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "`",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 25,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_2",
+    "metadata": {
+      "api": "anthropic-messages",
+      "provider": "anthropic",
+      "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi",
+      "stopReason": "stop",
+      "rawStopReason": "end_turn",
+      "timestamp": 1798253043017,
+      "durationMs": 758,
+      "thinkingLevel": "off",
+      "cacheWrite1h": 0,
+      "cost": {
+        "input": 2.0000000000000002e-7,
+        "output": 0.0000115,
+        "cacheRead": 0.00000554,
+        "cacheWrite": 0.000010875,
+        "total": 0.000028115,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 26
+  },
+  {
+    "type": "message.end",
+    "seq": 27,
+    "id": "msg_turn_pi_1_2",
+    "usage": {
+      "inputTokens": 643,
+      "outputTokens": 23,
+      "cacheReadTokens": 554,
+      "cacheWriteTokens": 87,
+      "reasoningTokens": 0,
+      "totalTokens": 666,
+      "costUsd": 0.000028115
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 643,
+      "outputTokens": 23,
+      "cacheReadTokens": 554,
+      "cacheWriteTokens": 87,
+      "reasoningTokens": 0,
+      "totalTokens": 666,
+      "costUsd": 0.000028115
+    },
+    "seq": 28
+  },
+  {
+    "type": "turn.done",
+    "seq": 29,
+    "turnId": "turn_pi_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 1201,
+      "outputTokens": 92,
+      "cacheReadTokens": 554,
+      "cacheWriteTokens": 641,
+      "reasoningTokens": 0,
+      "totalTokens": 1293,
+      "costUsd": 0.000132265
+    }
+  }
+]

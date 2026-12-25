@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { describe, it } from "vitest";
 import { replayCassette } from "./replay.js";
 
-const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk" | "vercel" }> = [
+const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk" | "vercel" | "pi" }> = [
   { scenario: "text-tool-turn", framework: "claude" },
   // 2026-09-23 (claude facet change B, per-turn turnIds): complete-result's turnId moves
   // (turn_<session> → turn_<its result uuid>); it was never on this list.
@@ -293,6 +293,16 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "think-tool-haiku55", framework: "vercel" },
   { scenario: "think-tool-gemini38", framework: "vercel" },
   { scenario: "chat-tool-gpt61terra", framework: "vercel" },
+  // 2026-12-26: the Pi 1.11.0 seeds, enrolled at capture time.
+  { scenario: "echo-haiku55", framework: "pi" },
+  { scenario: "echo-gemini38", framework: "pi" },
+  { scenario: "echo-gpt61terra", framework: "pi" },
+  { scenario: "thinking-haiku55", framework: "pi" },
+  { scenario: "thinking-gemini38", framework: "pi" },
+  { scenario: "thinking-gpt6sol", framework: "pi" },
+  { scenario: "tool-error-gpt6sol", framework: "pi" },
+  { scenario: "parallel-tools-gpt6sol", framework: "pi" },
+  { scenario: "late-tool-gpt61terra", framework: "pi" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

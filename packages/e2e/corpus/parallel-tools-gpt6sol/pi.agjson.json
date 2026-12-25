@@ -1,0 +1,513 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "gpt-6-sol"
+  },
+  {
+    "type": "tool.start",
+    "seq": 3,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+    "name": "echo",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 4,
+    "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+    "delta": "{\"message\": \"parallel-probe-echo\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+    "input": {
+      "message": "parallel-probe-echo"
+    },
+    "turnId": "turn_pi_1",
+    "seq": 5
+  },
+  {
+    "type": "tool.start",
+    "seq": 6,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+    "name": "find_doc",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 7,
+    "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+    "delta": "{\"topic\": \"parallel probes\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+    "input": {
+      "topic": "parallel probes"
+    },
+    "turnId": "turn_pi_1",
+    "seq": 8
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "openai-responses",
+      "provider": "openai",
+      "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835",
+      "stopReason": "toolUse",
+      "rawStopReason": "completed",
+      "timestamp": 1798253071603,
+      "durationMs": 1214,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.000484,
+        "output": 0.00052,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.001004,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 9
+  },
+  {
+    "type": "message.end",
+    "seq": 10,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 242,
+      "outputTokens": 52,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 294,
+      "costUsd": 0.001004
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 11,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+    "messageId": "turn_pi_1:call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "parallel-probe-echo"
+      }
+    ],
+    "outcome": "ok",
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 6
+      }
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 12,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+    "messageId": "turn_pi_1:call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "Found one document for \"parallel probes\"."
+      }
+    ],
+    "outcome": "ok",
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 7
+      }
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 242,
+      "outputTokens": 52,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 294,
+      "costUsd": 0.001004
+    },
+    "seq": 13
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 14
+  },
+  {
+    "type": "message.start",
+    "seq": 15,
+    "id": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_2",
+    "model": "gpt-6-sol"
+  },
+  {
+    "type": "text.start",
+    "seq": 16,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 17,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "Echo",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 18,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " result",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 19,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": ":",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 20,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " `",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 21,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "parallel",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 22,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "-pro",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 23,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "be",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 24,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "-",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 25,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "echo",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 26,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "`\n\n",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 27,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "Document",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 28,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " search",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 29,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " result",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 30,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": ":",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 31,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " Found",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 32,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " one",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 33,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " document",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 34,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " about",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 35,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " “",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 36,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "parallel",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 37,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " probes",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 38,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": ",”",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 39,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " but",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 40,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " the",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 41,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " tool",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 42,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " did",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 43,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " not",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 44,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " return",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 45,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " a",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 46,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " link",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 47,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": ".",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 48,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "providerMetadata": {
+      "textSignature": "{\"v\":1,\"id\":\"msg_0f543515e4b1fd7d016b2f2a11715887d0b844251b0677c66e\",\"phase\":\"final_answer\"}"
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_2",
+    "metadata": {
+      "api": "openai-responses",
+      "provider": "openai",
+      "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9",
+      "stopReason": "stop",
+      "rawStopReason": "completed",
+      "timestamp": 1798253072826,
+      "durationMs": 895,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.000652,
+        "output": 0.00035,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.001002,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 49
+  },
+  {
+    "type": "message.end",
+    "seq": 50,
+    "id": "msg_turn_pi_1_2",
+    "usage": {
+      "inputTokens": 326,
+      "outputTokens": 35,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 361,
+      "costUsd": 0.001002
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 326,
+      "outputTokens": 35,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 361,
+      "costUsd": 0.001002
+    },
+    "seq": 51
+  },
+  {
+    "type": "turn.done",
+    "seq": 52,
+    "turnId": "turn_pi_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 568,
+      "outputTokens": 87,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 655,
+      "costUsd": 0.002006
+    }
+  }
+]

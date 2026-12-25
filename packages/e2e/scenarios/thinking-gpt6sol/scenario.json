@@ -1,0 +1,12 @@
+{
+  "name": "thinking-gpt6sol",
+  "prompt": "Echo the message 'thinking-probe-gpt6sol' back to me using the available tool. Then work out how many of the numbers from 1 to 60 are divisible by 3 or by 7 but not by both, and tell me the number in one sentence.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "Think carefully before acting. You MUST call the echo tool with message='thinking-probe-gpt6sol'. Do not answer from memory.",
+  "thinkingLevel": "high"
+}

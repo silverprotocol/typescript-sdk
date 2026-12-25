@@ -550,6 +550,20 @@ const ADK_SEEDS = [
  * re-captured at ai@7.0.34) and was verified ad-hoc in those work windows,
  * but no vercel gate list existed — this list makes the seeds CI-standing.
  */
+// 2026-12-26: Pi 1.11.0, one echo and one thinking seed per provider (Anthropic, Google, OpenAI), a failed tool, two
+// tools at once, and a tool that arrives after the first turn, which Pi declares in a system message.
+const PI_SEEDS = [
+  "echo-haiku55",
+  "echo-gemini38",
+  "echo-gpt61terra",
+  "thinking-haiku55",
+  "thinking-gemini38",
+  "thinking-gpt6sol",
+  "tool-error-gpt6sol",
+  "parallel-tools-gpt6sol",
+  "late-tool-gpt61terra",
+] as const;
+
 const VERCEL_SEEDS = [
   "echo-gpt56",
   // 2026-09-05 (cohort 0.6.1): FIRST live capture against gpt-6-astra (GA
@@ -781,6 +795,14 @@ function assertUsageInclusion(fw: string, scn: string, agjson: JsonValue[], nati
       const turnOut = evs.filter((e) => e["type"] === "turn.done").map((e) => n(obj(e["usage"]), "outputTokens"));
       if (JSON.stringify([msgOut]) !== JSON.stringify(turnOut)) bad.push(`partials-sonnet5: message.end outputTokens ${msgOut} ≠ turn.done ${JSON.stringify(turnOut)}`);
     }
+  }
+  if (fw === "pi") {
+    // Pi counts cached input beside `input`; the facet adds it back, so the
+    // turn's input is the sum of all three over the assistant messages.
+    const want = native.map((l) => obj(obj(l)?.["event"])).filter((e) => e?.["type"] === "message_end").map((e) => obj(obj(e?.["message"])?.["usage"]))
+      .reduce((a, u) => a + (n(u, "input") ?? 0) + (n(u, "cacheRead") ?? 0) + (n(u, "cacheWrite") ?? 0), 0);
+    const got = evs.filter((e) => e["type"] === "turn.done").reduce((a, e) => a + (n(obj(e["usage"]), "inputTokens") ?? 0), 0);
+    if (want === 0 || got !== want) bad.push(`turn inputTokens ${got} ≠ native ${want}`);
   }
   if (fw === "adk") {
     // Gemini Live (a usageMetadata carrying responseTokenCount; draft.5): each
@@ -1062,6 +1084,42 @@ describe("replay CI gate — Vercel seed corpus (machinery/snapshot self-consist
       // live consumer too (see foldThroughReducer's doc).
       it("folds through the normative Reducer WITHOUT parking, and never re-opens a sealed id (INV-MSG)", async () => {
         const { agjson } = await replayCassette(join(CORPUS_ROOT, scn, "vercel.native.json"));
+        const { reducer, reopened } = foldThroughReducer(agjson);
+        expect(reopened).toEqual([]);
+        expect(reducer.needsResync).toBe(false);
+      });
+    });
+  }
+});
+
+describe("replay CI gate — Pi seed corpus (machinery/snapshot self-consistency)", () => {
+  for (const scn of PI_SEEDS) {
+    describe(scn, () => {
+      it("agjson deep-equals the committed pi.agjson.json snapshot", async () => {
+        const { agjson } = await replayCassette(join(CORPUS_ROOT, scn, "pi.native.json"));
+        const expected = await readSnapshotForFramework(scn, "pi");
+        expect(agjson).toEqual(expected);
+      });
+
+      it("census reports NO drops and NO new fields (the gate)", async () => {
+        const { report } = await replayCassette(join(CORPUS_ROOT, scn, "pi.native.json"));
+        expect(report.drops).toEqual([]);
+        expect(report.newFields).toEqual([]);
+      });
+
+      it("usage obeys the draft.3 inclusion identity (input + output (+ toolUseInput) == total; reasoning <= output)", async () => {
+        const { agjson } = await replayCassette(join(CORPUS_ROOT, scn, "pi.native.json"));
+        assertUsageIdentity(agjson);
+      });
+
+      it("usage obeys the draft.5 inclusion rules (cache-inclusive inputTokens; the claude flags, costScope and exact native sums)", async () => {
+        const { agjson } = await replayCassette(join(CORPUS_ROOT, scn, "pi.native.json"));
+        const native = JSON.parse(await readFile(join(CORPUS_ROOT, scn, "pi.native.json"), "utf8")) as JsonValue[];
+        assertUsageInclusion("pi", scn, agjson, native);
+      });
+
+      it("folds through the normative Reducer WITHOUT parking, and never re-opens a sealed id (INV-MSG)", async () => {
+        const { agjson } = await replayCassette(join(CORPUS_ROOT, scn, "pi.native.json"));
         const { reducer, reopened } = foldThroughReducer(agjson);
         expect(reopened).toEqual([]);
         expect(reducer.needsResync).toBe(false);

@@ -1,0 +1,334 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "gpt-6-sol"
+  },
+  {
+    "type": "tool.start",
+    "seq": 3,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_0df41cba10b24d9fb543151a2ff2c27b|fc_00031c5a04620953016b2f2a0d974087d0b5dd32871dbbfd92",
+    "name": "fail",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 4,
+    "toolCallId": "call_0df41cba10b24d9fb543151a2ff2c27b|fc_00031c5a04620953016b2f2a0d974087d0b5dd32871dbbfd92",
+    "delta": "{}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "call_0df41cba10b24d9fb543151a2ff2c27b|fc_00031c5a04620953016b2f2a0d974087d0b5dd32871dbbfd92",
+    "input": {},
+    "turnId": "turn_pi_1",
+    "seq": 5
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "openai-responses",
+      "provider": "openai",
+      "responseId": "resp_00031c5a04620953016b2f2a0cd83887d096d0632956c7cc98",
+      "stopReason": "toolUse",
+      "rawStopReason": "completed",
+      "timestamp": 1798253068723,
+      "durationMs": 976,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.00033999999999999997,
+        "output": 0.00013,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.00046999999999999993,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 6
+  },
+  {
+    "type": "message.end",
+    "seq": 7,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 170,
+      "outputTokens": 13,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 183,
+      "costUsd": 0.00046999999999999993
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 8,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_0df41cba10b24d9fb543151a2ff2c27b|fc_00031c5a04620953016b2f2a0d974087d0b5dd32871dbbfd92",
+    "messageId": "turn_pi_1:call_0df41cba10b24d9fb543151a2ff2c27b|fc_00031c5a04620953016b2f2a0d974087d0b5dd32871dbbfd92:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"error\":{\"code\":\"E_MOCK\",\"message\":\"boom\"}}"
+      }
+    ],
+    "outcome": "error",
+    "isError": true,
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 6
+      }
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 170,
+      "outputTokens": 13,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 183,
+      "costUsd": 0.00046999999999999993
+    },
+    "seq": 9
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 10
+  },
+  {
+    "type": "message.start",
+    "seq": 11,
+    "id": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_2",
+    "model": "gpt-6-sol"
+  },
+  {
+    "type": "text.start",
+    "seq": 12,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 13,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "Error",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 14,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " code",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 15,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": ":",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 16,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " `",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 17,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "E",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 18,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "_M",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 19,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "OCK",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 20,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "`",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 21,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "  \n",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 22,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "Message",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 23,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": ":",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 24,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " `",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 25,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "boom",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 26,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "`",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 27,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "providerMetadata": {
+      "textSignature": "{\"v\":1,\"id\":\"msg_00031c5a04620953016b2f2a0e96c087d0a2c02e152141f809\",\"phase\":\"final_answer\"}"
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_2",
+    "metadata": {
+      "api": "openai-responses",
+      "provider": "openai",
+      "responseId": "resp_00031c5a04620953016b2f2a0dcc9887d0b41691fcce56e927",
+      "stopReason": "stop",
+      "rawStopReason": "completed",
+      "timestamp": 1798253069707,
+      "durationMs": 1068,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.000412,
+        "output": 0.00018,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.000592,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 28
+  },
+  {
+    "type": "message.end",
+    "seq": 29,
+    "id": "msg_turn_pi_1_2",
+    "usage": {
+      "inputTokens": 206,
+      "outputTokens": 18,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 224,
+      "costUsd": 0.000592
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 206,
+      "outputTokens": 18,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 224,
+      "costUsd": 0.000592
+    },
+    "seq": 30
+  },
+  {
+    "type": "turn.done",
+    "seq": 31,
+    "turnId": "turn_pi_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 376,
+      "outputTokens": 31,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 407,
+      "costUsd": 0.001062
+    }
+  }
+]

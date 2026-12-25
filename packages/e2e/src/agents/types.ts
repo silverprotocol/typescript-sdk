@@ -144,6 +144,9 @@ export interface CaptureRunInput {
   /** vercel-ai only: the AI SDK provider to run through instead of OpenAI's
    *  Responses API. See scenario.ts `vercelProvider`. */
   aiProvider?: "anthropic" | "google" | "openai-chat";
+  /** pi only: hold this tool back until the first turn has finished. See
+   *  scenario.ts `piLateTool`. */
+  lateTool?: string;
 }
 
 /** The LLM/process boundary contract every capture agent implements. */

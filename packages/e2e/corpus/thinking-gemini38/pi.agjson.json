@@ -1,0 +1,246 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "gemini-3.8-flash"
+  },
+  {
+    "type": "tool.start",
+    "seq": 3,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_7411626850449619253",
+    "name": "echo",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 4,
+    "toolCallId": "call_7411626850449619253",
+    "delta": "{\"message\":\"thinking-probe-gemini38\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "call_7411626850449619253",
+    "input": {
+      "message": "thinking-probe-gemini38"
+    },
+    "signature": "EucECuQEAVjVB3vKdXv7bv5rAnrTVowIOtSveSSG0LVOU6oXYlfq1JQT6l6B0p5YwrhVBHBF6RaDUKdZIkq/6/oVDnzmfbEzHZCTeZ6VvxaftvABbOzIZKRtzPpQjDmWSMB6T5UY7pgPTl2dwufL5tjwWYPv7GkKTlBGnjTPf0PfJLzR3O0SuV1fD6QieJcL/Q9/CWnln8lWMjaXltyZkN1V6qhQW1OdNCN/MNdINvRk1qsUFvufOaA2GfbFMlxvYKh/SkO7S7W7dt9QhgoxqpOFq+ghS9BQ/6aqLjl6OKqY1hLObVPx8sHEAIrqxCdY+S7A0Jc/50ARjbUM/YYcu9YVVZ78nBA2nk7SKXKeQpXbqdzBAFr2Hdq4ydXo7/Lh5R4cevhm2bFmN9qPAiNrcJWCeobCeeEsQZMm7smZ0TFPm/U4NwJPr0IItPSe45uNrzmwOAOFXmuXkb1pSF7DmMhKkboGffT0yYRyGPOfkAnTgBPF89B4mgqrlfUuRluajzrzygIRI+GLCiDugJ6mGcpvF214RQO7U3pmcjQ2uoMydyFR7Kdl3ZmbWPmmuakdrpkxsSHqqbOuB0XvtJS2pOKyr3N8U89+KiuHT/QSmpVz5KYA3LIwRIr5nYB4wR6vphvqHxyJp7mM41gmpPNho7BCP1brjudxnxE+OpJJDuuES0c7aH/BsdEcGkbVLdoManzpnjYNkxaYU0lCIpR+LHAT5nt+rzce5Z4JYMEAwhx+Rp1Qfn7bwK6IQXHNnTElrqCVicmDQMJk8sFuH0nOzLKMsPSNwJc5XSeWqOfEos/GVx6Tg7uH4mTX",
+    "turnId": "turn_pi_1",
+    "seq": 5
+  },
+  {
+    "type": "text.start",
+    "seq": 6,
+    "id": "msg_turn_pi_1_1_b1",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 7,
+    "id": "msg_turn_pi_1_1_b1",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "google-generative-ai",
+      "provider": "google",
+      "responseId": "ASova-vcKKf91e8Ph8OmmA0",
+      "stopReason": "toolUse",
+      "rawStopReason": "STOP",
+      "timestamp": 1798253057471,
+      "durationMs": 3635,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.0001485,
+        "output": 0.0008625,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.001011,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 8
+  },
+  {
+    "type": "message.end",
+    "seq": 9,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 99,
+      "outputTokens": 115,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 94,
+      "totalTokens": 214,
+      "costUsd": 0.001011
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 10,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_7411626850449619253",
+    "messageId": "turn_pi_1:call_7411626850449619253:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "thinking-probe-gemini38"
+      }
+    ],
+    "outcome": "ok",
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 4
+      }
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 99,
+      "outputTokens": 115,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 94,
+      "totalTokens": 214,
+      "costUsd": 0.001011
+    },
+    "seq": 11
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 12
+  },
+  {
+    "type": "message.start",
+    "seq": 13,
+    "id": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_2",
+    "model": "gemini-3.8-flash"
+  },
+  {
+    "type": "text.start",
+    "seq": 14,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 15,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "thinking-probe-gemini38",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 16,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "providerMetadata": {
+      "textSignature": "Eq8CCqwCAVjVB3s7TUW1yqGkK7avQCa1S08erO1GHbrqxnWy6zyL2lLBVlA054X7KhHxZasnt6JXq058t7YcAf1WpN5Q67mvJDIIlxDTvvknBm64n9WBXX1dcDxjqbKL6lWnQgsZoqZdD7TCsT9c/F7wnSoO872fAqXzIt6XmYKfTonPhppK8xB3fKXQtcRcO/p3U8Sv4FoQK2MgVpDMeM9Z3zkap1IhmXZ90o9vSNmmNNNiF0/vjTS+94FqN+ZYKJINp6Ob4VtoX9Nqa/vGWmjQEMWo5I0hN7VHQEwCVJG6THzcLkAzkA62KTB31/QAwrlbxFWATmc1YjLc5oS/KXZ/ui5eXVBBUKG+JrNaXwRv/NTtSvUPCvGb9YRD4AgXlEFUmMWgihZhmSWProWUJMKA"
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_2",
+    "metadata": {
+      "api": "google-generative-ai",
+      "provider": "google",
+      "responseId": "BSova-PDDK3S1e8PlLnj2Qw",
+      "stopReason": "stop",
+      "rawStopReason": "STOP",
+      "timestamp": 1798253061111,
+      "durationMs": 1586,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.0003495,
+        "output": 0.0002475,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.000597,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 17
+  },
+  {
+    "type": "message.end",
+    "seq": 18,
+    "id": "msg_turn_pi_1_2",
+    "usage": {
+      "inputTokens": 233,
+      "outputTokens": 33,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 25,
+      "totalTokens": 266,
+      "costUsd": 0.000597
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 233,
+      "outputTokens": 33,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 25,
+      "totalTokens": 266,
+      "costUsd": 0.000597
+    },
+    "seq": 19
+  },
+  {
+    "type": "turn.done",
+    "seq": 20,
+    "turnId": "turn_pi_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 332,
+      "outputTokens": 148,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 119,
+      "totalTokens": 480,
+      "costUsd": 0.001608
+    }
+  }
+]

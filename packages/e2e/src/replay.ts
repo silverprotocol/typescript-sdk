@@ -40,6 +40,8 @@ import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer } from "@silverprotocol/pi";
+import { overPiRecords, piEvents } from "./pi-record.js";
 import {
   census,
   type CensusReport,
@@ -161,7 +163,7 @@ async function readTransforms(path: string): Promise<Map<string, string | readon
 }
 
 const REVIEWED_SHAPES: readonly string[] = ["null-only", "any"] satisfies ReviewedShape[];
-const FRAMEWORKS: readonly string[] = ["claude", "openai", "adk", "vercel"] satisfies Framework[];
+const FRAMEWORKS: readonly string[] = ["claude", "openai", "adk", "vercel", "pi"] satisfies Framework[];
 
 /** Type-predicate guard (no cast on the value) — narrows a parsed JsonValue to
  *  the literal `ReviewedShape` union by membership in `REVIEWED_SHAPES`. */
@@ -239,6 +241,7 @@ export function inferFramework(nativePath: string): Framework {
   if (base.startsWith("openai.")) return "openai";
   if (base.startsWith("adk.")) return "adk";
   if (base.startsWith("vercel.")) return "vercel";
+  if (base.startsWith("pi.")) return "pi";
   return "claude";
 }
 
@@ -286,6 +289,8 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
           createAdkNormalizer({ invokeId: "adk", ...(hostCompleted ? { hostCompletion: true } : {}) })
         : fw === "vercel"
           ? createVercelNormalizer({ invokeId: "vercel" })
+          : fw === "pi"
+            ? overPiRecords(createPiNormalizer({ invokeId: "pi" }))
           : // `opts.threadId` pins one thread across the invokes of a pair (c20:
             // a deferred call and its forked resume carry different session
             // ids, so without it each invoke folds on its own thread).
@@ -313,7 +318,7 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
   ]);
 
   const report = census({
-    native,
+    native: fw === "pi" ? piEvents(native) : native,
     agjson,
     transforms,
     allowlist: allowlist.byPath,

@@ -1,0 +1,3384 @@
+[
+  {
+    "event": {
+      "type": "agent_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Do two things at once: echo the message 'parallel-probe-echo' and find the document about 'parallel probes'. Then tell me both results."
+          }
+        ],
+        "timestamp": 1798253071602
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Do two things at once: echo the message 'parallel-probe-echo' and find the document about 'parallel probes'. Then tell me both results."
+          }
+        ],
+        "timestamp": 1798253071602
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "{\"message\": \"parallel-probe-echo\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {
+                "message": "parallel-probe-echo"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 0,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+          "name": "echo",
+          "arguments": {
+            "message": "parallel-probe-echo"
+          }
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {
+                "message": "parallel-probe-echo"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 1,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {
+                "message": "parallel-probe-echo"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+              "name": "find_doc",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          },
+          {
+            "type": "toolCall",
+            "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+            "name": "find_doc",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 1,
+        "delta": "{\"topic\": \"parallel probes\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {
+                "message": "parallel-probe-echo"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "parallel probes"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          },
+          {
+            "type": "toolCall",
+            "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "parallel probes"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 1,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+          "name": "find_doc",
+          "arguments": {
+            "topic": "parallel probes"
+          }
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {
+                "message": "parallel-probe-echo"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "parallel probes"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          },
+          {
+            "type": "toolCall",
+            "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "parallel probes"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          },
+          {
+            "type": "toolCall",
+            "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "parallel probes"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 242,
+          "output": 52,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 294,
+          "cost": {
+            "input": 0.000484,
+            "output": 0.00052,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.001004,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835",
+        "rawStopReason": "completed",
+        "durationMs": 1214,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+      "toolName": "echo",
+      "args": {
+        "message": "parallel-probe-echo"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+      "toolName": "find_doc",
+      "args": {
+        "topic": "parallel probes"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+      "toolName": "echo",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "parallel-probe-echo"
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 6
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+      "toolName": "find_doc",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Found one document for \"parallel probes\"."
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 7
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "parallel-probe-echo"
+          }
+        ],
+        "isError": false,
+        "durationMs": 6,
+        "timestamp": 1798253072826
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "parallel-probe-echo"
+          }
+        ],
+        "isError": false,
+        "durationMs": 6,
+        "timestamp": 1798253072826
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+        "toolName": "find_doc",
+        "content": [
+          {
+            "type": "text",
+            "text": "Found one document for \"parallel probes\"."
+          }
+        ],
+        "isError": false,
+        "durationMs": 7,
+        "timestamp": 1798253072826
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+        "toolName": "find_doc",
+        "content": [
+          {
+            "type": "text",
+            "text": "Found one document for \"parallel probes\"."
+          }
+        ],
+        "isError": false,
+        "durationMs": 7,
+        "timestamp": 1798253072826
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+            "name": "echo",
+            "arguments": {
+              "message": "parallel-probe-echo"
+            }
+          },
+          {
+            "type": "toolCall",
+            "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "parallel probes"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 242,
+          "output": 52,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 294,
+          "cost": {
+            "input": 0.000484,
+            "output": 0.00052,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.001004,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253071603,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835",
+        "rawStopReason": "completed",
+        "durationMs": 1214,
+        "thinkingLevel": "off"
+      },
+      "toolResults": [
+        {
+          "role": "toolResult",
+          "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "parallel-probe-echo"
+            }
+          ],
+          "isError": false,
+          "durationMs": 6,
+          "timestamp": 1798253072826
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+          "toolName": "find_doc",
+          "content": [
+            {
+              "type": "text",
+              "text": "Found one document for \"parallel probes\"."
+            }
+          ],
+          "isError": false,
+          "durationMs": 7,
+          "timestamp": 1798253072826
+        }
+      ]
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253072826
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "Echo",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " result",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": ":",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result:"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result:"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " `",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "parallel",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "-pro",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-pro"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-pro"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "be",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "-",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "echo",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "`\n\n",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\n"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\n"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "Document",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " search",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " result",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": ":",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result:"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result:"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " Found",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " one",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " document",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " about",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " “",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "parallel",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " probes",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": ",”",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,”"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,”"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " but",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " the",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " tool",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " did",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " not",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " return",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " a",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " link",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": ".",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link."
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link."
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 0,
+        "content": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link.",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link.",
+              "textSignature": "{\"v\":1,\"id\":\"msg_0f543515e4b1fd7d016b2f2a11715887d0b844251b0677c66e\",\"phase\":\"final_answer\"}"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link.",
+            "textSignature": "{\"v\":1,\"id\":\"msg_0f543515e4b1fd7d016b2f2a11715887d0b844251b0677c66e\",\"phase\":\"final_answer\"}"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link.",
+            "textSignature": "{\"v\":1,\"id\":\"msg_0f543515e4b1fd7d016b2f2a11715887d0b844251b0677c66e\",\"phase\":\"final_answer\"}"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 326,
+          "output": 35,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 361,
+          "cost": {
+            "input": 0.000652,
+            "output": 0.00035,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.001002,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9",
+        "rawStopReason": "completed",
+        "durationMs": 895,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link.",
+            "textSignature": "{\"v\":1,\"id\":\"msg_0f543515e4b1fd7d016b2f2a11715887d0b844251b0677c66e\",\"phase\":\"final_answer\"}"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6-sol",
+        "usage": {
+          "input": 326,
+          "output": 35,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 361,
+          "cost": {
+            "input": 0.000652,
+            "output": 0.00035,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.001002,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253072826,
+        "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9",
+        "rawStopReason": "completed",
+        "durationMs": 895,
+        "thinkingLevel": "off"
+      },
+      "toolResults": []
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "agent_end",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Do two things at once: echo the message 'parallel-probe-echo' and find the document about 'parallel probes'. Then tell me both results."
+            }
+          ],
+          "timestamp": 1798253071602
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+              "name": "echo",
+              "arguments": {
+                "message": "parallel-probe-echo"
+              }
+            },
+            {
+              "type": "toolCall",
+              "id": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "parallel probes"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 242,
+            "output": 52,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 294,
+            "cost": {
+              "input": 0.000484,
+              "output": 0.00052,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.001004,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253071603,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10086487d0884cdf3cfa24f835",
+          "rawStopReason": "completed",
+          "durationMs": 1214,
+          "thinkingLevel": "off"
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_13324454b9e64ee99259c5fdd527a19c|fc_0f543515e4b1fd7d016b2f2a10808887d0a3a988e3c4663ed8",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "parallel-probe-echo"
+            }
+          ],
+          "isError": false,
+          "durationMs": 6,
+          "timestamp": 1798253072826
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_f8a9a64658bd416bad229f9a39a130a3|fc_0f543515e4b1fd7d016b2f2a10bd0c87d0a74e8c93b04447b7",
+          "toolName": "find_doc",
+          "content": [
+            {
+              "type": "text",
+              "text": "Found one document for \"parallel probes\"."
+            }
+          ],
+          "isError": false,
+          "durationMs": 7,
+          "timestamp": 1798253072826
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo result: `parallel-probe-echo`\n\nDocument search result: Found one document about “parallel probes,” but the tool did not return a link.",
+              "textSignature": "{\"v\":1,\"id\":\"msg_0f543515e4b1fd7d016b2f2a11715887d0b844251b0677c66e\",\"phase\":\"final_answer\"}"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6-sol",
+          "usage": {
+            "input": 326,
+            "output": 35,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 361,
+            "cost": {
+              "input": 0.000652,
+              "output": 0.00035,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.001002,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253072826,
+          "responseId": "resp_0f543515e4b1fd7d016b2f2a10e55487d095dc6bc232e6bfc9",
+          "rawStopReason": "completed",
+          "durationMs": 895,
+          "thinkingLevel": "off"
+        }
+      ]
+    },
+    "aborted": false
+  }
+]

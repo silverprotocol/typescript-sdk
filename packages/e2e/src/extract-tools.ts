@@ -132,9 +132,17 @@ function extractVercelToolCalls(native: JsonValue[]): string[] {
   return names;
 }
 
+/** Walks a Pi agent's events ({type:"tool_execution_start"}: once per call Pi runs or blocks). */
+function extractPiToolCalls(native: JsonValue[]): string[] {
+  return native.flatMap((event) =>
+    isObject(event) && event["type"] === "tool_execution_start" && typeof event["toolName"] === "string" ? [event["toolName"]] : [],
+  );
+}
+
 export function extractToolCalls(native: JsonValue[], framework: Framework = "claude"): string[] {
   if (framework === "openai") return extractOpenaiToolCalls(native);
   if (framework === "adk") return extractAdkToolCalls(native);
   if (framework === "vercel") return extractVercelToolCalls(native);
+  if (framework === "pi") return extractPiToolCalls(native);
   return extractClaudeToolCalls(native);
 }

@@ -21,10 +21,12 @@ import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer } from "@silverprotocol/pi";
+import { overPiRecords } from "./pi-record.js";
 import { replayCassette, splitHostCompleteMarker } from "./replay.js";
 
 const CORPUS = join(import.meta.dirname, "..", "corpus");
-type Fw = "claude" | "openai" | "adk" | "vercel";
+type Fw = "claude" | "openai" | "adk" | "vercel" | "pi";
 function natives(fw: Fw): Array<[string, JsonValue[]]> {
   const out: Array<[string, JsonValue[]]> = [];
   for (const d of readdirSync(CORPUS)) {
@@ -44,6 +46,7 @@ const FACTORY: Record<Exclude<Fw, "vercel">, () => Normalizer> = {
   // poisons randomness to prove no facet push draws any.
   openai: () => createOpenaiNormalizer({ invokeId: "openai" }),
   adk: () => createAdkNormalizer({ invokeId: "adk" }),
+  pi: () => overPiRecords(createPiNormalizer({ invokeId: "pi" })),
 };
 const run = (n: Normalizer, xs: unknown[]): AgEvent[] => [...xs.flatMap((x) => n.push(x)), ...n.flush()];
 /** How many events the prefix's pushes emit (no flush: its INV-FLUSH closes are not in the full stream). */
@@ -135,7 +138,7 @@ describe("the per-native guard over the committed corpus", () => {
     expect(silentMoves).toEqual([]);
   });
 
-  for (const fw of ["claude", "openai", "adk"] as const) {
+  for (const fw of ["claude", "openai", "adk", "pi"] as const) {
     it(`B, ${fw}: push(prefix, bad, rest) ≡ push(prefix, rest) + one error, +1 renumbered; clock and randomness poisoned`, () => {
       vi.spyOn(Date, "now").mockImplementation(() => { throw new Error("Date.now in a facet"); });
       vi.spyOn(Math, "random").mockImplementation(() => { throw new Error("Math.random in a facet"); });

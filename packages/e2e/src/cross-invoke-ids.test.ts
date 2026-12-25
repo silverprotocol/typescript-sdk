@@ -20,11 +20,13 @@ import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer } from "@silverprotocol/pi";
 
 const run = (n: Normalizer, natives: unknown[]): AgEvent[] => [...natives.flatMap((x) => n.push(x)), ...n.flush()];
 const turnIds = (evs: AgEvent[]) => evs.filter((e) => e.type === "turn.start").map((e) => (e as { turnId: string }).turnId);
 const U = { inputTokens: 1, outputTokens: 1, totalTokens: 2 };
 
+const PI_MESSAGE = { role: "assistant", content: [{ type: "text", text: "hi" }], api: "openai-responses", provider: "openai", model: "m", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }, stopReason: "stop", timestamp: 1 };
 const LEGS: Array<{ facet: string; path: string; make: () => Normalizer; natives: unknown[] }> = [
   {
     facet: "openai",
@@ -70,6 +72,19 @@ const LEGS: Array<{ facet: string; path: string; make: () => Normalizer; natives
       { type: "text-end", id: "t" },
       { type: "finish-step", finishReason: "stop", rawFinishReason: "stop", usage: U, response: { id: "r", timestamp: "1970-01-01T00:00:00.000Z", modelId: "m" } },
       { type: "finish", finishReason: "stop", rawFinishReason: "stop", totalUsage: U },
+    ],
+  },
+  {
+    facet: "pi",
+    path: "the default id stem (no invokeId)",
+    make: () => createPiNormalizer(),
+    natives: [
+      { type: "agent_start" },
+      { type: "turn_start" },
+      { type: "message_start", message: PI_MESSAGE },
+      { type: "message_end", message: PI_MESSAGE },
+      { type: "turn_end", message: PI_MESSAGE, toolResults: [] },
+      { type: "agent_end", messages: [PI_MESSAGE] },
     ],
   },
 ];

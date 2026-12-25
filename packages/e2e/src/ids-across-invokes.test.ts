@@ -15,6 +15,8 @@ import { Reducer, toWire, type AgEvent, type JsonValue } from "@silverprotocol/c
 import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer } from "@silverprotocol/pi";
+import { overPiRecords } from "./pi-record.js";
 
 const corpus = (path: string): JsonValue[] => JSON.parse(readFileSync(new URL(`../corpus/${path}`, import.meta.url), "utf8")) as JsonValue[];
 const ID_TOKEN = /\b(?:(?:msg|resp|rs|fc|req|toolu|call|item|ws|sess)_[A-Za-z0-9]+|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/g;
@@ -75,6 +77,16 @@ describe("ids a facet mints across two invokes of one fold", () => {
       expect(s.some((id) => c.callIds.some((k) => id === `${k}:result`))).toBe(true);
     });
   }
+  it("pi (echo-haiku55): every id it mints starts from the invoke's own, so with every native id repeated the two invokes share none and fold without a resync", () => {
+    const natives = corpus("echo-haiku55/pi.native.json");
+    const piRun = (i: string) => run(overPiRecords(createPiNormalizer({ invokeId: i })) as unknown as Push, natives);
+    const a = piRun("inv-a"), b = piRun("inv-b");
+    expect(a.some((e) => e.type === "tool.done")).toBe(true);
+    expect(minted(a).size).toBeGreaterThan(0);
+    expect(shared(a, b)).toEqual([]);
+    expect(fold(a, b).needsResync).toBe(false);
+    expect(shared(a, piRun("inv-a")).length).toBe(minted(a).size); // control: one invokeId twice shares them all
+  });
   it("a planted per-instance counter (control): the two invokes share turn and message ids though no native id repeats", () => {
     const c = CASES[0]!;
     const counter = (i: string): Push => {

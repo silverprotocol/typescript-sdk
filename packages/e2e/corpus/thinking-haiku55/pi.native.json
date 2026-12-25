@@ -1,0 +1,3105 @@
+[
+  {
+    "event": {
+      "type": "agent_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo the message 'thinking-probe-haiku55' back to me using the available tool. Then tell me in one sentence whether the word 'probe' comes before or after the word 'thinking' in the alphabet, and why."
+          }
+        ],
+        "timestamp": 1798253053002
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo the message 'thinking-probe-haiku55' back to me using the available tool. Then tell me in one sentence whether the word 'probe' comes before or after the word 'thinking' in the alphabet, and why."
+          }
+        ],
+        "timestamp": 1798253053002
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 620,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000008,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.0000834,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 620,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000008,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.0000834,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 620,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000008,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.0000834,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 620,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000008,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.0000834,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "{\"message\": \"thinking-probe",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {
+                "message": "thinking-probe"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 620,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000008,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.0000834,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {
+              "message": "thinking-probe"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 620,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000008,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.0000834,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "-haiku55",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {
+                "message": "thinking-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 620,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000008,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.0000834,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {
+              "message": "thinking-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 620,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000008,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.0000834,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {
+                "message": "thinking-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 620,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000008,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.0000834,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {
+              "message": "thinking-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 620,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000008,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.0000834,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 0,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+          "name": "echo",
+          "arguments": {
+            "message": "thinking-probe-haiku55"
+          }
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {
+                "message": "thinking-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 16,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 620,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000008,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.0000834,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {
+              "message": "thinking-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 16,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 620,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000008,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.0000834,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {
+              "message": "thinking-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 56,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 660,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000028,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.00010339999999999999,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 0
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT",
+        "rawStopReason": "tool_use",
+        "durationMs": 1014,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+      "toolName": "echo",
+      "args": {
+        "message": "thinking-probe-haiku55"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+      "toolName": "echo",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "thinking-probe-haiku55"
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 3
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "thinking-probe-haiku55"
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253054022
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "thinking-probe-haiku55"
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253054022
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+            "name": "echo",
+            "arguments": {
+              "message": "thinking-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 56,
+          "cacheRead": 0,
+          "cacheWrite": 600,
+          "totalTokens": 660,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000028,
+            "cacheRead": 0,
+            "cacheWrite": 0.000075,
+            "total": 0.00010339999999999999,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 0
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253053004,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT",
+        "rawStopReason": "tool_use",
+        "durationMs": 1014,
+        "thinkingLevel": "off"
+      },
+      "toolResults": [
+        {
+          "role": "toolResult",
+          "toolCallId": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "thinking-probe-haiku55"
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253054022
+        }
+      ]
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": "I'm comparing '",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing '",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing '",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": "probe' and 'thin",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thin",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thin",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": "king' alphabetically:",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically:",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically:",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": " ",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: ",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: ",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": "'p' is",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": " the 16th letter and",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": " 't' is the 20th",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": ", so 'probe' com",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' com",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' com",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": "es first.",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_delta",
+        "contentIndex": 0,
+        "delta": "\n\n",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "thinking_end",
+        "contentIndex": 0,
+        "content": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 1,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "The ech",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The ech"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The ech"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "o retur",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo retur"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo retur"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "ned:",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned:"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned:"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": " th",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: th"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: th"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "inking-probe-hai",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-hai"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-hai"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "ku55. The",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": " word \"probe\" comes before",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": " \"thinking\" in the",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": " alphabet because \"",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "p\" is the 16th let",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th let"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th let"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "ter and \"t\" is the ",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the "
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the "
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "20th.",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 1,
+        "content": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th.",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 2,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 678,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000001,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00001645,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 2,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 678,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000001,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00001645,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 145,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 821,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.0000725,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00008795,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 84
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR",
+        "rawStopReason": "end_turn",
+        "durationMs": 1907,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+            "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+          },
+          {
+            "type": "text",
+            "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 145,
+          "cacheRead": 600,
+          "cacheWrite": 74,
+          "totalTokens": 821,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.0000725,
+            "cacheRead": 0.000006,
+            "cacheWrite": 0.00000925,
+            "total": 0.00008795,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 84
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253054022,
+        "providerThinkingLevel": "high",
+        "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR",
+        "rawStopReason": "end_turn",
+        "durationMs": 1907,
+        "thinkingLevel": "off"
+      },
+      "toolResults": []
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "agent_end",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo the message 'thinking-probe-haiku55' back to me using the available tool. Then tell me in one sentence whether the word 'probe' comes before or after the word 'thinking' in the alphabet, and why."
+            }
+          ],
+          "timestamp": 1798253053002
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+              "name": "echo",
+              "arguments": {
+                "message": "thinking-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 56,
+            "cacheRead": 0,
+            "cacheWrite": 600,
+            "totalTokens": 660,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000028,
+              "cacheRead": 0,
+              "cacheWrite": 0.000075,
+              "total": 0.00010339999999999999,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0,
+            "reasoning": 0
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253053004,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyCQFKvpfWqi3kKpuT",
+          "rawStopReason": "tool_use",
+          "durationMs": 1014,
+          "thinkingLevel": "off"
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "toolu_01XHSKRpnY2EDBhAFwfbpxb3",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "thinking-probe-haiku55"
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253054022
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I'm comparing 'probe' and 'thinking' alphabetically: 'p' is the 16th letter and 't' is the 20th, so 'probe' comes first.\n\n",
+              "thinkingSignature": "CAQSvwYKEAgkGAI4AUIIdGhpbmtpbmcSDMgOCkuyQTc/n9jd2hoMcOJPZJixs8QCl2uvIjCqjT573n6iq3u3NNrA7HaJ8nlS3EBPiygEiXVnHYWqcKu/kp8do9MrWk9XWha/TUAq3AXN+q3+i62bX/neTG1ct0nVmMxNB30q49q7YzCFf/oYBMUdBP6A6CGz/WJSaCjHOQk5NNCjDvazL2Lh9RZB/NR0aiBrf8gJRHUJYqWGP9ixlGvX83gkQ3PO3H9rg+kZC4tfjwLSOKNZt94s3eeHspOkIZpZJN54bGYzwu2tYC6SYVPs4NooWo8TMsFLG/jVVtmwdLTWOpSCPLFqIbvgqI/4GmMBoGywcHarUvrntFLzHkgFgIPlph9boECSBlVzBOs2hce4qd3JHkLhXjyZFkC9ajutWd9o9YAVlAFIVDUJklMq3ZJTAhrCqnDC9YxRaLFBCbILqxxhq1XwwPl4bKmruhBpnQayVaq0loNxg6hz3cIGHjrZSpFB0uulfZFhvaon/o3WNvo8K+leaYBRqkOXUvm7LCud45Vrdknmnz9ub1Cpq3Z0h+cCq6Suyr/XnoA0h/I5GZyg/hJElvoeYFTDApc0b7oviU+/v5xoP7sVXN0A7iDRqn7yeCZjSgnel4emqg5eov8/m0JL8+I6halEh74qI3vtY+iGJ8vPIg6xTF3o6Vk6XI5EiNkg1uVIBqB/FElxgnnVw1l093ZNCJIrs64c97hknNe1a3v4bYQFAoOGHr76i6HKsiszIS2MD+2Bm1jIRk6Ec4WGNtvwoEzBiho9dzm59JjvK5wyBVEiRpX70rNR6CvcbhVacHsMalLrEGlVnJaHgT130rQx0aYIMLV1dXqDM2Utp0M6tci3kM8SpVYS8dQUxU89YQCfgPrr/2u/86/1mQJc+eSALn6vKNIRn9LB0POg6E0ydrV/7fzEuzsMA9O2/VcDNTVh32zEVNov5Kdysu5VWAfAEDMFGVCbHc3f+g2sEGvMzOp6ETxE3XgvpdhK15ByExde+sZRXK8qB0lGn5RSmrwa/ajrIGfELXJj5wvf66GlVUJGkXDcqaj9wz1zKV2mVi0WgI6yX+oUvHroho7uIlUYAQ=="
+            },
+            {
+              "type": "text",
+              "text": "The echo returned: thinking-probe-haiku55. The word \"probe\" comes before \"thinking\" in the alphabet because \"p\" is the 16th letter and \"t\" is the 20th."
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 145,
+            "cacheRead": 600,
+            "cacheWrite": 74,
+            "totalTokens": 821,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.0000725,
+              "cacheRead": 0.000006,
+              "cacheWrite": 0.00000925,
+              "total": 0.00008795,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0,
+            "reasoning": 84
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253054022,
+          "providerThinkingLevel": "high",
+          "responseId": "msg_011CiPZyGR6rfoasRVsGGSNR",
+          "rawStopReason": "end_turn",
+          "durationMs": 1907,
+          "thinkingLevel": "off"
+        }
+      ]
+    },
+    "aborted": false
+  }
+]

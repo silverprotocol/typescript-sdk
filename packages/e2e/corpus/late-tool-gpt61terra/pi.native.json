@@ -1,0 +1,3699 @@
+[
+  {
+    "event": {
+      "type": "agent_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "First echo the message 'late-tool-probe'. Then find the document about 'late tools'. Then tell me both results in one sentence."
+          }
+        ],
+        "timestamp": 1798253074626
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "First echo the message 'late-tool-probe'. Then find the document about 'late tools'. Then tell me both results in one sentence."
+          }
+        ],
+        "timestamp": 1798253074626
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "{\"",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "message",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "\":\"",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": ""
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": ""
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "late",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "-tool",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late-tool"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "-pro",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late-tool-pro"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool-pro"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "be",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late-tool-probe"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool-probe"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late-tool-probe"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool-probe"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 0,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+          "name": "echo",
+          "arguments": {
+            "message": "late-tool-probe"
+          }
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late-tool-probe"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool-probe"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool-probe"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 206,
+          "output": 20,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 226,
+          "cost": {
+            "input": 0.000206,
+            "output": 0.0001,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000306,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258",
+        "rawStopReason": "completed",
+        "durationMs": 1055,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+      "toolName": "echo",
+      "args": {
+        "message": "late-tool-probe"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+      "toolName": "echo",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "late-tool-probe"
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 4
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "late-tool-probe"
+          }
+        ],
+        "isError": false,
+        "durationMs": 4,
+        "timestamp": 1798253075687
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "late-tool-probe"
+          }
+        ],
+        "isError": false,
+        "durationMs": 4,
+        "timestamp": 1798253075687
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+            "name": "echo",
+            "arguments": {
+              "message": "late-tool-probe"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 206,
+          "output": 20,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 226,
+          "cost": {
+            "input": 0.000206,
+            "output": 0.0001,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000306,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253074627,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258",
+        "rawStopReason": "completed",
+        "durationMs": 1055,
+        "thinkingLevel": "off"
+      },
+      "toolResults": [
+        {
+          "role": "toolResult",
+          "toolCallId": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "late-tool-probe"
+            }
+          ],
+          "isError": false,
+          "durationMs": 4,
+          "timestamp": 1798253075687
+        }
+      ]
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "system",
+        "content": "",
+        "timestamp": 1798253075687,
+        "toolsAdded": [
+          {
+            "name": "find_doc",
+            "description": "Finds a document by topic and returns a link to it (not its contents).",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "topic": {
+                  "description": "What the document is about",
+                  "type": "string"
+                }
+              },
+              "$schema": "http://json-schema.org/draft-07/schema#"
+            }
+          }
+        ]
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "system",
+        "content": "",
+        "timestamp": 1798253075687,
+        "toolsAdded": [
+          {
+            "name": "find_doc",
+            "description": "Finds a document by topic and returns a link to it (not its contents).",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "topic": {
+                  "description": "What the document is about",
+                  "type": "string"
+                }
+              },
+              "$schema": "http://json-schema.org/draft-07/schema#"
+            }
+          }
+        ]
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "{\"",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "topic",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {}
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {}
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "\":\"",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {
+                "topic": ""
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": ""
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "late",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "late"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "late"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": " tools",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "late tools"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "late tools"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "late tools"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "late tools"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 0,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+          "name": "find_doc",
+          "arguments": {
+            "topic": "late tools"
+          }
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "late tools"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "late tools"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "late tools"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 414,
+          "output": 19,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 433,
+          "cost": {
+            "input": 0.000414,
+            "output": 0.000095,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000509,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28",
+        "rawStopReason": "completed",
+        "durationMs": 898,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+      "toolName": "find_doc",
+      "args": {
+        "topic": "late tools"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+      "toolName": "find_doc",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Found one document for \"late tools\"."
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 3
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+        "toolName": "find_doc",
+        "content": [
+          {
+            "type": "text",
+            "text": "Found one document for \"late tools\"."
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253076589
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+        "toolName": "find_doc",
+        "content": [
+          {
+            "type": "text",
+            "text": "Found one document for \"late tools\"."
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253076589
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+            "name": "find_doc",
+            "arguments": {
+              "topic": "late tools"
+            }
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 414,
+          "output": 19,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 433,
+          "cost": {
+            "input": 0.000414,
+            "output": 0.000095,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000509,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253075688,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28",
+        "rawStopReason": "completed",
+        "durationMs": 898,
+        "thinkingLevel": "off"
+      },
+      "toolResults": [
+        {
+          "role": "toolResult",
+          "toolCallId": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+          "toolName": "find_doc",
+          "content": [
+            {
+              "type": "text",
+              "text": "Found one document for \"late tools\"."
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253076589
+        }
+      ]
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253076589
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "The",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " echo",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " returned",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " “",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "late",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "-tool",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "-pro",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-pro"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-pro"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "be",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": ",”",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,”"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,”"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " and",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " the",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " search",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " found",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " one",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " document",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " about",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " “",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about “"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "late",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about “late"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “late"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " tools",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": ".”",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 0,
+        "content": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”",
+              "textSignature": "{\"v\":1,\"id\":\"msg_0ecb0dd969527e04016b2f2a1563d487d09bb819179f079492\",\"phase\":\"final_answer\"}"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”",
+            "textSignature": "{\"v\":1,\"id\":\"msg_0ecb0dd969527e04016b2f2a1563d487d09bb819179f079492\",\"phase\":\"final_answer\"}"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”",
+            "textSignature": "{\"v\":1,\"id\":\"msg_0ecb0dd969527e04016b2f2a1563d487d09bb819179f079492\",\"phase\":\"final_answer\"}"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 452,
+          "output": 24,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 476,
+          "cost": {
+            "input": 0.000452,
+            "output": 0.00012,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000572,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a",
+        "rawStopReason": "completed",
+        "durationMs": 1061,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”",
+            "textSignature": "{\"v\":1,\"id\":\"msg_0ecb0dd969527e04016b2f2a1563d487d09bb819179f079492\",\"phase\":\"final_answer\"}"
+          }
+        ],
+        "api": "openai-responses",
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "usage": {
+          "input": 452,
+          "output": 24,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 476,
+          "cost": {
+            "input": 0.000452,
+            "output": 0.00012,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000572,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253076589,
+        "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a",
+        "rawStopReason": "completed",
+        "durationMs": 1061,
+        "thinkingLevel": "off"
+      },
+      "toolResults": []
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "agent_end",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "First echo the message 'late-tool-probe'. Then find the document about 'late tools'. Then tell me both results in one sentence."
+            }
+          ],
+          "timestamp": 1798253074626
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+              "name": "echo",
+              "arguments": {
+                "message": "late-tool-probe"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 206,
+            "output": 20,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 226,
+            "cost": {
+              "input": 0.000206,
+              "output": 0.0001,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000306,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253074627,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a12bfdc87d0892c3926a81d0258",
+          "rawStopReason": "completed",
+          "durationMs": 1055,
+          "thinkingLevel": "off"
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_a65de542f8a949bfa679356242dc8a05|fc_0ecb0dd969527e04016b2f2a13952887d0a63fcfd8a016a6be",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "late-tool-probe"
+            }
+          ],
+          "isError": false,
+          "durationMs": 4,
+          "timestamp": 1798253075687
+        },
+        {
+          "role": "system",
+          "content": "",
+          "timestamp": 1798253075687,
+          "toolsAdded": [
+            {
+              "name": "find_doc",
+              "description": "Finds a document by topic and returns a link to it (not its contents).",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "topic": {
+                    "description": "What the document is about",
+                    "type": "string"
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-07/schema#"
+              }
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+              "name": "find_doc",
+              "arguments": {
+                "topic": "late tools"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 414,
+            "output": 19,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 433,
+            "cost": {
+              "input": 0.000414,
+              "output": 0.000095,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000509,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253075688,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a13be0887d0bf5131c1a9225e28",
+          "rawStopReason": "completed",
+          "durationMs": 898,
+          "thinkingLevel": "off"
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_63839275a653427c91efbe58a6eda882|fc_0ecb0dd969527e04016b2f2a14814c87d08b447578dcece103",
+          "toolName": "find_doc",
+          "content": [
+            {
+              "type": "text",
+              "text": "Found one document for \"late tools\"."
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253076589
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo returned “late-tool-probe,” and the search found one document about “late tools.”",
+              "textSignature": "{\"v\":1,\"id\":\"msg_0ecb0dd969527e04016b2f2a1563d487d09bb819179f079492\",\"phase\":\"final_answer\"}"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "gpt-6.1-terra",
+          "usage": {
+            "input": 452,
+            "output": 24,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 476,
+            "cost": {
+              "input": 0.000452,
+              "output": 0.00012,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000572,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253076589,
+          "responseId": "resp_0ecb0dd969527e04016b2f2a14a99887d0bf0fe543fb5ff77a",
+          "rawStopReason": "completed",
+          "durationMs": 1061,
+          "thinkingLevel": "off"
+        }
+      ]
+    },
+    "aborted": false
+  }
+]

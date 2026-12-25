@@ -1,0 +1,254 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "gemini-3.8-flash"
+  },
+  {
+    "type": "tool.start",
+    "seq": 3,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_3314255783591348938",
+    "name": "echo",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 4,
+    "toolCallId": "call_3314255783591348938",
+    "delta": "{\"message\":\"conformance-probe-gemini38\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "call_3314255783591348938",
+    "input": {
+      "message": "conformance-probe-gemini38"
+    },
+    "signature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA==",
+    "turnId": "turn_pi_1",
+    "seq": 5
+  },
+  {
+    "type": "text.start",
+    "seq": 6,
+    "id": "msg_turn_pi_1_1_b1",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 7,
+    "id": "msg_turn_pi_1_1_b1",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "google-generative-ai",
+      "provider": "google",
+      "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+      "stopReason": "toolUse",
+      "rawStopReason": "STOP",
+      "timestamp": 1798253044595,
+      "durationMs": 2289,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.000144,
+        "output": 0.00054,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.000684,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 8
+  },
+  {
+    "type": "message.end",
+    "seq": 9,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 96,
+      "outputTokens": 72,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 50,
+      "totalTokens": 168,
+      "costUsd": 0.000684
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 10,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_3314255783591348938",
+    "messageId": "turn_pi_1:call_3314255783591348938:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "conformance-probe-gemini38"
+      }
+    ],
+    "outcome": "ok",
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 3
+      }
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 96,
+      "outputTokens": 72,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 50,
+      "totalTokens": 168,
+      "costUsd": 0.000684
+    },
+    "seq": 11
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 12
+  },
+  {
+    "type": "message.start",
+    "seq": 13,
+    "id": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_2",
+    "model": "gemini-3.8-flash"
+  },
+  {
+    "type": "text.start",
+    "seq": 14,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 15,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "conformance",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 16,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "-probe-gemini38",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 17,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "providerMetadata": {
+      "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_2",
+    "metadata": {
+      "api": "google-generative-ai",
+      "provider": "google",
+      "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+      "stopReason": "stop",
+      "rawStopReason": "STOP",
+      "timestamp": 1798253046889,
+      "durationMs": 1240,
+      "thinkingLevel": "off",
+      "cost": {
+        "input": 0.000282,
+        "output": 0.0000675,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.00034950000000000004,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 18
+  },
+  {
+    "type": "message.end",
+    "seq": 19,
+    "id": "msg_turn_pi_1_2",
+    "usage": {
+      "inputTokens": 188,
+      "outputTokens": 9,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 197,
+      "costUsd": 0.00034950000000000004
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 188,
+      "outputTokens": 9,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 197,
+      "costUsd": 0.00034950000000000004
+    },
+    "seq": 20
+  },
+  {
+    "type": "turn.done",
+    "seq": 21,
+    "turnId": "turn_pi_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 284,
+      "outputTokens": 81,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 50,
+      "totalTokens": 365,
+      "costUsd": 0.0010335000000000001
+    }
+  }
+]

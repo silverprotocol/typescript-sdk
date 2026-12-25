@@ -1,0 +1,1396 @@
+[
+  {
+    "event": {
+      "type": "agent_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo the message 'conformance-probe-gemini38' back to me using the available tool."
+          }
+        ],
+        "timestamp": 1798253044593
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo the message 'conformance-probe-gemini38' back to me using the available tool."
+          }
+        ],
+        "timestamp": 1798253044593
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253044595
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 0,
+        "delta": "{\"message\":\"conformance-probe-gemini38\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 0,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "call_3314255783591348938",
+          "name": "echo",
+          "arguments": {
+            "message": "conformance-probe-gemini38"
+          },
+          "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 1,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            },
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+          "rawStopReason": "STOP"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+        "rawStopReason": "STOP"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 1,
+        "delta": "",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            },
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+          "rawStopReason": "STOP"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+        "rawStopReason": "STOP"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 1,
+        "content": "",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            },
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+          "rawStopReason": "STOP",
+          "durationMs": 2289
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+        "rawStopReason": "STOP",
+        "durationMs": 2289
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+        "rawStopReason": "STOP",
+        "durationMs": 2289,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "call_3314255783591348938",
+      "toolName": "echo",
+      "args": {
+        "message": "conformance-probe-gemini38"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "call_3314255783591348938",
+      "toolName": "echo",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38"
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 3
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_3314255783591348938",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38"
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253046889
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "call_3314255783591348938",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38"
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253046889
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "toolCall",
+            "id": "call_3314255783591348938",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-gemini38"
+            },
+            "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+          },
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 96,
+          "output": 72,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 50,
+          "totalTokens": 168,
+          "cost": {
+            "input": 0.000144,
+            "output": 0.00054,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.000684,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253044595,
+        "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+        "rawStopReason": "STOP",
+        "durationMs": 2289,
+        "thinkingLevel": "off"
+      },
+      "toolResults": [
+        {
+          "role": "toolResult",
+          "toolCallId": "call_3314255783591348938",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-gemini38"
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253046889
+        }
+      ]
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253046889
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance"
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 138,
+            "output": 2,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 140,
+            "cost": {
+              "input": 0.00020700000000000002,
+              "output": 0.000015,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.00022200000000000003,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253046889,
+          "responseId": "9ikva-6LO8ORvr0P__SZ0QY"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance"
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 138,
+          "output": 2,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 140,
+          "cost": {
+            "input": 0.00020700000000000002,
+            "output": 0.000015,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.00022200000000000003,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "conformance",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance"
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 138,
+            "output": 2,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 140,
+            "cost": {
+              "input": 0.00020700000000000002,
+              "output": 0.000015,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.00022200000000000003,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253046889,
+          "responseId": "9ikva-6LO8ORvr0P__SZ0QY"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance"
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 138,
+          "output": 2,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 140,
+          "cost": {
+            "input": 0.00020700000000000002,
+            "output": 0.000015,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.00022200000000000003,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "-probe-gemini38",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-gemini38"
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 138,
+            "output": 9,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 147,
+            "cost": {
+              "input": 0.00020700000000000002,
+              "output": 0.0000675,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.0002745,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253046889,
+          "responseId": "9ikva-6LO8ORvr0P__SZ0QY"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38"
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 138,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 147,
+          "cost": {
+            "input": 0.00020700000000000002,
+            "output": 0.0000675,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.0002745,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-gemini38",
+              "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 188,
+            "output": 9,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 197,
+            "cost": {
+              "input": 0.000282,
+              "output": 0.0000675,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.00034950000000000004,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253046889,
+          "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+          "rawStopReason": "STOP"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38",
+            "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 188,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 197,
+          "cost": {
+            "input": 0.000282,
+            "output": 0.0000675,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.00034950000000000004,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+        "rawStopReason": "STOP"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 0,
+        "content": "conformance-probe-gemini38",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-gemini38",
+              "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 188,
+            "output": 9,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 197,
+            "cost": {
+              "input": 0.000282,
+              "output": 0.0000675,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.00034950000000000004,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253046889,
+          "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+          "rawStopReason": "STOP",
+          "durationMs": 1240
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38",
+            "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 188,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 197,
+          "cost": {
+            "input": 0.000282,
+            "output": 0.0000675,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.00034950000000000004,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+        "rawStopReason": "STOP",
+        "durationMs": 1240
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38",
+            "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 188,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 197,
+          "cost": {
+            "input": 0.000282,
+            "output": 0.0000675,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.00034950000000000004,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+        "rawStopReason": "STOP",
+        "durationMs": 1240,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-gemini38",
+            "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+          }
+        ],
+        "api": "google-generative-ai",
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "usage": {
+          "input": 188,
+          "output": 9,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "reasoning": 0,
+          "totalTokens": 197,
+          "cost": {
+            "input": 0.000282,
+            "output": 0.0000675,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0.00034950000000000004,
+            "totalFromProvider": false
+          }
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253046889,
+        "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+        "rawStopReason": "STOP",
+        "durationMs": 1240,
+        "thinkingLevel": "off"
+      },
+      "toolResults": []
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "agent_end",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo the message 'conformance-probe-gemini38' back to me using the available tool."
+            }
+          ],
+          "timestamp": 1798253044593
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "call_3314255783591348938",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-gemini38"
+              },
+              "thoughtSignature": "EvsCCvgCAVjVB3tVldKcbO2tiDTpd96Sh8tQ64lXNNpxanzY8mE2ok0el3kOeF0kViP1sm5RBV12mSnlvQ4RHhl1pxR5+YqmY1KU3CodgB2EGloDbYBpHsBdUJ7vuFOMvbRHHCAMiTOv0j+nVHdzFvGgi37gHWP7nBRYvVhZgsR7CnZIpbypiyZcHVNpGtSZnXQqzG0yl7F1mIFOXo9bxVra4QOsKjIXygZULeDzHSfA4TWe+QCNSHEuxbssAwon7fIL/PXcynKgEJABVFGzjCR6wuP0kcSIrDJTMuOjshpffEvgthUhAmJifRxDs3aK3dTYBi9nfMZHbxllVMgeZOpcxMymT8gTL21Lm2LZxI/WP0dBtUwU9fP/fFyJhwZa41fBbkQPwg130rG+5rATT5siiJM8SQod6U9bQ/ap52bc1Ja6TurQFNDt9QaWglPvJBJuka9W8UZ25zy8AQElSsbXUtcXABWP9GNrNAaIGIk3adBzyCPWQdc+NeOiyA=="
+            },
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 96,
+            "output": 72,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 50,
+            "totalTokens": 168,
+            "cost": {
+              "input": 0.000144,
+              "output": 0.00054,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.000684,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253044595,
+          "responseId": "9Ckva8mONO2x0-kP9KzB4Q0",
+          "rawStopReason": "STOP",
+          "durationMs": 2289,
+          "thinkingLevel": "off"
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "call_3314255783591348938",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-gemini38"
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253046889
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-gemini38",
+              "textSignature": "Eq0BCqoBAVjVB3sqADGGM8rPNtX/77QLxmbYWzNFBY9XoPOa/tDkm6PfB8B4OCyP2zg9vhDSKJtLUC1pthgW9JM/0bQ2wvK5ks1dRzqYpd9lg3YcF6lc/WSZgjtV3VjWpJMqeeV0jzVRO/i0tGveti54n6mRRySHPNk7DTyFI364je4w/wMpKAhNWljddqoxuTeYlCqlZQB8OBwD0P+kYaqeKlRAirdgEc9z70m7q9U="
+            }
+          ],
+          "api": "google-generative-ai",
+          "provider": "google",
+          "model": "gemini-3.8-flash",
+          "usage": {
+            "input": 188,
+            "output": 9,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "reasoning": 0,
+            "totalTokens": 197,
+            "cost": {
+              "input": 0.000282,
+              "output": 0.0000675,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0.00034950000000000004,
+              "totalFromProvider": false
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253046889,
+          "responseId": "9ikva-6LO8ORvr0P__SZ0QY",
+          "rawStopReason": "STOP",
+          "durationMs": 1240,
+          "thinkingLevel": "off"
+        }
+      ]
+    },
+    "aborted": false
+  }
+]

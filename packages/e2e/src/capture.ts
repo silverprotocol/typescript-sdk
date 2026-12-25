@@ -30,6 +30,7 @@ import { Scenario, derivedTools } from "./scenario.js";
 import { extractToolCalls } from "./extract-tools.js";
 import { HOST_COMPLETE_MARKER, splitHostCompleteMarker } from "./replay.js";
 import { redactNative } from "./redact.js";
+import { piEvents } from "./pi-record.js";
 
 export type { CaptureRunInput };
 
@@ -194,6 +195,7 @@ export async function runCapture(
       ...(scenario.openaiHandoffs !== undefined ? { handoffs: scenario.openaiHandoffs } : {}),
       ...(scenario.vercelWebSearch !== undefined ? { webSearch: true } : {}),
       ...(scenario.vercelProvider !== undefined ? { aiProvider: scenario.vercelProvider } : {}),
+      ...(scenario.piLateTool !== undefined ? { lateTool: scenario.piLateTool } : {}),
     };
 
     let runError: string | undefined;
@@ -221,7 +223,7 @@ export async function runCapture(
     // leg (its tool call was made in the leg it resumes; the resumed stream
     // carries only what happens next, e.g. the deferred call's execution).
     const skipToolCheck = runError !== undefined || opts.resumeSessionId !== undefined || opts.resumeRunState !== undefined;
-    const calledTools = extractToolCalls(native, opts.framework);
+    const calledTools = extractToolCalls(opts.framework === "pi" ? piEvents(native) : native, opts.framework);
     const missingTools = skipToolCheck ? [] : expectTools.filter((t) => !calledTools.includes(t));
     if (missingTools.length > 0) {
       throw new Error(
@@ -252,7 +254,8 @@ export async function runCapture(
 
     const agjsonValue: JsonValue = agEvents;
     // The marker is harness data, not framework wire: census the natives without it.
-    const nativeValue: JsonValue = splitHostCompleteMarker(native).native;
+    const framed = splitHostCompleteMarker(native).native;
+    const nativeValue: JsonValue = opts.framework === "pi" ? piEvents(framed) : framed;
 
     const coverage = deps.census({
       native: nativeValue,

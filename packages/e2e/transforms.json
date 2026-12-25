@@ -276,5 +276,26 @@
   "[*].actions.setModelResponse.answer": "[*].block.raw.setModelResponse.answer",
   "[*].content.parts[*].functionCall.args.length": "[*].input.length",
   "[*].content.parts[*].functionResponse.response.length": "[*].content[*].data.length",
-  "[*].actions.setModelResponse.length": "[*].block.raw.setModelResponse.length"
+  "[*].actions.setModelResponse.length": "[*].block.raw.setModelResponse.length",
+  "[*].message.usage.input": "[*].usage.inputTokens",
+  "[*].message.usage.output": "[*].usage.outputTokens",
+  "[*].message.usage.cacheRead": "[*].usage.cacheReadTokens",
+  "[*].message.usage.cacheWrite": "[*].usage.cacheWriteTokens",
+  "[*].message.usage.reasoning": "[*].usage.reasoningTokens",
+  "[*].message.usage.totalTokens": "[*].usage.totalTokens",
+  "[*].message.usage.cacheWrite1h": "[*].metadata.cacheWrite1h",
+  "[*].message.usage.cost.input": "[*].metadata.cost.input",
+  "[*].message.usage.cost.output": "[*].metadata.cost.output",
+  "[*].message.usage.cost.cacheRead": "[*].metadata.cost.cacheRead",
+  "[*].message.usage.cost.cacheWrite": "[*].metadata.cost.cacheWrite",
+  "[*].message.usage.cost.total": "[*].metadata.cost.total",
+  "[*].message.usage.cost.totalFromProvider": "[*].metadata.cost.totalFromProvider",
+  "[*].message.stopReason": "[*].metadata.stopReason",
+  "[*].message.isError": "[*].outcome",
+  "[*].message.durationMs": [
+    "[*].metadata.durationMs",
+    "[*]._meta.silverprotocol/piToolRun.durationMs"
+  ],
+  "[*].durationMs": "[*]._meta.silverprotocol/piToolRun.durationMs",
+  "[*].isError": "[*].outcome"
 }

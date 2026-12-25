@@ -98,6 +98,7 @@ describe("resolveModel", () => {
       expect(resolveModel("openai")).toBe("gpt-6.1-terra");
       expect(resolveModel("adk")).toBe("gemini-3.8-flash");
       expect(resolveModel("vercel")).toBe("gpt-6.1-terra");
+      expect(resolveModel("pi")).toBe("gpt-6.1-terra");
     });
   });
 
@@ -501,7 +502,7 @@ describe("assertKnobsHonored", () => {
   const claudeWithoutHooks = { runClaudeCapture: () => undefined };
 
   it("passes a scenario with no guarded knob on any framework and any agent", () => {
-    for (const fw of ["claude", "openai", "adk", "vercel"] as const) {
+    for (const fw of ["claude", "openai", "adk", "vercel", "pi"] as const) {
       expect(() => assertKnobsHonored(withKnobs({}), fw, {})).not.toThrow();
     }
   });
@@ -709,6 +710,24 @@ describe("vercelProvider: the knob guard and the run", () => {
     } finally {
       process.env = saved;
     }
+  });
+});
+
+describe("piLateTool: the knob guard and the tools a run starts with", () => {
+  const scenario = Scenario.parse({ name: "late", prompt: "x", piLateTool: "find_doc" });
+
+  it("passes on a pi agent that exports withoutLateTool, fails without it or off pi", () => {
+    expect(() => assertKnobsHonored(scenario, "pi", { withoutLateTool: () => [] })).not.toThrow();
+    expect(() => assertKnobsHonored(scenario, "pi", {})).toThrow(/does not export withoutLateTool/);
+    expect(() => assertKnobsHonored(scenario, "openai", { withoutLateTool: () => [] })).toThrow(/only the pi capture agent honors/);
+  });
+
+  it("holds back that tool alone, and refuses a name no server offers", async () => {
+    const { withoutLateTool } = await import("./agents/pi/run.js");
+    const tools = [{ name: "echo" }, { name: "find_doc" }] as unknown as Parameters<typeof withoutLateTool>[0];
+    expect(withoutLateTool(tools, "find_doc").map((t) => t.name)).toEqual(["echo"]);
+    expect(withoutLateTool(tools, undefined).map((t) => t.name)).toEqual(["echo", "find_doc"]);
+    expect(() => withoutLateTool(tools, "typo")).toThrow(/names no MCP tool/);
   });
 });
 

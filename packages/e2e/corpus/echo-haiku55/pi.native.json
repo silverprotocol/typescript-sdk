@@ -1,0 +1,1892 @@
+[
+  {
+    "event": {
+      "type": "agent_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo the message 'conformance-probe-haiku55' back to me using the available tool."
+          }
+        ],
+        "timestamp": 1798253041864
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "user",
+        "content": [
+          {
+            "type": "text",
+            "text": "Echo the message 'conformance-probe-haiku55' back to me using the available tool."
+          }
+        ],
+        "timestamp": 1798253041864
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "I'll ech",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll ech"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll ech"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "o that",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": " message using the t",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the t"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the t"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "ool.",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 0,
+        "content": "I'll echo that message using the tool.",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_start",
+        "contentIndex": 1,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 1,
+        "delta": "",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {}
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {}
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 1,
+        "delta": "{\"message\": \"conformance",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 1,
+        "delta": "-probe-haiku55",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_delta",
+        "contentIndex": 1,
+        "delta": "\"}",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "toolcall_end",
+        "contentIndex": 1,
+        "toolCall": {
+          "type": "toolCall",
+          "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+          "name": "echo",
+          "arguments": {
+            "message": "conformance-probe-haiku55"
+          }
+        },
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 4,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 562,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.000002,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00007165000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 4,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 562,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.000002,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00007165000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 69,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 627,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.0000345,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00010415000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 0
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J",
+        "rawStopReason": "tool_use",
+        "durationMs": 1146,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_start",
+      "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+      "toolName": "echo",
+      "args": {
+        "message": "conformance-probe-haiku55"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "tool_execution_end",
+      "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+      "toolName": "echo",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-haiku55"
+          }
+        ]
+      },
+      "isError": false,
+      "durationMs": 3
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-haiku55"
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253043017
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "toolResult",
+        "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+        "toolName": "echo",
+        "content": [
+          {
+            "type": "text",
+            "text": "conformance-probe-haiku55"
+          }
+        ],
+        "isError": false,
+        "durationMs": 3,
+        "timestamp": 1798253043017
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "I'll echo that message using the tool."
+          },
+          {
+            "type": "toolCall",
+            "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+            "name": "echo",
+            "arguments": {
+              "message": "conformance-probe-haiku55"
+            }
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 4,
+          "output": 69,
+          "cacheRead": 0,
+          "cacheWrite": 554,
+          "totalTokens": 627,
+          "cost": {
+            "input": 4.0000000000000003e-7,
+            "output": 0.0000345,
+            "cacheRead": 0,
+            "cacheWrite": 0.00006925,
+            "total": 0.00010415000000000001,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 0
+        },
+        "stopReason": "toolUse",
+        "timestamp": 1798253041866,
+        "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J",
+        "rawStopReason": "tool_use",
+        "durationMs": 1146,
+        "thinkingLevel": "off"
+      },
+      "toolResults": [
+        {
+          "role": "toolResult",
+          "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-haiku55"
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253043017
+        }
+      ]
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_start"
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_start",
+      "message": {
+        "role": "assistant",
+        "content": [],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 0,
+          "output": 0,
+          "cacheRead": 0,
+          "cacheWrite": 0,
+          "totalTokens": 0,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "total": 0
+          }
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_start",
+        "contentIndex": 0,
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": ""
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 647,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000002,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000018615,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": ""
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 4,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 647,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000002,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000018615,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "The echo t",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo t"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 647,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000002,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000018615,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo t"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 4,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 647,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000002,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000018615,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "ool returned: `conformance",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo tool returned: `conformance"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 647,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000002,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000018615,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo tool returned: `conformance"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 4,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 647,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000002,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000018615,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "-probe-haiku55",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo tool returned: `conformance-probe-haiku55"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 647,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000002,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000018615,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo tool returned: `conformance-probe-haiku55"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 4,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 647,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000002,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000018615,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_delta",
+        "contentIndex": 0,
+        "delta": "`",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo tool returned: `conformance-probe-haiku55`"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 647,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000002,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000018615,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo tool returned: `conformance-probe-haiku55`"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 4,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 647,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000002,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000018615,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_update",
+      "assistantMessageEvent": {
+        "type": "text_end",
+        "contentIndex": 0,
+        "content": "The echo tool returned: `conformance-probe-haiku55`",
+        "partial": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo tool returned: `conformance-probe-haiku55`"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 4,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 647,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.000002,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000018615,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0
+          },
+          "stopReason": "pending",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+        }
+      },
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo tool returned: `conformance-probe-haiku55`"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 4,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 647,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.000002,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000018615,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0
+        },
+        "stopReason": "pending",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "message_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo tool returned: `conformance-probe-haiku55`"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 23,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 666,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.0000115,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000028115,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 0
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi",
+        "rawStopReason": "end_turn",
+        "durationMs": 758,
+        "thinkingLevel": "off"
+      }
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "turn_end",
+      "message": {
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "The echo tool returned: `conformance-probe-haiku55`"
+          }
+        ],
+        "api": "anthropic-messages",
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "usage": {
+          "input": 2,
+          "output": 23,
+          "cacheRead": 554,
+          "cacheWrite": 87,
+          "totalTokens": 666,
+          "cost": {
+            "input": 2.0000000000000002e-7,
+            "output": 0.0000115,
+            "cacheRead": 0.00000554,
+            "cacheWrite": 0.000010875,
+            "total": 0.000028115,
+            "totalFromProvider": false
+          },
+          "cacheWrite1h": 0,
+          "reasoning": 0
+        },
+        "stopReason": "stop",
+        "timestamp": 1798253043017,
+        "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi",
+        "rawStopReason": "end_turn",
+        "durationMs": 758,
+        "thinkingLevel": "off"
+      },
+      "toolResults": []
+    },
+    "aborted": false
+  },
+  {
+    "event": {
+      "type": "agent_end",
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "Echo the message 'conformance-probe-haiku55' back to me using the available tool."
+            }
+          ],
+          "timestamp": 1798253041864
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "I'll echo that message using the tool."
+            },
+            {
+              "type": "toolCall",
+              "id": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+              "name": "echo",
+              "arguments": {
+                "message": "conformance-probe-haiku55"
+              }
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 4,
+            "output": 69,
+            "cacheRead": 0,
+            "cacheWrite": 554,
+            "totalTokens": 627,
+            "cost": {
+              "input": 4.0000000000000003e-7,
+              "output": 0.0000345,
+              "cacheRead": 0,
+              "cacheWrite": 0.00006925,
+              "total": 0.00010415000000000001,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0,
+            "reasoning": 0
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1798253041866,
+          "responseId": "msg_011CiPZxP6uN8BjFpZhZC31J",
+          "rawStopReason": "tool_use",
+          "durationMs": 1146,
+          "thinkingLevel": "off"
+        },
+        {
+          "role": "toolResult",
+          "toolCallId": "toolu_01PeMXouJEWAVbCGw8Tz7YdW",
+          "toolName": "echo",
+          "content": [
+            {
+              "type": "text",
+              "text": "conformance-probe-haiku55"
+            }
+          ],
+          "isError": false,
+          "durationMs": 3,
+          "timestamp": 1798253043017
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "The echo tool returned: `conformance-probe-haiku55`"
+            }
+          ],
+          "api": "anthropic-messages",
+          "provider": "anthropic",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "input": 2,
+            "output": 23,
+            "cacheRead": 554,
+            "cacheWrite": 87,
+            "totalTokens": 666,
+            "cost": {
+              "input": 2.0000000000000002e-7,
+              "output": 0.0000115,
+              "cacheRead": 0.00000554,
+              "cacheWrite": 0.000010875,
+              "total": 0.000028115,
+              "totalFromProvider": false
+            },
+            "cacheWrite1h": 0,
+            "reasoning": 0
+          },
+          "stopReason": "stop",
+          "timestamp": 1798253043017,
+          "responseId": "msg_011CiPZxTM96Cg61fbsXvMQi",
+          "rawStopReason": "end_turn",
+          "durationMs": 758,
+          "thinkingLevel": "off"
+        }
+      ]
+    },
+    "aborted": false
+  }
+]

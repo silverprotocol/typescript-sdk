@@ -43,7 +43,7 @@
  * `regen.test.ts` (`REGEN=1 npx vitest run ... regen.test.ts`).
  * `capture-cli.test.ts`'s gated suite mirrors it:
  *
- *   CAPTURE=1 CAPTURE_SCENARIO=<scenario> CAPTURE_FRAMEWORK=<claude|openai|adk|vercel> \
+ *   CAPTURE=1 CAPTURE_SCENARIO=<scenario> CAPTURE_FRAMEWORK=<claude|openai|adk|vercel|pi> \
  *     ANTHROPIC_API_KEY=... pnpm e2e:capture
  *
  * (`pnpm e2e:capture` = `vitest run --config ../../vitest.config.ts
@@ -63,6 +63,8 @@ import { serveMock } from "./mcp-mocks/serve.js";
 import { Scenario } from "./scenario.js";
 import { runCapture, type CaptureDeps, type CaptureRunOptions, type Cassette } from "./capture.js";
 import type { ProvenanceSidecar } from "./provenance.js";
+import { overPiRecords } from "./pi-record.js";
+import { piKeyEnvVar } from "./agents/pi/run.js";
 
 const require = createRequire(import.meta.url);
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -74,6 +76,9 @@ const KEY_ENV_VAR: Record<Framework, string> = {
   adk: "GOOGLE_API_KEY",
   // The vercel capture runs the @ai-sdk/openai provider — same key as "openai" — unless the scenario names another.
   vercel: "OPENAI_API_KEY",
+  // The default model's key. The pi agent picks the provider by model id, so a
+  // CAPTURE_MODEL of another vendor needs that vendor's key (piKeyEnvVar).
+  pi: "OPENAI_API_KEY",
 };
 
 /** The key a scenario's `vercelProvider` needs. */
@@ -90,6 +95,7 @@ const SDK_PACKAGE: Record<Framework, string> = {
   openai: "@openai/agents",
   adk: "@google/adk",
   vercel: "ai",
+  pi: "@earendil-works/pi-agent-core",
 };
 
 /** The default model each capture agent uses when `CaptureRunOptions.model`
@@ -143,6 +149,8 @@ const DEFAULT_MODEL: Record<Framework, string> = {
   adk: "gemini-3.8-flash",
   // Same model family as "openai" — the two facets share provider + corpus.
   vercel: "gpt-6.1-terra",
+  // The model "openai" and "vercel" use, so the three can be compared.
+  pi: "gpt-6.1-terra",
 };
 
 /**
@@ -159,7 +167,7 @@ export function resolveModel(framework: Framework): string {
   return override && override.length > 0 ? override : DEFAULT_MODEL[framework];
 }
 
-const FRAMEWORKS: readonly Framework[] = ["claude", "openai", "adk", "vercel"];
+const FRAMEWORKS: readonly Framework[] = ["claude", "openai", "adk", "vercel", "pi"];
 
 /** Type-predicate guard — no cast on the value. */
 export function isFramework(v: string): v is Framework {
@@ -213,7 +221,8 @@ async function readPackageJsonByWalkingUpFrom(
 export async function resolveSdkVersion(framework: Framework): Promise<string | null> {
   try {
     const pkgName = SDK_PACKAGE[framework];
-    const mainEntryPath = require.resolve(pkgName);
+    // Pi is ESM-only (no `require` condition), but it exports its package.json.
+    const mainEntryPath = require.resolve(framework === "pi" ? `${pkgName}/package.json` : pkgName);
     const parsed = await readPackageJsonByWalkingUpFrom(mainEntryPath, pkgName);
     return parsed?.version ?? null;
   } catch {
@@ -299,7 +308,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "piLateTool",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -321,6 +330,7 @@ export const KNOB_SUPPORT: Readonly<
   adkLive: { frameworks: ["adk"], proof: "runAdkLiveCapture" },
   vercelWebSearch: { frameworks: ["vercel"], proof: "VERCEL_WEB_SEARCH_TOOL" },
   vercelProvider: { frameworks: ["vercel"], proof: "VERCEL_PROVIDERS" },
+  piLateTool: { frameworks: ["pi"], proof: "withoutLateTool" },
 };
 
 /**
@@ -439,6 +449,13 @@ export async function loadFrameworkDeps(
     // The same fixed id stem replay uses (replay.ts), so a fresh capture's
     // agjson equals its replay; the facet's default stem is random.
     return { runAgentCapture: runVercelCapture, createNormalizer: () => createVercelNormalizer({ invokeId: "vercel" }) };
+  }
+  if (framework === "pi") {
+    const [agent, { createPiNormalizer }] = await Promise.all([import("./agents/pi/run.js"), import("@silverprotocol/pi")]);
+    assertKnobsHonored(scenario, framework, agent);
+    // The same fixed id stem replay uses (replay.ts); each line carries the
+    // run's abort signal beside the event (pi-record.ts).
+    return { runAgentCapture: agent.runPiCapture, createNormalizer: () => overPiRecords(createPiNormalizer({ invokeId: "pi" })) };
   }
   const [adkAgent, workflowAgent, liveAgent, { createAdkNormalizer }] = await Promise.all([
     import("./agents/google-adk/run.js"),
@@ -565,7 +582,7 @@ export async function assertSameAsLeg1(
  * allocating a port, or booting any mock server.
  */
 export async function runCaptureCli(scenarioName: string, framework: Framework): Promise<string> {
-  const keyEnvVar = KEY_ENV_VAR[framework];
+  const keyEnvVar = framework === "pi" ? piKeyEnvVar(resolveModel(framework)) : KEY_ENV_VAR[framework];
   const apiKey = process.env[keyEnvVar];
   if (!apiKey) {
     throw new Error(

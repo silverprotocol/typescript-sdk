@@ -1,0 +1,16 @@
+{
+  "name": "late-tool-gpt61terra",
+  "prompt": "First echo the message 'late-tool-probe'. Then find the document about 'late tools'. Then tell me both results in one sentence.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    },
+    {
+      "key": "d",
+      "kind": "resource-link"
+    }
+  ],
+  "steer": "Call the echo tool with message='late-tool-probe' first, on its own. A find_doc tool becomes available after that: then call it with topic='late tools'. Do not answer from memory.",
+  "piLateTool": "find_doc"
+}

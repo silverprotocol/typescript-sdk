@@ -256,6 +256,11 @@ export const Scenario = z.object({
   // OpenAI's Chat Completions API. The key follows the provider. MUST be
   // captured with an explicit CAPTURE_MODEL: the default is an OpenAI model.
   vercelProvider: z.enum(["anthropic", "google", "openai-chat"]).optional(),
+  // Tool-change knob (pi only, 2026-12-26): the MCP tool of this name is held
+  // back until the first turn has finished, then given to the agent through
+  // Pi's own prepareNextTurn. Pi declares the change to the model in a system
+  // message, the only way one appears in a run that starts with its tools set.
+  piLateTool: z.string().min(1).optional(),
   // Live (bidi) knob (google-adk only, 2026-09-25): the capture runs
   // runner.runLive with a LiveRequestQueue (agents/google-adk/live.ts).
   // `prompt` is the first user content. `bargeIn` is one barge-in or a list:

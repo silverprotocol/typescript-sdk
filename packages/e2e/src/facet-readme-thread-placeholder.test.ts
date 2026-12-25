@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const PHRASE = "a facet-local placeholder, not a partition root";
-const FACETS = ["claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai"] as const;
+const FACETS = ["claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai", "pi"] as const;
 const readme = (facet: string) => readFileSync(new URL(`../../${facet}/README.md`, import.meta.url), "utf8");
 
 /** The statement's paragraph, when a paragraph that names `threadId` carries the phrase; else null. */
