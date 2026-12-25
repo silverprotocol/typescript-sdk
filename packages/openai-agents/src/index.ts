@@ -100,6 +100,7 @@ import {
   AgProviderMeta,
   AgUsage,
   type AgSafety,
+  type AgSource,
   type AgPausedAsk,
   type AgCitation,
   JsonValue,
@@ -244,10 +245,9 @@ export interface OpenAIToolOutputText {
  * output text. `@openai/agents-core` 0.12.0 uses this array+`input_text`
  * shape for MCP-routed tool-call results (the common case for this SDK's own
  * MCP client) — this was never exercised by a live capture before now (the
- * committed openai seed cassettes predate 0.12.0). Only the text arm is
- * modeled/handled here, matching the PRE-EXISTING scope of the bare-object
- * arm (which also only maps `type:"text"`, never `type:"image"`/`"file"`) —
- * `input_image`/`input_file` array elements remain intentionally unhandled.
+ * committed openai seed cassettes predate 0.12.0). Only the text arm
+ * is declared here; `toolOutputToAgBlocks` also maps the image and file parts
+ * of both forms, read from the wire.
  * @beta
  */
 export interface OpenAIToolOutputInputText {
@@ -1073,11 +1073,7 @@ function terminalHasRefusal(output: JsonValue | undefined): boolean {
 function imageResultMediaType(providerData: { [k: string]: JsonValue } | undefined, data: string): string {
   const format = providerData?.output_format;
   if (format === "png" || format === "jpeg" || format === "webp" || format === "gif") return `image/${format}`;
-  if (data.startsWith("iVBORw0KGgo")) return "image/png";
-  if (data.startsWith("/9j/")) return "image/jpeg";
-  if (data.startsWith("UklGR")) return "image/webp";
-  if (data.startsWith("R0lGOD")) return "image/gif";
-  return "application/octet-stream";
+  return inlineMediaType(data);
 }
 
 /**
@@ -1383,22 +1379,100 @@ function finishReasonFields(
 }
 
 // ─── tool-output content → AgBlock[] (spec §2) ────────────────────────────────
-function toolOutputToAgBlocks(
-  output: OpenAIFunctionCallResultItem["output"],
-): AgBlock[] {
-  if (typeof output === "string") {
-    return output.length > 0 ? [{ type: "text", text: output }] : [];
+/** The type of inline base64 data that names none: an image by its first
+ *  bytes, else unknown. */
+function inlineMediaType(data: string): string {
+  if (data.startsWith("iVBORw0KGgo")) return "image/png";
+  if (data.startsWith("/9j/")) return "image/jpeg";
+  if (data.startsWith("UklGR")) return "image/webp";
+  if (data.startsWith("R0lGOD")) return "image/gif";
+  return "application/octet-stream";
+}
+
+/** A media part's string: a base64 data URL as its bytes, any other URL as a
+ *  URL, bare base64 (agents-core 0.2.1 streams an MCP image so) as its bytes. */
+function mediaStringSource(s: string): AgSource | undefined {
+  if (/^data:/i.test(s)) {
+    const comma = s.indexOf(",");
+    const head = comma === -1 ? "" : s.slice("data:".length, comma);
+    if (!/;base64$/i.test(head)) return comma === -1 ? undefined : { type: "url", url: s };
+    const data = s.slice(comma + 1);
+    if (data.length === 0) return undefined;
+    const declared = head.slice(0, -";base64".length);
+    return { type: "base64", mediaType: declared.length > 0 ? declared : inlineMediaType(data), data };
   }
-  const parts = Array.isArray(output) ? output : [output];
-  const out: AgBlock[] = [];
-  for (const part of parts) {
-    // Two DIFFERENT text discriminants ride this seam (Finding #2 above):
-    // "text" on the bare-object arm, "input_text" on the array arm.
-    if (part.type === "text" || part.type === "input_text") {
-      out.push({ type: "text", text: part.text });
+  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return { type: "url", url: s };
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return { type: "base64", mediaType: inlineMediaType(s), data: s };
+  return undefined;
+}
+
+/** A media part's value: a string, or an object holding `data`, `url` or a file
+ *  id (`id` in the array form, `fileId` in the bare image form). */
+function mediaSource(v: JsonValue | undefined): AgSource | undefined {
+  if (typeof v === "string") return mediaStringSource(v);
+  if (!isJsonObject(v)) return undefined;
+  if (typeof v.data === "string") {
+    if (typeof v.mediaType !== "string" || v.mediaType.length === 0) return mediaStringSource(v.data);
+    return v.data.length > 0 ? { type: "base64", mediaType: v.mediaType, data: v.data } : undefined;
+  }
+  if (typeof v.url === "string" && v.url.length > 0) return mediaStringSource(v.url);
+  const fileId = v.fileId ?? v.id;
+  return typeof fileId === "string" && fileId.length > 0 ? { type: "file", fileId } : undefined;
+}
+
+/** One part as its block, or undefined when none fits. */
+function toolOutputPartToAgBlock(part: JsonValue): AgBlock | undefined {
+  if (!isJsonObject(part)) return undefined;
+  switch (part.type) {
+    // Two DIFFERENT discriminants ride this seam (see OpenAIToolOutputInputText):
+    // "text"/"image"/"file" on the bare-object arm, "input_*" on the array arm.
+    case "text":
+    case "input_text":
+      return typeof part.text === "string" ? { type: "text", text: part.text } : undefined;
+    case "image":
+    case "input_image": {
+      const source = mediaSource(part.image);
+      if (source === undefined) return undefined;
+      const meta = openaiProviderMeta({ detail: typeof part.detail === "string" ? part.detail : undefined });
+      return { type: "image", source, ...(meta !== undefined ? { providerMetadata: meta } : {}) };
     }
+    case "file":
+    case "input_file": {
+      const source = mediaSource(part.file);
+      if (source === undefined) return undefined;
+      const name = part.filename ?? (isJsonObject(part.file) ? part.file.filename : undefined);
+      return { type: "file", source, ...(typeof name === "string" && name.length > 0 ? { filename: name } : {}) };
+    }
+    default:
+      return undefined;
   }
-  return out;
+}
+
+/**
+ * A function result's output as blocks: text, images and files in their order.
+ * Inline data is carried whole, whatever its size, and a file id as the id:
+ * only the producer's OpenAI account can read it. `unmapped` holds each part no
+ * block fits, for the caller to carry on `ext.openai.unparsed`.
+ */
+function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"]): {
+  content: AgBlock[];
+  unmapped: JsonValue[];
+} {
+  if (typeof output === "string") {
+    return { content: output.length > 0 ? [{ type: "text", text: output }] : [], unmapped: [] };
+  }
+  // A malformed item with no output at all: the push guard reports it.
+  if (output === undefined || output === null) throw new TypeError("function result without an output");
+  // Read as JSON: the declared arms are the text ones, the wire has more.
+  const raw: JsonValue = JsonValue.parse(output);
+  const content: AgBlock[] = [];
+  const unmapped: JsonValue[] = [];
+  for (const part of Array.isArray(raw) ? raw : [raw]) {
+    const block = toolOutputPartToAgBlock(part);
+    if (block !== undefined) content.push(block);
+    else unmapped.push(part);
+  }
+  return { content, unmapped };
 }
 
 // ─── usage mapping: OpenAI response usage → AgUsage ──────────────────────────
@@ -3815,6 +3889,14 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     return { content, outcome: "ok", ...meta };
   }
 
+  /** Carries the parts of a function result that no block fits, each on its own
+   *  `ext.openai.unparsed` naming the call, right after that call's tool.done. */
+  function carryUnmappedParts(toolCallId: string, parts: JsonValue[]): void {
+    for (const part of parts) {
+      a.emitExt("openai", "unparsed", { name: "tool_output", toolCallId, part: carriedToolConfig(part) });
+    }
+  }
+
   function driveBuiltinToolCalled(
     rawItem:
       | OpenAIShellCallItem
@@ -4147,7 +4229,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // `extractStructuredContent`'s doc for the two peer-supported homes and
           // the playbook 2026-07-03 wire-truth findings behind them).
           const outcome: ToolOutcome = rawItem.status === "incomplete" ? "error" : "ok";
-          const content = toolOutputToAgBlocks(rawItem.output);
+          const { content, unmapped } = toolOutputToAgBlocks(rawItem.output);
           const structuredContent = extractStructuredContent(event.item.output, event.item.customData);
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
           // payload is MCP-Apps view data → ALSO `uiData` (SPEC.md:332), leaving
@@ -4226,6 +4308,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
             ...(doneMeta !== undefined ? { providerMetadata: doneMeta } : {}),
             ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(rawItem.callId) ?? {})),
           });
+          carryUnmappedParts(rawItem.callId, unmapped);
           drainPendingTool(rawItem.callId, doneTurnId);
           // The failed transfer releases its round as handoff_occurred does
           // (§8.0 item 14's second trigger): the round's function calls with no
@@ -4350,6 +4433,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // pending handoffs): that leading result opens its resume turn FIRST,
           // so the `handoff` event below lands in the same turn as the result.
           const result = item.rawItem;
+          const { content, unmapped } = toolOutputToAgBlocks(result.output);
           const doneTurnId = resolvePendingTurnId(result.callId);
           const leading = doneTurnId === undefined ? openTurnForLeadingResult(result.callId) : undefined;
           const owner = doneTurnId !== undefined ? { turnId: doneTurnId } : (leading ?? unmatchedResultOwner(result.callId) ?? {});
@@ -4370,11 +4454,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           });
           a.toolDone({
             toolCallId: result.callId,
-            content: toolOutputToAgBlocks(result.output),
+            content,
             outcome: result.status === "incomplete" ? "error" : "ok",
             isError: result.status === "incomplete",
             ...owner,
           });
+          carryUnmappedParts(result.callId, unmapped);
           drainPendingTool(result.callId, doneTurnId);
           releaseDroppedCalls(doneTurnId, "no-run-item-at-handoff");
           return;

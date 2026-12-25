@@ -137,6 +137,22 @@ new MCPServerStreamableHttp({
 
 Without `_meta` the output is unchanged.
 
+## Images and files in tool results
+
+When a tool returns images or files, the function result's `tool.done` carries
+each one as an `image` or `file` block in `content`, in the order the tool gave
+them:
+- Inline data arrives whole, as base64. The facet sets no size limit, so a host
+  that stores or forwards events decides what to do with large ones.
+- A URL arrives as that URL.
+- An OpenAI file id arrives as `{type: "file", fileId}`. Only the OpenAI account
+  that holds the file can read it, so a client cannot display it by itself; a
+  host that wants to show it fetches the file and serves its own copy.
+
+A part that fits no block rides `ext.openai.unparsed`, with the call's
+`toolCallId`. The SDK itself turns audio and MCP resources into JSON text before
+they reach the stream, so those arrive as text.
+
 ## Ids across invokes
 
 Build one normalizer per invoke. The facet uses ids from the wire where it has
