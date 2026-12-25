@@ -71,10 +71,42 @@ describe("shapes the live streams don't hold", () => {
     expect(evs.filter((e) => e.type === "reasoning.opaque")).toHaveLength(1);
   });
 
-  it("a block the stream never ends still gives its signature", () => {
-    const evs = run([...OPEN, start(), delta("x", { anthropic: { signature: "S" } })]);
-    expect(evs.filter((e) => e.type === "reasoning.opaque")).toMatchObject([{ id: "0", kind: "signature", value: "S" }]);
-    expect(blocks(evs).filter((b) => b.type === "reasoning")).toMatchObject([{ text: "x", opaque: { value: "S" } }]);
+  it("a block a part cuts off still gives its signature; at flush it is dropped", () => {
+    const cut = [...OPEN, start(), delta("x", { anthropic: { signature: "S" } })];
+    for (const closing of [CLOSE[0], { type: "abort" }, { type: "__host_error__", message: "m" }, { type: "start-step", request: {}, warnings: [] }]) {
+      const evs = run([...cut, closing]);
+      expect(evs.filter((e) => e.type === "reasoning.opaque")).toMatchObject([{ id: "0", kind: "signature", value: "S" }]);
+      expect(blocks(evs).filter((b) => b.type === "reasoning")).toMatchObject([{ text: "x", opaque: { value: "S" } }]);
+    }
+    for (const parts of [cut, [...cut, { type: "error", error: new Error("e") }]]) {
+      const n = createVercelNormalizer({ invokeId: "a", threadId: "t" });
+      const evs = [...parts.flatMap((p) => n.push(p)), ...n.flush()];
+      expect(evs.some((e) => e.type === "reasoning.opaque")).toBe(false);
+      expect(evs.filter((e) => e.type === "reasoning.end")).toHaveLength(1);
+    }
+  });
+
+  it("a failed tool call's result keeps the signature like a successful one", () => {
+    const bag = { google: { thoughtSignature: "S", foreign: "FOREIGN" } };
+    const evs = run([...OPEN, { type: "tool-call", toolCallId: "c", toolName: "t", input: {}, providerMetadata: bag }, { type: "tool-error", toolCallId: "c", toolName: "t", input: {}, error: new Error("e"), providerMetadata: bag }, ...CLOSE]);
+    expect(evs.find((e) => e.type === "tool.done")).toMatchObject({ outcome: "error", providerMetadata: { google: { thoughtSignature: "S" } } });
+    expect(JSON.stringify(evs)).not.toContain("FOREIGN");
+  });
+
+  it("an empty value is no signature and doesn't replace a real one; a `__proto__` provider is skipped", () => {
+    const a = (signature: string) => ({ anthropic: { signature } });
+    expect(opaque(start(), delta("x", a("S")), delta("", a("")), end())).toMatchObject([{ value: "S" }]);
+    const odd = JSON.parse('{"__proto__":{"thoughtSignature":"S"}}') as object;
+    for (const m of [odd, { google: { thoughtSignature: "" } }]) {
+      const evs = run([...OPEN, start(m), delta("x", m), end(m), { type: "tool-call", toolCallId: "c", toolName: "t", input: {}, providerMetadata: m }, { type: "tool-result", toolCallId: "c", toolName: "t", input: {}, output: 1, providerMetadata: m }, ...CLOSE]);
+      expect(evs.some((e) => e.type === "reasoning.opaque")).toBe(false);
+      expect(evs.find((e) => e.type === "tool.args.assembled")).not.toHaveProperty("signature");
+      expect(evs.find((e) => e.type === "tool.done")).not.toHaveProperty("providerMetadata");
+    }
+  });
+
+  it("a signed delta before its block opens doesn't sign that block", () => {
+    expect(run([...OPEN, delta("x", { anthropic: { signature: "S" } }), start(), delta("y"), end(), ...CLOSE]).some((e) => e.type === "reasoning.opaque")).toBe(false);
   });
 
   it("one value under two provider names is given once", () => {
@@ -94,6 +126,16 @@ describe("shapes the live streams don't hold", () => {
     expect(block).toMatchObject({ type: "text", text: "abcd", providerMetadata: g });
     const [plain] = fold({ type: "text-start", id: "1" }, { type: "text-delta", id: "1", text: "ab", providerMetadata: { openai: { x: 1 } } }, { type: "text-end", id: "1" });
     expect(plain).not.toHaveProperty("providerMetadata");
+  });
+
+  it("a member the provider doesn't need back, beside the signature, is not passed on", () => {
+    const bag = { google: { thoughtSignature: "S", serverToolCallId: "st", serverToolType: "GOOGLE_SEARCH", foreign: "FOREIGN" }, other: { foreign: "FOREIGN" } };
+    const evs = run([...OPEN, start(), delta("x", bag), end(), { type: "text-start", id: "1" }, { type: "text-delta", id: "1", text: "ab", providerMetadata: bag }, { type: "text-end", id: "1" }, { type: "tool-call", toolCallId: "c", toolName: "t", input: {}, providerMetadata: bag }, { type: "tool-result", toolCallId: "c", toolName: "t", input: {}, output: 1, providerMetadata: bag }, ...CLOSE]);
+    expect(JSON.stringify(evs)).not.toContain("FOREIGN");
+    expect(evs.find((e) => e.type === "text.delta")).toMatchObject({ providerMetadata: { google: { thoughtSignature: "S" } } });
+    expect(evs.find((e) => e.type === "text.delta")).not.toHaveProperty("providerMetadata.google.serverToolCallId");
+    expect(evs.find((e) => e.type === "tool.args.assembled")).toMatchObject({ signature: "S" });
+    expect(evs.find((e) => e.type === "tool.done")).toHaveProperty("providerMetadata", { google: { thoughtSignature: "S", serverToolCallId: "st", serverToolType: "GOOGLE_SEARCH" } });
   });
 
   it("nothing signed, nothing added; odd metadata is ignored", () => {
