@@ -102,7 +102,8 @@ reason. It is not on the live ask, and an app may show it to a person.
 | User messages Pi repeats | not emitted; a steered message leaves no mark in the record | none |
 | Tool `details` | left out, with a mark on the result | none |
 | Diagnostics | type and code only | none |
-| Custom messages, and event types this package doesn't know | **sent whole**, live only | none |
+| Custom messages | **sent whole**, live only | none |
+| Event types this package doesn't know | sent without a tool's `details`, live only | none |
 
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
 patches there, and the model never sees them. The result carries
@@ -110,9 +111,11 @@ patches there, and the model never sees them. The result carries
 for example as a diff, take them from Pi's event and set `uiData` on the
 `tool.done` yourself. `structuredContent` is always carried.
 
-**Custom messages reach your clients.** This package sends them whole, as it does
-events it doesn't know. Keep private data out of your own message types, or filter
-the `ext` events before you send them on.
+**Custom messages reach your clients whole.** Keep private data out of your own
+message types, or filter the `ext` events before you send them on. Events this
+package doesn't know are sent too. From those it removes `details` only from a
+tool-result message, or from an object that names a `toolCallId`, its `result` and
+its `partialResult`.
 
 **Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
 `turn.done.outcome.message` when the model refused or was stopped for safety. If

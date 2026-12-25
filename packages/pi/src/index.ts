@@ -217,8 +217,8 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
       return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutDetails(result) };
     }
     default: {
-      const native = rec(json(e)) ?? {};
-      return KNOWN.has(type) ? native : { type: "", kind: type, native: withoutCallDetails(native) };
+      const native = rec(withoutCallDetails(json(e))) ?? {};
+      return KNOWN.has(type) ? native : { type: "", kind: type, native };
     }
   }
 }
@@ -239,12 +239,13 @@ function withoutDetails(o: Rec): Rec {
 }
 
 /** The same for an event this facet does not know: a later Pi may put a tool's
- *  `details` in a new shape. It is looked for wherever a call is named. */
+ *  `details` in a new shape. It is looked for wherever a call is named. Host
+ *  events go through it too: a malformed one is carried as it came. */
 function withoutCallDetails(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(withoutCallDetails);
   if (!isObj(v)) return v;
   let o: Rec = Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutCallDetails(x)]));
-  if ("toolCallId" in o) {
+  if ("toolCallId" in o || o["role"] === "toolResult") {
     o = withoutDetails(o);
     for (const k of ["result", "partialResult"]) {
       const r = rec(o[k]);

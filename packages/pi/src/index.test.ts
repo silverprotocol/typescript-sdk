@@ -551,6 +551,8 @@ describe("tools", () => {
       "an unknown event with a result": [...OPEN, { type: "tool_execution_new", toolCallId: "c1", result: { details } }, CLOSE],
       "an unknown event with progress": [...OPEN, { type: "tool_execution_new", toolCallId: "c1", partialResult: { details } }, CLOSE],
       "an unknown event with nested results": [...OPEN, { type: "batch_new", results: [{ toolCallId: "c1", details }] }, CLOSE],
+      "an unknown event with a result message that names no call": [...OPEN, { type: "batch_new", messages: [{ role: "toolResult", details }] }, CLOSE],
+      "a malformed host ask": [...OPEN, { type: PI_HOST_ASK, toolCallId: "c1", details }, CLOSE],
       "a native with no type": [...OPEN, { toolCallId: "c1", details }, CLOSE],
     };
     for (const [name, natives] of Object.entries(paths)) {
