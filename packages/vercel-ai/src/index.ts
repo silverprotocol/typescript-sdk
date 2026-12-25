@@ -98,10 +98,33 @@
  * had no messageId and the Reducer parked it. Fixture-only: the capture agent
  * sets no `toolApproval`.
  *
+ * Waiting for a person (SPEC §6 Pattern 4, §7): a `tool-approval-request` that
+ * the host's policy did not answer itself (`isAutomatic` is not true) is one
+ * `hitl.ask {kind:"approval"}`, and a run that finishes with one unanswered
+ * closes `turn.done {outcome:"paused", asks}`, not success.
+ *  - `askId` is the SDK's `approvalId`: the SDK finds the answer by it and throws
+ *    on any other.
+ *  - The pause is read from the unanswered ask, never from the finish reason (a
+ *    tool the PROVIDER runs asks under `stop`) nor from `stoppedBy` (ai>=7.0.181
+ *    only). `finishReason` is `"paused"` for `stop` and `tool-calls`; a reply cut
+ *    short (`length`, `content-filter`, `other`) keeps its own reason. The SDK
+ *    takes an answer to such a request too.
+ *  - A run the SDK reports as errored, interrupted or aborted keeps that close. An
+ *    older ai reports some of those as `other` (6.0.0 a failed reply, all before
+ *    7.0.149 a cut-off one), and they pause like any other.
+ *  - For a tool the provider runs, the ask's `metadata` says so
+ *    (`vercel/providerExecuted`). Its approved result comes back under a NEW call
+ *    id, because that is how the SDK reports it.
+ *  - The request's `signature` is not on the ask or in the stored record: whoever
+ *    holds it can replay the approval. The host has it in its native history.
+ *    `ext.vercel.frame` still carries every request beside its ask. That copy is
+ *    DEPRECATED on this line and gone in 1.0: read the ask.
+ *  - No ask, only the frame: an automatic request; one whose `approvalId` is not a
+ *    non-empty string; and a repeated `approvalId`.
+ *
  * Lossless posture (Tenet 6): `push()` never throws. Unknown part types ride
  * `ext.vercel.frame{kind, frame}` (v7 adds `custom`, `reasoning-file`,
- * `tool-approval-request` / `tool-approval-response` — the paused-turn HITL
- * mapping to `hitl.ask` is still deferred; a denying response's `reason` is
+ * `tool-approval-response`: a denying response's `reason` is
  * only READ, for the `tool-output-denied` close above, and the part itself
  * still rides the frame carry; also v0-DEFERRED: `source`, `file`, `raw` —
  * carried, not yet mapped to first-class blocks). A finish's `stoppedBy`
@@ -109,7 +132,7 @@
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
-import type { AgEvent, AgFinishReason, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
+import type { AgEvent, AgFinishReason, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, toJsonValueSafe } from "@silverprotocol/core";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -457,6 +480,10 @@ function fallbackFinishReasonRaw(
 
 // ─── factory ──────────────────────────────────────────────────────────────────
 
+/** Ask `metadata` key: the PROVIDER runs this call (a hosted MCP tool). An answer goes to the SDK like any other, and
+ *  the host runs nothing. */
+const PROVIDER_RUN_META = "vercel/providerExecuted";
+
 /** The facet-local placeholder threadId stamped when the host passes none. */
 const THREAD_ID = "vercel";
 
@@ -533,6 +560,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   // toolCallId → `reason` of a DENYING tool-approval-response, read by the
   // following tool-output-denied (ai>=7.0.102). Empty unless approvals run.
   const deniedReasons = new Map<string, string>();
+  // approvalId → its ask, while nothing in this invoke has answered it. The ids
+  // asked stay in `askedIds`, so a repeated request never asks twice.
+  const pendingAsks = new Map<string, AgPausedAsk>();
+  const askedIds = new Set<string>();
   let stashedError: ErrorFields | undefined; // last in-band error fields (arms A/B)
 
   /** A PRIOR-CALL result (no tool.start in this invoke; streamText's initial
@@ -540,6 +571,18 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
    *  call opened in this invoke gets nothing extra: it rides the open message. */
   function priorCall(toolCallId: string): { messageId: string; turnId: string } | Record<string, never> {
     return startedToolIds.has(toolCallId) ? {} : { messageId: `${toolCallId}:result`, turnId: ensureTurn() };
+  }
+
+  /** The turn has its terminal: its asks don't reach a later turn. */
+  function endTurn(): void {
+    turnClosed = true;
+    pendingAsks.clear();
+    askedIds.clear();
+  }
+
+  /** A call with a result, an error or a denial is no longer waiting. */
+  function settleAsksOf(toolCallId: string): void {
+    for (const [id, ask] of pendingAsks) if (ask.toolCallId === toolCallId) pendingAsks.delete(id);
   }
 
   /** Mint + open the run's turn if not already open (defensive: arms other
@@ -802,6 +845,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       case "tool-result": {
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
+        settleAsksOf(toolCallId);
         const output = safeJson(part["output"]);
         const preliminary = part["preliminary"] === true;
         // An MCP tool's result (@ai-sdk/mcp returns an isError CallToolResult
@@ -828,6 +872,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       case "tool-error": {
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
+        settleAsksOf(toolCallId);
         const message = errText(part["error"]);
         a.toolDone({
           toolCallId,
@@ -839,13 +884,34 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         });
         return;
       }
+      case "tool-approval-request": {
+        const askId = str(part["approvalId"]);
+        if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId)) break; // → frame carry
+        const call = rec(part["toolCall"]);
+        const toolCallId = str(call?.["toolCallId"]);
+        const reason = str(part["reason"]);
+        const ask: AgPausedAsk = {
+          askId,
+          kind: "approval",
+          ...(toolCallId !== undefined ? { toolCallId } : {}),
+          ...(reason !== undefined ? { reason } : {}),
+          ...(call?.["providerExecuted"] === true ? { metadata: { [PROVIDER_RUN_META]: true } } : {}),
+        };
+        const turn = ensureTurn();
+        askedIds.add(askId);
+        pendingAsks.set(askId, ask);
+        // The deprecated copy: unchanged, and before the ask.
+        a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(part) });
+        a.emit({ type: "hitl.ask", turnId: turn, ...ask });
+        return;
+      }
       case "tool-approval-response": {
-        // NOT mapped (the paused-turn HITL design is still deferred), and the
-        // part still rides the frame carry below byte-identically. A DENYING
-        // response's `reason` is only read here so the tool-output-denied that
+        // The answer the host's policy gave. The part rides the frame carry below
+        // byte-identically. A DENYING response's `reason` is only read here so the tool-output-denied that
         // follows it can carry the text the model receives. `approved` is
         // compared strictly (`false`, not falsy); `reason` is typeof-guarded,
         // so an empty string is kept.
+        pendingAsks.delete(str(part["approvalId"]) ?? "");
         if (part["approved"] === false) {
           const toolCallId = str(rec(part["toolCall"])?.["toolCallId"]);
           const reason = str(part["reason"]);
@@ -869,6 +935,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // one way.
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
+        settleAsksOf(toolCallId);
         const reason = deniedReasons.get(toolCallId);
         deniedReasons.delete(toolCallId);
         a.toolDone({
@@ -950,16 +1017,18 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
             ...(usage !== undefined ? { usage } : {}),
           });
         } else {
-          const finishReason = mapFinishReason(part["finishReason"]);
+          const mapped = mapFinishReason(part["finishReason"]);
+          const waiting = pendingAsks.size > 0;
+          const finishReason = waiting && (mapped === "stop" || mapped === "tool_call") ? "paused" : mapped;
           const finishReasonRaw = fallbackFinishReasonRaw(finishReason, part);
           a.closeTurnDone(t, {
-            outcome: { type: "success" },
+            outcome: waiting ? { type: "paused", asks: [...pendingAsks.values()] } : { type: "success" },
             finishReason,
             ...(finishReasonRaw !== undefined ? { finishReasonRaw } : {}),
             ...(usage !== undefined ? { usage } : {}),
           });
         }
-        turnClosed = true;
+        endTurn();
         stashedError = undefined;
         return;
       }
@@ -981,7 +1050,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         a.emit({ type: "error", ...stashedError });
         closeOpenMessage();
         a.closeTurnError(t, stashedError);
-        turnClosed = true;
+        endTurn();
         stashedError = undefined;
         return;
       }
@@ -991,7 +1060,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         closeOpenMessage(); // messageEnd BEFORE turn.abort (R5 ordering rule)
         const reason = str(part["reason"]);
         a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason } : {}) });
-        turnClosed = true;
+        endTurn();
         return;
       }
 
@@ -1035,6 +1104,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       deniedReasons: [...deniedReasons],
       usedBlockIds: [...usedBlockIds],
       blockIds: [...blockIds],
+      pendingAsks: [...pendingAsks],
+      askedIds: [...askedIds],
       stashedError,
     };
   }
@@ -1059,6 +1130,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const k of s.usedBlockIds) usedBlockIds.add(k);
     blockIds.clear();
     for (const [k, v] of s.blockIds) blockIds.set(k, v);
+    pendingAsks.clear();
+    for (const [k, v] of s.pendingAsks) pendingAsks.set(k, v);
+    askedIds.clear();
+    for (const k of s.askedIds) askedIds.add(k);
     stashedError = s.stashedError;
   }
 
@@ -1118,7 +1193,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // stashed fields (message + optional code/retriable).
           closeOpenMessage();
           a.closeTurnError(turnId, stashedError);
-          turnClosed = true;
+          endTurn();
           stashedError = undefined;
         } else {
           // Truncated stream with no error signal: seal the message; the

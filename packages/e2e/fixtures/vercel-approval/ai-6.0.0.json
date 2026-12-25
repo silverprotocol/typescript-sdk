@@ -1,0 +1,2179 @@
+{
+ "one": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_ok",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_ok"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_ok",
+   "text": "ok"
+  },
+  {
+   "type": "text-end",
+   "id": "m_ok",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_ok"
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id2",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "one.approve": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "output": {
+    "ok": "Rome"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_done",
+   "text": "done"
+  },
+  {
+   "type": "text-end",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "one.mixed": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "tool-output-denied",
+   "toolCallId": "c1",
+   "toolName": "ask"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_done",
+   "text": "done"
+  },
+  {
+   "type": "text-end",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "three": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id6",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c2",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c2",
+   "delta": "{\"city\":\"Oslo\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c2"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c2",
+   "toolName": "ask",
+   "input": {
+    "city": "Oslo"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id7",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c2",
+    "toolName": "ask",
+    "input": {
+     "city": "Oslo"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c2"
+     }
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c3",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c3",
+   "delta": "{\"city\":\"Bern\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c3"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c3",
+   "toolName": "ask",
+   "input": {
+    "city": "Bern"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c3"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id8",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c3",
+    "toolName": "ask",
+    "input": {
+     "city": "Bern"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c3"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "three.approve": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "output": {
+    "ok": "Rome"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c2",
+   "toolName": "ask",
+   "input": {
+    "city": "Oslo"
+   },
+   "output": {
+    "ok": "Oslo"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c3",
+   "toolName": "ask",
+   "input": {
+    "city": "Bern"
+   },
+   "output": {
+    "ok": "Bern"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_done",
+   "text": "done"
+  },
+  {
+   "type": "text-end",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "three.mixed": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "tool-output-denied",
+   "toolCallId": "c1",
+   "toolName": "ask"
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c2",
+   "toolName": "ask",
+   "input": {
+    "city": "Oslo"
+   },
+   "output": {
+    "ok": "Oslo"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c3",
+   "toolName": "ask",
+   "input": {
+    "city": "Bern"
+   },
+   "output": {
+    "ok": "Bern"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_done",
+   "text": "done"
+  },
+  {
+   "type": "text-end",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "beside-ran": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id12",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c2",
+   "toolName": "run",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c2",
+   "delta": "{\"city\":\"Oslo\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c2"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c2",
+   "toolName": "run",
+   "input": {
+    "city": "Oslo"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c2",
+   "toolName": "run",
+   "input": {
+    "city": "Oslo"
+   },
+   "output": {
+    "ok": "Oslo"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "beside-ran.approve": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "output": {
+    "ok": "Rome"
+   },
+   "dynamic": false
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_done",
+   "text": "done"
+  },
+  {
+   "type": "text-end",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "beside-ran.mixed": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "tool-output-denied",
+   "toolCallId": "c1",
+   "toolName": "ask"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_done",
+   "text": "done"
+  },
+  {
+   "type": "text-end",
+   "id": "m_done",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_done"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "after-ran": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c2",
+   "toolName": "run",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c2",
+   "delta": "{\"city\":\"Oslo\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c2"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c2",
+   "toolName": "run",
+   "input": {
+    "city": "Oslo"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c2",
+   "toolName": "run",
+   "input": {
+    "city": "Oslo"
+   },
+   "output": {
+    "ok": "Oslo"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id18",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "second-step": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c2",
+   "toolName": "run",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c2",
+   "delta": "{\"city\":\"Oslo\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c2"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c2",
+   "toolName": "run",
+   "input": {
+    "city": "Oslo"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "c2",
+   "toolName": "run",
+   "input": {
+    "city": "Oslo"
+   },
+   "output": {
+    "ok": "Oslo"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c2"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id22",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 2,
+    "inputTokenDetails": {
+     "noCacheTokens": 2,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 2,
+    "outputTokenDetails": {
+     "textTokens": 2,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 4,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "beside-frontend": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id24",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c3",
+   "toolName": "front",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c3",
+   "delta": "{\"city\":\"Bern\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c3"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c3",
+   "toolName": "front",
+   "input": {
+    "city": "Bern"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c3"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "frontend-only": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c3",
+   "toolName": "front",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c3",
+   "delta": "{\"city\":\"Bern\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c3"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c3",
+   "toolName": "front",
+   "input": {
+    "city": "Bern"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c3"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "tool-calls",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "length": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_ok",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_ok"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_ok",
+   "text": "ok"
+  },
+  {
+   "type": "text-end",
+   "id": "m_ok",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_ok"
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id27",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "length",
+   "rawFinishReason": "max_output_tokens",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "length",
+   "rawFinishReason": "max_output_tokens",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "filtered": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "m_ok",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_ok"
+    }
+   }
+  },
+  {
+   "type": "text-delta",
+   "id": "m_ok",
+   "text": "ok"
+  },
+  {
+   "type": "text-end",
+   "id": "m_ok",
+   "providerMetadata": {
+    "openai": {
+     "itemId": "m_ok"
+    }
+   }
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id29",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "content-filter",
+   "rawFinishReason": "content_filter",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "raw": {
+     "input_tokens": 1,
+     "input_tokens_details": {
+      "cached_tokens": 0
+     },
+     "output_tokens": 1,
+     "output_tokens_details": {
+      "reasoning_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "content-filter",
+   "rawFinishReason": "content_filter",
+   "totalUsage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {
+     "noCacheTokens": 1,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 1,
+    "outputTokenDetails": {
+     "textTokens": 1,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 2,
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "failed": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id31",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "other",
+   "usage": {
+    "inputTokenDetails": {},
+    "outputTokenDetails": {}
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "other",
+   "totalUsage": {
+    "inputTokenDetails": {},
+    "outputTokenDetails": {}
+   }
+  }
+ ],
+ "cut-off": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "request": {},
+   "warnings": []
+  },
+  {
+   "type": "tool-input-start",
+   "id": "c1",
+   "toolName": "ask",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "c1",
+   "delta": "{\"city\":\"Rome\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "c1"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "c1",
+   "toolName": "ask",
+   "input": {
+    "city": "Rome"
+   },
+   "providerMetadata": {
+    "openai": {
+     "itemId": "fc_c1"
+    }
+   }
+  },
+  {
+   "type": "tool-approval-request",
+   "approvalId": "id33",
+   "toolCall": {
+    "type": "tool-call",
+    "toolCallId": "c1",
+    "toolName": "ask",
+    "input": {
+     "city": "Rome"
+    },
+    "providerMetadata": {
+     "openai": {
+      "itemId": "fc_c1"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "other",
+   "usage": {
+    "inputTokenDetails": {},
+    "outputTokenDetails": {}
+   },
+   "providerMetadata": {
+    "openai": {
+     "responseId": "resp_1"
+    }
+   },
+   "response": {
+    "id": "resp_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "m"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "other",
+   "totalUsage": {
+    "inputTokenDetails": {},
+    "outputTokenDetails": {}
+   }
+  }
+ ]
+}

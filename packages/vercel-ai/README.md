@@ -98,6 +98,54 @@ Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
 
+### When a run waits for approval
+
+A tool that needs a person's approval ends the `streamText` run. The normalizer
+then emits one `hitl.ask` per waiting call and closes the turn as **paused**, not
+as success:
+
+```ts
+{ type: "hitl.ask", kind: "approval", askId, toolCallId, reason? }
+{ type: "turn.done", outcome: { type: "paused", asks: [/* the same asks */] }, finishReason: "paused" }
+```
+
+**Read the pause from `outcome.type`,** not from `finishReason`: a reply that was
+also cut short keeps `token_limit`, `safety_blocked` or `other` there. You can
+answer its asks too. An older `ai` reports a failed (6.0.0) or cut-off (before
+7.0.149) reply as `other`, so with an ask open it closes paused as well.
+
+To answer, start a new run with your stored AI SDK messages and one tool message:
+
+```ts
+const answers = { role: "tool", content: asks.map((ask) => ({
+  type: "tool-approval-response", approvalId: ask.askId, approved: decisions[ask.askId] === true,
+})) };
+streamText({ model, tools, messages: [...storedMessages, answers] }); // a new normalizer for this run
+```
+
+- **Keep the AI SDK's own messages** (`responseMessages`, or `response.messages`).
+  The SDK looks the request up in them, and this package doesn't rebuild them from
+  the AgJSON record.
+- **Answer every ask in one message.** If one is missing, the SDK runs the approved
+  tools and then fails.
+- **Take the decision on your server,** for the asks it stored. If your clients
+  send the messages back, set the SDK's `experimental_toolApprovalSecret` (ai 7).
+  The signature it adds to a request is not on the ask, but it is in the raw frame
+  (below). Whoever holds a signed request can approve that call, so don't send
+  the frame to clients you wouldn't let approve.
+- **The result lands in the new turn,** as a tool message with the same
+  `toolCallId`. The earlier turn stays paused in the record.
+- **A tool the provider runs** (a hosted MCP server) has
+  `metadata["vercel/providerExecuted"]` on its ask. Answer it the same way and run
+  nothing yourself. Its approved result comes back under a new `toolCallId`. ai
+  6.0.0 doesn't report these requests at all.
+
+**Reading `ext.vercel.frame` for a request that became an ask is deprecated.** On
+this line that event still comes, unchanged, just before the ask. In 1.0 such a
+request has no frame: read the ask instead, and don't handle both. A request your
+`toolApproval` policy (ai 7) answered by itself makes no ask, and keeps its frame
+on both lines.
+
 ### Events stored by an earlier version
 
 Versions 0.7.0 to 0.12.17 and 1.0.0-rc.1 to 1.0.0-rc.16 could give two text or

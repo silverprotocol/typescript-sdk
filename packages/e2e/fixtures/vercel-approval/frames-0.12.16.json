@@ -1,0 +1,161 @@
+{
+ "ai-6.0.0/one": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id2\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/three": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id6\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id7\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c2\",\"toolName\":\"ask\",\"input\":{\"city\":\"Oslo\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c2\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id8\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c3\",\"toolName\":\"ask\",\"input\":{\"city\":\"Bern\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c3\"}}}}}"
+ ],
+ "ai-6.0.0/beside-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id12\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/after-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id18\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/second-step": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id22\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/beside-frontend": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id24\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/length": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id27\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/filtered": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id29\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/failed": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id31\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.0/cut-off": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id33\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/one": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id2\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/three": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id6\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id7\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c2\",\"toolName\":\"ask\",\"input\":{\"city\":\"Oslo\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c2\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id8\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c3\",\"toolName\":\"ask\",\"input\":{\"city\":\"Bern\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c3\"}}}}}"
+ ],
+ "ai-6.0.353/beside-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id12\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/after-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id17\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/second-step": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id22\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/beside-frontend": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id24\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/length": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id27\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/filtered": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id29\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/failed": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id31\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/cut-off": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id33\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-6.0.353/provider-run": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"mcpr_1\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"provider_call_1\",\"toolName\":\"mcp.lookup\",\"input\":{\"q\":\"x\"},\"providerExecuted\":true,\"dynamic\":true}}}"
+ ],
+ "ai-7.0.130/one": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id2\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/three": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id6\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id7\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c2\",\"toolName\":\"ask\",\"input\":{\"city\":\"Oslo\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c2\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id8\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c3\",\"toolName\":\"ask\",\"input\":{\"city\":\"Bern\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c3\"}}}}}"
+ ],
+ "ai-7.0.130/beside-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id12\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/after-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id16\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/second-step": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id19\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/beside-frontend": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id21\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/length": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id24\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/filtered": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id26\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/failed": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id28\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/cut-off": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id30\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/policy-denied": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id32\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"isAutomatic\":true}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-response\",\"frame\":{\"type\":\"tool-approval-response\",\"approvalId\":\"id32\",\"approved\":false,\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"reason\":\"policy\"}}"
+ ],
+ "ai-7.0.130/policy-approved": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id35\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"isAutomatic\":true}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-response\",\"frame\":{\"type\":\"tool-approval-response\",\"approvalId\":\"id35\",\"approved\":true,\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.0.130/reason-signed": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id38\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"reason\":\"costs money\",\"signature\":\"1_EQIloK9OC-uyH142KJmmfp5jEZ8oFPffq2rwEheUE\"}}"
+ ],
+ "ai-7.0.130/provider-run": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"mcpr_1\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"provider_call_1\",\"toolName\":\"mcp.lookup\",\"input\":{\"q\":\"x\"},\"providerExecuted\":true,\"dynamic\":true}}}"
+ ],
+ "ai-7.1.7/one": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id2\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/three": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id6\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id7\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c2\",\"toolName\":\"ask\",\"input\":{\"city\":\"Oslo\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c2\"}}}}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id8\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c3\",\"toolName\":\"ask\",\"input\":{\"city\":\"Bern\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c3\"}}}}}"
+ ],
+ "ai-7.1.7/beside-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id12\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/after-ran": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id16\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/second-step": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id19\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/beside-frontend": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id21\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/length": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id24\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/filtered": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id26\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/failed": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id28\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/cut-off": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id30\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/policy-denied": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id32\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"isAutomatic\":true}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-response\",\"frame\":{\"type\":\"tool-approval-response\",\"approvalId\":\"id32\",\"approved\":false,\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"reason\":\"policy\"}}"
+ ],
+ "ai-7.1.7/policy-approved": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id35\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"isAutomatic\":true}}",
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-response\",\"frame\":{\"type\":\"tool-approval-response\",\"approvalId\":\"id35\",\"approved\":true,\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}}}}"
+ ],
+ "ai-7.1.7/reason-signed": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"id38\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"c1\",\"toolName\":\"ask\",\"input\":{\"city\":\"Rome\"},\"providerMetadata\":{\"openai\":{\"itemId\":\"fc_c1\"}}},\"reason\":\"costs money\",\"signature\":\"1_EQIloK9OC-uyH142KJmmfp5jEZ8oFPffq2rwEheUE\"}}"
+ ],
+ "ai-7.1.7/provider-run": [
+  "{\"type\":\"ext.vercel.frame\",\"kind\":\"tool-approval-request\",\"frame\":{\"type\":\"tool-approval-request\",\"approvalId\":\"mcpr_1\",\"toolCall\":{\"type\":\"tool-call\",\"toolCallId\":\"provider_call_1\",\"toolName\":\"mcp.lookup\",\"input\":{\"q\":\"x\"},\"providerExecuted\":true,\"dynamic\":true}}}"
+ ]
+}

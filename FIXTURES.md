@@ -186,6 +186,17 @@ trimmed: signatures are replaced by `SIGNED-…` markers and ids by short ones, 
 for one; `performance`, request, response headers and the finish step's provider
 metadata are removed. Block ids are untouched, because their repeats are the point.
 `vercel-block-ids.test.ts` gates them.
+`packages/e2e/fixtures/vercel-approval/` holds AI SDK runs that wait for a
+person's approval, and the runs that answer them: the REAL `streamText` with
+`@ai-sdk/openai`, whose `fetch` returns a written Responses stream (no key, no
+network). One file per `ai` version: 6.0.0, 6.0.353, 7.0.130 and 7.1.7; 7.1.20
+gives the same parts as 7.1.7. Each file maps a case name to its `fullStream`
+parts. Ids are fixed; `performance`, response headers and the request body are
+removed. `<case>.approve`, `.mixed` and `.deny` are the answering runs. A case a
+version can't produce is absent: ai 6 has no approval policy or signature, and
+6.0.0 reports no approval for a tool the provider runs.
+`frames-0.12.16.json` is what the published 0.12.16 emitted as `ext.vercel.frame`
+for each case. `vercel-approval.test.ts` gates both.
 
 `packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,

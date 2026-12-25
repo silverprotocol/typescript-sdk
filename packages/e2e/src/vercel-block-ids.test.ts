@@ -83,6 +83,15 @@ describe("block ids that repeat across steps", () => {
     expect(texts(fold(first, second))).toEqual(["reasoning:a|text:b", "text:c|tool-call", "tool-result", "reasoning:d", "text:e"]);
   });
 
+  it("a run that answers an approval folds beside the one that waited", () => {
+    const ask = { type: "tool-approval-request", approvalId: "ap", toolCall: { toolCallId: "c" } };
+    const waited = run([{ type: "start" }, ...step(...think("0", "a"), ...text("1", "b")), ...step(...text("0", "c"), { type: "tool-call", toolCallId: "c", toolName: "t", input: {} }, ask), { type: "finish", finishReason: "tool-calls", totalUsage: {} }]);
+    const answered = run([{ type: "start" }, { type: "tool-result", toolCallId: "c", toolName: "t", input: {}, output: 1 }, ...step(...think("0", "d")), ...step(...text("0", "e")), { type: "finish", finishReason: "stop", totalUsage: {} }], "b");
+    const result = fold(waited, answered);
+    expect(result.turns.map((t) => t.outcome?.type)).toEqual(["paused", "success"]);
+    expect(texts(result)).toEqual(["reasoning:a|text:b", "text:c|tool-call", "tool-result", "reasoning:d", "text:e"]);
+  });
+
   it("a provider with unique ids keeps every one of them", () => {
     const evs = run(whole(step(...think("rs_1:0", "a"), ...text("msg_1", "b")), step(...think("rs_2:0", "c"), ...text("msg_2", "d"))));
     expect(startIds(evs)).toEqual(["rs_1:0", "msg_1", "rs_2:0", "msg_2"]);
