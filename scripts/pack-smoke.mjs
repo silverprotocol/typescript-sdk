@@ -14,9 +14,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
-const pkgs = ["core", "richtext", "claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai"];
+const pkgs = ["core", "richtext", "claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai", "pi"];
 const work = mkdtempSync(join(tmpdir(), "sp-pack-smoke-"));
-// The work dir holds six tarballs and an npm install (~1,000 entries); it is
+// The work dir holds seven tarballs and an npm install (~1,000 entries); it is
 // removed whatever happens below, so a gate run leaves nothing in the
 // shared TMPDIR. PACK_SMOKE_KEEP=1 keeps it for debugging. A failure still
 // throws after the cleanup, so the exit code and its output are unchanged.
@@ -76,6 +76,10 @@ try {
       "@silverprotocol/vercel-ai",
       "m => { if (typeof m.createVercelNormalizer !== 'function') throw new Error('vercel export missing'); }",
     ],
+    [
+      "@silverprotocol/pi",
+      "m => { if (typeof m.createPiNormalizer !== 'function') throw new Error('pi export missing'); }",
+    ],
   ];
   for (const [name, fn] of checks) {
     run(`node -e "import('${name}').then(${fn}).then(() => console.log('ok ${name}'))"`, app);
@@ -90,7 +94,7 @@ try {
     checks.map(([name, fn]) => `(${fn})(require(${JSON.stringify(name)})); console.log("ok require ${name}");`).join("\n") + "\n",
   );
   process.stdout.write(run("node require-check.cjs", app));
-  console.log("pack-smoke: all six packages import and require clean");
+  console.log("pack-smoke: all seven packages import and require clean");
 } finally {
   if (process.env.PACK_SMOKE_KEEP === "1") console.log(`pack-smoke: kept ${work}`);
   else {

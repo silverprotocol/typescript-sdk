@@ -5,6 +5,7 @@
 [![openai-agents](https://img.shields.io/npm/v/%40silverprotocol%2Fopenai-agents?label=openai-agents&color=0a7)](https://www.npmjs.com/package/@silverprotocol/openai-agents)
 [![google-adk](https://img.shields.io/npm/v/%40silverprotocol%2Fgoogle-adk?label=google-adk&color=0a7)](https://www.npmjs.com/package/@silverprotocol/google-adk)
 [![vercel-ai](https://img.shields.io/npm/v/%40silverprotocol%2Fvercel-ai?label=vercel-ai&color=0a7)](https://www.npmjs.com/package/@silverprotocol/vercel-ai)
+[![pi](https://img.shields.io/npm/v/%40silverprotocol%2Fpi?label=pi&color=0a7)](https://www.npmjs.com/package/@silverprotocol/pi)
 [![richtext](https://img.shields.io/npm/v/%40silverprotocol%2Frichtext?label=richtext&color=0a7)](https://www.npmjs.com/package/@silverprotocol/richtext)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
@@ -15,7 +16,7 @@ agent-framework I/O, unopinionated about storage and rendering. Open source (MIT
 
 ```bash
 npm install @silverprotocol/core @silverprotocol/claude-agent-sdk
-# or openai-agents / google-adk for other frameworks
+# or openai-agents / google-adk / vercel-ai / pi for other frameworks
 ```
 
 Requires Node.js 22.12 or later. The packages are ES modules: `import` them,
@@ -52,7 +53,7 @@ or `require()` them from CommonJS, which Node supports for ES modules from
 The **Normalizer contract**: stateful-per-invoke, lifetime-scoped normalizer
 that batches native events into normalized `AgEvent[]` via `push()`, then
 finalizes with `flush()` to seal pending turns and close the output stream.
-An event any of the four normalizers returns shares no object with a native you
+An event any of the five normalizers returns shares no object with a native you
 pushed, so mutating a native after `push()` never changes an event already
 returned.
 

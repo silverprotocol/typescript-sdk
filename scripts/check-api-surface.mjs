@@ -48,7 +48,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // text (member order, for one) is invisible here. Drop the alias for `typescript`
 // once TypeScript 7 ships a stable JS API.
 const ts = createRequire(join(root, "package.json"))("typescript-api");
-const PACKAGES = ["core", "richtext", "claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai"];
+const PACKAGES = ["core", "richtext", "claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai", "pi"];
 const SNAP_DIR = join(root, "api-surface");
 // Cross-package imports resolve to each package's src through the root typecheck
 // config's `paths`, never through a built dist/: the snapshot must not depend on

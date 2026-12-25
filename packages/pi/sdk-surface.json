@@ -1,0 +1,14 @@
+{
+  "$comment": "Verified-version log for the pi facet. render-compat.mjs renders `verified` into the README's compat table. check-fixture-drift.mjs compares the newest entry with the installed @earendil-works/pi-agent-core once packages/e2e pins it, and skips the facet until then. No member inventory is ratcheted: src/index.ts reads Pi's events structurally and never imports Pi.",
+  "verifiedAt": "1.11.0",
+  "verified": [
+    {
+      "sdkVersion": "1.11.0",
+      "date": "2026-12-26",
+      "silverprotocol": "1.0.0-rc.16",
+      "tier": "fixture",
+      "evidence": "First version. 45 runs of the real Agent recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs) replay to exact goldens and fold with no resync; rule tests cover the provider shapes the fake provider cannot make. The same recordings made on 1.1.0 and 1.6.0 give the same events apart from timings. No live provider run and no census yet."
+    }
+  ],
+  "sections": {}
+}

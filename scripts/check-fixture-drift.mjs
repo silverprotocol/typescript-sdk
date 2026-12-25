@@ -509,6 +509,17 @@ async function resolveVercelSdk() {
   }
 }
 
+/** pi: version-only, like vercel-ai. It is checked once packages/e2e pins Pi. */
+async function resolvePiSdk() {
+  try {
+    const requireFromE2e = createRequire(e2ePackageJson);
+    const pkg = resolvePackageRoot(requireFromE2e, "@earendil-works/pi-agent-core");
+    return { version: pkg.version };
+  } catch (err) {
+    throw new SdkNotInstalled(String(err instanceof Error ? err.message : err));
+  }
+}
+
 async function resolveGoogleAdkSdks() {
   let adkPkg;
   try {
@@ -690,6 +701,24 @@ async function gatherInventories() {
   } catch (err) {
     if (err instanceof SdkNotInstalled) {
       skips.push(`vercel-ai: SKIPPED (SDK not resolvable) — ${err.message}`);
+    } else {
+      throw err;
+    }
+  }
+
+  const piManifestPath = resolve(typescriptRoot, "packages", "pi", "sdk-surface.json");
+  try {
+    const [manifest, sdk] = await Promise.all([loadManifest(piManifestPath), resolvePiSdk()]);
+    verifiedChecks.push({
+      facet: "pi",
+      sdkName: "@earendil-works/pi-agent-core",
+      installedVersion: sdk.version,
+      manifestVerifiedAt: manifest.verifiedAt,
+      verifiedLog: manifest.verified,
+    });
+  } catch (err) {
+    if (err instanceof SdkNotInstalled) {
+      skips.push(`pi: SKIPPED (SDK not resolvable) — ${err.message}`);
     } else {
       throw err;
     }

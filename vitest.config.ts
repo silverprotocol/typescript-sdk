@@ -42,6 +42,9 @@ export default defineConfig({
       "@silverprotocol/vercel-ai": fileURLToPath(
         new URL("./packages/vercel-ai/src/index.ts", import.meta.url),
       ),
+      "@silverprotocol/pi": fileURLToPath(
+        new URL("./packages/pi/src/index.ts", import.meta.url),
+      ),
     },
   },
 });

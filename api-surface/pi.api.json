@@ -1,0 +1,72 @@
+{
+  "AgEvent": {
+    "module": "@silverprotocol/core",
+    "tag": "public",
+    "decl": [
+      "export { AgEvent } from \"@silverprotocol/core\""
+    ]
+  },
+  "JsonValue": {
+    "module": "@silverprotocol/core",
+    "tag": "public",
+    "decl": [
+      "export { JsonValue } from \"@silverprotocol/core\""
+    ]
+  },
+  "PI_HOST_ASK": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_ASK = \"__host_ask__\";"
+    ]
+  },
+  "PI_HOST_DENIED": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_DENIED = \"__host_denied__\";"
+    ]
+  },
+  "PI_HOST_ERROR": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export declare const PI_HOST_ERROR = \"__host_error__\";"
+    ]
+  },
+  "PiNormalizer": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export interface PiNormalizer extends Normalizer {\n    push(native: unknown, signal?: {\n        readonly aborted: boolean;\n    }): AgEvent[];\n}"
+    ]
+  },
+  "PiNormalizerBetaOptions": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export interface PiNormalizerBetaOptions {\n    trigger?: AgTrigger;\n    userMessages?: boolean;\n    systemMessages?: boolean;\n    redactDetails?: (details: JsonValue, toolName: string) => JsonValue | undefined;\n}"
+    ]
+  },
+  "PiNormalizerOptions": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export interface PiNormalizerOptions extends PiNormalizerBetaOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
+    ]
+  },
+  "createPiNormalizer": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export declare function createPiNormalizer(options?: PiNormalizerOptions): PiNormalizer;"
+    ]
+  },
+  "default": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export declare function createPiNormalizer(options?: PiNormalizerOptions): PiNormalizer;"
+    ]
+  }
+}
