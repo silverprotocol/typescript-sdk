@@ -4457,7 +4457,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         driveRawResponsesEvent(data.event);
         return;
       }
-      // IGNORE the SDK-flattened duplicates (canonical model):
+      // IGNORE the SDK-flattened duplicates (canonical model). On a model that is
+      // not on the Responses API they are the only copy: see `trackModelRound`.
       //   response_started   — duplicate of model:response.created
       //   output_text_delta  — flattened duplicate of model:response.output_text.delta
       //   response_done      — duplicate of model:response.completed
@@ -4469,8 +4470,69 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     }
   }
 
+  // ── Model streams this facet does not map ──
+  // Only the Responses API's own events (`response.*`, on the `model` carrier)
+  // are mapped. A Chat Completions model, the AI SDK adapter and a host's own
+  // Model stream their reply in other shapes, so its text, reasoning and tool
+  // calls reach no event. §8.0 "Graceful degradation" wants that visible: one
+  // non-terminal `error` for each such model round, with nothing of the
+  // provider's data in it.
+  let roundIsResponses = false; // a `response.*` event was seen this round
+  let roundHasOther = false; // something of a reply was seen in another shape
+  let roundDone = false; // `response_done` came with no `response.*` event yet
+  let justClosed = false; // the native before this one was a Responses terminal
+
+  function signalUnmappedRound(): void {
+    if (!roundIsResponses && (roundHasOther || roundDone)) {
+      a.emit({
+        type: "error",
+        code: "unsupported_model_stream",
+        message:
+          "This model's stream is not supported yet, so its reply (text, reasoning and tool calls) is not mapped into these events. Only the OpenAI Responses API is supported.",
+        retriable: false,
+      });
+    }
+    roundIsResponses = false;
+    roundHasOther = false;
+    roundDone = false;
+  }
+
+  /** Follows the model rounds of the stream. Runs before `drive`, so a signal
+   *  precedes the run items of its round. */
+  function trackModelRound(native: JsonValue): void {
+    const afterTerminal = justClosed;
+    justClosed = false;
+    const data = isJsonObject(native) && native.type === "raw_model_stream_event" && isJsonObject(native.data) ? native.data : undefined;
+    if (data?.type === "model" && isJsonObject(data.event)) {
+      const { type } = data.event;
+      if (typeof type === "string" && type.startsWith("response.")) {
+        // `response_done` copies the Responses terminal beside it. The SDK sends
+        // it just before; a stream that has it just after reads the same.
+        const terminal = type === "response.completed" || type === "response.incomplete" || type === "response.failed";
+        roundIsResponses = !terminal;
+        justClosed = terminal;
+        roundHasOther = false;
+        roundDone = false;
+        return;
+      }
+      if (roundDone) signalUnmappedRound();
+      // A chat chunk has no `type`; `stream-start` opens every AI SDK stream.
+      if (type === undefined || type === "stream-start") roundHasOther = true;
+      return;
+    }
+    if (roundDone || data?.type === "response_started") signalUnmappedRound();
+    if (data?.type === "output_text_delta") roundHasOther = true;
+    if (data?.type === "response_done") {
+      if (roundIsResponses || afterTerminal) {
+        roundIsResponses = false;
+        roundHasOther = false;
+      } else roundDone = true;
+    }
+  }
+
   return {
     push(native: JsonValue): AgEvent[] {
+      trackModelRound(native);
       // LV: a host may push the SDK's LIVE stream objects (undefined members,
       // Dates, class instances, cycles), not the JSON round-tripped shape the
       // corpus records, and the carried-member `JsonValue.parse` sites threw a
@@ -4496,6 +4558,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       return a.drain();
     },
     flush(): AgEvent[] {
+      signalUnmappedRound();
       // O1 (INV-FLUSH as amended; fold/flush option 1): release the deferred
       // closes FIRST — they are older rounds, so their message.end precedes the
       // live response's (insertion order) — as paused / verbatim /
