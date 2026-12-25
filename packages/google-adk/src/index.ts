@@ -593,7 +593,7 @@ export function isLossyFinishReason(reason: string): boolean {
 // Only top-level entries are matched. Every other entry, including one a
 // remote agent wrote and a value nested below a carried entry, rides
 // unchanged.
-const RELAY_BOOKKEEPING_KEYS: ReadonlySet<string> = new Set(["a2a:request", "a2a:response", "a2a:task_id", "a2a:context_id"]);
+const RELAY_BOOKKEEPING_KEYS: ReadonlySet<string> = new Set(["a2a:request", "a2a:response", "a2a:task_id", "a2a:context_id", "a2a:error"]);
 const ADK_INTERNAL_METADATA_PREFIX = "__adk_internal_";
 
 /** Whether a top-level customMetadata entry is one the facet does not carry. */
@@ -674,6 +674,41 @@ function nativeWithoutReservedState(native: JsonValue): JsonValue {
 //     from its message alone and a submitted task from its artifacts alone.
 // So in each case the repeat is every content part after the first k, where
 // k is the number of parts the recorded artifacts hold (0 when none).
+
+// ─── an error message ADK reports without an error code ──────────────────────
+// ADK's A2A relay can report a remote agent's failed call without a code, in a
+// text the transport or the remote agent wrote, not for a client; nothing on
+// the event tells every such failure apart from another producer's message
+// without a code. So the facet leaves the text of all of them out and emits one
+// fixed statement in its place, which says nothing that depends on it. The text
+// stays in the ADK event.
+const UNCODED_ERROR_STATEMENT = "ADK reported an error message without an error code. The message is left out.";
+
+/** Whether a native value is an error code: a string with at least one visible
+ *  character. Nothing else is one: not a string of white space, control or
+ *  invisible characters, nor a value of another type. This is the one test for
+ *  whether an error message may be emitted. */
+function isErrorCode(code: unknown): code is string {
+  return typeof code === "string" && /[^\s\p{C}\p{DI}]/u.test(code);
+}
+
+/** Whether a native event has an error message, of any type, and no error code. */
+function hasUncodedError(code: unknown, message: unknown): boolean {
+  return !isErrorCode(code) && message !== undefined && message !== null;
+}
+
+/** A native carried as `ext.google.unparsed` with an error message without a
+ *  code replaced by the fixed statement, in either spelling, as a new value. A
+ *  code in one spelling is the native's code, whatever the other holds. */
+function nativeWithErrorStatement(native: JsonValue): JsonValue {
+  if (!isJsonObject(native)) return native;
+  const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
+  if (!hasUncodedError(code, native["errorMessage"] ?? native["error_message"])) return native;
+  const out = Object.entries(native)
+    .filter(([k]) => k !== "__proto__")
+    .map(([k, v]): [string, JsonValue] => ((k === "errorMessage" || k === "error_message") && v !== null ? [k, UNCODED_ERROR_STATEMENT] : [k, v]));
+  return Object.fromEntries(out);
+}
 
 /** The number of leading content parts a relayed event keeps (the parts of
  *  the artifacts its `a2a:response` records, 0 when none), when that entry
@@ -2525,18 +2560,16 @@ function driveAdkTopLevel(
     const kept = carriedMetadata(JsonValue.parse(event.customMetadata));
     if (kept !== undefined) unmappedEvent["customMetadata"] = kept;
   }
-  // An error message without an error code (ADK's A2A relay reports its own
-  // failure so, and a remote executor's that it passes on) is not an in-band
-  // invocation error (spec §8.0 item 35), which maps the code and message as a
-  // pair; its message, and a code that is not a string, ride here verbatim
-  // (spec §8.0 graceful degradation and item 23).
-  if (inBandErrorOf(event) === undefined) {
-    const message: unknown = event.errorMessage;
+  // A message that is no in-band invocation error (spec §8.0 item 35, which
+  // maps the code and message as a pair). Without a code (ADK's A2A relay can
+  // report a failed call so), the fixed statement rides here in its place, with
+  // a code that is a number or a boolean. With one (ADK's client-abort seal, or
+  // a message that is not a string), both ride verbatim.
+  const message: unknown = event.errorMessage;
+  if (inBandErrorOf(event) === undefined && message !== undefined && message !== null) {
     const code: unknown = event.errorCode;
-    if (message !== undefined && message !== null) {
-      if (code !== undefined && code !== null) unmappedEvent["errorCode"] = JsonValue.parse(code);
-      unmappedEvent["errorMessage"] = JsonValue.parse(message);
-    }
+    if (isErrorCode(code) || typeof code === "number" || typeof code === "boolean") unmappedEvent["errorCode"] = code;
+    unmappedEvent["errorMessage"] = hasUncodedError(code, message) ? UNCODED_ERROR_STATEMENT : JsonValue.parse(message);
   }
   if (Object.keys(unmappedEvent).length > 0) {
     a.contentBlock(messageId, {
@@ -2684,13 +2717,20 @@ function isAbortSeal(event: AdkEvent): boolean {
   return event.errorCode === ADK_ABORT_SEAL_CODE;
 }
 
+/** An in-band invocation error as the facet emits it. */
+type InBandError = { readonly code?: string; readonly message: string };
+
 /** Spec §8.0 item 35: an in-band invocation error carries both errorCode and
  *  errorMessage. The client-abort seal is not one. */
-function inBandErrorOf(event: AdkEvent): { code: string; message: string } | undefined {
+function inBandErrorOf(event: AdkEvent): InBandError | undefined {
   if (isAbortSeal(event)) return undefined;
   const code: unknown = event.errorCode;
   const message: unknown = event.errorMessage;
-  return typeof code === "string" && typeof message === "string" ? { code, message } : undefined;
+  // Looser than isErrorCode on purpose: a code that is a blank string still
+  // closes the turn as an error. It is no code for the message, though, so the
+  // error has the fixed statement and no code.
+  if (typeof code !== "string" || typeof message !== "string") return undefined;
+  return isErrorCode(code) ? { code, message } : { message: UNCODED_ERROR_STATEMENT };
 }
 
 /** The previous event of one source, for item 35's SSE repeat: whether it
@@ -2699,7 +2739,7 @@ function inBandErrorOf(event: AdkEvent): { code: string; message: string } | und
  *  it was not counted). */
 interface PreviousSourceEvent {
   partialFalse: boolean;
-  error: { code: string; message: string } | undefined;
+  error: InBandError | undefined;
   usage: NonNullable<AdkEvent["usageMetadata"]> | undefined;
   usageSlot: number | undefined;
 }
@@ -2708,14 +2748,14 @@ interface PreviousSourceEvent {
  *  repeat: its code and message, and its usage report and `a2a:task_id`
  *  entry as sorted-key JSON ("" when absent). */
 interface InBandErrorRecord {
-  code: string;
+  code: string | undefined;
   message: string;
   usage: string;
   taskId: string;
 }
 
 /** The record item 35's relay repeat compares for one in-band error. */
-function inBandErrorRecord(event: AdkEvent, error: { code: string; message: string }): InBandErrorRecord {
+function inBandErrorRecord(event: AdkEvent, error: InBandError): InBandErrorRecord {
   const metadata: unknown = event.customMetadata;
   return {
     code: error.code,
@@ -3035,7 +3075,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // error (errorCode AND errorMessage). The turn never closes on one, never
   // closes as success after one, and closes with one turn.error at the
   // invocation's end.
-  const firstInBandError = new Map<string, { code: string; message: string }>();
+  const firstInBandError = new Map<string, InBandError>();
   // Per turn and source (author, branch, node path): the previous event, for
   // item 35's SSE repeat, and the in-band errors seen, for its relay repeat.
   const previousBySource = new Map<string, PreviousSourceEvent>();
@@ -3344,7 +3384,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           }
         }
       } else if (!isRelayRepeat(event, record, earlier)) {
-        a.emit({ type: "error", turnId, code: error.code, message: error.message });
+        a.emit({ type: "error", turnId, ...(error.code !== undefined ? { code: error.code } : {}), message: error.message });
         if (!firstInBandError.has(turnId)) firstInBandError.set(turnId, error);
         if (counting && event.usageMetadata !== undefined) usageSlot = countUsage(turnId, event.usageMetadata);
       }
@@ -3363,22 +3403,22 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   /** Spec §8.0 item 35 at the invocation's end: the one turn.error of a turn
    *  whose invocation met an invocation error, with the given code and message
    *  and the turn's accumulated usage. */
-  function closeInvocationError(turnId: string, error: { code: string; message: string }, usage: AgUsage | undefined): void {
+  function closeInvocationError(turnId: string, error: InBandError, usage: AgUsage | undefined): void {
     closedTurns.add(turnId);
     a.closeMessage(`msg_${turnId}`);
-    a.closeTurnError(turnId, { message: error.message, code: error.code, ...(usage !== undefined ? { usage } : {}) });
+    a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
   /** Spec §8.0 item 26 with an invocation error: after the paused close, the
    *  error closes on a new top-level turn of the invocation, which carries one
    *  assistant message with no content; its turn.error carries only usage a
    *  host-terminal event reports. */
-  function closeErrorTurn(pausedTurnId: string, error: { code: string; message: string }, usage: AgUsage | undefined): void {
+  function closeErrorTurn(pausedTurnId: string, error: InBandError, usage: AgUsage | undefined): void {
     const turnId = `${pausedTurnId}_error`;
     const messageId = ensureOpen(turnId);
     closedTurns.add(turnId);
     a.closeMessage(messageId);
-    a.closeTurnError(turnId, { message: error.message, code: error.code, ...(usage !== undefined ? { usage } : {}) });
+    a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
   /** Host obligation 4 bookkeeping: a call named in longRunningToolIds is
@@ -4047,7 +4087,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         // (c), which reaches the unparsed payload): a native ADK did not
         // shape, such as one serialized from Python, can hold a state entry with
         // an exchanged token.
-        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(event))) });
+        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(nativeWithErrorStatement(event)))) });
         return a.drain();
       }
       // An Interactions response's repeated close (see lastInteractionsEvent).

@@ -2,8 +2,8 @@
  * An ADK event that carries `errorMessage` without an `errorCode` (ADK's A2A
  * relay reports its own failure that way, and a remote executor's failure the
  * relay passes on) is not an in-band invocation error, so it yields no `error`
- * event and closes nothing differently. Its message is still a native value
- * with no other home: it rides the event-level provider-raw carry verbatim.
+ * event and closes nothing differently. A fixed statement of the failure rides
+ * the event-level provider-raw carry (uncoded-failure.test.ts has every shape).
  */
 import { describe, expect, it } from "vitest";
 import { AgEvent, JsonValue, Reducer, toJsonValue } from "@silverprotocol/core";
@@ -43,7 +43,9 @@ const block = (inv: string, task: string): Obj => ({
   customMetadata: { "a2a:request": {}, "a2a:response": { kind: "status-update" }, "a2a:task_id": task, "a2a:context_id": `ctx-${task}` },
 });
 
-describe("createAdkNormalizer — an error message without an error code rides the event-level carry", () => {
+const STATEMENT = "ADK reported an error message without an error code. The message is left out.";
+
+describe("createAdkNormalizer — a failure without an error code rides the event-level carry as a fixed statement", () => {
   const messages = ["partOrString cannot be an empty array", "Remote agent request failed: connection refused"];
   /** Each shape as [label, natives, the expected terminals bare, with host completion]. */
   const shapes = (message: string, i: number): Array<[string, Obj[], Array<[string, unknown]>, Array<[string, unknown]>]> => {
@@ -57,13 +59,14 @@ describe("createAdkNormalizer — an error message without an error code rides t
     ];
   };
 
-  it("in each shape (on its own, closing the call or not, after streamed text, after a relayed block), the message rides verbatim in exactly one provider-raw block, no error event comes of it, and the turn closes as it does without the carry", () => {
+  it("in each shape (on its own, closing the call or not, after streamed text, after a relayed block), the statement rides in exactly one provider-raw block, no error event comes of it, and the turn closes as it does without the carry", () => {
     for (const [i, message] of messages.entries()) {
       for (const [label, natives, bare, hc] of shapes(message, i)) {
         for (const host of [false, true]) {
           const tag = `${label} #${i} host=${host}`;
           const out = drive(natives, host);
-          expect(carried(out).map((raw) => raw["errorMessage"]), tag).toEqual([message]);
+          expect(carried(out).map((raw) => raw["errorMessage"]), tag).toEqual([STATEMENT]);
+          expect(JSON.stringify(out), tag).not.toContain(message);
           expect(out.filter((e) => e.type === "error").map((e) => Reflect.get(e, "code")), tag).toEqual(label === "after a relayed block" ? ["SAFETY"] : []);
           expect(terminals(out), tag).toEqual(host ? hc : bare);
           expectCleanFold(out, tag);
@@ -72,7 +75,7 @@ describe("createAdkNormalizer — an error message without an error code rides t
     }
   });
 
-  it("the remote failure ADK's A2A relay passes on after a relayed block, as engine-built by @google/adk 2.1.0 (a LoopAgent over a RemoteA2AAgent whose second iteration's empty message fails), with and without the block's usage, carries its message once", () => {
+  it("the remote failure ADK's A2A relay passes on after a relayed block, as engine-built by @google/adk 2.1.0 (a LoopAgent over a RemoteA2AAgent whose second iteration's empty message fails), with and without the block's usage, carries the statement once", () => {
     const real = (withUsage: boolean): Obj[] => [
       {
         author: "helper",
@@ -102,7 +105,7 @@ describe("createAdkNormalizer — an error message without an error code rides t
       for (const host of [false, true]) {
         const tag = `usage=${withUsage} host=${host}`;
         const out = drive(real(withUsage), host);
-        expect(carried(out).map((raw) => raw["errorMessage"]), tag).toEqual(["partOrString cannot be an empty array"]);
+        expect(carried(out).map((raw) => raw["errorMessage"]), tag).toEqual([STATEMENT]);
         expect(out.filter((e) => e.type === "error"), tag).toHaveLength(1);
         expect(terminals(out), tag).toEqual([["turn.error", "SAFETY"]]);
         expectCleanFold(out, tag);
@@ -120,12 +123,12 @@ describe("createAdkNormalizer — an error message without an error code rides t
     }
   });
 
-  it("an error code that is not a string, beside an error message, is no in-band error either: both ride the carry verbatim", () => {
+  it("an error code that is not a string, beside an error message, is no in-band error either: the code rides the carry beside the statement", () => {
     for (const [i, code] of [500, true].entries()) {
       for (const host of [false, true]) {
         const tag = `${JSON.stringify(code)} host=${host}`;
         const out = drive([{ invocationId: `inv-code-${i}`, author: "helper", errorCode: code, errorMessage: `failed ${i}`, turnComplete: true }], host);
-        expect(carried(out), tag).toEqual([{ errorCode: code, errorMessage: `failed ${i}` }]);
+        expect(carried(out), tag).toEqual([{ errorCode: code, errorMessage: STATEMENT }]);
         expect(out.some((e) => e.type === "error"), tag).toBe(false);
       }
     }

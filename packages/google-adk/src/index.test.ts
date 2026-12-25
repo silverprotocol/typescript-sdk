@@ -6059,7 +6059,7 @@ describe("createAdkNormalizer — the bookkeeping entries ADK's A2A relay writes
       const before = JSON.stringify(native);
       const out = drive([native]);
       expect(JSON.stringify(native), tag).toBe(before);
-      const base = { invocation_id: "inv_py_1", author: "helper", turn_complete: true, error_message: "remote failed" };
+      const base = { invocation_id: "inv_py_1", author: "helper", turn_complete: true, error_message: "ADK reported an error message without an error code. The message is left out." };
       expect(unparsed(out), tag).toEqual(kept === undefined ? base : { ...base, custom_metadata: kept });
       expectNoPlanted(out, tag);
     }
