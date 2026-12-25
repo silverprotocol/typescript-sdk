@@ -573,10 +573,12 @@ export interface OpenAIToolSearchCallItem {
  *  name, description, tools:[...]}` / hosted-MCP provider data) — a
  *  structured retrieval LISTING, never natural-language text. Carried
  *  as a single AgBlock `data` block, a hosted MCP entry by its listing
- *  members (`MCP_ENTRY_MEMBERS`), the rest verbatim (the spec's escape hatch for
+ *  members (`MCP_ENTRY_MEMBERS`), the other entries with the omissions
+ *  `carriedToolConfig` names (the spec's escape hatch for
  *  structured non-text tool content — mirrors `computer_call_result`'s
  *  `file`-block treatment of its OWN non-text payload) rather than inventing
- *  a text rendering with no wire precedent; this is ALREADY full-fidelity
+ *  a text rendering with no wire precedent; the block keeps
+ *  the listing's structure
  *  (unlike `shell_call_output`'s lossy stdout/stderr join), so no separate
  *  `structuredContent` duplicate is warranted. `status` is an UNCONSTRAINED
  *  string (unlike shell/apply-patch's closed `'in_progress'|'completed'|
@@ -1395,9 +1397,12 @@ const MCP_CONNECTION_MEMBERS: ReadonlySet<string> = new Set([
  * A copy of `value` in which every hosted MCP tool entry, at any depth, is
  * reduced to {@link MCP_ENTRY_MEMBERS}. An object of another type that names a
  * server label loses {@link MCP_CONNECTION_MEMBERS}, and a container network
- * policy its `domain_secrets`. Everything else is carried as `JsonValue.parse`
+ * policy its `domain_secrets` (`domainSecrets`). Everything else is carried as `JsonValue.parse`
  * gives it. A function tool's `parameters` are a schema, whose properties map
  * names to objects, so a parameter called `headers` or `server_url` is kept.
+ * The match is by shape alone: a schema `default` or `examples` value that is
+ * itself an object of type `mcp` is reduced too, and so is a Responses
+ * `tool_choice` of that type, which loses its `name`.
  */
 function carriedToolConfig(value: unknown): JsonValue {
   return reduceToolConfig(JsonValue.parse(value));
@@ -1419,7 +1424,7 @@ function reduceToolConfig(value: JsonValue): JsonValue {
     // Assigning this key would set the copy's prototype (§13.7).
     if (k === "__proto__") continue;
     if (labelled && MCP_CONNECTION_MEMBERS.has(k)) continue;
-    if (k === "domain_secrets" && Array.isArray(v)) continue;
+    if ((k === "domain_secrets" || k === "domainSecrets") && Array.isArray(v)) continue;
     out[k] = reduceToolConfig(v);
   }
   return out;
@@ -3151,10 +3156,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
    * `OpenAIToolSearchOutputItem`'s doc). `tools` is a structured retrieval
    * listing (tool references/definitions), never natural-language text —
    * carried as a single AgBlock `data` block, a hosted MCP entry by its listing
-   * members (see `MCP_ENTRY_MEMBERS`), the rest verbatim (the spec's escape
+   * members (see `MCP_ENTRY_MEMBERS`), the other entries with the omissions
+   * `carriedToolConfig` names (the spec's escape
    * hatch for structured non-text tool content) rather than inventing a text
-   * rendering with no wire precedent; this is ALREADY full-fidelity (no lossy
-   * collapse occurs, unlike `shell_call_output`'s stdout/stderr join), so no
+   * rendering with no wire precedent; the block keeps the listing's structure
+   * (unlike `shell_call_output`'s lossy stdout/stderr join), so no
    * separate `structuredContent` duplicate is needed. No error discriminant
    * exists on this wire's free-form `status` string — mirrors
    * `computer_call_result`'s identical precedent: every occurrence maps to
@@ -3549,7 +3555,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // (`isOpenAIStreamEvent`) validates only `typeof name === "string"` (file
           // header), so an unrecognised name reaches here at runtime despite
           // `event`'s TS-narrowed `never` type (every literal this union declares
-          // is handled by a case above). Route losslessly per Tenet 6 — this is the
+          // is handled by a case above). Carry it, less what `carriedToolConfig`
+          // omits, per Tenet 6 — this is the
           // file's stated ext.openai.unparsed convention for genuinely-unknown
           // run-items (audit M48; previously a silent no-op here).
           a.emitExt("openai", "unparsed", {
@@ -3593,7 +3600,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       // wrapper's signal to discard the batch and rebuild.
       if (!isOpenAIStreamEvent(native)) {
         // Graceful guard (Tenet 6): route a genuinely unrecognisable payload through
-        // the lossless vendor channel rather than throwing. Nest under `native` so a
+        // the vendor channel, less what `carriedToolConfig` omits, rather than
+        // throwing. Nest under `native` so a
         // payload carrying its own `type` key does NOT clobber the event type.
         // A COPY (`carriedToolConfig` parses), like every other carry path: plain input
         // arrives by reference, so carrying it as-is would alias the host's
