@@ -49,8 +49,13 @@
  * after finishReason length/content-filter/error/other (the step still closes
  * via finish-step/finish, so message + turn seal normally; a resultless tool
  * call rides as tool.start/args with no tool.done — carried as-is), and 7.0.76
- * remaps duplicate text/reasoning part ids across steps (open streams are
- * keyed per message, so a remapped id is just a new stream).
+ * renames a text id that an earlier step's TEXT used, and the same for reasoning.
+ * It does not compare the two kinds, and an older ai (6.0.0) renames nothing.
+ * Providers that number a step's blocks from 0 whatever their kind (Anthropic,
+ * Google, Bedrock, Cohere) therefore still repeat an id: thinking 0 in one step,
+ * text 0 in the next (seen live at ai 6.0.353 and 7.1.7). Block ids must be
+ * unique within an invoke (SPEC INV-BLOCK), so a repeated one is emitted under a
+ * derived id, `<message id>:<id>`; the first use keeps the SDK's id.
  * ai@7.0.94 (changeset 36b3364) added streamText-side enforcement of
  * `toolChoice` `required`/`tool`: when a step does not satisfy it, the SDK
  * enqueues an IN-BAND `error` part carrying a `ToolChoiceViolationError` right
@@ -569,6 +574,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   // id → the text streamed so far, read only by a text-end's citations (citedText).
   const textById = new Map<string, string>();
   const openReasoningIds = new Set<string>();
+  // Every block id emitted, and `<kind>:<the SDK's id>` → the id its latest block was emitted under.
+  const usedBlockIds = new Set<string>();
+  const blockIds = new Map<string, string>();
   const pendingToolIds = new Set<string>(); // tool-input-start seen, tool-call not yet
   const startedToolIds = new Set<string>(); // every call this invoke opened a tool.start for
   // toolCallId → `reason` of a DENYING tool-approval-response, read by the
@@ -592,6 +600,23 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       a.openTurn(turnId, threadId);
     }
     return turnId;
+  }
+
+  /** The id to open a block under: the SDK's own, or a derived one when this
+   *  invoke already used it (for a block, or for a tool call). */
+  function openBlockId(kind: "text" | "reasoning", id: string, messageId: string): string {
+    const taken = (v: string) => usedBlockIds.has(v) || startedToolIds.has(v);
+    let out = id;
+    for (let n = 1; taken(out); n++) out = n === 1 ? `${messageId}:${id}` : `${messageId}:${id}:${n}`;
+    usedBlockIds.add(out);
+    blockIds.set(`${kind}:${id}`, out);
+    return out;
+  }
+
+  /** The id the open block of this kind was emitted under. */
+  function blockId(kind: "text" | "reasoning", part: { [k: string]: unknown }): string | undefined {
+    const id = str(part["id"]);
+    return id === undefined ? undefined : (blockIds.get(`${kind}:${id}`) ?? id);
   }
 
   /** Ensure an open message (defensive for content arriving before start-step). */
@@ -652,8 +677,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       }
 
       case "text-start": {
-        const id = str(part["id"]);
-        if (id === undefined) break;
+        const native = str(part["id"]);
+        if (native === undefined) break;
+        const msg = ensureMessage();
+        const id = openBlockId("text", native, msg);
         openTextIds.add(id);
         textById.set(id, "");
         // The part's providerMetadata bag rides text.start/text.end verbatim.
@@ -671,7 +698,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           meta !== undefined && Object.values(meta).some((v) => rec(v)?.["phase"] === "commentary");
         a.textStart(
           id,
-          ensureMessage(),
+          msg,
           meta !== undefined || interim
             ? { ...(meta !== undefined ? { providerMetadata: meta } : {}), ...(interim ? { phase: "interim" } : {}) }
             : undefined,
@@ -679,7 +706,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         return;
       }
       case "text-delta": {
-        const id = str(part["id"]);
+        const id = blockId("text", part);
         const text = str(part["text"]); // fullStream field is `text` (verified)
         if (id === undefined || text === undefined) break;
         const msg = ensureMessage();
@@ -713,7 +740,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         return;
       }
       case "text-end": {
-        const id = str(part["id"]);
+        const id = blockId("text", part);
         if (id === undefined) break;
         openTextIds.delete(id);
         const blockText = textById.get(id) ?? "";
@@ -735,21 +762,23 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       }
 
       case "reasoning-start": {
-        const id = str(part["id"]);
-        if (id === undefined) break;
+        const native = str(part["id"]);
+        if (native === undefined) break;
+        const msg = ensureMessage();
+        const id = openBlockId("reasoning", native, msg);
         openReasoningIds.add(id);
-        a.reasoningStart(id, ensureMessage());
+        a.reasoningStart(id, msg);
         return;
       }
       case "reasoning-delta": {
-        const id = str(part["id"]);
+        const id = blockId("reasoning", part);
         const text = str(part["text"]); // `text` here too (verified)
         if (id === undefined || text === undefined) break;
         a.reasoningDelta(id, ensureMessage(), text, { cumulative: false });
         return;
       }
       case "reasoning-end": {
-        const id = str(part["id"]);
+        const id = blockId("reasoning", part);
         if (id === undefined) break;
         openReasoningIds.delete(id);
         const msg = ensureMessage();
@@ -1083,6 +1112,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       pendingToolIds: [...pendingToolIds],
       startedToolIds: [...startedToolIds],
       deniedReasons: [...deniedReasons],
+      usedBlockIds: [...usedBlockIds],
+      blockIds: [...blockIds],
       stashedError,
     };
   }
@@ -1105,6 +1136,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const id of s.startedToolIds) startedToolIds.add(id);
     deniedReasons.clear();
     for (const [k, v] of s.deniedReasons) deniedReasons.set(k, v);
+    usedBlockIds.clear();
+    for (const k of s.usedBlockIds) usedBlockIds.add(k);
+    blockIds.clear();
+    for (const [k, v] of s.blockIds) blockIds.set(k, v);
     stashedError = s.stashedError;
   }
 
