@@ -13,13 +13,14 @@
  * This file pins the bytes and the stream facts only, not a facet's reading.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, realpathSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { FunctionTool } from "@google/adk";
 import { describe, expect, it } from "vitest";
 
 const ADK_CONFIRM_BATCH_DIR = join(import.meta.dirname, "..", "fixtures", "adk-confirm-batch");
 
-/** The engine's stand-in for a call that waits on a confirmation (function_tool.js at the pin). */
+/** The engine's stand-in for a call that waits on a confirmation. */
 const PENDING = "This tool call requires confirmation, please approve or reject.";
 
 type Part = {
@@ -53,13 +54,17 @@ describe("adk confirmation batch engine fixtures: the set and the engine", () =>
     for (const f of Object.keys(FILES)) expect(load(f).length).toBeGreaterThan(0);
   });
 
-  it("the pending literal is the pinned engine's own text", () => {
-    const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "..", "package.json"), "utf8")) as { devDependencies?: Record<string, string>; dependencies?: Record<string, string> };
-    const pin = pkg.devDependencies?.["@google/adk"] ?? pkg.dependencies?.["@google/adk"];
-    const adk = realpathSync(join(import.meta.dirname, "..", "node_modules", "@google", "adk"));
-    const installed = JSON.parse(readFileSync(join(adk, "package.json"), "utf8")) as { version: string };
-    expect(installed.version).toBe(pin);
-    expect(readFileSync(join(adk, "dist", "esm", "tools", "function_tool.js"), "utf8")).toContain(`error: ${JSON.stringify(PENDING)}`);
+  // Asks the installed engine's own confirmation gate, so neither the version
+  // under test nor the file that holds the text matters (check-fixture-drift.mjs
+  // is the gate that compares the installed version with the verified one).
+  it("the pending literal is the pinned engine's own text", async () => {
+    let ran = false;
+    const requests: unknown[] = [];
+    const gated = new FunctionTool({ name: "delete_file", description: "d", requireConfirmation: true, execute: () => { ran = true; return "ran"; } });
+    const toolContext = { actions: {}, requestConfirmation: (r: unknown) => { requests.push(r); } } as unknown as Parameters<typeof gated.runAsync>[0]["toolContext"];
+    expect(await gated.runAsync({ args: {}, toolContext })).toEqual({ error: PENDING });
+    expect(requests).toHaveLength(1);
+    expect(ran).toBe(false);
   });
 
   it("no file carries the host's placeholder key or a rejection code; the literal is found where it is (planted control)", () => {
