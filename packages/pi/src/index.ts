@@ -233,7 +233,7 @@ function withoutDetails({ details, ...rest }: Rec): Rec {
 function withoutPrivate(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(withoutPrivate);
   if (!isObj(v)) return v;
-  if (v["role"] === "system") return systemCounts(v);
+  if (v["role"] === "system") return { role: "system" }; // the counts belong to the marker only
   let o: Rec = Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutPrivate(x)]));
   if ("toolCallId" in o || o["role"] === "toolResult") {
     o = withoutDetails(o);

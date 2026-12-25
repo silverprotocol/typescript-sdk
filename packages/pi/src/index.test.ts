@@ -962,7 +962,8 @@ describe("what stays off the stream", () => {
     for (const e of shapes) {
       const r = run([...OPEN, e, CLOSE]);
       expect(JSON.stringify(r.out)).not.toMatch(LEAF);
-      expect(JSON.stringify(r.of("ext.silverprotocol.frame").concat(r.of("ext.silverprotocol.unparsed")))).toContain('{"role":"system","toolsAdded":2,"toolsRemoved":1}');
+      expect(JSON.stringify(r.of("ext.silverprotocol.frame").concat(r.of("ext.silverprotocol.unparsed")))).toContain('{"role":"system"}');
+      expect(r.of(MARKER)).toHaveLength(0);
     }
     expect(JSON.stringify(run([...OPEN, shapes[1]!, CLOSE]).out)).toContain("kept");
   });
