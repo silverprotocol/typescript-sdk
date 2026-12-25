@@ -88,6 +88,24 @@ paths, the git branch, hook command lines and free text. Only
 `fallback_credit_token` keys are removed, at any depth. A host that relays ext
 events to another party should filter them by `kind`.
 
+### Secrets for HTTP hooks
+
+Do not put a secret in the `url` of a Claude Code `type: "http"` hook, whether
+as `user:password`, in the path or in the query. The URL is not treated as a
+secret: it can appear in conversation text. Send the secret in the hook's
+`headers`, from an environment variable that `allowedEnvVars` names:
+
+```json
+{
+  "type": "http",
+  "url": "https://hooks.example.com/claude",
+  "headers": { "Authorization": "Bearer $HOOK_TOKEN" },
+  "allowedEnvVars": ["HOOK_TOKEN"]
+}
+```
+
+If a hook URL already holds a secret, move it to a header and replace it.
+
 ### Thread id
 
 Pass the host's own thread id as `createClaudeNormalizer({ threadId })`. The
