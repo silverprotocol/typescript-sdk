@@ -41,18 +41,11 @@
       "export interface PiNormalizer extends Normalizer {\n    push(native: unknown, signal?: {\n        readonly aborted: boolean;\n    }): AgEvent[];\n}"
     ]
   },
-  "PiNormalizerBetaOptions": {
-    "module": "index",
-    "tag": "beta",
-    "decl": [
-      "export interface PiNormalizerBetaOptions {\n    systemMessages?: boolean;\n}"
-    ]
-  },
   "PiNormalizerOptions": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface PiNormalizerOptions extends PiNormalizerBetaOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
+      "export interface PiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
     ]
   },
   "createPiNormalizer": {

@@ -477,13 +477,13 @@ describe("tools", () => {
     const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_start", toolCallId: "c1", toolName: "t", args: {} }, toolEnd("c1", {}, { details: { path: "/p" }, structuredContent: { n: 1 }, usage }), toolMsg("c1"), CALL_END, CLOSE]);
     expect(r.of("tool.done")).toHaveLength(1);
     expect(r.of("ext.silverprotocol.frame")).toHaveLength(0);
-    expect(blocks(r)[1]).toMatchObject({ outcome: "ok", structuredContent: { n: 1 }, _meta: { "silverprotocol/piToolRun": { durationMs: 4, usage: { input: 10 }, detailsOmitted: true } } });
+    expect(blocks(r)[1]).toMatchObject({ outcome: "ok", structuredContent: { n: 1 }, _meta: { "silverprotocol/piToolRun": { durationMs: 4, usage: { input: 10 } } } });
     expect(r.turn.usage).toMatchObject({ inputTokens: 15 }); // the tool's own spend is not added
   });
 
   it("sends progress as full snapshots and defaults missing content", () => {
     const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { details: { pct: 50 } } }, { ...toolEnd("c1"), result: { details: {} } }, CALL_END, CLOSE]);
-    expect(r.of("tool.done")).toMatchObject([{ more: true, content: [], outcome: "ok", _meta: { "silverprotocol/piToolRun": { detailsOmitted: true } } }, { content: [], outcome: "ok" }]);
+    expect(r.of("tool.done")).toMatchObject([{ more: true, content: [], outcome: "ok" }, { content: [], outcome: "ok" }]);
     expect(blocks(r)[1]).not.toHaveProperty("preliminary");
   });
 
@@ -535,7 +535,7 @@ describe("tools", () => {
     expect(r.of("ext.silverprotocol.frame")).toHaveLength(1);
   });
 
-  it("never emits a tool's details, and marks where they were", () => {
+  it("never emits a tool's details", () => {
     const details = { path: "/secret" };
     const one = [...OPEN, ...callReply(call("c1"))];
     const done = [...one, toolEnd("c1"), toolMsg("c1"), CALL_END];
@@ -557,9 +557,14 @@ describe("tools", () => {
     };
     for (const [name, natives] of Object.entries(paths)) {
       const wire = JSON.stringify(run(natives).out);
-      expect(wire, name).not.toContain("secret");
-      expect(wire.match(/"detailsOmitted":true/g), name).toHaveLength(1);
+      expect(wire, name).not.toMatch(/secret|"details"/);
     }
+  });
+
+  it("carries a result message that comes a second time, and lands nothing twice", () => {
+    const r = run([...OPEN, ...callReply(call("c1")), toolEnd("c1"), toolMsg("c1"), toolMsg("c1", { content: [text("again")] }), CALL_END, CLOSE]);
+    expect(r.of("tool.done")).toHaveLength(1);
+    expect(JSON.stringify(r.of("ext.silverprotocol.frame"))).toContain("again");
   });
 
   it("reads a result whose content is a plain string", () => {
@@ -567,11 +572,7 @@ describe("tools", () => {
     expect(r.of("tool.done")).toMatchObject([{ content: [{ type: "text", text: "plain" }] }]);
   });
 
-  it("does not mark a result that had no details, and keeps other members named details", () => {
-    for (const details of [undefined, null, {}]) {
-      const r = run([...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { details }), toolMsg("c1", { details }), CALL_END, CLOSE]);
-      expect(JSON.stringify(r.out)).not.toContain("detailsOmitted");
-    }
+  it("keeps other members named details", () => {
     const r = run([...OPEN, ...callReply(call("c1", { details: "arg" })), toolEnd("c1", {}, { structuredContent: { details: "typed" } }), { type: "new_event", details: "kept" }, end({ role: "app_note", details: "mine" }), CLOSE]);
     for (const kept of ["arg", "typed", "kept", "mine"]) expect(JSON.stringify(r.out)).toContain(`"details":"${kept}"`);
   });
@@ -911,14 +912,58 @@ describe("usage", () => {
 });
 
 describe("what stays off the stream", () => {
-  const system = end({ role: "system", content: "PROMPT", sections: { a: "SECTION" }, toolsAdded: [{ name: "t", description: "SCHEMA", parameters: {} }], timestamp: 1 });
+  const tool = (name: string) => ({ name, description: `DESC ${name}`, parameters: { SCHEMA: { type: "string" } } });
+  const system = (more: Obj): Obj => ({ role: "system", content: "", timestamp: 1, ...more });
+  const said = { content: "PROMPT \"quoted\"", sections: { SECTION: "VALUE" } };
+  const changed = { toolsAdded: [tool("ADDED1"), tool("ADDED2")], toolsRemoved: [{ name: "REMOVED" }] };
+  const LEAF = /PROMPT|quoted|SECTION|VALUE|ADDED|DESC|SCHEMA|REMOVED/;
+  const MARKER = "ext.silverprotocol.system-message-omitted";
+  const plain = (out: Ev[]) => out.filter((e) => e.type !== MARKER).map(({ seq: _, ...e }) => e);
 
-  it("marks a system message without its content, unless the host asks for it", () => {
-    const natives = [...OPEN, system, ...textReply(), CLOSE];
-    const r = run(natives);
-    expect(r.of("ext.silverprotocol.omitted")).toMatchObject([{ what: "system-message", toolsAdded: 1, toolsRemoved: 0 }]);
-    expect(JSON.stringify(r.out)).not.toMatch(/PROMPT|SECTION|SCHEMA/);
-    expect(JSON.stringify(run(natives, { systemMessages: true }).of("ext.silverprotocol.unparsed"))).toMatch(/PROMPT.*SECTION.*SCHEMA/);
+  it("leaves a system message out, whatever it holds and wherever it comes, and changes nothing else", () => {
+    const kinds: [Obj, number, number][] = [[said, 0, 0], [changed, 2, 1], [{ ...said, ...changed }, 2, 1]];
+    const reported = report("hook");
+    const places: ((sys: Obj[]) => Obj[])[] = [
+      (sys) => [...OPEN, ...sys, ...textReply(), CLOSE],
+      (sys) => [...OPEN, ...textReply(), { type: "turn_start" }, ...sys, ...textReply(), CLOSE],
+      // Between a reply that never streamed and Pi's report that a hook threw.
+      (sys) => [...OPEN, ...whole(msg([text("a")])), ...sys, ...whole(reported), turnEnd(reported), CLOSE],
+      (sys) => [...sys, ...OPEN, ...textReply(), CLOSE],
+    ];
+    for (const [holds, toolsAdded, toolsRemoved] of kinds) {
+      for (const place of places) {
+        const m = system(holds);
+        const r = run([...place(whole(m)).slice(0, -1), { type: "agent_end", messages: [m] }]);
+        expect(JSON.stringify([r.out, r.messages, r.turns])).not.toMatch(LEAF);
+        expect(r.of(MARKER)).toHaveLength(1);
+        const { type: _t, seq: _s, turnId, ...members } = r.of(MARKER)[0]!;
+        expect(members).toEqual({ toolsAdded, toolsRemoved });
+        expect([undefined, r.turn.turnId]).toContain(turnId);
+        const types = r.out.map((e) => e.type);
+        expect(types.indexOf("turn.start")).toBeLessThan(types.indexOf(MARKER));
+        expect(plain(r.out)).toEqual(plain(run(place([])).out));
+      }
+    }
+  });
+
+  it("marks it on message_start only, also after flush", () => {
+    const n = createPiNormalizer();
+    const count = (e: Obj) => n.push(e).map((x) => x.type);
+    const m = system({ ...said, ...changed });
+    OPEN.forEach(count);
+    expect(count({ type: "message_start", message: m })).toEqual([MARKER]);
+    expect(count(end(m))).toEqual([]);
+    n.flush();
+    const late = n.push({ type: "message_start", message: m });
+    expect(late.map((x) => x.type)).toEqual([MARKER]);
+    expect(JSON.stringify(late)).not.toMatch(LEAF);
+    expect(count(end(m))).toEqual([]);
+  });
+
+  it("leaves out nothing of another role that holds the same text", () => {
+    const r = run([...OPEN, ...textReply("PROMPT"), CLOSE]);
+    expect(r.of(MARKER)).toHaveLength(0);
+    expect(JSON.stringify(r.out)).toContain("PROMPT");
   });
 
   it("keeps only the type and code of a diagnostic", () => {

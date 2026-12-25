@@ -80,20 +80,8 @@ export const PI_HOST_ASK = "__host_ask__";
  */
 export const PI_HOST_DENIED = "__host_denied__";
 
-/**
- * Options of {@link createPiNormalizer} that can still change after 1.0.
- *
- * @beta
- */
-export interface PiNormalizerBetaOptions {
-  /** Carry the system messages Pi puts on its stream, which hold the prompt and
-   *  full tool schemas, as an `unparsed` ext event. Default false: only a marker
-   *  that one was left out is emitted. */
-  systemMessages?: boolean;
-}
-
 /** Options for {@link createPiNormalizer}. */
-export interface PiNormalizerOptions extends PiNormalizerBetaOptions {
+export interface PiNormalizerOptions {
   /** The stem of this run's turn and message ids. It must be unique per run
    *  within a thread. Default: 64 random bits. Pass one for repeatable output. */
   invokeId?: string;
@@ -116,11 +104,8 @@ const EXT_VENDOR = "silverprotocol";
 /** The host record on a tool result. It folds, so it is stored: never derive it
  *  from the ext segment, which can change. */
 const TOOL_RUN_META = "silverprotocol/piToolRun";
-/** Marks a tool result whose `details` were left out. They are the tool's own
- *  host-side record: any tool can put local paths or file patches there, and
- *  the model never reads them. They are dropped in the projection, so no path
- *  can emit them. */
-const DETAILS_OMITTED = "detailsOmitted";
+/** The ext event that stands in for a system message. */
+const SYSTEM_OMITTED = "system-message-omitted";
 const THREAD_ID = "pi";
 
 type Rec = { [k: string]: JsonValue };
@@ -145,7 +130,7 @@ const ASSISTANT_KEYS = [
   "thinkingLevel", "usage", "stopReason", "rawStopReason", "errorMessage", "endTurn", "timestamp", "durationMs",
 ] as const;
 
-function projectMessage(m: unknown, opts: PiNormalizerOptions): Rec {
+function projectMessage(m: unknown): Rec {
   if (!isObj(m)) return {};
   if (m["role"] === "system") {
     // Prompt text and tool schemas stay out of the copy, so no path can emit them.
@@ -154,7 +139,6 @@ function projectMessage(m: unknown, opts: PiNormalizerOptions): Rec {
       role: "system",
       toolsAdded: count(m["toolsAdded"]),
       toolsRemoved: count(m["toolsRemoved"]),
-      ...(opts.systemMessages === true ? { native: json(m) } : {}),
     };
   }
   if (m["role"] === "toolResult") return withoutDetails(rec(json(m)) ?? {});
@@ -194,7 +178,7 @@ const KNOWN = new Set([
   "tool_execution_start", "tool_execution_update", "tool_execution_end", PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_DENIED,
 ]);
 
-function project(e: unknown, signal: { readonly aborted: boolean } | undefined, opts: PiNormalizerOptions): Rec {
+function project(e: unknown, signal: { readonly aborted: boolean } | undefined): Rec {
   if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withoutCallDetails(json(e)) };
   const type = e["type"];
   switch (type) {
@@ -206,7 +190,7 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
     case "turn_end": // its `toolResults` repeat the run
     case "message_start":
     case "message_end":
-      return { type, message: projectMessage(e["message"], opts) };
+      return { type, message: projectMessage(e["message"]) };
     case "message_update":
       return projectUpdate(e);
     case "tool_execution_start":
@@ -231,11 +215,11 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
   }
 }
 
-/** `o` without its `details`, marked when there was something in them. */
-function withoutDetails(o: Rec): Rec {
-  const { details, ...rest } = o;
-  const empty = details === undefined || details === null || (isObj(details) && Object.keys(details).length === 0);
-  return empty ? rest : { ...rest, [DETAILS_OMITTED]: true };
+/** `o` without its `details`. They are the tool's own host-side record: any tool
+ *  can put local paths or file patches there, and the model never reads them.
+ *  Dropped in the projection, so no path can emit them. */
+function withoutDetails({ details: _, ...rest }: Rec): Rec {
+  return rest;
 }
 
 /** The same for an event this facet does not know: a later Pi may put a tool's
@@ -721,15 +705,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     if (role === "assistant") return endAssistant(m);
     abandon();
     const turn = ensureTurn();
-    if (role === "system") {
-      if (m["native"] !== undefined) return a.emitExt(EXT_VENDOR, "unparsed", { native: m["native"] });
-      // The prompt and the tool schemas are the host's. Say that they were left out.
-      a.emitExt(EXT_VENDOR, "omitted", { what: "system-message", toolsAdded: m["toolsAdded"] ?? 0, toolsRemoved: m["toolsRemoved"] ?? 0 });
-    } else if (role === "toolResult") {
-      toolResultMessage(m, turn);
-    } else if (role !== "user") {
-      frame(role ?? "", m);
-    } // Pi repeats the host's own user messages: nothing to add.
+    if (role === "toolResult") return toolResultMessage(m, turn);
+    // Pi repeats the host's own user messages: nothing to add.
+    if (role !== "user") frame(role ?? "", m);
   }
 
   // ── tools ──
@@ -737,7 +715,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   function toolResult(wire: string, turn: string, result: Rec, isError: boolean, extra: { more?: boolean; denied?: boolean; run?: Rec }): void {
     const structured = result["structuredContent"];
     const outcome = extra.denied === true ? "denied" : isError ? "error" : "ok";
-    const run: Rec = { ...pick(result, ["usage", "terminate", DETAILS_OMITTED]), ...extra.run };
+    const run: Rec = { ...pick(result, ["usage", "terminate"]), ...extra.run };
     a.toolDone({
       toolCallId: wire,
       turnId: turn,
@@ -819,7 +797,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return;
     }
     const running = active.get(native) ?? [];
-    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage", DETAILS_OMITTED]) };
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage"]) };
     const events = ended.get(native) ?? [];
     if (events.length > 0 && running[0] !== undefined) {
       // Messages come in call order. Take the end event with this message's
@@ -925,7 +903,17 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     endTurn();
   }
 
+  /** The prompt and the tool schemas are the host's: leave the message out and
+   *  mark its place once, at its start. Nothing else on the stream may depend on
+   *  it, so this runs before anything reads the event. */
+  function systemMessage(e: Rec): void {
+    if (e["type"] !== "message_start") return;
+    if (!flushed) ensureTurn();
+    a.emitExt(EXT_VENDOR, SYSTEM_OMITTED, pick(rec(e["message"]) ?? {}, ["toolsAdded", "toolsRemoved"]));
+  }
+
   function drive(e: Rec): void {
+    if (rec(e["message"])?.["role"] === "system" && e["type"] !== "turn_end") return systemMessage(e);
     if (flushed) return frame(str(e["type"]) || str(e["kind"]) || "", e);
     settle(e);
     const m = rec(e["message"]) ?? {};
@@ -1068,16 +1056,16 @@ function mintInvokeNonce(): string {
  * call `flush()` once when the run settles.
  */
 export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormalizer {
-  const { invokeId, threadId, ...rest } = options ?? {};
+  const { invokeId, threadId } = options ?? {};
   // A caller without types can pass anything here, and these two reach every event.
-  const opts: PiNormalizerOptions = { ...rest, ...(typeof threadId === "string" ? { threadId } : {}) };
+  const opts: PiNormalizerOptions = typeof threadId === "string" ? { threadId } : {};
   const stem = typeof invokeId === "string" && invokeId !== "" ? invokeId : `pi_${mintInvokeNonce()}`;
   const inner = withAtomicPush(() => createInner(opts, stem));
   return {
     push(native, signal) {
       let e: Rec;
       try {
-        e = project(native, signal, opts);
+        e = project(native, signal);
       } catch {
         e = { type: UNREADABLE }; // a getter threw; the guard reports it as an error event
       }

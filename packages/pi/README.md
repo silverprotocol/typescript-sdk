@@ -96,20 +96,20 @@ reason. It is not on the live ask, and an app may show it to a person.
 
 ## What is left out, and what is not
 
-| What | Default | Option |
-| --- | --- | --- |
-| System messages (your prompt and tool schemas) | a marker, no content | `systemMessages: true` |
-| User messages Pi repeats | not emitted; a steered message leaves no mark in the record | none |
-| Tool `details` | left out, with a mark on the result | none |
-| Diagnostics | type and code only | none |
-| Custom messages | **sent whole**, live only | none |
-| Event types this package doesn't know | sent without a tool's `details`, live only | none |
+| What | What clients get |
+| --- | --- |
+| System messages (your prompt and tool schemas) | an ext event with two counts: tools added and removed |
+| User messages Pi repeats | not emitted; a steered message leaves no mark in the record |
+| Tool `details` | left out |
+| Diagnostics | type and code only |
+| Custom messages | **sent whole**, live only |
+| Event types this package doesn't know | sent without a tool's `details`, live only |
 
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
-patches there, and the model never sees them. The result carries
-`_meta["silverprotocol/piToolRun"].detailsOmitted: true` instead. To show them,
-for example as a diff, take them from Pi's event and set `uiData` on the
-`tool.done` yourself. `structuredContent` is always carried.
+patches there, and the model never sees them. This package leaves them out, and
+nothing marks that they are gone. To show them, for example as a diff, take them
+from Pi's event and set `uiData` on the `tool.done` yourself. `structuredContent` is
+always carried.
 
 **Custom messages reach your clients whole.** Keep private data out of your own
 message types, or filter the `ext` events before you send them on. Events this
