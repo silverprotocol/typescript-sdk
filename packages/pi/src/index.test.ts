@@ -477,7 +477,7 @@ describe("tools", () => {
     const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_start", toolCallId: "c1", toolName: "t", args: {} }, toolEnd("c1", {}, { details: { path: "/p" }, structuredContent: { n: 1 }, usage }), toolMsg("c1"), CALL_END, CLOSE]);
     expect(r.of("tool.done")).toHaveLength(1);
     expect(r.of("ext.silverprotocol.frame")).toHaveLength(0);
-    expect(blocks(r)[1]).toMatchObject({ outcome: "ok", structuredContent: { n: 1 }, _meta: { "silverprotocol/piToolRun": { durationMs: 4, usage: { input: 10 } } } });
+    expect(blocks(r)[1]).toMatchObject({ outcome: "ok", structuredContent: { n: 1 }, _meta: { "silverprotocol/piToolRun": { durationMs: 4, usage: { input: 10 }, detailsOmitted: true } } });
     expect(r.turn.usage).toMatchObject({ inputTokens: 15 }); // the tool's own spend is not added
   });
 
@@ -535,7 +535,7 @@ describe("tools", () => {
     expect(r.of("ext.silverprotocol.frame")).toHaveLength(1);
   });
 
-  it("never emits a tool's details", () => {
+  it("never emits a tool's details, and marks that they were there", () => {
     const details = { path: "/secret" };
     const one = [...OPEN, ...callReply(call("c1"))];
     const done = [...one, toolEnd("c1"), toolMsg("c1"), CALL_END];
@@ -557,7 +557,8 @@ describe("tools", () => {
     };
     for (const [name, natives] of Object.entries(paths)) {
       const wire = JSON.stringify(run(natives).out);
-      expect(wire, name).not.toMatch(/secret|"details"/);
+      expect(wire, name).not.toMatch(/secret|path|"details"/);
+      expect(wire.match(/"detailsOmitted":true/g), name).toHaveLength(1);
     }
   });
 
@@ -572,7 +573,11 @@ describe("tools", () => {
     expect(r.of("tool.done")).toMatchObject([{ content: [{ type: "text", text: "plain" }] }]);
   });
 
-  it("keeps other members named details", () => {
+  it("does not mark a result that had no details, and keeps other members named details", () => {
+    for (const details of [undefined, null, {}]) {
+      const none = run([...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { details }), toolMsg("c1", { details }), CALL_END, CLOSE]);
+      expect(JSON.stringify(none.out)).not.toContain("detailsOmitted");
+    }
     const r = run([...OPEN, ...callReply(call("c1", { details: "arg" })), toolEnd("c1", {}, { structuredContent: { details: "typed" } }), { type: "new_event", details: "kept" }, end({ role: "app_note", details: "mine" }), CLOSE]);
     for (const kept of ["arg", "typed", "kept", "mine"]) expect(JSON.stringify(r.out)).toContain(`"details":"${kept}"`);
   });

@@ -100,16 +100,16 @@ reason. It is not on the live ask, and an app may show it to a person.
 | --- | --- |
 | System messages (your prompt and tool schemas) | an ext event with two counts: tools added and removed |
 | User messages Pi repeats | not emitted; a steered message leaves no mark in the record |
-| Tool `details` | left out |
+| Tool `details` | left out, with a mark on the result |
 | Diagnostics | type and code only |
 | Custom messages | **sent whole**, live only |
 | Event types this package doesn't know | sent without system messages or a tool's `details`, live only |
 
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
-patches there, and the model never sees them. This package leaves them out, and
-nothing marks that they are gone. To show them, for example as a diff, take them
-from Pi's event and set `uiData` on the `tool.done` yourself. `structuredContent` is
-always carried.
+patches there, and the model never sees them. This package leaves them out. The
+result says so in `_meta["silverprotocol/piToolRun"].detailsOmitted: true`, and
+nothing more. To show them, for example as a diff, take them from Pi's event and set
+`uiData` on the `tool.done` yourself. `structuredContent` is always carried.
 
 **Custom messages reach your clients whole.** Keep private data out of your own
 message types, or filter the `ext` events before you send them on. Events this

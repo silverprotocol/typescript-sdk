@@ -104,6 +104,9 @@ const EXT_VENDOR = "silverprotocol";
 /** The host record on a tool result. It folds, so it is stored: never derive it
  *  from the ext segment, which can change. */
 const TOOL_RUN_META = "silverprotocol/piToolRun";
+/** Says, in {@link TOOL_RUN_META}, that a result had `details` and they were left
+ *  out. It never says what was in them. */
+const DETAILS_OMITTED = "detailsOmitted";
 /** The ext event that stands in for a system message. */
 const SYSTEM_OMITTED = "system-message-omitted";
 const THREAD_ID = "pi";
@@ -214,11 +217,13 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
   }
 }
 
-/** `o` without its `details`. They are the tool's own host-side record: any tool
- *  can put local paths or file patches there, and the model never reads them.
- *  Dropped in the projection, so no path can emit them. */
-function withoutDetails({ details: _, ...rest }: Rec): Rec {
-  return rest;
+/** `o` without its `details`, marked when there was something in them. They are
+ *  the tool's own host-side record: any tool can put local paths or file patches
+ *  there, and the model never reads them. Dropped in the projection, so no path
+ *  can emit them. */
+function withoutDetails({ details, ...rest }: Rec): Rec {
+  const empty = details === undefined || details === null || (isObj(details) && Object.keys(details).length === 0);
+  return empty ? rest : { ...rest, [DETAILS_OMITTED]: true };
 }
 
 /** The same for an event this facet does not know, and for system messages: a
@@ -716,7 +721,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   function toolResult(wire: string, turn: string, result: Rec, isError: boolean, extra: { more?: boolean; denied?: boolean; run?: Rec }): void {
     const structured = result["structuredContent"];
     const outcome = extra.denied === true ? "denied" : isError ? "error" : "ok";
-    const run: Rec = { ...pick(result, ["usage", "terminate"]), ...extra.run };
+    const run: Rec = { ...pick(result, ["usage", "terminate", DETAILS_OMITTED]), ...extra.run };
     a.toolDone({
       toolCallId: wire,
       turnId: turn,
@@ -798,7 +803,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return;
     }
     const running = active.get(native) ?? [];
-    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage"]) };
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage", DETAILS_OMITTED]) };
     const events = ended.get(native) ?? [];
     if (events.length > 0 && running[0] !== undefined) {
       // Messages come in call order. Take the end event with this message's
