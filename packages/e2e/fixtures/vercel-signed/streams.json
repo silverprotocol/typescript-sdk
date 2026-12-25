@@ -1,0 +1,1328 @@
+{
+ "anthropic (ai 6.0.353)": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "reasoning-start",
+   "id": "0"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "The user is asking"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " which"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " city is further north"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " between Rome and Turin"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ". This"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " a geography"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " question."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Turin"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is actually further north"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " than Rome in"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Italy"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ". \n\nHowever"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ", the"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " user wants me to"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ":\n1."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Think"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " about it (determine"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " which is further north"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ")\n2."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Call the weather tool"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " for that city only"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "\n3. Answer"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " in one short sentence"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "\n\nSince Turin"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is further north,"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " I should call"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " the weather tool for"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Turin."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "",
+   "providerMetadata": {
+    "anthropic": {
+     "signature": "SIGNED-anthropic-1"
+    }
+   }
+  },
+  {
+   "type": "reasoning-end",
+   "id": "0"
+  },
+  {
+   "type": "tool-input-start",
+   "id": "toolu_2",
+   "toolName": "weather",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "toolu_2",
+   "delta": "{\"city\": \"Tu"
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "toolu_2",
+   "delta": "rin"
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "toolu_2",
+   "delta": "\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "toolu_2"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "toolu_2",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "providerMetadata": {
+    "anthropic": {
+     "caller": {
+      "type": "direct"
+     }
+    }
+   }
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "toolu_2",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "output": {
+    "celsius": 21,
+    "city": "Turin"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "anthropic": {
+     "caller": {
+      "type": "direct"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "tool_use",
+   "usage": {
+    "inputTokens": 620,
+    "inputTokenDetails": {
+     "noCacheTokens": 620,
+     "cacheReadTokens": 0,
+     "cacheWriteTokens": 0
+    },
+    "outputTokens": 147,
+    "outputTokenDetails": {
+     "textTokens": 54,
+     "reasoningTokens": 93
+    },
+    "totalTokens": 767,
+    "raw": {
+     "input_tokens": 620,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 147,
+     "service_tier": "standard",
+     "inference_geo": "not_available",
+     "speed": "standard",
+     "output_tokens_details": {
+      "thinking_tokens": 93
+     }
+    },
+    "reasoningTokens": 93,
+    "cachedInputTokens": 0
+   },
+   "response": {
+    "id": "msg_3",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "claude-haiku-4-5-20251001"
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "Turin"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " is further north than"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " Rome."
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "end_turn",
+   "usage": {
+    "inputTokens": 788,
+    "inputTokenDetails": {
+     "noCacheTokens": 788,
+     "cacheReadTokens": 0,
+     "cacheWriteTokens": 0
+    },
+    "outputTokens": 10,
+    "outputTokenDetails": {
+     "textTokens": 10,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 798,
+    "raw": {
+     "input_tokens": 788,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 10,
+     "service_tier": "standard",
+     "inference_geo": "not_available",
+     "speed": "standard",
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    },
+    "reasoningTokens": 0,
+    "cachedInputTokens": 0
+   },
+   "response": {
+    "id": "msg_4",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "claude-haiku-4-5-20251001"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "end_turn",
+   "totalUsage": {
+    "inputTokens": 1408,
+    "inputTokenDetails": {
+     "noCacheTokens": 1408,
+     "cacheReadTokens": 0,
+     "cacheWriteTokens": 0
+    },
+    "outputTokens": 157,
+    "outputTokenDetails": {
+     "textTokens": 64,
+     "reasoningTokens": 93
+    },
+    "totalTokens": 1565,
+    "reasoningTokens": 93,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "google (ai 6.0.353)": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "reasoning-start",
+   "id": "0"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "**Comparing Italian city latitudes**\n\nI am evaluating the geographic coordinates of Rome and Turin to determine which of these two major Italian cities is positioned further north, allowing me to identify the correct location for the subsequent weather data retrieval step.\n\n"
+  },
+  {
+   "type": "tool-input-start",
+   "id": "call_1",
+   "toolName": "weather",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   },
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "call_1",
+   "delta": "{\"city\":\"Turin\"}",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "tool-input-end",
+   "id": "call_1",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "reasoning-end",
+   "id": "0"
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "output": {
+    "celsius": 21,
+    "city": "Turin"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "STOP",
+   "usage": {
+    "inputTokens": 70,
+    "inputTokenDetails": {
+     "noCacheTokens": 70,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 179,
+    "outputTokenDetails": {
+     "textTokens": 15,
+     "reasoningTokens": 164
+    },
+    "totalTokens": 249,
+    "raw": {
+     "thoughtsTokenCount": 164,
+     "promptTokenCount": 70,
+     "candidatesTokenCount": 15,
+     "totalTokenCount": 249,
+     "serviceTier": "standard",
+     "promptTokensDetails": [
+      {
+       "modality": "TEXT",
+       "tokenCount": 70
+      }
+     ]
+    },
+    "reasoningTokens": 164,
+    "cachedInputTokens": 0
+   },
+   "response": {
+    "id": "IcEua9XsCazx2roP5ImoyAg_3",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "gemini-3.8-flash"
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "Turin is further north than Rome, where the current temperature is 21"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "°C."
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-4"
+    }
+   }
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "STOP",
+   "usage": {
+    "inputTokens": 323,
+    "inputTokenDetails": {
+     "noCacheTokens": 323,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 104,
+    "outputTokenDetails": {
+     "textTokens": 19,
+     "reasoningTokens": 85
+    },
+    "totalTokens": 427,
+    "raw": {
+     "thoughtsTokenCount": 85,
+     "promptTokenCount": 323,
+     "candidatesTokenCount": 19,
+     "totalTokenCount": 427,
+     "serviceTier": "standard",
+     "promptTokensDetails": [
+      {
+       "modality": "TEXT",
+       "tokenCount": 323
+      }
+     ]
+    },
+    "reasoningTokens": 85,
+    "cachedInputTokens": 0
+   },
+   "response": {
+    "id": "I8Eua_5",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "gemini-3.8-flash"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "STOP",
+   "totalUsage": {
+    "inputTokens": 393,
+    "inputTokenDetails": {
+     "noCacheTokens": 393,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 283,
+    "outputTokenDetails": {
+     "textTokens": 34,
+     "reasoningTokens": 249
+    },
+    "totalTokens": 676,
+    "reasoningTokens": 249,
+    "cachedInputTokens": 0
+   }
+  }
+ ],
+ "anthropic (ai 7.1.7)": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "custom",
+   "kind": "anthropic.message_start",
+   "providerMetadata": {
+    "anthropic": {
+     "id": "msg_1",
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "service_tier": "standard",
+      "input_tokens": 620,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 4,
+      "inference_geo": "not_available",
+      "speed": "standard"
+     }
+    }
+   }
+  },
+  {
+   "type": "reasoning-start",
+   "id": "0"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "The user is asking"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " me to determine"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " which city is further"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " north between Rome and"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Turin, Italy"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "\n\nI need to"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " think"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " about the geography"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " of Italy"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ":"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "\n- Turin"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is in northern"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Italy,"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " in"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " the Piedmont"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " region\n- Rome"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is in central Italy"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ", the"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " capital"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "\n\nTurin"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is definitely"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " further"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " north than Rome."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Rome is at approximately"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " 41.9"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "°N latitude"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ","
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " while Turin is at"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " approximately 45."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "1°N latitude"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ".\n\nSo Turin"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " is further north."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "\n\nThe"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " user wants"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " me to"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " call the"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " weather tool"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " for only"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " the northern"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " city ("
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "Turin),"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " then answer in"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " one short sentence"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": ".\n\nSince"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " I know"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Turin is further"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " north, I "
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "should call the w"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "eather tool for"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": " Tur"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "in."
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "",
+   "providerMetadata": {
+    "anthropic": {
+     "signature": "SIGNED-anthropic-2"
+    }
+   }
+  },
+  {
+   "type": "reasoning-end",
+   "id": "0"
+  },
+  {
+   "type": "tool-input-start",
+   "id": "toolu_3",
+   "toolName": "weather",
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "toolu_3",
+   "delta": "{\"city\": \"Tu"
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "toolu_3",
+   "delta": "rin"
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "toolu_3",
+   "delta": "\"}"
+  },
+  {
+   "type": "tool-input-end",
+   "id": "toolu_3"
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "toolu_3",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "providerMetadata": {
+    "anthropic": {
+     "caller": {
+      "type": "direct"
+     }
+    }
+   }
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "toolu_3",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "output": {
+    "celsius": 21,
+    "city": "Turin"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "anthropic": {
+     "caller": {
+      "type": "direct"
+     }
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "tool_use",
+   "usage": {
+    "inputTokens": 620,
+    "inputTokenDetails": {
+     "noCacheTokens": 620,
+     "cacheReadTokens": 0,
+     "cacheWriteTokens": 0
+    },
+    "outputTokens": 197,
+    "outputTokenDetails": {
+     "textTokens": 54,
+     "reasoningTokens": 143
+    },
+    "totalTokens": 817,
+    "raw": {
+     "service_tier": "standard",
+     "input_tokens": 620,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 197,
+     "inference_geo": "not_available",
+     "speed": "standard",
+     "output_tokens_details": {
+      "thinking_tokens": 143
+     }
+    }
+   },
+   "response": {
+    "id": "msg_1",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "claude-haiku-4-5-20251001"
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "custom",
+   "kind": "anthropic.message_start",
+   "providerMetadata": {
+    "anthropic": {
+     "id": "msg_4",
+     "model": "claude-haiku-4-5-20251001",
+     "usage": {
+      "service_tier": "standard",
+      "input_tokens": 838,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1,
+      "inference_geo": "not_available",
+      "speed": "standard"
+     }
+    }
+   }
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "Turin"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " is further north,"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " located"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " in"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " Italy"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "'s Piedmont"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " region near"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": " the Alps."
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "end_turn",
+   "usage": {
+    "inputTokens": 838,
+    "inputTokenDetails": {
+     "noCacheTokens": 838,
+     "cacheReadTokens": 0,
+     "cacheWriteTokens": 0
+    },
+    "outputTokens": 20,
+    "outputTokenDetails": {
+     "textTokens": 20,
+     "reasoningTokens": 0
+    },
+    "totalTokens": 858,
+    "raw": {
+     "service_tier": "standard",
+     "input_tokens": 838,
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 0,
+     "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+     },
+     "output_tokens": 20,
+     "inference_geo": "not_available",
+     "speed": "standard",
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     }
+    }
+   },
+   "response": {
+    "id": "msg_4",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "claude-haiku-4-5-20251001"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "end_turn",
+   "stoppedBy": "model",
+   "totalUsage": {
+    "inputTokens": 1458,
+    "inputTokenDetails": {
+     "noCacheTokens": 1458,
+     "cacheReadTokens": 0,
+     "cacheWriteTokens": 0
+    },
+    "outputTokens": 217,
+    "outputTokenDetails": {
+     "textTokens": 74,
+     "reasoningTokens": 143
+    },
+    "totalTokens": 1675
+   }
+  }
+ ],
+ "google (ai 7.1.7)": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "reasoning-start",
+   "id": "0"
+  },
+  {
+   "type": "reasoning-delta",
+   "id": "0",
+   "text": "**Evaluating Italian geographic coordinates**\n\nI am currently analyzing the spatial positioning of Rome and Turin to determine which city lies at a higher latitude, preparing to query the weather service specifically for the northernmost location as instructed.\n\n"
+  },
+  {
+   "type": "reasoning-end",
+   "id": "0"
+  },
+  {
+   "type": "tool-input-start",
+   "id": "call_1",
+   "toolName": "weather",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   },
+   "dynamic": false
+  },
+  {
+   "type": "tool-input-delta",
+   "id": "call_1",
+   "delta": "{\"city\":\"Turin\"}",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "tool-input-end",
+   "id": "call_1",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {
+    "city": "Turin"
+   },
+   "output": {
+    "celsius": 21,
+    "city": "Turin"
+   },
+   "dynamic": false,
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-2"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "STOP",
+   "usage": {
+    "inputTokens": 70,
+    "inputTokenDetails": {
+     "noCacheTokens": 70,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 221,
+    "outputTokenDetails": {
+     "textTokens": 15,
+     "reasoningTokens": 206
+    },
+    "totalTokens": 291,
+    "raw": {
+     "thoughtsTokenCount": 206,
+     "promptTokenCount": 70,
+     "candidatesTokenCount": 15,
+     "totalTokenCount": 291,
+     "serviceTier": "standard",
+     "promptTokensDetails": [
+      {
+       "modality": "TEXT",
+       "tokenCount": 70
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "GcEua4TdKa7Z9tMP5IeEuAo_3",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "gemini-3.8-flash"
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "Turin is further north than Rome, with a current temperature of 21"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "°C."
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "",
+   "providerMetadata": {
+    "google": {
+     "thoughtSignature": "SIGNED-google-4"
+    }
+   }
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "STOP",
+   "usage": {
+    "inputTokens": 362,
+    "inputTokenDetails": {
+     "noCacheTokens": 362,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 77,
+    "outputTokenDetails": {
+     "textTokens": 19,
+     "reasoningTokens": 58
+    },
+    "totalTokens": 439,
+    "raw": {
+     "thoughtsTokenCount": 58,
+     "promptTokenCount": 362,
+     "candidatesTokenCount": 19,
+     "totalTokenCount": 439,
+     "serviceTier": "standard",
+     "promptTokensDetails": [
+      {
+       "modality": "TEXT",
+       "tokenCount": 362
+      }
+     ]
+    }
+   },
+   "response": {
+    "id": "G8Eua9LgN9TS1e8Pns3ToAo_5",
+    "timestamp": "1970-01-01T00:00:00.000Z",
+    "modelId": "gemini-3.8-flash"
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "STOP",
+   "stoppedBy": "model",
+   "totalUsage": {
+    "inputTokens": 432,
+    "inputTokenDetails": {
+     "noCacheTokens": 432,
+     "cacheReadTokens": 0
+    },
+    "outputTokens": 298,
+    "outputTokenDetails": {
+     "textTokens": 34,
+     "reasoningTokens": 264
+    },
+    "totalTokens": 730
+   }
+  }
+ ]
+}

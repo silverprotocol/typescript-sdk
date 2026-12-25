@@ -98,6 +98,38 @@ Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
 
+### Events stored by an earlier version
+
+Versions 0.7.0 to 0.12.17 and 1.0.0-rc.1 to 1.0.0-rc.16 could give two text or
+reasoning blocks of one run the same id, mostly when a model thought, called a tool and then answered.
+The fold rejects the second block, so that answer is missing from the folded result.
+Upgrading doesn't change events you already stored, but you can repair them before
+you fold them:
+
+```js
+// Pass ALL stored events of a conversation, in the order they were emitted.
+function repairBlockIds(events) {
+  let used = new Set();
+  let current = new Map();
+  return events.map((event) => {
+    if (event.seq === 0) { used = new Set(); current = new Map(); } // a new run
+    const [, kind, part] = /^(text|reasoning)\.(start|delta|end|opaque)$/.exec(event.type) ?? [];
+    if (kind === undefined) return event;
+    const key = `${kind}:${event.id}`;
+    if (part === "start") {
+      let id = event.id;
+      for (let n = 1; used.has(id); n++) id = `${event.id}:repeat-${n}`;
+      used.add(id);
+      current.set(key, id);
+    }
+    return { ...event, id: current.get(key) ?? event.id };
+  });
+}
+```
+
+It needs the stored events: a folded result that lost the answer doesn't contain it.
+A repaired block gets a new id, such as `0:repeat-1`.
+
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
 version `1.0.0-draft.8`.

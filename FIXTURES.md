@@ -178,6 +178,15 @@ the engine itself generates (carrying `state`, `nonce` and a PKCE challenge),
 with every credential member seeded by a `SEED_` placeholder. It has its own
 gate, `GEN_ADK_AUTH_URI=1`, so regenerating it never rewrites the others.
 
+`packages/e2e/fixtures/vercel-signed/streams.json` holds four LIVE tool loops
+through the AI SDK (2026-12-26): `@ai-sdk/anthropic` 3.0.150 and 4.0.128 with
+`claude-haiku-4-5` and extended thinking, and `@ai-sdk/google` 3.0.156 and 4.0.149
+with `gemini-3.8-flash`, on `ai` 6.0.353 and 7.1.7. They are `fullStream` parts,
+trimmed: signatures are replaced by `SIGNED-…` markers and ids by short ones, one
+for one; `performance`, request, response headers and the finish step's provider
+metadata are removed. Block ids are untouched, because their repeats are the point.
+`vercel-block-ids.test.ts` gates them.
+
 `packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
 with a stub A2A `client` that streams the peer's chunks (no model, no key, no
