@@ -369,6 +369,7 @@ export interface AdkEvent {
     /** Per-modality token counts (carried verbatim on the Live path only). */
     promptTokensDetails?: JsonValue;
     responseTokensDetails?: JsonValue;
+    candidatesTokensDetails?: JsonValue;
   };
   /** Per-part safety ratings from the Gemini Candidate. */
   safetyRatings?: Array<{
@@ -799,7 +800,9 @@ function isAdkEvent(v: unknown): v is AdkEvent {
  * and Google's own summed total rides `totalTokensRaw` only where it differs;
  * with no reported total, neither is emitted. This facet recognises the Live
  * API by the field: `responseTokenCount` appears only on @google/genai's Live
- * UsageMetadata. A normalizer reading the raw Vertex Live wire decides by the
+ * UsageMetadata. From @google/adk 2.7.0 a Live report spells that counter
+ * `candidatesTokenCount`; `live` says the counts are Live's all the same (see
+ * liveReportsOnly in the normalizer). A normalizer reading the raw Vertex Live wire decides by the
  * API, not by the field name. Known upstream gap: @google/adk's Interactions-API route synthesizes
  * usageMetadata WITHOUT thoughts (candidates = total_output_tokens, total =
  * in + out), so on that route outputTokens is exclusive and reasoningTokens
@@ -808,7 +811,7 @@ function isAdkEvent(v: unknown): v is AdkEvent {
  * every summed event carried `totalTokenCount` (Gemini always does); a turn
  * mixing total-bearing and total-less events could balance by accident.
  */
-function mapUsage(um: AdkEvent["usageMetadata"]): AgUsage | undefined {
+function mapUsage(um: AdkEvent["usageMetadata"], live = false): AgUsage | undefined {
   if (um === undefined) return undefined;
   const candidates = um.candidatesTokenCount;
   const thoughts = um.thoughtsTokenCount;
@@ -817,7 +820,7 @@ function mapUsage(um: AdkEvent["usageMetadata"]): AgUsage | undefined {
   // live-bargein-gemini38live: 609 + 25 = 634, with 256 thoughts beside them).
   // So on Live the total cannot show whether thoughts are included, and they
   // always fold in: outputTokens = response + thoughts (SPEC §4 inclusion).
-  const response = candidates === undefined ? um.responseTokenCount : undefined;
+  const response = live ? (candidates ?? um.responseTokenCount) : candidates === undefined ? um.responseTokenCount : undefined;
   const generated = candidates ?? response;
   const alreadyInclusive =
     response === undefined &&
@@ -1250,6 +1253,35 @@ function onlyStateChange(ev: AdkEvent): boolean {
     }
   }
   return true;
+}
+
+/** Whether an event is a usage report and nothing else, as ADK's Live aggregator
+ *  yields it from `@google/adk` 2.7.0 on (utils/live_connection_utils.js):
+ *  generateContent's counter names, a model version, no `partial` and no finish
+ *  reason. A generateContent response can have this shape too (an after-model
+ *  callback that returns no content), so the shape alone does not say Live. */
+function isBareUsageReport(event: AdkEvent): boolean {
+  const { usageMetadata: um, modelVersion, branch: _branch, ...rest } = event;
+  if (!isJsonObject(um) || typeof modelVersion !== "string" || um.candidatesTokenCount === undefined || um.responseTokenCount !== undefined) return false;
+  return onlyStateChange(rest) && !stateRecordOnly(rest);
+}
+
+/** Whether an event is one only a Live session (`runLive`) yields: a usage
+ *  report under Live's own counter name, a transcription, an interruption, a
+ *  session update, or a generation's bare `turnComplete`. */
+function isLiveEvidence(event: AdkEvent): boolean {
+  if (event.usageMetadata?.responseTokenCount !== undefined || event.interrupted === true) return true;
+  if (event.inputTranscription !== undefined || event.outputTranscription !== undefined) return true;
+  if (Object.hasOwn(event, "liveSessionResumptionUpdate") || Object.hasOwn(event, "goAway")) return true;
+  const { turnComplete, modelVersion, branch: _branch, interrupted: _interrupted, groundingMetadata: _grounding, ...rest } = event;
+  return turnComplete === true && typeof modelVersion === "string" && onlyStateChange(rest);
+}
+
+/** Whether a text event has the shape of the repeat ADK's Live aggregator yields
+ *  of a message's streamed text: `partial: false`, and neither a finish reason
+ *  nor a usage report, which the close of a streamed generateContent call has. */
+function isLiveRepeatShape(event: AdkEvent): boolean {
+  return event.partial === false && event.finishReason === undefined && event.usageMetadata === undefined && event.turnComplete !== true;
 }
 
 /** Whether an event is a state record and nothing else: a non-empty
@@ -3098,6 +3130,16 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // aggregator and Live path mark their repeats so) nor another state record
   // closes the window first, as the call the record followed had ended; any
   // of those three keeps it open, as the record came from inside the call.
+  // Whether the invocation has yielded an event only a Live session yields; and,
+  // per turn, whether every usage report it counted was a bare one
+  // (isBareUsageReport). Both together say the turn's counts are Live's.
+  let liveSession = false;
+  const liveReportsOnly = new Map<string, boolean>();
+  const pendingUsageDetails = new Map<string, Array<{ [k: string]: JsonValue }>>();
+  // The text windows a Live record kept open (settleLiveHold): the text streamed
+  // since the record, which is all the window would hold had it closed there,
+  // and whether the record's shape alone suggested Live.
+  const heldByLiveRecord = new Map<string, { turnId: string; since: string; shapeOnly: boolean }>();
   const heldByStateRecord = new Set<string>();
   // ADK's own aggregation of each relayed artifact, as
   // a2a_remote_agent_run_processor aggregatePartial keeps it (@google/adk
@@ -3335,7 +3377,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       return;
     }
     closedTurns.add(turnId);
-    const usage = mapUsage(usageByTurn.get(turnId));
+    const usage = usageOf(turnId);
     a.closeMessage(messageId);
     a.closeTurnDone(turnId, {
       outcome: { type: "paused", asks },
@@ -3372,7 +3414,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
     a.closeMessage(messageId);
     // The turn's accrued usage rides its terminal.
-    const usage = mapUsage(usageByTurn.get(turnId) ?? event.usageMetadata);
+    const usage = usageOf(turnId, event.usageMetadata);
     // SPEC §4's safety_blocked conformance note: a safety_blocked close
     // carries safety[].category so the collapsed reason stays recoverable. A
     // blocked rating names it; when no rating does (ADK 2.1.0 delivers none on
@@ -3538,7 +3580,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           closePaused(turnId, messageId, asks);
           closeErrorTurn(turnId, error, undefined);
         } else {
-          closeInvocationError(turnId, error, mapUsage(usageByTurn.get(turnId)));
+          closeInvocationError(turnId, error, usageOf(turnId));
         }
         continue;
       }
@@ -3553,7 +3595,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         continue;
       }
       closedTurns.add(turnId);
-      const usage = mapUsage(usageByTurn.get(turnId));
+      const usage = usageOf(turnId);
       a.closeMessage(messageId);
       a.closeTurnDone(turnId, {
         outcome: { type: "success" },
@@ -3588,7 +3630,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // The turn closes with the host's code and message and its accumulated
       // usage plus any usage the host reports, which covers only work the
       // stream did not report (spec §8.0 host obligation 1 and item 35).
-      const usage = sumUsage(mapUsage(usageByTurn.get(turnId)), err.usage);
+      const usage = sumUsage(usageOf(turnId), err.usage);
       a.closeMessage(`msg_${turnId}`);
       a.closeTurnError(turnId, { message: err.message, code: err.code, ...(usage !== undefined ? { usage } : {}) });
       closed++;
@@ -3786,6 +3828,32 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     );
   }
 
+  /** A turn's usage, read as Live's when its reports are. */
+  function usageOf(turnId: string, fallback?: AdkEvent["usageMetadata"]): AgUsage | undefined {
+    return mapUsage(usageByTurn.get(turnId) ?? fallback, liveSession && liveReportsOnly.get(turnId) === true);
+  }
+
+  /** A window a Live record kept open is for ADK's repeat of the text it holds.
+   *  A full text that is no such repeat closes it first, at the record, so that
+   *  text is read as if the record had ended its message. */
+  function settleLiveHold(turnId: string, event: AdkEvent, parts: readonly AdkPart[], skipped: ReadonlySet<number>): void {
+    if (event.partial === true) return;
+    const text = parts
+      .filter((p, idx) => !skipped.has(idx) && p.thought !== true && p.functionCall === undefined && typeof p.text === "string")
+      .map((p) => p.text ?? "")
+      .join("");
+    if (text.length === 0) return;
+    for (const [key, held] of [...heldByLiveRecord]) {
+      if (held.turnId !== turnId) continue;
+      heldByLiveRecord.delete(key);
+      const streamed = streamedText.get(key) ?? "";
+      const repeats = streamed.startsWith(text) || streamed.endsWith(text) || text.startsWith(streamed);
+      if (repeats && (!held.shapeOnly || isLiveRepeatShape(event))) continue;
+      if (held.since.length > 0) streamedText.set(key, held.since);
+      else streamedText.delete(key);
+    }
+  }
+
   function drive(event: AdkEvent, relayEchoOmitted = 0): void {
     const turnId = liveTurnFor(event, relayEchoOmitted > 0);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
@@ -3796,6 +3864,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // nothing is left of it: its marker needs a turn, so it opens the next
     // generation as an event with content would.
     if (turnId === undefined) return;
+    if (isLiveEvidence(event)) liveSession = true;
     const messageId = ensureOpen(turnId);
     // A relayed repeat of the forwarded request whose parts push() removed:
     // one content-free marker, after the opening of the turn the event maps
@@ -3888,6 +3957,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // the relaying agent's own failure event ends every relayed window of its
     // author and node path. An empty text part is not text.
     settleStateRecordHold(turnId, event, stateRecord);
+    settleLiveHold(turnId, event, parts, skipped);
     const {
       isTextPart,
       carriesText,
@@ -3968,7 +4038,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       !Object.hasOwn(event, "goAway") &&
       !(isJsonObject(stateDelta) && Object.keys(stateDelta).length > 0) &&
       !(isJsonObject(artifactDelta) && Object.keys(artifactDelta).length > 0);
-    const usageReportOnly = endsNoCall && event.interrupted !== true && event.usageMetadata?.responseTokenCount !== undefined;
+    const bareReport = isBareUsageReport(event);
+    const usageReportOnly = (endsNoCall && event.interrupted !== true && event.usageMetadata?.responseTokenCount !== undefined) || bareReport;
     const groundingOnly = endsNoCall && event.groundingMetadata !== undefined;
     const keepsWindowOpen =
       !carriesText &&
@@ -3977,11 +4048,17 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         event.outputTranscription !== undefined ||
         (event.partial === false && parts.length > 0) ||
         (parts.length > 0 && parts.every((p) => p.functionResponse !== undefined)));
-    if (isPartial) streamedText.set(ownKey, accumulated);
+    if (isPartial) {
+      streamedText.set(ownKey, accumulated);
+      const held = heldByLiveRecord.get(ownKey);
+      if (held !== undefined) held.since += accumulated.slice(alreadyStreamed.length);
+    }
     else if (carriesText) for (const key of snapshot !== null ? candidates : [readKey]) streamedText.delete(key);
     else if (stateRecord) {
       for (const key of candidates) if (streamedText.has(key)) heldByStateRecord.add(key);
     } else if (!keepsWindowOpen) for (const key of [...candidates, ...relayWindowsEndedBy(streamedText, turnId, event, relay)]) streamedText.delete(key);
+    if (bareReport && !isPartial) for (const key of candidates) if (streamedText.has(key)) heldByLiveRecord.set(key, { turnId, since: "", shapeOnly: true });
+    for (const key of [...heldByLiveRecord.keys()]) if (!streamedText.has(key)) heldByLiveRecord.delete(key);
     if (mirrorKey !== undefined) adkAggregation.delete(mirrorKey);
     trackAdkAggregation(event, parts, skipped);
 
@@ -4036,17 +4113,29 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  summed. Each report re-emits the whole list (message metadata folds by
    *  key, so the last emission holds every report). The list is the TURN's,
    *  like the turn-summed `usage`, and rides the turn's current message; a turn
-   *  with more than one message carries it on the later one. Live path only
-   *  (`responseTokenCount` present): generateContent streams are unchanged. */
+   *  with more than one message carries it on the later one. Live path only:
+   *  generateContent streams are unchanged. From `@google/adk` 2.7.0 the value of
+   *  `responseTokensDetails` comes from `candidatesTokensDetails`. */
   function carryLiveUsageDetails(event: AdkEvent, turnId: string, messageId: string, isPartial: boolean): void {
     const um = event.usageMetadata;
-    if (isPartial || um === undefined || um.responseTokenCount === undefined || um.candidatesTokenCount !== undefined) return;
-    const entry: { [k: string]: JsonValue } = {
-      ...(um.promptTokensDetails !== undefined ? { promptTokensDetails: um.promptTokensDetails } : {}),
-      ...(um.responseTokensDetails !== undefined ? { responseTokensDetails: um.responseTokensDetails } : {}),
-    };
-    if (Object.keys(entry).length === 0) return;
-    const list = [...(usageDetailsByTurn.get(turnId) ?? []), entry];
+    if (!isPartial && um !== undefined) {
+      const bare = isBareUsageReport(event);
+      const named = um.responseTokenCount !== undefined && um.candidatesTokenCount === undefined;
+      // A report with neither output counter says nothing about whose it is.
+      if (um.candidatesTokenCount !== undefined || um.responseTokenCount !== undefined) liveReportsOnly.set(turnId, bare && liveReportsOnly.get(turnId) !== false);
+      const response = bare ? um.candidatesTokensDetails : um.responseTokensDetails;
+      const entry: { [k: string]: JsonValue } = {
+        ...(um.promptTokensDetails !== undefined ? { promptTokensDetails: um.promptTokensDetails } : {}),
+        ...(response !== undefined ? { responseTokensDetails: response } : {}),
+      };
+      if ((bare || named) && Object.keys(entry).length > 0) pendingUsageDetails.set(turnId, [...(pendingUsageDetails.get(turnId) ?? []), entry]);
+    }
+    // A bare report's details wait until the invocation shows it is Live. The
+    // turnComplete that closes a Live turn shows it, so none waits longer.
+    const pending = pendingUsageDetails.get(turnId);
+    if (pending === undefined || !liveSession) return;
+    pendingUsageDetails.delete(turnId);
+    const list = [...(usageDetailsByTurn.get(turnId) ?? []), ...pending];
     usageDetailsByTurn.set(turnId, list);
     a.emit({ type: "message.metadata", messageId, metadata: { usageDetails: list } });
   }
@@ -4113,7 +4202,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  host-completion event nor flush() adds a terminal. */
   function closeCancelled(turnId: string): void {
     closedTurns.add(turnId);
-    a.closeMessage(`msg_${turnId}`, mapUsage(usageByTurn.get(turnId)));
+    a.closeMessage(`msg_${turnId}`, usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
   }
 
@@ -4121,7 +4210,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     interruptPending.delete(turnId);
     interruptClosed.add(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(`msg_${turnId}`, mapUsage(usageByTurn.get(turnId)));
+    a.closeMessage(`msg_${turnId}`, usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "interrupted" });
   }
 
@@ -4214,11 +4303,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           continue;
         }
         if (error !== undefined) {
-          closeInvocationError(turnId, error, mapUsage(usageByTurn.get(turnId)));
+          closeInvocationError(turnId, error, usageOf(turnId));
           continue;
         }
         closedTurns.add(turnId);
-        a.closeMessage(`msg_${turnId}`, mapUsage(usageByTurn.get(turnId)));
+        a.closeMessage(`msg_${turnId}`, usageOf(turnId));
       }
       return a.flush();
     },
