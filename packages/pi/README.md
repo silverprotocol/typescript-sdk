@@ -145,6 +145,8 @@ first failure is reported.
   reply put back with Pi's own fields, followed by a callback of yours that throws
   before the model is called, is counted as a new reply.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
+- **Pushing after `flush()` is not supported.** It doesn't throw, but the events come
+  back as ext events and are not part of the record. Use a new normalizer for each run.
 - A tool event that arrives after its run closed is carried as an ext event, not
   as a result.
 

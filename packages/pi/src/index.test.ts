@@ -960,10 +960,20 @@ describe("what stays off the stream", () => {
     expect(count(end(m))).toEqual([]);
   });
 
-  it("leaves out nothing of another role that holds the same text", () => {
-    const r = run([...OPEN, ...textReply("PROMPT"), CLOSE]);
-    expect(r.of(MARKER)).toHaveLength(0);
-    expect(JSON.stringify(r.out)).toContain("PROMPT");
+  it("leaves a message out by its role only, never by what it holds", () => {
+    const holds = { ...said, ...changed };
+    const controls: [string, Obj[], RegExp][] = [
+      ["assistant", [...reply({ ...holds, ...msg([text("PROMPT VALUE")]) })], /PROMPT VALUE/],
+      ["tool result", [...callReply(call("c1")), toolEnd("c1", {}, { content: [text("PROMPT VALUE")] }), toolMsg("c1", { ...holds, content: [text("PROMPT VALUE")] }), CALL_END], /PROMPT VALUE/],
+      ["tool result the host supplied", [toolMsg("old", { ...holds, content: [text("PROMPT VALUE")] })], /PROMPT VALUE/],
+      // Pi repeats the host's own user messages, and none is emitted, whatever it holds.
+      ["user", whole({ role: "user", timestamp: 1, ...holds }), /^((?!PROMPT).)*$/s],
+    ];
+    for (const [name, natives, wire] of controls) {
+      const r = run([...OPEN, ...natives, CLOSE]);
+      expect(r.of(MARKER), name).toHaveLength(0);
+      expect(JSON.stringify(r.out), name).toMatch(wire);
+    }
   });
 
   it("keeps only the type and code of a diagnostic", () => {
