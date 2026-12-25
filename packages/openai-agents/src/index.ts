@@ -3767,8 +3767,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   // are mapped. A Chat Completions model, the AI SDK adapter and a host's own
   // Model stream their reply in other shapes, so its text, reasoning and tool
   // calls reach no event. §8.0 "Graceful degradation" wants that visible: one
-  // non-terminal `error` for each such model round, with nothing of the
-  // provider's data in it.
+  // non-terminal `error` for each such model round, with nothing of that reply
+  // in it. A Responses stream whose `response.*` events a host filters out or
+  // reorders reads the same. Core stamps the last turn opened on the error; after
+  // a handoff that is the source agent's closed turn, whose id holds the response
+  // id of that agent's reply.
   let roundIsResponses = false; // a `response.*` event was seen this round
   let roundHasOther = false; // something of a reply was seen in another shape
   let roundDone = false; // `response_done` came with no `response.*` event yet
@@ -3780,7 +3783,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         type: "error",
         code: "unsupported_model_stream",
         message:
-          "This model's stream is not supported yet, so its reply (text, reasoning and tool calls) is not mapped into these events. Only the OpenAI Responses API is supported.",
+          "A model reply arrived without the OpenAI Responses API events this package reads, so its text, reasoning and tool calls are not mapped. Likely causes: the model does not use the Responses API (Chat Completions, an AI SDK model or a custom Model class), or those events were filtered out or reordered before they reached this package.",
         retriable: false,
       });
     }
