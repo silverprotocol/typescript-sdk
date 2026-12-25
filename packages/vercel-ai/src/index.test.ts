@@ -1663,14 +1663,14 @@ describe("StreamProviderError carry — arm B: error then EOF (flush self-seal)"
     expectAllParse(out);
   });
 
-  it("a plain object exposing code/type (pre-7.0.80 raw frame, unwrapped) carries code; message text unchanged", () => {
+  it("a plain object exposing code/type (pre-7.0.80 raw frame, unwrapped) carries code and its message", () => {
     const out = run([{ type: "start" }, { type: "error", error: OPENAI_ERROR_FRAME }]);
     const terminal = out.find((e) => e.type === "turn.error");
     expect(terminal).toStrictEqual({
       type: "turn.error",
       seq: 2,
       turnId: "turn_vercel_1",
-      message: JSON.stringify(OPENAI_ERROR_FRAME), // errText for plain objects — unchanged
+      message: OPENAI_ERROR_FRAME.message,
       code: "rate_limit_exceeded",
     });
     expectAllParse(out);
@@ -1708,11 +1708,11 @@ describe("StreamProviderError carry — negative controls (absent fields ⇒ byt
     expectAllParse(out);
   });
 
-  it("plain object WITHOUT code/type/isRetryable: JSON message, no code/retriable keys", () => {
+  it("plain object WITHOUT code/type/isRetryable or a message: the fixed text, no code/retriable keys", () => {
     const out = run([{ type: "start" }, { type: "error", error: { foo: "bar" } }]);
     expect(out.slice(1)).toStrictEqual([
-      { type: "error", seq: 1, message: '{"foo":"bar"}', turnId: "turn_vercel_1" },
-      { type: "turn.error", seq: 2, turnId: "turn_vercel_1", message: '{"foo":"bar"}' },
+      { type: "error", seq: 1, message: "Unknown error", turnId: "turn_vercel_1" },
+      { type: "turn.error", seq: 2, turnId: "turn_vercel_1", message: "Unknown error" },
     ]);
     expectAllParse(out);
   });
