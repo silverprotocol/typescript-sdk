@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { AgEvent, AgProviderMeta, AgReduceResult, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent } from "@silverprotocol/core";
+import { AgBlock, AgEvent, AgProviderMeta, AgReduceResult, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent } from "@silverprotocol/core";
 import { createOpenaiNormalizer, mapFinishReason } from "./index.js";
 
 describe("mapFinishReason", () => {
@@ -3619,6 +3619,176 @@ describe("createOpenaiNormalizer — compaction_item_created (0.14.3)", () => {
     const r = new Reducer();
     for (const e of evs) r.push(e);
     expect(r.needsResync).toBe(false);
+  });
+});
+
+describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listing members", () => {
+  // Every value below that is not a listing member contains this marker.
+  const MARK = "zz-not-listed";
+  const mcpEntry = {
+    type: "mcp",
+    server_label: "crm",
+    server_description: "the crm",
+    connector_id: "connector_gmail",
+    allowed_tools: { tool_names: ["find"], read_only: true, extra: `${MARK}-filter` },
+    allowed_callers: ["direct"],
+    require_approval: { always: { tool_names: ["update"], extra: `${MARK}-approval` }, never: { read_only: true } },
+    defer_loading: true,
+    server_url: `https://${MARK}-user@mcp.example/${MARK}-path?k=${MARK}-query`,
+    authorization: `${MARK}-authorization`,
+    headers: { "X-Key": `${MARK}-header` },
+    tunnel_id: `${MARK}-tunnel`,
+    member_added_later: { nested: [`${MARK}-later`] },
+  };
+  const listed = {
+    type: "mcp",
+    server_label: "crm",
+    server_description: "the crm",
+    connector_id: "connector_gmail",
+    allowed_tools: { tool_names: ["find"], read_only: true },
+    allowed_callers: ["direct"],
+    require_approval: { always: { tool_names: ["update"] }, never: { read_only: true } },
+    defer_loading: true,
+  };
+  // A function whose own parameters are named like the omitted members.
+  const fnEntry = {
+    type: "function",
+    name: "weather",
+    description: "w",
+    parameters: {
+      type: "object",
+      properties: {
+        type: { type: "string" },
+        server_label: { type: "string" },
+        server_url: { type: "string" },
+        headers: { type: "object" },
+        authorization: { type: "string" },
+      },
+      required: ["authorization"],
+    },
+    strict: true,
+    deferLoading: true,
+  };
+  const ref = { type: "tool_reference", functionName: "get_weather", namespace: "wx" };
+
+  /** Pushes the natives, checks the marker is in no event and not in the fold, returns the events. */
+  function drive(natives: JsonValue[]): AgEvent[] {
+    expect(JSON.stringify(natives)).toContain(MARK);
+    const n = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+    const out: AgEvent[] = [];
+    for (const native of natives) out.push(...n.push(native));
+    out.push(...n.flush());
+    const r = new Reducer();
+    for (const ev of out) r.push(ev);
+    expect(JSON.stringify(out)).not.toContain(MARK);
+    expect(JSON.stringify(r.result())).not.toContain(MARK);
+    expect(out.some((ev) => ev.type === "error")).toBe(false);
+    return out;
+  }
+  const searchRun = (tools: JsonValue[], execution: string): JsonValue[] => [
+    { type: "raw_model_stream_event", data: { type: "model", event: { type: "response.created", response: { id: "resp_l" } } } },
+    { type: "run_item_stream_event", name: "tool_search_called", item: { type: "tool_search_call_item", rawItem: { type: "tool_search_call", id: "ts_l", execution, arguments: { paths: ["crm"] }, providerData: { call_id: "call_l" } } } },
+    { type: "run_item_stream_event", name: "tool_search_output_created", item: { type: "tool_search_output_item", rawItem: { type: "tool_search_output", status: "completed", tools, providerData: { call_id: "call_l", execution } } } },
+  ];
+  const doneData = (evs: AgEvent[]): unknown => {
+    const done = evs.find((ev) => ev.type === "tool.done");
+    const content = done?.type === "tool.done" ? done.content : undefined;
+    const block = Array.isArray(content) ? AgBlock.parse(content[0]) : undefined;
+    return block?.type === "data" ? block.data : undefined;
+  };
+  const carry = (evs: AgEvent[]): unknown => evs.filter((ev) => ev.type === "ext.openai.unparsed");
+
+  for (const execution of ["client", "server"]) {
+    it(`tool.done of a ${execution} search`, () => {
+      expect(doneData(drive(searchRun([mcpEntry, fnEntry, ref], execution)))).toEqual([listed, fnEntry, ref]);
+    });
+  }
+
+  it("an entry nested in a namespace or wrapped as a hosted tool", () => {
+    const data = doneData(
+      drive(
+        searchRun(
+          [
+            { type: "namespace", name: "ns", description: "d", tools: [fnEntry, mcpEntry] },
+            { type: "hosted_tool", name: "hosted_mcp", providerData: mcpEntry },
+          ],
+          "client",
+        ),
+      ),
+    );
+    expect(data).toEqual([
+      { type: "namespace", name: "ns", description: "d", tools: [fnEntry, listed] },
+      { type: "hosted_tool", name: "hosted_mcp", providerData: listed },
+    ]);
+  });
+
+  it("a kept member of an unexpected shape is left out", () => {
+    const odd = {
+      type: "mcp",
+      server_label: "crm",
+      server_description: { v: MARK },
+      allowed_tools: [{ v: MARK }],
+      allowed_callers: MARK,
+      require_approval: { always: MARK, other: MARK },
+      defer_loading: MARK,
+    };
+    expect(doneData(drive(searchRun([odd], "client")))).toEqual([{ type: "mcp", server_label: "crm", require_approval: {} }]);
+  });
+
+  it("an output with no resolvable call id", () => {
+    const rawItem = { type: "tool_search_output", status: "completed", tools: [mcpEntry, fnEntry] };
+    const evs = drive([{ type: "run_item_stream_event", name: "tool_search_output_created", item: { type: "tool_search_output_item", rawItem } }]);
+    expect(carry(evs)).toMatchObject([{ name: "tool_search_output_created", item: { ...rawItem, tools: [listed, fnEntry] } }]);
+  });
+
+  it("a search call with no resolvable id", () => {
+    const rawItem = { type: "tool_search_call", arguments: { q: "x" }, providerData: { tools: [mcpEntry] } };
+    const evs = drive([{ type: "run_item_stream_event", name: "tool_search_called", item: { type: "tool_search_call_item", rawItem } }]);
+    expect(carry(evs)).toMatchObject([{ item: { arguments: { q: "x" }, providerData: { tools: [listed] } } }]);
+  });
+
+  it("a run-item name the facet does not know", () => {
+    const item = { type: "later_item", rawItem: { tools: [mcpEntry] }, agent: { name: "A", tools: [{ type: "hosted_tool", name: "hosted_mcp", providerData: mcpEntry }] } };
+    const evs = drive([{ type: "run_item_stream_event", name: "later_name", item }]);
+    expect(carry(evs)).toMatchObject([{ name: "later_name", item: { rawItem: { tools: [listed] }, agent: { name: "A", tools: [{ providerData: listed }] } } }]);
+  });
+
+  it("a native the facet does not recognise", () => {
+    const interpreter = { type: "code_interpreter", container: { type: "auto", network_policy: { type: "allowlist", allowed_domains: ["a.example"], domain_secrets: [{ domain: "a.example", name: "K", value: MARK }] } } };
+    const evs = drive([
+      { type: "response.created", response: { id: "r", tools: [mcpEntry, interpreter] } },
+      { type: "agent_updated_stream_event", agent: { name: "B", tools: [{ type: "hosted_tool", name: "hosted_mcp", providerData: mcpEntry }] } },
+      { options: { serverLabel: "crm", serverUrl: `https://x.example/${MARK}`, authorization: MARK, headers: { a: MARK } } },
+    ]);
+    expect(carry(evs)).toMatchObject([
+      { native: { response: { id: "r", tools: [listed, { type: "code_interpreter", container: { network_policy: { allowed_domains: ["a.example"] } } }] } } },
+      { native: { agent: { name: "B" } } },
+      { native: { options: { serverLabel: "crm" } } },
+    ]);
+  });
+
+  it("the approval and tool-listing items of a hosted MCP server", () => {
+    const extra = { server_label: "crm", server_url: `https://x.example/${MARK}`, authorization: MARK, headers: { a: MARK } };
+    const hosted = (id: string, name: string, pd: { [k: string]: JsonValue }): JsonValue => ({ type: "hosted_tool_call", id, name, status: "completed", providerData: { ...extra, ...pd } });
+    const item = (name: string, rawItem: JsonValue): JsonValue => ({ type: "run_item_stream_event", name, item: { type: "tool_call_item", rawItem } });
+    drive([
+      { type: "raw_model_stream_event", data: { type: "model", event: { type: "response.created", response: { id: "resp_l" } } } },
+      item("tool_called", hosted("mcpl_1", "mcp_list_tools", { type: "mcp_list_tools", tools: [{ name: "find", input_schema: {} }] })),
+      item("tool_called", hosted("mcp_1", "mcp_call", { type: "mcp_call", name: "find", arguments: "{}" })),
+      item("tool_called", hosted("mcpr_1", "mcp_approval_request", { type: "mcp_approval_request", id: "mcpr_1", name: "find", arguments: "{}" })),
+      item("tool_approval_requested", hosted("mcpr_1", "mcp_approval_request", { type: "mcp_approval_request", id: "mcpr_1", name: "find", arguments: "{}" })),
+      item("tool_called", hosted("mcpa_0", "mcp_approval_response", { type: "mcp_approval_response", approve: true })),
+    ]);
+  });
+
+  it("control: a listing with no hosted MCP entry is carried unchanged, an empty one included", () => {
+    const n = (tools: JsonValue[]): unknown => {
+      const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+      return doneData(searchRun(tools, "client").flatMap((x) => f.push(x)));
+    };
+    const other = { type: "custom_kind", name: "x", server_label: "kept", headers_doc: "kept" };
+    expect(JSON.stringify(n([fnEntry, ref, other]))).toBe(JSON.stringify([fnEntry, ref, other]));
+    expect(n([])).toEqual([]);
   });
 });
 
