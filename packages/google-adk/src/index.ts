@@ -335,6 +335,12 @@ export interface AdkEvent {
      *  of its execution for this invocation" — FIRST-CLASS on the official
      *  `EventActions` since 2.0.0 (was already on this contract + ledger). */
     endOfAgent?: boolean;
+    /** The invocation a session rewind goes back to (`rewindBeforeInvocationId?:
+     *  string`, @google/adk 2.7.0). `Runner.rewindAsync` appends the event that
+     *  carries it to the session and does not yield it, so only a host that
+     *  replays `session.events` feeds one. Carried through the
+     *  `unmappedActions` ledger; the facet rewinds nothing. */
+    rewindBeforeInvocationId?: string;
     /** The structured answer SetModelResponseTool validated for an agent's
      *  output schema (`setModelResponse?: unknown`, @google/adk 2.6.0
      *  event_actions.d.ts). ADK sets it on the tool's functionResponse event
@@ -2463,6 +2469,8 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["agentState"] = carried.value;
     }
     if (actions.endOfAgent !== undefined) unmappedActions["endOfAgent"] = actions.endOfAgent;
+    if (actions.rewindBeforeInvocationId !== undefined)
+      unmappedActions["rewindBeforeInvocationId"] = JsonValue.parse(actions.rewindBeforeInvocationId);
     // 2.6.0: setModelResponse is the answer a model gave for the app's output
     // schema, and compaction a summary of earlier session events; both can hold
     // anything a session holds, so both take the node-data reduction.
