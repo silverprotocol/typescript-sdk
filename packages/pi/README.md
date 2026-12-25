@@ -108,6 +108,9 @@ first failure is reported.
 - **Two calls with the same id at the same time** keep their own results. If their
   text is identical but their structured results differ, the structured results are
   left off and carried as ext events, because Pi doesn't say which is whose.
+- **Usage of a message you inject** is left out, with one exception: an old model
+  reply put back with Pi's own fields, followed by a callback of yours that throws
+  before the model is called, is counted as a new reply.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
 - A tool event that arrives after its run closed is carried as an ext event, not
   as a result.

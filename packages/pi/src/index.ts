@@ -264,7 +264,7 @@ function mapUsage(v: JsonValue | undefined): AgUsage | undefined {
   const u = rec(v);
   if (u === undefined) return undefined;
   const [input, output, read, write, total] = ["input", "output", "cacheRead", "cacheWrite", "totalTokens"].map((k) => num(u[k]) ?? 0) as [number, number, number, number, number];
-  if (input + output + read + write + total === 0) return undefined;
+  if ([input, output, read, write, total].every((n) => n === 0)) return undefined;
   const reasoning = num(u["reasoning"]);
   const cost = num(rec(u["cost"])?.["total"]);
   const inputTokens = input + read + write;
@@ -368,7 +368,7 @@ interface ToolBlock { kind: "tool"; native?: string; wire?: string; name?: strin
 type Block = TextBlock | ToolBlock;
 /** A tool call's end event that has not landed: `wire` is its AgJSON call id. */
 interface Held { native: string; wire: string; event: Rec }
-interface OpenMessage { id: string; api: string; provider?: string; blocks: Map<number, Block>; usage?: AgUsage; streamed: boolean }
+interface OpenMessage { id: string; api: string; blocks: Map<number, Block>; usage?: AgUsage; streamed: boolean }
 
 function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   const a = new StreamAssembler();
@@ -454,8 +454,6 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
         // report that a hook threw. Pi stamps a thinking level on every reply and
         // none on that report.
         return seal(isFailureReport(rec(e["message"])) && sealing.m["thinkingLevel"] !== undefined);
-      case "turn_start":
-        return seal(false);
       default:
         return seal(true);
     }
@@ -470,8 +468,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     const id = `msg_${turn}_${++messages}`;
     const model = str(m["model"]);
     a.openMessage({ id, role: "assistant", turnId: turn, threadId, ...(stepId !== undefined ? { stepId } : {}), ...(model !== undefined ? { model } : {}) });
-    const provider = str(m["provider"]);
-    return { id, api: str(m["api"]) ?? "", blocks: new Map(), streamed: false, ...(provider !== undefined ? { provider } : {}) };
+    return { id, api: str(m["api"]) ?? "", blocks: new Map(), streamed: false };
   }
 
   function openText(msg: OpenMessage, i: number, kind: "text" | "reasoning"): TextBlock {
@@ -550,7 +547,6 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     b.native = native;
     b.name = name;
     b.wire = wire;
-    waiting.set(native, [...(waiting.get(native) ?? []), wire]);
     a.toolStart({ toolCallId: wire, name, messageId: msg.id, ...(wire !== native ? { toolMetadata: AgMeta.parse({ piToolCallId: native }) } : {}) });
     for (const d of b.held) a.toolArgsDelta(wire, d, { cumulative: false });
     b.held = [];
@@ -570,6 +566,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     };
     const key = JSON.stringify(fields);
     if (key === b.assembled) return;
+    // Only a finished call can run, so only a finished call can have a result.
+    const native = b.native ?? "";
+    if (b.assembled === undefined) waiting.set(native, [...(waiting.get(native) ?? []), b.wire]);
     b.assembled = key;
     a.emit({ type: "tool.args.assembled", toolCallId: b.wire, ...fields });
   }

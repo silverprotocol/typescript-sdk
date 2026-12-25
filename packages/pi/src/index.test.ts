@@ -37,12 +37,15 @@ const toolMsg = (id: string, more: Obj = {}): Obj => end({ role: "toolResult", t
 const callReply = (...calls: Obj[]): Obj[] => { const m = msg(calls, { stopReason: "toolUse" }); return [start(), end(m)]; };
 const CALL_END = turnEnd(msg([call("c1")], { stopReason: "toolUse" }));
 
-function run(natives: unknown[], options: PiNormalizerOptions = {}, aborted = false) {
+/** Normalizes one list of natives, and checks what must hold for every one. */
+function run(natives: unknown[], options: PiNormalizerOptions = {}, aborted = false, faults = 0) {
   const n = createPiNormalizer({ invokeId: "i", threadId: "T", ...options });
   const signal = { aborted };
   const out = [...natives.flatMap((e) => n.push(e, signal)), ...n.flush()] as Ev[];
   for (const e of out) expect(AgEvent.safeParse(e).success, JSON.stringify(e)).toBe(true);
   expect(out.map((e) => e["seq"])).toEqual(out.map((_, i) => i));
+  // The last-resort guard hides a fault behind an error event. Expect none.
+  expect(out.filter((e) => e.type === "error" && e["message"] === "normalizer error")).toHaveLength(faults);
   // Whatever opens is closed, once, by its own event.
   for (const [open, close] of [["turn.start", /^turn\.(done|error|abort)$/], ["step.start", /^step\.done$/], ["message.start", /^message\.end$/]] as const) {
     const id = (e: Ev) => (open === "turn.start" ? e["turnId"] : e["id"]);
@@ -96,6 +99,8 @@ describe("frame", () => {
     const m = msg([], { stopReason: "error", errorMessage: "late" });
     const r = run([...OPEN, ...textReply(), CLOSE, { type: "message_start", message: m }, end(m), turnEnd(m), CLOSE, CLOSE]);
     expect(r.turns.map((t) => t.outcome?.type)).toEqual(["success", "error"]);
+    expect(run([...OPEN, ...textReply(), CLOSE, CLOSE]).turns).toHaveLength(1);
+    expect(run([...OPEN, { type: PI_HOST_ERROR, message: "x" }, CLOSE]).turns).toHaveLength(1);
   });
 
   it("opens the turn on whichever run event comes first", () => {
@@ -312,6 +317,46 @@ describe("streaming", () => {
     if (_name === "longer text") expect(blocks(r)[0]).toMatchObject({ text: "abc" });
   });
 
+  it("lands a result on the call that was sent again, not the withdrawn one", () => {
+    const seen = [text("draft"), call("c1")];
+    const fin = msg([text("final"), call("c1")], { stopReason: "toolUse" });
+    const r = run([...OPEN, start(), upd("text_start", 0, seen), upd("text_delta", 0, seen, { delta: "draft" }), upd("toolcall_start", 1, seen), upd("toolcall_end", 1, seen, { toolCall: call("c1") }), end(fin), toolEnd("c1"), toolMsg("c1"), turnEnd(fin), CLOSE]);
+    expect(r.of("tool.done")).toMatchObject([{ toolCallId: "c1~2" }]);
+    expect(r.of("ext.silverprotocol.frame")).toHaveLength(0);
+  });
+
+  it("starts and completes a call as soon as Pi has finished it", () => {
+    const c = [call("c1", { x: 1 })];
+    const n = createPiNormalizer();
+    const out = [...OPEN, start(), upd("toolcall_end", 0, c, { toolCall: c[0] })].flatMap((e) => n.push(e));
+    expect(out.slice(-2).map((e) => e.type)).toEqual(["tool.start", "tool.args.assembled"]);
+  });
+
+  it("keeps every held argument delta, even equal ones", () => {
+    const none = [call("", {}, { name: "" })];
+    const r = run([...OPEN, start(), upd("toolcall_start", 0, none), upd("toolcall_delta", 0, none, { delta: "1" }), upd("toolcall_delta", 0, none, { delta: "1" }), upd("toolcall_delta", 0, [call("c9")], { delta: "2" })]);
+    expect(r.of("tool.args.delta").map((e) => e["delta"])).toEqual(["1", "1", "2"]);
+  });
+
+  it("keeps an empty block that carries a signature, and drops one that does not", () => {
+    const only = (c: Obj) => blocks(run([...OPEN, ...whole(msg([c]))]));
+    expect(only(text("", { textSignature: "S" }))).toHaveLength(1);
+    expect(only(thinking("", { thinkingSignature: "S" }))).toHaveLength(1);
+    expect(only(text(""))).toHaveLength(0);
+  });
+
+  it("closes an open reply before any other message", () => {
+    const half = [...OPEN, start(), upd("text_start", 0, [text("")]), upd("text_delta", 0, [text("a")], { delta: "a" })];
+    const r = run([...half, end({ role: "user", content: "hi", timestamp: 1 }), ...textReply(), CLOSE], { userMessages: true });
+    expect(r.messages.map((m) => m.role)).toEqual(["assistant", "user", "assistant"]);
+  });
+
+  it("reads messages with missing members", () => {
+    for (const m of [null, {}, { role: "assistant" }, msg([], { usage: undefined })]) {
+      expect(run([...OPEN, { type: "message_start", message: m }, end(m as Obj), turnEnd(m as Obj), CLOSE]).turns).toHaveLength(1);
+    }
+  });
+
   it("keeps streamed text when a failed call reports no content", () => {
     const fin = msg([], { stopReason: "error", errorMessage: "socket" });
     const r = run([...OPEN, start(), upd("text_start", 0, [text("")]), upd("text_delta", 0, [text("par")], { delta: "par" }), upd("toolcall_start", 1, [text("par"), call("c1")]), upd("toolcall_delta", 1, [text("par"), call("c1")], { delta: '{"x":1}' }), end(fin), turnEnd(fin), CLOSE]);
@@ -365,6 +410,13 @@ describe("unfinished calls", () => {
     const fail = msg([text("")], { stopReason: "error", errorMessage: "x" });
     const r = run([...OPEN, ...half, { type: "message_start", message: fail }, end(fail), turnEnd(fail), CLOSE]);
     expect(r.of("tool.args.assembled")).toHaveLength(0);
+  });
+
+  it("never take the result of a later call with the same id", () => {
+    const cut = msg([], { stopReason: "error", errorMessage: "x" });
+    const r = run([...OPEN, ...half, end(cut), { type: "turn_start" }, ...callReply(call("c1", { x: 2 })), toolEnd("c1"), toolMsg("c1"), CALL_END, CLOSE]);
+    expect(r.of("tool.start").map((e) => e["toolCallId"])).toEqual(["c1", "c1~2"]);
+    expect(r.of("tool.done")).toMatchObject([{ toolCallId: "c1~2" }]);
   });
 
   it("get a made-up id when the finished message has none, and still pair with their result", () => {
@@ -502,6 +554,7 @@ describe("how a run ends", () => {
     ["length", ["bedrock-converse-stream", "model_context_window_exceeded"], "context_window_exceeded"],
     ["stop", ["a-custom-api", "pause_turn"], "stop"],
     ["stop", ["anthropic-messages", "end_turn"], "stop"],
+    ["stop", ["a-custom-api", "incomplete.content_filter"], "stop"],
     ["never-seen", undefined, "unknown"],
   ])("%s with raw %j closes as %s", (stopReason, raw, finishReason) => {
     const m = msg([text("x")], { stopReason, ...(raw !== undefined ? { api: raw[0], rawStopReason: raw[1] } : {}) });
@@ -643,6 +696,8 @@ describe("approvals", () => {
     expect(close({ message: "Run t?" })).toMatchObject({ message: "Run t?", reason: "no" });
     expect(close({ message: "Run t?", reason: "mine", metadata: { k: 1 } })).toMatchObject({ reason: "mine", metadata: { k: 1, blockReason: "no" } });
     expect(close({ message: "no" })).not.toHaveProperty("reason");
+    const silent = run([...OPEN, ...callReply(call("c1")), ask, toolEnd("c1", { isError: true, durationMs: undefined }, { content: [], terminate: true }), CALL_END, CLOSE]);
+    expect((silent.turn.outcome as Ev)["asks"][0]).not.toHaveProperty("reason");
     expect(close({ reason: "no" })).not.toHaveProperty("metadata");
   });
 
@@ -790,6 +845,9 @@ describe("usage", () => {
     const fail = report("hook");
     const usageOf = (first: Obj, next: Obj) => run([...OPEN, ...whole(first), ...whole(next), turnEnd(next), CLOSE]).messages[0]!.usage?.inputTokens;
     expect(usageOf(msg([text("a")]), fail)).toBe(15);
+    expect(usageOf(msg([text("a")]), report("hook", { stopReason: "aborted" }))).toBe(15);
+    // Its turn_end was hidden, and the next step began.
+    expect(run([...OPEN, ...whole(msg([text("a")])), { type: "turn_start" }, ...textReply(), CLOSE]).turn.usage).toMatchObject({ inputTokens: 30 });
     expect(usageOf(msg([text("a")], { thinkingLevel: undefined }), fail)).toBeUndefined();
     // Followed by a real reply, it was injected, whether that reply failed or not.
     expect(usageOf(msg([text("a")]), msg([text("b")]))).toBeUndefined();
@@ -867,7 +925,7 @@ describe("push never throws", () => {
 
   it("turns a native it cannot read into one error event and goes on", () => {
     const trap = { type: "message_end", get message(): never { throw new Error("SECRET"); } };
-    const r = run([...OPEN, trap, ...textReply(), CLOSE]);
+    const r = run([...OPEN, trap, ...textReply(), CLOSE], {}, false, 1);
     expect(r.of("error")).toMatchObject([{ message: "normalizer error" }]);
     expect(JSON.stringify(r.out)).not.toContain("SECRET");
     expect(r.turn.outcome).toEqual({ type: "success" });
