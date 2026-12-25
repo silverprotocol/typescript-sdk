@@ -146,6 +146,21 @@ request has no frame: read the ask instead, and don't handle both. A request you
 `toolApproval` policy (ai 7) answered by itself makes no ask, and keeps its frame
 on both lines.
 
+### Signed reasoning
+
+Anthropic and Gemini sign parts of a reply and expect them back on the next request.
+The events and the folded messages carry those values:
+
+| From | Where |
+| --- | --- |
+| Anthropic thinking | the `reasoning` block's `opaque`, kind `signature`, or `redacted` for redacted thinking |
+| Gemini thinking | the `reasoning` block's `opaque`, kind `signature` |
+| Gemini tool call | the `tool-call` block's `signature` |
+| Gemini tool result or text | that block's `providerMetadata` |
+
+They are opaque: a client has no use for them, and needn't be shown them. If you send
+your clients the events, these values go along.
+
 ### Block ids
 
 Text and reasoning ids are the SDK's own, except that a block whose id the run has

@@ -185,7 +185,7 @@ with `gemini-3.8-flash`, on `ai` 6.0.353 and 7.1.7. They are `fullStream` parts,
 trimmed: signatures are replaced by `SIGNED-…` markers and ids by short ones, one
 for one; `performance`, request, response headers and the finish step's provider
 metadata are removed. Block ids are untouched, because their repeats are the point.
-`vercel-block-ids.test.ts` gates them.
+`vercel-block-ids.test.ts` and `vercel-signed.test.ts` gate them.
 `packages/e2e/fixtures/vercel-approval/` holds AI SDK runs that wait for a
 person's approval, and the runs that answer them: the REAL `streamText` with
 `@ai-sdk/openai`, whose `fetch` returns a written Responses stream (no key, no

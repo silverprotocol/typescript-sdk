@@ -2153,7 +2153,7 @@ describe("per-native guard: a throw mid-part discards that part's batch, emits o
     const containers = [...factory.matchAll(/^  const (\w+)(?::[^=]+)? = new (?:Set|Map)\b/gm)].map((m) => m[1]!);
     const locals = [...lets, ...containers];
     expect(locals.sort()).toEqual(
-      ["askedIds", "blockIds", "deniedReasons", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "startedToolIds", "stashedError", "stepId", "stepIndex", "turnClosed", "turnCounter", "turnId", "usedBlockIds"],
+      ["askedIds", "blockIds", "deniedReasons", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "turnClosed", "turnCounter", "turnId", "usedBlockIds"],
     );
     const body = (signature: string): string => {
       const i = factory.indexOf(signature);
