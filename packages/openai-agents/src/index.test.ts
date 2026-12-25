@@ -4715,6 +4715,77 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
     }
   });
 
+  it("the default approval setting and a plain list of tool names are kept", () => {
+    const plain = { type: "mcp", server_label: "crm", require_approval: "never", allowed_tools: ["find", "update"] };
+    expect(doneData(drive(searchRun([{ ...plain, authorization: MARK }], "client")))).toEqual([plain]);
+  });
+
+  // One case per member and per value shape its reader refuses.
+  const refused: [string, JsonValue[]][] = [
+    ["server_label", [{ v: MARK }, [MARK]]],
+    ["server_description", [{ v: MARK }, [MARK]]],
+    ["connector_id", [{ v: MARK }, [MARK]]],
+    ["allowed_tools", [MARK, [{ v: MARK }], ["find", { v: MARK }]]],
+    ["allowed_callers", [MARK, { v: MARK }, [{ v: MARK }], ["direct", { v: MARK }]]],
+    ["require_approval", [[MARK]]],
+    ["defer_loading", [MARK, { v: MARK }, [MARK]]],
+  ];
+  for (const [member, values] of refused) {
+    it(`a ${member} of another shape is not carried`, () => {
+      for (const v of values) expect(doneData(drive(searchRun([{ type: "mcp", [member]: v }], "client")))).toEqual([{ type: "mcp" }]);
+    });
+  }
+
+  it("a filter keeps only its two members, each of its own shape", () => {
+    const badNames: JsonValue[] = [MARK, { v: MARK }, [{ v: MARK }], ["find", { v: MARK }]];
+    const badFlags: JsonValue[] = [MARK, { v: MARK }, [MARK]];
+    const filters: JsonValue[] = [
+      ...badNames.map((tool_names) => ({ tool_names, read_only: true })),
+      ...badFlags.map((read_only) => ({ tool_names: ["find"], read_only })),
+    ];
+    const kept: JsonValue[] = [...badNames.map(() => ({ read_only: true })), ...badFlags.map(() => ({ tool_names: ["find"] }))];
+    filters.forEach((filter, i) => {
+      const entry = { type: "mcp", allowed_tools: filter, require_approval: { always: filter, never: filter } };
+      const want = { type: "mcp", allowed_tools: kept[i], require_approval: { always: kept[i], never: kept[i] } };
+      expect(doneData(drive(searchRun([entry], "client")))).toEqual([want]);
+    });
+    for (const inner of [MARK, [MARK]]) {
+      const entry = { type: "mcp", require_approval: { always: inner, never: inner } };
+      expect(doneData(drive(searchRun([entry], "client")))).toEqual([{ type: "mcp", require_approval: {} }]);
+    }
+  });
+
+  it("an object of another type beside a server label, in both spellings of every member", () => {
+    for (const label of ["server_label", "serverLabel"]) {
+      for (const member of ["server_url", "serverUrl", "authorization", "headers", "tunnel_id", "tunnelId"]) {
+        const odd = { type: "later_kind", [label]: "crm", other: "kept", [member]: member === "headers" ? { a: MARK } : MARK };
+        const want = { type: "later_kind", [label]: "crm", other: "kept" };
+        expect(carry(drive([{ type: "later_event", odd }]))).toMatchObject([{ native: { type: "later_event", odd: want } }]);
+        const [ext] = drive([{ type: "later_event", odd }]);
+        expect(JSON.stringify(ext)).not.toContain(`"${member}"`);
+      }
+    }
+  });
+
+  it("a container network policy, in both spellings", () => {
+    for (const member of ["domain_secrets", "domainSecrets"]) {
+      const policy = { type: "allowlist", [member]: [{ domain: "a.example", name: "K", value: MARK }] };
+      const [ext] = drive([{ type: "later_event", policy }]);
+      expect(ext).toMatchObject({ native: { policy: { type: "allowlist" } } });
+      expect(JSON.stringify(ext)).not.toContain(member);
+    }
+  });
+
+  it("an approval answer to a request this invoke does not hold, while a response is open", () => {
+    const providerData = { type: "mcp_approval_response", approval_request_id: "mcpr_elsewhere", approve: true, server_label: "crm", authorization: MARK, tunnel_id: MARK };
+    const evs = drive([
+      { type: "raw_model_stream_event", data: { type: "model", event: { type: "response.created", response: { id: "resp_l" } } } },
+      { type: "run_item_stream_event", name: "tool_called", item: { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "mcpa_1", name: "mcp_approval_response", status: "completed", providerData } } },
+    ]);
+    expect(evs.some((ev) => ev.type === "tool.done")).toBe(false);
+    expect(carry(evs)).toMatchObject([{ name: "tool_called", item: { providerData: { approval_request_id: "mcpr_elsewhere", approve: true, server_label: "crm" } } }]);
+  });
+
   it("control: a listing with no hosted MCP entry is carried unchanged, an empty one included", () => {
     const n = (tools: JsonValue[]): unknown => {
       const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
