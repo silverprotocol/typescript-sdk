@@ -177,6 +177,16 @@ describe("createAdkNormalizer — ADK's Live usage report under either version's
     expect(details(drive([partial("Hel"), from270]))).toEqual([]);
   });
 
+  it("a report's usage details ride even when an error closed its turn before the evidence came, and the fold stays in sync", () => {
+    const error: Obj = { ...base, errorCode: "INTERNAL", errorMessage: "The session failed." };
+    const evidence: Obj = { ...unversioned, liveSessionResumptionUpdate: { newHandle: "h" } };
+    expect(details(drive([partial("Hel"), from270, error, evidence]))).toEqual([[{ promptTokensDetails: PROMPT, responseTokensDetails: AUDIO }]]);
+  });
+
+  it("a usage report on an interruption is no record between a message's text and its repeat: the text after it is new text", () => {
+    for (const report of [until260, from270]) expect(deltas(drive([partial("Hello"), { ...report, interrupted: true }, repeat("Hello"), done])), JSON.stringify(report["usageMetadata"])).toEqual(["Hello", "Hello"]);
+  });
+
   it("a turnComplete beside anything else is no evidence (negative control)", () => {
     const report: Obj = { ...base, usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 30, thoughtsTokenCount: 20, totalTokenCount: 40, promptTokensDetails: PROMPT } };
     for (const [label, ending] of [
