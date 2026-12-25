@@ -4131,7 +4131,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if ((bare || named) && Object.keys(entry).length > 0) pendingUsageDetails.set(turnId, [...(pendingUsageDetails.get(turnId) ?? []), entry]);
     }
     // A bare report's details wait until the invocation shows it is Live. The
-    // turnComplete that closes a Live turn shows it, so none waits longer.
+    // turnComplete that closes a Live turn shows it; on a turn that closed
+    // another way first, on an error for one, they ride after its terminal,
+    // where message metadata still folds.
     const pending = pendingUsageDetails.get(turnId);
     if (pending === undefined || !liveSession) return;
     pendingUsageDetails.delete(turnId);
