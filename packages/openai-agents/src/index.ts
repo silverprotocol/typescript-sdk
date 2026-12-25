@@ -1073,7 +1073,8 @@ function terminalHasRefusal(output: JsonValue | undefined): boolean {
 function imageResultMediaType(providerData: { [k: string]: JsonValue } | undefined, data: string): string {
   const format = providerData?.output_format;
   if (format === "png" || format === "jpeg" || format === "webp" || format === "gif") return `image/${format}`;
-  return inlineMediaType(data);
+  const signed = signedMediaType(data);
+  return signed !== undefined && signed.startsWith("image/") ? signed : "application/octet-stream";
 }
 
 /**
@@ -1379,31 +1380,46 @@ function finishReasonFields(
 }
 
 // ─── tool-output content → AgBlock[] (spec §2) ────────────────────────────────
-/** The type of inline base64 data that names none: an image by its first
- *  bytes, else unknown. */
-function inlineMediaType(data: string): string {
+/** The type of base64 data by its first bytes: the image types and PDF, else
+ *  undefined. */
+function signedMediaType(data: string): string | undefined {
   if (data.startsWith("iVBORw0KGgo")) return "image/png";
   if (data.startsWith("/9j/")) return "image/jpeg";
   if (data.startsWith("UklGR")) return "image/webp";
   if (data.startsWith("R0lGOD")) return "image/gif";
-  return "application/octet-stream";
+  if (data.startsWith("JVBERi0")) return "application/pdf";
+  return undefined;
 }
 
-/** A media part's string: a base64 data URL as its bytes, any other URL as a
- *  URL, bare base64 (agents-core 0.2.1 streams an MCP image so) as its bytes. */
-function mediaStringSource(s: string): AgSource | undefined {
+function isBase64(s: string): boolean {
+  return s.length > 0 && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s);
+}
+
+/** A string the native calls a URL: a base64 data URL as its bytes, any other
+ *  absolute URL as that URL. A relative path is neither. */
+function urlSource(s: string): AgSource | undefined {
   if (/^data:/i.test(s)) {
     const comma = s.indexOf(",");
-    const head = comma === -1 ? "" : s.slice("data:".length, comma);
-    if (!/;base64$/i.test(head)) return comma === -1 ? undefined : { type: "url", url: s };
+    if (comma === -1) return undefined;
+    const head = s.slice("data:".length, comma);
     const data = s.slice(comma + 1);
-    if (data.length === 0) return undefined;
+    if (!/;base64$/i.test(head) || !isBase64(data)) return { type: "url", url: s };
     const declared = head.slice(0, -";base64".length);
-    return { type: "base64", mediaType: declared.length > 0 ? declared : inlineMediaType(data), data };
+    return { type: "base64", mediaType: declared.length > 0 ? declared : (signedMediaType(data) ?? "application/octet-stream"), data };
   }
-  if (/^[a-z][a-z0-9+.-]*:/i.test(s)) return { type: "url", url: s };
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(s)) return { type: "base64", mediaType: inlineMediaType(s), data: s };
-  return undefined;
+  // Two characters at least, so a Windows drive is no scheme.
+  return /^[a-z][a-z0-9+.-]+:\S+$/i.test(s) ? { type: "url", url: s } : undefined;
+}
+
+/** A string the native does not say the kind of: a URL, or bare base64
+ *  (agents-core 0.2.1 streams an MCP image so). A path can be spelled in the
+ *  base64 alphabet, so the string counts as bytes only when they start as a
+ *  known type does. */
+function mediaStringSource(s: string): AgSource | undefined {
+  const url = urlSource(s);
+  if (url !== undefined) return url;
+  const mediaType = signedMediaType(s);
+  return mediaType !== undefined && isBase64(s) ? { type: "base64", mediaType, data: s } : undefined;
 }
 
 /** A media part's value: a string, or an object holding `data`, `url` or a file
@@ -1412,12 +1428,23 @@ function mediaSource(v: JsonValue | undefined): AgSource | undefined {
   if (typeof v === "string") return mediaStringSource(v);
   if (!isJsonObject(v)) return undefined;
   if (typeof v.data === "string") {
-    if (typeof v.mediaType !== "string" || v.mediaType.length === 0) return mediaStringSource(v.data);
-    return v.data.length > 0 ? { type: "base64", mediaType: v.mediaType, data: v.data } : undefined;
+    if (typeof v.mediaType === "string" && v.mediaType.length > 0 && isBase64(v.data)) {
+      return { type: "base64", mediaType: v.mediaType, data: v.data };
+    }
+    return mediaStringSource(v.data);
   }
-  if (typeof v.url === "string" && v.url.length > 0) return mediaStringSource(v.url);
+  if (typeof v.url === "string") return urlSource(v.url);
   const fileId = v.fileId ?? v.id;
   return typeof fileId === "string" && fileId.length > 0 ? { type: "file", fileId } : undefined;
+}
+
+/** What a media part holds beside its source and file name. `providerData` is
+ *  the tool's own bag, which the SDK copies onto the part. */
+function mediaPartMeta(part: { [k: string]: JsonValue }): AgProviderMeta | undefined {
+  return openaiProviderMeta({
+    detail: typeof part.detail === "string" && part.detail.length > 0 ? part.detail : undefined,
+    providerData: isJsonObject(part.providerData) ? carriedToolConfig(part.providerData) : undefined,
+  });
 }
 
 /** One part as its block, or undefined when none fits. */
@@ -1433,7 +1460,7 @@ function toolOutputPartToAgBlock(part: JsonValue): AgBlock | undefined {
     case "input_image": {
       const source = mediaSource(part.image);
       if (source === undefined) return undefined;
-      const meta = openaiProviderMeta({ detail: typeof part.detail === "string" ? part.detail : undefined });
+      const meta = mediaPartMeta(part);
       return { type: "image", source, ...(meta !== undefined ? { providerMetadata: meta } : {}) };
     }
     case "file":
@@ -1441,7 +1468,13 @@ function toolOutputPartToAgBlock(part: JsonValue): AgBlock | undefined {
       const source = mediaSource(part.file);
       if (source === undefined) return undefined;
       const name = part.filename ?? (isJsonObject(part.file) ? part.file.filename : undefined);
-      return { type: "file", source, ...(typeof name === "string" && name.length > 0 ? { filename: name } : {}) };
+      const meta = mediaPartMeta(part);
+      return {
+        type: "file",
+        source,
+        ...(typeof name === "string" && name.length > 0 ? { filename: name } : {}),
+        ...(meta !== undefined ? { providerMetadata: meta } : {}),
+      };
     }
     default:
       return undefined;
@@ -1450,8 +1483,8 @@ function toolOutputPartToAgBlock(part: JsonValue): AgBlock | undefined {
 
 /**
  * A function result's output as blocks: text, images and files in their order.
- * Inline data is carried whole, whatever its size, and a file id as the id:
- * only the producer's OpenAI account can read it. `unmapped` holds each part no
+ * Inline data is carried whole, whatever its size, and a file id as the id.
+ * `unmapped` holds each part no
  * block fits, for the caller to carry on `ext.openai.unparsed`.
  */
 function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"]): {
@@ -4407,7 +4440,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // `kind:"transfer"` + `toAgentName` — just correctly timed to when the
           // data actually exists on the wire). `fromAgentId`/`toAgentId` are still
           // never fabricated from a name (no agent-id concept exists anywhere on
-          // this seam, unlike google-adk's per-message agentId/agentName).
+          // this seam).
           const item = event.item;
           const open = takeOpenHandoff(item.rawItem.callId); // by callId — see openHandoffs' doc.
           if (open !== undefined) {

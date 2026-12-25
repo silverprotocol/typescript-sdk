@@ -141,28 +141,31 @@ Without `_meta` the output is unchanged.
 
 When a tool returns images or files, the function result's `tool.done` carries
 each one as an `image` or `file` block in `content`, in the order the tool gave
-them:
-- Inline data arrives whole, as base64. The facet sets no size limit, so a host
-  that stores or forwards events decides what to do with large ones.
-- A URL arrives as that URL.
-- An OpenAI file id arrives as `{type: "file", fileId}`. Only the OpenAI account
-  that holds the file can read it, so a client cannot display it by itself; a
-  host that wants to show it fetches the file and serves its own copy.
+them. A block carries the source, the file name, and the part's `detail` and
+`providerData` on `providerMetadata`:
+- Inline data arrives whole, as base64. The facet sets no size limit.
+- An absolute URL arrives as that URL, whatever its scheme. A client that
+  renders it checks the scheme first, as the spec's URL rules say (§13.4).
+- An OpenAI file id arrives as `{type: "file", fileId}`. It names a file, not a
+  place to load it from, so a host that wants to show it fetches the file and
+  serves its own copy.
 
-Earlier versions dropped these parts without a warning. When you upgrade, check
-two things for every tool that returns images or files:
-- **You are happy for clients to see them.** Everything in the item is carried
-  because the tool returned it. A URL is carried unchanged, so a signed URL, or
-  one with a user name, password or token in it, reaches every client that
-  receives the event and anything that stores it. File contents and file names
-  can hold private data too. Have the tool return something safe to show, or
-  remove the block before you send or store the event.
+A part that fits no block, such as a relative path, rides
+`ext.openai.unparsed` with the call's `toolCallId`. The SDK itself turns audio
+and MCP resources into JSON text before they reach the stream, so those arrive
+as text.
+
+Earlier versions dropped all of these parts without a warning. When you upgrade,
+check two things for every tool that returns images or files:
+- **You are happy for clients to see them.** A URL is carried unchanged, so a
+  signed URL, or one with a user name, password or token in it, reaches every
+  client that receives the event and anything that stores it. File contents,
+  file names, `providerData` and server paths can be private too. Have the tool
+  return something safe to show, or remove the block, and the
+  `ext.openai.unparsed` event, before you send or store the stream.
 - **Your transport and storage can take the size.** One inline image can make a
-  single event several megabytes.
-
-A part that fits no block rides `ext.openai.unparsed`, with the call's
-`toolCallId`. The SDK itself turns audio and MCP resources into JSON text before
-they reach the stream, so those arrive as text.
+  single event several megabytes, on either carrier. The folded message keeps
+  the same bytes, so stored records and replays grow with it.
 
 ## Ids across invokes
 

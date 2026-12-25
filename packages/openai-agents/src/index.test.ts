@@ -4947,7 +4947,7 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
   };
   const exts = (evs: AgEvent[]): AgEvent[] => evs.filter((ev) => ev.type.startsWith("ext."));
 
-  // The array forms are what @openai/agents 0.2.1 to 0.25.0 stream; the bare-object
+  // The array forms are what @openai/agents streams; the bare-object
   // forms are the other arm of the SDK's own type for this field.
   const cases: [string, JsonValue, JsonValue][] = [
     ["an image as a data URL", [{ type: "input_image", image: `data:image/png;base64,${PNG}` }], { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
@@ -4958,7 +4958,18 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
     ["a file as a data URL", [{ type: "input_file", file: `data:application/pdf;base64,${PDF}`, filename: "a.pdf" }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF }, filename: "a.pdf" }],
     ["a file by URL", [{ type: "input_file", file: { url: "https://x.example/b.pdf" }, filename: "b.pdf" }], { type: "file", source: { type: "url", url: "https://x.example/b.pdf" }, filename: "b.pdf" }],
     ["a file by file id", [{ type: "input_file", file: { id: "file-2" }, filename: "c.pdf" }], { type: "file", source: { type: "file", fileId: "file-2" }, filename: "c.pdf" }],
-    ["a file as bare base64, with no type to read", [{ type: "input_file", file: PDF }], { type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: PDF } }],
+    ["a file as bare base64, its type read from the bytes", [{ type: "input_file", file: PDF }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF } }],
+    ["a bare JPEG", [{ type: "input_image", image: "/9j/4AAQSkZJ" }], { type: "image", source: { type: "base64", mediaType: "image/jpeg", data: "/9j/4AAQSkZJ" } }],
+    ["a bare WebP", [{ type: "input_image", image: "UklGRiQAAABX" }], { type: "image", source: { type: "base64", mediaType: "image/webp", data: "UklGRiQAAABX" } }],
+    ["a bare GIF", [{ type: "input_image", image: "R0lGODlhAQAB" }], { type: "image", source: { type: "base64", mediaType: "image/gif", data: "R0lGODlhAQAB" } }],
+    ["a data URL with no type and bytes of no known type", [{ type: "input_file", file: "data:;base64,AAAA" }], { type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: "AAAA" } }],
+    ["a plain-text data URL whose text could be base64", [{ type: "input_file", file: "data:text/plain,abcd" }], { type: "file", source: { type: "url", url: "data:text/plain,abcd" } }],
+    ["a data URL whose payload is not base64", [{ type: "input_file", file: "data:text/plain;base64,a%20b" }], { type: "file", source: { type: "url", url: "data:text/plain;base64,a%20b" } }],
+    ["a data URL under url", [{ type: "input_file", file: { url: `data:application/pdf;base64,${PDF}` } }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF } }],
+    ["a bare object whose data is a data URL", { type: "image", image: { data: `data:image/png;base64,${PNG}`, mediaType: "image/png" } }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
+    ["an empty detail", [{ type: "input_image", image: { id: "file-1" }, detail: "" }], { type: "image", source: { type: "file", fileId: "file-1" } }],
+    ["an image's providerData", [{ type: "input_image", image: { id: "file-1" }, detail: "low", providerData: { a: 1, detail: "x" } }], { type: "image", source: { type: "file", fileId: "file-1" }, providerMetadata: { detail: "low", providerData: { a: 1, detail: "x" } } }],
+    ["a file's providerData, reduced as every raw carry is", [{ type: "input_file", file: { id: "file-2" }, providerData: { b: 2, tool: { type: "mcp", server_label: "crm", not_listed: "x" } } }], { type: "file", source: { type: "file", fileId: "file-2" }, providerMetadata: { providerData: { b: 2, tool: { type: "mcp", server_label: "crm" } } } }],
     ["a data URL that is not base64", [{ type: "input_file", file: "data:text/plain,hello" }], { type: "file", source: { type: "url", url: "data:text/plain,hello" } }],
     ["a data URL that names no type", [{ type: "input_image", image: `data:;base64,${PNG}` }], { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
     ["a bare image object with data", { type: "image", image: { data: PNG, mediaType: "image/png" } }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
@@ -4984,7 +4995,7 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
   });
 
   it("large inline data is carried whole", () => {
-    const data = "iVBORw0KGgo" + "A".repeat(12_000_000);
+    const data = "iVBORw0KGgoA" + "A".repeat(12_000_000);
     expect(content(run([{ type: "input_image", image: `data:image/png;base64,${data}` }]))).toEqual([{ type: "image", source: { type: "base64", mediaType: "image/png", data } }]);
     expect(content(run([{ type: "input_image", image: data }]))).toEqual([{ type: "image", source: { type: "base64", mediaType: "image/png", data } }]);
   });
@@ -4996,11 +5007,35 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
       { type: "input_image", image: "not base64 !" },
       { type: "input_file", file: { url: 5 } },
       { type: "input_audio", data: "AA" },
+      // Paths and words, also when spelled in the base64 alphabet, padded or not.
+      { type: "input_image", image: "/static/img/cat" },
+      { type: "input_image", image: "/static/img1" },
+      { type: "input_image", image: "screenshot" },
+      { type: "input_image", image: "./out/i.png" },
+      { type: "input_image", image: "C:\\x.png" },
+      { type: "input_image", image: "note: none" },
+      { type: "input_file", file: { url: "/files/report" } },
+      { type: "input_file", file: { url: PDF } },
+      { type: "input_file", file: "data:nothing" },
+      { type: "image", image: { data: "not base64 !", mediaType: "image/png" } },
+      // Starts as a PNG does, and is not base64.
+      { type: "input_image", image: "iVBORw0KGgo/a b" },
+      { type: "input_image", image: "iVBORw0KGgoAA" },
+      "a string",
+      null,
+      7,
     ];
     const evs = run([{ type: "input_text", text: "a" }, ...odd]);
     expect(content(evs)).toEqual([{ type: "text", text: "a" }]);
     expect(exts(evs)).toMatchObject(odd.map((part) => ({ type: "ext.openai.unparsed", name: "tool_output", toolCallId: "call_m", part })));
     expect(exts(evs)).toHaveLength(odd.length);
+  });
+
+  it("control: a generated image whose bytes are no known image type keeps the generic type", () => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m" });
+    const rawItem = { type: "hosted_tool_call", id: "ig_m", name: "image_generation_call", status: "completed", output: PDF, providerData: { type: "image_generation_call" } };
+    const evs = [rawModel({ type: "response.created", response: { id: "resp_g" } }), runItem("tool_called", { type: "tool_call_item", rawItem })].flatMap((e) => n.push(e)).concat(n.flush());
+    expect(content(evs)).toEqual([{ type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: PDF } }]);
   });
 
   it("a part carried there is reduced as every raw carry is", () => {

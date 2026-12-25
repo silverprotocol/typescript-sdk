@@ -244,7 +244,7 @@
         },
         "function_call_result": {
           "disposition": "handled",
-          "note": "The rawItem of the generic tool_output path -> toolOutputToAgBlocks() (text, image and file parts of both the bare-object and the input_* array form, in order, as text, image and file blocks; a part no block fits rides ext.openai.unparsed {name:\"tool_output\", toolCallId, part}) + extractStructuredContent() (a reference client's cache-marker channel, two peer-supported homes). 0.14.0: optional `caller` provenance (the result item's own field, distinct from the call-side carry) -> tool.done providerMetadata (verbatim camelCase; absent -> no metadata key)."
+          "note": "The rawItem of the generic tool_output path -> toolOutputToAgBlocks() (text, image and file parts of both the bare-object and the input_* array form, in order, as text, image and file blocks; an image or file block keeps detail and providerData on providerMetadata; a part no block fits rides ext.openai.unparsed {name:\"tool_output\", toolCallId, part}, reduced by carriedToolConfig; a handoff result takes the same path) + extractStructuredContent() (a reference client's cache-marker channel, two peer-supported homes). 0.14.0: optional `caller` provenance (the result item's own field, distinct from the call-side carry) -> tool.done providerMetadata (verbatim camelCase; absent -> no metadata key)."
         },
         "computer_call_result": {
           "disposition": "handled",
