@@ -1,6 +1,6 @@
 /**
  * A part marked as thought that carries no text but a call, a result or media.
- * ADK-Python's A2A relay marks every part it converts from a remote agent's
+ * An ADK A2A relay marks every part it converts from a remote agent's
  * in-progress status as thought, so a remote agent's tool call and
  * tool result can arrive that way. Such a part maps as it would unmarked, plus
  * one provider-raw block that carries its `thought` flag; a part marked as
