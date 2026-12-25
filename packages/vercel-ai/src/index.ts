@@ -112,7 +112,9 @@ import { AgProviderMeta, StreamAssembler, toJsonValueSafe } from "@silverprotoco
 /** Sentinel `type` the HOST pushes when `for await (fullStream)` itself throws
  *  (transport failure — bypasses even streamText's `onError`). Wrap iteration:
  *  `try { for await (const p of stream) out.push(...n.push(p)) } catch (e) {
- *     out.push(...n.push({ type: VERCEL_HOST_ERROR, message: String(e) })) }` */
+ *     out.push(...n.push({ type: VERCEL_HOST_ERROR, message: "stream failed" })) }`
+ *  `message` is emitted as the host writes it: write a text of your own, not the
+ *  thrown error's, which can quote a URL or a remote answer whole. */
 export const VERCEL_HOST_ERROR = "__host_error__";
 
 // ─── input contract — structural projection of the fullStream envelope ───────
@@ -218,14 +220,119 @@ function partProviderMeta(part: VercelStreamPart): AgProviderMeta | undefined {
   return parsed.success ? parsed.data : undefined;
 }
 
-/** Render any error-ish value to a message string, never throwing. */
-function errText(v: unknown): string {
-  if (v instanceof Error) return v.message;
-  if (typeof v === "string") return v;
+/** The text of an error this facet has no text for. */
+const UNKNOWN_ERROR_TEXT = "Unknown error";
+
+/** The AI SDK's own marker on its download error, the one its `DownloadError.isInstance` tests. */
+const DOWNLOAD_ERROR = "AI_DownloadError";
+const DOWNLOAD_ERROR_MARKER = Symbol.for(`vercel.ai.error.${DOWNLOAD_ERROR}`);
+
+/** How many values the walk below reads, and how many characters errText compares, before each gives up. Far above any
+ *  real error; they stop one built to be endless, such as a `cause` that is a new error on every read. */
+const WALK_STEPS = 50_000;
+const WALK_CHARS = 50_000_000;
+
+type Bag = { readonly [k: string]: unknown };
+
+/** The AI SDK download errors (@ai-sdk/provider-utils) in `roots`: themselves, and those in their `error`, `cause`,
+ *  `lastError` (AI_RetryError) and `errors`, at any depth, cycle-safe. Never throws. `whole` is false when the roots
+ *  were not read to the end (a read threw, or the budget ran out): one may then be missing from `found`. */
+function downloadErrorsIn(...roots: unknown[]): { found: Bag[]; whole: boolean } {
+  const found: Bag[] = [];
   try {
-    return JSON.stringify(v) ?? String(v);
+    const seen = new Set<unknown>();
+    const todo = [...roots];
+    let steps = 0;
+    while (todo.length > 0) {
+      if (++steps > WALK_STEPS) return { found, whole: false };
+      const bag = rec(todo.pop());
+      if (bag === undefined || seen.has(bag)) continue;
+      seen.add(bag);
+      if (Reflect.get(bag, DOWNLOAD_ERROR_MARKER) === true || bag["name"] === DOWNLOAD_ERROR) found.push(bag);
+      const { error, lastError, cause, errors } = bag;
+      for (const next of [error, lastError, cause]) if (next !== undefined) todo.push(next);
+      if (!Array.isArray(errors)) continue;
+      const count = errors.length;
+      if (todo.length + count > WALK_STEPS) return { found, whole: false }; // never part of a list: the rest could hold one
+      for (let i = 0; i < count; i++) todo.push(errors[i]);
+    }
+    return { found, whole: true };
   } catch {
-    return String(v);
+    return { found, whole: false };
+  }
+}
+
+/**
+ * Render any error-ish value to a message string, never throwing.
+ *  - The AI SDK's download error: a fixed text with the HTTP status, if it has
+ *    one. So does a value whose own text repeats the `url` or the message of
+ *    one it holds.
+ *  - Any other Error: its own message. A string: itself.
+ *  - Any other object: its `message`, its `error.message` or its `error`, when
+ *    that is a string, else a fixed text. The value is never written out whole:
+ *    a thrown object can hold the request that failed.
+ *  - A value that was not read to the end, unless one of the above download
+ *    errors was found: the neutral fixed text, never its own.
+ * LIMITS. A download error is known by the SDK's marker or by its `name`, which
+ * a JSON copy keeps. A copy that keeps neither (its text alone, `String(e)`,
+ * `structuredClone(e)`, a new Error of its message, an abort reason, which the
+ * SDK itself turns to a string) is not known for one, and its text is emitted
+ * as any other. "Repeats" is exact: a value that quotes the URL in another
+ * spelling keeps its text.
+ */
+function errText(v: unknown): string {
+  try {
+    if (typeof v === "string") return v;
+    const bag = rec(v);
+    if (bag === undefined) return typeof v === "object" && v !== null || typeof v === "function" ? UNKNOWN_ERROR_TEXT : String(v);
+    // Each member is read once: a second read could differ from the one that was checked.
+    const { message, error } = bag;
+    const text = str(message) ?? (v instanceof Error ? undefined : str(rec(error)?.["message"]) ?? str(error));
+    const { found, whole } = downloadErrorsIn(v, error);
+    let budget = WALK_CHARS;
+    for (const d of found) {
+      if (d !== bag) {
+        if (text === undefined) break;
+        if ((budget -= text.length) < 0) return UNKNOWN_ERROR_TEXT;
+        if (![d["url"], d["message"]].some((t) => typeof t === "string" && t !== "" && text.includes(t))) continue;
+      }
+      const status = num(d["statusCode"]);
+      return status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`;
+    }
+    return whole && text !== undefined ? text : UNKNOWN_ERROR_TEXT;
+  } catch {
+    return UNKNOWN_ERROR_TEXT;
+  }
+}
+
+/** A native for a raw carry: as is, except that a part's `error`, or else the whole value, is reduced to its name and
+ *  the text errText gives it when it is or holds a download error, or cannot be read to the end. LIMIT: one held under
+ *  another member (not `error`, `cause`, `lastError` or `errors`) rides with it. */
+function carried(v: unknown): JsonValue {
+  const plain = (e: unknown) => {
+    const { found, whole } = downloadErrorsIn(e);
+    return whole && found.length === 0;
+  };
+  const brief = (e: unknown) => ({ name: errName(e), message: errText(e) });
+  if (plain(v)) return safeJson(v);
+  try {
+    const bag = rec(v);
+    if (bag !== undefined && !(v instanceof Error) && !plain(bag["error"])) {
+      const { error, ...rest } = bag;
+      if (plain(rest)) return safeJson({ ...rest, error: brief(error) });
+    }
+  } catch {
+    // Not readable: reduced whole, below.
+  }
+  return brief(v);
+}
+
+/** An error's own name, never throwing. */
+function errName(v: unknown): string {
+  try {
+    return str(rec(v)?.["name"]) ?? "Error";
+  } catch {
+    return "Error";
   }
 }
 
@@ -238,7 +345,7 @@ interface ErrorFields {
 
 /**
  * Project an error-ish value to `ErrorFields`, never throwing. `message` is
- * `errText(v)` — UNCHANGED for strings, Error instances and plain objects.
+ * `errText(v)`.
  *
  * `code` / `retriable` are populated only when `v` is an Error or plain object
  * exposing the `StreamProviderError` fields ai>=7.0.80 wraps every provider
@@ -255,15 +362,19 @@ interface ErrorFields {
  *    necessarily a provider assertion. Carried verbatim; consumers wanting the
  *    provider's own word must read the raw frame.
  * A value without those fields projects to `{message}` alone, so pre-7.0.80
- * payloads (and plain Errors / strings) normalize byte-identically.
+ * payloads (and plain Errors / strings) carry no other member.
  */
 function errFields(v: unknown): ErrorFields {
   const out: ErrorFields = { message: errText(v) };
-  const bag = rec(v); // an Error instance is an object too — own props read as-is
-  if (bag === undefined) return out;
-  const code = bag["code"];
-  if (typeof code === "string" || typeof code === "number") out.code = String(code);
-  if (typeof bag["isRetryable"] === "boolean") out.retriable = bag["isRetryable"];
+  try {
+    const bag = rec(v); // an Error instance is an object too — own props read as-is
+    if (bag === undefined) return out;
+    const { code, isRetryable } = bag;
+    if (typeof code === "string" || typeof code === "number") out.code = String(code);
+    if (typeof isRetryable === "boolean") out.retriable = isRetryable;
+  } catch {
+    // A member that throws when read is left out; the message stands.
+  }
   return out;
 }
 
@@ -938,7 +1049,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     }
     // Tolerant default arm (R2): unknown part types AND known types with
     // malformed payloads ride the lossless vendor channel.
-    a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: safeJson(part) });
+    a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(part) });
   }
 
   /** The last-resort guard's ONE emission point (the guard pattern, 2026-09-24):
@@ -1025,14 +1136,13 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       return transact(() => {
         // NOT normalized at entry, unlike the other facets: a live fullStream
         // part carries class instances the drive switch recognizes by class,
-        // above all the `error` part's Error (StreamProviderError). errText()
-        // takes `.message` only from an `instanceof Error`; any JSON-shaped
-        // copy (plain JSON drops the non-enumerable message, and even core's
-        // Error mapping yields a plain object) would render as its JSON text.
+        // above all the `error` part's Error (StreamProviderError): plain JSON
+        // drops an Error's non-enumerable message, so a JSON-shaped copy would
+        // lose its text.
         // Carried values go through safeJson (core toJsonValueSafe) per site
         // instead; anything else that throws is caught by transact().
         if (!isVercelStreamPart(raw)) {
-          a.emitExt(EXT_VENDOR, "unparsed", { native: safeJson(raw) });
+          a.emitExt(EXT_VENDOR, "unparsed", { native: carried(raw) });
           return;
         }
         drive(raw);

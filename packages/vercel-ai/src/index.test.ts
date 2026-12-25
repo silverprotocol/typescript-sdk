@@ -1663,14 +1663,14 @@ describe("StreamProviderError carry — arm B: error then EOF (flush self-seal)"
     expectAllParse(out);
   });
 
-  it("a plain object exposing code/type (pre-7.0.80 raw frame, unwrapped) carries code; message text unchanged", () => {
+  it("a plain object exposing code/type (pre-7.0.80 raw frame, unwrapped) carries code and its message", () => {
     const out = run([{ type: "start" }, { type: "error", error: OPENAI_ERROR_FRAME }]);
     const terminal = out.find((e) => e.type === "turn.error");
     expect(terminal).toStrictEqual({
       type: "turn.error",
       seq: 2,
       turnId: "turn_vercel_1",
-      message: JSON.stringify(OPENAI_ERROR_FRAME), // errText for plain objects — unchanged
+      message: OPENAI_ERROR_FRAME.message,
       code: "rate_limit_exceeded",
     });
     expectAllParse(out);
@@ -1708,11 +1708,11 @@ describe("StreamProviderError carry — negative controls (absent fields ⇒ byt
     expectAllParse(out);
   });
 
-  it("plain object WITHOUT code/type/isRetryable: JSON message, no code/retriable keys", () => {
+  it("plain object WITHOUT code/type/isRetryable or a message: the fixed text, no code/retriable keys", () => {
     const out = run([{ type: "start" }, { type: "error", error: { foo: "bar" } }]);
     expect(out.slice(1)).toStrictEqual([
-      { type: "error", seq: 1, message: '{"foo":"bar"}', turnId: "turn_vercel_1" },
-      { type: "turn.error", seq: 2, turnId: "turn_vercel_1", message: '{"foo":"bar"}' },
+      { type: "error", seq: 1, message: "Unknown error", turnId: "turn_vercel_1" },
+      { type: "turn.error", seq: 2, turnId: "turn_vercel_1", message: "Unknown error" },
     ]);
     expectAllParse(out);
   });
@@ -2567,43 +2567,40 @@ describe("a member named __proto__ in a native part is dropped at every depth", 
   });
 });
 
-describe("an error object holding a member named __proto__ renders to message text that equals the unplanted error's after parse less the member", () => {
-  const own = (v: unknown, out: string[] = [], path = ""): string[] => {
-    if (Array.isArray(v)) v.forEach((x, i) => own(x, out, `${path}[${i}]`));
-    else if (v !== null && typeof v === "object") {
-      if (Object.hasOwn(v, "__proto__")) out.push(path);
-      for (const [k, x] of Object.entries(v)) own(x, out, `${path}.${k}`);
-    }
-    return out;
-  };
-  const messages = (errorJson: string): string[] => {
+describe("a native value holding a member named __proto__, written as text or read for one", () => {
+  const run = (partsJson: string): AgEvent[] => {
     const n = createVercelNormalizer({ invokeId: "vercel" });
-    const parts = JSON.parse(`[{"type": "start"}, {"type": "start-step", "request": {}, "warnings": []}, {"type": "error", "error": ${errorJson}}]`) as unknown[];
-    const events = [...parts.flatMap((p) => n.push(p as never)), ...n.flush()];
-    return events.flatMap((e) => {
-      const m = (e as { message?: unknown; error?: { message?: unknown } }).message ?? (e as { error?: { message?: unknown } }).error?.message;
-      return typeof m === "string" ? [m] : [];
-    });
+    return [...(JSON.parse(partsJson) as unknown[]).flatMap((p) => n.push(p)), ...n.flush()];
   };
-
-  /** JSON text parsed, an own `__proto__` member omitted at every depth; other text as is. */
+  /** JSON text parsed, an own `__proto__` member omitted at every depth. */
   const parsedLessMember = (m: string): unknown => {
-    if (!m.startsWith("{")) return m;
     const strip = (v: unknown): unknown =>
       Array.isArray(v) ? v.map(strip)
       : v !== null && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "__proto__").map(([k, x]) => [k, strip(x)]))
       : v;
     return strip(JSON.parse(m));
   };
+  /** The two members this facet builds by serialising a native value: a tool call's argument text and a tool output's text. */
+  const texts = (valueJson: string): string[] =>
+    run(`[{"type": "start"}, {"type": "tool-call", "toolCallId": "c", "toolName": "t", "input": ${valueJson}}, {"type": "tool-result", "toolCallId": "c", "toolName": "t", "output": ${valueJson}}]`).flatMap((e) =>
+      e.type === "tool.args.delta" && typeof e.delta === "string" ? [e.delta] : e.type === "tool.done" && Array.isArray(e.content) ? e.content.flatMap((c) => (typeof c === "object" && c !== null && "text" in c && typeof c.text === "string" ? [c.text] : [])) : [],
+    );
 
   it("the message text, parsed and less the member, equals the unplanted error's", () => {
-    const planted = messages('{"code": "E", "__proto__": {"x": 1}, "detail": {"__proto__": null, "k": 1}}');
-    const control = messages('{"code": "E", "detail": {"k": 1}}');
-    expect(planted.length).toBeGreaterThan(0);
-    const texts = planted.filter((m) => m.startsWith("{"));
-    expect(texts.length).toBeGreaterThan(0); // non-vacuity: the object error is rendered as JSON text
-    expect(texts.some((t) => own(JSON.parse(t)).length > 0)).toBe(true); // the text carries the serialized member
+    const planted = texts('{"code": "E", "__proto__": {"x": 1}, "detail": {"__proto__": null, "k": 1}}');
+    const control = texts('{"code": "E", "detail": {"k": 1}}');
+    expect(control).toHaveLength(2); // non-vacuity: both members are JSON text
+    expect(control.map((t) => JSON.parse(t) as unknown)).toEqual([{ code: "E", detail: { k: 1 } }, { code: "E", detail: { k: 1 } }]);
     expect(planted.map(parsedLessMember)).toEqual(control.map(parsedLessMember));
+  });
+
+  it("an error object's text is the unplanted error's, with a message and without one", () => {
+    const messages = (errorJson: string) => run(`[{"type": "start"}, {"type": "error", "error": ${errorJson}}]`).flatMap((e) => (e.type === "error" || e.type === "turn.error" ? [e.message] : []));
+    for (const rest of ['"code": "E", "message": "m"', '"code": "E", "detail": {"k": 1}']) {
+      const planted = messages(`{${rest}, "__proto__": {"message": "planted", "error": "planted"}}`);
+      expect(planted).toHaveLength(2);
+      expect(planted).toEqual(messages(`{${rest}}`));
+    }
   });
 });
 
