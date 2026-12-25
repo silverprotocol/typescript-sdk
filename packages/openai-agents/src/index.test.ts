@@ -3994,6 +3994,233 @@ describe("createOpenaiNormalizer — a model stream the facet does not map says 
   });
 });
 
+describe("createOpenaiNormalizer — image and file parts of a tool result, carryToolImagesAndFiles", () => {
+  const PNG = "iVBORw0KGgo=";
+  const PDF = "JVBERi0=";
+  const start: JsonValue[] = [
+    rawModel({ type: "response.created", response: { id: "resp_m" } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc_m", call_id: "call_m", name: "snap", arguments: "" } }),
+    rawModel({ type: "response.function_call_arguments.done", item_id: "fc_m", arguments: "{}" }),
+    rawModel({ type: "response.completed", response: { id: "resp_m", status: "completed", output: [] } }),
+  ];
+  function run(output: JsonValue, carryToolImagesAndFiles = true, customData?: JsonValue): AgEvent[] {
+    const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m", carryToolImagesAndFiles });
+    const rawItem = { type: "function_call_result", name: "snap", callId: "call_m", status: "completed", output };
+    const out = [...start, runItem("tool_output", { type: "tool_call_output_item", rawItem, output: "", ...(customData !== undefined ? { customData } : {}) })].flatMap((e) => n.push(e)).concat(n.flush());
+    for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+    const r = new Reducer();
+    for (const ev of out) r.push(ev);
+    expect(r.needsResync).toBe(false);
+    const done = out.find((ev) => ev.type === "tool.done");
+    const landed = r.result().messages.flatMap((m) => m.content).find((b) => b.type === "tool-result");
+    // The fold keeps what the event carried.
+    expect(landed?.type === "tool-result" ? landed.content : undefined).toEqual(done?.type === "tool.done" ? done.content : undefined);
+    return out;
+  }
+  const content = (evs: AgEvent[]): unknown => {
+    const done = evs.find((ev) => ev.type === "tool.done");
+    return done?.type === "tool.done" ? done.content : undefined;
+  };
+  const exts = (evs: AgEvent[]): AgEvent[] => evs.filter((ev) => ev.type.startsWith("ext."));
+
+  // The array forms are what @openai/agents streams; the bare-object
+  // forms are the other arm of the SDK's own type for this field.
+  const cases: [string, JsonValue, JsonValue][] = [
+    ["an image as a data URL", [{ type: "input_image", image: `data:image/png;base64,${PNG}` }], { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
+    ["an image by URL", [{ type: "input_image", image: "https://x.example/i.png" }], { type: "image", source: { type: "url", url: "https://x.example/i.png" } }],
+    ["an image by file id", [{ type: "input_image", image: { id: "file-1" } }], { type: "image", source: { type: "file", fileId: "file-1" } }],
+    ["an image as bare base64, its type read from the bytes", [{ type: "input_image", image: PNG }], { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
+    ["an image's requested detail", [{ type: "input_image", image: { id: "file-1" }, detail: "low" }], { type: "image", source: { type: "file", fileId: "file-1" }, providerMetadata: { detail: "low" } }],
+    ["a file as a data URL", [{ type: "input_file", file: `data:application/pdf;base64,${PDF}`, filename: "a.pdf" }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF }, filename: "a.pdf" }],
+    ["a file by URL", [{ type: "input_file", file: { url: "https://x.example/b.pdf" }, filename: "b.pdf" }], { type: "file", source: { type: "url", url: "https://x.example/b.pdf" }, filename: "b.pdf" }],
+    ["a file by file id", [{ type: "input_file", file: { id: "file-2" }, filename: "c.pdf" }], { type: "file", source: { type: "file", fileId: "file-2" }, filename: "c.pdf" }],
+    ["a file as bare base64, its type read from the bytes", [{ type: "input_file", file: PDF }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF } }],
+    ["a bare JPEG", [{ type: "input_image", image: "/9j/4AAQSkZJ" }], { type: "image", source: { type: "base64", mediaType: "image/jpeg", data: "/9j/4AAQSkZJ" } }],
+    ["a bare WebP", [{ type: "input_image", image: "UklGRiQAAABX" }], { type: "image", source: { type: "base64", mediaType: "image/webp", data: "UklGRiQAAABX" } }],
+    ["a bare GIF", [{ type: "input_image", image: "R0lGODlhAQAB" }], { type: "image", source: { type: "base64", mediaType: "image/gif", data: "R0lGODlhAQAB" } }],
+    ["a data URL with no type and bytes of no known type", [{ type: "input_file", file: "data:;base64,AAAA" }], { type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: "AAAA" } }],
+    ["a plain-text data URL whose text could be base64", [{ type: "input_file", file: "data:text/plain,abcd" }], { type: "file", source: { type: "url", url: "data:text/plain,abcd" } }],
+    ["a data URL whose payload is not base64", [{ type: "input_file", file: "data:text/plain;base64,a%20b" }], { type: "file", source: { type: "url", url: "data:text/plain;base64,a%20b" } }],
+    ["a data URL under url", [{ type: "input_file", file: { url: `data:application/pdf;base64,${PDF}` } }], { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF } }],
+    ["a bare object whose data is a data URL", { type: "image", image: { data: `data:image/png;base64,${PNG}`, mediaType: "image/png" } }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
+    ["an empty detail", [{ type: "input_image", image: { id: "file-1" }, detail: "" }], { type: "image", source: { type: "file", fileId: "file-1" } }],
+    ["an image's providerData", [{ type: "input_image", image: { id: "file-1" }, detail: "low", providerData: { a: 1, detail: "x" } }], { type: "image", source: { type: "file", fileId: "file-1" }, providerMetadata: { detail: "low", providerData: { a: 1, detail: "x" } } }],
+    ["a file's providerData, reduced as every raw carry is", [{ type: "input_file", file: { id: "file-2" }, providerData: { b: 2, tool: { type: "mcp", server_label: "crm", not_listed: "x" } } }], { type: "file", source: { type: "file", fileId: "file-2" }, providerMetadata: { providerData: { b: 2, tool: { type: "mcp", server_label: "crm" } } } }],
+    ["a data URL that is not base64", [{ type: "input_file", file: "data:text/plain,hello" }], { type: "file", source: { type: "url", url: "data:text/plain,hello" } }],
+    ["a data URL that names no type", [{ type: "input_image", image: `data:;base64,${PNG}` }], { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
+    ["a bare image object with data", { type: "image", image: { data: PNG, mediaType: "image/png" } }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }],
+    ["a bare image object with a file id", { type: "image", image: { fileId: "file-3" } }, { type: "image", source: { type: "file", fileId: "file-3" } }],
+    ["a bare file object with data and its own filename", { type: "file", file: { data: PDF, mediaType: "application/pdf", filename: "d.pdf" } }, { type: "file", source: { type: "base64", mediaType: "application/pdf", data: PDF }, filename: "d.pdf" }],
+  ];
+  for (const [name, output, block] of cases) {
+    it(name, () => {
+      const evs = run(output);
+      expect(content(evs)).toEqual([block]);
+      expect(exts(evs)).toEqual([]);
+      expect(JSON.stringify(evs)).not.toContain("omittedParts");
+    });
+  }
+
+  it("text, image and file parts keep their order", () => {
+    const evs = run([{ type: "input_file", file: { id: "file-2" } }, { type: "input_text", text: "a" }, { type: "input_image", image: { id: "file-1" } }, { type: "input_text", text: "b" }]);
+    expect(content(evs)).toEqual([
+      { type: "file", source: { type: "file", fileId: "file-2" } },
+      { type: "text", text: "a" },
+      { type: "image", source: { type: "file", fileId: "file-1" } },
+      { type: "text", text: "b" },
+    ]);
+  });
+
+  it("large inline data is carried whole", () => {
+    const data = "iVBORw0KGgoA" + "A".repeat(12_000_000);
+    expect(content(run([{ type: "input_image", image: `data:image/png;base64,${data}` }]))).toEqual([{ type: "image", source: { type: "base64", mediaType: "image/png", data } }]);
+    expect(content(run([{ type: "input_image", image: data }]))).toEqual([{ type: "image", source: { type: "base64", mediaType: "image/png", data } }]);
+  });
+
+  it("a part with no block is carried on ext.openai.unparsed, never dropped", () => {
+    const odd: JsonValue[] = [
+      { type: "input_image" },
+      { type: "input_image", image: "" },
+      { type: "input_image", image: "not base64 !" },
+      { type: "input_file", file: { url: 5 } },
+      { type: "input_audio", data: "AA" },
+      // Paths and words, also when spelled in the base64 alphabet, padded or not.
+      { type: "input_image", image: "/static/img/cat" },
+      { type: "input_image", image: "/static/img1" },
+      { type: "input_image", image: "screenshot" },
+      { type: "input_image", image: "./out/i.png" },
+      { type: "input_image", image: "C:\\x.png" },
+      { type: "input_image", image: "note: none" },
+      { type: "input_file", file: { url: "/files/report" } },
+      { type: "input_file", file: { url: PDF } },
+      { type: "input_file", file: "data:nothing" },
+      { type: "image", image: { data: "not base64 !", mediaType: "image/png" } },
+      // Starts as a PNG does, and is not base64.
+      { type: "input_image", image: "iVBORw0KGgo/a b" },
+      { type: "input_image", image: "iVBORw0KGgoAA" },
+      "a string",
+      null,
+      7,
+    ];
+    const evs = run([{ type: "input_text", text: "a" }, ...odd]);
+    expect(content(evs)).toEqual([{ type: "text", text: "a" }]);
+    expect(exts(evs)).toMatchObject(odd.map((part) => ({ type: "ext.openai.unparsed", name: "tool_output", toolCallId: "call_m", part })));
+    expect(exts(evs)).toHaveLength(odd.length);
+  });
+
+  it("a part carried there is reduced as every raw carry is", () => {
+    const part = { type: "later_part", tool: { type: "mcp", server_label: "crm", not_listed: "x" } };
+    expect(exts(run([part]))).toMatchObject([{ part: { type: "later_part", tool: { type: "mcp", server_label: "crm" } } }]);
+    expect(JSON.stringify(run([part]))).not.toContain("not_listed");
+  });
+
+  describe("by default: described, not carried", () => {
+    const meta = (evs: AgEvent[]): unknown => {
+      const done = evs.find((ev) => ev.type === "tool.done");
+      return done?.type === "tool.done" ? done._meta : undefined;
+    };
+    const M = "zzprivate";
+    const inline = `iVBORw0KGgo${M}${"A".repeat(4)}`; // 24 characters: 18 bytes
+    // Everything but the text part holds the marker, wherever a part can hold a string.
+    const parts: JsonValue[] = [
+      { type: "input_image", image: `data:image/PNG;name=${M}.png;base64,${inline}`, detail: M, providerData: { a: M } },
+      { type: "input_text", text: "seen" },
+      { type: "input_image", image: inline },
+      { type: "input_image", image: `https://${M}@x.example/i.png?sig=${M}` },
+      { type: "input_image", image: { id: `file-${M}` } },
+      { type: "input_file", file: "data:application/pdf;base64,JVBERi0=", filename: `${M}.pdf` },
+      { type: "input_file", file: { url: `https://x.example/${M}` }, filename: `${M}.pdf` },
+      { type: "input_file", file: `/srv/${M}/a.pdf` },
+      { type: "input_image", image: `data:${M};base64,JVBERg==` },
+      { type: "input_audio", data: M },
+      M,
+    ];
+    const described = [
+      { kind: "image", mediaType: "image/png", bytes: 18 },
+      { kind: "image", mediaType: "image/png", bytes: 18 },
+      { kind: "image" },
+      { kind: "image" },
+      { kind: "file", mediaType: "application/pdf", bytes: 5 },
+      { kind: "file" },
+      { kind: "file" },
+      { kind: "image", bytes: 4 },
+      { kind: "other" },
+      { kind: "other" },
+    ];
+
+    it("each part is described in order, and nothing of it is in any event or in the fold", () => {
+      const evs = run(parts, false);
+      expect(content(evs)).toEqual([{ type: "text", text: "seen" }]);
+      expect(meta(evs)).toEqual({ "openai/omittedParts": described });
+      expect(exts(evs)).toEqual([]);
+      const r = new Reducer();
+      for (const ev of evs) r.push(ev);
+      const folded = JSON.stringify(r.result());
+      expect(folded).toContain("openai/omittedParts");
+      for (const text of [JSON.stringify(evs), folded]) for (const s of [M, "iVBOR", "JVBER", "x.example", "file-"]) expect(text).not.toContain(s);
+    });
+
+    it("the option is off unless it is exactly true", () => {
+      const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m" });
+      const rawItem = { type: "function_call_result", name: "snap", callId: "call_m", status: "completed", output: [parts[2] ?? null] };
+      const evs = [...start, runItem("tool_output", { type: "tool_call_output_item", rawItem, output: "" })].flatMap((e) => n.push(e)).concat(n.flush());
+      expect(evs).toEqual(run([parts[2] ?? null], false));
+      expect(content(evs)).toEqual([]);
+    });
+
+    it("the description joins the result's own _meta", () => {
+      expect(meta(run([parts[3] ?? null], false, { _meta: { mine: 1 } }))).toEqual({ mine: 1, "openai/omittedParts": [{ kind: "image" }] });
+      expect(meta(run([parts[3] ?? null], true, { _meta: { mine: 1 } }))).toEqual({ mine: 1 });
+    });
+
+    it("a bare-object form", () => {
+      expect(meta(run({ type: "image", image: { data: PNG, mediaType: "image/png" } }, false))).toEqual({ "openai/omittedParts": [{ kind: "image", mediaType: "image/png", bytes: 8 }] });
+      expect(meta(run({ type: "file", file: { id: "file-2" } }, false))).toEqual({ "openai/omittedParts": [{ kind: "file" }] });
+    });
+
+    it("a handoff's result", () => {
+      const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m" });
+      const rawItem = { type: "function_call_result", name: "transfer_to_B", callId: "call_h", status: "completed", output: [{ type: "input_image", image: { id: `file-${M}` } }] };
+      const evs = [runItem("handoff_occurred", { type: "handoff_output_item", rawItem, sourceAgent: { name: "A" }, targetAgent: { name: "B" } })].flatMap((e) => n.push(e)).concat(n.flush());
+      expect(meta(evs)).toEqual({ "openai/omittedParts": [{ kind: "image" }] });
+      expect(JSON.stringify(evs)).not.toContain(M);
+    });
+
+    it("control: a text-only result is the same with the option on or off, and has no key", () => {
+      for (const o of [[{ type: "input_text", text: "a" }], { type: "text", text: "a" }, "s", ""]) {
+        expect(JSON.stringify(run(o, false))).toBe(JSON.stringify(run(o, true)));
+        expect(meta(run(o, false))).toBeUndefined();
+      }
+    });
+  });
+
+  it("a handoff's result carries its parts the same way", () => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m", carryToolImagesAndFiles: true });
+    const fcall = { type: "function_call", id: "fc_h", callId: "call_h", name: "transfer_to_B", arguments: "{}" };
+    const evs = [
+      rawModel({ type: "response.created", response: { id: "resp_h" } }),
+      rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc_h", call_id: "call_h", name: "transfer_to_B", arguments: "" } }),
+      rawModel({ type: "response.completed", response: { id: "resp_h", status: "completed", output: [] } }),
+      runItem("handoff_requested", { type: "handoff_call_item", rawItem: fcall }),
+      runItem("handoff_occurred", {
+        type: "handoff_output_item",
+        rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "call_h", status: "completed", output: [{ type: "input_image", image: { id: "file-1" } }, { type: "input_audio", data: "AA" }] },
+        sourceAgent: { name: "A" },
+        targetAgent: { name: "B" },
+      }),
+    ].flatMap((e) => n.push(e)).concat(n.flush());
+    expect(content(evs)).toEqual([{ type: "image", source: { type: "file", fileId: "file-1" } }]);
+    expect(exts(evs)).toMatchObject([{ name: "tool_output", toolCallId: "call_h", part: { type: "input_audio", data: "AA" } }]);
+  });
+
+  it("control: a text-only result is unchanged", () => {
+    expect(JSON.stringify(content(run([{ type: "input_text", text: "a" }, { type: "input_text", text: "" }])))).toBe('[{"type":"text","text":"a"},{"type":"text","text":""}]');
+    expect(JSON.stringify(content(run({ type: "text", text: "a" })))).toBe('[{"type":"text","text":"a"}]');
+    expect(content(run("s"))).toEqual([{ type: "text", text: "s" }]);
+    expect(content(run(""))).toEqual([]);
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();

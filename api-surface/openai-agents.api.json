@@ -227,7 +227,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface OpenaiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
+      "export interface OpenaiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    carryToolImagesAndFiles?: boolean;\n}"
     ]
   },
   "createOpenaiNormalizer": {

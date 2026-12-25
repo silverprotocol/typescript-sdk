@@ -131,6 +131,59 @@ new MCPServerStreamableHttp({
 
 Without `_meta` the output is unchanged.
 
+## Images and files in tool results
+
+By default this version does **not** send clients the images and files a tool
+returns. The model receives them; the event stream only says that something was
+left out, on the result's `tool.done`, one entry for each part in order:
+
+```ts
+_meta: { "openai/omittedParts": [{ kind: "image", mediaType: "image/png", bytes: 48213 }] }
+```
+
+`kind` is `"image"`, `"file"` or `"other"`. `mediaType` and `bytes` are there
+only when the tool returned the data itself, not a URL or a file id. The entry
+never holds the content, the file name, the URL or the id.
+
+This is a known departure from the spec, which gives images and files a block of
+their own. Earlier 0.12 versions dropped these parts without a word. The default
+keeps an upgrade from starting to send your clients content they never received.
+Version 1.0 always carries them.
+
+To carry them here too, turn it on:
+
+```ts
+const normalizer = createOpenaiNormalizer({ carryToolImagesAndFiles: true });
+```
+
+Each part then arrives in `content`, in the order the tool gave them, as an
+`image` or `file` block with the source, the file name, and the part's `detail`
+and `providerData` on `providerMetadata`:
+- Inline data arrives whole, as base64. The facet sets no size limit.
+- An absolute URL arrives as that URL, whatever its scheme. A client that
+  renders it checks the scheme first, as the spec's URL rules say (§13.4).
+- An OpenAI file id arrives as `{type: "file", fileId}`. It names a file, not a
+  place to load it from, so a host that wants to show it fetches the file and
+  serves its own copy.
+
+A part that fits no block, such as a relative path, rides
+`ext.openai.unparsed` with the call's `toolCallId`.
+
+Before you turn it on, check two things for every tool that returns images or
+files:
+- **You are happy for clients to see them.** A URL is carried unchanged, so a
+  signed URL, or one with a user name, password or token in it, reaches every
+  client that receives the event and anything that stores it. File contents,
+  file names, `providerData` and server paths can be private too.
+- **Your transport and storage can take the size.** One inline image can make a
+  single event several megabytes, on either carrier. The folded message keeps
+  the same bytes, so stored records and replays grow with it.
+
+The option covers image and file parts only. Text a tool returns is always
+carried, a URL inside it included, and so is audio or an MCP resource, which the
+SDK turns into JSON text. A result that arrives after a handoff has released its
+call rides `ext.openai.dropped-call` as the tool returned it, as before.
+
 ## Ids across invokes
 
 Build one normalizer per invoke. The facet uses ids from the wire where it has

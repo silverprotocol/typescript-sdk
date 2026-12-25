@@ -100,6 +100,7 @@ import {
   AgProviderMeta,
   AgUsage,
   type AgSafety,
+  type AgSource,
   type AgPausedAsk,
   type AgCitation,
   JsonValue,
@@ -239,10 +240,9 @@ export interface OpenAIToolOutputText {
  * output text. `@openai/agents-core` 0.12.0 uses this array+`input_text`
  * shape for MCP-routed tool-call results (the common case for this SDK's own
  * MCP client) — this was never exercised by a live capture before now (the
- * committed openai seed cassettes predate 0.12.0). Only the text arm is
- * modeled/handled here, matching the PRE-EXISTING scope of the bare-object
- * arm (which also only maps `type:"text"`, never `type:"image"`/`"file"`) —
- * `input_image`/`input_file` array elements remain intentionally unhandled.
+ * committed openai seed cassettes predate 0.12.0). Only the text arm
+ * is declared here; `toolOutputToAgBlocks` also maps the image and file parts
+ * of both forms, read from the wire.
  * @beta
  */
 export interface OpenAIToolOutputInputText {
@@ -1211,22 +1211,159 @@ function finishReasonFields(
 }
 
 // ─── tool-output content → AgBlock[] (spec §2) ────────────────────────────────
-function toolOutputToAgBlocks(
-  output: OpenAIFunctionCallResultItem["output"],
-): AgBlock[] {
-  if (typeof output === "string") {
-    return output.length > 0 ? [{ type: "text", text: output }] : [];
+/** The type of base64 data by its first bytes: the image types and PDF, else
+ *  undefined. */
+function signedMediaType(data: string): string | undefined {
+  if (data.startsWith("iVBORw0KGgo")) return "image/png";
+  if (data.startsWith("/9j/")) return "image/jpeg";
+  if (data.startsWith("UklGR")) return "image/webp";
+  if (data.startsWith("R0lGOD")) return "image/gif";
+  if (data.startsWith("JVBERi0")) return "application/pdf";
+  return undefined;
+}
+
+function isBase64(s: string): boolean {
+  return s.length > 0 && s.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(s);
+}
+
+/** A string the native calls a URL: a base64 data URL as its bytes, any other
+ *  absolute URL as that URL. A relative path is neither. */
+function urlSource(s: string): AgSource | undefined {
+  if (/^data:/i.test(s)) {
+    const comma = s.indexOf(",");
+    if (comma === -1) return undefined;
+    const head = s.slice("data:".length, comma);
+    const data = s.slice(comma + 1);
+    if (!/;base64$/i.test(head) || !isBase64(data)) return { type: "url", url: s };
+    const declared = head.slice(0, -";base64".length);
+    return { type: "base64", mediaType: declared.length > 0 ? declared : (signedMediaType(data) ?? "application/octet-stream"), data };
   }
-  const parts = Array.isArray(output) ? output : [output];
-  const out: AgBlock[] = [];
-  for (const part of parts) {
-    // Two DIFFERENT text discriminants ride this seam (Finding #2 above):
-    // "text" on the bare-object arm, "input_text" on the array arm.
-    if (part.type === "text" || part.type === "input_text") {
-      out.push({ type: "text", text: part.text });
+  // Two characters at least, so a Windows drive is no scheme.
+  return /^[a-z][a-z0-9+.-]+:\S+$/i.test(s) ? { type: "url", url: s } : undefined;
+}
+
+/** A string the native does not say the kind of: a URL, or bare base64
+ *  (agents-core 0.2.1 streams an MCP image so). A path can be spelled in the
+ *  base64 alphabet, so the string counts as bytes only when they start as a
+ *  known type does. */
+function mediaStringSource(s: string): AgSource | undefined {
+  const url = urlSource(s);
+  if (url !== undefined) return url;
+  const mediaType = signedMediaType(s);
+  return mediaType !== undefined && isBase64(s) ? { type: "base64", mediaType, data: s } : undefined;
+}
+
+/** A media part's value: a string, or an object holding `data`, `url` or a file
+ *  id (`id` in the array form, `fileId` in the bare image form). */
+function mediaSource(v: JsonValue | undefined): AgSource | undefined {
+  if (typeof v === "string") return mediaStringSource(v);
+  if (!isJsonObject(v)) return undefined;
+  if (typeof v.data === "string") {
+    if (typeof v.mediaType === "string" && v.mediaType.length > 0 && isBase64(v.data)) {
+      return { type: "base64", mediaType: v.mediaType, data: v.data };
     }
+    return mediaStringSource(v.data);
   }
-  return out;
+  if (typeof v.url === "string") return urlSource(v.url);
+  const fileId = v.fileId ?? v.id;
+  return typeof fileId === "string" && fileId.length > 0 ? { type: "file", fileId } : undefined;
+}
+
+/** What a media part holds beside its source and file name. `providerData` is
+ *  the tool's own bag, which the SDK copies onto the part. */
+function mediaPartMeta(part: { [k: string]: JsonValue }): AgProviderMeta | undefined {
+  return openaiProviderMeta({
+    detail: typeof part.detail === "string" && part.detail.length > 0 ? part.detail : undefined,
+    providerData: isJsonObject(part.providerData) ? carriedToolConfig(part.providerData) : undefined,
+  });
+}
+
+/** One part as its block, or undefined when none fits. */
+function toolOutputPartToAgBlock(part: JsonValue): AgBlock | undefined {
+  if (!isJsonObject(part)) return undefined;
+  switch (part.type) {
+    // Two DIFFERENT discriminants ride this seam (see OpenAIToolOutputInputText):
+    // "text"/"image"/"file" on the bare-object arm, "input_*" on the array arm.
+    case "text":
+    case "input_text":
+      return typeof part.text === "string" ? { type: "text", text: part.text } : undefined;
+    case "image":
+    case "input_image": {
+      const source = mediaSource(part.image);
+      if (source === undefined) return undefined;
+      const meta = mediaPartMeta(part);
+      return { type: "image", source, ...(meta !== undefined ? { providerMetadata: meta } : {}) };
+    }
+    case "file":
+    case "input_file": {
+      const source = mediaSource(part.file);
+      if (source === undefined) return undefined;
+      const name = part.filename ?? (isJsonObject(part.file) ? part.file.filename : undefined);
+      const meta = mediaPartMeta(part);
+      return {
+        type: "file",
+        source,
+        ...(typeof name === "string" && name.length > 0 ? { filename: name } : {}),
+        ...(meta !== undefined ? { providerMetadata: meta } : {}),
+      };
+    }
+    default:
+      return undefined;
+  }
+}
+
+/** What a tool result says about a part it leaves out: its kind, media type and
+ *  size, never its content, name, URL or file id. */
+type OmittedToolPart = { kind: "image" | "file" | "other"; mediaType?: string; bytes?: number };
+
+/** `_meta` key on a `tool.done` whose result left image or file parts out. */
+const OMITTED_PARTS_META_KEY = "openai/omittedParts";
+
+function describeOmittedPart(part: JsonValue, block: AgBlock | undefined): OmittedToolPart {
+  const type = isJsonObject(part) ? part.type : undefined;
+  const kind = type === "image" || type === "input_image" ? "image" : type === "file" || type === "input_file" ? "file" : "other";
+  if ((block?.type !== "image" && block?.type !== "file") || block.source.type !== "base64") return { kind };
+  const { mediaType, data } = block.source;
+  // The bare type only: a media type's parameters can hold a file name.
+  const bare = /^[a-z0-9][a-z0-9.+-]*\/[a-z0-9][a-z0-9.+-]*(?=$|;)/i.exec(mediaType)?.[0];
+  const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+  return { kind, ...(bare !== undefined ? { mediaType: bare.toLowerCase() } : {}), bytes: (data.length / 4) * 3 - padding };
+}
+
+/**
+ * A function result's output as blocks. Text always. With `carryMedia`, images
+ * and files too, in their order: inline data whole, whatever its size, and a
+ * file id as the id; `unmapped` holds each part no block fits, for the caller
+ * to carry on `ext.openai.unparsed`. Without it, `omitted` describes each part
+ * left out, in order (see `OpenaiNormalizerOptions.carryToolImagesAndFiles`).
+ */
+function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], carryMedia: boolean): {
+  content: AgBlock[];
+  unmapped: JsonValue[];
+  omitted: OmittedToolPart[];
+} {
+  if (typeof output === "string") {
+    return { content: output.length > 0 ? [{ type: "text", text: output }] : [], unmapped: [], omitted: [] };
+  }
+  // A malformed item with no output at all: the push guard reports it.
+  if (output === undefined || output === null) throw new TypeError("function result without an output");
+  // Read as JSON: the declared arms are the text ones, the wire has more.
+  const raw: JsonValue = JsonValue.parse(output);
+  const content: AgBlock[] = [];
+  const unmapped: JsonValue[] = [];
+  const omitted: OmittedToolPart[] = [];
+  for (const part of Array.isArray(raw) ? raw : [raw]) {
+    const block = toolOutputPartToAgBlock(part);
+    if (block?.type === "text" || (block !== undefined && carryMedia)) content.push(block);
+    else if (carryMedia) unmapped.push(part);
+    else omitted.push(describeOmittedPart(part, block));
+  }
+  return { content, unmapped, omitted };
+}
+
+/** A tool result's `_meta` with the description of its omitted parts, when it has any. */
+function withOmittedParts(meta: AgMeta | undefined, omitted: OmittedToolPart[]): AgMeta | undefined {
+  return omitted.length === 0 ? meta : AgMeta.parse({ ...meta, [OMITTED_PARTS_META_KEY]: omitted });
 }
 
 // ─── usage mapping: OpenAI response usage → AgUsage ──────────────────────────
@@ -1693,6 +1830,15 @@ export interface OpenaiNormalizerOptions {
    * supplies its own.
    */
   threadId?: string;
+  /**
+   * Carry the images and files a tool returns to clients, as `image` and `file`
+   * blocks in the tool result. Default `false`: the result then only says that
+   * something was left out, on `tool.done._meta["openai/omittedParts"]`, as
+   * `{kind, mediaType?, bytes?}` for each part. Earlier 0.12 versions dropped
+   * these parts and said nothing; the default keeps an upgrade from starting to
+   * send content your clients never received. Version 1.0 always carries them.
+   */
+  carryToolImagesAndFiles?: boolean;
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
@@ -1705,10 +1851,11 @@ function mintInvokeNonce(): string {
 export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): Normalizer {
   const invokeStem = options.invokeId ?? `openai_${mintInvokeNonce()}`;
   const threadId = options.threadId ?? "openai";
-  return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId));
+  const carryMedia = options.carryToolImagesAndFiles === true;
+  return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryMedia));
 }
 
-function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Normalizer {
+function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carryMedia: boolean): Normalizer {
   const a = new StreamAssembler();
   // OpenAI's native stream carries no host thread id (conversationId /
   // previousResponseId are run options the host holds); with no `threadId`
@@ -3029,6 +3176,14 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     return false;
   }
 
+  /** Carries the parts of a function result that no block fits, each on its own
+   *  `ext.openai.unparsed` naming the call, right after that call's tool.done. */
+  function carryUnmappedParts(toolCallId: string, parts: JsonValue[]): void {
+    for (const part of parts) {
+      a.emitExt("openai", "unparsed", { name: "tool_output", toolCallId, part: carriedToolConfig(part) });
+    }
+  }
+
   function driveBuiltinToolCalled(
     rawItem:
       | OpenAIShellCallItem
@@ -3300,7 +3455,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // `extractStructuredContent`'s doc for the two peer-supported homes and
           // the playbook 2026-07-03 wire-truth findings behind them).
           const outcome: ToolOutcome = rawItem.status === "incomplete" ? "error" : "ok";
-          const content = toolOutputToAgBlocks(rawItem.output);
+          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia);
           const structuredContent = extractStructuredContent(event.item.output, event.item.customData);
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
           // payload is MCP-Apps view data → ALSO `uiData` (SPEC.md:332), leaving
@@ -3343,6 +3498,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // distinct from the call-side carry on tool.start — and the 0.15.0
           // wrapper-level `executionStatus` marker (see the projection's doc):
           // both verbatim, both dropped when absent.
+          const doneBlockMeta = withOmittedParts(resultMeta, omitted);
           const doneMeta = openaiProviderMeta({
             caller: callerToJson(rawItem.caller),
             executionStatus: event.item.executionStatus,
@@ -3354,10 +3510,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
             isError: rawItem.status === "incomplete",
             ...(structuredContent !== undefined ? { structuredContent } : {}),
             ...(uiData !== undefined ? { uiData } : {}),
-            ...(resultMeta !== undefined ? { _meta: resultMeta } : {}),
+            ...(doneBlockMeta !== undefined ? { _meta: doneBlockMeta } : {}),
             ...(doneMeta !== undefined ? { providerMetadata: doneMeta } : {}),
             ...(doneTurnId !== undefined ? { turnId: doneTurnId } : (unmatchedResultOwner(rawItem.callId) ?? {})),
           });
+          carryUnmappedParts(rawItem.callId, unmapped);
           drainPendingTool(rawItem.callId, doneTurnId);
           return;
         }
@@ -3451,7 +3608,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // `kind:"transfer"` + `toAgentName` — just correctly timed to when the
           // data actually exists on the wire). `fromAgentId`/`toAgentId` are still
           // never fabricated from a name (no agent-id concept exists anywhere on
-          // this seam, unlike google-adk's per-message agentId/agentName).
+          // this seam).
           const item = event.item;
           const open = takeOpenHandoff(item.rawItem.callId); // by callId — see openHandoffs' doc.
           if (open !== undefined) {
@@ -3477,6 +3634,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // pending handoffs): that leading result opens its resume turn FIRST,
           // so the `handoff` event below lands in the same turn as the result.
           const result = item.rawItem;
+          const { content, unmapped, omitted } = toolOutputToAgBlocks(result.output, carryMedia);
+          const doneBlockMeta = withOmittedParts(undefined, omitted);
           const doneTurnId = resolvePendingTurnId(result.callId);
           const leading = doneTurnId === undefined ? openTurnForLeadingResult(result.callId) : undefined;
           const owner = doneTurnId !== undefined ? { turnId: doneTurnId } : (leading ?? unmatchedResultOwner(result.callId) ?? {});
@@ -3497,11 +3656,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           });
           a.toolDone({
             toolCallId: result.callId,
-            content: toolOutputToAgBlocks(result.output),
+            content,
             outcome: result.status === "incomplete" ? "error" : "ok",
             isError: result.status === "incomplete",
+            ...(doneBlockMeta !== undefined ? { _meta: doneBlockMeta } : {}),
             ...owner,
           });
+          carryUnmappedParts(result.callId, unmapped);
           drainPendingTool(result.callId, doneTurnId);
           releaseDroppedCalls(doneTurnId);
           return;
