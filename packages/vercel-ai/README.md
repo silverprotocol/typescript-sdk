@@ -161,6 +161,21 @@ id, so if you match blocks by id without folding, expect new ids for those block
 Tool call ids are never changed: a call that arrives after a block with the same id
 still makes the fold ask for a resync. No provider we know of does that.
 
+### Signed reasoning
+
+Anthropic and Gemini sign parts of a reply and expect them back on the next request.
+The events and the folded messages carry those values:
+
+| From | Where |
+| --- | --- |
+| Anthropic thinking | the `reasoning` block's `opaque`, kind `signature`, or `redacted` for redacted thinking |
+| Gemini thinking | the `reasoning` block's `opaque`, kind `signature` |
+| Gemini tool call | the `tool-call` block's `signature` |
+| Gemini tool result or text | that block's `providerMetadata` |
+
+They are opaque: a client has no use for them, and needn't be shown them. If you send
+your clients the events, these values go along.
+
 ### Events stored by an earlier version
 
 Versions 0.7.0 to 0.12.17 and 1.0.0-rc.1 to 1.0.0-rc.16 could give two text or

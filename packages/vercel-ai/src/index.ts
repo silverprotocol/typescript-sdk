@@ -132,7 +132,7 @@
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
-import type { AgCitation, AgEvent, AgFinishReason, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
+import type { AgCitation, AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, toJsonValueSafe } from "@silverprotocol/core";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -480,6 +480,34 @@ function fallbackFinishReasonRaw(
 
 // ─── factory ──────────────────────────────────────────────────────────────────
 
+/** A provider's replay value for a reasoning block (SPEC §5, the `reasoning.opaque` row). */
+type Seal = { kind: AgOpaqueKind; value: string; provider: string };
+
+/** `providerMetadata.<provider>` members that hold one, and what each is. */
+const END_SEALS: ReadonlyArray<readonly [string, AgOpaqueKind]> = [
+  ["reasoningEncryptedContent", "encrypted"],
+  ["signature", "signature"],
+  ["thoughtSignature", "signature"],
+  ["redactedData", "redacted"],
+];
+const STREAM_SEALS = END_SEALS.filter(([member]) => member !== "reasoningEncryptedContent");
+
+/** The seals a part's metadata holds, or undefined. A provider that repeats one value under two names gives it once. */
+function sealsOf(part: { [k: string]: unknown }, members: typeof END_SEALS): Seal[] | undefined {
+  const out: Seal[] = [];
+  for (const [provider, entry] of Object.entries(rec(part["providerMetadata"]) ?? {}))
+    for (const [member, kind] of members) {
+      const value = str(rec(entry)?.[member]);
+      if (value !== undefined && !out.some((s) => s.value === value)) out.push({ kind, value, provider });
+    }
+  return out.length > 0 ? out : undefined;
+}
+
+/** Gemini's `thoughtSignature` on a part, under whichever provider name it came. */
+function thoughtSignature(part: { [k: string]: unknown }): string | undefined {
+  return sealsOf(part, [["thoughtSignature", "signature"]])?.[0]?.value;
+}
+
 /** Ask `metadata` key: the PROVIDER runs this call (a hosted MCP tool). An answer goes to the SDK like any other, and
  *  the host runs nothing. */
 const PROVIDER_RUN_META = "vercel/providerExecuted";
@@ -604,6 +632,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   // Every block id emitted, and `<kind>:<the SDK's id>` → the id its latest block was emitted under.
   const usedBlockIds = new Set<string>();
   const blockIds = new Map<string, string>();
+  // reasoning id → the last signature or redacted data seen on its start and deltas.
+  const reasoningSeals = new Map<string, Seal[]>();
   const pendingToolIds = new Set<string>(); // tool-input-start seen, tool-call not yet
   const startedToolIds = new Set<string>(); // every call this invoke opened a tool.start for
   // toolCallId → `reason` of a DENYING tool-approval-response, read by the
@@ -627,6 +657,11 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     turnClosed = true;
     pendingAsks.clear();
     askedIds.clear();
+  }
+
+  function keepSeals(id: string, part: { [k: string]: unknown }): void {
+    const seals = sealsOf(part, STREAM_SEALS);
+    if (seals !== undefined) reasoningSeals.set(id, seals);
   }
 
   /** A call with a result, an error or a denial is no longer waiting. */
@@ -681,7 +716,11 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const id of openTextIds) a.textEnd(id, msgId);
     openTextIds.clear();
     textById.clear();
-    for (const id of openReasoningIds) a.reasoningEnd(id, msgId);
+    for (const id of openReasoningIds) {
+      a.reasoningEnd(id, msgId);
+      for (const seal of reasoningSeals.get(id) ?? []) a.reasoningOpaque(id, msgId, seal);
+    }
+    reasoningSeals.clear();
     openReasoningIds.clear();
   }
 
@@ -762,12 +801,14 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // metadata parameter, so raw-emit (claude reasoning.start precedent).
         // Scoped to EMPTY deltas: non-empty deltas passed the old guard too,
         // so pre-7.0.42-shaped streams must normalize byte-identically — their
-        // bag keeps the census's standing disclosed-drop disposition.
-        if (text.length === 0 && part["providerMetadata"] !== undefined) {
+        // bag keeps the census's standing disclosed-drop disposition. A Gemini
+        // signature is the exception: it can sit on a delta that has text.
+        if ((text.length === 0 || thoughtSignature(part) !== undefined) && part["providerMetadata"] !== undefined) {
           const meta = rec(safeJson(part["providerMetadata"]));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
+            textById.set(id, (textById.get(id) ?? "") + text);
             a.emit({
               type: "text.delta",
               id,
@@ -811,6 +852,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const id = openBlockId("reasoning", native, msg);
         openReasoningIds.add(id);
         a.reasoningStart(id, msg);
+        keepSeals(id, part);
         return;
       }
       case "reasoning-delta": {
@@ -818,6 +860,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const text = str(part["text"]); // `text` here too (verified)
         if (id === undefined || text === undefined) break;
         a.reasoningDelta(id, ensureMessage(), text, { cumulative: false });
+        keepSeals(id, part);
         return;
       }
       case "reasoning-end": {
@@ -826,25 +869,12 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         openReasoningIds.delete(id);
         const msg = ensureMessage();
         a.reasoningEnd(id, msg);
-        // Encrypted-reasoning carry (first vercel census triage, 2026-07-25,
-        // corpus/echo-gpt56): providerMetadata.<provider>.reasoningEncryptedContent
-        // is the replay-load-bearing signature analog of claude's `signature` /
-        // adk's `thoughtSignature` — both sibling facets carry theirs via
-        // reasoning.opaque, so this facet must too (Tenet: lossless on
-        // replay-load-bearing payload). The end-of-block blob is the final,
-        // authoritative one (the reasoning-start occurrence is an earlier
-        // snapshot of the same channel). Provider-agnostic: the AI SDK nests
-        // the field under whichever provider produced the part.
-        const pm = rec(part["providerMetadata"]);
-        if (pm !== undefined) {
-          for (const [provider, entry] of Object.entries(pm)) {
-            const bag = rec(entry);
-            const encrypted = bag === undefined ? undefined : str(bag["reasoningEncryptedContent"]);
-            if (encrypted !== undefined) {
-              a.reasoningOpaque(id, msg, { kind: "encrypted", value: encrypted, provider });
-            }
-          }
-        }
+        // The block's own replay value, in the reasoning block's `opaque`. OpenAI's is
+        // read from the end part only: the one on its start is an earlier snapshot.
+        // Anthropic's and Gemini's come on a start or a delta, so the last one seen
+        // is kept until here, as the SDK keeps it for its own history.
+        for (const seal of sealsOf(part, END_SEALS) ?? reasoningSeals.get(id) ?? []) a.reasoningOpaque(id, msg, seal);
+        reasoningSeals.delete(id);
         return;
       }
 
@@ -911,7 +941,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         }
         pendingToolIds.delete(toolCallId);
         startedToolIds.add(toolCallId);
-        a.toolArgsAssembled(toolCallId, input);
+        const signature = thoughtSignature(part);
+        a.toolArgsAssembled(toolCallId, input, signature !== undefined ? { signature } : undefined);
         if (part["invalid"] === true) {
           a.emitExt(EXT_VENDOR, "invalid-tool-call", {
             toolCallId,
@@ -944,6 +975,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           ...(mcp?.ui !== undefined ? { _meta: { ui: mcp.ui } } : {}),
           ...(preliminary ? { more: true, preliminary: true } : {}),
           ...(typeof part["dynamic"] === "boolean" ? { dynamic: part["dynamic"] } : {}),
+          // Gemini signs a result too; the SDK sends the bag back with it.
+          ...(thoughtSignature(part) !== undefined ? { providerMetadata: partProviderMeta(part) } : {}),
         });
         return;
       }
@@ -1187,6 +1220,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       usedBlockIds: [...usedBlockIds],
       blockIds: [...blockIds],
       pendingAsks: [...pendingAsks],
+      reasoningSeals: [...reasoningSeals],
       askedIds: [...askedIds],
       stashedError,
     };
@@ -1216,6 +1250,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const [k, v] of s.blockIds) blockIds.set(k, v);
     pendingAsks.clear();
     for (const [k, v] of s.pendingAsks) pendingAsks.set(k, v);
+    reasoningSeals.clear();
+    for (const [k, v] of s.reasoningSeals) reasoningSeals.set(k, v);
     askedIds.clear();
     for (const k of s.askedIds) askedIds.add(k);
     stashedError = s.stashedError;
