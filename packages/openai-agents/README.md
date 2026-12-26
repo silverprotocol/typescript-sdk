@@ -271,10 +271,17 @@ What differs from the Responses API:
   conversation from the SDK's `history`, not from these events.
 
 **A hosted tool call** (web search, for example) reaches this package after its reply has
-closed, on the Responses API and elsewhere. In this version it gets a turn of its own,
-after the answer's. That turn has the call and its result, and closes as `aborted` with
-the reason `stream-truncated`, although nothing went wrong. The answer's own turn closes
-as `success`.
+closed, on the Responses API and elsewhere. In this version the reply's hosted calls get a
+turn of their own, after the reply's. It has the calls and their results, and closes as
+`success` with the finish reason `"unknown"` when the last of them has arrived. That says
+that the calls are over, not that they worked: a call that failed says so itself.
+
+- **If the model searches and then answers in a separate reply,** the search and the answer
+  each have a turn. Up to 0.12.22 they shared one.
+- **If a call never arrives,** its turn closes when the next reply starts, or as `aborted`
+  with the reason `stream-truncated` at the end of the stream.
+- **An MCP call that waits for your approval** does not close the turn.
+- **To show how a run ended,** use the turn of the last reply, not this one.
 
 The call's input is what the model asked for: a web search's `action`, a file search's
 `queries`, a code interpreter's `code` and `container_id`, an MCP call's arguments. It was

@@ -4940,19 +4940,96 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(JSON.stringify(evs)).not.toContain("PRIVATE");
   });
 
-  it("a hosted tool call gets a turn of its own after the answer's, as on the Responses API in this version", () => {
-    const hosted: JsonValue = { type: "hosted_tool_call", id: "ws_1", name: "web_search_call", status: "completed", providerData: { type: "web_search_call", id: "ws_1", action: { type: "search", query: "q" } } };
-    const called = runItem("tool_called", { type: "tool_call_item", rawItem: hosted });
-    const m = messageItem([text("Found.")]);
-    for (const natives of [
-      [started, delta("Found."), done([hosted, m]), called, messageRun(m)],
-      responses("r1", ["Found."]).flatMap((e, i, all) => (i === all.length - 1 ? [called, e] : [e])),
-    ]) {
-      const { evs, r } = run(natives);
-      expect(r.result().turns.map((t) => t.outcome)).toEqual([{ type: "success" }, { type: "aborted", reason: "stream-truncated" }]);
-      expect(r.result().messages.map((x) => x.content.map((b) => b.type))).toEqual([["text"], ["tool-call", "tool-result"]]);
-      expect(evs.some((ev) => ev.type.startsWith("ext."))).toBe(false);
-    }
+  describe("a reply's hosted calls get a turn of their own, which closes when the last has landed", () => {
+    const hosted = (id: string, more: { [k: string]: JsonValue } = {}): JsonValue => ({ type: "hosted_tool_call", id, name: "web_search_call", status: "completed", providerData: { type: "web_search_call", id, action: { type: "search", query: "q" } }, ...more });
+    const called = (item: JsonValue): JsonValue => runItem("tool_called", { type: "tool_call_item", rawItem: item });
+    const approval = (id: string): JsonValue => hosted(id, { name: "mcp_approval_request", providerData: { type: "mcp_approval_request", id } });
+    /** One reply on the Responses API: `listed` in its terminal output, then its run-items. */
+    const reply = (id: string, listed: { type: string; id: string }[], items: JsonValue[], words: string[] = ["Found."]): JsonValue[] => [
+      rawModel({ type: "response.created", response: { id } }),
+      ...words.map((delta) => rawModel({ type: "response.output_text.delta", item_id: `m_${id}`, delta })),
+      rawModel({ type: "response.completed", response: { id, status: "completed", output: [...listed, ...(words.length > 0 ? [{ type: "message", id: `m_${id}`, role: "assistant", content: [text(words.join(""))] }] : [])] } }),
+      ...items,
+      ...(words.length > 0 ? [messageRun(messageItem([text(words.join(""))], `m_${id}`))] : []),
+    ];
+    const search = (id: string): { type: string; id: string } => ({ type: "web_search_call", id });
+    const ends = (natives: JsonValue[]): unknown[] => run(natives).r.result().turns.map((t) => (t.outcome?.type === "aborted" ? t.outcome.reason : t.outcome?.type));
+
+    it("on the Responses API and elsewhere: one turn for all of them, closed before flush", () => {
+      const m = messageItem([text("Found.")]);
+      const [a, b] = [hosted("ws_1"), hosted("ws_2")];
+      for (const natives of [reply("r1", [search("ws_1"), search("ws_2")], [called(a), called(b)]), [started, delta("Found."), done([a, b, m]), called(a), called(b), messageRun(m)]]) {
+        const { evs, r } = run(natives);
+        expect(r.result().turns).toMatchObject([{ outcome: { type: "success" } }, { outcome: { type: "success" }, finishReason: "unknown" }]);
+        expect(r.result().messages.map((x) => x.content.map((c) => c.type))).toEqual([["text"], ["tool-call", "tool-result", "tool-call", "tool-result"]]);
+        expect(evs.some((ev) => ev.type.startsWith("ext."))).toBe(false);
+        const n = createOpenaiNormalizer({ invokeId: "inv_u", threadId: "t_u" });
+        natives.forEach((e) => n.push(e));
+        expect(n.flush()).toEqual([]);
+      }
+    });
+
+    it("cut anywhere: a flush never says success, and the turn is aborted until the last call has landed", () => {
+      const natives = reply("r1", [search("ws_1"), search("ws_2")], [called(hosted("ws_1")), called(hosted("ws_2"))]);
+      for (let i = 0; i <= natives.length; i++) {
+        const n = createOpenaiNormalizer({ invokeId: "inv_u", threadId: "t_u" });
+        natives.slice(0, i).forEach((e) => n.push(e));
+        expect(n.flush().some((ev) => ev.type === "turn.done")).toBe(false);
+      }
+      expect(ends(natives.slice(0, 4))).toEqual(["success", "stream-truncated"]);
+    });
+
+    it("a call that failed: the turn is a success, and the call says that it failed", () => {
+      const { evs } = run(reply("r1", [search("ws_1")], [called(hosted("ws_1", { status: "failed" }))]));
+      expect(evs.flatMap((ev) => (ev.type === "tool.done" ? [ev.outcome] : []))).toEqual(["error"]);
+      expect(ends(reply("r1", [search("ws_1")], [called(hosted("ws_1", { status: "failed" }))]))).toEqual(["success", "success"]);
+    });
+
+    it("the next reply has its own turn, also when a call never came", () => {
+      const next = responses("r2", ["Answer"]);
+      expect(ends([...reply("r1", [search("ws_1")], [called(hosted("ws_1"))], []), ...next])).toEqual(["success", "success", "success"]);
+      const { r } = run([...reply("r1", [search("ws_1"), search("ws_2")], [called(hosted("ws_1"))], []), ...next]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success", "success"]);
+      expect(texts(r)).toEqual(["Answer"]);
+      expect(r.result().turns.at(-1)?.turnId).toBe("turn_r2");
+    });
+
+    it("an MCP call that waits for an approval never reads as finished", () => {
+      expect(ends(reply("r1", [{ type: "mcp_approval_request", id: "mcpr_1" }], [called(approval("mcpr_1"))]))).toEqual(["success", "stream-truncated"]);
+      expect(ends(reply("r1", [search("ws_1"), { type: "mcp_approval_request", id: "mcpr_1" }], [called(approval("mcpr_1")), called(hosted("ws_1"))]))).toEqual(["success", "stream-truncated"]);
+    });
+
+    it("the reply after an approval request joins its turn, as before; the one after that has its own", () => {
+      const waits = reply("r1", [{ type: "mcp_approval_request", id: "mcpr_1" }], [called(approval("mcpr_1"))], []);
+      expect(run([...waits, ...responses("r2", ["Answer"])]).r.result().turns.map((t) => t.finishReason)).toEqual(["stop", "stop"]);
+      // A later reply's search that never came does not hold the reply after it.
+      const more = [...waits, ...reply("r2", [search("ws_1"), search("ws_2")], [called(hosted("ws_1"))], []), ...responses("r3", ["Answer"])];
+      expect(run(more).r.result().turns.map((t) => t.finishReason)).toEqual(["stop", "stop", "unknown", "stop"]);
+    });
+
+    it("a hosted call that arrives while its reply is open belongs to it, and does not close it", () => {
+      const early = (id: string): JsonValue[] => {
+        const [created, words, completed] = reply(id, [], []);
+        return [created!, called(hosted(`ws_${id}`)), words!, completed!];
+      };
+      for (const before of [[], reply("r1", [{ type: "mcp_approval_request", id: "mcpr_1" }], [called(approval("mcpr_1"))], [])]) {
+        const { r } = run([...before, ...early("r2")]);
+        expect(r.result().turns.at(-1)).toMatchObject({ outcome: { type: "success" }, finishReason: "stop" });
+        expect(texts(r)).toEqual(["Found."]);
+        expect(r.result().turns).toHaveLength(before.length > 0 ? 2 : 1);
+      }
+    });
+
+    it("a client-run call between two hosted ones: the turn waits for its result", () => {
+      const shell = called({ type: "shell_call", id: "sh_1", callId: "c_sh", action: { commands: ["ls"] }, status: "completed" });
+      const output = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "shell_call_output", callId: "c_sh", output: [{ stdout: "x", stderr: "", outcome: { type: "exit", exitCode: 0 } }] }, output: "x" });
+      const natives = reply("r1", [search("ws_1"), { type: "shell_call", id: "sh_1" }, search("ws_2")], [called(hosted("ws_1")), shell, called(hosted("ws_2")), output]);
+      const { evs } = run(natives);
+      const last = evs.map((ev) => ev.type).lastIndexOf("tool.done");
+      expect(ends(natives)).toEqual(["success", "success"]);
+      expect(evs.map((ev) => ev.type).lastIndexOf("turn.done")).toBeGreaterThan(last);
+      expect(ends(natives.slice(0, -2))).toEqual(["success", "stream-truncated"]);
+    });
   });
 
   it("a reply the content filter withheld whole closes as one it withheld in part", () => {

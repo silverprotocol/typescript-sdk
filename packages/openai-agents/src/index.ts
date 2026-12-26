@@ -2080,6 +2080,9 @@ export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): N
   return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryMedia));
 }
 
+/** The output items that the SDK's converter turns into a `hosted_tool_call`. */
+const HOSTED_CALL_TYPES: ReadonlySet<string> = new Set(["web_search_call", "file_search_call", "code_interpreter_call", "image_generation_call", "mcp_call", "mcp_list_tools", "mcp_approval_request"]);
+
 function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carryMedia: boolean): Normalizer {
   const a = new StreamAssembler();
   // OpenAI's native stream carries no host thread id (conversationId /
@@ -2599,6 +2602,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   function driveRawResponsesEvent(ev: OpenAIRawResponsesEvent): void {
     switch (ev.type) {
       case "response.created": {
+        if (!approvalWaits) closeHostedTurn(); // a call that never came does not hold the turn
+        hostedTurn = undefined;
         // A new response: a refusal recorded by a late run-item belongs to the
         // response before it, never to this one; so does its refusal text.
         pendingRefusal = false;
@@ -2811,6 +2816,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const currentTurnId = turnId;
         const currentMsgId = msgId;
         noteTerminalCitations(ev.response.output);
+        approvalWaits = false;
+        hostedToCome = (Array.isArray(ev.response.output) ? ev.response.output : []).filter((item) => isJsonObject(item) && HOSTED_CALL_TYPES.has(String(item.type))).length;
         const textStreamIds = Array.from(openTextStreams);
         const reason = ev.response.incomplete_details?.reason;
         const usage = mapUsage(ev.response.usage);
@@ -3678,6 +3685,21 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return { outcome: "error", isError: true, ...(typeof text === "string" && text.length > 0 ? { errorText: text } : {}) };
   }
 
+  // ── The turn of a closed reply's hosted calls ──
+  // Their run-items arrive after the reply has closed, each with its result, and share a
+  // turn of their own. It is over when the last call the terminal output listed has landed.
+  let hostedToCome = 0;
+  let hostedTurn: string | undefined;
+  let approvalWaits = false; // one of them asks for an approval
+
+  function closeHostedTurn(): void {
+    if (hostedTurn === undefined || msgId === undefined) return;
+    // A shell or other client-run call can be in the same turn: then it waits for that result.
+    finishOrDeferRound(hostedTurn, msgId, [], { outcome: { type: "success" }, finishReason: "unknown" });
+    hostedTurn = undefined;
+    resetResponseState();
+  }
+
   function driveBuiltinToolCalled(
     rawItem:
       | OpenAIShellCallItem
@@ -3686,7 +3708,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       | OpenAIHostedToolCallItem
       | OpenAIProgramCallItem,
   ): void {
+    const late = turnId === undefined;
     ensureResponseOpen();
+    if (late && rawItem.type === "hosted_tool_call") hostedTurn = turnId;
     if (msgId === undefined) return; // unreachable post-ensure; satisfies narrowing
     const toolCallId = rawItem.type === "hosted_tool_call" ? (rawItem.id ?? rawItem.name) : rawItem.callId;
     const name = builtinToolName(rawItem);
@@ -3724,6 +3748,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       const content: AgBlock[] =
         rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
       a.toolDone({ toolCallId, content, ...hostedOutcome(rawItem) });
+      // A request for an approval is not over: its turn must not read as finished.
+      if (rawItem.name === "mcp_approval_request") approvalWaits = true;
+      else if (--hostedToCome <= 0) closeHostedTurn();
       return;
     }
     registerPendingTool(toolCallId);
@@ -4383,8 +4410,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         translatedCalls.push({ native: item.callId, id: callId, name: item.name, args, reply: translatedReplies, seen: new Set() });
         driveRawResponsesEvent({ type: "response.output_item.added", item: { id, type: "function_call", call_id: callId, name: item.name } });
         driveRawResponsesEvent({ type: "response.function_call_arguments.done", item_id: id, arguments: args });
+      } else if (item.type === "hosted_tool_call" && typeof item.name === "string") {
+        // Mapped from its run-item. Listed, so that the reply's calls share one turn.
+        output.push({ type: item.name, id: item.id ?? null });
       }
-      // Any other item (a hosted tool call) is mapped from its run-item.
     }
     const reason = translatedFinishReason(nativeFinish);
     const usage = translatedUsage(done.usage);
