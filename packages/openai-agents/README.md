@@ -121,6 +121,17 @@ new MCPServerStreamableHttp({
 
 Without `_meta` the output is unchanged.
 
+## When a tool fails
+
+**`outcome: "ok"` on the result of a function tool or a local MCP tool doesn't mean that it
+succeeded.** The SDK turns a failure into an ordinary result and doesn't mark it, so this
+package can't tell the two apart. That holds for a tool that throws or runs into its time
+limit, for input that doesn't fit the tool's schema, and for an MCP result with
+`isError: true`.
+
+If a client has to know, let the tool catch its own errors and return a result that says so,
+for example `{ ok: false, reason: "…" }`.
+
 ## Images and files in tool results
 
 By default this version leaves out the image and file parts of a function tool's
