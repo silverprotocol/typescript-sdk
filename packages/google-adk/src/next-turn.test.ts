@@ -28,8 +28,8 @@ function drive(natives: Obj[], host = false): { events: AgEvent[]; turns: Array<
   const ended = new Set<unknown>();
   for (const e of events) {
     expect(() => AgEvent.parse(e), JSON.stringify(e)).not.toThrow();
-    // Shared state is the thread's, not the turn's.
-    if (turnOf(e) !== undefined && e.type !== "state.delta") expect(ended.has(turnOf(e)), `${e.type} after its turn's end`).toBe(false);
+    // The fold takes shared state, a handoff and a source after a turn's end.
+    if (turnOf(e) !== undefined && !["state.delta", "handoff", "source"].includes(e.type)) expect(ended.has(turnOf(e)), `${e.type} after its turn's end`).toBe(false);
     if (END.test(e.type)) ended.add(turnOf(e));
     r.push(e);
   }
@@ -73,6 +73,42 @@ describe("createAdkNormalizer — a run that goes on after a final response cont
       expect(turns.map(([id, type]) => [id, type]), name).toEqual([["turn_adk_inv-1", "turn.done"]]);
       expect(texts, name).toEqual(["Hi there."]);
     }
+  });
+
+  it("an event without content opens no turn: actions, metadata, an empty text", () => {
+    const first = ev([{ text: "Done." }], { ...STOP, ...use(100, 5) });
+    const actions: Obj = { stateDelta: {}, artifactDelta: {}, requestedAuthConfigs: {}, requestedToolConfirmations: {} };
+    for (const extra of [
+      { actions: { ...actions, escalate: true } },
+      { actions: { ...actions, transferToAgent: "b" } },
+      { actions: { ...actions, skipSummarization: true } },
+      { actions: { ...actions, artifactDelta: { file: 1 }, endOfAgent: true } },
+      { groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }] } },
+      { branch: "loop.checker", modelVersion: "gemini", customMetadata: { k: 1 } },
+      { content: { role: "model", parts: [{ text: "" }, { text: "", thoughtSignature: "c2ln" }] }, partial: false },
+    ] as Obj[]) {
+      const { turns, texts, events } = drive([first, { ...ev(undefined, extra), author: "checker" }]);
+      expect(turns.map(([id, type]) => [id, type]), JSON.stringify(extra)).toEqual([["turn_adk_inv-1", "turn.done"]]);
+      expect(texts, JSON.stringify(extra)).toEqual(["Done."]);
+      if (JSON.stringify(extra).includes('"escalate"')) expect(events.some((e) => e.type === "handoff")).toBe(true);
+    }
+  });
+
+  it("a request to the user, a transcription and a node's output are content", () => {
+    const first = ev([{ text: "Done." }], { ...STOP });
+    for (const extra of [
+      { actions: { requestedToolConfirmations: { c9: { hint: "ok?", confirmed: false } } } },
+      { outputTranscription: { text: "Hello", finished: true } },
+      { output: { answer: 1 } },
+    ] as Obj[]) expect(drive([first, ev(undefined, extra)]).turns.map(([id]) => id), JSON.stringify(extra)).toEqual(["turn_adk_inv-1", "turn_adk_inv-1_g1"]);
+  });
+
+  it("ADK's repeat opens no turn when it also holds the thoughts the turn streamed, and does when they are new", () => {
+    const thought = (text: string): Obj => ({ text, thought: true });
+    const first = [ev([thought("Hm. ")], { partial: true }), ev([{ text: "Hi." }], { partial: true }), ev(undefined, { ...STOP, ...use(100, 5) })];
+    const repeat = (text: string): Obj => ev([thought(text), { text: "Hi." }], { ...STOP, ...use(100, 5) });
+    expect(drive([...first, repeat("Hm. ")]).turns).toEqual([["turn_adk_inv-1", "turn.done", 100]]);
+    expect(drive([...first, repeat("Another one.")]).turns.map(([id]) => id)).toEqual(["turn_adk_inv-1", "turn_adk_inv-1_g1"]);
   });
 
   it("an error after a finished turn fails the next turn, which holds no message", () => {

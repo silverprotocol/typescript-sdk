@@ -984,14 +984,43 @@ function isErrorAlone(event: AdkEvent): boolean {
   return errorCode !== undefined && errorMessage !== undefined && onlyStateChange(rest) && (state === undefined || Object.keys(state).length === 0);
 }
 
+/** Whether an event after a finished turn brings content of its own: a part
+ *  other than an empty text, a transcription, an error, a prompt block, a node's
+ *  output or a request to the user. An event with only actions, metadata or
+ *  usage brings none. */
+function bringsContent(event: AdkEvent): boolean {
+  if ((event.content?.parts ?? []).some((part) => !isEmptyPart(part))) return true;
+  if ([event.inputTranscription, event.outputTranscription].some((t) => typeof t?.text === "string" && t.text !== "")) return true;
+  const asks = [event.actions?.requestedAuthConfigs, event.actions?.requestedToolConfirmations];
+  if (asks.some((entries) => isJsonObject(entries) && Object.keys(entries).length > 0)) return true;
+  return [event.errorCode, event.errorMessage, event.promptFeedback, event.output].some((member) => member !== undefined && member !== null);
+}
+
+/** Whether a part holds nothing to show: no member but an empty text or a
+ *  signature. */
+function isEmptyPart(part: AdkPart): boolean {
+  return Object.entries(part).every(([key, value]) => value === undefined || value === null || (key === "text" && value === "") || key === "thoughtSignature" || key === "thought");
+}
+
+/** An event reduced to the members that map to no block of a turn. */
+function withoutTurnMembers(event: AdkEvent): AdkEvent {
+  const { invocationId, author, id, timestamp, partial, turnComplete, interrupted, finishReason, usageMetadata, groundingMetadata, actions } = event;
+  const { stateDelta, escalate, transferToAgent } = actions ?? {};
+  const kept = {
+    invocationId, author, id, timestamp, partial, turnComplete, interrupted, finishReason, usageMetadata, groundingMetadata,
+    ...(actions !== undefined ? { actions: Object.fromEntries(Object.entries({ stateDelta, escalate, transferToAgent }).filter(([, value]) => value !== undefined)) } : {}),
+  };
+  return Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined));
+}
+
 /** Whether an event is an image, a file or code that arrived while its call was
- *  streaming text: from 2.4.0 ADK yields it at once and repeats the text only
- *  after it, so the text's window stays open. */
+ *  streaming text. From 2.4.0 on ADK can yield such a part at once and repeat
+ *  the call's whole text later, so the text's window stays open. */
 function isMediaInStream(event: AdkEvent): boolean {
   const parts = event.content?.parts ?? [];
   const media = (part: AdkPart): boolean =>
     typeof part.text !== "string" && part.functionCall === undefined && part.functionResponse === undefined && [part.inlineData, part.fileData, part.executableCode, part.codeExecutionResult].some((arm) => isJsonObject(arm));
-  return event.partial === false && !isRelayedEvent(event) && parts.length > 0 && parts.every(media);
+  return event.partial === false && !isRelayedEvent(event) && parts.some(media) && parts.every((part) => media(part) || isEmptyPart(part));
 }
 
 /** Whether an event is one ADK's A2A relay forwards: it has a relay entry in its
@@ -2917,6 +2946,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const successClosed = new Set<string>();
   // Per turn, the text its last streamed call gave, and that call's source.
   const lastStreamed = new Map<string, { source: string; text: string }>();
+  // Per turn, the thoughts it streamed.
+  const streamedThoughts = new Map<string, string>();
+  // Per turn, how much of its open text window came before the last image, file
+  // or code (isMediaInStream).
+  const windowAtMedia = new Map<string, number>();
   // Turns whose last function response has no model output after it yet. On
   // the Live path the model always answers a tool result with a reply
   // generation, and ADK can yield the call generation's turnComplete between
@@ -3280,7 +3314,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const sameSource = held === eventSource(event);
     if (stateRecord && sameSource) return;
     heldByStateRecord.delete(turnId);
-    if (!sameSource || event.partial === undefined) streamedText.delete(turnId);
+    if (!sameSource || event.partial === undefined) {
+      streamedText.delete(turnId);
+      windowAtMedia.delete(turnId);
+    }
   }
 
   /** A turn's usage, read as Live's when its reports are. */
@@ -3304,6 +3341,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       const streamed = streamedText.get(key) ?? "";
       const repeats = streamed.startsWith(text) || streamed.endsWith(text) || text.startsWith(streamed);
       if (repeats && (!held.shapeOnly || isLiveRepeatShape(event))) continue;
+      windowAtMedia.delete(key);
       if (held.since.length > 0) streamedText.set(key, held.since);
       else streamedText.delete(key);
     }
@@ -3318,12 +3356,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // (liveTurnFor returns undefined).
     if (turnId === undefined) return;
     if (isLiveEvidence(event)) liveSession = true;
-    if (successClosed.has(turnId) && repeatsClosedTurn(turnId, event)) {
-      // ADK's repeat of a closed turn's text leaves only its shared state: its
-      // branch would land after the turn's end.
-      const { invocationId, author, id, timestamp, actions } = event;
-      event = { invocationId, author, id, timestamp, ...(actions !== undefined ? { actions } : {}) };
-    }
+    // What follows a finished turn without opening the next one: only what is
+    // not the turn's own (shared state, a handoff, a source) is read.
+    if (successClosed.has(turnId)) event = withoutTurnMembers(event);
     if (!openTurns.has(turnId) && /_g\d+$/.test(turnId) && isErrorAlone(event)) {
       // The run failed after a turn that ended: the next turn holds that
       // error, and no message.
@@ -3412,10 +3447,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           .map((p) => p.text ?? "")
           .join("")
       : "";
+    const base = mirrorText ?? repeatBase(turnId, alreadyStreamed, aggregateText);
     const suppressAggregateText =
-      isAggregate && aggregateText.length > 0 && alreadyStreamed.startsWith(aggregateText);
+      isAggregate && aggregateText.length > 0 && base.startsWith(aggregateText);
     let residualTail =
-      isAggregate && !suppressAggregateText ? aggregateText.slice(alreadyStreamed.length) : "";
+      isAggregate && !suppressAggregateText ? aggregateText.slice(base.length) : "";
     let accumulated = alreadyStreamed;
 
     parts.forEach((part, index) => {
@@ -3467,6 +3503,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (isPartial) {
       streamedText.set(turnId, accumulated);
       if (accumulated !== "") lastStreamed.set(turnId, { source: eventSource(event), text: accumulated });
+      const thoughts = parts.filter((p) => p.thought === true && typeof p.text === "string").map((p) => p.text ?? "").join("");
+      if (thoughts !== "") streamedThoughts.set(turnId, (streamedThoughts.get(turnId) ?? "") + thoughts);
       const held = heldByLiveRecord.get(turnId);
       if (held !== undefined) held.since += accumulated.slice(alreadyStreamed.length);
       streamedSource.set(turnId, eventSource(event));
@@ -3474,8 +3512,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       heldByStateRecord.set(turnId, eventSource(event));
     } else if (isAggregate && isLiveRecord(event, parts)) {
       heldByLiveRecord.set(turnId, { turnId, since: "", shapeOnly: heldByLiveRecord.get(turnId)?.shapeOnly === true || isBareUsageReport(event) });
-    } else if (isAggregate && !(streamedSource.get(turnId) === eventSource(event) && isMediaInStream(event))) {
+    } else if (isMediaInStream(event) && (!isAggregate || streamedSource.get(turnId) === eventSource(event))) {
+      windowAtMedia.set(turnId, alreadyStreamed.length);
+    } else if (isAggregate) {
       streamedText.delete(turnId);
+      windowAtMedia.delete(turnId);
       heldByLiveRecord.delete(turnId);
     }
     if (mirrorKey !== undefined) adkAggregation.delete(mirrorKey);
@@ -3568,11 +3609,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const g = generationOf.get(base) ?? 0;
     const current = g === 0 ? base : `${base}_g${g}`;
     // An interruption after a success close interrupts the next generation.
-    // So does any other event that follows a success close and adds something:
+    // So does any other event that follows a success close and brings content:
     // ADK can go on after a final response (the model's answer after a tool, a
     // loop's next iteration, a sequence's next agent), and nothing may land
     // after the closed turn's end.
-    const interruptsNext = successClosed.has(current) && (event.interrupted === true || !addsNothing(current, event));
+    const interruptsNext = successClosed.has(current) && (event.interrupted === true || (bringsContent(event) && !repeatsClosedTurn(current, event)));
     if (!interruptsNext) {
       if (!interruptClosed.has(current)) return current;
       // An event push() removed relayed-repeat parts from is not that
@@ -3584,11 +3625,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     return `${base}_g${g + 1}`;
   }
 
-  /** Whether an event after its turn's success close leaves nothing in that turn:
-   *  shared state alone, a usage report with no content, or a repeat. */
-  function addsNothing(turnId: string, event: AdkEvent): boolean {
-    const { usageMetadata: _usage, finishReason: _finish, partial: _partial, turnComplete: _complete, ...rest } = event;
-    return onlyStateChange(rest) || repeatsClosedTurn(turnId, event);
+  /** The streamed text that ADK's aggregate `text` goes on from: the open
+   *  window, or, when an image, a file or code came in between and the
+   *  aggregate does not match the whole window, the part after it. Empty when
+   *  neither matches: ADK then held text back that never streamed, and the
+   *  aggregate is shown whole rather than cut in the wrong place. */
+  function repeatBase(turnId: string, streamed: string, text: string): string {
+    const at = windowAtMedia.get(turnId);
+    if (at === undefined) return streamed;
+    return [streamed, streamed.slice(at)].find((base) => base !== "" && (base.startsWith(text) || text.startsWith(base))) ?? "";
   }
 
   /** Whether an event only repeats text its closed turn streamed: ADK's
@@ -3597,10 +3642,13 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const parts = event.content?.parts ?? [];
     if (event.partial === true || parts.length === 0) return false;
     const streamed = streamedText.get(turnId) ?? "";
-    if (!parts.every((p) => typeof p.text === "string" && p.thought !== true)) return false;
-    const text = parts.map((p) => p.text ?? "").join("");
+    if (!parts.every((p) => typeof p.text === "string" || isEmptyPart(p))) return false;
+    // The repeat can hold the call's thoughts too, which the turn streamed.
+    const thoughts = parts.filter((p) => p.thought === true).map((p) => p.text ?? "").join("");
+    if (!(streamedThoughts.get(turnId) ?? "").includes(thoughts)) return false;
+    const text = parts.filter((p) => p.thought !== true).map((p) => p.text ?? "").join("");
     if (text === "") return false;
-    if (streamed !== "") return streamed.startsWith(text);
+    if (streamed !== "") return repeatBase(turnId, streamed, text).startsWith(text);
     // The event that closed the turn can have ended the window, as a finish
     // without content does. ADK's aggregate (partial: false) of the same source
     // is then still the repeat of that whole text: a new call would have

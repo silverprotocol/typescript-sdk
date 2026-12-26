@@ -1,7 +1,9 @@
 /**
  * An image or code that arrives while text is streaming does not end the text:
- * ADK (from 2.4.0) yields it at once and repeats the whole text after it. The
- * text shows once. The natives are the shapes ADK yields in StreamingMode.SSE.
+ * from 2.4.0 on ADK can yield it at once and repeat the call's whole text later.
+ * The text shows once. When one model chunk holds an image and text, ADK does
+ * not stream that text; only the repeat has it. The natives are the shapes ADK
+ * yields in StreamingMode.SSE.
  */
 import { describe, expect, it } from "vitest";
 import { JsonValue, Reducer, toJsonValue } from "@silverprotocol/core";
@@ -39,6 +41,31 @@ describe("createAdkNormalizer — an image or code in the middle of a streamed t
     expect(texts([chunk("A "), whole(image), last({ text: "A cat." })])).toEqual(["A ", "cat."]);
     expect(texts([chunk("One."), last({ text: "One." }), last(image), chunk("Two."), last({ text: "Two." })])).toEqual(["One.", "Two."]);
     expect(texts([whole(image), last({ text: "A cat." })])).toEqual(["A cat."]);
+  });
+
+  it("text that never streamed is not lost: the repeat then shows whole", () => {
+    const natives = [chunk("Here is the cat. "), whole(image), chunk("Enjoy."), last({ text: "Here is the cat. It is orange. Enjoy." })];
+    for (const host of [true, false]) expect(texts(natives, host)).toEqual(["Here is the cat. ", "Enjoy.", "Here is the cat. It is orange. Enjoy."]);
+    // The same when the image comes before any text.
+    expect(texts([whole(image), chunk("Enjoy."), last({ text: "It is orange. Enjoy." })])).toEqual(["Enjoy.", "It is orange. Enjoy."]);
+  });
+
+  it("a repeat of only the text after the image is read against that text", () => {
+    expect(texts([chunk("A "), whole(image), chunk("cat."), last({ text: "cat." })])).toEqual(["A ", "cat."]);
+    expect(texts([chunk("A "), whole(image), chunk("cat."), last({ text: "cat. Bye." })])).toEqual(["A ", "cat.", " Bye."]);
+  });
+
+  it("an image of an earlier call does not change how a later call is read", () => {
+    const later = [chunk("Hello"), last({ text: "Hullo there" })];
+    const alone = texts(later);
+    expect(texts([chunk("A "), whole(image), last({ text: "A " }), ...later])).toEqual(["A ", ...alone]);
+    // Another agent's text after the image shows once.
+    const other = [chunk("Hello"), last({ text: "Hello" })].map((e) => ({ ...e, author: "b" }));
+    expect(texts([chunk("A "), whole(image), ...other])).toEqual(["A ", "Hello"]);
+  });
+
+  it("an image with a part that only holds a signature is one", () => {
+    expect(texts([chunk("A "), whole(image, { thoughtSignature: "c2ln" }), chunk("cat."), last({ text: "A cat." })])).toEqual(["A ", "cat."]);
   });
 
   it("a function call, and another agent's image, end the text as before", () => {
