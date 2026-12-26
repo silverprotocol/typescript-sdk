@@ -196,6 +196,67 @@ describe("the approval examples in the OpenAI README", () => {
     });
   });
 
+  describe("a tool with defaults or conversions", () => {
+    const NOTED = example("type Noted =");
+    type Paused = Stream & { runContext: { context: { values: Record<string, unknown> } } };
+    /** The README's example, as printed: the values shown, and what `sendMoney` got after a yes. */
+    async function pausedRuns(args: object[], code = NOTED): Promise<{ shown: unknown[]; sentMoney: unknown[] }> {
+      const sentMoney: unknown[] = [];
+      const { transfer, start, toShow } = new Function("tool", "z", "run", "sendMoney", `${code}\nreturn { transfer, start, toShow };`)(
+        tool,
+        z,
+        (agent: AnyAgent, input: string, options: object) => new Runner({ tracingDisabled: true }).run(agent, input, { stream: true, ...options }),
+        (input: unknown) => (sentMoney.push(input), "sent"),
+      ) as { transfer: ReturnType<typeof tool>; start: (a: AnyAgent, i: string) => Promise<Paused>; toShow: (p: Paused) => Record<string, unknown> };
+      const agent: AnyAgent = new Agent({ name: "A", model, tools: [transfer] });
+      const { resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { resume };`)(agent, run, RunState, { state: "" }, "", "") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
+      const pauses: { state: string }[] = [];
+      const shown: unknown[] = [];
+      for (const input of args) {
+        script = [[{ ...call("call_1", "transfer"), arguments: JSON.stringify(input) }]];
+        const paused = await start(agent, "x");
+        for await (const _ of paused);
+        await paused.completed;
+        pauses.push({ state: paused.state.toString() });
+      }
+      expect(sentMoney).toEqual([]);
+      for (const pause of pauses) {
+        // What a person sees comes from the pause itself, also after a restart.
+        shown.push(toShow({ runContext: { context: z.object({ context: z.object({ context: z.object({ values: z.record(z.string(), z.unknown()) }) }) }).parse(JSON.parse(pause.state)).context.context } } as Paused).approval_call_1);
+        script = [[done]];
+        const resumed = await resume(pause, new Map([["approval_call_1", true]]));
+        for await (const _ of resumed);
+        await resumed.completed;
+      }
+      return { shown, sentMoney };
+    }
+
+    it("two conversations with one call id: each shows the final values, and runs with exactly those", async () => {
+      const { shown, sentMoney } = await pausedRuns([{ to: "alice", amount: "5" }, { to: "bob", amount: 900, account: "other" }]);
+      expect(sentMoney).toEqual([{ to: "alice", amount: 5, account: "main" }, { to: "bob", amount: 900, account: "other" }]);
+      expect(shown).toEqual(sentMoney);
+    });
+
+    it("a default that changes: the tool refuses; control: without the check, it runs with a value nobody saw", async () => {
+      const changing = NOTED.replace('z.string().default("main")', "z.string().default(() => String(Math.random()))");
+      expect(changing).not.toBe(NOTED);
+      expect((await pausedRuns([{ to: "alice", amount: 5 }], changing)).sentMoney).toEqual([]);
+      const unchecked = changing.replace(/if \(JSON\.stringify\(noted\)[^\n]*/, "");
+      expect(unchecked).not.toBe(changing);
+      const { shown, sentMoney } = await pausedRuns([{ to: "alice", amount: 5 }], unchecked);
+      expect(sentMoney).toHaveLength(1);
+      expect(sentMoney).not.toEqual(shown);
+    });
+
+    it("control: with one object for all runs, the second person is shown the first one's values, and the tool refuses", async () => {
+      const shared = NOTED.replace("context: { values: {} }", "context: { values: everyRun }");
+      expect(shared).not.toBe(NOTED);
+      const { shown, sentMoney } = await pausedRuns([{ to: "alice", amount: 5 }, { to: "bob", amount: 900 }], `const everyRun = {};\n${shared}`);
+      expect(shown[1]).toMatchObject({ to: "alice" });
+      expect(sentMoney).toEqual([{ to: "alice", amount: 5, account: "main" }]);
+    });
+  });
+
   it("control: with the example's first form, a yes to one request releases another", async () => {
     await expect(app(agentWith([[hosted("q1"), hosted("q2"), hosted("q3")], [done]]), oldForm(ANSWER))).rejects.toThrow();
     expect(oldForm(ANSWER)).not.toContain("providerData?.id");
