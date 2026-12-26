@@ -19,7 +19,7 @@ export interface View {
   ended: string;
   /** The neutral finish reason of the last turn. */
   finishReason: string | undefined;
-  /** How often the client was told "finished" while the run went on. */
+  /** How often the client was told "finished" while the run went on. It takes a run to hold one user message. */
   finishedTooEarly: number;
   /** Open requests to the user, each with the card it belongs to (null when it names no card on screen). */
   waitingFor: Array<{ kind: string; card: string | null }>;

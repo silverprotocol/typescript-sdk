@@ -4,7 +4,7 @@
     "what": "tool name",
     "kind": "our choice",
     "effect": "The card shows mcp__app__weather where the other frameworks show weather.",
-    "why": "Every custom tool of the Claude Agent SDK is an MCP tool and has the server's name in front. We pass the name on as it is. AgJSON has a field for the server's name, so we could split them.",
+    "why": "The Claude Agent SDK puts the server's name in front of every custom tool, and we pass it on as it is, because apps match on it. AgJSON has fields for the server's name and a title, which we don't fill. The SDK sends both.",
     "where": [
       {
         "scenario": "tool",
@@ -31,8 +31,8 @@
   {
     "framework": "openai-agents",
     "what": "told finished too early",
-    "kind": "our choice",
-    "effect": "After each tool step the app is told that the answer is finished, and then the agent goes on. A spinner that stops there is wrong.",
+    "kind": "specification",
+    "effect": "After each tool step a turn closes as a success, and then the agent goes on. An app that stops its spinner there is wrong; it should stop when the stream ends.",
     "why": "We make one turn per model call, as the specification describes it for this framework (section 8.0, item 14). The others have one turn per answer.",
     "where": [
       {
@@ -52,8 +52,10 @@
     "what": "tool status",
     "kind": "framework limit",
     "effect": "A tool that failed looks like one that worked.",
-    "why": "The SDK catches the error and reports the call as completed and executed.",
-    "proof": "run: tool-error, the SDK's item has status completed and executionStatus executed",
+    "why": "The SDK catches the error and reports the call as completed and executed. Nothing in its stream tells it from a tool that worked. With errorFunction set to null, the SDK throws to the app instead, and no result arrives.",
+    "proof": {
+      "run": "In tool-error, the SDK's item has status completed and executionStatus executed."
+    },
     "where": [
       {
         "scenario": "tool-error",
@@ -68,7 +70,12 @@
     "kind": "framework limit",
     "effect": "The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction.",
     "why": "The SDK replaces the error's text before it reports the result.",
-    "proof": "@openai/agents-core 0.23.2 dist/tool.mjs:519",
+    "proof": {
+      "package": "@openai/agents-core",
+      "version": "0.23.2",
+      "file": "dist/tool.mjs",
+      "text": "An error occurred while running the tool."
+    },
     "where": [
       {
         "scenario": "tool-error",
@@ -80,7 +87,7 @@
   {
     "framework": "openai-agents",
     "what": "finish reason",
-    "kind": "our choice",
+    "kind": "specification",
     "effect": "While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them.",
     "why": "We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH).",
     "where": [
@@ -129,7 +136,7 @@
     "framework": "google-adk",
     "what": "tool result",
     "kind": "our choice",
-    "effect": "The card of a tool that returned plain text shows no text.",
+    "effect": "The card of a tool that returned plain text shows no text, because this client shows only text and not data.",
     "why": "ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it.",
     "where": [
       {
@@ -150,7 +157,12 @@
     "kind": "framework limit",
     "effect": "The error's text has a few words in front.",
     "why": "ADK adds them.",
-    "proof": "@google/adk 2.7.0 dist/esm/tools/function_tool.js:137",
+    "proof": {
+      "package": "@google/adk",
+      "version": "2.7.0",
+      "file": "dist/esm/tools/function_tool.js",
+      "text": "throw new Error(`Error in tool '${this.name}'"
+    },
     "where": [
       {
         "scenario": "tool-error",
@@ -162,9 +174,9 @@
   {
     "framework": "google-adk",
     "what": "tokens",
-    "kind": "our choice",
+    "kind": "defect",
     "effect": "With streaming on, the tokens of a step with text and a tool call are counted twice.",
-    "why": "A mistake of ours. ADK reports the same model call's tokens on two events, and we add them.",
+    "why": "ADK reports the same model call's tokens on two events, and we add them. A fix is on its way.",
     "where": [
       {
         "scenario": "tool",
@@ -203,8 +215,8 @@
   {
     "framework": "google-adk",
     "what": "waiting for the user",
-    "kind": "our choice",
-    "effect": "The approval points to a helper call of ADK's, not to the tool the user is asked about. After the answer it still looks open in the stored conversation.",
+    "kind": "specification",
+    "effect": "The approval points to a helper call of ADK's, not to the tool the user is asked about.",
     "why": "The specification asks for the id that ADK accepts as the answer (section 8.0, item 26), which is the helper call's. The real call's id is carried as extra data only.",
     "where": [
       {
@@ -216,7 +228,22 @@
             "card": "adk_request_confirmation"
           }
         ]
-      },
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "waiting for the user",
+    "kind": "framework limit",
+    "effect": "After the answer, the approval still looks open in the stored conversation.",
+    "why": "ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The row goes away if we stop showing that call.",
+    "proof": {
+      "package": "@google/adk",
+      "version": "2.7.0",
+      "file": "dist/esm/runner/runner.js",
+      "text": "async appendNewMessageToSession(params)"
+    },
+    "where": [
       {
         "scenario": "approval",
         "run": 2,
@@ -289,7 +316,7 @@
   {
     "framework": "vercel-ai",
     "what": "model named",
-    "kind": "our choice",
+    "kind": "specification",
     "effect": "The app cannot show which model answered, except from extra data.",
     "why": "The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one.",
     "where": [

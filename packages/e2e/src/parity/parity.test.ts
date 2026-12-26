@@ -8,7 +8,7 @@
  * PARITY_WRITE=1 rewrites PARITY.md from the same data; PARITY_OUT=<file> writes
  * the differences found.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AgEvent, toWire } from "@silverprotocol/core";
@@ -60,7 +60,20 @@ describe("the client and the list", () => {
     expect([...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1])).toEqual(["@silverprotocol/core"]);
   });
 
-  it("a framework limit names a source line or a run that shows it", () => {
-    for (const l of listed.filter((x: Listed) => x.kind === "framework limit")) expect(l.proof ?? "", `${l.framework}: ${l.what}`).toMatch(/\S+:\d+|run:/);
+  it("a framework limit is shown by a run, or by the framework's installed source", () => {
+    for (const l of listed.filter((x: Listed) => x.kind === "framework limit")) {
+      const { proof } = l;
+      expect(proof, `${l.framework}: ${l.what}`).toBeDefined();
+      if (proof === undefined || "run" in proof) continue;
+      const dir = packageDir(proof.package);
+      expect((JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { version: string }).version, proof.package).toBe(proof.version);
+      expect(readFileSync(join(dir, proof.file), "utf8"), `${proof.package} ${proof.file}`).toContain(proof.text);
+    }
   });
 });
+
+/** Where a package is installed. agents-core is a dependency of @openai/agents, so it is beside it. */
+function packageDir(name: string): string {
+  const modules = join(DIR, "..", "..", "node_modules");
+  return name === "@openai/agents-core" ? join(realpathSync(join(modules, "@openai", "agents")), "..", "agents-core") : join(modules, name);
+}

@@ -3084,7 +3084,7 @@
   },
   {
     "path": "[*].tool_use_meta[*].tool_name",
-    "reason": "claude: a runtime-only field (absent from sdk.d.ts at 0.3.304) in the SDK's per-tool_use display sidecar on the assistant message wrapper, keyed by the tool_use id. It carries the tool's own unprefixed name (\"echo\" for block name mcp__t__echo). The facet takes tool.start.name from the content block's `name`, and the server's tool name is the suffix of that MCP-prefixed name, so nothing is lost. It is the sibling of the display_name and server_display_name entries, and like them is never read by createClaudeNormalizer. First observed live at 0.3.304 (echo-haiku55, 2026-10-20).",
+    "reason": "claude: a runtime-only field (absent from sdk.d.ts at 0.3.304) in the SDK's per-tool_use display sidecar on the assistant message wrapper, keyed by the tool_use id. It carries the tool's own unprefixed name (\"echo\" for block name mcp__t__echo). The facet takes tool.start.name from the content block's `name`, which is not always enough to recover this one: two servers can give the same prefixed name, and spaces and dots are replaced. An app that needs the exact name does not get it. It is the sibling of the display_name and server_display_name entries, and like them is never read by createClaudeNormalizer. First observed live at 0.3.304 (echo-haiku55, 2026-10-20).",
     "reviewed": "any",
     "frameworks": [
       "claude"

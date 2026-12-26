@@ -7,13 +7,14 @@ import { SCENARIOS } from "./scenarios.js";
 export interface Listed {
   framework: EngineName;
   what: string;
-  /** "our choice": this SDK could do it. "framework limit": the framework gives nothing to do it with. */
-  kind: "our choice" | "framework limit";
+  /** Who can change it. A release of our package: "our choice", or "defect" when it is simply wrong. A new version
+   *  of the specification: "specification". Only the framework: "framework limit". */
+  kind: "our choice" | "defect" | "specification" | "framework limit";
   /** What it means for a user or an app. */
   effect: string;
   why: string;
-  /** For a framework limit: the source line, or the run, that shows it. */
-  proof?: string;
+  /** For a framework limit: the framework's own source, or the run, that shows it. */
+  proof?: { package: string; version: string; file: string; text: string } | { run: string };
   where: Array<{ scenario: string; run: number; actual: unknown }>;
 }
 
@@ -27,7 +28,15 @@ export function parityTable(listed: readonly Listed[]): string {
 # One client, five frameworks
 
 The same scripted model runs behind each framework's real engine, with streaming on. A small client that knows
-only AgJSON says what its user would see. The number is how many differences from the expected view it finds.
+only AgJSON says what its user would see. The number is how many kinds of difference from the expected view it finds.
+
+**The expected view** is written by hand from the script: the tool's own name and result, the scripted text, the
+scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
+says \`paused\` as its finish reason, and a reply names its model.
+
+**What this does not cover.** Streaming only, and one setup for each framework. The AI SDK and Pi run on the
+Anthropic format only. The client takes one user message for each run, and it shows text, not data. "same" means the
+same for what this client shows, not for every field.
 
 ${row(["Scenario", ...frameworks])}
 ${row(["---", ...frameworks.map(() => "---")])}
@@ -35,8 +44,12 @@ ${Object.entries(SCENARIOS).map(([s, x]) => row([x.title, ...frameworks.map((f) 
 
 ## The differences
 
+"Our choice": a release of our package can change it. "Defect": it is wrong, and a release will fix it.
+"Specification": AgJSON asks for it, so only a new version of AgJSON can change it. "Framework limit": the framework
+gives us nothing to do it with.
+
 ${row(["Framework", "What", "What it means", "Who can change it", "Why"])}
 ${row(["---", "---", "---", "---", "---"])}
-${listed.map((l) => row([l.framework, l.what, l.effect, l.kind, l.why + (l.proof !== undefined ? ` (${l.proof})` : "")])).join("\n")}
+${listed.map((l) => row([l.framework, l.what, l.effect, l.kind, l.why + (l.proof === undefined ? "" : "run" in l.proof ? ` ${l.proof.run}` : ` (${l.proof.package} ${l.proof.version}, ${l.proof.file})`)])).join("\n")}
 `;
 }
