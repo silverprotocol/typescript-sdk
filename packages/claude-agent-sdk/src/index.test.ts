@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { type AgClosedEventType, AG_EVENT_MAX_DEPTH, AgEvent, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer } from "@silverprotocol/core";
+import { type AgClosedEventType, AG_EVENT_MAX_DEPTH, AgEvent, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler } from "@silverprotocol/core";
 import createClaudeNormalizer, { CLAUDE_HOST_ERROR_TYPE, mapStopReason } from "./index.js";
 
 // Types DERIVED from SDKMessage so the fixtures track the EXACT Anthropic SDK the
@@ -11875,4 +11875,87 @@ describe("createClaudeNormalizer — agentName: which subagent wrote a message",
     expect(start).toMatchObject({ id: "7" });
     expect(start).not.toHaveProperty("agentName");
   });
+});
+
+// The guard keeps a copy of every frame for a rebuild after a fault. Of a tool result's long
+// text it keeps only that there was one. A fault is planted by making drain() throw once.
+describe("createClaudeNormalizer — what a rebuild remembers of a tool result", () => {
+  const LONG = "long ".repeat(100);
+  const base = { session_id: "s1", parent_tool_use_id: null };
+  const use = (id: string, name = "Read") => ({
+    ...base, type: "assistant", uuid: `u-${id}`,
+    message: { id: `msg_${id}`, type: "message", role: "assistant", model: "claude-sonnet-5", stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "tool_use", id, name, input: {} }] },
+  });
+  const result = (id: string, block: object, more: object = {}) => ({
+    ...base, type: "user", uuid: `r-${id}`,
+    message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, ...block }] }, ...more,
+  });
+  const notice = { type: "system", subtype: "status", status: "requesting", uuid: "st1", session_id: "s1" };
+  const done = {
+    ...base, type: "result", subtype: "success", is_error: false, result: "ok", stop_reason: "end_turn", uuid: "z1", usage: { input_tokens: 1, output_tokens: 1 },
+    num_turns: 1, duration_ms: 1, duration_api_ms: 1, total_cost_usd: 0, modelUsage: {}, permission_denials: [],
+  };
+  const events = (n: ReturnType<typeof createClaudeNormalizer>, frames: readonly object[]) => frames.flatMap((f) => n.push(JSON.parse(JSON.stringify(f))));
+  const content = (evs: readonly AgEvent[]) => JSON.stringify(evs.filter((e) => e.type === "tool.done"));
+
+  /** The events after `before`, with a fault at `notice`; and what the rebuild was given for each tool.done. */
+  function afterFault(before: readonly object[], after: readonly object[]) {
+    const n = createClaudeNormalizer({ invokeId: "i" });
+    const first = events(n, before);
+    const drain = StreamAssembler.prototype.drain;
+    let armed = true;
+    const drainSpy = vi.spyOn(StreamAssembler.prototype, "drain").mockImplementation(function (this: StreamAssembler) {
+      const out = drain.call(this);
+      if (armed) {
+        armed = false;
+        throw new Error("planted");
+      }
+      return out;
+    });
+    const toolDone = vi.spyOn(StreamAssembler.prototype, "toolDone");
+    const fault = events(n, [notice]);
+    const rebuilt = JSON.stringify(toolDone.mock.calls);
+    toolDone.mockRestore();
+    drainSpy.mockRestore();
+    expect(fault.map((e) => e.type)).toEqual(["error"]);
+    const later = [...events(n, after), ...n.flush()].map((e) => ({ ...e, seq: e.seq - 1 }));
+    const twin = createClaudeNormalizer({ invokeId: "i" });
+    events(twin, before);
+    expect(later).toEqual([...events(twin, after), ...twin.flush()]);
+    return { first, rebuilt, later };
+  }
+
+  it("drops the long text, the images and the long strings of tool_use_result; the event itself had them", () => {
+    const image = { type: "image", source: { type: "base64", media_type: "image/png", data: LONG } };
+    for (const [block, more] of [
+      [{ content: LONG }, {}],
+      [{ content: [{ type: "text", text: LONG }, image] }, {}],
+      [{ content: "short", structured_content: { rows: [LONG] } }, { tool_use_result: { file: { content: LONG } } }],
+    ] as const) {
+      const { first, rebuilt } = afterFault([use("t1"), result("t1", block, more)], [use("t2"), result("t2", block, more), done]);
+      expect(rebuilt).toContain('"t1"');
+      expect(rebuilt).not.toContain(LONG);
+      if (block.content !== "short") expect(content(first)).toContain(LONG);
+    }
+  });
+
+  it("keeps a failed result whole: one that is held is sent with its text after a rebuild", () => {
+    const stopped = result("t1", { content: LONG, is_error: true }, { tool_result_meta: [{ id: "t1", non_execution_kind: "user-rejected" }] });
+    const { first, later } = afterFault([use("t1"), stopped], [use("t2"), done]);
+    expect(content(first)).toBe("[]");
+    expect(content(later)).toContain(LONG);
+  });
+
+  for (const [length, id] of [["short", "t1"], ["long", "t".repeat(300)]] as const) {
+    it(`still knows after a rebuild that a subagent runs in the background, or that it has ended: a ${length} call id`, () => {
+      const nested = { ...use("n1"), parent_tool_use_id: id };
+      const returned = (status: string) => result(id, { content: LONG }, { tool_use_result: { status, agentId: "a1", description: LONG } });
+      const ended = { type: "system", subtype: "task_notification", task_id: "k1", tool_use_id: id, status: "completed", summary: "s", output_file: "", uuid: "tn1", session_id: "s1" };
+      const closes = (evs: readonly AgEvent[]) => evs.filter((e) => e.type === "subagent.done").length;
+      const running = afterFault([use(id, "Agent"), nested, returned("async_launched")], [done, ended]);
+      expect([closes(running.first), closes(running.later)]).toEqual([0, 1]);
+      const over = afterFault([use(id, "Agent"), nested, returned("completed")], [done, ended]);
+      expect([closes(over.first), closes(over.later)]).toEqual([1, 0]);
+    });
+  }
 });
