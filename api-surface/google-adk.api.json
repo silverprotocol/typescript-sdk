@@ -1,4 +1,11 @@
 {
+  "ACCEPTED_REVISIONS": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const ACCEPTED_REVISIONS: readonly string[];"
+    ]
+  },
   "ADK_HOST_COMPLETE_TYPE": {
     "module": "index",
     "tag": "public",
@@ -38,7 +45,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface AdkNormalizerOptions {\n    hostCompletion?: boolean;\n    threadId?: string;\n    invokeId?: string;\n}"
+      "export interface AdkNormalizerOptions {\n    hostCompletion?: boolean;\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n}"
     ]
   },
   "AdkPart": {

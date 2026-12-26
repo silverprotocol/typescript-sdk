@@ -113,6 +113,8 @@ import {
   type ToolOutcome,
   toJsonValueSafe,
   withAtomicPush,
+  AGJSON_VERSION,
+  checkTargetRevision,
 } from "@silverprotocol/core";
 import {
   ADK_REQUEST_CREDENTIAL,
@@ -3084,6 +3086,14 @@ function driveAdkTopLevel(
 }
 
 // ─── stateful factory: createAdkNormalizer ────────────────────────────────────
+/**
+ * The schema revisions this package can emit for: what the option `target` accepts. Today that
+ * is its own only. It can be read without creating a normalizer.
+ *
+ * @beta
+ */
+export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
+
 /** Options for {@link createAdkNormalizer}. */
 export interface AdkNormalizerOptions {
   /**
@@ -3126,6 +3136,14 @@ export interface AdkNormalizerOptions {
    * the vercel, openai and claude facets' `invokeId`.
    */
   invokeId?: string;
+  /**
+   * The schema revision to emit for, when a client reads an older one: a value of
+   * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
+   * on the list throws an `UnsupportedRevisionError` here, not later in the stream.
+   *
+   * @beta
+   */
+  target?: string;
 }
 
 /** The facet-local host-completion native (§8.0 host obligation 4). */
@@ -3503,6 +3521,7 @@ function isBareAdkRelayAggregate(event: AdkEvent): boolean {
 }
 
 export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normalizer {
+  checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   // The per-invoke id stem, drawn ONCE here, OUTSIDE the inner, so a rebuild
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
