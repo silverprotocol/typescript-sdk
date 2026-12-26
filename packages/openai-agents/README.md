@@ -580,8 +580,20 @@ Responses input. The item's `phase` marker rides beside it, as it does on an
 `output_text` block.
 
 A refusal round whose terminal response arrives (`response.completed` or
-`response.incomplete`) closes with `finishReason: "refusal"` on its
-`turn.done`: `success`, or `paused` while it waits on an approval. A round
+`response.incomplete`) closes with a `turn.done`:
+
+| The API says | `outcome` | `finishReason` |
+|---|---|---|
+| completed | `success` | `"refusal"` |
+| incomplete (`max_output_tokens`, for example) | `error`, with the reason as `code` | `"refusal"` |
+| incomplete, `content_filter` | `error`, with the `safety` entry | `"safety_blocked"` |
+| completed, with the status `failed` or `cancelled` | `error`, with the status as `code` | `"refusal"` |
+
+While it waits on an approval, the outcome is `paused` instead. The refusal's text is
+shown in every case. No live recording of a refusal exists yet: these are the endings the
+API's types allow, and the last one is the least likely. A cut reply without a refusal
+closes with `turn.error`, so to count cut replies, read the turn's `outcome`, not the
+event's name. A round
 that `response.failed` ends closes with `turn.error`. A round cut off at the
 end of the stream, or deferred behind a tool call whose result never
 arrives, closes with `turn.abort` and no `finishReason`.

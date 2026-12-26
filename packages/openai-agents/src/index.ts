@@ -2990,9 +2990,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         const unsuccessfulStatus =
           typeof rawStatus === "string" && UNSUCCESSFUL_RESPONSE_STATUSES.has(rawStatus) ? rawStatus : undefined;
         // Decision tree (mirrors the canonical model, A1):
+        //   content_filter           → closeTurnDone error-outcome + safety signal,
+        //     also with a refusal
         //   refusal (in the terminal
-        //     output, or recorded)   → closeTurnDone success, finishReason:"refusal"
-        //   content_filter           → closeTurnDone error-outcome + safety signal
+        //     output, or recorded)   → closeTurnDone finishReason:"refusal": success, or
+        //     error with the API's reason when the reply was also cut (SPEC §4 "A block
+        //     is not an outcome": the finish reason says refusal, the outcome says cut)
         //   any other incomplete     → closeTurnError{code:reason, usage}
         //   completed, status failed/
         //     cancelled/incomplete   → closeTurnError{code:status, usage}
@@ -3002,12 +3005,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         // ENTIRE close (message + turn) instead of emitting (INV-MSG).
         // closeTurnError does NOT defer (an errored round's pending results are
         // moot, by design) — it still closes the message immediately here.
-        // A translated reply the provider's filter withheld whole: its refusal text is
-        // the SDK's own, so the filter's reason is the one that holds.
-        const filtered = translated !== undefined && reason === "content_filter";
-        if (!filtered && (pendingRefusal || terminalHasRefusal(ev.response.output))) {
+        const cut =
+          ev.type === "response.incomplete" || unsuccessfulStatus === "incomplete" ? (reason ?? "incomplete") : unsuccessfulStatus;
+        if (reason !== "content_filter" && (pendingRefusal || terminalHasRefusal(ev.response.output))) {
           finishOrDeferRound(currentTurnId, currentMsgId, textStreamIds, {
-            outcome: { type: "success" },
+            outcome: cut !== undefined ? { type: "error", message: cut, code: cut } : { type: "success" },
             finishReason: "refusal",
             ...(usage !== undefined ? { usage } : {}),
           }, listing);
@@ -3048,7 +3050,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // `response.incomplete` branch above would have emitted for the same
           // payload — a consumer switching on `code` must not see a coarser
           // value merely because the producer mislabelled the event type.
-          // Placed LAST among the error branches so refusal, content_filter and
+          // Placed LAST among the error branches so content_filter, refusal and
           // `response.incomplete` keep their exact prior precedence and output.
           const unsuccessfulCode =
             unsuccessfulStatus === "incomplete" ? (reason ?? unsuccessfulStatus) : unsuccessfulStatus;

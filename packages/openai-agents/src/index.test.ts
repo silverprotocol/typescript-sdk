@@ -1662,6 +1662,37 @@ describe("createOpenaiNormalizer — refusal text", () => {
     expect(turnDone(evs)).toMatchObject([{ outcome: { type: "success" }, finishReason: "refusal" }]);
   });
 
+  it("a refusal that was also cut or filtered closes as an error that still says so, and its text is shown once", () => {
+    const ended = (type: string, response: { [k: string]: JsonValue }): { evs: AgEvent[]; r: Reducer } =>
+      run([
+        created("resp_t_cut"),
+        added("msg_t_cut"),
+        refusalDelta("msg_t_cut", TEXT, 5),
+        rawModel({ type, response: { id: "resp_t_cut", output: [message("msg_t_cut")], usage: RU, ...response } }),
+        lateItem(message("msg_t_cut")),
+      ]);
+    const terminal = (evs: AgEvent[]): AgEvent[] => evs.filter((ev) => ev.type === "turn.done" || ev.type === "turn.error" || ev.type === "turn.abort");
+    const limit = { status: "incomplete", incomplete_details: { reason: "max_output_tokens" } };
+    const filter = { status: "incomplete", incomplete_details: { reason: "content_filter" } };
+    for (const type of ["response.incomplete", "response.completed"]) {
+      const cut = ended(type, limit);
+      expect(terminal(cut.evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error", code: "max_output_tokens", message: "max_output_tokens" }, finishReason: "refusal" }]);
+      expect(textBlocks(cut.r, "msg_turn_resp_t_cut")).toMatchObject([{ text: TEXT, providerMetadata: { type: "refusal" } }]);
+      const filtered = ended(type, filter);
+      expect(terminal(filtered.evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error" }, finishReason: "safety_blocked", safety: [{ category: "content_filter", blocked: true }] }]);
+      expect(textBlocks(filtered.r, "msg_turn_resp_t_cut")).toMatchObject([{ text: TEXT }]);
+      expect(cut.r.needsResync || filtered.r.needsResync).toBe(false);
+    }
+    // The event alone says it, too.
+    expect(terminal(ended("response.incomplete", {}).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error", code: "incomplete" }, finishReason: "refusal" }]);
+    for (const status of ["failed", "cancelled"]) expect(terminal(ended("response.completed", { status }).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error", code: status }, finishReason: "refusal" }]);
+    // The stored turn says both. A cut reply with no refusal closes as before.
+    expect(ended("response.incomplete", limit).r.result().turns).toMatchObject([{ outcome: { type: "error", code: "max_output_tokens" }, finishReason: "refusal" }]);
+    const plain = run([created("resp_t_p"), rawModel({ type: "response.incomplete", response: { id: "resp_t_p", output: [], ...limit } })]);
+    expect(terminal(plain.evs)).toMatchObject([{ type: "turn.error", code: "max_output_tokens" }]);
+    expect(terminal(ended("response.completed", { status: "completed" }).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "refusal" }]);
+  });
+
   it("a refusal stream cut off by response.failed or by the end of the stream ends before its message closes", () => {
     const failed = run([
       created("resp_rt_8a"),
