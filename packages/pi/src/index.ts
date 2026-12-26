@@ -258,9 +258,10 @@ function mapUsage(v: JsonValue | undefined): AgUsage | undefined {
   const u = rec(v);
   if (u === undefined) return undefined;
   const [input, output, read, write, total] = ["input", "output", "cacheRead", "cacheWrite", "totalTokens"].map((k) => num(u[k]) ?? 0) as [number, number, number, number, number];
-  if ([input, output, read, write, total].every((n) => n === 0)) return undefined;
   const reasoning = num(u["reasoning"]);
   const cost = num(rec(u["cost"])?.["total"]);
+  // A provider can charge for a call and report no tokens.
+  if ([input, output, read, write, total, cost ?? 0].every((n) => n === 0)) return undefined;
   const inputTokens = input + read + write;
   return {
     inputTokens,

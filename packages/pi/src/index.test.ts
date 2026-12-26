@@ -87,7 +87,7 @@ describe("frame", () => {
   });
 
   it("opens the turn on the first event when an earlier listener hid agent_start", () => {
-    const m = msg([text("")], { stopReason: "error", errorMessage: "L1", usage: { ...USAGE, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 } });
+    const m = msg([text("")], { stopReason: "error", errorMessage: "L1", usage: ZERO });
     const r = run([{ type: "message_start", message: m }, end(m), turnEnd(m), CLOSE]);
     expect(r.out[0]!.type).toBe("turn.start");
     expect(r.turn.outcome).toEqual({ type: "error", message: "L1" });
@@ -363,8 +363,7 @@ describe("streaming", () => {
   });
 
   it("closes a message Pi abandoned, and counts the tokens it had reported", () => {
-    const zero = { ...USAGE, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
-    const fail = msg([text("")], { stopReason: "error", errorMessage: "iterator threw", usage: zero });
+    const fail = msg([text("")], { stopReason: "error", errorMessage: "iterator threw", usage: ZERO });
     const r = run([...OPEN, start(), upd("text_start", 0, [text("")]), upd("text_delta", 0, [text("par")], { delta: "par" }), { type: "message_start", message: fail }, end(fail), turnEnd(fail), CLOSE]);
     expect(r.of("message.start")).toHaveLength(2);
     expect(r.of("message.end")).toMatchObject([{ usage: { inputTokens: 15 } }, {}]);
@@ -913,6 +912,22 @@ describe("usage", () => {
     expect(two({ ...other, totalTokens: 1 })).not.toHaveProperty("totalTokens");
     expect(two({ ...other, cost: {} })).not.toHaveProperty("costUsd");
     expect(two({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 })).toEqual(run([...OPEN, ...reply(msg([text("a")])), CLOSE]).turn.usage);
+  });
+});
+
+describe("usage of a failed call", () => {
+  const ZEROS = { ...ZERO, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+  const failed = (usage: Obj) => run([...OPEN, ...reply(msg([], { stopReason: "error", errorMessage: "x", usage })), CLOSE]);
+
+  it("is absent when Pi reports only zeros", () => {
+    const r = failed(ZEROS);
+    expect(JSON.stringify(r.out)).not.toMatch(/"usage"|"cost"/);
+  });
+
+  it("is on the error close when anything was used or charged", () => {
+    expect(failed({ ...ZEROS, input: 10, output: 3, totalTokens: 13 }).of("turn.error")).toMatchObject([{ usage: { inputTokens: 10, outputTokens: 3, totalTokens: 13 } }]);
+    const charged = failed({ ...ZEROS, cost: { ...ZEROS.cost, total: 0.01 } });
+    for (const type of ["message.end", "step.done", "turn.error"]) expect(charged.of(type)).toMatchObject([{ usage: { inputTokens: 0, costUsd: 0.01 } }]);
   });
 });
 
