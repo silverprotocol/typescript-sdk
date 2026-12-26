@@ -318,12 +318,25 @@ up to about two seconds to finish, and it keeps working in that time:
 A call that must reach your process first does not start: one that a `PreToolUse`
 hook or `canUseTool` has to answer, or a tool made with `createSdkMcpServer`.
 
-To stop right away, call `interrupt()` on the query, and abort after that:
+To stop right away, call `interrupt()` on the query until nothing is queued, and
+abort after that:
 
 ```ts
-await run.interrupt(); // run = query({ prompt: messages, options })
+// run = query({ prompt: messages, options })
+for (let i = 0; i < 20; i++) {
+  const receipt = await run.interrupt();
+  if (!receipt?.still_queued.length) break;
+}
 abort.abort();
 ```
+
+**This works only when every message has a `uuid`.** A message you sent while
+Claude Code was busy waits in its queue. One `interrupt()` stops only the current
+answer; the waiting message then runs, also after `abort()`, and can start tools.
+The loop goes on until `still_queued` is empty, but a message without a `uuid`
+waits and is not in that list. SDK 0.3.199 and older do not send the list. So
+without `uuid`s, or on such a version, keep waiting messages in your own queue
+and send the next one only when the current answer has ended.
 
 The SDK supports `interrupt()` when `prompt` is a stream of messages, not a
 string. The running command stops, no new tool starts, and the turn closes as
