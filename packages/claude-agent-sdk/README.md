@@ -258,6 +258,22 @@ An error result is never a pause. The host answers through its own hook on a
 resumed session; the resumed invoke opens its own turn, and the call's result
 lands there as a `role: "tool"` message.
 
+Before you resume a session with a parked call:
+
+- **Decide the call on every resume.** Your hook returns `allow` or `deny` for it.
+  Do not resume while the decision is open.
+- **Send no other message first.** If a message reaches the session while the call
+  is parked, Claude Code drops the call: a later yes runs nothing, and the run
+  still ends as a success. Keep the message and send it as the `prompt` of the
+  resume that decides the call.
+- **Only one call of a response stays parked.** If your hook defers two, SDK
+  0.3.358 keeps the first; 0.3.348 and 0.3.292 keep the last. The other call gets
+  no ask.
+- **A tool made with `createSdkMcpServer`:** the resume first closes a turn as
+  `turn.error` (`tool_deferred_unavailable`), then runs the tool and answers in a
+  second turn, so read on to the end. With SDK 0.3.292 it does not run the tool. A
+  tool of an MCP server outside your process works with all three versions.
+
 ### Which subagent is speaking
 
 A message that a subagent wrote has `agentName`: the name you gave that subagent
