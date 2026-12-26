@@ -260,6 +260,7 @@ What differs from the Responses API:
   result arrives as a tool message of its own, or, when the provider's id was used by an
   earlier call, under that call. When an approval with the same provider id is resumed a
   second time in a conversation, on any model, `reduce()` stops and asks for a snapshot.
+  Two such calls in one reply do that at the first resume.
   So call ids must be unique in a conversation for approvals to work. Current SDK versions
   reject an empty one, and most ids repeated within a run.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
@@ -271,18 +272,30 @@ What differs from the Responses API:
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
 SDK's events, it is only named, in an `ext.openai.unparsed` event
-(`{name: "late-response-event", event}`). An error inside an AI SDK stream is only named
+(`{name: "late-response-event", event}`). The same happens to a Responses reply when the
+first event of it that you push is one of the SDK's own. The reply then has this
+package's ids, no deltas for tool arguments and the finish reason `"unknown"`. So push
+every event, in order, from the start. An error inside an AI SDK stream is only named
 too (`{name: "ai-sdk-error"}`): the SDK throws it to you, and it can hold the request.
 
 ## Reasoning text
 
-A reasoning block holds the model's summary. **Full reasoning text is not sent to
-clients in this version.** It can quote your system prompt, tool results and user data.
-When a model sends it, with a summary or without one, the block's
+A reasoning block holds the model's summary. **Reasoning text that OpenAI or the SDK
+marks as full reasoning is not sent to clients in this version.** It can quote your
+system prompt, tool results and user data. It is the `reasoning_text` content of a
+Responses item, and `rawContent` on the SDK's own items. The AI SDK adapter puts the same
+text in `content` and `rawContent` and does not say whether it is a summary, so it is
+left out there too.
+
+**What a model puts in the summary field is sent as a summary.** This package can't tell
+whether it is one. If you write your own `Model` class, put full reasoning in
+`rawContent`, not only in `content`.
+
+When text was left out of a block, with a summary or without one, the block's
 `providerMetadata.reasoningText` is `"omitted"`, on `reasoning.end` and in the stored
-block. The key is this package's own, not one OpenAI sends, and it is not for a
-provider. The AI SDK adapter does not say whether its text is a summary, so there it is
-always left out.
+block. Reasoning that has no complete block gets no such mark: in a reply that was cut,
+or in an event that came too late. The key is this package's own, not one OpenAI sends,
+and it is not for a provider.
 
 ## When you stop a run
 

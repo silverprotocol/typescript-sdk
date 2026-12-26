@@ -4860,6 +4860,17 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       expect(r.needsResync).toBe(true);
     });
 
+    it("the limit: two such calls in one reply need one at the first resume", () => {
+      const r = new Reducer();
+      const [a, b] = [call("c1", "t"), call("c1", "u")];
+      for (const [invokeId, natives] of [["i1", [started, done([a, b]), called(a), called(b), asked(a), asked(b)]], ["i2", [out("c1", "t", "R1"), out("c1", "u", "R2")]]] as const) {
+        expect(r.needsResync).toBe(false);
+        const n = createOpenaiNormalizer({ invokeId, threadId: "t_u" });
+        for (const ev of natives.flatMap((e) => n.push(e)).concat(n.flush())) r.push(ev);
+      }
+      expect(r.needsResync).toBe(true);
+    });
+
     it("a handoff", () => {
       const transfer = call("", "transfer_to_B");
       const { r } = run([
@@ -4901,11 +4912,16 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const last = run(list(s0, created, d1, d2, completed, item, copy));
     expect(texts(last.r)).toEqual(["hi"]);
     expect(last.r.result().turns).toHaveLength(1);
-    // First of all: the reply is the SDK's, and every late Responses event is carried.
+    // First of all: the reply is the SDK's, and every late Responses event is only named.
     const first = run([...list(s0, copy, created, d1, d2, completed, item), ...responses("r2", ["yo"])]);
     expect(texts(first.r)).toEqual(["hi", "yo"]);
     expect(first.r.result().turns).toHaveLength(2);
-    expect(first.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toHaveLength(3);
+    expect(first.r.result().turns.map((t) => [t.turnId, t.finishReason])).toEqual([["turn_inv_u_r1", "unknown"], ["turn_r2", "stop"]]);
+    expect(first.evs.flatMap((ev) => (ev.type === "ext.openai.unparsed" ? [[ev.name, ev.event, "native" in ev]] : []))).toEqual([
+      ["late-response-event", "response.created", false],
+      ["late-response-event", "response.output_text.delta", false],
+      ["late-response-event", "response.completed", false],
+    ]);
     const twice = run([...chat(["x"], "c1").slice(0, 5), done([messageItem([text("x")]), callItem("c1")]), callRun("c1"), result("c1")]);
     expect(texts(twice.r)).toEqual(["x"]);
     expect(twice.evs.filter((ev) => ev.type === "tool.start")).toHaveLength(1);
