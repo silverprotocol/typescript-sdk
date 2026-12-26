@@ -11517,3 +11517,41 @@ describe("createClaudeNormalizer — a success result auto mode marked as an err
     }
   });
 });
+
+describe("README — blanking ext frames for a client", () => {
+  const CLIENT_KINDS = new Set<unknown>(["thinking_tokens"]);
+  const forClient = (e: AgEvent): AgEvent =>
+    (e.type === "ext.anthropic.frame" || e.type === "ext.anthropic.unparsed") && !("kind" in e && CLIENT_KINDS.has(e.kind))
+      ? { type: e.type, seq: e.seq }
+      : e;
+  const run = () => {
+    const n = createClaudeNormalizer();
+    return [authStatusMsg(), hookResponseMsg(), memoryRecallMsg(), thinkingTokensMsg(), { type: "assistant", secret: "PLANT_UNPARSED" }, assistantMsg([{ type: "text", text: "hi", citations: null }]), resultSuccess("end_turn")]
+      .flatMap((f) => n.push(JsonValue.parse(f)))
+      .concat(n.flush());
+  };
+  const fold = (evs: AgEvent[]) => {
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    return { resync: r.needsResync, result: r.result() };
+  };
+
+  it("the example keeps every seq, removes the content, and folds like the full stream", () => {
+    const all = run();
+    const sent = all.map(forClient);
+    assertAllValid(sent);
+    expect(sent.map((e) => e.seq)).toEqual(all.map((e) => e.seq));
+    expect(sent.filter((e) => "kind" in e && e.kind !== undefined).map((e) => ("kind" in e ? e.kind : undefined))).toEqual(["thinking_tokens"]);
+    for (const text of ["PLANT_UNPARSED", "https://example.com/authorize"]) {
+      expect(JSON.stringify(all)).toContain(text);
+      expect(JSON.stringify(sent)).not.toContain(text);
+    }
+    expect(fold(sent)).toEqual(fold(all));
+    expect(fold(all).resync).toBe(false);
+  });
+
+  it("dropping the events instead leaves a gap in seq, and the fold stops for a resync", () => {
+    const dropped = run().filter((e) => e.type !== "ext.anthropic.frame" && e.type !== "ext.anthropic.unparsed");
+    expect(fold([...run().slice(0, 1), ...dropped]).resync).toBe(true);
+  });
+});
