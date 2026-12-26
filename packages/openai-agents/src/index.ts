@@ -1153,6 +1153,15 @@ export interface OpenAIHostError {
   code: string;
   message: string;
   usage?: AgUsage;
+  /**
+   * Set it when the error is a guardrail's tripwire
+   * (`InputGuardrailTripwireTriggered`, `OutputGuardrailTripwireTriggered`). The
+   * SDK throws it after the reply has streamed, so the reply's turn can already
+   * be closed as a success: `guardrail.result{passed: false}` marks that turn.
+   * `name` is sent to clients. Nothing else is read: the guardrail's `outputInfo`
+   * can be private, so no `reason` is ever set.
+   */
+  guardrail?: { type: "input" | "output"; name?: string };
 }
 
 /** The fixture-contract input union (verified shapes; see file header).
@@ -1880,6 +1889,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   let turnId: string | undefined; // current open response's turn id
   let msgId: string | undefined; // current open message id
   let responseId: string | undefined; // real response.id once known
+  // The turn of the last model reply, open or closed: the one a guardrail error
+  // is about. Undefined when that reply was one the facet could not map.
+  let lastReplyTurnId: string | undefined;
+  const recordedGuardrails = new Set<string>();
   // Open text streams keyed by Responses item_id (textStart once per id).
   const openTextStreams = new Set<string>();
   // OA-11 reasoning-block state. `openReasoning`: rs_ id → the message id its
@@ -2134,6 +2147,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * `response.created` open passes it; a defensive open never invents one.
    */
   function ensureResponseOpen(respId?: string, model?: string): string | undefined {
+    const key = openResponse(respId, model);
+    if (key !== undefined) lastReplyTurnId = turnId;
+    return key;
+  }
+
+  function openResponse(respId?: string, model?: string): string | undefined {
     // Already closed → never reopen (the duplicate `response.completed` lands here).
     if (respId !== undefined && closedResponses.has(respId)) return undefined;
     if (turnId !== undefined) {
@@ -3385,12 +3404,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    *    a turn that has a `turn.start`.
    */
   function driveHostError(event: OpenAIHostError): void {
+    const guardrail = trippedGuardrail(event);
     // O1 (§8.0 item 14 as amended): a host-fed error arriving while a round's
     // close is deferred releases that close per INV-FLUSH (2) BEFORE the
     // normalizer closes the error (PS-21).
     releaseAllDeferredCloses();
-    ensureResponseOpen();
+    // Before a turn is opened for the error, so it follows the blocked reply.
+    if (guardrail !== undefined && lastReplyTurnId !== undefined) recordTrippedGuardrail(guardrail, lastReplyTurnId);
+    openResponse(); // not a reply: `lastReplyTurnId` stays
     if (turnId === undefined) return; // unreachable post-ensure; satisfies narrowing
+    if (guardrail !== undefined) recordTrippedGuardrail(guardrail, turnId);
     endOpenStreamsAndCloseMessage();
     const usage = hostErrorUsage(event.usage);
     a.closeTurnError(turnId, {
@@ -3399,6 +3422,35 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       ...(usage !== undefined ? { usage } : {}),
     });
     resetResponseState();
+  }
+
+  /** The guardrail a host error names. A member of another shape is not carried:
+   *  it is the host's own data and can be private, so the ext event only names it. */
+  function trippedGuardrail(event: OpenAIHostError): { target: "input" | "output"; name?: string } | undefined {
+    const member: unknown = event.guardrail;
+    if (member === undefined) return undefined;
+    if (isJsonObject(member) && (member.type === "input" || member.type === "output")) {
+      const { type: target, name } = member;
+      return { target, ...(typeof name === "string" && name.length > 0 ? { name } : {}) };
+    }
+    a.emitExt("openai", "unparsed", { name: "__host_error__", member: "guardrail" });
+    return undefined;
+  }
+
+  /** Once for each guardrail: a host can pass the same error twice. */
+  function recordTrippedGuardrail(guardrail: { target: "input" | "output"; name?: string }, tid: string): void {
+    const key = JSON.stringify([guardrail.target, guardrail.name ?? null]);
+    if (recordedGuardrails.has(key)) return;
+    recordedGuardrails.add(key);
+    a.emit({
+      type: "guardrail.result",
+      turnId: tid,
+      target: guardrail.target,
+      passed: false,
+      // The run ended. Not "block": the text was already sent.
+      action: "terminate",
+      ...(guardrail.name !== undefined ? { guardrailName: guardrail.name } : {}),
+    });
   }
 
   /**
@@ -3828,6 +3880,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   return {
     push(native: JsonValue): AgEvent[] {
       trackModelRound(native);
+      if (!roundIsResponses && (roundHasOther || roundDone)) lastReplyTurnId = undefined;
       // LV: a host may push the SDK's LIVE stream objects (undefined members,
       // Dates, class instances, cycles), not the JSON round-tripped shape the
       // corpus records, and the carried-member `JsonValue.parse` sites threw a

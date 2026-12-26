@@ -4265,6 +4265,140 @@ describe("createOpenaiNormalizer — image and file parts of a tool result, carr
   });
 });
 
+describe("createOpenaiNormalizer — a guardrail error the host passes in marks the reply it blocked", () => {
+  const raw = (data: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data });
+  const reply = (id: string, text: string): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "message", id: `m_${id}` } }),
+    rawModel({ type: "response.output_text.delta", item_id: `m_${id}`, delta: text }),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: [] } }),
+  ];
+  const toolRound = (id: string, callId: string, name = "t"): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: `fc_${callId}`, call_id: callId, name, arguments: "" } }),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: [] } }),
+    runItem("tool_called", { type: "tool_call_item", rawItem: { type: "function_call", id: `fc_${callId}`, callId, name, arguments: "{}" } }),
+  ];
+  const result = (callId: string): JsonValue => runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "t", callId, status: "completed", output: { type: "text", text: "R" } }, output: "R" });
+  const blocked = (guardrail?: JsonValue): JsonValue => ({ type: "__host_error__", code: "guardrail_tripwire", message: "This reply was blocked.", ...(guardrail !== undefined ? { guardrail } : {}) });
+  const OUT = { type: "output" };
+  function run(natives: JsonValue[]): { evs: AgEvent[]; r: Reducer } {
+    const n = createOpenaiNormalizer({ invokeId: "inv_g", threadId: "t_g" });
+    const evs = natives.flatMap((e) => n.push(e)).concat(n.flush());
+    evs.forEach((ev, i) => expect(ev.seq).toBe(i));
+    for (const ev of evs) expect(() => AgEvent.parse(ev)).not.toThrow();
+    const r = new Reducer();
+    for (const ev of evs) r.push(ev);
+    expect(r.needsResync).toBe(false);
+    return { evs, r };
+  }
+  const record = { target: "output", passed: false, action: "terminate" };
+  /** Each stored turn: its id, outcome and guardrail records. */
+  const turns = (r: Reducer): unknown[] => r.result().turns.map((t) => [t.turnId, t.outcome?.type, t.guardrails]);
+
+  it("a finished reply: the record is on its closed turn, and the error keeps its own turn", () => {
+    const { evs, r } = run([...reply("r1", "NO"), blocked({ type: "output", name: "policy" })]);
+    expect(turns(r)).toEqual([["turn_r1", "success", [{ ...record, guardrailName: "policy" }]], ["turn_inv_g_1", "error", undefined]]);
+    expect(evs.map((ev) => ev.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done", "guardrail.result", "turn.start", "message.start", "message.end", "turn.error"]);
+  });
+
+  it("only the last reply is marked, after a tool round", () => {
+    const { r } = run([...toolRound("r1", "c1"), result("c1"), ...reply("r2", "NO"), blocked(OUT)]);
+    expect(turns(r)).toEqual([["turn_r1", "success", undefined], ["turn_r2", "success", [record]], ["turn_inv_g_1", "error", undefined]]);
+  });
+
+  it("after a handoff, the reply of the agent handed off to", () => {
+    const { r } = run([
+      ...toolRound("r1", "h1", "transfer_to_B").slice(0, 3),
+      runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", id: "fc_h1", callId: "h1", name: "transfer_to_B", arguments: "{}" } }),
+      runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "h1", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
+      ...reply("r2", "NO"),
+      blocked(OUT),
+    ]);
+    expect(r.result().turns.filter((t) => t.guardrails !== undefined).map((t) => t.turnId)).toEqual(["turn_r2"]);
+  });
+
+  it("an input guardrail part-way through a reply: the open turn has the record and closes as the error", () => {
+    const { r } = run([...reply("r1", "NO").slice(0, 3), blocked({ type: "input" })]);
+    expect(turns(r)).toEqual([["turn_r1", "error", [{ ...record, target: "input" }]]]);
+  });
+
+  it("an input guardrail while a call waits: the call's turn, once its close is released", () => {
+    const { evs, r } = run([...toolRound("r1", "c1"), blocked({ type: "input" })]);
+    expect(turns(r)).toEqual([["turn_r1", "aborted", [{ ...record, target: "input" }]], ["turn_inv_g_1", "error", undefined]]);
+    expect(evs.findIndex((ev) => ev.type === "guardrail.result")).toBeGreaterThan(evs.findIndex((ev) => ev.type === "turn.abort"));
+  });
+
+  it("no reply in this run: the turn opened for the error", () => {
+    expect(turns(run([blocked({ type: "input" })]).r)).toEqual([["turn_inv_g_1", "error", [{ ...record, target: "input" }]]]);
+  });
+
+  it("a resumed run: a reply of an earlier invoke is never marked", () => {
+    const first = createOpenaiNormalizer({ invokeId: "inv_1", threadId: "t_g" });
+    const second = createOpenaiNormalizer({ invokeId: "inv_2", threadId: "t_g" });
+    const r = new Reducer();
+    for (const ev of reply("r1", "FINE").flatMap((e) => first.push(e)).concat(first.flush())) r.push(ev);
+    for (const ev of [...second.push(blocked({ type: "input" })), ...second.flush()]) r.push(ev);
+    expect(turns(r)).toEqual([["turn_r1", "success", undefined], ["turn_inv_2_1", "error", [{ ...record, target: "input" }]]]);
+    // A resume whose own reply is blocked marks that reply.
+    const third = run([result("c9"), ...reply("r3", "NO"), blocked(OUT)]).r.result().turns;
+    expect(third.filter((t) => t.guardrails !== undefined)).toMatchObject([{ turnId: "turn_resume_c9", outcome: { type: "success" } }]);
+  });
+
+  it("a blocked reply the facet could not map: another agent's reply is never marked in its place", () => {
+    const delta = raw({ type: "output_text_delta", delta: "NO" });
+    const done = raw({ type: "response_done", response: { id: "c", output: [] } });
+    for (const unmapped of [[delta, done], [delta], [raw({ type: "response_started" }), done], [raw({ type: "response_started" }), raw({ type: "model", event: { object: "chat.completion.chunk" } })]]) {
+      const { r } = run([...reply("r1", "FINE"), ...unmapped, blocked(OUT)]);
+      expect(turns(r)).toEqual([["turn_r1", "success", undefined], ["turn_inv_g_1", "error", [record]]]);
+    }
+    // A mapped reply after it is marked as usual, with the SDK's own copies in the stream.
+    const [created, added, text, completed] = reply("r2", "NO");
+    const { r } = run([delta, done, ...[created, added, delta, text, done, completed].flatMap((e) => (e === undefined ? [] : [e])), blocked(OUT)]);
+    expect(r.result().turns.filter((t) => t.guardrails !== undefined).map((t) => t.turnId)).toEqual(["turn_r2"]);
+  });
+
+  it("the same guardrail error arriving twice marks once", () => {
+    const { evs, r } = run([...reply("r1", "NO"), blocked(OUT), blocked(OUT)]);
+    expect(evs.filter((ev) => ev.type === "guardrail.result")).toHaveLength(1);
+    expect(r.result().turns[0]?.guardrails).toEqual([record]);
+    // Another guardrail marks the same reply, not the turn opened for the first error.
+    const two = run([...reply("r1", "NO"), blocked(OUT), blocked({ type: "output", name: "second" })]).r;
+    expect(turns(two)).toEqual([["turn_r1", "success", [record, { ...record, guardrailName: "second" }]], ["turn_inv_g_1", "error", undefined], ["turn_inv_g_2", "error", undefined]]);
+  });
+
+  it("a removed message leaves the turn's guardrail record in place", () => {
+    const { evs, r } = run([...reply("r1", "NO"), blocked(OUT)]);
+    const id = evs.flatMap((ev) => (ev.type === "message.start" ? [ev.id] : []))[0];
+    r.push(AgEvent.parse({ type: "message.remove", seq: evs.length, id }));
+    expect(r.needsResync).toBe(false);
+    expect(JSON.stringify(r.result().messages)).not.toContain("NO");
+    expect(turns(r)[0]).toEqual(["turn_r1", "success", [record]]);
+  });
+
+  it("nothing but the kind and the name is read from the member", () => {
+    const { evs } = run([...reply("r1", "x"), blocked({ type: "output", name: "", outputInfo: { why: "PRIVATE" }, reason: "PRIVATE" })]);
+    expect(evs.find((ev) => ev.type === "guardrail.result")).toEqual({ type: "guardrail.result", turnId: "turn_r1", ...record, seq: 7 });
+    expect(JSON.stringify(evs)).not.toContain("PRIVATE");
+  });
+
+  it("a member of another shape marks nothing; the error is kept, and an ext event names the member without its value", () => {
+    const shapes: JsonValue[] = [{ type: "tool", name: "PRIVATE" }, "PRIVATE", null, { name: "PRIVATE" }];
+    for (const bad of shapes) {
+      const { evs } = run([...reply("r1", "x"), blocked(bad)]);
+      expect(evs.some((ev) => ev.type === "guardrail.result")).toBe(false);
+      expect(evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "__host_error__", member: "guardrail" }]);
+      expect(evs.some((ev) => ev.type === "turn.error")).toBe(true);
+      expect(JSON.stringify(evs)).not.toContain("PRIVATE");
+    }
+  });
+
+  it("control: a host error with no guardrail member marks nothing", () => {
+    const { evs } = run([...reply("r1", "x"), blocked()]);
+    expect(evs.map((ev) => ev.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done", "turn.start", "message.start", "message.end", "turn.error"]);
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();
