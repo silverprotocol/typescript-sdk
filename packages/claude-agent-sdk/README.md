@@ -257,9 +257,12 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
   turn's output count.
 - **Error results** carry their usage too: tokens, cost and the per-model split
   are on the `turn.error`, also when a turn or budget limit stops the run. A run
-  that never called the model carries none. When the budget is spent, the SDK's
-  counters for the turn leave out the call that crossed it; `costUsd` and
-  `byModel` include that call.
+  that never called the model carries none.
+- **After a spent budget, take tokens from `byModel` and money from `costUsd`.**
+  The SDK's counters for the turn leave out the call that crossed the budget, so
+  they can be zero although the model ran. `byModel` and
+  `costUsd` are running totals of the query, so for one turn, subtract the
+  previous result's values.
 - **`retriable` is `false` for a spent limit** (`error_max_turns`,
   `error_max_budget_usd`): the same request would meet the same limit again.
 
