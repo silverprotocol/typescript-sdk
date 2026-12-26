@@ -138,7 +138,9 @@ reason. It is not on the live ask, and an app may show it to a person.
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
 patches there, and the model never sees them. To show them, for example as a diff,
 take them from Pi's event and set `uiData` on the `tool.done` yourself.
-`structuredContent` is always carried.
+`structuredContent` is carried when the tool runs inside the run. For a parked call
+that you ran yourself, it is left out, with no mark: set `structuredContent` on that
+call's `tool.done` yourself.
 
 **Two marks say that something was left out.** Each is `true` when there was
 something, says nothing about it, and is set only by this package:
