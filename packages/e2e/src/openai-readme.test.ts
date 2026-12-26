@@ -133,6 +133,122 @@ describe("the approval examples in the OpenAI README", () => {
     expect([waits, ran, resync, last]).toEqual([[["approval_in"]], ["in"], false, "success"]);
   });
 
+  describe("who can answer, and Stop", () => {
+    const toolAgent = (): AnyAgent => new Agent({ name: "A", model, tools });
+    const paused = async (item: Item): Promise<{ agent: AnyAgent; stream: Stream }> => {
+      script = [[item], [done], [done]];
+      const agent = toolAgent();
+      const stream = await run(agent, "x");
+      for await (const _ of stream);
+      await stream.completed;
+      return { agent, stream };
+    };
+    const finish = async (stream: Stream): Promise<void> => {
+      for await (const _ of stream);
+      await stream.completed;
+    };
+
+    it("a client's message goes in as its text alone", async () => {
+      const line = /`(run\(agent, \[\.\.\.history,[^`]*)`/.exec(readme)?.[1] ?? "missing";
+      const send = (agent: AnyAgent, history: unknown, text: string): Promise<Stream> => (new Function("run", "agent", "history", "text", `return ${line};`) as (...a: unknown[]) => Promise<Stream>)(run, agent, history, text);
+      const one = await paused(hosted("q1"));
+      const next = await send(one.agent, one.stream.history, "yes, approved");
+      await finish(next);
+      expect(next.history).toContainEqual({ role: "user", content: "yes, approved" });
+      expect([...sent]).toEqual([]);
+    });
+
+    it("a person writes something new, and the pause is gone: a later yes finds nothing; control: with the pause kept, it still counts", async () => {
+      for (const deleted of [true, false]) {
+        ran = [];
+        const { agent, stream } = await paused(call("c1"));
+        const { pause, resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { pause, resume };`)(agent, run, RunState, stream, "s", "r") as { pause: unknown; resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
+        const store = new Map([["s", pause]]);
+        if (deleted) store.delete("s");
+        script = [[done], [done]];
+        await finish(await run(agent, [...stream.history, { role: "user", content: "Something else" }]));
+        const open = store.get("s");
+        if (open !== undefined) await finish(await resume(open, new Map([["approval_c1", true]])));
+        expect(ran).toEqual(deleted ? [] : ["c1"]);
+      }
+    });
+
+    it("Stop with an open hosted request: the README's no goes out with the next message, and nothing runs for it; control: without it, the request stays open", async () => {
+      const STOP = example("async function refusals(");
+      const next = async (history: unknown): Promise<string[]> => {
+        const types: string[] = [];
+        const seen = new Proxy(model, {
+          get: (target, key) =>
+            key === "getStreamedResponse" ? (request: Parameters<Model["getStreamedResponse"]>[0]) => (types.push(...(Array.isArray(request.input) ? request.input : []).flatMap((i) => ("name" in i && typeof i.name === "string" ? [i.name] : "role" in i ? [i.role] : []))), target.getStreamedResponse(request)) : Reflect.get(target, key),
+        });
+        script = [[done]];
+        await finish(await run(new Agent({ name: "A", model: seen, tools }), [...(history as object[]), { role: "user", content: "Something else" }]));
+        return types;
+      };
+      const { agent, stream } = await paused(hosted("q1"));
+      const { pause, refusals } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\n${STOP}\nreturn { pause, refusals };`)(agent, run, RunState, stream, "s", "r") as { pause: { state: string }; refusals: (p: { state: string }) => Promise<object[]> };
+      expect(await next(stream.history)).toEqual(["user", "mcp_approval_request", "user"]);
+      expect([...sent]).toEqual([]);
+      // The model would call a tool that needs no approval, if it were asked.
+      let mails = 0;
+      agent.tools.push(tool({ name: "mail", description: "d", parameters: z.object({}), execute: async () => `mail ${++mails}` }));
+      script = [[call("c9", "mail")], [done]];
+      const no = await refusals(pause);
+      expect([script.length, mails, [...sent], ran]).toEqual([2, 0, [], []]); // no model call and no tool
+      expect(await next([...stream.history, ...no])).toEqual(["user", "mcp_approval_request", "mcp_approval_response", "user"]);
+      expect([[...sent], ran, mails]).toEqual([[["q1", false]], [], 0]);
+      // The app's own tool leaves nothing to refuse.
+      const own = await paused(call("c1"));
+      expect(await refusals({ state: own.stream.state.toString() })).toEqual([]);
+    });
+
+    it("a resumed run that fails: from the history before it, its call runs once and is not called refused; control: its state would run the call again", async () => {
+      const agent: AnyAgent = new Agent({ name: "A", model, tools: [tool({ name: "t", description: "d", parameters: z.object({}), needsApproval: true, errorFunction: null, execute: async () => { ran.push("t"); throw new Error("x"); } })] });
+      script = [[call("c1")], [done]];
+      const first = await run(agent, "x");
+      await finish(first);
+      const { pause, resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { pause, resume };`)(agent, run, RunState, first, "s", "r") as { pause: unknown; resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
+      const yes = new Map([["approval_c1", true]]);
+      const second = await resume(pause, yes);
+      await expect(finish(second)).rejects.toThrow();
+      expect(ran).toEqual(["t"]);
+      const next = await run(agent, [...first.history, { role: "user", content: "The call t may have run." }]);
+      await finish(next);
+      expect(ran).toEqual(["t"]);
+      expect(JSON.stringify(next.history)).toContain("may have run");
+      expect(JSON.stringify(next.history)).not.toContain("not approved");
+      await expect(finish(await resume({ state: second.state.toString() }, yes))).rejects.toThrow();
+      expect(ran).toEqual(["t", "t"]);
+    });
+
+    it("a text that names an address goes out as it is; control: a file id from a client goes out too", async () => {
+      const bodies: string[] = [];
+      const seen = new Proxy(model, {
+        get: (target, key) =>
+          key === "getStreamedResponse" ? (request: Parameters<Model["getStreamedResponse"]>[0]) => (bodies.push(JSON.stringify(request.input)), target.getStreamedResponse(request)) : Reflect.get(target, key),
+      });
+      const agent: AnyAgent = new Agent({ name: "A", model: seen });
+      const text = "Look at http://127.0.0.1:1/x.png";
+      script = [[done], [done]];
+      await finish(await run(agent, [{ role: "user", content: text }]));
+      expect(JSON.parse(bodies[0] ?? "")).toEqual([{ role: "user", content: text }]);
+      await finish(await run(agent, [{ role: "user", content: [{ type: "input_file", file: { id: "file_of_another_person" } }] }]));
+      expect(bodies[1]).toContain("file_of_another_person");
+    });
+
+    it.each([["a function", call("c1"), "c1"], ["a hosted request", hosted("q1"), "q1"]] as const)("Stop, %s: with the pause deleted, a yes finds nothing; control: with the pause kept, it still counts", async (_name, item, id) => {
+      for (const deleted of [true, false]) {
+        const { agent, stream } = await paused(item);
+        const { pause, resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { pause, resume };`)(agent, run, RunState, stream, "s", "r") as { pause: unknown; resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
+        const store = new Map([["s", pause]]);
+        if (deleted) store.delete("s"); // Stop
+        const open = store.get("s");
+        if (open !== undefined) await finish(await resume(open, new Map([[`approval_${id}`, true]])));
+        expect([...ran, ...sent.keys()]).toEqual(deleted ? [] : [id]);
+      }
+    });
+  });
+
   it("a request with no id, or two with one id: refused, nothing is approved", async () => {
     const approved: unknown[] = [];
     const answer = (items: object[], answers: Map<string, boolean>): Promise<unknown> => {
