@@ -219,6 +219,7 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   // enrolled on the claude facet's subagent carries (f2c75d8 + bd4d414).
   { scenario: "subagent-fg-sonnet5", framework: "claude" },
   { scenario: "subagent-bg-sonnet5", framework: "claude" },
+  { scenario: "subagent-bg-partials-sonnet55", framework: "claude" },
   { scenario: "subagent-fail-sonnet5", framework: "claude" },
   // 2026-09-25 (R&D candidate 7): the streamed client-correlation seed, enrolled
   // at capture time (capture-time coverage.json is computed against EMPTY guard maps).

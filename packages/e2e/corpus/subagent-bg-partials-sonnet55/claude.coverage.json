@@ -1,0 +1,13 @@
+{
+  "drops": [],
+  "newFields": [
+    "[*].tasks[*].run_id",
+    "[*].tasks[*].subagent_type",
+    "[*].tasks[*].start_time",
+    "[*].run_id",
+    "[*].agent_id",
+    "[*].report_message_uuids[*]",
+    "[*].origin.producer",
+    "[*].origin.runId"
+  ]
+}

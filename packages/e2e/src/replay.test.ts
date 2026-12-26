@@ -246,6 +246,9 @@ const CLAUDE_SEEDS = [
   // value-match are transforms onto where they are carried.
   "subagent-fg-sonnet5",
   "subagent-bg-sonnet5",
+  // 2026-12-26: a background subagent whose frames arrive between two pieces of
+  // the main answer, with partial messages on.
+  "subagent-bg-partials-sonnet55",
   "subagent-fail-sonnet5",
   // 2026-09-26: the partials × parallel-calls axis. Two MCP calls in ONE
   // assistant message, with partial messages on (the first two) and off (the

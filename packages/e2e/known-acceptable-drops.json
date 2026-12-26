@@ -3926,6 +3926,14 @@
     ]
   },
   {
+    "path": "[*].event.message.usage.output_tokens",
+    "reason": "claude stream_event: message_start's output count is provisional, whatever the model has written by then. The message_delta that ends the message replaces it, and that count is the one message.end carries (683 at the start, 1384 at the end on subagent-bg-partials-sonnet55, 2026-12-26).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
     "path": "[*].event.message.usage.speed",
     "reason": "claude stream_event: latency-tier hint on the streamed message usage; operational metadata with no AgUsage home \u2014 mirror of the [*].message.usage.speed entry (first seen in a stream_event 2026-11-28, partials seeds at 0.3.332).",
     "reviewed": "any",

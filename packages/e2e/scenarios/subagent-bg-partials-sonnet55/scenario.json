@@ -1,0 +1,20 @@
+{
+  "name": "subagent-bg-partials-sonnet55",
+  "prompt": "Launch the notetaker subagent. Without waiting for it, write about 600 words on how tides work.",
+  "steer": "First call the Agent tool once (subagent_type 'notetaker'); it runs in the background. As soon as it is launched, write the full 600-word text as plain text in one message. Do not wait for the subagent and do not mention it.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "includePartialMessages": true,
+  "claudeSubagents": {
+    "notetaker": {
+      "description": "Looks something up with a tool, then writes a one-line note.",
+      "prompt": "Call the echo tool six times, one call at a time and never two together: with the text 'ping 1', then 'ping 2', and so on up to 'ping 6'. Then reply with exactly: background subagent finished.",
+      "maxTurns": 10,
+      "background": true
+    }
+  }
+}

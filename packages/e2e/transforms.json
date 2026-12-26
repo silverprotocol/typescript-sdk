@@ -241,6 +241,8 @@
   "[*].tool_use_result.toolStats.linesRemoved": "[*]._meta.anthropic/agentOutput.toolStats.linesRemoved",
   "[*].tool_use_result.isAsync": "[*]._meta.anthropic/agentOutput.isAsync",
   "[*].tool_use_result.canReadOutputFile": "[*]._meta.anthropic/agentOutput.canReadOutputFile",
+  "[*].tool_use_result.canContinueAgent": "[*]._meta.anthropic/agentOutput.canContinueAgent",
+  "[*].summary_is_report": "[*].frame.summary_is_report",
   "[*].model_usage_since_last_result.claude-fable-5-2.cacheCreationInputTokens": "[*].modelUsageSinceLastResult.claude-fable-5-2.cacheWriteTokens",
   "[*].model_usage_since_last_result.claude-fable-5-2.thinkingTokens": "[*].modelUsageSinceLastResult.claude-fable-5-2.reasoningTokens",
   "[*].model_usage_since_last_result.claude-fable-5-2.webSearchRequests": "[*].modelUsageSinceLastResult.claude-fable-5-2.serverToolRequests",
