@@ -1661,6 +1661,33 @@ describe("createOpenaiNormalizer — refusal text", () => {
     expect(turnDone(evs)).toMatchObject([{ outcome: { type: "success" }, finishReason: "refusal" }]);
   });
 
+  it("a refusal that was also cut or filtered keeps the API's ending, and its text is shown once", () => {
+    const ended = (type: string, response: { [k: string]: JsonValue }): { evs: AgEvent[]; r: Reducer } =>
+      run([
+        created("resp_t_cut"),
+        added("msg_t_cut"),
+        refusalDelta("msg_t_cut", TEXT, 5),
+        rawModel({ type, response: { id: "resp_t_cut", output: [message("msg_t_cut")], usage: RU, ...response } }),
+        lateItem(message("msg_t_cut")),
+      ]);
+    const terminal = (evs: AgEvent[]): AgEvent[] => evs.filter((ev) => ev.type === "turn.done" || ev.type === "turn.error" || ev.type === "turn.abort");
+    const limit = { status: "incomplete", incomplete_details: { reason: "max_output_tokens" } };
+    const filter = { status: "incomplete", incomplete_details: { reason: "content_filter" } };
+    for (const type of ["response.incomplete", "response.completed"]) {
+      const cut = ended(type, limit);
+      expect(terminal(cut.evs)).toMatchObject([{ type: "turn.error", code: "max_output_tokens" }]);
+      expect(textBlocks(cut.r, "msg_turn_resp_t_cut")).toMatchObject([{ text: TEXT, providerMetadata: { type: "refusal" } }]);
+      const filtered = ended(type, filter);
+      expect(terminal(filtered.evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error" }, finishReason: "safety_blocked", safety: [{ category: "content_filter", blocked: true }] }]);
+      expect(textBlocks(filtered.r, "msg_turn_resp_t_cut")).toMatchObject([{ text: TEXT }]);
+      expect(cut.r.needsResync || filtered.r.needsResync).toBe(false);
+    }
+    // The event alone says it, too.
+    expect(terminal(ended("response.incomplete", {}).evs)).toMatchObject([{ type: "turn.error", message: "incomplete" }]);
+    expect(terminal(ended("response.completed", { status: "failed" }).evs)).toMatchObject([{ type: "turn.error", code: "failed" }]);
+    expect(terminal(ended("response.completed", { status: "completed" }).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "refusal" }]);
+  });
+
   it("a refusal stream cut off by response.failed or by the end of the stream ends before its message closes", () => {
     const failed = run([
       created("resp_rt_8a"),

@@ -489,9 +489,11 @@ rather than `output_text`; this package does not convert AgJSON back into
 Responses input. The item's `phase` marker rides beside it, as it does on an
 `output_text` block.
 
-A refusal round whose terminal response arrives (`response.completed` or
-`response.incomplete`) closes with `finishReason: "refusal"` on its
-`turn.done`: `success`, or `paused` while it waits on an approval. A round
+A refusal round whose response completed closes with `finishReason: "refusal"`
+on its `turn.done`: `success`, or `paused` while it waits on an approval. A
+refusal that was also cut or filtered closes as any such reply does: with
+`turn.error` and the reason as its code, or, for `content_filter`, as an error
+with the finish reason `"safety_blocked"`. A round
 that `response.failed` ends closes with `turn.error`. A round cut off at the
 end of the stream, or deferred behind a tool call whose result never
 arrives, closes with `turn.abort` and no `finishReason`.

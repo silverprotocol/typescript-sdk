@@ -2819,7 +2819,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           typeof rawStatus === "string" && UNSUCCESSFUL_RESPONSE_STATUSES.has(rawStatus) ? rawStatus : undefined;
         // Decision tree (mirrors the canonical model, A1):
         //   refusal (in the terminal
-        //     output, or recorded)   → closeTurnDone success, finishReason:"refusal"
+        //     output, or recorded),
+        //     response completed     → closeTurnDone success, finishReason:"refusal"
         //   content_filter           → closeTurnDone error-outcome + safety signal
         //   any other incomplete     → closeTurnError{code:reason, usage}
         //   completed, status failed/
@@ -2830,10 +2831,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // ENTIRE close (message + turn) instead of emitting (INV-MSG).
         // closeTurnError does NOT defer (an errored round's pending results are
         // moot, by design) — it still closes the message immediately here.
-        // A translated reply the provider's filter withheld whole: its refusal text is
-        // the SDK's own, so the filter's reason is the one that holds.
-        const filtered = translated !== undefined && reason === "content_filter";
-        if (!filtered && (pendingRefusal || terminalHasRefusal(ev.response.output))) {
+        // A reply that was also cut or filtered keeps the ending the API gives it: a host
+        // counts and retries those. Its refusal text is shown all the same.
+        const cutShort = ev.type === "response.incomplete" || unsuccessfulStatus !== undefined || reason === "content_filter";
+        if (!cutShort && (pendingRefusal || terminalHasRefusal(ev.response.output))) {
           finishOrDeferRound(currentTurnId, currentMsgId, textStreamIds, {
             outcome: { type: "success" },
             finishReason: "refusal",
@@ -2876,7 +2877,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // `response.incomplete` branch above would have emitted for the same
           // payload — a consumer switching on `code` must not see a coarser
           // value merely because the producer mislabelled the event type.
-          // Placed LAST among the error branches so refusal, content_filter and
+          // Placed LAST among the error branches so content_filter and
           // `response.incomplete` keep their exact prior precedence and output.
           const unsuccessfulCode =
             unsuccessfulStatus === "incomplete" ? (reason ?? unsuccessfulStatus) : unsuccessfulStatus;
