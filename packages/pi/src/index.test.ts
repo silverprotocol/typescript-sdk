@@ -261,10 +261,17 @@ describe("streaming", () => {
       expect(r.of("message.remove")).toHaveLength(0);
     });
 
-    it("is kept when the finished text has it, or when no finished text comes", () => {
+    it("is kept when the finished text has it", () => {
       const c = [thinking("one\n\n")];
       expect(blocks(run([...open, part("one"), part("\n\n"), end(msg(c)), turnEnd(msg(c)), CLOSE]))).toMatchObject([{ text: "one\n\n" }]);
-      expect(blocks(run([...open, part("one"), part("\n\n")]))).toMatchObject([{ text: "one\n\n" }]);
+    });
+
+    it("is dropped when the reply never finishes, so no close adds content", () => {
+      const n = createPiNormalizer({ invokeId: "i" });
+      [...open, part("one"), part("\n\n")].forEach((e) => n.push(e));
+      expect(n.flush().map((e) => e.type)).toEqual(["reasoning.end", "message.end", "step.done", "turn.abort"]);
+      const next = run([...open, part("one"), part("\n\n"), ...textReply(), CLOSE]);
+      expect(blocks(next)).toMatchObject([{ text: "one" }, { text: "ok" }]);
     });
 
     it("still withdraws a reply whose reasoning really changed", () => {
@@ -841,14 +848,19 @@ describe("approvals", () => {
       [[toolEnd("c2"), { type: PI_HOST_ERROR, message: "x" }], "error"],
       [[toolEnd("c2"), ...whole(fail), turnEnd(fail), CLOSE], "error"],
       [[toolEnd("c2"), end(fail), turnEnd(fail), CLOSE], "error"], // its message_start was hidden
-      [[toolEnd("c2")], "aborted"],
-      [[], "aborted"], // cut before the other call ended
       [[{ type: PI_HOST_ERROR, message: "x" }], "error"],
     ];
     for (const [tail, outcome] of tails) {
       const r = run([...two, ...tail]);
       expect(r.turns.map((t) => t.outcome?.type)).toEqual([outcome]);
       expect(r.of("tool.done").filter((e) => e["toolCallId"] === "c1")).toMatchObject([{ outcome: "error" }]);
+    }
+    // Cut off, before or after the other call ended: a flush lands no result, so the block is carried.
+    for (const tail of [[], [toolEnd("c2")]]) {
+      const r = run([...two, ...tail]);
+      expect(r.turns.map((t) => t.outcome?.type)).toEqual(["aborted"]);
+      expect(r.of("tool.done").filter((e) => e["toolCallId"] === "c1")).toEqual([]);
+      expect(r.of("ext.silverprotocol.frame")).toMatchObject([{ kind: "tool_execution_end", frame: { toolCallId: "c1" } }]);
     }
     // Both calls asked Pi to stop, so it did.
     expect(run([...two, toolEnd("c2", {}, { terminate: true })]).turn.outcome).toMatchObject({ type: "paused" });

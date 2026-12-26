@@ -600,8 +600,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
         const have = msg.blocks.get(i);
         const b = have?.kind === kind ? have : openText(msg, i, kind);
         // Pi streams a blank line after every part of an OpenAI reasoning summary,
-        // the last one too, and leaves the last one out of the finished text. Held
-        // until more text comes, it is never on the wire to be taken back.
+        // the last one too, and leaves the last one out of the finished text. It is
+        // sent only once more text follows or the finished text has it, so it is
+        // never on the wire to be taken back.
         if (kind === "reasoning" && /^\n+$/.test(delta)) b.held += delta;
         else {
           addText(msg, b, b.held + delta);
@@ -666,11 +667,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   /** End the text of a message that stopped early. A call that was still
    *  streaming stays unfinished: completing it would invent its arguments. */
   function endOpenText(msg: OpenMessage): void {
-    for (const b of msg.blocks.values()) {
-      if (b.kind === "tool" || b.ended) continue;
-      addText(msg, b, b.held); // no finished text says otherwise
-      endText(msg, b, {});
-    }
+    // A held blank line is not sent here: this also runs in `flush()`, which may
+    // close what is open but never add to it.
+    for (const b of msg.blocks.values()) if (b.kind !== "tool" && !b.ended) endText(msg, b, {});
   }
 
   /** Pi never ended this message: its provider stream or a listener threw. */
@@ -1034,7 +1033,9 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       seal(true);
       abandon();
       carryEnded();
-      if (turnId !== undefined) settleParked(turnId);
+      if (turnId !== undefined && pauseSignalled()) closePaused(turnId);
+      // Whether a block was the result is not known, and a flush lands none (INV-FLUSH).
+      for (const { event } of parked) frame("tool_execution_end", event);
       endStep();
       const out = [...a.drain(), ...a.flush()];
       endTurn();

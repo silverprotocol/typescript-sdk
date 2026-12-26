@@ -124,6 +124,25 @@ describe("recorded runs of the real Agent", () => {
     expect(matched).toMatchObject([{ toolCallId: "c", structuredContent: { x: 1 } }, { toolCallId: "c~2", structuredContent: { x: 2 } }]);
   });
 
+  it("cut off after any event, close what is open and add nothing (SPEC INV-FLUSH)", () => {
+    const allowed = /^(text\.end|reasoning\.end|message\.end|step\.done|turn\.abort|turn\.done|ext\.silverprotocol\..+)$/;
+    for (const { name, runs } of scenes) {
+      for (const pushes of runs) {
+        for (let cut = 0; cut <= pushes.length; cut++) {
+          const n = createPiNormalizer({ invokeId: "r", threadId: "T" });
+          const before = pushes.slice(0, cut).flatMap(({ event, aborted }) => n.push(event, { aborted: aborted === true }));
+          const flushed = n.flush();
+          const at = `${name}, cut at ${cut}`;
+          expect(flushed.map((e) => e.type).filter((t) => !allowed.test(t)), at).toEqual([]);
+          for (const e of flushed) if (e.type === "turn.done") expect(e, at).toMatchObject({ outcome: { type: "paused" } });
+          const { result, needsResync } = reduce([...before, ...flushed]);
+          expect(needsResync, at).toBe(false);
+          expect(result.turns.every((t) => t.outcome !== undefined), at).toBe(true);
+        }
+      }
+    }
+  });
+
   it("share no object with a pushed event, so changing one later changes nothing already returned", () => {
     const mutate = (v: unknown, seen = new Set<object>()): void => {
       if (v === null || typeof v !== "object" || seen.has(v)) return;
