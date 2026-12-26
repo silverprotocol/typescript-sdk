@@ -421,6 +421,10 @@
         "compaction": {
           "disposition": "carried",
           "note": "@google/adk 2.6.0: a summary of earlier session events over a timestamp range. Rides the unmappedActions provider-raw carry (carryNodeValue), per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts, \"actions -> handoff / hitl.ask / state.delta / provider-raw bag\")."
+        },
+        "rewindBeforeInvocationId": {
+          "disposition": "carried",
+          "note": "@google/adk 2.7.0: the invocation a session rewind goes back to, set on the event Runner.rewindAsync appends to the session. ADK does not yield that event, so it reaches the facet only when a host replays session.events. Rides the unmappedActions provider-raw carry verbatim, per the facet's `actions` mapping in driveAdkTopLevel (src/index.ts); the facet rewinds nothing."
         }
       }
     }
