@@ -101,8 +101,8 @@ export interface PiNormalizer extends Normalizer {
 
 /** The `ext.<vendor>.*` segment this facet emits under. */
 const EXT_VENDOR = "silverprotocol";
-/** The host record on a tool result. It folds, so it is stored: never derive it
- *  from the ext segment, which can change. */
+/** The host record on a tool result. It folds, so it is stored and its name is
+ *  permanent: keep it a literal of its own, apart from the ext segment. */
 const TOOL_RUN_META = "silverprotocol/piToolRun";
 /** Says, in {@link TOOL_RUN_META}, that a result had `details` and they were left
  *  out. It never says what was in them. */
