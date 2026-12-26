@@ -7226,6 +7226,27 @@ describe("§10.73 — ADK failure text off the wire (rc.9): the error message of
       (k: K): Obj[] => [{ author: "r", errorMessage: "", error_message: X[k] }, outp({ error: X[k] })],
     ]) { const a = pair(native); expect(unparsed(a.out).length).toBeGreaterThan(0); }
   });
+  it("(adk) shape (f), a message in the Python spelling on an event that follows a finished turn: no leaf in any emitted event", () => {
+    // Without host completion a turn closes at ADK's final response; an event that then follows with no content
+    // leaves by an ext event, not by a block. The rule binds any event the normalizer emits, so that path is fed too.
+    const answer: Obj = { invocationId: "inv-1", author: "writer", content: { role: "model", parts: [{ text: "Done." }] }, partial: false, finishReason: "STOP" };
+    const late = (k: K): Obj => ({ invocationId: "inv-1", author: "checker", error_message: L[k], customMetadata: { "a2a:error": X[k], other: 1 } });
+    const drive = (k: K) => {
+      const n = createAdkNormalizer({ invokeId: "adk" });
+      const out = [...[answer, late(k)].flatMap((e) => n.push(toJsonValue(e))), ...n.flush()];
+      for (const e of out) expect(AgEvent.safeParse(e).success, JSON.stringify(e)).toBe(true);
+      const r = new Reducer();
+      for (const e of out) r.push(e);
+      return { out, text: JSON.stringify(out) + JSON.stringify(r.result()) };
+    };
+    const a = drive("one"), b = drive("two");
+    expect(a.text).not.toMatch(/LEAF/);
+    expect(a.text).not.toContain("a2a:error");
+    expect(JSON.stringify(a.out)).toBe(JSON.stringify(b.out));
+    // the event is carried, with the fixed statement where the message was
+    expect(a.text).toContain(U);
+    expect(a.out.some((e) => e.type.startsWith("ext.google."))).toBe(true);
+  });
   it("(adk) shape (g)", () => {
     for (const code of ["", " ", "\u00a0", "\u200b", "\u00ad", "\ufeff", "\u3164"]) {
       const a = pair((k) => [ev({ errorCode: code, errorMessage: L[k], turnComplete: true })]);
