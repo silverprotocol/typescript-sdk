@@ -240,6 +240,41 @@ describe("streaming", () => {
     }
   });
 
+  describe("a blank line Pi streams after a reasoning part", () => {
+    const part = (t: string) => upd("thinking_delta", 0, [thinking("")], { delta: t });
+    const open = [...OPEN, start(), upd("thinking_start", 0, [thinking("")])];
+    const deltas = (r: ReturnType<typeof run>) => r.of("reasoning.delta").map((e) => e["delta"]);
+
+    it("is dropped when the finished text leaves it out, and nothing is withdrawn", () => {
+      const c = [thinking("one\n\ntwo"), text("answer")];
+      const r = run([...open, part("one"), part("\n\n"), part("t"), part("wo"), part("\n\n"), upd("thinking_end", 0, c, { content: "one\n\ntwo" }), end(msg(c)), turnEnd(msg(c)), CLOSE]);
+      expect(deltas(r)).toEqual(["one", "\n\nt", "wo"]);
+      expect(r.of("message.remove")).toHaveLength(0);
+      expect(r.messages).toHaveLength(1);
+      expect(blocks(r)).toMatchObject([{ type: "reasoning", text: "one\n\ntwo" }, { type: "text", text: "answer" }]);
+    });
+
+    it("is dropped when only the message end says so", () => {
+      const c = [thinking("one")];
+      const r = run([...open, part("one"), part("\n"), part("\n"), end(msg(c)), turnEnd(msg(c)), CLOSE]);
+      expect(blocks(r)).toMatchObject([{ text: "one" }]);
+      expect(r.of("message.remove")).toHaveLength(0);
+    });
+
+    it("is kept when the finished text has it, or when no finished text comes", () => {
+      const c = [thinking("one\n\n")];
+      expect(blocks(run([...open, part("one"), part("\n\n"), end(msg(c)), turnEnd(msg(c)), CLOSE]))).toMatchObject([{ text: "one\n\n" }]);
+      expect(blocks(run([...open, part("one"), part("\n\n")]))).toMatchObject([{ text: "one\n\n" }]);
+    });
+
+    it("still withdraws a reply whose reasoning really changed", () => {
+      const c = [thinking("other")];
+      const r = run([...open, part("one"), part("\n\n"), end(msg(c)), turnEnd(msg(c)), CLOSE]);
+      expect(r.of("message.remove")).toHaveLength(1);
+      expect(blocks(r)).toMatchObject([{ text: "other" }]);
+    });
+  });
+
   it("carries the OpenAI phase string unread", () => {
     const sig = '{"v":1,"id":"msg_1","phase":"commentary"}';
     const r = run([...OPEN, ...reply(msg([text("so", { textSignature: sig })], { api: "openai-responses" })), CLOSE]);

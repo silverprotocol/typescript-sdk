@@ -368,7 +368,8 @@ function parseObject(text: string): JsonValue {
 
 // ─── the normalizer ──────────────────────────────────────────────────────────
 
-interface TextBlock { kind: "text" | "reasoning"; id: string; text: string; ended: boolean; meta?: string }
+/** `text` is what was emitted; `held` is a blank line that waits for what follows it. */
+interface TextBlock { kind: "text" | "reasoning"; id: string; text: string; held: string; ended: boolean; meta?: string }
 interface ToolBlock { kind: "tool"; native?: string; wire?: string; name?: string; held: string[]; args: string; assembled?: string }
 type Block = TextBlock | ToolBlock;
 /** A tool call's end event that has not landed: `wire` is its AgJSON call id. */
@@ -477,7 +478,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   }
 
   function openText(msg: OpenMessage, i: number, kind: "text" | "reasoning"): TextBlock {
-    const b: TextBlock = { kind, id: `${msg.id}_b${i}`, text: "", ended: false };
+    const b: TextBlock = { kind, id: `${msg.id}_b${i}`, text: "", held: "", ended: false };
     msg.blocks.set(i, b);
     if (kind === "text") a.textStart(b.id, msg.id);
     else a.reasoningStart(b.id, msg.id);
@@ -596,7 +597,15 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       case "thinking_delta": {
         const kind = e["kind"] === "text_delta" ? "text" : "reasoning";
         const have = msg.blocks.get(i);
-        addText(msg, have?.kind === kind ? have : openText(msg, i, kind), delta);
+        const b = have?.kind === kind ? have : openText(msg, i, kind);
+        // Pi streams a blank line after every part of an OpenAI reasoning summary,
+        // the last one too, and leaves the last one out of the finished text. Held
+        // until more text comes, it is never on the wire to be taken back.
+        if (kind === "reasoning" && /^\n+$/.test(delta)) b.held += delta;
+        else {
+          addText(msg, b, b.held + delta);
+          b.held = "";
+        }
         return;
       }
       case "text_end":
@@ -656,7 +665,11 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   /** End the text of a message that stopped early. A call that was still
    *  streaming stays unfinished: completing it would invent its arguments. */
   function endOpenText(msg: OpenMessage): void {
-    for (const b of msg.blocks.values()) if (b.kind !== "tool" && !b.ended) endText(msg, b, {});
+    for (const b of msg.blocks.values()) {
+      if (b.kind === "tool" || b.ended) continue;
+      addText(msg, b, b.held); // no finished text says otherwise
+      endText(msg, b, {});
+    }
   }
 
   /** Pi never ended this message: its provider stream or a listener threw. */
