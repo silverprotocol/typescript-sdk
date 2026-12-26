@@ -3644,6 +3644,26 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     }
   }
 
+  /**
+   * A hosted call's input. The SDK's converter keeps a hosted item's own fields in
+   * `providerData`:
+   *  - its `arguments` (at the top level when there, else in `providerData`: an MCP call);
+   *  - else a web search's `action`, without its `sources`: they are the call's result;
+   *  - else a file search's `queries`;
+   *  - else a code interpreter's `code` and `container_id`.
+   */
+  function hostedInput(rawItem: OpenAIHostedToolCallItem): JsonValue {
+    const own = isJsonObject(rawItem.providerData) ? rawItem.providerData : {};
+    const args: unknown = rawItem.arguments ?? own.arguments;
+    if (typeof args === "string") return parseJsonArguments(rawItem.id, args);
+    const pick = (from: { [k: string]: JsonValue }, keep: (k: string) => boolean): JsonValue =>
+      JsonValue.parse(Object.fromEntries(Object.entries(from).filter(([k, v]) => keep(k) && v !== undefined)));
+    if (isJsonObject(own.action)) return pick(own.action, (k) => k !== "sources");
+    if (rawItem.name === "file_search_call") return pick(own, (k) => k === "queries");
+    if (rawItem.name === "code_interpreter_call") return pick(own, (k) => k === "code" || k === "container_id");
+    return {};
+  }
+
   function driveBuiltinToolCalled(
     rawItem:
       | OpenAIShellCallItem
@@ -3683,7 +3703,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               ? // The call's whole wire payload, verbatim (the shell/apply-patch
                 // precedent): `code` is the model-authored program source.
                 { code: rawItem.code, fingerprint: rawItem.fingerprint }
-              : parseJsonArguments(rawItem.id, rawItem.arguments);
+              : hostedInput(rawItem);
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
     if (rawItem.type === "hosted_tool_call") {

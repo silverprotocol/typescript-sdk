@@ -276,6 +276,11 @@ after the answer's. That turn has the call and its result, and closes as `aborte
 the reason `stream-truncated`, although nothing went wrong. The answer's own turn closes
 as `success`.
 
+The call's input is what the model asked for: a web search's `action`, a file search's
+`queries`, a code interpreter's `code` and `container_id`, an MCP call's arguments. What
+such a tool found (a search's sources and results, a code interpreter's outputs) is not
+sent in this version.
+
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
 SDK's events, it is only named, in an `ext.openai.unparsed` event

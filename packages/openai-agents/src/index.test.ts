@@ -5776,6 +5776,40 @@ describe("createOpenaiNormalizer — a run the host stopped", () => {
   });
 });
 
+describe("createOpenaiNormalizer — a hosted tool call", () => {
+  const hosted = (name: string, own: { [k: string]: JsonValue }, more: { [k: string]: JsonValue } = {}): AgEvent[] => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_h", threadId: "t_h" });
+    const item = { type: "hosted_tool_call", id: "h1", name, status: "completed", providerData: { type: name, id: "h1", ...own }, ...more };
+    return [...n.push(runItem("tool_called", { type: "tool_call_item", rawItem: item })), ...n.flush()].map((ev) => AgEvent.parse(ev));
+  };
+  const input = (evs: AgEvent[]): unknown => {
+    const deltas = evs.flatMap((ev) => (ev.type === "tool.args.delta" ? [ev.delta] : [])).join("");
+    const assembled = evs.flatMap((ev) => (ev.type === "tool.args.assembled" ? [ev.input] : []));
+    expect(assembled).toEqual([JSON.parse(deltas)]);
+    return assembled[0];
+  };
+
+  it("the input is what the model asked for, for each kind, and what the tool found is not sent", () => {
+    const search = hosted("web_search_call", { action: { type: "search", query: "q", queries: ["q"], sources: [{ type: "url", url: "FOUND" }] } });
+    expect(input(search)).toEqual({ type: "search", query: "q", queries: ["q"] });
+    expect(input(hosted("web_search_call", { action: { type: "open_page", url: "https://x.example" } }))).toEqual({ type: "open_page", url: "https://x.example" });
+    const files = hosted("file_search_call", { queries: ["a"], results: [{ text: "FOUND" }] });
+    expect(input(files)).toEqual({ queries: ["a"] });
+    const code = hosted("code_interpreter_call", { code: "1+1", container_id: "c", outputs: [{ type: "logs", logs: "FOUND" }] });
+    expect(input(code)).toEqual({ code: "1+1", container_id: "c" });
+    expect(JSON.stringify([search, files, code])).not.toContain("FOUND");
+    expect(input(hosted("mcp_call", { name: "t", arguments: '{"a":1}' }))).toEqual({ a: 1 });
+    expect(input(hosted("mcp_call", { arguments: '{"a":1}' }, { arguments: '{"b":2}' }))).toEqual({ b: 2 });
+  });
+
+  it("an input with nothing to read is empty, and an own __proto__ key is not carried", () => {
+    for (const own of [{}, { action: "search" }, { action: null }]) expect(input(hosted("web_search_call", own))).toEqual({});
+    expect(input(hosted("file_search_call", { code: "x" }))).toEqual({});
+    const action: JsonValue = JSON.parse('{"type":"search","__proto__":{"polluted":"BAD"}}');
+    expect(JSON.stringify(hosted("web_search_call", { action }))).not.toContain("BAD");
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();
