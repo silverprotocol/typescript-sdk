@@ -3262,8 +3262,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         }
       }
       if (!suppressed) {
-        // A plain indexed loop, not `.forEach` — see `mcpToolResultContentToAgBlocks`'s
-        // doc: `.forEach`'s callback parameter inference degrades to implicit `any`
+        // A plain indexed loop, not `.forEach`: the callback's
+        // parameter inference degrades to implicit `any`
         // on this content shape post-0.3.199.
         for (let i = 0; i < m.content.length; i++) {
           const block = m.content[i];
@@ -3612,9 +3612,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           sibling !== undefined && Array.isArray(sibling["resourceLinks"])
             ? JsonValue.parse(sibling["resourceLinks"])
             : undefined;
-        // A `for...of` count, not `.filter(...).length` — see
-        // `mcpToolResultContentToAgBlocks`'s doc: array-method callback
-        // parameter inference degrades to implicit `any` on this content shape
+        // A `for...of` count, not `.filter(...).length`: array-method
+        // callback parameter inference degrades to implicit `any` on this content shape
         // post-0.3.199.
         let toolResultCount = 0;
         for (const b of content) if (b.type === "tool_result") toolResultCount++;
