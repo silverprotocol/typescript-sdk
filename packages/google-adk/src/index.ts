@@ -1421,16 +1421,17 @@ function onlyStateChange(ev: AdkEvent): boolean {
 }
 
 /** Whether an event only says what an agent does next, with no content: a
- *  handoff (escalate, a transfer), a skipped summary, shared state, web sources,
- *  or an empty text. None of them maps to a block, so after a finished turn it
- *  opens no new one. An event with any member that a provider-raw block carries
- *  is none. */
+ *  handoff (escalate, a transfer), a skipped summary, shared state, a search's
+ *  sources, queries and suggestions, or an empty text. None of them maps to a
+ *  block, so after a finished turn it opens no new one. An event with any member
+ *  that a block carries is none, such as grounding supports, which cite a text. */
 function onlyActions(event: AdkEvent): boolean {
   const { content, partial: _partial, groundingMetadata, actions, ...rest } = event;
   const { escalate: _escalate, transferToAgent: _transfer, skipSummarization: _skip, ...others } = actions ?? {};
   const emptyText = (part: AdkPart): boolean => Object.entries(part).every(([key, value]) => value === undefined || (key === "text" && value === ""));
-  const onlySources = groundingMetadata === undefined || (isJsonObject(groundingMetadata) && Object.keys(groundingMetadata).every((key) => key === "groundingChunks"));
-  return onlySources && (content?.parts ?? []).every(emptyText) && onlyStateChange({ ...rest, actions: others });
+  const supports: unknown = groundingMetadata?.groundingSupports;
+  const citesText = supports !== undefined && !(Array.isArray(supports) && supports.length === 0);
+  return !citesText && (content?.parts ?? []).every(emptyText) && onlyStateChange({ ...rest, actions: others });
 }
 
 /** Whether an event is a usage report and nothing else, as ADK's Live aggregator
@@ -4842,8 +4843,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // success close interrupts the next generation, which then closes
     // turn.abort interrupted; ADK's bare re-yield after a message carrying
     // both flags follows an interrupt close, handled below. Two stay: an event
-    // without content whose only mappings are shared state, a handoff and
-    // sources (onlyActions), which would leave an empty turn that ends as
+    // without content whose only mappings are shared state, a handoff and a
+    // search's results (onlyActions), which would leave an empty turn that ends as
     // aborted, and an aggregate that only repeats the closed turn's streamed
     // text (the window suppresses it).
     const afterSuccess =

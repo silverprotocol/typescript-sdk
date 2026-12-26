@@ -42,6 +42,7 @@ describe("createAdkNormalizer — an event without content after a finished turn
     for (const extra of [
       { actions: { ...NONE, skipSummarization: true, stateDelta: { k: 1 } } },
       { groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }] } },
+      { groundingMetadata: { webSearchQueries: ["q"], groundingSupports: [] } },
       { content: { role: "model", parts: [{ text: "" }] }, partial: false, actions: { ...NONE, escalate: true } },
       { content: { role: "model", parts: [] } },
     ] as Obj[]) {
@@ -49,6 +50,15 @@ describe("createAdkNormalizer — an event without content after a finished turn
       expect(ends, JSON.stringify(extra)).toEqual(["turn.done"]);
       expect(texts, JSON.stringify(extra)).toEqual(["Done."]);
     }
+  });
+
+  it("a search's sources and its suggestions, which the host must show, are on the turn that finished", () => {
+    const late = checker({ author: "writer", groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }], webSearchQueries: ["q"], searchEntryPoint: { renderedContent: "<b>q</b>" } } });
+    const { events, ends, turns } = run([answer, late]);
+    expect(ends).toEqual(["turn.done"]);
+    expect(events.flatMap((e) => (e.type === "source" || e.type === "display.required" ? [e.type] : []))).toEqual(["source", "display.required"]);
+    expect(turns).toHaveLength(1);
+    expect(Reflect.get(turns[0] ?? {}, "displayRequired")).toEqual([{ provider: "google", html: "<b>q</b>" }]);
   });
 
   it("what follows such an event is the next turn", () => {
@@ -59,7 +69,7 @@ describe("createAdkNormalizer — an event without content after a finished turn
   });
 
   it("one with metadata that only a block can carry still opens a turn, so nothing is lost", () => {
-    for (const extra of [{ actions: { ...NONE, artifactDelta: { file: 1 } } }, { branch: "par.loop", actions: { ...NONE, escalate: true } }, { customMetadata: { k: 1 } }, { groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }], searchEntryPoint: { renderedContent: "<b>q</b>" } } }, { content: { role: "model", parts: [{ text: "", thoughtSignature: "c2ln" }] } }] as Obj[])
+    for (const extra of [{ actions: { ...NONE, artifactDelta: { file: 1 } } }, { branch: "par.loop", actions: { ...NONE, escalate: true } }, { customMetadata: { k: 1 } }, { groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }], groundingSupports: [{ segment: { startIndex: 0, endIndex: 5, text: "Done." }, groundingChunkIndices: [0] }] } }, { content: { role: "model", parts: [{ text: "", thoughtSignature: "c2ln" }] } }] as Obj[])
       expect(run([answer, checker(extra)]).turns, JSON.stringify(extra)).toHaveLength(2);
   });
 
