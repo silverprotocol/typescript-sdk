@@ -5809,6 +5809,8 @@ describe("createOpenaiNormalizer — a hosted tool call", () => {
     expect(done(hosted("mcp_call", { status: "failed" }))).toEqual([["error", true, undefined]]);
     expect(done(hosted("mcp_call", { error: { type: "http_error", code: 500, message: "down" } }))).toEqual([["error", true, "down"]]);
     expect(done(hosted("mcp_call", { error: "down" }))).toEqual([["error", true, "down"]]);
+    // An empty error is one too, with no text to give.
+    expect(done(hosted("mcp_call", { error: "" }))).toEqual([["error", true, undefined]]);
     expect(done(hosted("mcp_call", { error: { type: "tool_error", content: [] } }))).toEqual([["error", true, '{"type":"tool_error","content":[]}']]);
     expect(done(hosted("web_search_call", { status: "failed" }))).toEqual([["ok", undefined, undefined]]);
     for (const status of ["completed", "in_progress"]) expect(done(hosted("mcp_call", { status, error: null }))).toEqual([["ok", undefined, undefined]]);
@@ -5818,6 +5820,9 @@ describe("createOpenaiNormalizer — a hosted tool call", () => {
     const none: { [k: string]: JsonValue }[] = [{}, { action: "search" }, { action: null }];
     for (const own of none) expect(input(hosted("web_search_call", own))).toEqual({});
     expect(input(hosted("file_search_call", { code: "x" }))).toEqual({});
+    // A field counts only on the kind of call that has it.
+    expect(input(hosted("web_search_call", { queries: ["q"] }))).toEqual({});
+    expect(input(hosted("image_generation_call", { code: "x", queries: ["q"], revised_prompt: "p" }))).toEqual({});
     const action: JsonValue = JSON.parse('{"type":"search","__proto__":{"polluted":"BAD"}}');
     expect(JSON.stringify(hosted("web_search_call", { action }))).not.toContain("BAD");
   });
