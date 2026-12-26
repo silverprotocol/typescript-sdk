@@ -199,7 +199,7 @@
         },
         "compaction_item_created": {
           "disposition": "handled",
-          "note": "0.14.3 \u2014 RunCompactionItem ('a compaction marker returned by a model'): rawItem {type:'compaction', encrypted_content, id?, created_by?}. HANDLED: mapped to the first-class \u00a74 compaction content.block with the replay-load-bearing encrypted_content riding the ciphertext opaque (provider 'openai') \u2014 the SAME vocabulary the claude facet emits for its compaction blocks (cross-framework convergence). Turn-scoped (no messageId; engine backfills turnId). id/created_by are narrow disclosed residuals: the compaction AgBlock arm carries no provider-metadata slot (spec-process decision). Synthetic-only until a compaction-triggering capture scenario exists (capture backlog)."
+          "note": "0.14.3 \u2014 RunCompactionItem ('a compaction marker returned by a model'): rawItem {type:'compaction', encrypted_content, id?, created_by?}. HANDLED: mapped to the first-class \u00a74 compaction content.block with the replay-load-bearing encrypted_content riding the ciphertext opaque (provider 'openai') \u2014 the SAME vocabulary the claude facet emits for its compaction blocks (cross-framework convergence). Sent once, on the reply's own message: from the raw response.output_item.done, else from the terminal output, because the SDK streams this run-item after the reply has closed. The run-item itself is a fallback while the reply is open, and is only named (ext.openai.unparsed, late-compaction) after it. id/created_by are narrow disclosed residuals: the compaction AgBlock arm carries no provider-metadata slot (spec-process decision). Synthetic-only until a compaction-triggering capture scenario exists (capture backlog)."
         }
       }
     },

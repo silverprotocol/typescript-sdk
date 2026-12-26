@@ -4443,43 +4443,104 @@ describe("createOpenaiNormalizer — a resumed handoff: the bracket's parent is 
   });
 });
 
-describe("createOpenaiNormalizer — compaction_item_created (0.14.3)", () => {
-  it("⇒ content.block{type:'compaction'} with the ciphertext opaque — converging with the claude facet's compaction vocabulary", () => {
-    const n = createOpenaiNormalizer();
-    const evs = [
-      rawModel({ type: "response.created", response: { id: "resp_compaction_1" } }),
-      runItem("compaction_item_created", {
-        type: "compaction_item",
-        rawItem: {
-          type: "compaction",
-          encrypted_content: "enc_openai_blob_1",
-          id: "cmp_1",
-          created_by: "context_manager",
-        },
-      }),
-      rawModel({ type: "response.completed", response: { id: "resp_compaction_1", status: "completed" } }),
-    ]
-      .flatMap((e) => n.push(e))
-      .concat(n.flush());
-
-    const block = evs.find((e) => e.type === "content.block") as {
-      block?: { type?: string; opaque?: { kind?: string; value?: string; provider?: string }; provider?: string };
-      turnId?: string;
-    };
-    expect(block).toBeDefined();
-    expect(block?.block).toMatchObject({
-      type: "compaction",
-      provider: "openai",
-      opaque: { kind: "ciphertext", value: "enc_openai_blob_1", provider: "openai" },
-    });
-    // turn-scoped: the engine backfills the turnId; the marker attaches to no message.
-    expect(block?.turnId).toBeDefined();
-    // …and it is NOT double-carried through the unknown-name ext channel.
-    expect(evs.some((e) => e.type === "ext.openai.unparsed")).toBe(false);
-    // The reducer folds the stream without parking.
+describe("createOpenaiNormalizer — context compaction", () => {
+  // The order of the real SDK: the item's own raw events, the terminal event with it in the
+  // output, and its run-item last, after the reply has closed.
+  const compaction = (n: number): { [k: string]: JsonValue } => ({ type: "compaction", id: `cmp_${n}`, encrypted_content: `blob_${n}` });
+  const answer = { type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Answer", annotations: [] }] };
+  const call = { type: "function_call", id: "fc_1", call_id: "call_1", name: "t", arguments: "{}", status: "completed" };
+  const reply = (id: string, items: { [k: string]: JsonValue }[], live = true): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    ...items.flatMap((item): JsonValue[] => [
+      ...(live || item.type !== "compaction" ? [rawModel({ type: "response.output_item.added", item: item.type === "compaction" ? { type: "compaction", id: item.id ?? null } : item })] : []),
+      ...(item.type === "message" ? [rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "Answer" })] : []),
+      ...(live && item.type === "compaction" ? [rawModel({ type: "response.output_item.done", item })] : []),
+    ]),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: items } }),
+    ...items.flatMap((item): JsonValue[] => {
+      if (item.type === "compaction") return [runItem("compaction_item_created", { type: "compaction_item", rawItem: item })];
+      if (item.type === "message") return [runItem("message_output_created", { type: "message_output_item", rawItem: answer })];
+      return [runItem("tool_called", { type: "tool_call_item", rawItem: { type: "function_call", id: "fc_1", callId: "call_1", name: "t", arguments: "{}" } })];
+    }),
+  ];
+  const result = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", callId: "call_1", output: { type: "text", text: "R" } }, output: "R" });
+  const fold = (natives: JsonValue[]): { evs: AgEvent[]; blocks: string[][]; resync: boolean; turns: unknown[] } => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    const evs = [...natives.flatMap((e) => n.push(e)), ...n.flush()];
     const r = new Reducer();
-    for (const e of evs) r.push(e);
-    expect(r.needsResync).toBe(false);
+    evs.forEach((e) => r.push(AgEvent.parse(e)));
+    const show = (b: AgBlock): string => (b.type === "compaction" ? `compaction ${b.opaque?.value}` : b.type === "text" ? b.text : b.type);
+    return { evs, blocks: r.result().messages.map((m) => m.content.map(show)), resync: r.needsResync, turns: r.result().turns.map((t) => t.outcome?.type) };
+  };
+
+  it("then the answer: one block, stored before the text, and the fold goes on", () => {
+    const { evs, blocks, resync, turns } = fold(reply("r1", [compaction(1), answer]));
+    expect(resync).toBe(false);
+    expect(blocks).toEqual([["compaction blob_1", "Answer"]]);
+    expect(turns).toEqual(["success"]);
+    expect(evs.filter((e) => e.type === "content.block")).toMatchObject([
+      { messageId: "msg_turn_r1", turnId: "turn_r1", block: { type: "compaction", provider: "openai", opaque: { kind: "ciphertext", value: "blob_1", provider: "openai" } } },
+    ]);
+    expect(evs.some((e) => e.type.startsWith("ext."))).toBe(false);
+  });
+
+  it("with a function tool, in either reply", () => {
+    const first = fold([...reply("r1", [compaction(1), call]), result, ...reply("r2", [answer])]);
+    expect(first.resync).toBe(false);
+    expect(first.blocks).toEqual([["compaction blob_1", "tool-call", "tool-result"], ["Answer"]]);
+    const second = fold([...reply("r1", [call]), result, ...reply("r2", [compaction(1), answer])]);
+    expect(second.resync).toBe(false);
+    expect(second.blocks).toEqual([["tool-call", "tool-result"], ["compaction blob_1", "Answer"]]);
+  });
+
+  it("more than one, in one reply and in two", () => {
+    expect(fold(reply("r1", [compaction(1), compaction(2), answer]))).toMatchObject({ resync: false, blocks: [["compaction blob_1", "compaction blob_2", "Answer"]] });
+    expect(fold([...reply("r1", [compaction(1), call]), result, ...reply("r2", [compaction(2), answer])])).toMatchObject({
+      resync: false,
+      blocks: [["compaction blob_1", "tool-call", "tool-result"], ["compaction blob_2", "Answer"]],
+    });
+  });
+
+  it("only in the terminal output, as from a host that filters raw events: stored before the turn closes", () => {
+    expect(fold(reply("r1", [compaction(1), answer], false))).toMatchObject({ resync: false, blocks: [["Answer", "compaction blob_1"]], turns: ["success"] });
+  });
+
+  it("only in a run-item: sent while the reply is open, and named after it has closed", () => {
+    const created = runItem("compaction_item_created", { type: "compaction_item", rawItem: compaction(1) });
+    const open = fold([rawModel({ type: "response.created", response: { id: "r1" } }), created, rawModel({ type: "response.completed", response: { id: "r1", status: "completed" } })]);
+    expect(open).toMatchObject({ resync: false, blocks: [["compaction blob_1"]] });
+    const late = fold([...reply("r1", [answer]), created]);
+    expect(late).toMatchObject({ resync: false, blocks: [["Answer"]], turns: ["success"] });
+    expect(late.evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ name: "late-compaction", item: { encrypted_content: "blob_1" } }]);
+  });
+
+  it("as the first event of a reply, and in a reply from a model that is not on the Responses API", () => {
+      const [, , ...rest] = reply("r1", [compaction(1), answer]); // no response.created, no added event
+      expect(fold(rest)).toMatchObject({ resync: false, blocks: [["compaction blob_1", "Answer"]], turns: ["success"] });
+      const wrapped = (data: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data });
+      const other = [
+        wrapped({ type: "response_started" }),
+        wrapped({ type: "response_done", response: { id: "r1", output: [compaction(1), { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Answer" }] }] } }),
+        runItem("compaction_item_created", { type: "compaction_item", rawItem: compaction(1) }),
+      ];
+      const { blocks, resync } = fold(other);
+      expect(resync).toBe(false);
+      expect(blocks.flat().filter((b) => b.startsWith("compaction"))).toEqual(["compaction blob_1"]);
+  });
+
+  it("no id, or no content: one block each, and none without content", () => {
+    const { id: _id, ...bare } = compaction(1);
+    expect(fold(reply("r1", [bare, answer]))).toMatchObject({ resync: false, blocks: [["compaction blob_1", "Answer"]] });
+    expect(fold(reply("r1", [{ type: "compaction", id: "cmp_1" }, answer]))).toMatchObject({ resync: false, blocks: [["Answer"]] });
+  });
+
+  it("cut at any point: the fold never breaks, and a compaction that was sent is kept", () => {
+    const natives = [...reply("r1", [compaction(1), call]), result, ...reply("r2", [compaction(2), answer])];
+    for (let i = 0; i <= natives.length; i++) {
+      const { evs, blocks, resync } = fold(natives.slice(0, i));
+      expect(resync).toBe(false);
+      expect(blocks.flat().filter((b) => b.startsWith("compaction")).length).toBe(evs.filter((e) => e.type === "content.block").length);
+    }
   });
 });
 

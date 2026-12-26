@@ -194,6 +194,17 @@ const pictureUrl = (source: { mediaType: string; data: string }): string =>
   source.data.startsWith("data:") ? source.data : `data:${source.mediaType};base64,${source.data}`;
 ```
 
+## Context compaction
+
+When you turn on OpenAI's context compaction, a reply can hold a `compaction` item: a
+marker that stands for all context before it. It is a `compaction` block in that reply's
+message, ahead of the answer, with OpenAI's encrypted content in `opaque`. It is stored
+with the message. Clients can skip it: it has nothing to show.
+
+**If you build a new request from stored messages,** the block's `opaque.value` is the
+item's `encrypted_content`, and OpenAI lets you leave out what came before the most recent
+compaction. The block keeps the item's place in the reply, so what follows it still counts.
+
 ## Models that are not on the Responses API
 
 The Responses API is the SDK's default for OpenAI models. An agent can also use Chat

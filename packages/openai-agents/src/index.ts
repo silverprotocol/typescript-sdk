@@ -1211,6 +1211,12 @@ function terminalReasoningItems(output: JsonValue | undefined): TerminalReasonin
  *  channel that would record it. */
 const UNSUCCESSFUL_RESPONSE_STATUSES: ReadonlySet<string> = new Set(["failed", "cancelled", "incomplete"]);
 
+/** Read only for a `compaction` item. */
+interface OpenAIResponsesOutputItemDone {
+  type: "response.output_item.done";
+  item: JsonValue;
+}
+
 /** openai-node `ResponseOutputItemAddedEvent` — fired when a new output item starts.
  *  When `item.type === "function_call"`, this is the AUTHORITATIVE tool-start source
  *  (canonical model, A1). Note: the raw Responses event uses snake_case `call_id`
@@ -1281,6 +1287,7 @@ interface OpenAIResponsesError {
  *  normalizer consumes (the carrier `event` payload). */
 type OpenAIRawResponsesEvent =
   | OpenAIResponsesCreated
+  | OpenAIResponsesOutputItemDone
   | OpenAIResponsesOutputItemAdded
   | OpenAIResponsesFnArgsDelta
   | OpenAIResponsesFnArgsDone
@@ -2867,6 +2874,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         if (openRefusalBlocks.delete(blockId)) a.textEnd(blockId, msgId);
         return;
       }
+      case "response.output_item.done": {
+        if (!isJsonObject(ev.item) || ev.item.type !== "compaction") return; // superseded by the terminal output
+        ensureResponseOpen();
+        emitCompaction(ev.item);
+        return;
+      }
       case "response.output_item.added": {
         // A reasoning item OPENS its block here — id only, the added event
         // carries no replayable content — so the block takes its wire position
@@ -2987,6 +3000,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         // a reasoning.* event must never target a sealed message; core's reduce()
         // does not check that for reasoning.*, so the order is this facet's job).
         fillReasoningFromTerminalOutput(ev.response.output);
+        for (const item of Array.isArray(ev.response.output) ? ev.response.output : []) emitCompaction(item);
         // Refusal text (see "Refusal text"): with no refusal event in this
         // round, the terminal output's refusal parts are its source, emitted
         // now while the message is open (the run-item lands after the close).
@@ -3506,6 +3520,23 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
    *  (see `terminalReasoningItems` for why this, not `output_item.done`, is the
    *  source). An item never announced by `output_item.added` opens here
    *  (defensive — position is then the terminal event's). */
+  // ── Context compaction ──
+  // The model's marker that stands for all context before it. A replayed history starts at
+  // it, so its block takes the item's own place in the reply, ahead of the text that follows:
+  // from the item's `done` event, else from the terminal output, before the reply closes.
+  // The run-item comes after that close, when no block can be added any more.
+  const sentCompactions = new Set<string>();
+  const compactionKey = (item: { readonly [k: string]: JsonValue }): string =>
+    typeof item.id === "string" && item.id.length > 0 ? `id ${item.id}` : `content ${String(item.encrypted_content)}`;
+
+  function emitCompaction(item: unknown): void {
+    if (!isJsonObject(item) || item.type !== "compaction" || typeof item.encrypted_content !== "string") return;
+    if (msgId === undefined || sentCompactions.has(compactionKey(item))) return;
+    sentCompactions.add(compactionKey(item));
+    // `id` and `created_by` have no place on the block (sdk-surface.json).
+    a.contentBlock(msgId, { type: "compaction", opaque: { kind: "ciphertext", value: item.encrypted_content, provider: "openai" }, provider: "openai" });
+  }
+
   function fillReasoningFromTerminalOutput(output: JsonValue | undefined): void {
     for (const item of terminalReasoningItems(output)) {
       if (filledReasoning.has(item.id)) continue;
@@ -4719,26 +4750,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           return;
         }
         case "compaction_item_created": {
-          // 0.14.3: a compaction marker returned by the model — the openai
-          // analog of the claude facet's compaction content block, mapped to
-          // the SAME first-class §4 vocabulary (cross-framework convergence:
-          // one compaction shape for every folded consumer). The
-          // `encrypted_content` blob is replay-load-bearing (spec §2/§8) and
-          // rides the block's ciphertext opaque, exactly like claude's.
-          // `id`/`created_by` are narrow disclosed residuals (the compaction
-          // AgBlock arm carries no provider-metadata slot — a spec-process
-          // decision, recorded in sdk-surface.json). No messageId: the marker
-          // is turn-scoped, not message-scoped — the engine backfills turnId.
-          const item = event.item.rawItem;
-          a.contentBlock(undefined, {
-            type: "compaction",
-            opaque: {
-              kind: "ciphertext",
-              value: item.encrypted_content,
-              provider: "openai",
-            },
-            provider: "openai",
-          });
+          // Its raw events have sent it already. A stream without them brings it only here:
+          // it belongs to the open reply, and after that has closed it is only named.
+          const item: unknown = event.item.rawItem;
+          if (turnId !== undefined) emitCompaction(item);
+          else if (isJsonObject(item) && !sentCompactions.has(compactionKey(item))) a.emitExt("openai", "unparsed", { name: "late-compaction", item: JsonValue.parse(item) });
           return;
         }
         case "tool_approval_requested": {
@@ -4915,6 +4931,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         translatedCalls.push({ native: item.callId, id: callId, name: item.name, args, reply: translatedReplies, seen: new Set() });
         driveRawResponsesEvent({ type: "response.output_item.added", item: { id, type: "function_call", call_id: callId, name: item.name } });
         driveRawResponsesEvent({ type: "response.function_call_arguments.done", item_id: id, arguments: args });
+      } else if (item.type === "compaction") {
+        output.push(item);
       } else {
         // Any other item (a hosted tool call) is mapped from its run-item. Listed
         // here, so the round waits for it as a Responses one does.
