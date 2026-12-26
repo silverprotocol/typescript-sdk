@@ -101,9 +101,9 @@ version `1.0.0-rc.9`.
 
 The OpenAI Agents SDK does not put an MCP result's `structuredContent` or
 `_meta` in the tool output (by default the model sees only the `content`
-text). To keep them, opt in on each `MCPServer` with `customDataExtractor`
-(`@openai/agents` ≥ 0.12). The SDK delivers its return value on the tool
-output item as `customData`, and the normalizer reads it there:
+text). To keep them, opt in on each `MCPServer` with `customDataExtractor`.
+The SDK delivers its return value on the tool output item as `customData`,
+and the normalizer reads it there:
 
 ```ts
 new MCPServerStreamableHttp({
@@ -342,7 +342,11 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
 **Finish or drop open approvals before you update `@openai/agents` to 0.19.0 or later.** A
 run that was paused with an SDK before 0.19.0 can't be resumed with 0.19.0 or later: the SDK
 refuses it ("Cannot resume this checkpoint"). If you have updated already, keep the saved
-run: the SDK version that paused it can still resume it.
+run: the SDK version that paused it can still resume it. The SDK's message tells you to
+start a fresh run instead, but then you have to ask the user again.
+
+**Update all your servers before you use a new SDK feature.** A run that uses one can be
+saved in a form that an older SDK version can't read.
 
 ## When a reply fails while it streams
 
@@ -745,39 +749,34 @@ why the transfer did not complete:
   the transfer), the earlier invoke has already closed the nested turn at
   `flush()` with `turn.abort` (`stream-truncated`), and the result lands as a
   plain `tool.done` and releases nothing.
-- The SDK ignored the transfer (up to 0.8.0; see below). The nested turn
-  closes with `turn.abort` (no `reason`).
+- For any other reason, the nested turn closes with `turn.abort` (no `reason`).
 
 When the model requests several handoffs in one response, the SDK runs only
-the first. What happens to the others depends on the `@openai/agents` version:
-- From 0.8.1, nothing about them reaches the stream. The SDK drops them from
-  the run's history; only when the conversation is server-managed
-  (`conversationId` or `previousResponseId`) does it send the model a
-  synthetic result for each. When the transfer's result lands, at
-  `handoff_occurred` or, from 0.22.0, as the `executed` result of a transfer
-  whose handoff failed (see above), each call of the source round that still
-  has no result, is a function call, and has had no run-item naming it stops
-  being pending: it gets no `tool.done` and is carried as
-  `ext.openai.dropped-call` (`reason: "no-run-item-at-handoff"`, or
-  `"no-run-item-at-failed-handoff"` after a failed handoff). If nothing else
-  of the round is pending, the source round closes with its own `turn.done`
-  in the same batch, after that transfer's `tool.done`. A call the
-  SDK acknowledged (a `tool_called`, an approval request, or any run-item
-  naming it) stays pending, and the round closes when its result lands. A
-  result that still arrives for a released call is carried the same way
-  (`reason: "result-after-release"`), never as a `tool.done`.
-- Up to 0.8.0, the SDK streams a result for each ignored call ("Multiple
-  handoffs detected, ignoring this one."), which lands as that call's
-  `tool.done`, and the source round closes normally. The ignored handoff's
-  nested turn, opened at its `handoff_requested`, closes at that result with
-  `turn.abort`, as above.
+the first. Nothing about the others reaches the stream. The SDK drops them from
+the run's history; only when the conversation is server-managed
+(`conversationId` or `previousResponseId`) does it send the model a
+synthetic result for each. When the transfer's result lands, at
+`handoff_occurred` or, from 0.22.0, as the `executed` result of a transfer
+whose handoff failed (see above), each call of the source round that still
+has no result, is a function call, and has had no run-item naming it stops
+being pending: it gets no `tool.done` and is carried as
+`ext.openai.dropped-call` (`reason: "no-run-item-at-handoff"`, or
+`"no-run-item-at-failed-handoff"` after a failed handoff). If nothing else
+of the round is pending, the source round closes with its own `turn.done`
+in the same batch, after that transfer's `tool.done`. A call the
+SDK acknowledged (a `tool_called`, an approval request, or any run-item
+naming it) stays pending, and the round closes when its result lands. A
+result that still arrives for a released call is carried the same way
+(`reason: "result-after-release"`), never as a `tool.done`.
 
 The source round is still closed at `flush()` when:
 - a handoff input filter removes `handoff_occurred` or the round's tool
   results from the stream (for example `removeAllTools`): `turn.abort`
   (`stream-truncated`);
-- an approval is pending beside the transfer (reachable on 0.8.x): `turn.done`
-  (`paused`), naming that approval;
+- an approval is pending beside the transfer: `turn.done` (`paused`), naming
+  that approval. Before `@openai/agents` 0.17.1, the SDK makes the transfer
+  without waiting and never runs the call, so nobody can answer that approval:
+  `stream.interruptions` is empty;
 - a program, hosted-shell or tool-search call of the round is still pending.
 
 A call replayed on a resumed invoke gets no `tool.start` from the facet, so it
