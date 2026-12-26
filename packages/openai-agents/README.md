@@ -7,8 +7,8 @@ it doesn't replace the SDK you already use.
 
 > **Works with the Responses API only, for now.** That is the SDK's default for
 > OpenAI models. If an agent uses Chat Completions (`OpenAIChatCompletionsModel`,
-> `useResponses: false` or `setDefaultOpenAIAPI("chat_completions")`), a model
-> through the AI SDK adapter (`aisdk()` from `@openai/agents-extensions`), or a
+> `useResponses: false` or `setOpenAIAPI("chat_completions")`), a model
+> through the AI SDK adapter (`aisdk()` from `@openai/agents-extensions/ai-sdk`), or a
 > `Model` class of your own, its text, reasoning, tool calls and usage are not
 > mapped. (Text of a message that
 > has no id arrives as `ext.openai.late-message`.) When only one of several
