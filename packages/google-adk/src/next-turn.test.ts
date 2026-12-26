@@ -94,6 +94,24 @@ describe("createAdkNormalizer — a run that goes on after a final response cont
     }
   });
 
+  it("what such an event holds without an AgJSON target rides an ext event, exactly as its block has it with host completion", () => {
+    const first = ev([{ text: "Done." }], { ...STOP });
+    const carried = (extra: Obj): JsonValue[] => {
+      const natives = [first, { ...ev(undefined, extra), author: "checker" }];
+      const after = drive(natives).events.flatMap((e) => (e.type === "ext.google.after-turn" ? [toJsonValue(Reflect.get(e, "native"))] : []));
+      const blocks = drive(natives, true).events.flatMap((e) => (e.type === "content.block" ? [toJsonValue(Reflect.get(Object(e.block), "raw"))] : []));
+      expect(after).toEqual(blocks);
+      return after;
+    };
+    expect(carried({ branch: "loop.checker", customMetadata: { k: 1 }, actions: { artifactDelta: { file: 1 } } })).toEqual([{ artifactDelta: { file: 1 } }, { branch: "loop.checker", customMetadata: { k: 1 } }]);
+    expect(carried({ actions: { stateDelta: { k: 1 }, artifactDelta: {}, escalate: true } })).toEqual([]);
+    // A credential is reduced, and the relay's own entries are left out, as in the block.
+    const credential: Obj = { authType: "oauth2", oauth2: { clientId: "c", accessToken: "PLANTED" } };
+    const hidden = carried({ customMetadata: { "a2a:request": { token: "PLANTED" }, k: credential }, actions: { agentState: { s: credential } } });
+    expect(hidden).toHaveLength(2);
+    expect(JSON.stringify(hidden)).not.toContain("PLANTED");
+  });
+
   it("a request to the user, a transcription and a node's output are content", () => {
     const first = ev([{ text: "Done." }], { ...STOP });
     for (const extra of [

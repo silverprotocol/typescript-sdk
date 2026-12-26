@@ -1002,15 +1002,11 @@ function isEmptyPart(part: AdkPart): boolean {
   return Object.entries(part).every(([key, value]) => value === undefined || value === null || (key === "text" && value === "") || key === "thoughtSignature" || key === "thought");
 }
 
-/** An event reduced to the members that map to no block of a turn. */
-function withoutTurnMembers(event: AdkEvent): AdkEvent {
-  const { invocationId, author, id, timestamp, partial, turnComplete, interrupted, finishReason, usageMetadata, groundingMetadata, actions } = event;
-  const { stateDelta, escalate, transferToAgent } = actions ?? {};
-  const kept = {
-    invocationId, author, id, timestamp, partial, turnComplete, interrupted, finishReason, usageMetadata, groundingMetadata,
-    ...(actions !== undefined ? { actions: Object.fromEntries(Object.entries({ stateDelta, escalate, transferToAgent }).filter(([, value]) => value !== undefined)) } : {}),
-  };
-  return Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined));
+/** An event without its content and transcriptions: what follows a finished
+ *  turn without opening the next one holds none, or ADK's repeat of it. */
+function withoutContent(event: AdkEvent): AdkEvent {
+  const { content: _content, inputTranscription: _input, outputTranscription: _output, ...rest } = event;
+  return rest;
 }
 
 /** Whether an event is an image, a file or code that arrived while its call was
@@ -2316,8 +2312,16 @@ function driveAdkTopLevel(
   reserved: ReservedAskState,
   streamedTranscription: Map<string, string>,
   turnClosed: boolean,
+  afterTurn: boolean,
   carriedModelVersion: Map<string, string>
 ): void {
+  // What has no AgJSON target rides a provider-raw block of the turn's message.
+  // After a finished turn no block can follow, so it rides an ext event, which
+  // names no turn.
+  const carry = (raw: JsonValue): void => {
+    if (afterTurn) a.emitExt("google", "after-turn", { native: raw });
+    else a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw });
+  };
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
   // a `finished: true` transcription whose text is the chunks joined
   // (utils/live_connection_utils.js, @google/adk 2.1.0). That aggregate is not
@@ -2523,11 +2527,7 @@ function driveAdkTopLevel(
     if (actions.rewindBeforeInvocationId !== undefined)
       unmappedActions["rewindBeforeInvocationId"] = JsonValue.parse(actions.rewindBeforeInvocationId);
     if (Object.keys(unmappedActions).length > 0) {
-      a.contentBlock(messageId, {
-        type: "provider-raw",
-        vendor: "google",
-        raw: reduceCarried(JsonValue.parse(unmappedActions)),
-      });
+      carry(reduceCarried(JsonValue.parse(unmappedActions)));
     }
   }
 
@@ -2613,11 +2613,7 @@ function driveAdkTopLevel(
   // consumer's fold waiting for a resync.
   if (!turnClosed && hasUncodedError(event.errorCode, event.errorMessage)) unmappedEvent["errorMessage"] = UNCODED_ERROR_STATEMENT;
   if (Object.keys(unmappedEvent).length > 0) {
-    a.contentBlock(messageId, {
-      type: "provider-raw",
-      vendor: "google",
-      raw: reduceCarried(JsonValue.parse(unmappedEvent)),
-    });
+    carry(reduceCarried(JsonValue.parse(unmappedEvent)));
   }
 }
 
@@ -3356,9 +3352,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // (liveTurnFor returns undefined).
     if (turnId === undefined) return;
     if (isLiveEvidence(event)) liveSession = true;
-    // What follows a finished turn without opening the next one: only what is
-    // not the turn's own (shared state, a handoff, a source) is read.
-    if (successClosed.has(turnId)) event = withoutTurnMembers(event);
+    // What follows a finished turn without opening the next one adds no block
+    // to it: its metadata is carried beside the turn (driveAdkTopLevel).
+    if (successClosed.has(turnId)) event = withoutContent(event);
     if (!openTurns.has(turnId) && /_g\d+$/.test(turnId) && isErrorAlone(event)) {
       // The run failed after a turn that ended: the next turn holds that
       // error, and no message.
@@ -3538,7 +3534,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), carriedModelVersion); // standalone/content arms (Tasks 4–5)
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), successClosed.has(turnId), carriedModelVersion); // standalone/content arms (Tasks 4–5)
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);
