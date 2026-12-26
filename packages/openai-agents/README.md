@@ -312,6 +312,33 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
   after a stop that found every turn closed still gets its turn, as a run can be stopped
   and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none.
 
+## When a reply fails while it streams
+
+If the model or the connection fails, the SDK throws. Its stream does not say so in a
+way that this package can always read, so the open turn closes as `aborted` with the
+reason `stream-truncated`. To show it as an error, catch the SDK's error and push your
+own before `flush()`:
+
+```ts
+try {
+  for await (const native of stream) agEvents.push(...n.push(native));
+  await stream.completed;
+} catch {
+  agEvents.push(...n.push({
+    type: "__host_error__",
+    code: "model_error", // your own code
+    message: "The model failed.", // your own text, not the SDK's: clients receive it
+  }));
+}
+agEvents.push(...n.flush());
+```
+
+The open turn then closes with `turn.error`, and the text that had streamed stays.
+
+**When the API itself reports the failure** (`response.failed`), the turn has already
+closed as an error, with the API's code and message. Your error then gets a turn of its
+own. To avoid two, push yours only when no `turn.error` has gone out for this run.
+
 ## When a guardrail blocks a reply
 
 **A blocked reply's turn can still have the outcome `success`.** Check
