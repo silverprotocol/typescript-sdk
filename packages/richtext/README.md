@@ -107,10 +107,12 @@ Parsing time grows in step with the text's length, whatever the text holds. Two
 limits make that so, and ordinary text reaches neither:
 
 - **Emphasis and links nest at most 100 deep.** A marker nested deeper is literal
-  text, though a closing marker there can still close an outer one. A link nested
-  deeper is shown as it was written.
-- **One call adds at most 10,000 empty cells to short table rows.** The row that
-  would pass that ends its table; it and the rows after it are plain text.
+  text, though a closing marker there can still close the outermost ones. A link
+  nested deeper is shown as it was written.
+- **One call adds at most 10,000 empty cells to short table rows,** for all its
+  tables together. A row that would pass that ends its table and is read as
+  ordinary lines again, and later short rows in the same text can meet the same
+  limit. Rows with all their cells never count.
 
 While a message streams you parse the whole text again on each delta, so the total
 work still grows faster than the message. For very long messages, parse on a timer
