@@ -1,0 +1,66 @@
+/**
+ * One client, five frameworks: every shared scenario runs on every real engine
+ * with the same scripted model, and a client that knows only AgJSON says what
+ * its user would see. What differs from the expected view must be in
+ * differences.json, with who can change it. An unlisted difference fails, and so
+ * does a listed one that is gone.
+ *
+ * PARITY_WRITE=1 rewrites PARITY.md from the same data; PARITY_OUT=<file> writes
+ * the differences found.
+ */
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { AgEvent, toWire } from "@silverprotocol/core";
+import { Client } from "./client.js";
+import { compare, type Difference } from "./compare.js";
+import { ENGINES, type EngineName } from "./engines.js";
+import { serveModel } from "./model.js";
+import { SCENARIOS } from "./scenarios.js";
+import { parityTable, readDifferences, type Listed } from "./table.js";
+
+const DIR = import.meta.dirname;
+const listed = readDifferences();
+const key = (framework: string, scenario: string, d: Pick<Difference, "run" | "what" | "actual">) => JSON.stringify([framework, scenario, d.run, d.what, d.actual]);
+const found: Array<{ framework: EngineName; scenario: string } & Difference> = [];
+
+describe("one client on every framework", () => {
+  for (const [framework, engine] of Object.entries(ENGINES) as Array<[EngineName, (typeof ENGINES)[EngineName]]>) {
+    for (const [scenario, s] of Object.entries(SCENARIOS)) {
+      it(`${framework}: ${s.title}`, async () => {
+        const model = await serveModel(s.replies);
+        try {
+          const runs = await engine(model.url, s.conversation);
+          for (const e of runs.flat()) expect(AgEvent.safeParse(toWire(e)).success, JSON.stringify(e)).toBe(true);
+          const client = new Client();
+          const differences = compare(s.expected, runs.map((run) => client.receive(run)));
+          found.push(...differences.map((d) => ({ framework, scenario, ...d })));
+          const known = listed.filter((l) => l.framework === framework).flatMap((l) => l.where.filter((w) => w.scenario === scenario).map((w) => key(framework, scenario, { run: w.run, what: l.what, actual: w.actual })));
+          expect(differences.map((d) => key(framework, scenario, d)).sort()).toEqual(known.sort());
+        } finally {
+          await model.close();
+        }
+      }, 60_000);
+    }
+  }
+
+  it("the table in PARITY.md is up to date", () => {
+    if (process.env["PARITY_OUT"] !== undefined) writeFileSync(process.env["PARITY_OUT"], JSON.stringify(found, null, 1));
+    const file = join(DIR, "PARITY.md");
+    const table = parityTable(listed);
+    if (process.env["PARITY_WRITE"] === "1") writeFileSync(file, table);
+    expect(existsSync(file) ? readFileSync(file, "utf8") : "").toBe(table);
+  });
+});
+
+describe("the client and the list", () => {
+  it("the client names no framework, no vendor event and imports only core", () => {
+    const source = readFileSync(join(DIR, "client.ts"), "utf8");
+    expect(source).not.toMatch(/claude|anthropic|openai|google|adk|gemini|vercel|\bpi\b|ext\.|providerMetadata|_meta/i);
+    expect([...source.matchAll(/from "([^"]+)"/g)].map((m) => m[1])).toEqual(["@silverprotocol/core"]);
+  });
+
+  it("a framework limit names a source line or a run that shows it", () => {
+    for (const l of listed.filter((x: Listed) => x.kind === "framework limit")) expect(l.proof ?? "", `${l.framework}: ${l.what}`).toMatch(/\S+:\d+|run:/);
+  });
+});

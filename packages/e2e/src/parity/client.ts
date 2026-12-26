@@ -1,0 +1,88 @@
+/**
+ * A small client that knows AgJSON and nothing else. It folds the events of a
+ * conversation with core's Reducer and says what a user would see. It must not
+ * know which framework produced the events: it imports only core, and
+ * parity.test.ts checks that no framework is named here.
+ */
+import { Reducer, type AgBlock, type AgEvent } from "@silverprotocol/core";
+
+export type TimelineItem =
+  | { kind: "text"; text: string }
+  | { kind: "thinking"; text: string }
+  | { kind: "tool"; name: string; input: unknown; status: string; result: string };
+
+/** What the screen shows when a run has ended. */
+export interface View {
+  /** The conversation in order. A tool's result is on its card, wherever the result was stored. */
+  timeline: TimelineItem[];
+  /** How the last run ended: "finished", "waiting", "failed", "cancelled", or "open" when nothing closed it. */
+  ended: string;
+  /** The neutral finish reason of the last turn. */
+  finishReason: string | undefined;
+  /** How often the client was told "finished" while the run went on. */
+  finishedTooEarly: number;
+  /** Open requests to the user, each with the card it belongs to (null when it names no card on screen). */
+  waitingFor: Array<{ kind: string; card: string | null }>;
+  /** Tokens of the whole conversation. */
+  tokens: { input: number; output: number };
+  /** The model named on the assistant's messages. */
+  models: string[];
+  /** The client lost its place and needs a snapshot. */
+  needsResync: boolean;
+}
+
+const ENDED: Record<string, string> = { success: "finished", paused: "waiting", error: "failed", aborted: "cancelled" };
+const textOf = (blocks: readonly AgBlock[]): string => blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
+
+export class Client {
+  readonly #reducer = new Reducer();
+  #nested = new Set<string>();
+  #finishedTooEarly = 0;
+
+  /** One run's events, in order. */
+  receive(run: readonly AgEvent[]): View {
+    let finished = 0;
+    for (const e of run) {
+      if (e.type === "subagent.start") this.#nested.add(String(e.turnId));
+      if (e.type === "turn.done" && !this.#nested.has(String(e.turnId)) && (e as { outcome?: { type?: string } }).outcome?.type === "success") finished++;
+      this.#reducer.push(e);
+    }
+    const last = [...run].reverse().find((e) => e.type.startsWith("turn.") && !this.#nested.has(String((e as { turnId?: string }).turnId)));
+    const endedFinished = last?.type === "turn.done" && (last as { outcome?: { type?: string } }).outcome?.type === "success";
+    this.#finishedTooEarly += finished - (endedFinished ? 1 : 0);
+    return this.#view();
+  }
+
+  #view(): View {
+    const { messages, turns } = this.#reducer.result();
+    const blocks = messages.flatMap((m) => m.content);
+    const results = new Map(blocks.flatMap((b) => (b.type === "tool-result" ? [[b.toolCallId, b] as const] : [])));
+    const cards = new Map(blocks.flatMap((b) => (b.type === "tool-call" ? [[b.toolCallId, b.name] as const] : [])));
+    const timeline = messages.filter((m) => m.role === "assistant" || m.role === "tool").flatMap((m) => m.content).flatMap((b): TimelineItem[] => {
+      if (b.type === "text") return [{ kind: "text", text: b.text }];
+      if (b.type === "reasoning") return [{ kind: "thinking", text: b.text ?? "" }];
+      if (b.type !== "tool-call") return [];
+      const r = results.get(b.toolCallId);
+      const status = r === undefined ? "no result" : (r.outcome ?? (r.isError === true ? "error" : "ok"));
+      return [{ kind: "tool", name: b.name, input: b.input, status, result: r === undefined ? "" : r.errorText ?? textOf(r.content) }];
+    });
+    const top = turns.filter((t) => t.parentTurnId === undefined);
+    const last = top.at(-1);
+    const asks = top.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : []));
+    return {
+      timeline,
+      ended: last?.outcome === undefined ? "open" : (ENDED[last.outcome.type] ?? last.outcome.type),
+      finishReason: last?.finishReason,
+      finishedTooEarly: this.#finishedTooEarly,
+      waitingFor: asks
+        .filter((a) => a.toolCallId === undefined || !results.has(a.toolCallId))
+        .map((a) => ({ kind: a.kind, card: (a.toolCallId !== undefined ? cards.get(a.toolCallId) : undefined) ?? null })),
+      tokens: {
+        input: top.reduce((n, t) => n + (t.usage?.inputTokens ?? 0), 0),
+        output: top.reduce((n, t) => n + (t.usage?.outputTokens ?? 0), 0),
+      },
+      models: [...new Set(messages.flatMap((m) => (m.model !== undefined ? [m.model] : [])))],
+      needsResync: this.#reducer.needsResync,
+    };
+  }
+}

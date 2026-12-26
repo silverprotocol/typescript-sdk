@@ -1,0 +1,323 @@
+[
+  {
+    "framework": "claude-agent-sdk",
+    "what": "tool name",
+    "kind": "our choice",
+    "effect": "The card shows mcp__app__weather where the other frameworks show weather.",
+    "why": "Every custom tool of the Claude Agent SDK is an MCP tool and has the server's name in front. We pass the name on as it is. AgJSON has a field for the server's name, so we could split them.",
+    "where": [
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": "mcp__app__weather"
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "told finished too early",
+    "kind": "our choice",
+    "effect": "After each tool step the app is told that the answer is finished, and then the agent goes on. A spinner that stops there is wrong.",
+    "why": "We make one turn per model call, as the specification describes it for this framework (section 8.0, item 14). The others have one turn per answer.",
+    "where": [
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": 1
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": 1
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "tool status",
+    "kind": "framework limit",
+    "effect": "A tool that failed looks like one that worked.",
+    "why": "The SDK catches the error and reports the call as completed and executed.",
+    "proof": "run: tool-error, the SDK's item has status completed and executionStatus executed",
+    "where": [
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "ok"
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "tool result",
+    "kind": "framework limit",
+    "effect": "The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction.",
+    "why": "The SDK replaces the error's text before it reports the result.",
+    "proof": "@openai/agents-core 0.23.2 dist/tool.mjs:519",
+    "where": [
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "An error occurred while running the tool."
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "finish reason",
+    "kind": "our choice",
+    "effect": "While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them.",
+    "why": "We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH).",
+    "where": [
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": "stop"
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "one text in one block",
+    "kind": "our choice",
+    "effect": "With streaming on, every piece of an answer is a block of its own. Markdown that spans two pieces breaks.",
+    "why": "We open and close a block for each chunk ADK sends. The chunks are pieces of one text, so one open block would do.",
+    "where": [
+      {
+        "scenario": "text",
+        "run": 1,
+        "actual": false
+      },
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": false
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": false
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": false
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": false
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "tool result",
+    "kind": "our choice",
+    "effect": "The card of a tool that returned plain text shows no text.",
+    "why": "ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it.",
+    "where": [
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": ""
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": ""
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "tool result",
+    "kind": "framework limit",
+    "effect": "The error's text has a few words in front.",
+    "why": "ADK adds them.",
+    "proof": "@google/adk 2.7.0 dist/esm/tools/function_tool.js:137",
+    "where": [
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "Error in tool 'weather': The weather service is down."
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "tokens",
+    "kind": "our choice",
+    "effect": "With streaming on, the tokens of a step with text and a tool call are counted twice.",
+    "why": "A mistake of ours. ADK reports the same model call's tokens on two events, and we add them.",
+    "where": [
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": {
+          "input": 300,
+          "output": 60
+        }
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": {
+          "input": 300,
+          "output": 60
+        }
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": {
+          "input": 200,
+          "output": 40
+        }
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": {
+          "input": 300,
+          "output": 60
+        }
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "waiting for the user",
+    "kind": "our choice",
+    "effect": "The approval points to a helper call of ADK's, not to the tool the user is asked about. After the answer it still looks open in the stored conversation.",
+    "why": "The specification asks for the id that ADK accepts as the answer (section 8.0, item 26), which is the helper call's. The real call's id is carried as extra data only.",
+    "where": [
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ]
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "extra tool cards",
+    "kind": "our choice",
+    "effect": "An approval shows a second card, adk_request_confirmation, which the user never asked for.",
+    "why": "ADK asks through a tool call of its own, and we pass it on like any other.",
+    "where": [
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": [
+          "adk_request_confirmation"
+        ]
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": [
+          "adk_request_confirmation"
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "model named",
+    "kind": "our choice",
+    "effect": "The app cannot show which model answered, except from extra data.",
+    "why": "ADK names the model on the first event of the answer, and we carry it as extra data only. AgJSON has a field for it on the message.",
+    "where": [
+      {
+        "scenario": "text",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": "none"
+      }
+    ]
+  },
+  {
+    "framework": "vercel-ai",
+    "what": "model named",
+    "kind": "our choice",
+    "effect": "The app cannot show which model answered, except from extra data.",
+    "why": "The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one.",
+    "where": [
+      {
+        "scenario": "text",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": "none"
+      }
+    ]
+  }
+]
