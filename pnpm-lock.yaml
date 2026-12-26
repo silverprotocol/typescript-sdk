@@ -282,6 +282,9 @@ importers:
       '@openai/agents-extensions':
         specifier: 0.25.0
         version: 0.25.0(@ai-sdk/provider@4.0.41)(@openai/agents@0.25.0(google-auth-library@10.9.1)(ws@8.23.4)(zod@4.6.7))(ai@7.1.7(zod@4.6.7))(google-auth-library@10.9.1)(zod@4.6.7)
+      '@silverprotocol/core-draft8':
+        specifier: npm:@silverprotocol/core@0.12.16
+        version: '@silverprotocol/core@0.12.16'
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.12
@@ -925,6 +928,10 @@ packages:
 
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
+
+  '@silverprotocol/core@0.12.16':
+    resolution: {integrity: sha512-20FTS03QH8ZgCJq2QnnHHtAnnDBK45y/eCr34c9vdBLUylnDeWLiDXyCLpSSC8KEehtm018Ru9DXR2+oNNw17w==}
+    engines: {node: '>=22.12.0'}
 
   '@smithy/core@3.43.3':
     resolution: {integrity: sha512-rCI4izVySauHo8TDsINIL/iaNoobsAG3jDJC+7+vDv7z1m5RCDaVR7kD5LbACVAG6f2Q62O6D5YOPYQsIUputw==}
@@ -2862,6 +2869,10 @@ snapshots:
     optional: true
 
   '@rolldown/pluginutils@1.1.1': {}
+
+  '@silverprotocol/core@0.12.16':
+    dependencies:
+      zod: 4.6.7
 
   '@smithy/core@3.43.3':
     dependencies:
