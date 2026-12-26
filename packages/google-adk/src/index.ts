@@ -1420,6 +1420,19 @@ function onlyStateChange(ev: AdkEvent): boolean {
   return true;
 }
 
+/** Whether an event only says what an agent does next, with no content: a
+ *  handoff (escalate, a transfer), a skipped summary, shared state, web sources,
+ *  or an empty text. None of them maps to a block, so after a finished turn it
+ *  opens no new one. An event with any member that a provider-raw block carries
+ *  is none. */
+function onlyActions(event: AdkEvent): boolean {
+  const { content, partial: _partial, groundingMetadata, actions, ...rest } = event;
+  const { escalate: _escalate, transferToAgent: _transfer, skipSummarization: _skip, ...others } = actions ?? {};
+  const emptyText = (part: AdkPart): boolean => Object.entries(part).every(([key, value]) => value === undefined || (key === "text" && value === ""));
+  const onlySources = groundingMetadata === undefined || (isJsonObject(groundingMetadata) && Object.keys(groundingMetadata).every((key) => key === "groundingChunks"));
+  return onlySources && (content?.parts ?? []).every(emptyText) && onlyStateChange({ ...rest, actions: others });
+}
+
 /** Whether an event is a usage report and nothing else, as ADK's Live aggregator
  *  yields it from `@google/adk` 2.7.0 on (utils/live_connection_utils.js):
  *  generateContent's counter names, a model version, no `partial` and no finish
@@ -4456,6 +4469,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // generation as an event with content would.
     if (turnId === undefined) return;
     if (isLiveEvidence(event)) liveSession = true;
+    // Its empty text would be a block of the finished turn.
+    if (successClosed.has(turnId) && onlyActions(event)) event = { ...event, content: undefined };
     const messageId = ensureOpen(turnId, event);
     // A relayed repeat of the forwarded request whose parts push() removed:
     // one content-free marker, after the opening of the turn the event maps
@@ -4817,12 +4832,13 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // success close interrupts the next generation, which then closes
     // turn.abort interrupted; ADK's bare re-yield after a message carrying
     // both flags follows an interrupt close, handled below. Two stay: an event
-    // whose only mapping is the state.delta of its stateDelta (shared state,
-    // not the turn's content), and an aggregate that only repeats the closed
-    // turn's streamed text (the window suppresses it).
+    // without content whose only mappings are shared state, a handoff and
+    // sources (onlyActions), which would leave an empty turn that ends as
+    // aborted, and an aggregate that only repeats the closed turn's streamed
+    // text (the window suppresses it).
     const afterSuccess =
       successClosed.has(current) &&
-      !onlyStateChange(event) &&
+      !onlyActions(event) &&
       !repeatsClosedTurn(current, event);
     if (!interruptClosed.has(current) && !afterSuccess) return current;
     if (!afterSuccess && reyield && event.interrupted === true && !hasLiveContent(event) && !omittedParts) return undefined;

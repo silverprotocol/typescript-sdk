@@ -337,11 +337,11 @@ describe("createAdkNormalizer — the events that stay on a turn after its bare 
     expect(tails.length).toBe(20);
   });
 
-  it("an event with a member that maps to more than shared state opens the next turn, whatever else it holds: escalate true, a non-empty artifactDelta, a non-empty longRunningToolIds, an unknown member", () => {
+  it("an event with a member that maps to more than shared state or a handoff opens the next turn, whatever else it holds: a non-empty artifactDelta, also beside escalate, a non-empty longRunningToolIds, an unknown member", () => {
     for (const i of [0, 1]) {
       const inv = `inv-state-plus-${i}`;
       for (const [label, later] of [
-        ["escalate", stateOnly(inv, { k: i }, { escalate: true })],
+        ["artifactDelta beside escalate", stateOnly(inv, { k: i }, { escalate: true, artifactDelta: { [`f${i}.txt`]: 1 } })],
         ["artifactDelta", stateOnly(inv, { k: i }, { artifactDelta: { [`f${i}.txt`]: 1 } })],
         ["longRunningToolIds", { ...stateOnly(inv, { k: i }), longRunningToolIds: [`c-${i}`] }],
         ["an unknown member", { ...stateOnly(inv, { k: i }), futureMember: { v: i } }],
