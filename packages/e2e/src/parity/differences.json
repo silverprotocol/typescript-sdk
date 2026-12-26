@@ -475,71 +475,6 @@
   },
   {
     "framework": "google-adk",
-    "what": "tokens",
-    "kind": "defect",
-    "effect": "The tokens of a step with text and a tool call are counted twice.",
-    "why": "ADK reports the same model call's tokens on two events, and we add them. A fix is on its way.",
-    "where": [
-      {
-        "scenario": "tool",
-        "run": 1,
-        "actual": {
-          "input": 300,
-          "output": 60
-        }
-      },
-      {
-        "scenario": "tool-error",
-        "run": 1,
-        "actual": {
-          "input": 300,
-          "output": 60
-        }
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": {
-          "input": 200,
-          "output": 40
-        }
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": {
-          "input": 300,
-          "output": 60
-        }
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": {
-          "input": 200,
-          "output": 40
-        }
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": {
-          "input": 300,
-          "output": 60
-        }
-      },
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": {
-          "input": 300,
-          "output": 60
-        }
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
     "what": "waiting for the user",
     "kind": "specification",
     "effect": "The approval points to a helper call of ADK's, not to the tool the user is asked about.",
@@ -882,26 +817,6 @@
           "text",
           "thinking"
         ]
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
-    "what": "who the second agent's answer is from",
-    "kind": "our choice",
-    "effect": "The app sees that the work went to a second agent, but the answer does not say that it is from that agent.",
-    "why": "We put the second agent's name on the hand-over, and both agents' texts into one message. ADK names the author on every event, and AgJSON has a field for it on the message.",
-    "where": [
-      {
-        "scenario": "helper",
-        "run": 1,
-        "actual": null
-      },
-      {
-        "scenario": "helper",
-        "run": 1,
-        "actual": null,
-        "notStreaming": true
       }
     ]
   },
