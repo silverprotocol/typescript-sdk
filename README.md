@@ -124,7 +124,9 @@ download it themselves, your route refuses them, and the run fails.
 The [example](packages/e2e/src/share-file/share-file.ts) has the tool, the route and
 the client's check, with tests for the rules above and a run on each framework. A
 program that changes the folder while the tool runs can trick the folder check, on every
-system, so let nothing else change the folder during a run of the tool.
+system, so let nothing else change the folder during a run of the tool. The check is
+strongest on Linux with its own file systems. There it needs `/proc`: without it, the
+example refuses every file.
 
 ## Upstream SDK compatibility
 
