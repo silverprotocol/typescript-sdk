@@ -15,12 +15,14 @@ export type TimelineItem =
 export interface View {
   /** The conversation in order. A tool's result is on its card, wherever the result was stored. */
   timeline: TimelineItem[];
-  /** How the last run ended: "finished", "waiting", "failed", "cancelled", or "open" when nothing closed it. */
+  /** How the last run ended: "finished", "waiting", "failed", "cancelled", "cut off" when the stream only broke off, or "open" when nothing closed it. */
   ended: string;
   /** The neutral finish reason of the last turn. */
   finishReason: string | undefined;
   /** How often the client was told "finished" while the run went on. It takes a run to hold one user message. */
   finishedTooEarly: number;
+  /** What the client can tell the user about a failure. */
+  error: string | undefined;
   /** Open requests to the user, each with the card it belongs to (null when it names no card on screen). */
   waitingFor: Array<{ kind: string; card: string | null }>;
   /** Tokens of the whole conversation. */
@@ -71,9 +73,10 @@ export class Client {
     const asks = top.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : []));
     return {
       timeline,
-      ended: last?.outcome === undefined ? "open" : (ENDED[last.outcome.type] ?? last.outcome.type),
+      ended: last?.outcome === undefined ? "open" : last.outcome.type === "aborted" && last.outcome.reason === "stream-truncated" ? "cut off" : (ENDED[last.outcome.type] ?? last.outcome.type),
       finishReason: last?.finishReason,
       finishedTooEarly: this.#finishedTooEarly,
+      error: last?.outcome?.type === "error" ? last.outcome.message : undefined,
       waitingFor: asks
         .filter((a) => a.toolCallId === undefined || !results.has(a.toolCallId))
         .map((a) => ({ kind: a.kind, card: (a.toolCallId !== undefined ? cards.get(a.toolCallId) : undefined) ?? null })),

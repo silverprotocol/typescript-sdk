@@ -18,8 +18,8 @@ import { getModels } from "@earendil-works/pi-ai/compat";
 import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
-import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
-import { createPiNormalizer, PI_HOST_ASK } from "@silverprotocol/pi";
+import { createVercelNormalizer, VERCEL_HOST_ERROR } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer, PI_HOST_ASK, PI_HOST_DENIED } from "@silverprotocol/pi";
 import type { AgEvent } from "@silverprotocol/core";
 
 /** What the user does: a message, then an answer to the approval that the run asked for, if it asked. */
@@ -28,11 +28,25 @@ export interface Conversation {
   /** The tool's work. It throws for the failing tool. */
   weather(city: string): string;
   /** Set when the tool needs a person's yes; the run stops, and a second run carries the answer. */
-  approval?: "approve";
+  approval?: "approve" | "deny";
+  /** The model thinks, so the engine asks it to show that. */
+  thinks?: true;
+  /** The user stops the run as soon as text appears. */
+  cancels?: true;
 }
 
 /** Each run's events. */
 export type Engine = (modelUrl: string, c: Conversation) => Promise<AgEvent[][]>;
+
+/** Calls `stop` once, when the first text of the answer has arrived. */
+function onFirstText(c: Conversation, stop: () => void): (events: readonly AgEvent[]) => void {
+  let stopped = false;
+  return (events) => {
+    if (c.cancels !== true || stopped || !events.some((e) => e.type === "text.delta")) return;
+    stopped = true;
+    stop();
+  };
+}
 
 const TOOL = "weather";
 const DESCRIPTION = "The weather in a city.";
@@ -45,7 +59,7 @@ const claude: Engine = async (modelUrl, c) => {
   try {
     const runs: AgEvent[][] = [];
     let session: string | undefined;
-    const run = async (decision: "defer" | "allow" | undefined) => {
+    const run = async (decision: "defer" | "allow" | "deny" | undefined) => {
       const server = createSdkMcpServer({
         name: "app",
         tools: [claudeTool(TOOL, DESCRIPTION, { city: z.string() }, async ({ city }) => ({ content: [{ type: "text" as const, text: c.weather(city) }] }))],
@@ -53,8 +67,15 @@ const claude: Engine = async (modelUrl, c) => {
       const decide: HookCallback = async () => ({ hookSpecificOutput: { hookEventName: "PreToolUse", ...(decision !== undefined ? { permissionDecision: decision } : {}) } });
       const n = createClaudeNormalizer({ invokeId: `run${runs.length + 1}` });
       const events: AgEvent[] = [];
-      for await (const m of query({
-        prompt: session === undefined ? c.message : "",
+      // A stop is a control request, and those need streaming input that is still open.
+      let end: () => void = () => {};
+      const ended = new Promise<void>((resolve) => (end = resolve));
+      const open = async function* () {
+        yield { type: "user" as const, message: { role: "user" as const, content: c.message }, parent_tool_use_id: null };
+        await ended;
+      };
+      const q = query({
+        prompt: c.cancels === true ? open() : session === undefined ? c.message : "",
         options: {
           model: CLAUDE_MODEL,
           systemPrompt: INSTRUCTIONS,
@@ -63,19 +84,30 @@ const claude: Engine = async (modelUrl, c) => {
           allowedTools: [`mcp__app__${TOOL}`],
           settingSources: [],
           includePartialMessages: true,
+          ...(c.thinks === true ? { thinking: { type: "adaptive" as const, display: "summarized" as const } } : {}),
           maxTurns: 6,
           ...(decision !== undefined ? { hooks: { PreToolUse: [{ hooks: [decide] }] } } : {}),
           ...(session !== undefined ? { resume: session } : {}),
           env: { PATH: process.env["PATH"], HOME: home, CLAUDE_CONFIG_DIR: home, ANTHROPIC_BASE_URL: modelUrl, ANTHROPIC_API_KEY: KEY, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" },
         },
-      })) {
-        if ("session_id" in m && typeof m.session_id === "string") session = m.session_id;
-        events.push(...n.push(m));
+      });
+      const watch = onFirstText(c, () => void q.interrupt());
+      try {
+        for await (const m of q) {
+          if ("session_id" in m && typeof m.session_id === "string") session = m.session_id;
+          if (m.type === "result") end();
+          const out = n.push(m);
+          events.push(...out);
+          watch(out);
+        }
+      } catch (e) {
+        // After an error result the SDK also throws; the result has already closed the turn.
+        if (!events.some((x) => x.type === "turn.error" || x.type === "turn.abort")) throw e;
       }
       runs.push([...events, ...n.flush()]);
     };
     await run(c.approval === undefined ? undefined : "defer");
-    if (c.approval !== undefined) await run("allow");
+    if (c.approval !== undefined) await run(c.approval === "approve" ? "allow" : "deny");
     return runs;
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -95,14 +127,24 @@ const openai: Engine = async (modelUrl, c) => {
   const read = async (stream: AsyncIterable<unknown> & { completed: Promise<unknown> }) => {
     const n = createOpenaiNormalizer({ invokeId: `run${runs.length + 1}` });
     const events: AgEvent[] = [];
-    for await (const e of stream) events.push(...n.push(e as never));
-    await stream.completed;
+    const watch = onFirstText(c, () => controller.abort());
+    try {
+      for await (const e of stream) {
+        const out = n.push(e as never);
+        events.push(...out);
+        watch(out);
+      }
+      await stream.completed;
+    } catch (e) {
+      if (!controller.signal.aborted) events.push(...n.push({ type: "__host_error__", code: "model_error", message: (e as Error).message } as never));
+    }
     runs.push([...events, ...n.flush()]);
   };
-  const first = await runner.run(agent, c.message, { stream: true });
+  const controller = new AbortController();
+  const first = await runner.run(agent, c.message, { stream: true, signal: controller.signal });
   await read(first);
   if (c.approval !== undefined) {
-    for (const i of first.interruptions) first.state.approve(i);
+    for (const i of first.interruptions) c.approval === "approve" ? first.state.approve(i) : first.state.reject(i);
     await read(await runner.run(agent, first.state, { stream: true }));
   }
   return runs;
@@ -115,6 +157,7 @@ const adk: Engine = async (modelUrl, c) => {
     name: "assistant",
     model: "gemini-3.8-flash",
     instruction: INSTRUCTIONS,
+    ...(c.thinks === true ? { generateContentConfig: { thinkingConfig: { includeThoughts: true } } } : {}),
     tools: [new FunctionTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), requireConfirmation: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })],
   });
   const runner = new InMemoryRunner({ agent, appName: "parity" });
@@ -124,14 +167,22 @@ const adk: Engine = async (modelUrl, c) => {
   const run = async (parts: Array<Record<string, unknown>>) => {
     const n = createAdkNormalizer({ hostCompletion: true });
     const events: AgEvent[] = [];
-    for await (const e of runner.runAsync({ userId: "user", sessionId: session.id, newMessage: { role: "user", parts }, runConfig: { streamingMode: StreamingMode.SSE } })) {
-      asked = (e as AdkEvent).content?.parts?.find((p) => p.functionCall?.name === "adk_request_confirmation")?.functionCall?.id ?? asked;
-      events.push(...n.push(e as never));
+    const controller = new AbortController();
+    const watch = onFirstText(c, () => controller.abort());
+    try {
+      for await (const e of runner.runAsync({ userId: "user", sessionId: session.id, newMessage: { role: "user", parts }, runConfig: { streamingMode: StreamingMode.SSE }, abortSignal: controller.signal })) {
+        asked = (e as AdkEvent).content?.parts?.find((p) => p.functionCall?.name === "adk_request_confirmation")?.functionCall?.id ?? asked;
+        const out = n.push(e as never);
+        events.push(...out);
+        watch(out);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) events.push(...n.push({ type: "__host_error__", code: "run_failed", message: (e as Error).message } as never));
     }
-    runs.push([...events, ...n.push({ type: "__host_complete__" } as never), ...n.flush()]);
+    runs.push([...events, ...(controller.signal.aborted ? [] : n.push({ type: "__host_complete__" } as never)), ...n.flush()]);
   };
   await run([{ text: c.message }]);
-  if (c.approval !== undefined) await run([{ functionResponse: { id: asked, name: "adk_request_confirmation", response: { confirmed: true } } }]);
+  if (c.approval !== undefined) await run([{ functionResponse: { id: asked, name: "adk_request_confirmation", response: { confirmed: c.approval === "approve" } } }]);
   return runs;
 };
 
@@ -142,20 +193,28 @@ const vercel: Engine = async (modelUrl, c) => {
   const runs: AgEvent[][] = [];
   const run = async (): Promise<string[]> => {
     const n = createVercelNormalizer({ invokeId: `run${runs.length + 1}` });
-    const result = streamText({ model, system: INSTRUCTIONS, tools, messages, stopWhen: stepCountIs(6) });
+    const controller = new AbortController();
+    const result = streamText({ model, system: INSTRUCTIONS, tools, messages, stopWhen: stepCountIs(6), abortSignal: controller.signal, onError: () => {} });
     const events: AgEvent[] = [];
+    const watch = onFirstText(c, () => controller.abort());
     const asks: string[] = [];
-    for await (const part of result.fullStream) {
-      if (part.type === "tool-approval-request") asks.push(part.approvalId);
-      events.push(...n.push(part as never));
+    try {
+      for await (const part of result.fullStream) {
+        if (part.type === "tool-approval-request") asks.push(part.approvalId);
+        const out = n.push(part as never);
+        events.push(...out);
+        watch(out);
+      }
+    } catch {
+      events.push(...n.push({ type: VERCEL_HOST_ERROR, message: "The stream failed." } as never));
     }
-    messages.push(...(await result.response).messages);
+    if (c.approval !== undefined) messages.push(...(await result.response).messages);
     runs.push([...events, ...n.flush()]);
     return asks;
   };
   const asks = await run();
   if (c.approval !== undefined) {
-    messages.push({ role: "tool", content: asks.map((approvalId) => ({ type: "tool-approval-response" as const, approvalId, approved: true })) });
+    messages.push({ role: "tool", content: asks.map((approvalId) => ({ type: "tool-approval-response" as const, approvalId, approved: c.approval === "approve" })) });
     await run();
   }
   return runs;
@@ -173,12 +232,14 @@ const pi: Engine = async (modelUrl, c) => {
     initialState: {
       model: { ...listed, baseUrl: modelUrl },
       systemPrompt: INSTRUCTIONS,
+      ...(c.thinks === true ? { thinkingLevel: "low" as const } : {}),
       tools: [{ name: TOOL, label: TOOL, description: DESCRIPTION, parameters: { type: "object", properties: { city: { type: "string" } }, required: ["city"] }, execute: async (_id, p) => execute((p as { city: string }).city) }],
     },
     streamFn: ((m, context, options) => (streamSimple as StreamFn)(m, context, { ...options, apiKey: KEY, maxRetries: 0 })) as StreamFn,
     ...(c.approval !== undefined
       ? {
           beforeToolCall: async ({ toolCall, args }: { toolCall: { id: string }; args: unknown }) => {
+            if (parked !== undefined) return undefined;
             parked = { id: toolCall.id, city: (args as { city: string }).city };
             push({ type: PI_HOST_ASK, ask: { askId: `approve_${toolCall.id}`, kind: "approval", message: "Run this?", toolCallId: toolCall.id } });
             return { block: true, terminate: true, reason: "waiting for approval" };
@@ -190,7 +251,12 @@ const pi: Engine = async (modelUrl, c) => {
   const run = async (start: () => Promise<void>) => {
     const n = createPiNormalizer({ invokeId: `run${runs.length + 1}` });
     const events: AgEvent[] = [];
-    push = (e, signal) => events.push(...n.push(e as never, signal));
+    const watch = onFirstText(c, () => agent.abort());
+    push = (e, signal) => {
+      const out = n.push(e as never, signal);
+      events.push(...out);
+      watch(out);
+    };
     await start();
     runs.push([...events, ...n.flush()]);
   };
@@ -198,8 +264,12 @@ const pi: Engine = async (modelUrl, c) => {
   if (c.approval !== undefined && parked !== undefined) {
     const { id, city } = parked;
     agent.state.messages = agent.state.messages.filter((m) => m.role !== "toolResult");
-    const result = await execute(city);
-    await run(() => agent.prompt([{ role: "toolResult", toolCallId: id, toolName: TOOL, content: result.content, isError: false, timestamp: Date.now() }]));
+    const approved = c.approval === "approve";
+    const content = approved ? (await execute(city)).content : [{ type: "text" as const, text: "The user said no." }];
+    await run(() => {
+      if (!approved) push({ type: PI_HOST_DENIED, toolCallId: id });
+      return agent.prompt([{ role: "toolResult", toolCallId: id, toolName: TOOL, content, isError: !approved, timestamp: Date.now() }]);
+    });
   }
   return runs;
 };

@@ -12,12 +12,20 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 
 export interface Reply {
+  /** What the model thinks before it answers, as the provider shows it. */
+  thinking?: string;
   text?: string;
   calls?: Array<{ name: string; args: { [k: string]: unknown } }>;
+  /** The server refuses the request with this message (HTTP 400, which no engine retries). */
+  refuse?: string;
+  /** The stream stops after the first piece of the text and stays open, so that the user can cancel. */
+  hangs?: true;
 }
 
 export const INPUT_TOKENS = 100;
 export const OUTPUT_TOKENS = 20;
+
+const SIGNATURE = "c2NyaXB0ZWQgc2lnbmF0dXJl";
 
 type Json = Record<string, unknown>;
 const list = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
@@ -30,6 +38,12 @@ function anthropic(reply: Reply, round: number, model: string): string {
   const ev = (type: string, data: Json) => out.push(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
   ev("message_start", { message: { id: `msg_scripted_${round}`, type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: INPUT_TOKENS, output_tokens: 1 } } });
   let index = 0;
+  if (reply.thinking !== undefined) {
+    ev("content_block_start", { index, content_block: { type: "thinking", thinking: "", signature: "" } });
+    for (const thinking of pieces(reply.thinking)) ev("content_block_delta", { index, delta: { type: "thinking_delta", thinking } });
+    ev("content_block_delta", { index, delta: { type: "signature_delta", signature: SIGNATURE } });
+    ev("content_block_stop", { index: index++ });
+  }
   if (reply.text !== undefined) {
     ev("content_block_start", { index, content_block: { type: "text", text: "" } });
     for (const text of pieces(reply.text)) ev("content_block_delta", { index, delta: { type: "text_delta", text } });
@@ -52,6 +66,18 @@ function openai(reply: Reply, round: number, model: string): string {
   const response = (status: string, output: Json[], usage: Json | null): Json => ({ id: `resp_scripted_${round}`, object: "response", created_at: 1, status, model, output, usage, error: null, incomplete_details: null, instructions: null, metadata: {}, parallel_tool_calls: true, temperature: 1, tool_choice: "auto", tools: [], top_p: 1 });
   ev("response.created", { response: response("in_progress", [], null) });
   const output: Json[] = [];
+  if (reply.thinking !== undefined) {
+    const id = `rs_scripted_${round}`;
+    const part = { type: "summary_text", text: reply.thinking };
+    ev("response.output_item.added", { output_index: 0, item: { id, type: "reasoning", summary: [] } });
+    ev("response.reasoning_summary_part.added", { output_index: 0, item_id: id, summary_index: 0, part: { type: "summary_text", text: "" } });
+    for (const delta of pieces(reply.thinking)) ev("response.reasoning_summary_text.delta", { output_index: 0, item_id: id, summary_index: 0, delta });
+    ev("response.reasoning_summary_text.done", { output_index: 0, item_id: id, summary_index: 0, text: reply.thinking });
+    ev("response.reasoning_summary_part.done", { output_index: 0, item_id: id, summary_index: 0, part });
+    const item = { id, type: "reasoning", summary: [part] };
+    ev("response.output_item.done", { output_index: 0, item });
+    output.push(item);
+  }
   if (reply.text !== undefined) {
     const id = `msg_scripted_${round}`;
     const output_index = output.length;
@@ -81,7 +107,7 @@ function openai(reply: Reply, round: number, model: string): string {
 }
 
 function gemini(reply: Reply, round: number, model: string): string {
-  const parts: Json[][] = [...pieces(reply.text ?? "").map((text) => [{ text }]), ...(reply.calls ?? []).map((c, i) => [{ functionCall: { id: `call_scripted_${round}_${i}`, name: c.name, args: c.args } }])];
+  const parts: Json[][] = [...pieces(reply.thinking ?? "").map((text) => [{ text, thought: true }]), ...pieces(reply.text ?? "").map((text) => [{ text }]), ...(reply.calls ?? []).map((c, i) => [{ functionCall: { id: `call_scripted_${round}_${i}`, name: c.name, args: c.args } }])];
   return parts
     .map((p, i) => {
       const last = i === parts.length - 1;
@@ -112,7 +138,11 @@ export async function serveModel(replies: readonly Reply[]): Promise<ScriptedMod
     const body = (raw === "" ? {} : JSON.parse(raw)) as Json;
     const send = (text: string) => {
       res.writeHead(200, { "content-type": "text/event-stream" });
-      res.end(text);
+      if (reply?.hangs !== true) return void res.end(text);
+      // Up to the first piece of the text, then nothing more; the socket closes when the engine gives up.
+      const events = text.split(/(?<=\n\n|\r\n\r\n)/);
+      const first = pieces(reply.text ?? "")[0] ?? "";
+      res.write(events.slice(0, events.findIndex((e) => e.includes(JSON.stringify(first))) + 1).join(""));
     };
     const round = rounds(path, body);
     const scripted = replies[round];
@@ -123,6 +153,10 @@ export async function serveModel(replies: readonly Reply[]): Promise<ScriptedMod
     if (req.method !== "POST" || reply === undefined) {
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: { type: "not_found_error", message: `the script has no reply for ${req.method} ${path}, round ${round}` } }));
+    } else if (reply.refuse !== undefined) {
+      const error = { type: "invalid_request_error", code: path.includes(":streamGenerateContent") ? 400 : "invalid_request", status: "INVALID_ARGUMENT", message: reply.refuse, param: null };
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(JSON.stringify({ type: "error", error }));
     } else if (path.includes("/messages")) send(anthropic(reply, round, String(body["model"])));
     else if (path.includes("/responses")) send(openai(reply, round, String(body["model"])));
     else send(gemini(reply, round, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown"));

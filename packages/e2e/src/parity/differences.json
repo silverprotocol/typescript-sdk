@@ -25,6 +25,72 @@
         "scenario": "approval",
         "run": 2,
         "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "mcp__app__weather"
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "error message",
+    "kind": "our choice",
+    "effect": "The app can only say \"unknown\". The server's own words are not on the failed turn.",
+    "why": "We put the SDK's error code there, and it is \"unknown\" for this failure. The SDK sends the server's message on the same frame and on the result.",
+    "where": [
+      {
+        "scenario": "refused",
+        "run": 1,
+        "actual": "unknown"
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "texts",
+    "kind": "our choice",
+    "effect": "The error appears as if the assistant had said it.",
+    "why": "The SDK sends the error as a message of the assistant and marks it as an API error. We carry the text and not the mark.",
+    "where": [
+      {
+        "scenario": "refused",
+        "run": 1,
+        "actual": [
+          "API Error: 400 The model is not available for this account."
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "order",
+    "kind": "our choice",
+    "effect": "The same: a text block where the model said nothing.",
+    "why": "See the row above.",
+    "where": [
+      {
+        "scenario": "refused",
+        "run": 1,
+        "actual": [
+          "text"
+        ]
       }
     ]
   },
@@ -42,6 +108,11 @@
       },
       {
         "scenario": "tool-error",
+        "run": 1,
+        "actual": 1
+      },
+      {
+        "scenario": "parallel",
         "run": 1,
         "actual": 1
       }
@@ -95,6 +166,39 @@
         "scenario": "approval",
         "run": 1,
         "actual": "stop"
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": "stop"
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "tool status",
+    "kind": "our choice",
+    "effect": "A tool the user refused looks like one that worked.",
+    "why": "The SDK marks a tool that ran with executionStatus executed. The result of a refused one has no such mark. We report both as ok.",
+    "where": [
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "ok"
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "how the run ended",
+    "kind": "our choice",
+    "effect": "A run that the user stopped looks like one whose connection broke.",
+    "why": "The SDK ends its stream without a word about the stop, and our package has no way to be told by the app.",
+    "where": [
+      {
+        "scenario": "cancel",
+        "run": 1,
+        "actual": "cut off"
       }
     ]
   },
@@ -129,6 +233,26 @@
         "scenario": "approval",
         "run": 2,
         "actual": false
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": false
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": false
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": false
+      },
+      {
+        "scenario": "thinking",
+        "run": 1,
+        "actual": false
       }
     ]
   },
@@ -147,6 +271,16 @@
       {
         "scenario": "approval",
         "run": 2,
+        "actual": ""
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": ""
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
         "actual": ""
       }
     ]
@@ -209,6 +343,22 @@
           "input": 300,
           "output": 60
         }
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": {
+          "input": 200,
+          "output": 40
+        }
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": {
+          "input": 300,
+          "output": 60
+        }
       }
     ]
   },
@@ -221,6 +371,16 @@
     "where": [
       {
         "scenario": "approval",
+        "run": 1,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ]
+      },
+      {
+        "scenario": "denied",
         "run": 1,
         "actual": [
           {
@@ -253,6 +413,16 @@
             "card": "adk_request_confirmation"
           }
         ]
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ]
       }
     ]
   },
@@ -272,6 +442,20 @@
       },
       {
         "scenario": "approval",
+        "run": 2,
+        "actual": [
+          "adk_request_confirmation"
+        ]
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": [
+          "adk_request_confirmation"
+        ]
+      },
+      {
+        "scenario": "denied",
         "run": 2,
         "actual": [
           "adk_request_confirmation"
@@ -310,6 +494,80 @@
         "scenario": "approval",
         "run": 2,
         "actual": "none"
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "none"
+      },
+      {
+        "scenario": "thinking",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "cancel",
+        "run": 1,
+        "actual": "none"
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "thinking",
+    "kind": "our choice",
+    "effect": "With streaming on, the thinking appears twice, the second time after the answer.",
+    "why": "ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking.",
+    "where": [
+      {
+        "scenario": "thinking",
+        "run": 1,
+        "actual": [
+          "The user asks about Turin. It is summer there.",
+          "The user asks about Turin. It is summer there."
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "order",
+    "kind": "our choice",
+    "effect": "The same: the second copy of the thinking comes after the answer.",
+    "why": "See the row above.",
+    "where": [
+      {
+        "scenario": "thinking",
+        "run": 1,
+        "actual": [
+          "thinking",
+          "text",
+          "thinking"
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "how the run ended",
+    "kind": "our choice",
+    "effect": "A run that the user stopped while text was arriving looks like one whose connection broke.",
+    "why": "ADK throws in this case instead of sending its own closing event, and our package has no way to be told by the app.",
+    "where": [
+      {
+        "scenario": "cancel",
+        "run": 1,
+        "actual": "cut off"
       }
     ]
   },
@@ -344,6 +602,45 @@
         "scenario": "approval",
         "run": 2,
         "actual": "none"
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "none"
+      },
+      {
+        "scenario": "thinking",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "cancel",
+        "run": 1,
+        "actual": "none"
+      }
+    ]
+  },
+  {
+    "framework": "pi",
+    "what": "tool status",
+    "kind": "our choice",
+    "effect": "A tool the user refused shows as failed, when the run had stopped to wait for the answer.",
+    "why": "Pi says nothing about a refusal, so the app has to. Our package takes that only for a call of the same run, not for one that an earlier run left waiting.",
+    "where": [
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "error"
       }
     ]
   }

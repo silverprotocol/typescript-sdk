@@ -32,7 +32,8 @@ only AgJSON says what its user would see. The number is how many kinds of differ
 
 **The expected view** is written by hand from the script: the tool's own name and result, the scripted text, the
 scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
-says \`paused\` as its finish reason, and a reply names its model.
+says \`paused\` as its finish reason, and a reply names its model. Text that only the framework writes, such as the
+result of a refused tool, is not compared.
 
 **What this does not cover.** Streaming only, and one setup for each framework. The AI SDK and Pi run on the
 Anthropic format only. The client takes one user message for each run, and it shows text, not data. "same" means the

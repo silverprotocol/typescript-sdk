@@ -6,7 +6,8 @@ only AgJSON says what its user would see. The number is how many kinds of differ
 
 **The expected view** is written by hand from the script: the tool's own name and result, the scripted text, the
 scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
-says `paused` as its finish reason, and a reply names its model.
+says `paused` as its finish reason, and a reply names its model. Text that only the framework writes, such as the
+result of a refused tool, is not compared.
 
 **What this does not cover.** Streaming only, and one setup for each framework. The AI SDK and Pi run on the
 Anthropic format only. The client takes one user message for each run, and it shows text, not data. "same" means the
@@ -18,6 +19,11 @@ same for what this client shows, not for every field.
 | A tool, then the answer | 1 | 1 | 4 | 1 | same |
 | A tool that fails, then the answer | 1 | 3 | 4 | 1 | same |
 | A tool that needs a yes: the run waits, the user approves, the run goes on | 1 | 1 | 7 | 1 | same |
+| Two tools at once, then the answer | 1 | 1 | 3 | 1 | same |
+| A tool that needs a yes: the user says no, the run goes on | 1 | 2 | 6 | 1 | 1 |
+| The model thinks, then answers | same | same | 4 | 1 | same |
+| The model's server refuses the request | 3 | same | same | same | same |
+| The user stops the answer in the middle | same | 1 | 2 | 1 | same |
 
 ## The differences
 
@@ -28,10 +34,15 @@ gives us nothing to do it with.
 | Framework | What | What it means | Who can change it | Why |
 | --- | --- | --- | --- | --- |
 | claude-agent-sdk | tool name | The card shows mcp__app__weather where the other frameworks show weather. | our choice | The Claude Agent SDK puts the server's name in front of every custom tool, and we pass it on as it is, because apps match on it. AgJSON has fields for the server's name and a title, which we don't fill. The SDK sends both. |
+| claude-agent-sdk | error message | The app can only say "unknown". The server's own words are not on the failed turn. | our choice | We put the SDK's error code there, and it is "unknown" for this failure. The SDK sends the server's message on the same frame and on the result. |
+| claude-agent-sdk | texts | The error appears as if the assistant had said it. | our choice | The SDK sends the error as a message of the assistant and marks it as an API error. We carry the text and not the mark. |
+| claude-agent-sdk | order | The same: a text block where the model said nothing. | our choice | See the row above. |
 | openai-agents | told finished too early | After each tool step a turn closes as a success, and then the agent goes on. An app that stops its spinner there is wrong; it should stop when the stream ends. | specification | We make one turn per model call, as the specification describes it for this framework (section 8.0, item 14). The others have one turn per answer. |
 | openai-agents | tool status | A tool that failed looks like one that worked. | framework limit | The SDK catches the error and reports the call as completed and executed. Nothing in its stream tells it from a tool that worked. With errorFunction set to null, the SDK throws to the app instead, and no result arrives. In tool-error, the SDK's item has status completed and executionStatus executed. |
 | openai-agents | tool result | The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction. | framework limit | The SDK replaces the error's text before it reports the result. (@openai/agents-core 0.23.2, dist/tool.mjs) |
 | openai-agents | finish reason | While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them. | specification | We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH). |
+| openai-agents | tool status | A tool the user refused looks like one that worked. | our choice | The SDK marks a tool that ran with executionStatus executed. The result of a refused one has no such mark. We report both as ok. |
+| openai-agents | how the run ended | A run that the user stopped looks like one whose connection broke. | our choice | The SDK ends its stream without a word about the stop, and our package has no way to be told by the app. |
 | google-adk | one text in one block | With streaming on, every piece of an answer is a block of its own. Markdown that spans two pieces breaks. | our choice | We open and close a block for each chunk ADK sends. The chunks are pieces of one text, so one open block would do. |
 | google-adk | tool result | The card of a tool that returned plain text shows no text, because this client shows only text and not data. | our choice | ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it. |
 | google-adk | tool result | The error's text has a few words in front. | framework limit | ADK adds them. (@google/adk 2.7.0, dist/esm/tools/function_tool.js) |
@@ -40,4 +51,8 @@ gives us nothing to do it with.
 | google-adk | waiting for the user | After the answer, the approval still looks open in the stored conversation. | framework limit | ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The row goes away if we stop showing that call. (@google/adk 2.7.0, dist/esm/runner/runner.js) |
 | google-adk | extra tool cards | An approval shows a second card, adk_request_confirmation, which the user never asked for. | our choice | ADK asks through a tool call of its own, and we pass it on like any other. |
 | google-adk | model named | The app cannot show which model answered, except from extra data. | our choice | ADK names the model on the first event of the answer, and we carry it as extra data only. AgJSON has a field for it on the message. |
+| google-adk | thinking | With streaming on, the thinking appears twice, the second time after the answer. | our choice | ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking. |
+| google-adk | order | The same: the second copy of the thinking comes after the answer. | our choice | See the row above. |
+| google-adk | how the run ended | A run that the user stopped while text was arriving looks like one whose connection broke. | our choice | ADK throws in this case instead of sending its own closing event, and our package has no way to be told by the app. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
+| pi | tool status | A tool the user refused shows as failed, when the run had stopped to wait for the answer. | our choice | Pi says nothing about a refusal, so the app has to. Our package takes that only for a call of the same run, not for one that an earlier run left waiting. |
