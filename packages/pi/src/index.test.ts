@@ -1017,8 +1017,8 @@ describe("what stays off the stream", () => {
   it("keeps only the type and code of a diagnostic", () => {
     const m = msg([text("x")], { diagnostics: [{ type: "d", timestamp: 1, error: { message: "MSG", stack: "STACK", code: 7 }, details: { url: "URL" } }] });
     const r = run([...OPEN, ...reply(m), CLOSE]);
-    expect(r.messages[0]!.metadata!["diagnostics"]).toEqual([{ type: "d", code: 7 }]);
-    const coded = run([...OPEN, ...reply(msg([], { diagnostics: [{ type: "a", error: { code: "E" } }, { type: "b" }, "junk"] })), CLOSE]);
+    expect(r.messages[0]!.metadata!["diagnostics"]).toEqual([{ type: "d", code: 7, detailsOmitted: true }]);
+    const coded = run([...OPEN, ...reply(msg([], { diagnostics: [{ type: "a", error: { code: "E" }, details: {} }, { type: "b" }, "junk"] })), CLOSE]);
     expect(coded.messages[0]!.metadata!["diagnostics"]).toEqual([{ type: "a", code: "E" }, { type: "b" }]);
     expect(JSON.stringify(r.out)).not.toMatch(/MSG|STACK|URL/);
   });

@@ -418,7 +418,7 @@
         },
         "ToolResultMessage.nestedCalls": {
           "disposition": "silently-dropped",
-          "note": "Calls a tool made to other tools. Set only by Pi's coding agent, which this facet does not support; the Agent class never sets it."
+          "note": "Calls a tool made to other tools. Set only by Pi's coding agent, which this facet does not support; the Agent class never sets it. The README lists it."
         },
         "ToolResultMessage.isError": {
           "disposition": "handled",
@@ -426,7 +426,7 @@
         },
         "ToolResultMessage.timestamp": {
           "disposition": "silently-dropped",
-          "note": "When the result was created. No AgJSON home; an assistant message keeps its own in message.metadata."
+          "note": "When the result was created. No mark is emitted; the README lists it. An assistant message keeps its own in message.metadata."
         },
         "ToolResultMessage.durationMs": {
           "disposition": "handled",
@@ -622,7 +622,7 @@
         },
         "DeferredHandle.data": {
           "disposition": "silently-dropped",
-          "note": "Provider conversion state with no declared content. No mark is emitted."
+          "note": "Provider conversion state with no declared content. No mark is emitted; the README lists it."
         },
         "AssistantMessageDiagnostic.type": {
           "disposition": "carried",
@@ -630,15 +630,15 @@
         },
         "AssistantMessageDiagnostic.timestamp": {
           "disposition": "silently-dropped",
-          "note": "Left out with the message and stack, which can hold a URL or a response body. No mark is emitted."
+          "note": "When the diagnostic was recorded. No mark is emitted; the README lists it."
         },
         "AssistantMessageDiagnostic.error": {
           "disposition": "handled",
           "note": "Only its code is carried: the message and stack can hold a URL or a response body."
         },
         "AssistantMessageDiagnostic.details": {
-          "disposition": "silently-dropped",
-          "note": "Left out with the message and stack, which can hold a URL or a response body. No mark is emitted."
+          "disposition": "not-applicable",
+          "note": "Never emitted: it can hold a URL or a response body. The entry in message.metadata.diagnostics says detailsOmitted: true when there were any."
         },
         "StopReason=pending": {
           "disposition": "handled",

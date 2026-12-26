@@ -102,7 +102,8 @@ reason. It is not on the live ask, and an app may show it to a person.
 | System messages (your prompt and tool schemas) | an ext event with two counts: tools added and removed |
 | User messages Pi repeats | not emitted; a steered message leaves no mark in the record |
 | Tool `details` | left out; the result says so in `_meta["silverprotocol/piToolRun"].detailsOmitted` |
-| Diagnostics | type and code only |
+| Diagnostics | type and error code only, with `detailsOmitted: true` when there were details |
+| A tool result's `timestamp`, a diagnostic's `timestamp`, a deferred reply's `data`, and `nestedCalls` | left out, with no mark |
 | Custom messages | **sent whole**, live only |
 | Event types this package doesn't know | sent without system messages or a tool's `details`, live only |
 

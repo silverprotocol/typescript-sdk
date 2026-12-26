@@ -104,8 +104,8 @@ const EXT_VENDOR = "silverprotocol";
 /** The host record on a tool result. It folds, so it is stored and its name is
  *  permanent: keep it a literal of its own, apart from the ext segment. */
 const TOOL_RUN_META = "silverprotocol/piToolRun";
-/** Says, in {@link TOOL_RUN_META}, that a result had `details` and they were left
- *  out. It never says what was in them. */
+/** Says that a tool result (in {@link TOOL_RUN_META}) or a diagnostic had `details`
+ *  and they were left out. It never says what was in them. */
 const DETAILS_OMITTED = "detailsOmitted";
 /** The ext event that stands in for a system message. */
 const SYSTEM_OMITTED = "system-message-omitted";
@@ -147,10 +147,10 @@ function projectMessage(m: unknown): Rec {
   if (m["role"] !== "assistant") return rec(json(m)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
   if (Array.isArray(m["diagnostics"])) {
-    // Type and code only: a diagnostic's details can hold a URL, a response body or a stack.
+    // Type and code only: the rest can hold a URL, a response body or a stack.
     out["diagnostics"] = m["diagnostics"].filter(isObj).map((d) => {
       const code = isObj(d["error"]) ? d["error"]["code"] : undefined;
-      return { ...pick(d, ["type"]), ...(typeof code === "string" || typeof code === "number" ? { code } : {}) };
+      return { ...pick(d, ["type"]), ...(typeof code === "string" || typeof code === "number" ? { code } : {}), ...(hasDetails(d["details"]) ? { [DETAILS_OMITTED]: true } : {}) };
     });
   }
   // `data` is provider conversion state with no declared content.
@@ -217,13 +217,15 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
   }
 }
 
+/** Whether a `details` member holds anything worth a mark. */
+const hasDetails = (v: unknown): boolean => v !== undefined && v !== null && !(isObj(v) && Object.keys(v).length === 0);
+
 /** `o` without its `details`, marked when there was something in them. They are
  *  the tool's own host-side record: any tool can put local paths or file patches
  *  there, and the model never reads them. Dropped in the projection, so no path
  *  can emit them. */
 function withoutDetails({ details, ...rest }: Rec): Rec {
-  const empty = details === undefined || details === null || (isObj(details) && Object.keys(details).length === 0);
-  return empty ? rest : { ...rest, [DETAILS_OMITTED]: true };
+  return hasDetails(details) ? { ...rest, [DETAILS_OMITTED]: true } : rest;
 }
 
 /** The same for an event this facet does not know, and for system messages: a
