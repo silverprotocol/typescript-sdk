@@ -28,7 +28,7 @@ import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 import { createPiNormalizer } from "@silverprotocol/pi";
-import { overPiRecords } from "./pi-record.js";
+import { overPiRecords, readPiRecord } from "./pi-record.js";
 import { HOST_COMPLETE_MARKER, inferFramework, splitHostCompleteMarker } from "./replay.js";
 
 const CORPUS = new URL("../corpus/", import.meta.url);
@@ -235,7 +235,10 @@ function driveWith(file: string, natives: JsonValue[], shape: (native: JsonValue
     : fw === "pi" ? overPiRecords(createPiNormalizer({ invokeId: "pi" }))
     : createClaudeNormalizer({ invokeId: "claude" });
   const out: AgEvent[] = [];
-  for (const e of shape(native) as JsonValue[]) out.push(...n.push(e));
+  // A Pi line wraps the event; the shape goes on the event, which is what the facet reads.
+  const records = fw === "pi" ? native.map((line) => readPiRecord(line)!) : undefined;
+  const shaped = shape(records?.map((r) => r.event) ?? native) as JsonValue[];
+  for (const [i, e] of shaped.entries()) out.push(...n.push(records === undefined ? e : { event: e, aborted: records[i]!.aborted }));
   if (hostCompleted && fw === "adk") out.push(...n.push({ type: HOST_COMPLETE_MARKER }));
   out.push(...n.flush());
   return out;

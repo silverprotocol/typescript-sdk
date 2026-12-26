@@ -710,16 +710,25 @@ describe("vercelProvider: the knob guard and the run", () => {
     } finally {
       process.env = saved;
     }
-  });
 });
 
-describe("piLateTool: the knob guard and the tools a run starts with", () => {
+
+});
+
+describe("piLateTool and piCancel: the knob guards, and the tools a run starts with", () => {
   const scenario = Scenario.parse({ name: "late", prompt: "x", piLateTool: "find_doc" });
 
   it("passes on a pi agent that exports withoutLateTool, fails without it or off pi", () => {
     expect(() => assertKnobsHonored(scenario, "pi", { withoutLateTool: () => [] })).not.toThrow();
     expect(() => assertKnobsHonored(scenario, "pi", {})).toThrow(/does not export withoutLateTool/);
     expect(() => assertKnobsHonored(scenario, "openai", { withoutLateTool: () => [] })).toThrow(/only the pi capture agent honors/);
+  });
+
+  it("piCancel passes on a pi agent that exports isStreamedText, fails without it or off pi", () => {
+    const cancel = Scenario.parse({ name: "cancel", prompt: "x", piCancel: true });
+    expect(() => assertKnobsHonored(cancel, "pi", { isStreamedText: () => true })).not.toThrow();
+    expect(() => assertKnobsHonored(cancel, "pi", {})).toThrow(/does not export isStreamedText/);
+    expect(() => assertKnobsHonored(cancel, "vercel", { isStreamedText: () => true })).toThrow(/only the pi capture agent honors/);
   });
 
   it("holds back that tool alone, and refuses a name no server offers", async () => {

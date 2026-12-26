@@ -261,6 +261,9 @@ export const Scenario = z.object({
   // Pi's own prepareNextTurn. Pi declares the change to the model in a system
   // message, the only way one appears in a run that starts with its tools set.
   piLateTool: z.string().min(1).optional(),
+  // Cancel knob (pi only, 2026-12-26): the run is aborted at the first text the
+  // model streams, so the recording holds events with the abort signal set.
+  piCancel: z.literal(true).optional(),
   // Live (bidi) knob (google-adk only, 2026-09-25): the capture runs
   // runner.runLive with a LiveRequestQueue (agents/google-adk/live.ts).
   // `prompt` is the first user content. `bargeIn` is one barge-in or a list:

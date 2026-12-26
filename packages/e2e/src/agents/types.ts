@@ -147,6 +147,8 @@ export interface CaptureRunInput {
   /** pi only: hold this tool back until the first turn has finished. See
    *  scenario.ts `piLateTool`. */
   lateTool?: string;
+  /** pi only: abort the run at the first streamed text. See scenario.ts `piCancel`. */
+  cancelAtText?: boolean;
 }
 
 /** The LLM/process boundary contract every capture agent implements. */

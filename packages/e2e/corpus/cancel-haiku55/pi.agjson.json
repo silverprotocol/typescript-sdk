@@ -1,0 +1,103 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "text.start",
+    "seq": 3,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 4,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "delta": "Rivers carve",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 5,
+    "id": "msg_turn_pi_1_1_b0",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "anthropic-messages",
+      "provider": "anthropic",
+      "responseId": "msg_011CiPeF5YuTQt2gzq6Bogkk",
+      "stopReason": "aborted",
+      "timestamp": 1798256415728,
+      "durationMs": 650,
+      "thinkingLevel": "off",
+      "cacheWrite1h": 0,
+      "cost": {
+        "input": 0.000003,
+        "output": 0.000003,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.000006,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 6
+  },
+  {
+    "type": "message.end",
+    "seq": 7,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 30,
+      "outputTokens": 6,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "totalTokens": 36,
+      "costUsd": 0.000006
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 30,
+      "outputTokens": 6,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "totalTokens": 36,
+      "costUsd": 0.000006
+    },
+    "seq": 8
+  },
+  {
+    "type": "turn.abort",
+    "turnId": "turn_pi_1",
+    "reason": "cancelled",
+    "seq": 9
+  }
+]

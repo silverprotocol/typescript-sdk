@@ -32,6 +32,8 @@ import type { AdkEvent, AdkPart } from "@silverprotocol/google-adk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { createPiNormalizer } from "@silverprotocol/pi";
+import { overPiRecords } from "./pi-record.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // §10 Conformance Suite: executable fixtures for §10's items, so conformance is
@@ -329,7 +331,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 66, leg: "claude", title: "ADK interrupted close (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 66 binds normalizers targeting ADK (the Live `interrupted` signal, §8.0 item 17); not an item-66 leg for this framework" },
   { n: 66, leg: "openai", title: "ADK interrupted close (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 66 binds normalizers targeting ADK (the Live `interrupted` signal, §8.0 item 17); not an item-66 leg for this framework" },
   { n: 66, leg: "vercel", title: "ADK interrupted close (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 66 binds normalizers targeting ADK (the Live `interrupted` signal, §8.0 item 17); not an item-66 leg for this framework" },
-  { n: 67, title: "Terminal usage coverage (rc.1): for every top-level turn of every replay golden whose turn.done carries usage, each of inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, toolUseInputTokens and totalTokens present on both objects, whatever either object's cumulative flag, is at least the final message.end.usage of each of the turn's own messages; every nested terminal and every turn.abort carries no usage; a top-level turn.error is outside the first clause (informative in the item). Disclosed population at 447fb1ef: 81 goldens, 100 top-level turn.done with usage, pairs on claude and vercel goldens only (claude 68 / vercel 18 — no openai or adk message.end carries usage outside the three interrupted-abort turns), toolUseInputTokens compared on no golden, totalTokens on vercel only, 2 top-level turn.error outside the leg; the Pi recordings added since contribute pairs too, with totalTokens compared on them", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.67, a field-wise sweep of every corpus/*/*.agjson.json that prints and asserts the disclosed population" },
+  { n: 67, title: "Terminal usage coverage (rc.1): for every top-level turn of every replay golden whose turn.done carries usage, each of inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, toolUseInputTokens and totalTokens present on both objects, whatever either object's cumulative flag, is at least the final message.end.usage of each of the turn's own messages; every nested terminal and every turn.abort carries no usage; a top-level turn.error is outside the first clause (informative in the item). Disclosed population when the item landed: 81 goldens, 100 top-level turn.done with usage, pairs then on claude and vercel goldens only (claude 68 / vercel 18 — no openai or adk message.end carries usage outside the three interrupted-abort turns), toolUseInputTokens compared on no golden, totalTokens on vercel only, 2 top-level turn.error outside the leg; the Pi recordings added since contribute pairs too, with totalTokens compared on them", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.67, a field-wise sweep of every corpus/*/*.agjson.json that prints and asserts the disclosed population" },
   { n: 68, leg: "adk", title: "ADK internal metadata off carries (rc.2): in one fold of fresh synthetic natives, two of each shape (an id-bearing function-call event, partial and final, whose customMetadata holds the integrity stamp, the restored marker, a third prefixed entry, a nested other and a host whose nested value holds a prefixed key; an event with no branch and no nodeInfo whose only unmapped value is a customMetadata of prefixed entries only; an unmappable native carrying the bag beside other, under customMetadata and under custom_metadata), no provider-raw raw.customMetadata and no ext.google.unparsed native holds a top-level __adk_internal_ entry; no stamp and no third-entry leaf reaches the serialized stream or a text block's deltas; other and host ride byte-identical, the nested prefixed key under host and the near-miss name __adk_internalx included; the prefixed-only bag yields no provider-raw member and, alone, no provider-raw block; the unmappable native carries no emptied member; the stream and its fold deep-equal those from the natives without the prefixed entries; push() throws nothing; no corpus native, golden or engine fixture holds a top-level prefixed entry under a customMetadata or custom_metadata member, so every replay golden is unchanged", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.68, facet-driven via createAdkNormalizer; the replay goldens: replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\" (the leg walks every JSON file of the corpus and fixtures for a customMetadata or custom_metadata member with a top-level prefixed entry: none); the facet legs google-adk/src/index.test.ts \"a function-call event, partial and final, whose customMetadata holds the integrity stamp, the restored marker and another prefixed entry carries only the other entries, a nested prefixed key below a carried entry and a near-miss name included; the pushed native is not changed, and the events equal those of the natives without the prefixed entries\"; \"a customMetadata that held only prefixed entries is not carried: an event with nothing else unmapped yields no provider-raw block, and its events and fold equal those of the native without the member\"; \"a native that is not an ADK event rides ext.google.unparsed without the prefixed entries, under customMetadata and under custom_metadata: other entries stay, and a member left empty is dropped\"" },
   { n: 68, leg: "claude", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
   { n: 68, leg: "openai", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
@@ -1705,7 +1707,7 @@ describe("§10.24 — tool-result errorText scoping (draft.4): on every replay g
     let files = 0;
     const violations: string[] = [];
     for (const dir of readdirSync(corpus)) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${dir}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         files++;
@@ -2435,7 +2437,7 @@ describe("§10.27 — re-delivery never folds twice (draft.4)", () => {
     const dups: string[] = [];
     let files = 0;
     for (const dir of readdirSync(corpus)) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${dir}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         files++;
@@ -2824,7 +2826,7 @@ describe("§10.28 — host-appended events (draft.4): every replay golden + a ho
     const bad: string[] = [];
     let files = 0;
     for (const dir of readdirSync(corpus)) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${dir}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         files++;
@@ -2912,7 +2914,7 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
     let messages = 0;
     const bad: string[] = [];
     for (const dir of readdirSync(corpus)) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${dir}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         const golden = JSON.parse(readFileSync(f, "utf8")) as JsonValue[];
@@ -3288,7 +3290,7 @@ describe("§10.36 — nested-turn closure (draft.4; §5.0 INV-TURN, §8.0 item 2
     let nested = 0;
     const frameworks = new Set<string>();
     for (const d of readdirSync(corpus)) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${d}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         const ev = JSON.parse(readFileSync(f, "utf8")) as Array<Record<string, unknown>>;
@@ -3627,6 +3629,7 @@ describe("§10.40 — flush honesty (draft.4; §5.0 INV-FLUSH)", () => {
     fw === "openai" ? createOpenaiNormalizer({ invokeId: "openai" })
     : fw === "adk" ? createAdkNormalizer({ invokeId: "adk" })
     : fw === "vercel" ? createVercelNormalizer({ invokeId: "vercel" })
+    : fw === "pi" ? overPiRecords(createPiNormalizer({ invokeId: "pi" })) // a Pi recording holds each event beside its abort-signal state
     : createClaudeNormalizer({ invokeId: "claude" });
 
   it("(sweep) every prefix of every corpus native, flushed: only lifecycle closes, message.end, non-success terminals and ext carries (before the terminals); never a success turn.done or content; every opened turn folds to an outcome", () => {
@@ -3634,7 +3637,7 @@ describe("§10.40 — flush honesty (draft.4; §5.0 INV-FLUSH)", () => {
     const bad: string[] = [];
     const cuts: Record<string, number> = {};
     for (const dir of readdirSync(corpus).sort()) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${dir}/${fw}.native.json`, corpus);
         if (!existsSync(f)) continue;
         const native = (JSON.parse(readFileSync(f, "utf8")) as JsonValue[]).filter((e) => (e as { type?: string } | null)?.type !== HOST_COMPLETE_MARKER);
@@ -3653,7 +3656,7 @@ describe("§10.40 — flush honesty (draft.4; §5.0 INV-FLUSH)", () => {
     }
     expect(bad.slice(0, 20)).toEqual([]);
     // Non-vacuity: every reference normalizer was cut and flushed.
-    expect(Object.keys(cuts).sort()).toEqual(["adk", "claude", "openai", "vercel"]);
+    expect(Object.keys(cuts).sort()).toEqual(["adk", "claude", "openai", "pi", "vercel"]);
   }, 120_000);
 
   it("(adk fixtures) every prefix of every engine-built ADK error and pause native, flushed bare: the same honesty, a turn.start and a message.start at flush only for the one error turn INV-FLUSH (3) admits after a paused release, every opened turn folds to an outcome, and some prefix opens that error turn", () => {
@@ -3729,13 +3732,13 @@ describe("§10.41 — MCP Apps view locator carry (draft.4; §2.1)", () => {
     const bad: string[] = [];
     const carried: string[] = [];
     for (const dir of readdirSync(corpus).sort()) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const nf = new URL(`${dir}/${fw}.native.json`, corpus);
         if (!existsSync(nf)) continue;
         const recorded = JSON.parse(readFileSync(nf, "utf8")) as JsonValue[];
         const native = uiMembers(recorded).sort();
         if (native.length === 0) continue;
-        const done = ((await replayNatives(recorded, fw as "claude" | "openai" | "adk" | "vercel")).agjson as Array<Record<string, unknown>>)
+        const done = ((await replayNatives(recorded, fw as "claude" | "openai" | "adk" | "vercel" | "pi")).agjson as Array<Record<string, unknown>>)
           .filter((e) => e["type"] === "tool.done")
           .flatMap((e) => {
             const m = e["_meta"] as Record<string, unknown> | undefined;
@@ -3929,7 +3932,7 @@ describe("§10.43 — never-opened terminals (draft.4; §5.0 INV-OWNER)", () => 
     const bad: string[] = [];
     let terminals = 0;
     for (const dir of readdirSync(corpus).sort()) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${dir}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         let opened = new Set<unknown>();
@@ -6247,7 +6250,7 @@ describe("§10.36 — nested-turn closure at flush (rc.1): the subagent.done MAY
 describe("§10.67 — terminal usage coverage (rc.1): a top-level turn.done's usage is at least each own message's final message.end.usage, field-wise; nested terminals and aborts carry none", () => {
   const COUNTERS = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "reasoningTokens", "toolUseInputTokens", "totalTokens"] as const;
   type Ev = Record<string, unknown>;
-  it("on every replay golden, over the seven token counters whatever either object's cumulative flag: 0 field-wise violations; every nested terminal and every turn.abort usage-less; the exercised population is printed and disclosed (pairs on claude and vercel goldens only; toolUseInputTokens compared nowhere)", () => {
+  it("on every replay golden, over the seven token counters whatever either object's cumulative flag: 0 field-wise violations; every nested terminal and every turn.abort usage-less; the exercised population is printed and disclosed (pairs on claude, pi and vercel goldens only; toolUseInputTokens compared nowhere)", () => {
     const corpus = new URL("../corpus/", import.meta.url);
     const bad: string[] = [];
     let goldens = 0, topDone = 0, comparisons = 0, nested = 0, aborts = 0, errors = 0;
@@ -6301,7 +6304,7 @@ describe("§10.67 — terminal usage coverage (rc.1): a top-level turn.done's us
     console.info(`§10.67 sweep: goldens ${goldens}, top-level turn.done with usage ${topDone}, pairs ${JSON.stringify(pairsBy)}, field comparisons ${comparisons} over ${[...fieldsCompared].sort().join(",")}, nested terminals ${nested}, aborts ${aborts}, turn.error (outside the ≥ leg) ${errors}`);
     expect(goldens).toBeGreaterThanOrEqual(81);
     expect(comparisons).toBeGreaterThan(0);
-    // the disclosed population (the delta bar's verify-stage figures at 447fb1ef, and the Pi recordings added since): pairs exist only where a message.end carries usage
+    // the disclosed population: pairs exist only where a message.end carries usage
     expect(Object.keys(pairsBy).sort()).toEqual(["claude", "pi", "vercel"]);
     expect(fieldsCompared.has("toolUseInputTokens")).toBe(false);
     expect(bad).toEqual([]);

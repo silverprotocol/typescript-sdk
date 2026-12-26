@@ -41,13 +41,14 @@ import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 import { createPiNormalizer } from "@silverprotocol/pi";
-import { overPiRecords, piEvents } from "./pi-record.js";
+import { overPiRecords, piCensusEvents } from "./pi-record.js";
 import {
   census,
   type CensusReport,
   type Framework,
   type ReviewedShape,
   type AllowlistReview,
+  type CensusInput,
 } from "./census.js";
 
 // Re-export: Framework is a census-domain concept (guard-scoping) but
@@ -264,6 +265,16 @@ export async function replayCassette(
   return replayNatives(await readJsonArray(nativePath), framework ?? inferFramework(nativePath));
 }
 
+/** The three triage files, as the census takes them. */
+export async function loadTriage(): Promise<Pick<CensusInput, "transforms" | "allowlist" | "registry">> {
+  const [transforms, allowlist, registry] = await Promise.all([
+    readTransforms(TRANSFORMS_PATH),
+    readAllowlist(ALLOWLIST_PATH),
+    readStringArray(REGISTRY_PATH),
+  ]);
+  return { transforms, allowlist: allowlist.byPath, registry: new Set(registry) };
+}
+
 /**
  * The replay core over an in-memory native array (what `replayCassette` runs
  * after reading the file). A trailing host-completion marker is split off
@@ -310,21 +321,7 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
     agjson.push(toWire(e));
   }
 
-  // ── Load the three guard JSONs + run census. ───────────────────────────────
-  const [transforms, allowlist, registry] = await Promise.all([
-    readTransforms(TRANSFORMS_PATH),
-    readAllowlist(ALLOWLIST_PATH),
-    readStringArray(REGISTRY_PATH),
-  ]);
-
-  const report = census({
-    native: fw === "pi" ? piEvents(native) : native,
-    agjson,
-    transforms,
-    allowlist: allowlist.byPath,
-    registry: new Set(registry),
-    framework: fw,
-  });
+  const report = census({ native: fw === "pi" ? piCensusEvents(native) : native, agjson, ...(await loadTriage()), framework: fw });
 
   return { agjson, report, hostCompleted };
 }

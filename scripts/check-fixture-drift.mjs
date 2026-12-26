@@ -576,12 +576,12 @@ async function resolveVercelSdk() {
  *  throws even where it is installed. Its package.json is exported, and is read
  *  directly. */
 async function resolvePiSdk() {
-  let agentJson;
-  try {
-    agentJson = createRequire(e2ePackageJson).resolve("@earendil-works/pi-agent-core/package.json");
-  } catch (err) {
-    throw new SdkNotInstalled(String(err instanceof Error ? err.message : err));
-  }
+  // Found as a folder, not through `resolve`: a Pi that stops exporting its
+  // package.json would otherwise look like one that is not installed.
+  const agentJson = (createRequire(e2ePackageJson).resolve.paths("@earendil-works/pi-agent-core") ?? [])
+    .map((dir) => resolve(dir, "@earendil-works", "pi-agent-core", "package.json"))
+    .find((file) => existsSync(file));
+  if (agentJson === undefined) throw new SdkNotInstalled("@earendil-works/pi-agent-core is not installed in packages/e2e");
   // From here on Pi is installed, so anything missing is an error and never a skip.
   // The pi-ai that pi-agent-core itself loads exports neither its package.json nor
   // a `require` entry, so its directory is found the way Node would look for it.

@@ -1,6 +1,7 @@
 /** The Pi capture agent without a key or a network: lazy start, the key gate per provider, and an unknown model. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { piKeyEnvVar, piProviderOf, runPiCapture } from "./run.js";
+import { piKeyEnvVar, piProviderOf } from "./provider.js";
+import { runPiCapture } from "./run.js";
 
 const first = (input: Partial<Parameters<typeof runPiCapture>[0]>) => runPiCapture({ prompt: "x", mcpServers: {}, allowedTools: [], ...input })[Symbol.asyncIterator]().next();
 afterEach(() => vi.unstubAllEnvs());

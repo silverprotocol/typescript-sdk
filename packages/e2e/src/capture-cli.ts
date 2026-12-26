@@ -64,7 +64,7 @@ import { Scenario } from "./scenario.js";
 import { runCapture, type CaptureDeps, type CaptureRunOptions, type Cassette } from "./capture.js";
 import type { ProvenanceSidecar } from "./provenance.js";
 import { overPiRecords } from "./pi-record.js";
-import { piKeyEnvVar } from "./agents/pi/run.js";
+import { piKeyEnvVar } from "./agents/pi/provider.js";
 
 const require = createRequire(import.meta.url);
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -308,7 +308,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "piLateTool",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "piLateTool" | "piCancel",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -331,6 +331,7 @@ export const KNOB_SUPPORT: Readonly<
   vercelWebSearch: { frameworks: ["vercel"], proof: "VERCEL_WEB_SEARCH_TOOL" },
   vercelProvider: { frameworks: ["vercel"], proof: "VERCEL_PROVIDERS" },
   piLateTool: { frameworks: ["pi"], proof: "withoutLateTool" },
+  piCancel: { frameworks: ["pi"], proof: "isStreamedText" },
 };
 
 /**

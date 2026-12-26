@@ -298,11 +298,12 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "echo-gemini38", framework: "pi" },
   { scenario: "echo-gpt61terra", framework: "pi" },
   { scenario: "thinking-haiku55", framework: "pi" },
-  { scenario: "thinking-gemini38", framework: "pi" },
+  { scenario: "thinking-count-gemini38", framework: "pi" },
   { scenario: "thinking-gpt6sol", framework: "pi" },
   { scenario: "tool-error-gpt6sol", framework: "pi" },
   { scenario: "parallel-tools-gpt6sol", framework: "pi" },
   { scenario: "late-tool-gpt61terra", framework: "pi" },
+  { scenario: "cancel-haiku55", framework: "pi" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

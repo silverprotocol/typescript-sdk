@@ -36,7 +36,7 @@ const MODE = process.env["STABILITY"];
 const PKG = join(import.meta.dirname, "..");
 const CORPUS = join(PKG, "corpus");
 const BASELINE = process.env["STABILITY_BASELINE"] ?? join(PKG, "stability-baseline.json");
-const FRAMEWORKS: Framework[] = ["claude", "openai", "adk", "vercel"];
+const FRAMEWORKS: Framework[] = ["claude", "openai", "adk", "vercel", "pi"];
 
 interface PathDigest {
   events: string;

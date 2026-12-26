@@ -19,26 +19,19 @@
  *
  * OPERATOR-GATED: needs that provider's key when the caller starts iterating.
  */
-import { Agent, type AgentTool, type StreamFn } from "@earendil-works/pi-agent-core";
+import { Agent, type AgentEvent, type AgentTool, type StreamFn } from "@earendil-works/pi-agent-core";
 import { getModels } from "@earendil-works/pi-ai/compat";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { toJsonValue, type JsonValue } from "@silverprotocol/core";
 import type { CaptureRunInput } from "../types.js";
+import { piKeyEnvVar, piProviderOf, type PiProvider } from "./provider.js";
 
-const PROVIDERS = {
-  anthropic: { keyEnvVar: "ANTHROPIC_API_KEY", api: () => import("@earendil-works/pi-ai/api/anthropic-messages") },
-  google: { keyEnvVar: "GOOGLE_API_KEY", api: () => import("@earendil-works/pi-ai/api/google-generative-ai") },
-  openai: { keyEnvVar: "OPENAI_API_KEY", api: () => import("@earendil-works/pi-ai/api/openai-responses") },
-} as const;
-
-/** The provider a model id belongs to. */
-export function piProviderOf(model: string): keyof typeof PROVIDERS {
-  return model.startsWith("claude-") ? "anthropic" : model.startsWith("gemini-") ? "google" : "openai";
-}
-
-/** The environment variable that holds the key for a model id. */
-export const piKeyEnvVar = (model: string): string => PROVIDERS[piProviderOf(model)].keyEnvVar;
+const APIS = {
+  anthropic: () => import("@earendil-works/pi-ai/api/anthropic-messages"),
+  google: () => import("@earendil-works/pi-ai/api/google-generative-ai"),
+  openai: () => import("@earendil-works/pi-ai/api/openai-responses"),
+} as const satisfies Record<PiProvider, unknown>;
 
 type ToolContent = Awaited<ReturnType<AgentTool["execute"]>>["content"];
 
@@ -75,15 +68,19 @@ export function withoutLateTool(tools: AgentTool[], late: string | undefined): A
   return tools.filter((t) => t.name !== late);
 }
 
+/** Whether an event brings text the model just streamed (also the `piCancel` guard's proof export). */
+export const isStreamedText = (e: AgentEvent): boolean =>
+  e.type === "message_update" && e.assistantMessageEvent.type === "text_delta" && e.assistantMessageEvent.delta !== "";
+
 export async function* runPiCapture(input: CaptureRunInput): AsyncIterable<JsonValue> {
   const id = input.model ?? "gpt-6.1-terra";
   const provider = piProviderOf(id);
-  const { keyEnvVar, api } = PROVIDERS[provider];
+  const keyEnvVar = piKeyEnvVar(id);
   const apiKey = input.apiKey ?? process.env[keyEnvVar];
   if (!apiKey) throw new Error(`${keyEnvVar} is required: set it via CaptureRunInput.apiKey or the ${keyEnvVar} environment variable`);
   const model = getModels(provider).find((m) => m.id === id);
   if (model === undefined) throw new Error(`Pi has no ${provider} model ${JSON.stringify(id)}`);
-  const { streamSimple } = await api();
+  const { streamSimple } = await APIS[provider]();
 
   const clients: Client[] = [];
   try {
@@ -96,9 +93,9 @@ export async function* runPiCapture(input: CaptureRunInput): AsyncIterable<JsonV
     }
 
     const streamFn = ((m, context, options) =>
-      (streamSimple as StreamFn)(m, context, { ...options, apiKey, maxRetries: 0, ...(input.thinkingLevel !== undefined ? { reasoning: input.thinkingLevel } : {}) })) as StreamFn;
+      (streamSimple as StreamFn)(m, context, { ...options, apiKey, maxRetries: 0 })) as StreamFn;
     const agent = new Agent({
-      initialState: { model, systemPrompt: input.systemPrompt ?? "You are a helpful assistant.", tools: withoutLateTool(tools, input.lateTool) },
+      initialState: { model, systemPrompt: input.systemPrompt ?? "You are a helpful assistant.", tools: withoutLateTool(tools, input.lateTool), ...(input.thinkingLevel !== undefined ? { thinkingLevel: input.thinkingLevel } : {}) },
       streamFn,
       ...(input.lateTool !== undefined ? { prepareNextTurnWithContext: ({ context }) => ({ context: { ...context, tools } }) } : {}),
     });
@@ -110,6 +107,7 @@ export async function* runPiCapture(input: CaptureRunInput): AsyncIterable<JsonV
     agent.subscribe((event, signal) => {
       lines.push(toJsonValue(structuredClone({ event, aborted: signal.aborted })));
       if (event.type === "turn_start" && ++turns > limit) agent.abort();
+      if (input.cancelAtText === true && isStreamedText(event)) agent.abort();
       wake();
     });
     input.abortSignal?.addEventListener("abort", () => agent.abort(), { once: true });

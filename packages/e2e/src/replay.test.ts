@@ -551,17 +551,18 @@ const ADK_SEEDS = [
  * but no vercel gate list existed — this list makes the seeds CI-standing.
  */
 // 2026-12-26: Pi 1.11.0, one echo and one thinking seed per provider (Anthropic, Google, OpenAI), a failed tool, two
-// tools at once, and a tool that arrives after the first turn, which Pi declares in a system message.
+// tools at once, a tool that arrives after the first turn, which Pi declares in a system message, and a cancelled run.
 const PI_SEEDS = [
   "echo-haiku55",
   "echo-gemini38",
   "echo-gpt61terra",
   "thinking-haiku55",
-  "thinking-gemini38",
+  "thinking-count-gemini38",
   "thinking-gpt6sol",
   "tool-error-gpt6sol",
   "parallel-tools-gpt6sol",
   "late-tool-gpt61terra",
+  "cancel-haiku55",
 ] as const;
 
 const VERCEL_SEEDS = [
@@ -802,7 +803,11 @@ function assertUsageInclusion(fw: string, scn: string, agjson: JsonValue[], nati
     const want = native.map((l) => obj(obj(l)?.["event"])).filter((e) => e?.["type"] === "message_end").map((e) => obj(obj(e?.["message"])?.["usage"]))
       .reduce((a, u) => a + (n(u, "input") ?? 0) + (n(u, "cacheRead") ?? 0) + (n(u, "cacheWrite") ?? 0), 0);
     const got = evs.filter((e) => e["type"] === "turn.done").reduce((a, e) => a + (n(obj(e["usage"]), "inputTokens") ?? 0), 0);
-    if (want === 0 || got !== want) bad.push(`turn inputTokens ${got} ≠ native ${want}`);
+    // A cancelled turn closes as turn.abort, which carries no usage; its message.end does.
+    if (evs.some((e) => e["type"] === "turn.abort")) {
+      const ended = evs.filter((e) => e["type"] === "message.end").reduce((a, e) => a + (n(obj(e["usage"]), "inputTokens") ?? 0), 0);
+      if (ended !== want) bad.push(`message.end inputTokens ${ended} ≠ native ${want}`);
+    } else if (want === 0 || got !== want) bad.push(`turn inputTokens ${got} ≠ native ${want}`);
   }
   if (fw === "adk") {
     // Gemini Live (a usageMetadata carrying responseTokenCount; draft.5): each

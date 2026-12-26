@@ -9,7 +9,7 @@
  * facet.tgz` resolves the facet's dependency without any registry hit).
  */
 import { execSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -21,6 +21,10 @@ const work = mkdtempSync(join(tmpdir(), "sp-pack-smoke-"));
 // shared TMPDIR. PACK_SMOKE_KEEP=1 keeps it for debugging. A failure still
 // throws after the cleanup, so the exit code and its output are unchanged.
 try {
+  // The packages release together, at one version.
+  const versions = Object.fromEntries(pkgs.map((p) => [p, JSON.parse(readFileSync(join(root, "packages", p, "package.json"), "utf8")).version]));
+  if (new Set(Object.values(versions)).size !== 1) throw new Error(`packages at different versions: ${JSON.stringify(versions)}`);
+
   const run = (cmd, cwd) => execSync(cmd, { cwd, stdio: "pipe" }).toString();
 
   // `pnpm pack` names tarballs `<scope-stripped>-<name>-<version>.tgz`, e.g.

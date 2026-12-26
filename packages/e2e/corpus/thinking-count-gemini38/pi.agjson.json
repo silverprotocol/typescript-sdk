@@ -1,0 +1,276 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_pi_1",
+    "threadId": "pi"
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_1",
+    "model": "gemini-3.8-flash"
+  },
+  {
+    "type": "tool.start",
+    "seq": 3,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_3951025106299668668",
+    "name": "echo",
+    "messageId": "msg_turn_pi_1_1"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 4,
+    "toolCallId": "call_3951025106299668668",
+    "delta": "{\"message\":\"thinking-probe-gemini38\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "toolCallId": "call_3951025106299668668",
+    "input": {
+      "message": "thinking-probe-gemini38"
+    },
+    "signature": "EtEFCs4FAVjVB3vXVZy15mtynNfUDPI58O+F/IkaVPsVibr0VSA4xldAb+U8L9spIKVtgVIXTxEIlmOOdyGGQESUd9z8GWcL7OrVhBMAr0cL6acGicZUMC/jRKqw0+kLwWIMhHsBYilpX/NAmNwDA/uDdOWxBzoRGRAa8m0tXLPfyYULNK54NJRa/6E80xyxxQ6yLx0/fCpqtej/hKY1eH/AL0M/1fuH8KA83ykiYr3lrCgUDKU9gtqlyNoCtTcBqMmITvl5MegC+D285We+IGG/KTI5xUKQi35xHGxogBTjW23vQt87gvxj04c/BYjUfvdP80ivCg1rZ7t6nVihV9mS6BupBjI3Qcuv0sLcw7Hb2LFVZNLQu0Tr+B3KALJFXdn8/qtg0TcQq5stY16b/S/b1DZLoWTpOtqOun8rWPKT061fPdoKD1oOUUULCEEy5JW+0j/dEApzdOjdPloKBxxDOTfpNu2aOJ7kVoeHQBGrJeri0HdcsHk3xbq/kHP3Y+w3MC8NILKfaUd5NTHNpkXUtjESiurgTmGDBWF+WBXIxYsX7mueVUR+s8BuhqIU9JHzU/oWRnjWpSZuvl6ESJOM2rApKS+1VLL408khfwV6z3MBgUOT5g58gLiynJXrBbJuiq76Qh4az+iWTXU0vvmj5RsQIMHeN+8mo1KCJ8+2hsd4OkIPn1bqJcOsPh3jAdp8HkzdCMhNy0zYgsA/VjqwWrejjj0Ut1Mezp88rLLVAe3ibsPsfmagUpvjPbmmEvwHPsHtfXXy0wdmy2sYjtufZuEaiQYw0zcN/VX6GeE4LGKiSgggWTyGl1vS2K3osIt1lFZHC4nmxY3BirMXP6mUXCBxRcMBxMLyPFLHaYMieBtRFA15ikpVXQWmTKw+yg/xP4hRlej0Q9Eo1bpGboxCBUBomdk6BvnkI8eVgQyCJJMVyJ+CYU/DG8ehy8yFgEQqEw==",
+    "turnId": "turn_pi_1",
+    "seq": 5
+  },
+  {
+    "type": "text.start",
+    "seq": 6,
+    "id": "msg_turn_pi_1_1_b1",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 7,
+    "id": "msg_turn_pi_1_1_b1",
+    "messageId": "msg_turn_pi_1_1",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_1",
+    "metadata": {
+      "api": "google-generative-ai",
+      "provider": "google",
+      "responseId": "Czcva4a8PPyM0-kP5OKwuA4",
+      "stopReason": "toolUse",
+      "rawStopReason": "STOP",
+      "timestamp": 1798256395736,
+      "durationMs": 3409,
+      "thinkingLevel": "high",
+      "cost": {
+        "input": 0.0002055,
+        "output": 0.0010875,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.0012929999999999999,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 8
+  },
+  {
+    "type": "message.end",
+    "seq": 9,
+    "id": "msg_turn_pi_1_1",
+    "usage": {
+      "inputTokens": 137,
+      "outputTokens": 145,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 124,
+      "totalTokens": 282,
+      "costUsd": 0.0012929999999999999
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 10,
+    "turnId": "turn_pi_1",
+    "toolCallId": "call_3951025106299668668",
+    "messageId": "turn_pi_1:call_3951025106299668668:result",
+    "content": [
+      {
+        "type": "text",
+        "text": "thinking-probe-gemini38"
+      }
+    ],
+    "outcome": "ok",
+    "_meta": {
+      "silverprotocol/piToolRun": {
+        "durationMs": 4
+      }
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_1",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 137,
+      "outputTokens": 145,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 124,
+      "totalTokens": 282,
+      "costUsd": 0.0012929999999999999
+    },
+    "seq": 11
+  },
+  {
+    "type": "step.start",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 12
+  },
+  {
+    "type": "message.start",
+    "seq": 13,
+    "id": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "threadId": "pi",
+    "role": "assistant",
+    "stepId": "step_turn_pi_1_2",
+    "model": "gemini-3.8-flash"
+  },
+  {
+    "type": "reasoning.start",
+    "seq": 14,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 15,
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "**Calculating divisibility constraints**\n\nI am currently evaluating the set of numbers up to sixty to find those divisible by three or seven. By applying floor division, I am determining the individual counts for each divisor and will soon compute their symmetric difference to exclude numbers sharing both factors.\n\n",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "reasoning.end",
+    "id": "msg_turn_pi_1_2_b0",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "seq": 16
+  },
+  {
+    "type": "text.start",
+    "seq": 17,
+    "id": "msg_turn_pi_1_2_b1",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 18,
+    "id": "msg_turn_pi_1_2_b1",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": "There are 24 numbers from 1 to 60 that are divisible by 3 or by",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 19,
+    "id": "msg_turn_pi_1_2_b1",
+    "messageId": "msg_turn_pi_1_2",
+    "delta": " 7, but not by both.",
+    "turnId": "turn_pi_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 20,
+    "id": "msg_turn_pi_1_2_b1",
+    "messageId": "msg_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "providerMetadata": {
+      "textSignature": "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"
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_pi_1_2",
+    "metadata": {
+      "api": "google-generative-ai",
+      "provider": "google",
+      "responseId": "Dzcva9C9DpzY9tMP24PE8Aw",
+      "stopReason": "stop",
+      "rawStopReason": "STOP",
+      "timestamp": 1798256399151,
+      "durationMs": 4518,
+      "thinkingLevel": "high",
+      "cost": {
+        "input": 0.0004515,
+        "output": 0.004515,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "total": 0.0049664999999999996,
+        "totalFromProvider": false
+      }
+    },
+    "turnId": "turn_pi_1",
+    "seq": 21
+  },
+  {
+    "type": "message.end",
+    "seq": 22,
+    "id": "msg_turn_pi_1_2",
+    "usage": {
+      "inputTokens": 301,
+      "outputTokens": 602,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 573,
+      "totalTokens": 903,
+      "costUsd": 0.0049664999999999996
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_turn_pi_1_2",
+    "turnId": "turn_pi_1",
+    "usage": {
+      "inputTokens": 301,
+      "outputTokens": 602,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 573,
+      "totalTokens": 903,
+      "costUsd": 0.0049664999999999996
+    },
+    "seq": 23
+  },
+  {
+    "type": "turn.done",
+    "seq": 24,
+    "turnId": "turn_pi_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 438,
+      "outputTokens": 747,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 697,
+      "totalTokens": 1185,
+      "costUsd": 0.0062594999999999994
+    }
+  }
+]

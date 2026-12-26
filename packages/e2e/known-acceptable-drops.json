@@ -3535,7 +3535,7 @@
   },
   {
     "path": "[*].tool_use_result",
-    "reason": "claude: string form only (an object form needs its own entries): the user frame's display restatement of a tool_result (here \"Error: \" + the hook-block text). Triage disposition (2026-09-23): it restates the tool_result content, which tool.done.content carries; no AgJSON home of its own, so no transform. First live in defer-tool-sonnet5-resume-deny.",
+    "reason": "claude: the user frame's display restatement of a tool_result (here \"Error: \" + the hook-block text). Triage disposition (2026-09-23): it restates the tool_result content, which tool.done.content carries; no AgJSON home of its own, so no transform. First live in defer-tool-sonnet5-resume-deny.",
     "reviewed": "any",
     "frameworks": [
       "claude"
@@ -4590,22 +4590,6 @@
     ]
   },
   {
-    "path": "[*].assistantMessageEvent.delta",
-    "reason": "pi: a streaming update's own label, index or finished block; the block is emitted as its start, delta and end events (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].assistantMessageEvent.partial.content[*].arguments.city",
-    "reason": "pi: the whole message so far, repeated on every update; message_end carries the finished message, which the facet emits (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
     "path": "[*].assistantMessageEvent.partial.content[*].arguments.message",
     "reason": "pi: the whole message so far, repeated on every update; message_end carries the finished message, which the facet emits (first live runs, 2026-12-26)",
     "reviewed": "any",
@@ -4774,14 +4758,6 @@
     ]
   },
   {
-    "path": "[*].message.content[*].arguments.city",
-    "reason": "pi: unfinished tool arguments inside an update; the finished ones are on tool.args.assembled",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
     "path": "[*].message.content[*].arguments.message",
     "reason": "pi: unfinished tool arguments inside an update; the finished ones are on tool.args.assembled",
     "reviewed": "any",
@@ -4790,32 +4766,8 @@
     ]
   },
   {
-    "path": "[*].message.content[*].text",
-    "reason": "pi: the user message Pi repeats (its input, never re-emitted), and unfinished text inside an update",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
     "path": "[*].message.content[*].thinkingSignature",
     "reason": "pi: an empty signature inside an update; the finished one is on reasoning.opaque",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].message.details.city",
-    "reason": "pi: a tool's details, never emitted (SPEC §2.1, host record); _meta marks the omission",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].message.errorMessage",
-    "reason": "pi: Pi's text for a cancelled run (\"Request was aborted\"); the turn closes turn.abort, reason cancelled. The text of a failed call is on turn.error",
     "reviewed": "any",
     "frameworks": [
       "pi"
@@ -4847,30 +4799,6 @@
   },
   {
     "path": "[*].messages[*].content[*].type",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].details.city",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].durationMs",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].errorMessage",
     "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
     "reviewed": "any",
     "frameworks": [
@@ -4942,47 +4870,7 @@
     ]
   },
   {
-    "path": "[*].messages[*].usage.cost.input",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].usage.cost.output",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].usage.cost.total",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
     "path": "[*].messages[*].usage.cost.totalFromProvider",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].usage.input",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].usage.output",
     "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
     "reviewed": "any",
     "frameworks": [
@@ -4992,46 +4880,6 @@
   {
     "path": "[*].messages[*].usage.reasoning",
     "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].messages[*].usage.totalTokens",
-    "reason": "pi: agent_end repeats every message of the run; each was emitted from its own message_end (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].result.content[*].type",
-    "reason": "pi: the block type, read to route the block",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].result.terminate",
-    "reason": "pi: the host's own signal to stop after this tool; a parked call closes the turn paused",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].toolResults[*].content[*].type",
-    "reason": "pi: turn_end repeats the step's tool results; each was emitted as its tool.done (first live runs, 2026-12-26)",
-    "reviewed": "any",
-    "frameworks": [
-      "pi"
-    ]
-  },
-  {
-    "path": "[*].toolResults[*].durationMs",
-    "reason": "pi: turn_end repeats the step's tool results; each was emitted as its tool.done (first live runs, 2026-12-26)",
     "reviewed": "any",
     "frameworks": [
       "pi"
@@ -5062,7 +4910,7 @@
     ]
   },
   {
-    "path": "[*].message.content",
+    "path": "[*].systemMessage.content",
     "reason": "pi: a system message's text, left out on purpose: it is the host's own prompt, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5070,7 +4918,7 @@
     ]
   },
   {
-    "path": "[*].message.toolsAdded[*].description",
+    "path": "[*].systemMessage.toolsAdded[*].description",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5078,7 +4926,7 @@
     ]
   },
   {
-    "path": "[*].message.toolsAdded[*].parameters.type",
+    "path": "[*].systemMessage.toolsAdded[*].parameters.type",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5086,7 +4934,7 @@
     ]
   },
   {
-    "path": "[*].message.toolsAdded[*].parameters.properties.topic.description",
+    "path": "[*].systemMessage.toolsAdded[*].parameters.properties.topic.description",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5094,7 +4942,7 @@
     ]
   },
   {
-    "path": "[*].message.toolsAdded[*].parameters.properties.topic.type",
+    "path": "[*].systemMessage.toolsAdded[*].parameters.properties.topic.type",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5102,7 +4950,7 @@
     ]
   },
   {
-    "path": "[*].message.toolsAdded[*].parameters.$schema",
+    "path": "[*].systemMessage.toolsAdded[*].parameters.$schema",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5126,7 +4974,7 @@
     ]
   },
   {
-    "path": "[*].messages[*].content",
+    "path": "[*].systemMessages[*].content",
     "reason": "pi: a system message's text, left out on purpose: it is the host's own prompt, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5134,7 +4982,7 @@
     ]
   },
   {
-    "path": "[*].messages[*].toolsAdded[*].description",
+    "path": "[*].systemMessages[*].toolsAdded[*].description",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5142,7 +4990,7 @@
     ]
   },
   {
-    "path": "[*].messages[*].toolsAdded[*].parameters.type",
+    "path": "[*].systemMessages[*].toolsAdded[*].parameters.type",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5150,7 +4998,7 @@
     ]
   },
   {
-    "path": "[*].messages[*].toolsAdded[*].parameters.properties.topic.description",
+    "path": "[*].systemMessages[*].toolsAdded[*].parameters.properties.topic.description",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5158,7 +5006,7 @@
     ]
   },
   {
-    "path": "[*].messages[*].toolsAdded[*].parameters.properties.topic.type",
+    "path": "[*].systemMessages[*].toolsAdded[*].parameters.properties.topic.type",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
     "reviewed": "any",
     "frameworks": [
@@ -5166,8 +5014,56 @@
     ]
   },
   {
-    "path": "[*].messages[*].toolsAdded[*].parameters.$schema",
+    "path": "[*].systemMessages[*].toolsAdded[*].parameters.$schema",
     "reason": "pi: a system message's tool schemas, left out on purpose: they are the host's own prompt material, and the facet sends one ext event with the counts of tools added and removed instead (corpus/late-tool-gpt61terra)",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].systemMessage.role",
+    "reason": "pi: a system message is one ext event with two counts, so its own members have no other place (corpus/late-tool-gpt61terra)",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].systemMessage.timestamp",
+    "reason": "pi: when a system message was added; the ext event for it carries two counts only (corpus/late-tool-gpt61terra)",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].systemMessages[*].role",
+    "reason": "pi: a system message is one ext event with two counts, so its own members have no other place (corpus/late-tool-gpt61terra)",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].systemMessages[*].timestamp",
+    "reason": "pi: when a system message was added; the ext event for it carries two counts only (corpus/late-tool-gpt61terra)",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].message.abortText",
+    "reason": "pi: the error text of a cancelled message, 'This operation was aborted'. The turn closes as turn.abort, which has no place for it (corpus/cancel-haiku55). A failed message's error text is not covered by this",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].messages[*].abortText",
+    "reason": "pi: the error text of a cancelled message, 'This operation was aborted'. The turn closes as turn.abort, which has no place for it (corpus/cancel-haiku55). A failed message's error text is not covered by this",
     "reviewed": "any",
     "frameworks": [
       "pi"
