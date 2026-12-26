@@ -305,8 +305,13 @@ copied there.
 OpenAI adds new kinds of output, and some have no counterpart in the SDK's stream, such as
 a `custom_tool_call`. Such an item is named in an `ext.openai.unparsed` event with
 `name: "output-item"` and its `itemType`, or `name: "content-part"` and its `partType` for
-a part of a message. The content is not sent, since it can be private. If your app needs
-it, read it from the SDK's own events on your server.
+a part of a message. For these, the content is not sent, since it can be private. If your
+app needs it, read it from the SDK's own events on your server.
+
+**With models that are not on the Responses API, a message part of another kind is sent with
+its content,** for example audio and its transcript: `name: "response_done"` and the `part`.
+So are the SDK's events that this package does not know. If your clients must not see that,
+remove `ext.openai.unparsed` events on your server.
 
 ## When you stop a run
 
