@@ -304,20 +304,6 @@
   },
   {
     "framework": "openai-agents",
-    "what": "how the run ended",
-    "kind": "our choice",
-    "effect": "A run that the user stopped looks like one whose connection broke. Until this changes, an app that stops a run has to remember that it did.",
-    "why": "The SDK ends its stream without a word about the stop. The app can see it on the SDK's result, but our package has no way to be told.",
-    "where": [
-      {
-        "scenario": "cancel",
-        "run": 1,
-        "actual": "cut off"
-      }
-    ]
-  },
-  {
-    "framework": "openai-agents",
     "what": "who the second agent's answer is from",
     "kind": "our choice",
     "effect": "The app sees that the work went to a second agent, but the answer does not say that it is from that agent.",
@@ -327,70 +313,6 @@
         "scenario": "helper",
         "run": 1,
         "actual": null
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
-    "what": "one text in one block",
-    "kind": "our choice",
-    "effect": "Every piece of an answer is a block of its own. Markdown that spans two pieces breaks.",
-    "why": "We open and close a block for each chunk ADK sends. The chunks are pieces of one text, so one open block would do.",
-    "where": [
-      {
-        "scenario": "text",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "tool",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "tool-error",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": false
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": false
-      },
-      {
-        "scenario": "thinking",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "sources",
-        "run": 1,
-        "actual": false
-      },
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": false
       }
     ]
   },
@@ -781,61 +703,6 @@
         "scenario": "picture",
         "run": 1,
         "actual": "none",
-        "notStreaming": true
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
-    "what": "thinking",
-    "kind": "defect",
-    "effect": "The thinking appears twice, the second time after the answer.",
-    "why": "ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking.",
-    "where": [
-      {
-        "scenario": "thinking",
-        "run": 1,
-        "actual": [
-          "The user asks about Turin. It is summer there.",
-          "The user asks about Turin. It is summer there."
-        ]
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
-    "what": "order",
-    "kind": "defect",
-    "effect": "The same: the second copy of the thinking comes after the answer.",
-    "why": "See the row above.",
-    "where": [
-      {
-        "scenario": "thinking",
-        "run": 1,
-        "actual": [
-          "thinking",
-          "text",
-          "thinking"
-        ]
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
-    "what": "pictures on the tool card",
-    "kind": "our choice",
-    "effect": "The card has no picture. The app gets it as raw extra data.",
-    "why": "ADK passes on an MCP tool's picture as it is. We make a text block of its text, but not a picture block of the picture.",
-    "where": [
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": 0
-      },
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": 0,
         "notStreaming": true
       }
     ]

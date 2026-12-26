@@ -140,7 +140,7 @@ const openai: Engine = async (modelUrl, c) => {
     ...(c.helper === true ? { handoffs: [new OpenAiAgent({ name: "helper", instructions: HELPER_INSTRUCTIONS, model: "gpt-6.1-terra", tools })] } : { tools }),
   });
   const runs: AgEvent[][] = [];
-  const read = async (stream: AsyncIterable<unknown> & { completed: Promise<unknown> }) => {
+  const read = async (stream: AsyncIterable<unknown> & { completed: Promise<unknown>; cancelled: boolean }) => {
     const n = createOpenaiNormalizer({ invokeId: `run${runs.length + 1}` });
     const events: AgEvent[] = [];
     const watch = onFirstText(c, () => controller.abort());
@@ -154,6 +154,7 @@ const openai: Engine = async (modelUrl, c) => {
     } catch (e) {
       if (!controller.signal.aborted) events.push(...n.push({ type: "__host_error__", code: "model_error", message: (e as Error).message } as never));
     }
+    if (stream.cancelled) events.push(...n.push({ type: "__host_cancelled__" } as never));
     runs.push([...events, ...n.flush()]);
   };
   const controller = new AbortController();

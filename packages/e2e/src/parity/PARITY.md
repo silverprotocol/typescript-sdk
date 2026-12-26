@@ -18,17 +18,17 @@ in, and the AI SDK and Pi have no second agent of their own. "same" means the sa
 
 | Scenario | claude-agent-sdk | claude-agent-sdk, not streaming | openai-agents | google-adk | google-adk, not streaming | vercel-ai | pi |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A plain answer | same | same | same | 2 | 1 | 1 | same |
-| A tool, then the answer | 1 | 1 | 1 | 3 | 2 | 1 | same |
-| A tool that fails, then the answer | 1 | 1 | 3 | 3 | 2 | 1 | same |
-| A tool that needs a yes: the run waits, the user approves, the run goes on | 1 | 1 | 1 | 6 | 5 | 1 | same |
-| Two tools at once, then the answer | 1 | 1 | 1 | 3 | 2 | 1 | same |
-| A tool that needs a yes: the user says no, the run goes on | 1 | 1 | 2 | 5 | 4 | 1 | same |
-| The model thinks, then answers | same | same | same | 4 | 1 | 1 | same |
+| A plain answer | same | same | same | 1 | 1 | 1 | same |
+| A tool, then the answer | 1 | 1 | 1 | 2 | 2 | 1 | same |
+| A tool that fails, then the answer | 1 | 1 | 3 | 2 | 2 | 1 | same |
+| A tool that needs a yes: the run waits, the user approves, the run goes on | 1 | 1 | 1 | 5 | 5 | 1 | same |
+| Two tools at once, then the answer | 1 | 1 | 1 | 2 | 2 | 1 | same |
+| A tool that needs a yes: the user says no, the run goes on | 1 | 1 | 2 | 4 | 4 | 1 | same |
+| The model thinks, then answers | same | same | same | 1 | 1 | 1 | same |
 | The model's server refuses the request | 3 | 3 | same | same | same | same | same |
-| The user stops the answer in the middle | same | not run | 1 | 1 | not run | 1 | same |
-| A tool that returns a picture, then the answer | 2 | 2 | 1 | 3 | 2 | 1 | same |
-| An answer that names its source | same | same | same | 2 | 1 | 1 | 1 |
+| The user stops the answer in the middle | same | not run | same | 1 | not run | 1 | same |
+| A tool that returns a picture, then the answer | 2 | 2 | 1 | 1 | 1 | 1 | same |
+| An answer that names its source | same | same | same | 1 | 1 | 1 | 1 |
 | The agent gives the work to a second agent | same | same | 2 | same | same | not run | not run |
 
 ## The differences
@@ -49,17 +49,12 @@ gives us nothing to do it with.
 | openai-agents | tool result | The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction. | framework limit | The SDK replaces the error's text before it reports the result. (@openai/agents-core 0.23.2, dist/tool.mjs) |
 | openai-agents | finish reason | While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them. | specification | We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH). |
 | openai-agents | tool status | A tool the user refused looks like one that worked. An app that sent the answer itself knows better. | specification | The specification closes a refused function tool as ok (section 8.0, item 20). The SDK marks a tool that ran, so an app can see on the result's extra data that this one did not. It gives the same picture when a guardrail refused the tool, so it does not say that the user did. |
-| openai-agents | how the run ended | A run that the user stopped looks like one whose connection broke. Until this changes, an app that stops a run has to remember that it did. | our choice | The SDK ends its stream without a word about the stop. The app can see it on the SDK's result, but our package has no way to be told. |
 | openai-agents | who the second agent's answer is from | The app sees that the work went to a second agent, but the answer does not say that it is from that agent. | our choice | We put the second agent's name on the hand-over, not on the messages after it. The SDK names that agent before its first message, and AgJSON has a field for it. The first agent is different: the SDK names it only after its first reply. |
-| google-adk | one text in one block | Every piece of an answer is a block of its own. Markdown that spans two pieces breaks. Only when streaming. | our choice | We open and close a block for each chunk ADK sends. The chunks are pieces of one text, so one open block would do. |
 | google-adk | tool result | The card of a tool that returned plain text shows no text, because this client shows only text and not data. | our choice | ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it. |
 | google-adk | tool result | The error's text has a few words in front. | framework limit | ADK adds them. (@google/adk 2.7.0, dist/esm/tools/function_tool.js) |
 | google-adk | waiting for the user | The approval points to a helper call of ADK's, not to the tool the user is asked about. | specification | The specification asks for the id that ADK accepts as the answer (section 8.0, item 26), which is the helper call's. The real call's id is carried as extra data only. |
 | google-adk | waiting for the user | After the answer, the approval still looks open in the stored conversation. | framework limit | ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The row goes away if we stop showing that call. (@google/adk 2.7.0, dist/esm/runner/runner.js) |
 | google-adk | extra tool cards | An approval shows a second card, adk_request_confirmation, which the user never asked for. | our choice | ADK asks through a tool call of its own, and we pass it on like any other. |
 | google-adk | model named | The app cannot show which model answered, except from extra data. | our choice | ADK names the model on the first event of the answer, and we carry it as extra data only. AgJSON has a field for it on the message. |
-| google-adk | thinking | The thinking appears twice, the second time after the answer. Only when streaming. | defect | ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking. |
-| google-adk | order | The same: the second copy of the thinking comes after the answer. Only when streaming. | defect | See the row above. |
-| google-adk | pictures on the tool card | The card has no picture. The app gets it as raw extra data. | our choice | ADK passes on an MCP tool's picture as it is. We make a text block of its text, but not a picture block of the picture. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
 | pi | sources | The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent). | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |
