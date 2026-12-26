@@ -68,10 +68,6 @@ type ContentBlockParam = Extract<UserContent, readonly unknown[]>[number];
 type ToolResultBlock = Extract<ContentBlockParam, { type: "tool_result" }>;
 type ToolResultContent = ToolResultBlock["content"];
 type ImageBlockSource = Extract<ContentBlockParam, { type: "image" }>["source"];
-// Assistant-side mcp_tool_result content (distinct shape from the user-side
-// tool_result content mapped by `toolResultContentToAgBlocks`).
-type McpToolResultBlock = Extract<BetaContentBlock, { type: "mcp_tool_result" }>;
-type McpToolResultContent = McpToolResultBlock["content"];
 
 // ─── Additional types derived from SDKMessage (version-correct) ──────────────
 type SDKResultMsg = Extract<SDKMessage, { type: "result" }>;
@@ -393,7 +389,9 @@ function assistantContentBlockToAgBlock(block: BetaContentBlock): AgBlock {
   };
 }
 
-// ─── user/tool_result content fan-out (spec §2 — tool.done content blocks) ────
+// ─── tool_result content fan-out (spec §2 — tool.done content blocks) ─────────
+// Used for a user frame's tool_result and for the assistant side's
+// mcp_tool_result, whose content can hold images from @anthropic-ai/sdk 1.25.0.
 // The tool_result block's `content` is a string OR an array of param blocks; map
 // to AgBlock[] (text / image), preserving the MCP content shape. The remaining
 // rich param blocks pass through as provider-raw (spec §2; plain JSON validated
@@ -412,24 +410,6 @@ function toolResultContentToAgBlocks(content: NonNullable<ToolResultContent>): A
       out.push({ type: "provider-raw", vendor: "anthropic", raw: carryVerbatim(part) });
     }
   }
-  return out;
-}
-
-// Assistant-side mcp_tool_result content → AgBlock[] (distinct shape from the
-// user-side tool_result content mapped by `toolResultContentToAgBlocks` above).
-// A `for...of` loop, not `.map` — the 2026-07-03 SDK-bump adaptation: the
-// 0.3.199 `SDKMessage` union widened enough that `.map`/`.forEach`/`.filter`
-// callback PARAMETER inference silently degrades to implicit `any` on this
-// content shape (a known TS limitation calling an array method on a value typed
-// as a union of structurally-different array types); a plain loop sidesteps it
-// without an explicit-but-redundant parameter annotation, matching this file's
-// established iteration style everywhere else.
-function mcpToolResultContentToAgBlocks(content: McpToolResultContent): AgBlock[] {
-  if (typeof content === "string") {
-    return content.length > 0 ? [{ type: "text", text: content }] : [];
-  }
-  const out: AgBlock[] = [];
-  for (const tb of content) out.push({ type: "text", text: tb.text });
   return out;
 }
 
@@ -680,7 +660,7 @@ function emitAssistantBlock(
     case "mcp_tool_result": {
       // MCP tool results from the assistant side: map to tool.done with content + outcome.
       const outcome: ToolOutcome = block.is_error ? "error" : "ok";
-      const content: AgBlock[] = mcpToolResultContentToAgBlocks(block.content);
+      const content: AgBlock[] = toolResultContentToAgBlocks(block.content);
       a.toolDone({
         toolCallId: block.tool_use_id,
         content,
@@ -2680,7 +2660,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           closedToolCallIds.add(block.tool_use_id);
           a.toolDone({
             toolCallId: block.tool_use_id,
-            content: mcpToolResultContentToAgBlocks(block.content),
+            content: toolResultContentToAgBlocks(block.content),
             outcome,
             isError: block.is_error,
             messageId,

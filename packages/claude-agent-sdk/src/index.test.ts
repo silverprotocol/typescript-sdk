@@ -3031,6 +3031,55 @@ describe("createClaudeNormalizer — server blocks semantic homes", () => {
     assertAllValid(evs);
   });
 
+  // From @anthropic-ai/sdk 1.25.0 an mcp_tool_result can hold images. The frames
+  // are plain values, so the test compiles against older type packages too.
+  describe("mcp_tool_result content that is not text", () => {
+    const RESULT = {
+      type: "mcp_tool_result",
+      tool_use_id: "mcptoolu_img",
+      is_error: false,
+      content: [
+        { type: "text", text: "a chart" },
+        { type: "image", source: { type: "base64", media_type: "image/png", data: "iVBORw0KGgo=" } },
+        { type: "a_later_kind", value: 1 },
+      ],
+    };
+    const EXPECTED = [
+      { type: "text", text: "a chart" },
+      { type: "image", source: { type: "base64", data: "iVBORw0KGgo=", mediaType: "image/png" } },
+      { type: "provider-raw", vendor: "anthropic", raw: { type: "a_later_kind", value: 1 } },
+    ];
+    const USE = { type: "mcp_tool_use", id: "mcptoolu_img", name: "draw", server_name: "charts", input: {} };
+    const envelope = { parent_tool_use_id: null, uuid: "00000000-0000-0000-0000-0000000000e1", session_id: "sess_fixture" };
+    const complete = { ...envelope, type: "assistant", message: { ...betaMessage([]), content: [USE, RESULT] } };
+    const partial = (event: unknown) => ({ ...envelope, type: "stream_event", event });
+    const streamed = [
+      partial({ type: "message_start", message: betaMessage([]) }),
+      partial({ type: "content_block_start", index: 0, content_block: USE }),
+      partial({ type: "content_block_stop", index: 0 }),
+      partial({ type: "content_block_start", index: 1, content_block: RESULT }),
+      partial({ type: "content_block_stop", index: 1 }),
+      partial({ type: "message_stop" }),
+    ];
+
+    it.each<[string, unknown[]]>([
+      ["a complete frame", [complete]],
+      ["a stream", streamed],
+    ])("%s keeps the image, and an unknown kind whole, on tool.done and in the fold", (_label, frames) => {
+      const n = createClaudeNormalizer();
+      const evs = [...[...frames, resultSuccess("end_turn")].flatMap((f) => n.push(JsonValue.parse(f))), ...n.flush()];
+      assertAllValid(evs);
+      expect(evs.filter((e) => e.type === "tool.done")).toEqual([
+        expect.objectContaining({ toolCallId: "mcptoolu_img", outcome: "ok", content: EXPECTED }),
+      ]);
+      const r = new Reducer();
+      for (const e of evs) r.push(e);
+      expect(r.needsResync).toBe(false);
+      const folded = r.result().messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
+      expect(folded).toEqual([expect.objectContaining({ toolCallId: "mcptoolu_img", content: EXPECTED })]);
+    });
+  });
+
   it("maps mcp_tool_result to tool.done (not provider-raw)", () => {
     const evs = run(
       assistantMsg([
