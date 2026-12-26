@@ -5524,6 +5524,31 @@ describe("createOpenaiNormalizer — web citations, in the order the SDK streams
   });
 });
 
+describe("createOpenaiNormalizer — a run that ends during a handoff", () => {
+  const natives: JsonValue[] = [
+    rawModel({ type: "response.created", response: { id: "r1" } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc_1", call_id: "h1", name: "transfer_to_B", arguments: "" } }),
+    rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [] } }),
+    runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", callId: "h1", name: "transfer_to_B", arguments: "{}" } }),
+  ];
+  const closes = (more: JsonValue[]): unknown[] => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_h", threadId: "t_h" });
+    const evs = [...natives, ...more].flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const ev of evs) r.push(AgEvent.parse(ev));
+    expect(r.needsResync).toBe(false);
+    return evs.flatMap((ev) => (ev.type === "turn.abort" || ev.type === "turn.error" ? [[ev.type, ev.turnId]] : []));
+  };
+
+  it("the nested turn closes before its parent, at the end of the stream and on a host error", () => {
+    expect(closes([])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"]]);
+    expect(closes([{ type: "__host_error__", code: "x", message: "m" }])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"], ["turn.error", "turn_inv_h_1"]]);
+    // Two transfers in one reply (SDK 0.6 and earlier open both): the later one first.
+    const second = runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", callId: "h2", name: "transfer_to_C", arguments: "{}" } });
+    expect(closes([second])).toEqual([["turn.abort", "turn_inv_h_handoff_2"], ["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"]]);
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();

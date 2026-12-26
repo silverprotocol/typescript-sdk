@@ -2407,8 +2407,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     a.emit({ type: "turn.abort", turnId: tid, reason: "stream-truncated" });
   }
 
-  /** O1: release every deferred close (insertion order: older rounds first). */
+  /** O1: release every deferred close (insertion order: older rounds first). A
+   *  handoff still in progress closes before its parent does (INV-FLUSH (2):
+   *  innermost nested turn first). */
   function releaseAllDeferredCloses(): void {
+    for (const open of openHandoffs.splice(0).reverse()) a.emit({ type: "turn.abort", turnId: open.turnId, reason: "stream-truncated" });
     for (const [tid, stashed] of stashedCloseByTurn) releaseDeferredClose(tid, stashed);
     stashedCloseByTurn.clear();
   }
