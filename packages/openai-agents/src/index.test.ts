@@ -10639,3 +10639,98 @@ describe("the ask id that the README tells hosts to use for an approval the stre
     }
   });
 });
+
+describe("createOpenaiNormalizer — an output item this version does not map is named", () => {
+  // The SDK makes no run-item from these, so the raw events are the only trace of them.
+  const secret = "PRIVATE";
+  const custom = { type: "custom_tool_call", id: "ct_1", call_id: "c1", name: secret, input: secret };
+  const answer = { type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Answer", annotations: [] }] };
+  const reply = (id: string, items: JsonValue[], live = true): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    ...(live ? items.flatMap((item, output_index) => [rawModel({ type: "response.output_item.added", output_index, item }), rawModel({ type: "response.output_item.done", output_index, item })]) : []),
+    rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "Answer" }),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: [...items, answer] } }),
+    runItem("message_output_created", { type: "message_output_item", rawItem: answer }),
+  ];
+  const fold = (natives: JsonValue[]): { named: unknown[]; evs: AgEvent[]; texts: string[]; resync: boolean; turns: unknown[] } => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_u", threadId: "t_u" });
+    const evs = [...natives.flatMap((e) => n.push(e)), ...n.flush()];
+    const r = new Reducer();
+    evs.forEach((e) => r.push(AgEvent.parse(e)));
+    const named = evs.flatMap((e) => (e.type === "ext.openai.unparsed" ? [{ name: Reflect.get(e, "name"), itemType: Reflect.get(e, "itemType") }] : []));
+    return { named, evs, texts: r.result().messages.flatMap((m) => m.content).flatMap((b) => (b.type === "text" ? [b.text] : [])), resync: r.needsResync, turns: r.result().turns.map((t) => t.outcome?.type) };
+  };
+
+  it.each([["live", true], ["only in the terminal output", false]])("%s: once, by its type, never with its content; the reply is unchanged", (_how, live) => {
+    const { named, evs, texts, resync, turns } = fold(reply("r1", [custom], live));
+    expect(named).toEqual([{ name: "output-item", itemType: "custom_tool_call" }]);
+    expect(JSON.stringify(evs)).not.toContain(secret);
+    expect([texts, resync, turns]).toEqual([["Answer"], false, ["success"]]);
+  });
+
+  it("each one: two of a type, with and without ids, in one reply and in two", () => {
+    const bare = { type: "zz_new", value: secret };
+    expect(fold(reply("r1", [custom, { ...custom, id: "ct_2" }, bare, bare])).named.map((x) => Reflect.get(Object(x), "itemType"))).toEqual(["custom_tool_call", "custom_tool_call", "zz_new", "zz_new"]);
+    expect(fold([...reply("r1", [bare]), ...reply("r2", [bare])]).named).toHaveLength(2);
+  });
+
+  it("as it arrives, so a stream cut before the reply ends names it too; an event with no index is matched by the id", () => {
+    const done = rawModel({ type: "response.output_item.done", item: custom });
+    expect(fold([rawModel({ type: "response.created", response: { id: "r1" } }), done]).named).toEqual([{ name: "output-item", itemType: "custom_tool_call" }]);
+    const [created, , , ...rest] = reply("r1", [custom]);
+    expect(fold([created!, done, ...rest]).named).toHaveLength(1);
+  });
+
+  it("with no response.created: still once", () => {
+    const [, ...rest] = reply("r1", [{ type: "zz_new" }]);
+    expect(fold(rest)).toMatchObject({ named: [{ name: "output-item", itemType: "zz_new" }], resync: false, turns: ["success"] });
+  });
+
+  it("a type that is no plain name is not repeated", () => {
+    for (const type of [`${secret} text`, "x".repeat(65), "", 7, null]) {
+      const { named, evs } = fold(reply("r1", [{ type, id: "z1" }]));
+      expect(named).toEqual([{ name: "output-item", itemType: undefined }]);
+      expect(JSON.stringify(evs)).not.toContain(secret);
+    }
+    expect(fold(reply("r1", ["text", null, 3, ["x"]])).named).toHaveLength(4);
+  });
+
+  it("from a model that is not on the Responses API: an unknown item is named, a hosted tool of any name is not", () => {
+    const wrapped = (data: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data });
+    const hosted = { type: "hosted_tool_call", id: "h1", name: "some_search", status: "completed", output: "R" };
+    const text = { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Answer" }] };
+    const { named, texts, resync } = fold([
+      wrapped({ type: "response_started" }),
+      wrapped({ type: "response_done", response: { id: "r1", output: [hosted, { type: "unknown", id: "u1", providerData: { value: secret } }, text] } }),
+      runItem("tool_called", { type: "tool_call_item", rawItem: hosted }),
+      runItem("message_output_created", { type: "message_output_item", rawItem: text }),
+    ]);
+    expect(named).toEqual([{ name: "output-item", itemType: "unknown" }]);
+    expect([texts, resync]).toEqual([["Answer"], false]);
+  });
+
+  it("an item that is mapped is not named", () => {
+    const known: JsonValue[] = [
+      { type: "reasoning", id: "rs_1", summary: [] },
+      { type: "web_search_call", id: "ws_1", status: "completed", action: { type: "search", query: "q" } },
+      { type: "shell_call_output", id: "so_1", call_id: "c", output: [], status: "completed" },
+      { type: "compaction", id: "cmp_1", encrypted_content: "b" },
+    ];
+    expect(fold(reply("r1", known)).named).toEqual([]);
+  });
+
+  it("a content part of a message that is neither text nor a refusal is named by its type", () => {
+    const odd = { ...answer, content: [...answer.content, { type: "zz_part", value: secret }] };
+    const natives = [
+      rawModel({ type: "response.created", response: { id: "r1" } }),
+      rawModel({ type: "response.output_text.delta", item_id: "msg_1", delta: "Answer" }),
+      rawModel({ type: "response.output_item.done", output_index: 0, item: odd }),
+      rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [odd] } }),
+    ];
+    const { evs, texts } = fold(natives);
+    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ name: "content-part", partType: "zz_part" }]);
+    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toHaveLength(1);
+    expect(JSON.stringify(evs)).not.toContain(secret);
+    expect(texts).toEqual(["Answer"]);
+  });
+});

@@ -300,6 +300,14 @@ key is this package's own, not one OpenAI sends: the keys this package adds are 
 top level of `providerMetadata`, and no field of the provider's reasoning item is
 copied there.
 
+## Output this package does not know
+
+OpenAI adds new kinds of output, and some have no counterpart in the SDK's stream, such as
+a `custom_tool_call`. Such an item is named in an `ext.openai.unparsed` event with
+`name: "output-item"` and its `itemType`, or `name: "content-part"` and its `partType` for
+a part of a message. The content is not sent, since it can be private. If your app needs
+it, read it from the SDK's own events on your server.
+
 ## When you stop a run
 
 If you abort a run (`signal`), the SDK's stream just ends, as it does when a connection
