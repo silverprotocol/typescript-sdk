@@ -12,8 +12,8 @@
  */
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, open, readlink, realpath, stat } from "node:fs/promises";
-import { basename, extname, resolve, sep } from "node:path";
+import { lstat, open, opendir, readlink, realpath, stat } from "node:fs/promises";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
 
 /** What the app stores about a shared file. */
 export interface SharedFile {
@@ -75,7 +75,10 @@ async function readInside(folder: string, asked: string): Promise<{ name: string
   // Settings, keys and sign-in files often have such a name (.env, .credentials.json, .ssh).
   if (path.slice(root.length).split(sep).some((part) => part.startsWith("."))) refuse();
   // O_NOFOLLOW: the file was not replaced by a link since. O_NONBLOCK: opening a named pipe does not hang.
-  const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(refuse);
+  // Linux: hold the folder and open the file from it. Whatever is swapped from now on, this stays the file's folder.
+  const held = process.platform === "linux" ? await open(dirname(path), constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW).catch(refuse) : undefined;
+  const inFolder = held === undefined ? dirname(path) : `/proc/self/fd/${held.fd}`;
+  const file = await open(join(inFolder, basename(path)), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(async () => { await held?.close(); return refuse(); });
   try {
     const { dev } = await stat(root);
     const check = async () => {
@@ -83,10 +86,14 @@ async function readInside(folder: string, asked: string): Promise<{ name: string
       // A second name for the same file (a hard link) can belong to a file outside the folder. It can't when the
       // folder's file system holds nothing else: such a name never crosses from one file system to another.
       if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== dev) refuse();
+      // While Linux removes a name, it lowers the count first and marks the name as gone later. It lets nobody list
+      // the folder until both are done, so this waits, and what follows belongs to the count above.
+      const list = await opendir(inFolder).catch(refuse);
+      await list.read().catch(refuse).finally(() => list.close());
       // The folder can change between the check and the opening. Linux can say where the opened file really is; it
       // writes " (deleted)" after the name of one that is gone, so a name with that ending proves nothing. Elsewhere
-      // this only looks a second time. On no system is it certain: a program that changes the folder at the right
-      // moment may still win.
+      // this only looks a second time, and a program that changes the folder at the right moment can win. On Linux we
+      // have not seen that, on its own file systems; a network folder may not keep the order this relies on.
       const opensAt = process.platform === "linux" ? await readlink(`/proc/self/fd/${file.fd}`).catch(refuse) : await realpath(path).catch(refuse);
       if (opensAt !== path || path.endsWith(" (deleted)")) refuse();
       // And the path still leads to this very file, not to one that took its place.
@@ -104,11 +111,12 @@ async function readInside(folder: string, asked: string): Promise<{ name: string
       if (bytesRead === 0) break;
       filled += bytesRead;
     }
-    // Once more: Linux lowers the count of names a moment before it marks a removed name as gone.
+    // Once more, after reading. In our runs this did not change how often an attack won.
     await check();
     return { name: basename(path), bytes: bytes.subarray(0, filled) };
   } finally {
     await file.close();
+    await held?.close();
   }
 }
 
