@@ -282,14 +282,28 @@ describe("createAdkNormalizer — the client-abort route is keyed on the seal's 
     }
   });
 
+  // The kept @google/adk 2.6.0 streams.
   it("the engine-built lone 429 (errorCode beside errorMessage, ending the run) still emits one error and closes turn.error 429", () => {
+    const lone = readdirSync(join(FIXTURES, "adk-error-2.6.0")).filter((f) => f.startsWith("lone-429.") && f.endsWith(".2.6.0.native.json"));
+    expect(lone.length).toBeGreaterThanOrEqual(2);
+    for (const f of lone) {
+      for (const host of [false, true]) {
+        const r = fold(f, readNatives(join(FIXTURES, "adk-error-2.6.0", f)), host);
+        expect(r.all.filter((e) => e.type === "error").map((e) => member(e, "code")), r.label).toEqual(["429"]);
+        expect(r.all.filter((e) => TERMINAL.has(e.type)).map((e) => [e.type, member(e, "code")]), r.label).toEqual([["turn.error", "429"]]);
+        expect(r.all.at(-1)?.type, r.label).toBe("turn.error");
+      }
+    }
+  });
+
+  it("the same rate-limit error at @google/adk 2.7.0, whose code is UNKNOWN_ERROR, emits one error and closes turn.error UNKNOWN_ERROR", () => {
     const lone = readdirSync(join(FIXTURES, "adk-error")).filter((f) => f.startsWith("lone-429.") && f.endsWith(".native.json"));
     expect(lone.length).toBeGreaterThanOrEqual(2);
     for (const f of lone) {
       for (const host of [false, true]) {
         const r = fold(f, readNatives(join(FIXTURES, "adk-error", f)), host);
-        expect(r.all.filter((e) => e.type === "error").map((e) => member(e, "code")), r.label).toEqual(["429"]);
-        expect(r.all.filter((e) => TERMINAL.has(e.type)).map((e) => [e.type, member(e, "code")]), r.label).toEqual([["turn.error", "429"]]);
+        expect(r.all.filter((e) => e.type === "error").map((e) => member(e, "code")), r.label).toEqual(["UNKNOWN_ERROR"]);
+        expect(r.all.filter((e) => TERMINAL.has(e.type)).map((e) => [e.type, member(e, "code")]), r.label).toEqual([["turn.error", "UNKNOWN_ERROR"]]);
         expect(r.all.at(-1)?.type, r.label).toBe("turn.error");
       }
     }
