@@ -138,6 +138,27 @@ with claude-agent-sdk 0.3.282, 0.3.348 and 0.3.358. The package then carries the
 sign-in text, in `output` and `error`. Empty this event for everyone who must not
 complete the sign-in.
 
+### Files that Claude Code saves on your server
+
+When a tool returns a picture, a PDF, audio or a very long text, Claude Code can
+save it on your server and write the file's full path into the result's text, for
+example `[Image: source: /home/app/.claude/projects/.../tool-results/mcp-shop-blob-1.png]`.
+That is the text the model received, and the package passes it on as it is, in the
+`content` of `tool.done`. So your clients and your stored events hold the path.
+
+A picture is also in the event, as an `image` block. A PDF and audio are not, and
+of a long text the event holds the beginning at most.
+
+What to do with these files is up to your app:
+
+- **Your own tool:** store the file yourself and return a link to it, instead of
+  the file.
+- **Someone else's tool:** copy the file on your server when the SDK's message
+  arrives, and serve the copy to users who may see that conversation.
+- **Clients should not see the path:** change the text on your server before you
+  send or store the event. Keep the event itself, because a missing one leaves a
+  gap in `seq`. An answer of the model can quote the path too.
+
 ### Secrets for HTTP hooks
 
 Do not put a secret in the `url` of a Claude Code `type: "http"` hook, whether
