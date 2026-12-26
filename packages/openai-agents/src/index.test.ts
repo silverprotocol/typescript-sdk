@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { AgBlock, AgEvent, AgProviderMeta, AgReduceResult, AG_EVENT_MAX_DEPTH, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent } from "@silverprotocol/core";
 import { createOpenaiNormalizer, mapFinishReason } from "./index.js";
@@ -10557,5 +10558,23 @@ describe("createOpenaiNormalizer — a vendor JSON string's nesting depth", () =
     expect(innermost(Reflect.get(sc ?? {}, "v"))).toEqual(capped ? JSON_SAFE_MAX_DEPTH_MARK : []);
     // The output string rides the tool result whole either way.
     expect(JSON.stringify(Reflect.get(done ?? {}, "content"))).toContain(JSON.stringify(out).slice(1, 40));
+  });
+});
+
+describe("the ask id that the README tells hosts to use for an approval the stream does not show", () => {
+  it("is the package's own, for a function, a shell and a hosted MCP call", () => {
+    // Hosts have copied this code. If this test fails, their asks no longer match the package's.
+    expect(readFileSync(new URL("../README.md", import.meta.url), "utf8")).toContain("({ askId: `approval_${callId}`, kind: \"approval\" as const, toolCallId: callId })");
+    const items: { [k: string]: JsonValue }[] = [
+      { type: "function_call", callId: "call_1", id: "fc_1", name: "t", arguments: "{}", status: "completed" },
+      { type: "shell_call", callId: "call_2", id: "sh_1", action: { commands: ["ls"] }, status: "completed" },
+      { type: "hosted_tool_call", id: "mcpr_1", name: "mcp_approval_request", status: "completed", providerData: { type: "mcp_approval_request", id: "mcpr_1" } },
+    ];
+    for (const rawItem of items) {
+      const callId = "callId" in rawItem ? rawItem.callId : rawItem.id;
+      const n = createOpenaiNormalizer({ invokeId: "inv_r", threadId: "t_r" });
+      const asks = n.push({ type: "run_item_stream_event", name: "tool_approval_requested", item: { type: "tool_approval_item", rawItem } }).filter((ev) => ev.type === "hitl.ask");
+      expect(asks).toMatchObject([{ askId: `approval_${String(callId)}`, kind: "approval", toolCallId: callId }]);
+    }
   });
 });

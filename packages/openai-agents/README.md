@@ -370,7 +370,12 @@ if (asks.length > 0) {
 
 - **`agEvents` holds the events of this run only,** and yours continue its `seq`.
 - **Give the turn an id of its own.** Naming the turn that has closed stops the fold.
-- The earlier turn stays `aborted`. To show how the run ended, use the last turn.
+- **Keep the ask id as it is here:** `approval_` and the id of the call or request. The
+  package makes the same one for the approvals it shows, so a request never has two ids,
+  and you can match an answer to it.
+- **The earlier turn stays `aborted`.** A client that shows every aborted turn as a failure
+  still shows one here; this version can't avoid that. To show how the run ended, use the
+  last turn.
 - An inner agent's call is not in the stream either: only your code knows the tool's name
   and arguments (`interruption.name`, `interruption.arguments`). They can be private.
 
