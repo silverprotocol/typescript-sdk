@@ -1686,9 +1686,10 @@ function unmappedUsageDetails(usage: unknown): { [k: string]: JsonValue } | unde
  * them there, 0 at the top level); a top-level `annotations` is read first.
  * Anything but an array is no annotations.
  */
-function partAnnotations(part: OpenAIOutputText): JsonValue[] {
+function partAnnotations(part: { readonly [k: string]: unknown } | OpenAIOutputText): JsonValue[] {
   const top: unknown = part.annotations;
-  const nested: unknown = part.providerData?.annotations;
+  const providerData: unknown = "providerData" in part ? part.providerData : undefined;
+  const nested: unknown = isJsonObject(providerData) ? providerData.annotations : undefined;
   const raw = Array.isArray(top) ? top : Array.isArray(nested) ? nested : undefined;
   if (raw === undefined) return [];
   const parsed = JsonValue.parse(raw);
@@ -1700,14 +1701,17 @@ function partAnnotations(part: OpenAIOutputText): JsonValue[] {
  * to an AgCitation; every other annotation (file_citation,
  * container_file_citation, file_path, …) has no citation target and stays
  * verbatim in `unmapped`, for the `ext.openai.late-citations` carry (SPEC:965:
- * never dropped silently).
+ * never dropped silently). `before` is the length of the text that precedes the
+ * part in its block, where the offsets count from.
  */
-function splitAnnotations(raw: readonly JsonValue[], partText: string): { citations?: AgCitation[]; unmapped: JsonValue[] } {
+function splitAnnotations(raw: readonly JsonValue[], partText: string, before = 0): { citations?: AgCitation[]; unmapped: JsonValue[] } {
   const citations: AgCitation[] = [];
   const unmapped: JsonValue[] = [];
-  for (const ann of raw) {
-    if (!isJsonObject(ann) || ann.type !== "url_citation" || typeof ann.url !== "string") {
-      unmapped.push(ann);
+  for (const part of raw) {
+    // Chat Completions nests the fields: `{type: "url_citation", url_citation: {…}}`.
+    const ann = isJsonObject(part) && part.type === "url_citation" && isJsonObject(part.url_citation) ? part.url_citation : part;
+    if (!isJsonObject(part) || !isJsonObject(ann) || part.type !== "url_citation" || typeof ann.url !== "string") {
+      unmapped.push(part);
       continue;
     }
     // Extract the cited substring from the part text when both offsets are present
@@ -1725,8 +1729,8 @@ function splitAnnotations(raw: readonly JsonValue[], partText: string): { citati
       indexFrame: "response",
     };
     if (typeof ann.title === "string") cit.title = ann.title;
-    if (startIdx !== undefined) cit.startIndex = startIdx;
-    if (endIdx !== undefined) cit.endIndex = endIdx;
+    if (startIdx !== undefined) cit.startIndex = startIdx + before;
+    if (endIdx !== undefined) cit.endIndex = endIdx + before;
     citations.push(cit);
   }
   return { ...(citations.length > 0 ? { citations } : {}), unmapped };
@@ -2181,6 +2185,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   // its tool results land) — consumed by `emitRoundClose`.
   const interimAtStart = new Set<string>();
   const stashedEndFields = new Map<string, { phase?: string; providerMetadata?: AgProviderMeta; citations?: AgCitation[] }>();
+  // Message items whose url citations came with the terminal output, so the run-item,
+  // which lands after it, does not carry them again.
+  const citedItems = new Set<string>();
   // O1 (fold/flush option 1): callId → the askId of the `hitl.ask{approval}`
   // emitted for it. A deferred round whose still-pending call has one flushes
   // as `paused` naming that ask (INV-FLUSH (2)).
@@ -2533,6 +2540,31 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
               ...(f.phase !== undefined ? { phase: f.phase } : {}),
             },
       );
+    }
+  }
+
+  /**
+   * The url citations of a terminal event's message items, for the `text.end` of their
+   * text, which the round's close sends. The run-item that also carries them lands after
+   * the close, where the text block has ended.
+   */
+  function noteTerminalCitations(output: JsonValue | undefined): void {
+    for (const member of Array.isArray(output) ? output : []) {
+      if (!isJsonObject(member) || member.type !== "message" || !Array.isArray(member.content)) continue;
+      const id = member.id;
+      if (typeof id !== "string" || !openTextStreams.has(id)) continue;
+      // The item's text parts share one block, so a later part's offsets are moved
+      // behind the text before it.
+      const citations: AgCitation[] = [];
+      let before = 0;
+      for (const part of member.content) {
+        if (!isJsonObject(part) || part.type !== "output_text" || typeof part.text !== "string") continue;
+        citations.push(...(splitAnnotations(partAnnotations(part), part.text, before).citations ?? []));
+        before += part.text.length;
+      }
+      if (citations.length === 0) continue;
+      stashedEndFields.set(id, { ...stashedEndFields.get(id), citations });
+      citedItems.add(id);
     }
   }
 
@@ -2970,6 +3002,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         // clears these, but a deferred close needs them later (Task 4b).
         const currentTurnId = turnId;
         const currentMsgId = msgId;
+        noteTerminalCitations(ev.response.output);
         const textStreamIds = Array.from(openTextStreams);
         const reason = ev.response.incomplete_details?.reason;
         const usage = mapUsage(ev.response.usage);
@@ -3190,7 +3223,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   /** End any still-open text streams (defensive), then close the open message. */
   function endOpenStreamsAndCloseMessage(): void {
     if (msgId !== undefined) {
-      for (const streamId of openTextStreams) a.textEnd(streamId, msgId);
+      endStashedTextStreams(msgId, Array.from(openTextStreams));
       endOpenRefusalBlocks(msgId);
       a.closeMessage(msgId);
     }
@@ -3311,8 +3344,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // carries every annotation on the ext.
           const closedAnnotations = partAnnotations(part);
           if (closedAnnotations.length > 0) {
-            const split = isStashedTextStream(item.id) ? splitAnnotations(closedAnnotations, part.text) : undefined;
-            if (split?.citations !== undefined) {
+            // The terminal output may have brought the url citations already.
+            const cited = citedItems.has(item.id);
+            const split = cited || isStashedTextStream(item.id) ? splitAnnotations(closedAnnotations, part.text) : undefined;
+            if (!cited && split?.citations !== undefined) {
               stashedEndFields.set(item.id, { ...stashedEndFields.get(item.id), citations: split.citations });
             }
             const carry = split?.citations !== undefined ? split.unmapped : closedAnnotations;

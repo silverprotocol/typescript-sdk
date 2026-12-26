@@ -523,14 +523,12 @@ its `tool.done` from its one run-item:
   string error (an `mcp_list_tools` failure) is `errorText` alone, and an
   empty string rides `tool.done.providerMetadata.error`.
 
-A message's output_text annotations arrive in its `message_output_created`,
-under the part's `providerData`. While its round's close is held, a
-`url_citation` lands as `citations` on the message's text block, and any
-other annotation (such as a `file_citation`) rides
-`ext.openai.late-citations`. A message that arrives after its round closed
-carries all its annotations on `ext.openai.late-citations`. So does a web
-citation from Chat Completions in every case: its fields are nested under
-`url_citation`.
+A `url_citation` lands as `citations` on the message's text block, also in the
+shape Chat Completions sends, with its fields nested under `url_citation`. Any
+other annotation (such as a `file_citation`) rides `ext.openai.late-citations`.
+So does every annotation of a message whose id is not the one its text streamed
+under, and a `url_citation` that only the message's own item brings, after its
+round has closed.
 
 A hosted MCP approval request is not resolved. Its `tool.start` (with
 `toolCallId` the request id and the request's `arguments` as
