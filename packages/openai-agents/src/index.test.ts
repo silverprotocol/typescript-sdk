@@ -4617,6 +4617,26 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(itemIds([...lost, ...responses("r1", ["A"]).slice(1, -1), messageRun(messageItem([cited("file_citation")], "m_r1"))])).toEqual(["m_r1"]);
   });
 
+  it("the citation shape Chat Completions sends, with its fields nested, is on the text too", () => {
+    const part = (own: JsonValue): JsonValue => ({ type: "output_text", text: "See A.", providerData: { annotations: [own] } });
+    const content = (own: JsonValue): { evs: AgEvent[]; blocks: unknown[] } => {
+      const { evs, r } = run([delta("See A."), done([messageItem([part(own)])]), messageRun(messageItem([part(own)]))]);
+      return { evs, blocks: r.result().messages.flatMap((m) => m.content) };
+    };
+    const nested = content({ type: "url_citation", url_citation: { url: "https://x.example", title: "T", start_index: 4, end_index: 5 } });
+    expect(nested.blocks).toMatchObject([{ text: "See A.", citations: [{ url: "https://x.example", title: "T", citedText: "A", startIndex: 4, endIndex: 5 }] }]);
+    expect(nested.evs.some((ev) => ev.type.startsWith("ext."))).toBe(false);
+    // One with no url in either place is carried whole.
+    const without = { type: "url_citation", url_citation: { title: "T" } };
+    expect(content(without).evs.filter((ev) => ev.type === "ext.openai.late-citations")).toMatchObject([{ annotations: [without] }]);
+  });
+
+  it("a run that ends during a handoff: the inner turn closes first", () => {
+    const transfer = { type: "function_call", id: "FAKE_ID", callId: "h1", name: "transfer_to_B", arguments: "{}" };
+    const { evs } = run([started, done([transfer]), runItem("handoff_requested", { type: "handoff_call_item", rawItem: transfer })]);
+    expect(evs.flatMap((ev) => (ev.type === "turn.abort" ? [ev.turnId] : []))).toEqual(["turn_inv_u_handoff_1", "turn_inv_u_r1"]);
+  });
+
   it("a refusal closes as one", () => {
     const refusal = messageItem([{ type: "refusal", refusal: "no" }]);
     const { r } = run([started, chunk({ refusal: "no" }), chunk({}, "stop"), done([refusal]), messageRun(refusal)]);
@@ -5588,6 +5608,16 @@ describe("createOpenaiNormalizer — web citations, in the order the SDK streams
     expect(blocks[0]).toMatchObject({ ...cited, phase: "interim" });
   });
 
+  it("two text parts in one message: the second one's offsets count from the start of the text", () => {
+    const part = (text: string, from: number, to: number): JsonValue => ({ type: "output_text", text, annotations: [{ ...url, start_index: from, end_index: to }] });
+    const { blocks } = run([
+      rawModel({ type: "response.created", response: { id: "r1" } }),
+      ...["See Turin.", " Or Rome."].map((delta, i) => rawModel({ type: "response.output_text.delta", item_id: "m1", content_index: i, delta })),
+      rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [{ type: "message", id: "m1", role: "assistant", content: [part("See Turin.", 4, 9), part(" Or Rome.", 4, 8)] }] } }),
+    ]);
+    expect(blocks).toMatchObject([{ text: "See Turin. Or Rome.", citations: [{ citedText: "Turin", startIndex: 4, endIndex: 9 }, { citedText: "Rome", startIndex: 14, endIndex: 18 }] }]);
+  });
+
   it("control: no annotations adds nothing", () => {
     const plain = run(round([]));
     expect(plain.blocks[0]).not.toHaveProperty("citations");
@@ -5614,6 +5644,14 @@ describe("createOpenaiNormalizer — a run that ends during a handoff", () => {
   it("the nested turn closes before its parent, at the end of the stream and on a host error", () => {
     expect(closes([])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"]]);
     expect(closes([{ type: "__host_error__", code: "x", message: "m" }])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"], ["turn.error", "turn_inv_h_1"]]);
+    // An approval that waits beside the open transfer: the parent closes as paused, after it.
+    const gated = { type: "function_call", callId: "c9", name: "t", arguments: "{}" };
+    const n = createOpenaiNormalizer({ invokeId: "inv_h", threadId: "t_h" });
+    const added = rawModel({ type: "response.output_item.added", output_index: 1, item: { type: "function_call", id: "fc_9", call_id: "c9", name: "t", arguments: "" } });
+    const asked = runItem("tool_approval_requested", { type: "tool_approval_item", rawItem: gated });
+    const outcomeType = (ev: AgEvent): unknown => ("outcome" in ev && typeof ev.outcome === "object" && ev.outcome !== null && "type" in ev.outcome ? ev.outcome.type : undefined);
+    const paused = [...natives.slice(0, 2), added, ...natives.slice(2), asked].flatMap((ev) => n.push(ev)).concat(n.flush());
+    expect(paused.flatMap((ev) => (ev.type === "turn.abort" ? [[ev.turnId, ev.reason]] : ev.type === "turn.done" ? [[ev.turnId, outcomeType(ev)]] : []))).toEqual([["turn_inv_h_handoff_1", "stream-truncated"], ["turn_r1", "paused"]]);
     // Two transfers in one reply (SDK 0.6 and earlier open both): the later one first.
     const second = runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", callId: "h2", name: "transfer_to_C", arguments: "{}" } });
     expect(closes([second])).toEqual([["turn.abort", "turn_inv_h_handoff_2"], ["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"]]);

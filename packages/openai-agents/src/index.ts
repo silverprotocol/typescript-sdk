@@ -1629,14 +1629,17 @@ function partAnnotations(part: { readonly [k: string]: unknown } | OpenAIOutputT
  * to an AgCitation; every other annotation (file_citation,
  * container_file_citation, file_path, …) has no citation target and stays
  * verbatim in `unmapped`, for the `ext.openai.late-citations` carry (SPEC:965:
- * never dropped silently).
+ * never dropped silently). `before` is the length of the text that precedes the
+ * part in its block, where the offsets count from.
  */
-function splitAnnotations(raw: readonly JsonValue[], partText: string): { citations?: AgCitation[]; unmapped: JsonValue[] } {
+function splitAnnotations(raw: readonly JsonValue[], partText: string, before = 0): { citations?: AgCitation[]; unmapped: JsonValue[] } {
   const citations: AgCitation[] = [];
   const unmapped: JsonValue[] = [];
-  for (const ann of raw) {
-    if (!isJsonObject(ann) || ann.type !== "url_citation" || typeof ann.url !== "string") {
-      unmapped.push(ann);
+  for (const part of raw) {
+    // Chat Completions nests the fields: `{type: "url_citation", url_citation: {…}}`.
+    const ann = isJsonObject(part) && part.type === "url_citation" && isJsonObject(part.url_citation) ? part.url_citation : part;
+    if (!isJsonObject(part) || !isJsonObject(ann) || part.type !== "url_citation" || typeof ann.url !== "string") {
+      unmapped.push(part);
       continue;
     }
     // Extract the cited substring from the part text when both offsets are present
@@ -1654,8 +1657,8 @@ function splitAnnotations(raw: readonly JsonValue[], partText: string): { citati
       indexFrame: "response",
     };
     if (typeof ann.title === "string") cit.title = ann.title;
-    if (startIdx !== undefined) cit.startIndex = startIdx;
-    if (endIdx !== undefined) cit.endIndex = endIdx;
+    if (startIdx !== undefined) cit.startIndex = startIdx + before;
+    if (endIdx !== undefined) cit.endIndex = endIdx + before;
     citations.push(cit);
   }
   return { ...(citations.length > 0 ? { citations } : {}), unmapped };
@@ -2370,9 +2373,15 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       if (!isJsonObject(member) || member.type !== "message" || !Array.isArray(member.content)) continue;
       const id = member.id;
       if (typeof id !== "string" || !openTextStreams.has(id)) continue;
-      const citations = member.content.flatMap((part) =>
-        isJsonObject(part) && part.type === "output_text" ? (splitAnnotations(partAnnotations(part), typeof part.text === "string" ? part.text : "").citations ?? []) : [],
-      );
+      // The item's text parts share one block, so a later part's offsets are moved
+      // behind the text before it.
+      const citations: AgCitation[] = [];
+      let before = 0;
+      for (const part of member.content) {
+        if (!isJsonObject(part) || part.type !== "output_text" || typeof part.text !== "string") continue;
+        citations.push(...(splitAnnotations(partAnnotations(part), part.text, before).citations ?? []));
+        before += part.text.length;
+      }
       if (citations.length === 0) continue;
       stashedEndFields.set(id, { ...stashedEndFields.get(id), citations });
       citedItems.add(id);

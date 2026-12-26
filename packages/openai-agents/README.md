@@ -474,10 +474,14 @@ is never released this way.
 
 ## Web citations
 
-On the Responses API, a `url_citation` lands as `citations` on the message's text block.
-Any other annotation (such as a `file_citation`) rides `ext.openai.late-citations`. So
-does every annotation of a message whose id is not the one its text streamed under, and a
-web citation from Chat Completions, whose fields are nested under `url_citation`.
+A `url_citation` lands as `citations` on the message's text block, also in the shape Chat
+Completions sends, with its fields nested under `url_citation`. Any other annotation (such
+as a `file_citation`) rides `ext.openai.late-citations`. So does every annotation of a
+message whose id is not the one its text streamed under.
+
+**If you upgrade from 0.12.20 or earlier,** clients get two things they did not get before:
+`citations` on the text of a reply with web sources, and the text of a refusal (see below),
+which was an empty reply.
 
 ## Refusals
 
