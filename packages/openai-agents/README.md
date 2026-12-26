@@ -721,6 +721,11 @@ By default the stem is a random `openai_<16 hex>` drawn once per normalizer.
 Pass `createOpenaiNormalizer({ invokeId })` to make the output deterministic
 (replay, tests). An `invokeId` you pass must be unique per invoke within a fold.
 
+**Known limit:** if a server sends a function call with the same id again in a later reply
+of the same run, the client's view stops at that call, and the rest of the run is missing,
+the final answer too. This happens with models on the Responses API. We have not seen a
+server do this.
+
 **Known limit:** if a server uses a call id again in a later run, and both runs were resumed
 after an approval, the second result gets the ids of the first (`turn_resume_<call id>`,
 `msg_turn_resume_<call id>` and `<call id>:result`). The fold then stops, and that run's
