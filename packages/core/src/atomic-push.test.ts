@@ -344,3 +344,69 @@ describe("withAtomicPush: an emitted event shares no object with the pushed nati
     expect(seen).toBe(native);
   });
 });
+
+describe("withAtomicPush: what the journal remembers", () => {
+  const BIG = "x".repeat(10_000);
+  const script = (n: number): Toy[] => [{ t: "turn", id: "T" }, ...Array.from({ length: n }, (_, i): Toy[] => [{ t: "msg", id: `m${i}`, turn: "T" }, { t: "text", id: `b${i}`, msg: `m${i}`, s: BIG }, { t: "end", msg: `m${i}` }]).flat()];
+  const END: Toy = { t: "done", turn: "T" };
+  const boom = { t: "boom-after-open", id: "bad", turn: "T" };
+  const short = (native: unknown): unknown => ((native as Toy).t === "text" ? { ...(native as Toy), s: "" } : native);
+  /** Keeps every native a rebuild pushes. */
+  const watched = (seen: unknown[], remember?: (native: unknown) => unknown) => {
+    let made = 0;
+    return withAtomicPush(() => {
+      const inner = createToy();
+      const again = made++ > 0;
+      return { push: (n) => { if (again) seen.push(n); return inner.push(n); }, flush: () => inner.flush() };
+    }, remember === undefined ? {} : { remember });
+  };
+
+  it("a fault in the middle of a turn that has been open for long: the same events as with a full journal, and the rebuild got the short natives", () => {
+    const natives = [...script(300), boom, ...script(3).slice(1).map((n) => ({ ...n, ...(typeof n["id"] === "string" ? { id: `z${n["id"]}` } : {}), ...(typeof n["msg"] === "string" ? { msg: `z${n["msg"]}` } : {}) })), END];
+    const full: unknown[] = [], kept: unknown[] = [];
+    const want = run(watched(full), natives);
+    expect(run(watched(kept, short), natives)).toEqual(want);
+    expect(want.filter((e) => e.type === "error")).toHaveLength(1);
+    expect(full.length).toBe(kept.length);
+    expect(JSON.stringify(full).length).toBeGreaterThan(3_000_000);
+    expect(JSON.stringify(kept).length).toBeLessThan(100_000);
+  });
+
+  it("without a fault nothing is different, and the inner still gets the whole native", () => {
+    const natives = [...script(3), END];
+    expect(run(withAtomicPush(() => createToy(), { remember: short }), natives)).toEqual(run(createToy(), natives));
+  });
+
+  it("a remember that throws keeps the whole native", () => {
+    const natives = [...script(2), boom, END];
+    const seen: unknown[] = [];
+    expect(run(watched(seen, () => { throw new Error("SECRET"); }), natives)).toEqual(run(watched([]), natives));
+    expect(seen.slice(0, 7)).toEqual(script(2));
+  });
+
+  it("a remember that empties its argument in place changes no event already returned, and nothing the inner holds", () => {
+    const held: unknown[] = [];
+    const carrying = (): Normalizer => {
+      const a = new StreamAssembler();
+      a.openTurn("T", "th");
+      return { push: (n) => { held.push(n); a.emitExt("acme", "carry", n as never); return a.drain(); }, flush: () => a.flush() };
+    };
+    const wrapped = withAtomicPush(carrying, { remember: (n) => { (n as { data: { sound: string } }).data.sound = ""; return n; } });
+    const evs = wrapped.push({ data: { sound: BIG } });
+    expect(JSON.stringify(evs)).toContain(BIG);
+    expect(JSON.stringify(held)).toContain(BIG);
+  });
+
+  it("control: a remember that drops what the inner compares later changes the events after a fault", () => {
+    // An inner that emits a text only when it differs from the last one.
+    const once = (): Normalizer => {
+      const inner = createToy();
+      let last: unknown;
+      return { push: (n) => { const s = (n as Toy)["s"]; if (s !== undefined && s === last) return []; if (s !== undefined) last = s; return inner.push(n); }, flush: () => inner.flush() };
+    };
+    const natives = [{ t: "turn", id: "T" }, { t: "msg", id: "m", turn: "T" }, { t: "text", id: "b", msg: "m", s: BIG }, boom, { t: "text", id: "c", msg: "m", s: BIG }, END];
+    const texts = (evs: AgEvent[]) => evs.filter((e) => e.type === "text.delta").length;
+    expect(texts(run(withAtomicPush(once), natives))).toBe(1);
+    expect(texts(run(withAtomicPush(once, { remember: short }), natives))).toBe(2);
+  });
+});

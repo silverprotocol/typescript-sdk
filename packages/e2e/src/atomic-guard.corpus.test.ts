@@ -229,4 +229,44 @@ describe("the per-native guard over the committed corpus", () => {
       expect(JSON.stringify(got)).not.toContain("SECRET_");
     }
   });
+
+  // The legs above wrap a facet from outside, so the facet's OWN guard never rebuilds there. Here
+  // the fault is planted inside it: the assembler's drain(), which every facet's push ends with,
+  // throws once. So the rebuild runs from what that facet's journal remembers.
+  for (const fw of ["claude", "openai", "adk", "pi"] as const) {
+    it(`${fw}: a fault at EVERY native of every recording ≡ the recording without that native + one error`, () => {
+      const drain = StreamAssembler.prototype.drain;
+      let armed = false;
+      vi.spyOn(StreamAssembler.prototype, "drain").mockImplementation(function (this: StreamAssembler) {
+        const out = drain.call(this);
+        if (armed) {
+          armed = false;
+          throw new Error("SECRET_planted");
+        }
+        return out;
+      });
+      const make = fw === "claude" ? () => createClaudeNormalizer({ invokeId: "claude" }) : FACTORY[fw];
+      let places = 0;
+      for (const [name, frames] of natives(fw)) {
+        for (let k = 0; k < frames.length; k++) {
+          const reference = run(make(), [...frames.slice(0, k), ...frames.slice(k + 1)]);
+          const n = make();
+          const got: AgEvent[] = [];
+          let at = 0;
+          for (const [i, frame] of frames.entries()) {
+            if (i === k) at = got.length;
+            armed = i === k;
+            got.push(...n.push(frame));
+            expect(armed, `${fw} ${name} k=${k}: the fault fired`).toBe(false);
+          }
+          got.push(...n.flush());
+          places++;
+          expect((got[at] as { message?: string }).message, `${fw} ${name} k=${k}`).toBe(NORMALIZER_ERROR_MESSAGE);
+          const rest = [...got.slice(0, at), ...got.slice(at + 1).map((e) => ({ ...e, seq: e.seq - 1 }))];
+          if (JSON.stringify(rest) !== JSON.stringify(reference)) expect(rest, `${fw} ${name} k=${k}`).toEqual(reference);
+        }
+      }
+      expect(places).toBeGreaterThan(100);
+    });
+  }
 });

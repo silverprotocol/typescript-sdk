@@ -58,6 +58,14 @@ export interface AtomicPushOptions {
    *  cycle) is handed over and journaled BY REFERENCE, so the caller must pass
    *  values it owns and never mutate one after pushing it. */
   normalize?: boolean;
+  /** What a rebuild has to know of a native that went through (default: all of
+   *  it). The journal keeps what this returns, for the life of the instance.
+   *  A rebuild drops its output, so large content that no later event is
+   *  compared with (sound, for example) can be left out. The rebuilt inner
+   *  must emit for every later native exactly what it would have emitted.
+   *  It gets a copy of its own (a non-JSON native under `normalize: false` is
+   *  handed over as it is). If it throws, the whole native is kept. */
+  remember?: (native: unknown) => unknown;
 }
 
 /**
@@ -94,7 +102,8 @@ export interface AtomicPushOptions {
  *   the inner and the journal share it, and a facet never mutates its input)
  *   for the life
  *   of the instance, i.e. one invoke, since hosts build a fresh Normalizer per
- *   invoke (§8.0 obligation 3).
+ *   invoke (§8.0 obligation 3). A long session with sound or large results
+ *   should pass {@link AtomicPushOptions}'s `remember`.
  * - Time: O(bad × prefix). Each throw re-drives the invoke so far, output
  *   dropped. Nothing is paid when nothing throws, beyond the copy.
  *
@@ -180,6 +189,15 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
     return out;
   };
 
+  const remember = (native: unknown): unknown => {
+    if (opts.remember === undefined) return native;
+    try {
+      return opts.remember(isJsonValue(native) ? toJsonValue(native) : native);
+    } catch {
+      return native;
+    }
+  };
+
   const rebuild = (): void => {
     try {
       inner = createInner();
@@ -217,7 +235,7 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
         // journal keeps the same copy for a rebuild.
         const owned: unknown = normalize || isJsonValue(n) ? toJsonValue(n as JsonValue) : n;
         const evs = inner.push(owned);
-        journal.push(owned);
+        journal.push(remember(owned));
         return deliver(evs);
       } catch (err) {
         rebuild();
