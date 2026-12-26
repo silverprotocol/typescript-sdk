@@ -225,8 +225,10 @@ What differs from the Responses API:
 - **An approval of a call that got its own id is not completed by the next run.** That run
   knows only the provider's id. The paused call keeps its ask and gets no result. The
   result arrives as a tool message of its own, or, when the provider's id was used by an
-  earlier call, under that call. Call ids must be unique in a conversation for approvals
-  to work; current SDK versions reject an empty one, and most repeated ones.
+  earlier call, under that call. When an approval with the same provider id is resumed a
+  second time in a conversation, on any model, `reduce()` stops and asks for a snapshot.
+  So call ids must be unique in a conversation for approvals to work. Current SDK versions
+  reject an empty one, and most ids repeated within a run.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
   arguments) shows as a call with no result, and its turn closes as `aborted`.
 - **`providerData` on these items is not carried,** apart from encrypted reasoning.

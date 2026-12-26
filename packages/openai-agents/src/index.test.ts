@@ -5273,17 +5273,18 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       expect(asks([out("", "t", "R1"), asked(same)])).toEqual(["inv_u_r1_fc2"]);
       const results = run([...start, out("", "t", "R1"), out("", "t", "R2")]).r;
       expect(calls(results)).toEqual([["t", {}, ["R1"]], ["t", {}, ["R2"]]]);
-      // A second transfer in one reply gets the SDK's own result, after the first one's.
+      // Several transfers in one reply, as SDK 0.6 and earlier send them: the ignored ones' results first.
       const transfer = call("", "transfer_to_B");
-      const two = run([
-        started,
-        done([transfer, transfer]),
-        runItem("handoff_requested", { type: "handoff_call_item", rawItem: transfer }),
-        runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
-        out("", "transfer_to_B", "ignored"),
-      ]).evs;
-      expect(JSON.stringify(two.filter((ev) => JSON.stringify(ev).includes("ignored")))).toContain("inv_u_r1_fc2");
-      expect(JSON.stringify(two.filter((ev) => JSON.stringify(ev).includes("ignored")))).not.toContain("inv_u_r1_fc1");
+      const requested = runItem("handoff_requested", { type: "handoff_call_item", rawItem: transfer });
+      const occurred = runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } });
+      const ignored = (t: string): JsonValue => out("", "transfer_to_B", t);
+      const { r } = run([started, done([transfer, transfer, transfer]), requested, requested, requested, ignored("two"), ignored("three"), occurred]);
+      expect(calls(r)).toEqual([["transfer_to_B", {}, ["{}"]], ["transfer_to_B", {}, ["two"]], ["transfer_to_B", {}, ["three"]]]);
+      // Newer ones send nothing of the ignored transfer.
+      expect(calls(run([started, done([transfer, transfer]), requested, occurred]).r)).toEqual([["transfer_to_B", {}, ["{}"]], ["transfer_to_B", {}, []]]);
+      // A transfer that failed has a result of its own, marked as executed.
+      const failed = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "", status: "completed", output: { type: "text", text: "failed" } }, output: "failed", executionStatus: "executed" });
+      expect(run([started, done([transfer, transfer]), requested, failed]).evs.flatMap((ev) => (ev.type === "tool.done" ? [ev.toolCallId] : []))).toEqual(["inv_u_r1_fc1"]);
     });
 
     it("a result goes to the latest reply's call, not to one the SDK skipped before it", () => {
@@ -5314,6 +5315,29 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       // Two results in one resumed run each have their own.
       const two = run([out("", "t", "A"), out("", "u", "B"), ...chat(["end"])]).evs;
       expect(two.flatMap((ev) => (ev.type === "tool.done" ? [ev.toolCallId] : []))).toEqual(["inv_u_resumed_fc1", "inv_u_resumed_fc2"]);
+    });
+
+    it("a Responses call with an empty id keeps its result", () => {
+      const { r } = run([...responses("r1", [], ""), result(""), ...chat(["end"])]);
+      expect(calls(r)).toEqual([["t", { a: 1 }, ["R"]]]);
+      expect(r.result().turns.map((t) => [t.turnId, t.outcome?.type])).toEqual([["turn_r1", "success"], ["turn_inv_u_r1", "success"]]);
+    });
+
+    it("the limit: a second resumed approval with the same provider id needs a snapshot", () => {
+      const r = new Reducer();
+      const push = (natives: JsonValue[], invokeId: string): void => {
+        const n = createOpenaiNormalizer({ invokeId, threadId: "t_u" });
+        for (const ev of natives.flatMap((e) => n.push(e)).concat(n.flush())) r.push(ev);
+      };
+      const c = call("c1", "t");
+      const pause = [started, done([c]), called(c), asked(c)];
+      const resume = [out("c1", "t", "R"), ...chat(["end"])];
+      push(pause, "i1");
+      push(resume, "i2");
+      push(pause, "i3");
+      expect(r.needsResync).toBe(false);
+      push(resume, "i4");
+      expect(r.needsResync).toBe(true);
     });
 
     it("a handoff", () => {
@@ -5406,6 +5430,9 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(evs.filter((ev) => ev.type.startsWith("ext."))).toMatchObject([{ type: "ext.openai.unparsed", name: "ai-sdk-error" }]);
     expect(JSON.stringify(evs)).not.toContain("PRIVATE");
     expect(r.result().turns).toMatchObject([{ outcome: { type: "aborted" } }]);
+    // The host passes the error it was thrown.
+    const passed = run([started, other({ type: "stream-start" }), delta("Hi"), other({ type: "error", error: "x" }), { type: "__host_error__", code: "provider", message: "m" }]).r;
+    expect(passed.result().turns).toMatchObject([{ outcome: { type: "error", code: "provider" } }]);
   });
 
   it("a reply with a call that never ran shows the call, on a turn that closes as aborted", () => {

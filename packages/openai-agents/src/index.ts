@@ -4931,15 +4931,21 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     const open = translatedCalls
       .filter((call) => call.native === rawItem.callId && call.name === rawItem.name && !call.seen.has(kind) && !done(call))
       .sort((x, y) => y.reply - x.reply);
+    // Of several transfers in one reply the SDK takes the first. Older versions send
+    // the others' result ("ignoring this one") before it, as a plain `tool_output`; a
+    // transfer that failed has a `tool_output` marked as executed.
+    const free = open.filter((c) => !c.seen.has("tool_approval_requested"));
+    const ignored = kind === "tool_output" && item.executionStatus !== "executed" && free[0]?.seen.has("handoff_requested") === true;
     const call =
       typeof rawItem.arguments === "string"
         ? (open.find((c) => c.args === rawItem.arguments) ?? open[0])
-        : (open.find((c) => !c.seen.has("tool_approval_requested")) ?? open[0]);
+        : ((ignored ? free[1] : undefined) ?? free[0] ?? open[0]);
     if (call === undefined) {
       // A result of an earlier invoke's call. With no id of its own, it gets one of
       // this invoke's: the resume turn and message take theirs from it, and two with
       // the same would break the fold.
-      const resumed = rawItem.callId.length === 0 && (kind === "tool_output" || kind === "handoff_occurred");
+      // An empty id that a Responses call of this run has is that call's.
+      const resumed = rawItem.callId.length === 0 && !usedCallIds.has("") && (kind === "tool_output" || kind === "handoff_occurred");
       const callId = resumed ? unusedCallId(`${invokeStem}_resumed_fc${++resumedCalls}`) : rawItem.callId;
       usedCallIds.add(callId);
       return resumed ? { ...native, item: { ...item, rawItem: { ...rawItem, callId } } } : { ...native };
