@@ -89,7 +89,11 @@ can read them.
   path. Resolve links and `..` and refuse what is outside. That alone is not enough,
   because the folder can change before you open the file. So open it without following
   a link, make sure it is one regular file with only one name, and check where the
-  opened file is.
+  opened file is, before and after you read it.
+- **Put the folder on a file system that holds nothing else,** for example a separate
+  volume. A file can have a second name in another folder (a hard link), but never on
+  another file system: that is a rule of the operating system. So no such name leads out
+  of the folder, or from outside into it.
 - **The model gives only the path.** The folder and the conversation come from your app.
 - **Limit the types, the size and the number.** Leave out HTML and SVG, because a
   browser runs scripts in them. Every call stores a copy.
@@ -118,8 +122,8 @@ download it themselves, your route refuses them, and the run fails.
 
 The [example](packages/e2e/src/share-file/share-file.ts) has the tool, the route and
 the client's check, with tests for the rules above and a run on each framework. A
-program that changes the folder while the tool runs can trick its folder check, so let
-nothing else change the folder during a run of the tool.
+program that changes the folder while the tool runs can trick the folder check, on every
+system, so let nothing else change the folder during a run of the tool.
 
 ## Upstream SDK compatibility
 

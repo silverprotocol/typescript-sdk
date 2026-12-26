@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { open, readlink, realpath } from "node:fs/promises";
+import { lstat, open, readlink, realpath, stat } from "node:fs/promises";
 import { basename, extname, resolve, sep } from "node:path";
 
 /** What the app stores about a shared file. */
@@ -77,14 +77,24 @@ async function readInside(folder: string, asked: string): Promise<{ name: string
   // O_NOFOLLOW: the file was not replaced by a link since. O_NONBLOCK: opening a named pipe does not hang.
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(refuse);
   try {
-    const opened = await file.stat();
-    // A second name for the same file (a hard link) can belong to a file outside the folder.
-    if (!opened.isFile() || opened.nlink !== 1) refuse();
-    // The folder can change between the check and the opening. Linux can say where the opened file really is; it
-    // writes " (deleted)" after the name of one that is gone, so a name with that ending proves nothing. Elsewhere
-    // this only looks a second time, and a program that changes the folder meanwhile can still win.
-    const opensAt = process.platform === "linux" ? await readlink(`/proc/self/fd/${file.fd}`).catch(refuse) : await realpath(path).catch(refuse);
-    if (opensAt !== path || path.endsWith(" (deleted)")) refuse();
+    const { dev } = await stat(root);
+    const check = async () => {
+      const opened = await file.stat();
+      // A second name for the same file (a hard link) can belong to a file outside the folder. It can't when the
+      // folder's file system holds nothing else: such a name never crosses from one file system to another.
+      if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== dev) refuse();
+      // The folder can change between the check and the opening. Linux can say where the opened file really is; it
+      // writes " (deleted)" after the name of one that is gone, so a name with that ending proves nothing. Elsewhere
+      // this only looks a second time. On no system is it certain: a program that changes the folder at the right
+      // moment may still win.
+      const opensAt = process.platform === "linux" ? await readlink(`/proc/self/fd/${file.fd}`).catch(refuse) : await realpath(path).catch(refuse);
+      if (opensAt !== path || path.endsWith(" (deleted)")) refuse();
+      // And the path still leads to this very file, not to one that took its place.
+      const there = await lstat(path).catch(refuse);
+      if (there.ino !== opened.ino || there.dev !== opened.dev) refuse();
+      return opened;
+    };
+    const opened = await check();
     if (opened.size > MAX_BYTES) throw new CannotShare(`The file is larger than ${MAX_BYTES / 1024 / 1024} MB.`);
     // Reads no more than the size that was checked, even if the file grows meanwhile.
     const bytes = new Uint8Array(opened.size);
@@ -94,6 +104,8 @@ async function readInside(folder: string, asked: string): Promise<{ name: string
       if (bytesRead === 0) break;
       filled += bytesRead;
     }
+    // Once more: Linux lowers the count of names a moment before it marks a removed name as gone.
+    await check();
     return { name: basename(path), bytes: bytes.subarray(0, filled) };
   } finally {
     await file.close();

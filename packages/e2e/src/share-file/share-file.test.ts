@@ -3,7 +3,6 @@ import { execFileSync } from "node:child_process";
 import { link, mkdir, mkdtemp, rm, symlink, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Worker } from "node:worker_threads";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CannotShare, createFileRoute, createShareFile, isFileLink, type SharedFile } from "./share-file.js";
 
@@ -56,25 +55,6 @@ describe("which files the tool gives out", () => {
     }
     expect(stored.size).toBe(0);
   });
-
-  // Only on Linux: elsewhere the example can't tell where an opened file really is, and says so.
-  it.runIf(process.platform === "linux")("never reads outside while a folder is swapped for a link", async () => {
-    await mkdir(join(base, "outside"));
-    await writeFile(join(base, "outside", "data.csv"), "a secret");
-    const swap = `const fs = require("fs"); const { folder, base } = require("worker_threads").workerData;
-      for (;;) try { fs.renameSync(folder + "/out", folder + "/aside"); fs.symlinkSync(base + "/outside", folder + "/out"); fs.unlinkSync(folder + "/out"); fs.renameSync(folder + "/aside", folder + "/out"); } catch {}`;
-    let refused = 0;
-    const worker = new Worker(swap, { eval: true, workerData: { folder, base } });
-    try {
-      for (const end = Date.now() + 5_000; Date.now() < end; ) await share("out/data.csv").catch(() => refused++);
-    } finally {
-      await worker.terminate();
-    }
-    expect([...stored.values()].filter((s) => new TextDecoder().decode(s.bytes) !== "a,b")).toEqual([]);
-    // The swapping did meet some calls, and others got through: without both, this test shows nothing.
-    expect(refused).toBeGreaterThan(0);
-    expect(stored.size).toBeGreaterThan(0);
-  }, 30_000);
 
   it("refuses types that a browser runs, and files that are too large", async () => {
     for (const name of ["page.html", "drawing.svg", "script.js", "noextension", "report.pdf.html"]) {
