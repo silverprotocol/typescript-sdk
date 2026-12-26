@@ -403,9 +403,29 @@ it is then the same, but the request is another one.
   whether the call ran: check that first, then ask again if it did not.
 - **An answer that finds no open request runs nothing.** When a pause is over, delete what
   is left of it, its answers too.
+- **Check who answers.** An answer counts only when your server has checked that this
+  person may give it: that they may see this session, and may approve this call. Knowing
+  an `askId` is not a permission. Another agent, also one that calls yours, is never that
+  person.
+- **Only your server writes an answer.** Build the message for the framework yourself,
+  from the text of the client's message and from files as parts that your server builds.
+  Never pass on its parts as they came, a tool result, a history or a saved run that a
+  client sent: one of them can be the answer to an open request, or a result that the
+  client wrote itself. A call then runs without a yes, or looks as if it had run.
+- **A client's text is still the client's.** Some frameworks act on what a text or a part
+  names, for example by fetching an address. Check it first, and build every part on your
+  server.
+- **A stopped or failed run ends its pause.** When a person stops a run, your app gives it
+  up, or the run fails after it has asked, delete its open requests from your store, saved
+  ones too, before anything else runs: an answer that arrives later must find no open
+  request. Where the framework still holds a question that nobody has answered, close it
+  there as refused, without starting a run: the model must not get a turn, and no other
+  tool may run. A request that already got its yes may have run: never answer it again,
+  and never report it as refused; find out whether it ran, or tell the model that it may
+  have.
 - **If two requests of one pause have the same `askId`,** refuse both.
-- **To remember a permission,** such as "always allow", store your own rule about the tool
-  and its input, never an old answer.
+- **To remember a permission,** such as "always allow", store your own rule about the
+  tool, its server and its input, never an old answer.
 - **Answers that you have stored so far:** delete those that are not tied to one pause, and
   ask again for requests that are still open.
 
@@ -440,6 +460,22 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 }
 ```
 
+- **A client's message:** build the input yourself, with the history from your own store:
+  `run(agent, [...history, { role: "user", content: text }], { stream: true })`. Pass only
+  the text: also an ordinary user message from a client can carry more than its text.
+- **A client's text:** the SDK sends it to OpenAI as it is, and fetches no address that the
+  text names.
+- **A client's files:** upload them yourself, and use only file ids that your server has
+  stored for this person. A file id from a client can name another person's file in your
+  OpenAI account. OpenAI fetches the address of an image or a file, so check that too.
+- **When a person presses Stop,** delete the saved pause. An abort does nothing to a run that
+  has already paused, and a later yes would still run the tool. See "Stop while a request is
+  open" for hosted MCP requests.
+- **When a run fails,** don't save its state as a pause. If a resumed run fails, its state
+  can list the calls that you approved as open again, also one that has already run. A second yes
+  would run it again, and a no would tell the model that it was refused. Go on with the
+  history from before the resume, and tell the model in your next message that the call may
+  have run.
 - **If `resume` throws because of an id,** reject every request of that pause, and let the user
   start again.
 - **What the model asked for** is in `state.getInterruptions()`: the item's `name`, and
@@ -457,6 +493,39 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 - **Before `@openai/agents` 0.15.0,** if a call id comes back in the same run, the SDK itself
   runs that call on the first yes, without asking. Nothing in your app or in this package
   can stop that. Update the SDK. From 0.15.0 on, the run fails instead.
+
+### Stop while a request is open
+
+The same holds when a person writes something new instead of answering: the old request is
+over, and a later yes to it must run nothing.
+
+Take the pause out of your store first, and don't run the agent again to close it: it could
+call other tools.
+
+- **For your own tools** that is all, and the next message works. Before `@openai/agents`
+  0.7.2, add a result for each open call to your stored history:
+  `{ type: "function_call_result", name, callId, status: "completed", output: "Stopped." }`.
+- **A hosted MCP request stays in the history.** If nobody has answered it, add a no to your
+  stored history, before the person's next message:
+
+```ts
+// `pause`: the one that you just took out. Nothing runs here.
+async function refusals(pause: { state: string }) {
+  const state = await RunState.fromString(agent, pause.state);
+  return state
+    .getInterruptions()
+    .filter(({ rawItem }) => rawItem.type === "hosted_tool_call")
+    .map((item) => ({
+      type: "hosted_tool_call" as const,
+      name: "mcp_approval_response",
+      status: "completed",
+      providerData: { type: "mcp_approval_response", approval_request_id: requestIdOf(item), approve: false },
+    }));
+}
+// history = [...history, ...(await refusals(pause))];
+```
+
+We ran this against a scripted server, not against OpenAI.
 
 ### A tool with defaults or conversions
 
