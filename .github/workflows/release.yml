@@ -122,8 +122,11 @@ jobs:
           CHANNEL: ${{ github.event_name == 'release' && 'none' || inputs.prerelease }}
         run: |
           set -euo pipefail
-          # Fixed leaf-first order — core is every normalizer's dependency.
-          ORDER=(core richtext claude-agent-sdk openai-agents google-adk vercel-ai pi)
+          # Fixed leaf-first order — core is every normalizer's dependency. pi
+          # comes next because it is the newest name on npm: if its trusted
+          # publisher is wrong, the run stops with only core out, not with every
+          # package but one.
+          ORDER=(core pi richtext claude-agent-sdk openai-agents google-adk vercel-ai)
 
           # dist-tag: stable → latest; a prerelease channel → its own tag, so
           # `npm i @silverprotocol/core` keeps resolving to the latest STABLE.
