@@ -687,11 +687,25 @@
       "export type TurnDoneFields = Omit<TurnDoneEvent, \"type\" | \"seq\" | \"turnId\">;"
     ]
   },
+  "UnsupportedRevisionError": {
+    "module": "target-revision",
+    "tag": "beta",
+    "decl": [
+      "export declare class UnsupportedRevisionError extends RangeError {\n    readonly requested: unknown;\n    readonly accepted: readonly string[];\n    readonly name = \"UnsupportedRevisionError\";\n    constructor(requested: unknown, accepted: readonly string[]);\n}"
+    ]
+  },
   "checkAgInput": {
     "module": "input-check",
     "tag": "public",
     "decl": [
       "export declare function checkAgInput(raw: unknown): AgInputCheck;"
+    ]
+  },
+  "checkTargetRevision": {
+    "module": "target-revision",
+    "tag": "beta",
+    "decl": [
+      "export declare function checkTargetRevision(requested: unknown, accepted: readonly string[]): string | undefined;"
     ]
   },
   "copyJson": {
