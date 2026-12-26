@@ -1,0 +1,4 @@
+# fixture (sha256, first 16 hex). Each file is the fixtures/adk-pause file of the same name (without .2.1.0) as its generator wrote it at @google/adk 2.1.0, byte for byte.
+976528b32e645254 after-pause-sse-credential.2.1.0.native.json
+7ff62a205d562054 after-pause-usage-tail.2.1.0.native.json
+8464da80c1a0b435 plain-credential.2.1.0.native.json

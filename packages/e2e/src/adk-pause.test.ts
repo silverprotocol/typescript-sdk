@@ -29,6 +29,7 @@
  * (SUCCESS_CLOSE_SHAPES): without the opt-in they still park. They
  * are a success-close class, not a pause class.
  */
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -45,6 +46,13 @@ type Tagged = { ev: AgEvent; from: "push" | "flush"; invoke: number };
 const TERMINALS = new Set(["turn.done", "turn.error", "turn.abort"]);
 
 const load = (name: string): JsonValue[] => JSON.parse(readFileSync(join(DIR, `${name}.native.json`), "utf8")) as JsonValue[];
+/** The kept @google/adk 2.1.0 streams of runs that differ at 2.7.0 (fixtures/adk-pause-2.1.0). */
+const KEPT_210_DIR = join(DIR, "..", "adk-pause-2.1.0");
+const load210 = (name: string): JsonValue[] => JSON.parse(readFileSync(join(KEPT_210_DIR, `${name}.2.1.0.native.json`), "utf8")) as JsonValue[];
+/** The pauses that 2.1.0 outlived and 2.7.0 does not: the pausing agent now stops at its pause. */
+const KEPT_210: ReadonlySet<string> = new Set(["after-pause-usage-tail", "after-pause-sse-credential"]);
+/** A pause the invocation outlives: the kept 2.1.0 stream where 2.7.0 no longer outlives it. */
+const loadOutlived = (name: string): JsonValue[] => (KEPT_210.has(name) ? load210(name) : load(name));
 
 const SENTINEL = { type: HOST_COMPLETE_MARKER } as JsonValue;
 
@@ -111,7 +119,8 @@ const SUCCESS = ["nodetool-in-llmagent"] as const;
 const SUCCESS_CLOSE_SHAPES = ["known-gap-sequential-root", "known-gap-after-agent-callback"] as const;
 /** Pauses the invocation outlives: an ADK event follows the pause end in the
  *  same invocation and carries state and content (adk-pause-fixtures.gen.test.ts,
- *  GEN_ADK_PAUSE_FOLLOW). */
+ *  GEN_ADK_PAUSE_FOLLOW). The usage-tail and SSE-credential shapes are
+ *  2.1.0's (KEPT_210); the other four outlive the pause at 2.7.0 too. */
 const AFTER_PAUSE = [
   "after-pause-usage-tail",
   "after-pause-callback",
@@ -224,17 +233,61 @@ describe("ADK pause / completion closure (§10 item 25, step-1 scope)", () => {
 });
 
 describe("pauses the invocation outlives (§8.0 item 26: the paused close at the invocation's end)", () => {
-  it("after-pause-usage-tail without the opt-in: the paused close carries the invocation's usage, both usage-only reports (natives #3 and #5)", () => {
-    const { r, tagged } = fold(load("after-pause-usage-tail"));
+  it("after-pause-usage-tail at 2.1.0, without the opt-in: the paused close carries the invocation's usage, both usage-only reports (natives #3 and #5)", () => {
+    const { r, tagged } = fold(load210("after-pause-usage-tail"));
     expect(r.needsResync).toBe(false);
     const [term] = terminals(tagged);
     expect(term?.from).toBe("flush");
     expect((term!.ev as { usage?: unknown }).usage).toMatchObject({ inputTokens: 24, outputTokens: 6, totalTokens: 30 });
   });
 
+  it("at 2.7.0 the agent stops at its pause: after-pause-usage-tail and after-pause-sse-credential hold no later text, and close paused once, last, from flush() without the opt-in and on the sentinel with it", () => {
+    for (const name of KEPT_210)
+      for (const hostCompleted of [false, true]) {
+        const natives = load(name);
+        expect(natives.length, name).toBeLessThan(load210(name).length);
+        const { r, tagged } = foldWith(hostCompleted, natives);
+        expect(r.needsResync, name).toBe(false);
+        expectOneTerminalAndNothingAfter(tagged);
+        const terms = terminals(tagged);
+        expect(terms, name).toHaveLength(1);
+        expect(terms[0]!.from, name).toBe(hostCompleted ? "push" : "flush");
+        expect(tagged[tagged.length - 1], name).toBe(terms[0]);
+        expect(outcomeOf(terms[0]!.ev).type, name).toBe("paused");
+        expect(outcomeOf(terms[0]!.ev).asks, name).toHaveLength(1);
+        expect(tagged.some((t) => t.ev.type === "text.delta"), name).toBe(false);
+        const reported = natives.reduce<number>((sum, n) => sum + ((n as { usageMetadata?: { totalTokenCount?: number } }).usageMetadata?.totalTokenCount ?? 0), 0);
+        expect(reported, name).toBeGreaterThan(0);
+        expect((terms[0]!.ev as { usage?: unknown }).usage, name).toMatchObject({ totalTokens: reported });
+      }
+  });
+
+  /** ADK's random values, masked: ids, timestamps, and UUID-shaped strings at any depth, in keys too. */
+  const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+  const masked = (v: JsonValue | undefined, key?: string): unknown => {
+    if (Array.isArray(v)) return v.map((x) => masked(x));
+    if (v !== null && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(UUID, "<uuid>"), masked(x, k)]));
+    if (key === "id" || key === "invocationId" || key === "timestamp") return "<random>";
+    return typeof v === "string" ? v.replace(UUID, "<uuid>") : v;
+  };
+
+  it("fixtures/adk-pause-2.1.0 holds the bytes its HASHES.txt pins, each different from the 2.7.0 run beyond ADK's random values; the kept plain-credential run folds as the 2.7.0 one does", () => {
+    const pins = readFileSync(join(KEPT_210_DIR, "HASHES.txt"), "utf8").split("\n").filter((l) => l !== "" && !l.startsWith("#")).map((l) => l.split(" "));
+    expect(pins.map((p) => p[1])).toEqual(readdirSync(KEPT_210_DIR).filter((f) => f.endsWith(".native.json")).sort());
+    for (const [hash, file] of pins) {
+      const bytes = readFileSync(join(KEPT_210_DIR, file!));
+      const name = file!.replace(".2.1.0.native.json", "");
+      expect(createHash("sha256").update(bytes).digest("hex").slice(0, 16), file).toBe(hash);
+      expect(JSON.stringify(masked(load210(name))) === JSON.stringify(masked(load(name))), file).toBe(false);
+    }
+    const types = (n: JsonValue[]) => fold(n).tagged.map((t) => t.ev.type);
+    expect(types(load210("plain-credential"))).toEqual(types(load("plain-credential")));
+  });
+
   for (const name of AFTER_PAUSE) {
-    it(`${name}: without the opt-in, the paused close comes from flush() — one paused terminal, the stream's last event, no park`, () => {
-      const { r, tagged } = fold(load(name));
+    const at = KEPT_210.has(name) ? " (the 2.1.0 stream)" : "";
+    it(`${name}${at}: without the opt-in, the paused close comes from flush() — one paused terminal, the stream's last event, no park`, () => {
+      const { r, tagged } = fold(loadOutlived(name));
       expect(r.needsResync).toBe(false);
       expectOneTerminalAndNothingAfter(tagged);
       const terms = terminals(tagged);
@@ -244,8 +297,8 @@ describe("pauses the invocation outlives (§8.0 item 26: the paused close at the
       expect(outcomeOf(terms[0]!.ev).type).toBe("paused");
     });
 
-    it(`${name}: with the sentinel fed, the paused close waits for it — one paused terminal, the stream's last event, no park`, () => {
-      const { r, tagged } = foldWith(true, load(name));
+    it(`${name}${at}: with the sentinel fed, the paused close waits for it — one paused terminal, the stream's last event, no park`, () => {
+      const { r, tagged } = foldWith(true, loadOutlived(name));
       expect(r.needsResync).toBe(false);
       expectOneTerminalAndNothingAfter(tagged);
       const terms = terminals(tagged);

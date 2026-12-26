@@ -177,6 +177,12 @@ because the model is a stub. They are regenerated only by
 the engine itself generates (carrying `state`, `nonce` and a PKCE challenge),
 with every credential member seeded by a `SEED_` placeholder. It has its own
 gate, `GEN_ADK_AUTH_URI=1`, so regenerating it never rewrites the others.
+Three runs differ at the `@google/adk` version that `packages/e2e` pins (2.7.0)
+from the 2.1.0 streams they replace, once ADK's random ids and timestamps are
+masked: in `after-pause-usage-tail` and `after-pause-sse-credential` the agent
+stops at its pause, and `plain-credential`'s auth URI no longer has an empty
+`redirect_uri`. `packages/e2e/fixtures/adk-pause-2.1.0/` keeps those three byte
+for byte (`HASHES.txt`). The others keep their bytes.
 
 `packages/e2e/fixtures/vercel-signed/streams.json` holds four LIVE tool loops
 through the AI SDK (2026-12-26): `@ai-sdk/anthropic` 3.0.150 and 4.0.128 with
