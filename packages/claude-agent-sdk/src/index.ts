@@ -3480,6 +3480,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
               block.is_error === true &&
               (kind !== undefined ? isDenialKind(kind) : deniedLiveByToolUseId.has(block.tool_use_id));
             const outcome: ToolOutcome = denied ? "denied" : block.is_error === true ? "error" : "ok";
+            // After a rebuild a successful result's text is gone (see `rememberFrame`): state
+            // that a later frame reads must not depend on it.
             const toolContent =
               block.content === undefined ? [] : toolResultContentToAgBlocks(block.content);
             // `structuredContent` is not declared on `ToolResultBlockParam` in the
@@ -4052,6 +4054,38 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   };
 }
 
+// What a rebuild needs of a frame (core's `remember`): of a tool result's text only
+// that there was one. No later frame is compared with it, and a rebuild drops its
+// output. A failed result stays whole: it can be held and sent with a later frame
+// (see `heldStopToolDones`). The call's id stays at any length, because state is keyed
+// by it. Short strings stay, because `tool_use_result` also says whether a subagent runs
+// in the background. The limit only says how much text to keep: what makes this safe is
+// that nothing reads a successful result's text later.
+const REMEMBERED_STRING = 200;
+function withoutLongStrings(v: JsonValue): JsonValue {
+  if (typeof v === "string") return v.length > REMEMBERED_STRING ? "" : v;
+  if (Array.isArray(v)) return v.map(withoutLongStrings);
+  return isJsonObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, withoutLongStrings(x)])) : v;
+}
+function rememberFrame(frame: unknown): unknown {
+  if (!isJsonObject(frame) || frame["type"] !== "user") return frame;
+  const message = frame["message"];
+  const content = isJsonObject(message) ? message["content"] : undefined;
+  if (!isJsonObject(message) || !Array.isArray(content)) return frame;
+  const isResult = (b: JsonValue): b is { readonly [k: string]: JsonValue } => isJsonObject(b) && b["type"] === "tool_result";
+  const shortened = (b: { readonly [k: string]: JsonValue }): JsonValue => ({
+    ...b,
+    ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== "tool_use_id").map(([k, x]) => [k, withoutLongStrings(x)])),
+  });
+  const failed = (b: JsonValue): boolean => isJsonObject(b) && b["is_error"] === true;
+  if (!content.some(isResult) || content.some(failed)) return frame;
+  return {
+    ...frame,
+    message: { ...message, content: content.map((b) => (isResult(b) ? shortened(b) : b)) },
+    ...(frame["tool_use_result"] !== undefined ? { tool_use_result: withoutLongStrings(frame["tool_use_result"]) } : {}),
+  };
+}
+
 /**
  * Build the Claude-facet normalizer: the inner normalizer wrapped in core's
  * withAtomicPush (the guard ruling, 2026-09-24, binding). push() never
@@ -4078,7 +4112,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
 export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): Normalizer {
   let stem = options.invokeId;
   const invokeStem = (): string => (stem ??= `claude_${mintInvokeNonce()}`);
-  return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem));
+  return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame });
 }
 
 export default createClaudeNormalizer;
