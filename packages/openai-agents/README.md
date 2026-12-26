@@ -188,6 +188,63 @@ released its call, images and files included. This empties every
 `ext.openai.unparsed` event, not only those of tool results. It leaves text alone,
 so a URL or a file the SDK turned into text still arrives.
 
+## When a guardrail blocks a reply
+
+**A blocked reply's turn can still have the outcome `success`.** Check
+`turn.guardrails` for an entry with `passed: false` as well as `outcome`. A client
+that looks only at `outcome` shows the blocked reply as fine.
+
+The Agents SDK runs an output guardrail after the reply has streamed, and by
+default an input guardrail beside the model. When one trips, the SDK throws. Its
+stream says nothing, so the events can say it only if you pass the error in:
+
+```ts
+import { InputGuardrailTripwireTriggered, OutputGuardrailTripwireTriggered } from "@openai/agents";
+
+try {
+  for await (const native of stream) agEvents.push(...n.push(native));
+  await stream.completed;
+} catch (err) {
+  const output = err instanceof OutputGuardrailTripwireTriggered;
+  if (!output && !(err instanceof InputGuardrailTripwireTriggered)) throw err;
+  agEvents.push(...n.push({
+    type: "__host_error__",
+    code: output ? "output_guardrail_tripwire" : "input_guardrail_tripwire",
+    message: "This reply was blocked.", // your own text, not err.message
+    guardrail: { type: output ? "output" : "input" },
+  }));
+}
+agEvents.push(...n.flush());
+```
+
+The turn of the run's last reply then gets a `guardrail.result` event with
+`passed: false` and `action: "terminate"`, and the error arrives as a `turn.error`:
+on a turn of its own when that reply had finished, on the reply's turn when it had
+not. If this run has no reply, or the reply came from a model this package cannot
+map, both are on the turn opened for the error.
+
+- **Write the message yourself.** The SDK's `err.message` can hold the guardrail's
+  `outputInfo`, and clients would receive it. The package never sets the event's
+  `reason`, for the same cause.
+- **`guardrail.name` is optional and is sent to clients.** Leave it out if the name
+  is private.
+- **To show nothing before the check,** hold the events back until the run ends, or
+  let the input guardrail run first (`runInParallel: false`).
+
+The blocked text has already been shown live, and it stays in the stored messages.
+To take it out of them, send a `message.remove` of your own after the `flush()`
+output: `{ type: "message.remove", seq: lastSeq + 1, id: messageId }`, where
+`lastSeq` is the last `seq` this normalizer emitted, its `flush()` output included,
+and `messageId` is the `id` on the blocked message's `message.start`. Each further
+event of your own takes the next number. Whether to do this is your decision; some
+apps must keep blocked answers for audit.
+
+- It removes the whole message, a tool call in it included. A tool result stored as
+  a message of its own stays, and needs its own `message.remove`.
+- It can't take back what a client has already shown.
+- The turn keeps its `success` outcome, its usage and its entry in `guardrails`.
+  Nothing on it says that a message was removed.
+
 ## Ids across invokes
 
 Build one normalizer per invoke. The facet uses ids from the wire where it has

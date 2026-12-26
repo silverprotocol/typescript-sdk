@@ -87,7 +87,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface OpenAIHostError {\n    type: \"__host_error__\";\n    code: string;\n    message: string;\n    usage?: AgUsage;\n}"
+      "export interface OpenAIHostError {\n    type: \"__host_error__\";\n    code: string;\n    message: string;\n    usage?: AgUsage;\n    guardrail?: {\n        type: \"input\" | \"output\";\n        name?: string;\n    };\n}"
     ]
   },
   "OpenAIHostedToolCallItem": {
