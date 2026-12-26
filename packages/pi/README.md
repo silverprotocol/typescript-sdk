@@ -40,7 +40,7 @@ A Pi run becomes one AgJSON turn, and each Pi turn inside it becomes a step.
      edit those, then re-run `node scripts/render-compat.mjs`. -->
 ## Upstream compatibility
 
-Supported peer range: `@earendil-works/pi-agent-core` `>=1.1.0 <1.12.0` (npm-enforced, optional — this package never imports the SDK).
+Supported peer range: `@earendil-works/pi-agent-core` `>=1.1.0 <1.13.0` (npm-enforced, optional — this package never imports the SDK).
 
 Wire shapes outside the verified set never crash the normalizer, and the
 fixture-drift gate (`scripts/check-fixture-drift.mjs`) turns every newly-appeared
@@ -50,7 +50,7 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 
 | `@earendil-works/pi-agent-core` | verified | with | evidence |
 | --- | --- | --- | --- |
-| `1.11.0` | 2026-12-26 | 1.0.0-rc.19 | First version. Nine live runs at Pi 1.11.0 join the replay gate with exact events and no unreviewed field: an echo and a thinking run each on Claude Haiku 5.5, Gemini 3.8 Flash and OpenAI's Responses API, a failed tool, two tools at once, and a tool added after the first turn. 45 runs of the real Agent, recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs), replay to exact goldens and fold with no resync; the same runs made on 1.1.0 and 1.6.0 give the same events apart from timings. Rule tests cover the provider shapes the fake provider cannot make. A model refusal and a blocked Google prompt could not be triggered live. Chat Completions was run live twice, once with an invalid key; neither run is in the gate. |
+| `1.11.0` | 2026-12-26 | 1.0.0-rc.19 | First version. Nine live runs at Pi 1.11.0 join the replay gate with exact events and no unreviewed field: an echo and a thinking run each on Claude Haiku 5.5, Gemini 3.8 Flash and OpenAI's Responses API, a failed tool, two tools at once, and a tool added after the first turn. 45 runs of the real Agent, recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs), replay to exact goldens and fold with no resync; the same runs made on 1.1.0, 1.6.0 and 1.12.0 give the same events apart from timings. Rule tests cover the provider shapes the fake provider cannot make. A model refusal and a blocked Google prompt could not be triggered live. Chat Completions was run live twice, once with an invalid key; neither run is in the gate. |
 <!-- compat:end -->
 
 ## Approvals need your help
@@ -135,6 +135,8 @@ first failure is reported.
   push `{ type: PI_HOST_ERROR, message }` yourself.
 - **OpenAI refusals look like normal answers.** Pi turns the refusal into plain
   text (Responses) or drops it (Chat Completions).
+- **OpenAI's interim text is not marked as interim.** Pi keeps that label only inside
+  a replay signature, which AgJSON forbids decoding. The signature itself is carried.
 - **A Google prompt block arrives as an error** with Pi's text, not as
   `prompt.blocked`.
 - **A `deferred` reply closes as a success with no answer yet**

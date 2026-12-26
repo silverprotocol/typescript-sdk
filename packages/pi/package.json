@@ -43,7 +43,7 @@
     "@silverprotocol/core": "workspace:*"
   },
   "peerDependencies": {
-    "@earendil-works/pi-agent-core": ">=1.1.0 <1.12.0"
+    "@earendil-works/pi-agent-core": ">=1.1.0 <1.13.0"
   },
   "peerDependenciesMeta": {
     "@earendil-works/pi-agent-core": {
