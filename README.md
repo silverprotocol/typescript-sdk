@@ -61,6 +61,66 @@ every release (current wire version `1.0.0-rc.8`). This repository is
 subtree-vendored from the private SilverProtocol workspace — issues and PRs
 are welcome here.
 
+## Files on your server
+
+An agent can make a file on your server: a report, a chart, a spreadsheet. Your
+users can't open a path on your server. AgJSON can carry a file's bytes in an event,
+but then everyone who can read the conversation has them, and every event store does.
+**We recommend a small tool of your own that stores the file and returns a link.**
+This is advice, not a rule of AgJSON.
+
+1. **The tool,** for example `share_file`, takes a path, copies that file to your
+   storage and returns a link to a route of your app, such as
+   `https://app.example/files/<id>`.
+2. **The route** checks on every request whether this user may see the conversation.
+   Then it redirects to a storage link that expires after a minute.
+3. **Your client** shows the link from the tool's result.
+
+Don't let the tool return the storage link itself. It would be in the events and in
+the stored conversation: broken once it expires, and until then open to everyone who
+can read them.
+
+**The rules that keep it safe:**
+
+- **A folder with nothing but files for the user.** Give the tool a folder of its own
+  for each run. Never the agent's home, its settings or its working folder: your user
+  only has to ask, and gets every file in it. Refuse names that start with a dot, too.
+- **Only files from that folder, checked on the opened file.** The model chooses the
+  path. Resolve links and `..` and refuse what is outside. That alone is not enough,
+  because the folder can change before you open the file. So open it without following
+  a link, make sure it is one regular file with only one name, and check where the
+  opened file is.
+- **The model gives only the path.** The folder and the conversation come from your app.
+- **Limit the types, the size and the number.** Leave out HTML and SVG, because a
+  browser runs scripts in them. Every call stores a copy.
+- **Send every file as a download.** Check that your storage really answers with
+  `content-disposition: attachment`, the stored type and
+  `x-content-type-options: nosniff`, from another origin than your app.
+- **In your client, open only your own links.** A model writes text, and text can hold
+  any link. Parse the link and compare its origin and its path. Comparing the beginning
+  is not enough: a browser reads `/files/../account/delete` as `/account/delete`.
+- **Delete a conversation's files with the conversation.** The example doesn't do this.
+- **An agent that can run commands can copy any file it can read into its folder.**
+  Then only a sandbox protects your other files.
+
+What a client gets from such a tool on each framework:
+
+| Package | What the tool should return | What `tool.done` holds |
+| --- | --- | --- |
+| `google-adk` | MCP's form: a text and a `resource_link` | the text and a `resource-link` block |
+| `claude-agent-sdk` | an MCP `resource_link` | the link in a line of text, and in `_meta["anthropic/resourceLinks"]` |
+| `vercel-ai` | an object with the link and the name | the object in `structuredContent`, and as JSON text |
+| `openai-agents` | a line of text with the link | only that text |
+| `pi` | a line of text with the link | only that text |
+
+With OpenAI, don't return the link as a file or an image: OpenAI's servers then
+download it themselves, your route refuses them, and the run fails.
+
+The [example](packages/e2e/src/share-file/share-file.ts) has the tool, the route and
+the client's check, with tests for the rules above and a run on each framework. A
+program that changes the folder while the tool runs can trick its folder check, so let
+nothing else change the folder during a run of the tool.
+
 ## Upstream SDK compatibility
 
 Each framework package documents an **Upstream compatibility** table in its

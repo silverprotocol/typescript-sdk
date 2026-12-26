@@ -6,7 +6,8 @@
  * SDK's own. The facet maps the SDK's events, and takes only the finish reason from
  * a frame, so the frames are left out here. openai-record.test.ts lists every kind
  * of frame, and every member of a Chat Completions chunk, that the recordings hold:
- * a new one fails there and gets looked at.
+ * a new one fails there and gets looked at. When the facet starts to read another
+ * member of a frame, the frames come back into the census in the same commit.
  *
  * The SDK's message, reasoning and call items get a name of their own, because a
  * reason to leave out a member of these is no reason on the Responses API.
