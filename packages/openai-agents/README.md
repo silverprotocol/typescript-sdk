@@ -277,7 +277,9 @@ the reason `stream-truncated`, although nothing went wrong. The answer's own tur
 as `success`.
 
 The call's input is what the model asked for: a web search's `action`, a file search's
-`queries`, a code interpreter's `code` and `container_id`, an MCP call's arguments. What
+`queries`, a code interpreter's `code` and `container_id`, an MCP call's arguments. It was
+empty up to 0.12.21, so if you remove tool inputs before events go to clients, include
+these calls (`tool.args.delta` and `tool.args.assembled`). What
 such a tool found (a search's sources and results, a code interpreter's outputs) is not
 sent in this version. A call that failed has the outcome `error`, with the provider's
 message as `errorText`.
