@@ -7262,18 +7262,31 @@ describe("createClaudeNormalizer — usage_report (0.3.273, fixture-only: claude
 describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultError) → result-meta + turn.error.retriable", () => {
   type SDKResultErrorT = Exclude<Extract<SDKMessage, { type: "result" }>, { subtype: "success" }>;
   type StartupFailureReason = NonNullable<SDKResultErrorT["startup_failure_reason"]>;
-  // The value SDK 0.3.296 declares and calls retriable, named here so the
-  // table compiles against the 0.3.292 pin as well as newer in-range SDKs.
-  type DeclaredSince0_3_296 = "org_config_required_unavailable";
+  // The values that SDKs from 0.3.296 to 0.3.336 declare, named here so the
+  // table compiles against 0.3.292 as well as newer in-range SDKs.
+  type DeclaredAfter0_3_292 =
+    | "org_config_required_unavailable"
+    | "org_config_refused"
+    | "sandbox_required_unavailable"
+    | "initialize_not_first"
+    | "config_file_invalid"
+    | "managed_settings_not_delivered"
+    | "initialize_fields_not_delivered"
+    | "sideload_flags_disabled"
+    | "resume_target_not_found"
+    | "consumer_terms_review_in_terminal"
+    | "consumer_terms_accept_on_web"
+    | "org_signin_ended";
 
   // EVERY documented value, exhaustively (a Record forces a compile error when
   // upstream adds one, so a new value is a decision, never a silent default).
   // true ⇔ upstream itself says a retry may help — worktree_unverified and
   // org_config_required_unavailable ("retrying may succeed"). org_verify_failed,
   // remote_settings_required_unavailable and session_held_by_background are
-  // deliberate false: upstream never calls them retriable (see
-  // `startupFailureRetriable` in src).
-  const EXPECTED_RETRIABLE: Record<StartupFailureReason | DeclaredSince0_3_296, boolean> = {
+  // deliberate false: upstream never calls them retriable. The other values
+  // added after 0.3.292 are false too: upstream names a fix for each instead of
+  // a retry, or gives no guidance (see `startupFailureRetriable` in src).
+  const EXPECTED_RETRIABLE: Record<StartupFailureReason | DeclaredAfter0_3_292, boolean> = {
     org_pin_api_key_conflict: false,
     provider_not_allowed: false,
     org_verify_failed: false,
@@ -7292,6 +7305,17 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     cli_version_too_old: false,
     bypass_root: false,
     org_config_required_unavailable: true,
+    org_config_refused: false,
+    sandbox_required_unavailable: false,
+    initialize_not_first: false,
+    config_file_invalid: false,
+    managed_settings_not_delivered: false,
+    initialize_fields_not_delivered: false,
+    sideload_flags_disabled: false,
+    resume_target_not_found: false,
+    consumer_terms_review_in_terminal: false,
+    consumer_terms_accept_on_web: false,
+    org_signin_ended: false,
   };
 
   // The zeroed error_during_execution result a stream-json run writes before
@@ -7306,7 +7330,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
 
   it("table: every documented value is carried verbatim as startupFailureReason and decides retriable", () => {
     const table = Object.entries(EXPECTED_RETRIABLE);
-    expect(table).toHaveLength(18);
+    expect(table).toHaveLength(29);
     for (const [reason, retriable] of table) {
       const evs = drive([startupFailure(reason)]);
       expect(evs.map((e) => e.type), reason).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);
