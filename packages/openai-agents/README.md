@@ -232,6 +232,7 @@ What differs from the Responses API:
   result arrives as a tool message of its own, or, when the provider's id was used by an
   earlier call, under that call. When an approval with the same provider id is resumed a
   second time in a conversation, on any model, `reduce()` stops and asks for a snapshot.
+  Two such calls in one reply do that at the first resume.
   So call ids must be unique in a conversation for approvals to work. Current SDK versions
   reject an empty one, and most ids repeated within a run.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
@@ -242,7 +243,10 @@ What differs from the Responses API:
 
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
-SDK's events, it rides `ext.openai.unparsed`. An error inside an AI SDK stream is only
+SDK's events, it rides `ext.openai.unparsed`. The same happens to a Responses reply when
+the first event of it that you push is one of the SDK's own. The reply then has this
+package's ids, no deltas for tool arguments and the finish reason `"unknown"`. So push
+every event, in order, from the start. An error inside an AI SDK stream is only
 named there (`{name: "ai-sdk-error"}`): the SDK throws it to you, and it can hold the
 request.
 
