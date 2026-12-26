@@ -50,6 +50,8 @@ import {
   copyJson,
   toJsonValueSafe,
   withAtomicPush,
+  AGJSON_VERSION,
+  checkTargetRevision,
 } from "@silverprotocol/core";
 
 // ─── public surface ──────────────────────────────────────────────────────────
@@ -84,6 +86,14 @@ export const PI_HOST_ASK = "__host_ask__";
  */
 export const PI_HOST_DENIED = "__host_denied__";
 
+/**
+ * The schema revisions this package can emit for: what the option `target` accepts. Today that
+ * is its own only. It can be read without creating a normalizer.
+ *
+ * @beta
+ */
+export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
+
 /** Options for {@link createPiNormalizer}. */
 export interface PiNormalizerOptions {
   /** The stem of this run's turn and message ids. It must be unique per run
@@ -92,6 +102,14 @@ export interface PiNormalizerOptions {
   /** The thread the host persists this run under. Pi reports none, so without
    *  it the placeholder `"pi"` is stamped, which is not a thread identity. */
   threadId?: string;
+  /**
+   * The schema revision to emit for, when a client reads an older one: a value of
+   * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
+   * on the list throws an `UnsupportedRevisionError` here, not later in the stream.
+   *
+   * @beta
+   */
+  target?: string;
 }
 
 /** A {@link Normalizer} whose `push` also takes the listener's abort signal. */
@@ -1102,6 +1120,7 @@ function mintInvokeNonce(): string {
  * call `flush()` once when the run settles.
  */
 export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormalizer {
+  checkTargetRevision(options?.target, ACCEPTED_REVISIONS);
   const { invokeId, threadId } = options ?? {};
   // A caller without types can pass anything here, and these two reach every event.
   const opts: PiNormalizerOptions = typeof threadId === "string" ? { threadId } : {};
