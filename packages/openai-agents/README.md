@@ -383,7 +383,8 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
 
 **Finish or drop open approvals before you update `@openai/agents` to 0.19.0 or later.** A
 run that was paused with an SDK before 0.19.0 can't be resumed with 0.19.0 or later: the SDK
-refuses it ("Cannot resume this checkpoint"), and the user's answer is lost.
+refuses it ("Cannot resume this checkpoint"). If you have updated already, keep the saved
+run: the SDK version that paused it can still resume it.
 
 ## When a reply fails while it streams
 
