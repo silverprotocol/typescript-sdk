@@ -1117,10 +1117,11 @@ function terminalReasoningItems(output: JsonValue | undefined): TerminalReasonin
  *  channel that would record it. */
 const UNSUCCESSFUL_RESPONSE_STATUSES: ReadonlySet<string> = new Set(["failed", "cancelled", "incomplete"]);
 
-/** Read only for a `compaction` item. */
+/** Read for a `compaction` item, and for the type of one that is not mapped. */
 interface OpenAIResponsesOutputItemDone {
   type: "response.output_item.done";
   item: JsonValue;
+  output_index?: JsonValue;
 }
 
 /** openai-node `ResponseOutputItemAddedEvent` — fired when a new output item starts.
@@ -2091,6 +2092,25 @@ export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): N
 /** The output items that the SDK's converter turns into a `hosted_tool_call`. */
 const HOSTED_CALL_TYPES: ReadonlySet<string> = new Set(["web_search_call", "file_search_call", "code_interpreter_call", "image_generation_call", "mcp_call", "mcp_list_tools", "mcp_approval_request"]);
 
+/** The output item types that reach the stream: the raw events map the first four, and the
+ *  SDK streams a run-item for the others. (It has no run-item for the output of a patch, a
+ *  computer or a function call that the API itself lists.) */
+const MAPPED_OUTPUT_ITEM_TYPES: ReadonlySet<string> = new Set([
+  "message",
+  "reasoning",
+  "function_call",
+  "compaction",
+  ...HOSTED_CALL_TYPES,
+  "computer_call",
+  "shell_call",
+  "apply_patch_call",
+  "program",
+  "tool_search_call",
+  "shell_call_output",
+  "program_output",
+  "tool_search_output",
+]);
+
 function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carryMedia: boolean): Normalizer {
   const a = new StreamAssembler();
   // OpenAI's native stream carries no host thread id (conversationId /
@@ -2690,6 +2710,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         return;
       }
       case "response.output_item.done": {
+        if (turnId !== undefined) nameUnmapped(ev.item, ev.output_index); // else the terminal output brings it
         if (!isJsonObject(ev.item) || ev.item.type !== "compaction") return; // superseded by the terminal output
         ensureResponseOpen();
         emitCompaction(ev.item);
@@ -2815,7 +2836,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // a reasoning.* event must never target a sealed message; core's reduce()
         // does not check that for reasoning.*, so the order is this facet's job).
         fillReasoningFromTerminalOutput(ev.response.output);
-        for (const item of Array.isArray(ev.response.output) ? ev.response.output : []) emitCompaction(item);
+        for (const [i, item] of (Array.isArray(ev.response.output) ? ev.response.output : []).entries()) {
+          emitCompaction(item);
+          nameUnmapped(item, i);
+        }
         // Refusal text (see "Refusal text"): with no refusal event in this
         // round, the terminal output's refusal parts are its source, emitted
         // now while the message is open (the run-item lands after the close).
@@ -3300,6 +3324,33 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     sentCompactions.add(compactionKey(item));
     // `id` and `created_by` have no place on the block (sdk-surface.json).
     a.contentBlock(msgId, { type: "compaction", opaque: { kind: "ciphertext", value: item.encrypted_content, provider: "openai" }, provider: "openai" });
+  }
+
+  // ── Output that this version does not map ──
+  // The SDK makes no run-item from an output item it has no type for, and this package maps
+  // none from its raw events: so it is named here, once. By its type only: what is in it is
+  // not known, and can be private.
+  const namedOutput = new Set<string>();
+  const hostedByName = new WeakSet<object>(); // hosted calls of other models, listed under their tool's name
+  const plainName = (type: unknown): string | undefined => (typeof type === "string" && /^[\w.-]{1,64}$/.test(type) ? type : undefined);
+
+  function nameUnmapped(item: JsonValue, index: unknown): void {
+    const o = isJsonObject(item) ? item : {};
+    if (hostedByName.has(o)) return;
+    const parts = o.type === "message" && Array.isArray(o.content) ? o.content.filter((p) => !isJsonObject(p) || (p.type !== "output_text" && p.type !== "refusal")) : [];
+    if (typeof o.type === "string" && MAPPED_OUTPUT_ITEM_TYPES.has(o.type) && parts.length === 0) return;
+    // Without an id, its place in the reply: the item's own event and the terminal output agree on it.
+    const key = typeof o.id === "string" && o.id.length > 0 ? `id ${o.id}` : `at ${turnId ?? ""} ${String(index)}`;
+    if (namedOutput.has(key)) return;
+    namedOutput.add(key);
+    if (parts.length === 0) {
+      const itemType = plainName(o.type);
+      a.emitExt("openai", "unparsed", { name: "output-item", ...(itemType !== undefined ? { itemType } : {}) });
+    }
+    for (const part of parts) {
+      const partType = plainName(isJsonObject(part) ? part.type : undefined);
+      a.emitExt("openai", "unparsed", { name: "content-part", ...(partType !== undefined ? { partType } : {}) });
+    }
   }
 
   function fillReasoningFromTerminalOutput(output: JsonValue | undefined): void {
@@ -4423,7 +4474,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           if (isJsonObject(part) && part.type === "output_text" && typeof part.text === "string") streamed = translateRestOfText(id, part.text, streamed);
           else if (!isJsonObject(part) || part.type !== "refusal") a.emitExt("openai", "unparsed", { name: "response_done", part: carriedToolConfig(part) });
         }
-        output.push({ type: "message", id, content: [...parts] });
+        // A part of another kind has been carried just above.
+        output.push({ type: "message", id, content: parts.filter((part) => isJsonObject(part) && (part.type === "output_text" || part.type === "refusal")) });
       } else if (item.type === "function_call" && typeof item.callId === "string" && typeof item.name === "string") {
         const id = `${reply.id}_fc${++other}`;
         const args = typeof item.arguments === "string" ? item.arguments : "";
@@ -4437,7 +4489,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         output.push(item);
       } else if (item.type === "hosted_tool_call" && typeof item.name === "string") {
         // Mapped from its run-item. Listed, so that the reply's calls share one turn.
-        output.push({ type: item.name, id: item.id ?? null });
+        const listed = { type: item.name, id: item.id ?? null };
+        hostedByName.add(listed); // any name: its run-item maps it
+        output.push(listed);
+      } else if (item.type !== "reasoning") {
+        output.push({ type: typeof item.type === "string" ? item.type : null, id: item.id ?? null });
       }
     }
     const reason = translatedFinishReason(nativeFinish);
