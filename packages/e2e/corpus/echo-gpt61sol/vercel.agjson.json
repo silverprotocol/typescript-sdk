@@ -115,19 +115,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_a7828e1107c14e8b933685e9440adc86",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "conformance-probe-gpt61sol"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt61sol\"}],\"isError\":false}"
+        "text": "conformance-probe-gpt61sol"
       }
     ],
     "dynamic": true

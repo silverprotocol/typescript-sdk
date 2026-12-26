@@ -98,38 +98,30 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_4P4zUzrGA7VxAMY0IbyBqe3j",
     "outcome": "ok",
-    "structuredContent": {
-      "_meta": {
-        "ui": {
-          "resourceUri": "ui://mock/card",
-          "visibility": [
-            "model"
-          ]
-        }
-      },
-      "content": [
-        {
-          "type": "text",
-          "text": "{\"title\":\"Hello\",\"body\":\"World\"}"
-        }
-      ],
-      "structuredContent": {
-        "title": "Hello",
-        "body": "World",
-        "cache": {
-          "hit": false,
-          "llmCallsAvoided": 0,
-          "kind": "cold"
-        }
-      },
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://mock/card\",\"visibility\":[\"model\"]}},\"content\":[{\"type\":\"text\",\"text\":\"{\\\"title\\\":\\\"Hello\\\",\\\"body\\\":\\\"World\\\"}\"}],\"structuredContent\":{\"title\":\"Hello\",\"body\":\"World\",\"cache\":{\"hit\":false,\"llmCallsAvoided\":0,\"kind\":\"cold\"}},\"isError\":false}"
+        "text": "{\"title\":\"Hello\",\"body\":\"World\"}"
       }
     ],
+    "structuredContent": {
+      "title": "Hello",
+      "body": "World",
+      "cache": {
+        "hit": false,
+        "llmCallsAvoided": 0,
+        "kind": "cold"
+      }
+    },
+    "uiData": {
+      "title": "Hello",
+      "body": "World",
+      "cache": {
+        "hit": false,
+        "llmCallsAvoided": 0,
+        "kind": "cold"
+      }
+    },
     "_meta": {
       "ui": {
         "resourceUri": "ui://mock/card",

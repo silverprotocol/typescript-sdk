@@ -48,19 +48,10 @@
     "toolCallId": "call_64996673f92340988b63f428226bb252",
     "outcome": "error",
     "isError": true,
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "{\"error\":{\"code\":\"E_MOCK\",\"message\":\"boom\"}}"
-        }
-      ],
-      "isError": true
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"{\\\"error\\\":{\\\"code\\\":\\\"E_MOCK\\\",\\\"message\\\":\\\"boom\\\"}}\"}],\"isError\":true}"
+        "text": "{\"error\":{\"code\":\"E_MOCK\",\"message\":\"boom\"}}"
       }
     ],
     "dynamic": true

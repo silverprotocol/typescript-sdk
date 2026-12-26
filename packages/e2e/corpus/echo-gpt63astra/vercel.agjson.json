@@ -115,19 +115,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_6011bd5dc8db4c7f865f5fa264ea5bdf",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "conformance-probe-gpt63astra"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt63astra\"}],\"isError\":false}"
+        "text": "conformance-probe-gpt63astra"
       }
     ],
     "dynamic": true

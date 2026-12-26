@@ -910,34 +910,6 @@
     ]
   },
   {
-    "framework": "vercel-ai",
-    "what": "pictures on the tool card",
-    "kind": "our choice",
-    "effect": "The card has no picture. The app gets it as data.",
-    "why": "The AI SDK passes on an MCP tool's result as one object. We carry the object, and do not take the picture out of it.",
-    "where": [
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": 0
-      }
-    ]
-  },
-  {
-    "framework": "vercel-ai",
-    "what": "tool result",
-    "kind": "our choice",
-    "effect": "The card shows the whole result as one long text, the picture's data included.",
-    "why": "The result is an object, so we write it as JSON text. Its own text and its picture are not told apart.",
-    "where": [
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": "{\"content\":[{\"type\":\"text\",\"text\":\"The view from the hill.\"},{\"type\":\"image\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==\",\"mimeType\":\"image/png\"}]}"
-      }
-    ]
-  },
-  {
     "framework": "pi",
     "what": "sources",
     "kind": "framework limit",

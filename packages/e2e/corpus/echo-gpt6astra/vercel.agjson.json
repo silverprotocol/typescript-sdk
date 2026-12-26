@@ -139,19 +139,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_Abn31S9rAELInzXH6EXmt8eA",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "conformance-probe-gpt6astra"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt6astra\"}],\"isError\":false}"
+        "text": "conformance-probe-gpt6astra"
       }
     ],
     "dynamic": true

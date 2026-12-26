@@ -139,19 +139,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_cbed59d1c86e41f9a4895fac1c90d572",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "conformance-probe-gpt61terra"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt61terra\"}],\"isError\":false}"
+        "text": "conformance-probe-gpt61terra"
       }
     ],
     "dynamic": true

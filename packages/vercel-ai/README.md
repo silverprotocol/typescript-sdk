@@ -161,11 +161,43 @@ A request that became an ask has no `ext.vercel.frame`. One your `toolApproval`
 policy (ai 7) answered by itself makes no ask and keeps its frame, without the
 `signature`.
 
+### Results of MCP tools
+
+A tool from `@ai-sdk/mcp` gives its result as one object. The normalizer takes it
+apart, so your tool card shows the tool's own text and pictures:
+
+| In the MCP result | On `tool.done` |
+| --- | --- |
+| `content` | `content`, one block for each part: text, image, audio, resource or resource link |
+| `structuredContent` | `structuredContent` |
+| `structuredContent` with `_meta.ui` (MCP Apps) | `uiData` too, because it is data for the view |
+| `_meta` | `_meta`, unchanged |
+| `isError: true` | `outcome: "error"` and `isError: true` |
+| anything else | `_meta["vercel/mcpResult"]` |
+
+A part, or a member of a part, that has no place in a block follows as a
+`provider-raw` block. So does a picture or a sound whose `mimeType` is not of its own
+kind, and a resource whose `mimeType` is malformed. A quoted parameter counts as malformed
+here: write `text/plain; charset=utf-8`, without quotes. Up to 1.0.0-rc.19, `content` was the whole object as one JSON
+text and `structuredContent` was the whole object: **code that read
+`structuredContent.content` or `structuredContent.structuredContent` must change.**
+Events you stored earlier keep the old form.
+
+**If your server holds back parts of a result, check your filter.** The whole result was
+in `content` and `structuredContent`. Now it is spread over `content`,
+`structuredContent`, `uiData` and `_meta`, and all of the server's `_meta` is there,
+where only its `ui` was before.
+
+A tool you write yourself with `tool()` is not affected, also when it returns an
+object that looks like an MCP result. Its object is in `structuredContent`, and in
+`content` as JSON text.
+
 ### Files on your server
 
 To give your users a file that the agent made, see
 [Files on your server](https://github.com/silverprotocol/typescript-sdk#files-on-your-server).
-A plain tool that returns an object with the link puts it into `structuredContent`.
+A plain tool that returns an object with the link puts it into `structuredContent`; an
+MCP tool can return a `resource_link`, which becomes a `resource-link` block.
 
 ### Block ids
 

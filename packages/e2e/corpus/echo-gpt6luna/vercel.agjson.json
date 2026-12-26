@@ -121,19 +121,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_ssu46oLRkkZ0VaNFnhXvFWQX",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "conformance-probe-gpt6luna"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt6luna\"}],\"isError\":false}"
+        "text": "conformance-probe-gpt6luna"
       }
     ],
     "dynamic": true

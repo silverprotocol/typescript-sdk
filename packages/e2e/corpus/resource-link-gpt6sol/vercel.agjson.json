@@ -85,35 +85,26 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_aldTyqZhGroidY98XdBbymc9",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "Found one document for \"conformance probes\"."
-        },
-        {
-          "type": "resource_link",
-          "uri": "file:///docs/conformance-probe-resource-link.md",
-          "name": "conformance-probe-resource-link.md",
-          "description": "A document the find_doc tool links to instead of inlining.",
-          "mimeType": "text/markdown",
-          "title": "Conformance probe: resource link",
-          "size": 2048,
-          "annotations": {
-            "audience": [
-              "user",
-              "assistant"
-            ],
-            "priority": 0.7
-          }
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"Found one document for \\\"conformance probes\\\".\"},{\"type\":\"resource_link\",\"uri\":\"file:///docs/conformance-probe-resource-link.md\",\"name\":\"conformance-probe-resource-link.md\",\"description\":\"A document the find_doc tool links to instead of inlining.\",\"mimeType\":\"text/markdown\",\"title\":\"Conformance probe: resource link\",\"size\":2048,\"annotations\":{\"audience\":[\"user\",\"assistant\"],\"priority\":0.7}}],\"isError\":false}"
+        "text": "Found one document for \"conformance probes\"."
+      },
+      {
+        "type": "resource-link",
+        "uri": "file:///docs/conformance-probe-resource-link.md",
+        "name": "conformance-probe-resource-link.md",
+        "description": "A document the find_doc tool links to instead of inlining.",
+        "mimeType": "text/markdown",
+        "title": "Conformance probe: resource link",
+        "size": 2048,
+        "annotations": {
+          "audience": [
+            "user",
+            "assistant"
+          ],
+          "priority": 0.7
+        }
       }
     ],
     "dynamic": true

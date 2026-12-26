@@ -27,7 +27,7 @@ in, and the AI SDK and Pi have no second agent of their own. "same" means the sa
 | The model thinks, then answers | same | same | same | 4 | 1 | 1 | same |
 | The model's server refuses the request | 3 | 3 | same | same | same | same | same |
 | The user stops the answer in the middle | same | not run | 1 | 1 | not run | 1 | same |
-| A tool that returns a picture, then the answer | 2 | 2 | 1 | 3 | 2 | 3 | same |
+| A tool that returns a picture, then the answer | 2 | 2 | 1 | 3 | 2 | 1 | same |
 | An answer that names its source | same | same | same | 2 | 1 | 1 | 1 |
 | The agent gives the work to a second agent | same | same | 2 | same | same | not run | not run |
 
@@ -62,6 +62,4 @@ gives us nothing to do it with.
 | google-adk | order | The same: the second copy of the thinking comes after the answer. Only when streaming. | defect | See the row above. |
 | google-adk | pictures on the tool card | The card has no picture. The app gets it as raw extra data. | our choice | ADK passes on an MCP tool's picture as it is. We make a text block of its text, but not a picture block of the picture. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
-| vercel-ai | pictures on the tool card | The card has no picture. The app gets it as data. | our choice | The AI SDK passes on an MCP tool's result as one object. We carry the object, and do not take the picture out of it. |
-| vercel-ai | tool result | The card shows the whole result as one long text, the picture's data included. | our choice | The result is an object, so we write it as JSON text. Its own text and its picture are not told apart. |
 | pi | sources | The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent). | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |

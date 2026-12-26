@@ -2356,7 +2356,7 @@ describe("emitted values are copies: a host mutating its part after push() chang
   });
 });
 
-describe("MCP tool results (@ai-sdk/mcp): isError sets outcome error (V1); _meta.ui rides tool.done._meta (V4)", () => {
+describe("MCP tool results (@ai-sdk/mcp): isError sets the outcome, and each member goes where AgJSON keeps it", () => {
   const MCP = { clientName: "ai-sdk-mcp-client", toolName: "t" };
   const step = (calls: Array<{ id: string; output: unknown; toolMetadata?: unknown }>) => [
     { type: "start" },
@@ -2399,19 +2399,121 @@ describe("MCP tool results (@ai-sdk/mcp): isError sets outcome error (V1); _meta
     expect(d["outcome"]).toBe("ok");
   });
 
-  it("V4: MCP Apps _meta.ui rides tool.done._meta unchanged; structuredContent and content keep their shape", () => {
+  it("MCP Apps: _meta rides unchanged, structuredContent is MCP's own, and uiData holds a copy of it", () => {
     const evs = run(step([{ id: "c1", output: APP, toolMetadata: MCP }]));
     expectAllParse(evs);
     const d = done(evs, "c1");
     expect(d["_meta"]).toEqual({ ui: UI });
     expect(d["outcome"]).toBe("ok");
+    expect(d["structuredContent"]).toEqual({ title: "Hello" });
+    expect(d["uiData"]).toEqual({ title: "Hello" });
+    expect(d["uiData"]).not.toBe(d["structuredContent"]);
+    expect(d["content"]).toEqual([{ type: "text", text: "{}" }]);
+  });
+
+  it("without the MCP stamp the same object stays one JSON text, with no _meta", () => {
+    const d = done(run(step([{ id: "c1", output: APP }])), "c1");
+    expect("_meta" in d).toBe(false);
     expect(d["structuredContent"]).toEqual(APP);
     expect(d["content"]).toEqual([{ type: "text", text: JSON.stringify(APP) }]);
   });
 
-  it("V4: no _meta without the stamp, and none for an MCP result that carries no _meta.ui", () => {
-    expect("_meta" in done(run(step([{ id: "c1", output: APP }])), "c1")).toBe(false);
-    expect("_meta" in done(run(step([{ id: "c1", output: { content: [], _meta: { other: 1 } }, toolMetadata: MCP }])), "c1")).toBe(false);
+  const result = (output: unknown) => {
+    const evs = run(step([{ id: "c1", output, toolMetadata: MCP }]));
+    expectAllParse(evs);
+    return done(evs, "c1");
+  };
+
+  it("each part of content is its own block, in order", () => {
+    const d = result({
+      content: [
+        { type: "text", text: "a", annotations: { audience: ["user"] } },
+        { type: "image", data: "aW1n", mimeType: "image/png" },
+        { type: "audio", data: "c25k", mimeType: "audio/wav" },
+        { type: "resource", resource: { uri: "file:///a.txt", mimeType: "text/plain", text: "A" } },
+        { type: "resource_link", uri: "https://example.com/r", name: "r", title: "R", size: 3 },
+      ],
+    });
+    expect(d["content"]).toEqual([
+      { type: "text", text: "a", annotations: { audience: ["user"] } },
+      { type: "image", source: { type: "base64", mediaType: "image/png", data: "aW1n" } },
+      { type: "audio", source: { type: "base64", mediaType: "audio/wav", data: "c25k" } },
+      { type: "resource", resource: { uri: "file:///a.txt", mimeType: "text/plain", text: "A" } },
+      { type: "resource-link", uri: "https://example.com/r", name: "r", title: "R", size: 3 },
+    ]);
+    for (const key of ["structuredContent", "uiData", "_meta"]) expect(key in d).toBe(false);
+  });
+
+  it("a link's member that the block can't hold rides one provider-raw block right after it", () => {
+    const d = result({ content: [{ type: "resource_link", uri: "u:1", name: 7, size: 1.5, title: "T", icons: [{ src: "i" }] }, { type: "text", text: "next" }] });
+    expect(d["content"]).toEqual([
+      { type: "resource-link", uri: "u:1", title: "T" },
+      { type: "provider-raw", vendor: "vercel", raw: { name: 7, size: 1.5, icons: [{ src: "i" }] } },
+      { type: "text", text: "next" },
+    ]);
+  });
+
+  it("a picture or a sound is a block only when its media type is well formed and of its own kind", () => {
+    for (const [type, mimeType] of [["image", "text/html"], ["image", "audio/wav"], ["audio", "image/png"], ["image", ""], ["image", "image/"], ["image", "image/png,<script>"], ["image", 'image/png" onload="x']] as const) {
+      const part = { type, data: "AAAA", mimeType };
+      expect(result({ content: [part] })["content"], mimeType).toEqual([{ type: "provider-raw", vendor: "vercel", raw: part }]);
+    }
+    for (const [type, mimeType] of [["image", "IMAGE/PNG"], ["image", "image/svg+xml"], ["audio", "audio/L16;rate=24000"], ["audio", "audio/L16; codec=pcm; rate=24000"]] as const)
+      expect(result({ content: [{ type, data: "AAAA", mimeType }] })["content"], mimeType).toEqual([{ type, source: { type: "base64", mediaType: mimeType, data: "AAAA" } }]);
+  });
+
+  it("an embedded resource is a block only when its media type, if it has one, is well formed", () => {
+    for (const mimeType of ["text/html;profile=mcp-app", "application/vnd.x+json", undefined]) {
+      const resource = { uri: "ui://a", ...(mimeType !== undefined ? { mimeType } : {}), text: "x" };
+      expect(result({ content: [{ type: "resource", resource }] })["content"], mimeType).toEqual([{ type: "resource", resource }]);
+    }
+    for (const mimeType of ["", "html", "text/html,<script>", 'text/plain" onload="x']) {
+      const part = { type: "resource", resource: { uri: "u:1", mimeType, blob: "AAAA" } };
+      expect(result({ content: [part] })["content"], mimeType).toEqual([{ type: "provider-raw", vendor: "vercel", raw: part }]);
+    }
+  });
+
+  it("a value that a block's member would change on reading is kept as it came, not cut", () => {
+    const annotations = { audience: ["user"], extra: 1 };
+    const resource = { uri: "u:1", text: "t", title: "not in the block" };
+    expect(result({ content: [{ type: "text", text: "a", annotations }, { type: "resource", resource }] })["content"]).toEqual([
+      { type: "text", text: "a" },
+      { type: "provider-raw", vendor: "vercel", raw: { annotations } },
+      { type: "provider-raw", vendor: "vercel", raw: { type: "resource", resource } },
+    ]);
+  });
+
+  it("a member named like an object's built-in one is data like any other", () => {
+    expect(result({ content: [{ type: "text", text: "a", toString: 1, constructor: "c" }] })["content"]).toEqual([
+      { type: "text", text: "a" },
+      { type: "provider-raw", vendor: "vercel", raw: { toString: 1, constructor: "c" } },
+    ]);
+  });
+
+  it("a part of an unknown kind, or without what its kind needs, is kept whole", () => {
+    const parts = [{ type: "video", data: "x" }, { type: "image", data: "x" }, { type: "resource_link", name: "n" }, { type: "resource", resource: { text: "no uri" } }, "plain", null];
+    expect(result({ content: parts })["content"]).toEqual(parts.map((raw) => ({ type: "provider-raw", vendor: "vercel", raw })));
+  });
+
+  it("members this package doesn't know ride _meta under its own key, beside the server's _meta", () => {
+    const d = result({ content: [], _meta: { other: 1 }, extra: { a: 1 }, isError: "yes" });
+    expect(d["_meta"]).toEqual({ other: 1, "vercel/mcpResult": { extra: { a: 1 }, isError: "yes" } });
+    expect(d["outcome"]).toBe("ok");
+  });
+
+  it("structuredContent without _meta.ui is not view data, and null is kept", () => {
+    const d = result({ content: [], structuredContent: { n: 1 } });
+    expect(d["structuredContent"]).toEqual({ n: 1 });
+    expect("uiData" in d).toBe(false);
+    expect(result({ content: [], structuredContent: null })["structuredContent"]).toBeNull();
+  });
+
+  it("a key named __proto__ in a part is kept as data and changes no prototype", () => {
+    const part = JSON.parse('{"type":"text","text":"a","__proto__":{"polluted":true}}');
+    const content = result({ content: [part] })["content"] as Array<Record<string, unknown>>;
+    expect(Object.getPrototypeOf(content[0])).toBe(Object.prototype);
+    expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+    expect(content.every((b) => b["polluted"] === undefined)).toBe(true);
   });
 });
 

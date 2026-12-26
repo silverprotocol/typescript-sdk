@@ -309,19 +309,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "provider-probe-haiku55"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"provider-probe-haiku55\"}],\"isError\":false}"
+        "text": "provider-probe-haiku55"
       }
     ],
     "dynamic": true

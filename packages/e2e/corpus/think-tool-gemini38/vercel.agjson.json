@@ -110,19 +110,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_18164591272619265585",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "provider-probe-gemini38"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"provider-probe-gemini38\"}],\"isError\":false}"
+        "text": "provider-probe-gemini38"
       }
     ],
     "dynamic": true,

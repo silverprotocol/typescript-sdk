@@ -5,6 +5,8 @@
  * every run of it, made by our package's normalizer as its README says.
  */
 import { mkdtempSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
@@ -12,6 +14,9 @@ import { createSdkMcpServer, query, tool as claudeTool, type HookCallback } from
 import { Agent as OpenAiAgent, OpenAIProvider, Runner, setTracingDisabled, tool as openAiTool } from "@openai/agents";
 import { FunctionTool, InMemoryRunner, LlmAgent, StreamingMode, type Event as AdkEvent } from "@google/adk";
 import { createAnthropic } from "@ai-sdk/anthropic";
+import { createMCPClient } from "@ai-sdk/mcp";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { stepCountIs, streamText, tool as vercelTool, type ModelMessage } from "ai";
 import { Agent as PiAgent, type StreamFn } from "@earendil-works/pi-agent-core";
 import { getModels } from "@earendil-works/pi-ai/compat";
@@ -59,7 +64,7 @@ const INSTRUCTIONS = "You answer questions about the weather.";
 const KEY = "scripted";
 /** One red pixel. */
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
-/** A tool result in MCP's form, which is how MCP tools of ADK and the AI SDK return pictures too. */
+/** A tool result in MCP's form, which is how MCP tools of ADK return pictures too. */
 const mcpContent = (c: Conversation, city: string) => [{ type: "text" as const, text: c.weather(city) }, ...(c.picture === true ? [{ type: "image" as const, data: PNG, mimeType: "image/png" }] : [])];
 const CLAUDE_MODEL = "claude-haiku-5-5";
 
@@ -202,9 +207,36 @@ const adk = (streaming: boolean): Engine => async (modelUrl, c) => {
   return runs;
 };
 
+/** The tool as an app gets it from an MCP server over HTTP. */
+async function overMcp(c: Conversation): Promise<{ tools: Record<string, never>; close: () => Promise<void> }> {
+  const http = createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d));
+    req.on("end", async () => {
+      const server = new McpServer({ name: "app", version: "1.0.0" });
+      server.registerTool(TOOL, { description: DESCRIPTION, inputSchema: { city: z.string() } }, async ({ city }) => ({ content: mcpContent(c, city) }));
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      await server.connect(transport as never);
+      await transport.handleRequest(req, res, body === "" ? undefined : JSON.parse(body));
+    });
+  });
+  await new Promise<void>((ok) => http.listen(0, "127.0.0.1", ok));
+  const client = await createMCPClient({ transport: { type: "http", url: `http://127.0.0.1:${(http.address() as AddressInfo).port}/mcp` } });
+  return {
+    tools: (await client.tools()) as Record<string, never>,
+    close: async () => {
+      await client.close();
+      http.closeAllConnections();
+      http.close();
+    },
+  };
+}
+
 const vercel: Engine = async (modelUrl, c) => {
   const model = createAnthropic({ apiKey: KEY, baseURL: `${modelUrl}/v1` })(CLAUDE_MODEL);
-  const tools = { [TOOL]: vercelTool({ description: DESCRIPTION, inputSchema: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => (c.picture === true ? { content: mcpContent(c, city) } : c.weather(city)) }) };
+  // A plain tool of the AI SDK has no form for a picture, so that one comes from an MCP server.
+  const mcp = c.picture === true ? await overMcp(c) : undefined;
+  const tools = mcp?.tools ?? { [TOOL]: vercelTool({ description: DESCRIPTION, inputSchema: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => c.weather(city) }) };
   const messages: ModelMessage[] = [{ role: "user", content: c.message }];
   const runs: AgEvent[][] = [];
   const run = async (): Promise<string[]> => {
@@ -228,7 +260,7 @@ const vercel: Engine = async (modelUrl, c) => {
     runs.push([...events, ...n.flush()]);
     return asks;
   };
-  const asks = await run();
+  const asks = await run().finally(() => mcp?.close());
   if (c.approval !== undefined) {
     messages.push({ role: "tool", content: asks.map((approvalId) => ({ type: "tool-approval-response" as const, approvalId, approved: c.approval === "approve" })) });
     await run();

@@ -133,19 +133,10 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "call_hfME6HxtW30HUY7vQ3V9VqQ0",
     "outcome": "ok",
-    "structuredContent": {
-      "content": [
-        {
-          "type": "text",
-          "text": "conformance-probe-gpt56"
-        }
-      ],
-      "isError": false
-    },
     "content": [
       {
         "type": "text",
-        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"conformance-probe-gpt56\"}],\"isError\":false}"
+        "text": "conformance-probe-gpt56"
       }
     ],
     "dynamic": true
