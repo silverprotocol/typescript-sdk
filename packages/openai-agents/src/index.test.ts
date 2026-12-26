@@ -5027,6 +5027,8 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       // Without a usable name or server, the card is as before.
       const unusable: { [k: string]: JsonValue }[] = [{}, { name: "", server_label: "" }, { name: 5, server_label: null }];
       for (const none of unusable) expect(start(none)).toEqual({ name: kind, ...old });
+      // Two servers can have a tool with the same name: the card has the server too.
+      expect([start({ name: "x", server_label: "files" }), start({ name: "x", server_label: "mail" })]).toEqual([{ name: "x", serverName: "files", ...old }, { name: "x", serverName: "mail", ...old }]);
       // A call names the request that it needed.
       expect(start({ name: "x", approval_request_id: "mcpr_0" })).toEqual({ name: "x", providerMetadata: { type: kind, ...(kind === "mcp_call" ? { approval_request_id: "mcpr_0" } : {}) } });
       // Only a request: another hosted call keeps its name.

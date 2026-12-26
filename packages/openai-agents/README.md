@@ -398,6 +398,9 @@ start a fresh run instead, but then you have to ask the user again.
 version may not be able to read it, also when the run uses nothing new: a run saved by 0.21.0
 or later can't be read by 0.20.0 or older.
 
+**For a hosted MCP tool, don't take an answer from a card that doesn't name the tool.** See "The
+cards of hosted MCP tools".
+
 ## When a reply fails while it streams
 
 If the model or the connection fails, the SDK throws. Its stream does not say so in a
@@ -675,10 +678,17 @@ request in `providerMetadata.approval_request_id`.
 `"mcp_approval_request"` or `"mcp_call"`, and they had no server.
 - **If your code looks for these names,** look at `providerMetadata.type` as well. Stored
   conversations keep the old names and don't have that member.
-- **For an open request with the old name,** take the tool's name from the request on your
-  server: `rawItem.name` in `state.getInterruptions()`.
-- **If you stored a permission under the name `"mcp_approval_request"`,** delete it. It
-  covered every tool of every hosted server.
+- **A request that was open before the upgrade keeps its old card.** Show the person the tool's
+  name, server and input from the request itself, on your server: `rawItem.name` in
+  `state.getInterruptions()`, and `server_label` and `arguments` in `rawItem.providerData`. Or
+  drop the open requests, and ask again after the upgrade. An answered request that was stored
+  before keeps its old card for good.
+- **If you stored a permission under one of these names,** such as "always allow", delete it,
+  also after the upgrade. It covered every tool of every hosted server, and it can still
+  match a later request.
+- **Store a permission for the server and the tool together,** `serverName` and `name`. Two
+  servers can have a tool with the same name.
+- The card of an answer is still named `"mcp_approval_response"`.
 
 ## When a guardrail blocks a reply
 
