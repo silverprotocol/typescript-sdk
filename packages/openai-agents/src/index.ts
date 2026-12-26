@@ -848,6 +848,7 @@ interface OpenAIToolApprovalItem {
   callId?: string;
   arguments: string;
   id?: string;
+  providerData?: { [k: string]: JsonValue };
 }
 
 interface OpenAIToolApprovalRequestedEvent {
@@ -4331,7 +4332,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // complete; the host/turn-close owns any pause semantics.
           const item = event.item.rawItem;
           // A hosted MCP approval request has no callId; its id is the one its tool.start uses.
-          const gatedId = item.callId ?? item.id;
+          // A saved and restored run has it only in the item's providerData.
+          const nativeId: unknown = item.providerData?.id;
+          const gatedId = item.callId ?? item.id ?? (typeof nativeId === "string" && nativeId.length > 0 ? nativeId : undefined);
           const ask: AgPausedAsk = { askId: `approval_${gatedId ?? `${invokeStem}_${++idlessAsks}`}`, kind: "approval", ...(gatedId !== undefined ? { toolCallId: gatedId } : {}) };
           a.emit({ type: "hitl.ask", ...ask });
           if (gatedId !== undefined) askedApprovals.set(gatedId, ask.askId);
