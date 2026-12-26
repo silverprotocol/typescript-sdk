@@ -222,5 +222,15 @@
   "[*].tool_use_result.toolStats.linesAdded": "[*]._meta.anthropic/agentOutput.toolStats.linesAdded",
   "[*].tool_use_result.toolStats.linesRemoved": "[*]._meta.anthropic/agentOutput.toolStats.linesRemoved",
   "[*].tool_use_result.isAsync": "[*]._meta.anthropic/agentOutput.isAsync",
-  "[*].tool_use_result.canReadOutputFile": "[*]._meta.anthropic/agentOutput.canReadOutputFile"
+  "[*].tool_use_result.canReadOutputFile": "[*]._meta.anthropic/agentOutput.canReadOutputFile",
+  "[*].data.event.annotation.type": "[*].citations[*].kind",
+  "[*].data.event.annotation_index": "[*].citations[*].kind",
+  "[*].data.event.item.content[*].annotations[*].type": "[*].citations[*].kind",
+  "[*].data.event.part.annotations[*].type": "[*].citations[*].kind",
+  "[*].data.event.response.output[*].content[*].annotations[*].type": "[*].citations[*].kind",
+  "[*].data.event.response.usage.input_tokens_details.cache_write_tokens_details.ttl_12h_tokens": "[*].raw.input_tokens_details.cache_write_tokens_details.ttl_12h_tokens",
+  "[*].data.response.output[*].content[*].providerData.annotations[*].type": "[*].citations[*].kind",
+  "[*].data.response.usage.inputTokensDetails.cache_write_tokens_details.ttl_12h_tokens": "[*].raw.input_tokens_details.cache_write_tokens_details.ttl_12h_tokens",
+  "[*].data.response.usage.requestUsageEntries[*].inputTokensDetails.cache_write_tokens_details.ttl_12h_tokens": "[*].raw.input_tokens_details.cache_write_tokens_details.ttl_12h_tokens",
+  "[*].item.rawItem.content[*].providerData.annotations[*].type": "[*].citations[*].kind"
 }

@@ -3529,5 +3529,221 @@
     "frameworks": [
       "claude"
     ]
+  },
+  {
+    "path": "[*].data.event.response.image.context_compression",
+    "reason": "openai: agent config / response metadata in the response payload (image.context_compression is the effective request setting, echoed back). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].return_token_budget",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].search_content_types[*]",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].search_context_size",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].user_location.city",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].user_location.country",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].user_location.region",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].user_location.timezone",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.event.response.tools[*].user_location.type",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.image.context_compression",
+    "reason": "openai: agent config / response metadata in the response payload (image.context_compression is the effective request setting, echoed back). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].return_token_budget",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].search_content_types[*]",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].search_context_size",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].user_location.city",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].user_location.country",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].user_location.region",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].user_location.timezone",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.providerData.response.tools[*].user_location.type",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.image.context_compression",
+    "reason": "openai: agent config / response metadata in the response payload (image.context_compression is the effective request setting, echoed back). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].return_token_budget",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].search_content_types[*]",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].search_context_size",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].user_location.city",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].user_location.country",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].user_location.region",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].user_location.timezone",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.providerData.tools[*].user_location.type",
+    "reason": "openai: the hosted web search tool's own settings, echoed back in the response payload (the values are OpenAI's defaults, not account data). No AgJSON home.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
   }
 ]

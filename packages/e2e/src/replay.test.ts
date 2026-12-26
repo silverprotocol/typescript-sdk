@@ -331,6 +331,10 @@ const OPENAI_SEEDS = [
   // ext.openai.dropped-call names it, and the source round closes
   // turn.done{success} with its usage instead of flush's turn.abort.
   "handoff-parallel-gpt6sol",
+  // The model uses OpenAI's hosted web search and cites a page it found. The run
+  // finished, but the calls reach this line after their reply has closed, so they
+  // get a turn of their own that ends as truncated (the package's README says so).
+  "hosted-web-search-gpt61sol",
 ] as const;
 
 /**
