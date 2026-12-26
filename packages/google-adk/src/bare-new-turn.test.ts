@@ -170,7 +170,7 @@ describe("createAdkNormalizer — after a bare success close, no later event of 
   const shapes = (inv: string, i: number): Array<[string, Obj[]]> => [
     ["the relay's own failure (an error message and turnComplete, no error code)", [{ invocationId: inv, author: "helper", errorMessage: `Remote agent request failed ${i}`, turnComplete: true }]],
     ["a usage report carrying modelVersion", [{ invocationId: inv, author: "planner", modelVersion: "gemini-x", usageMetadata: { promptTokenCount: 3 + i, candidatesTokenCount: 1, totalTokenCount: 4 + i } }]],
-    ["an event carrying only branch and nodeInfo", [{ invocationId: inv, author: "planner", branch: `root.b${i}`, nodeInfo: { path: `wf/n${i}` } }]],
+    ["a node's output with its branch and nodeInfo", [{ invocationId: inv, author: "planner", branch: `root.b${i}`, nodeInfo: { path: `wf/n${i}` }, output: { n: i } }]],
     ["a prompt block", [{ invocationId: inv, author: "planner", errorCode: "SAFETY" }]],
   ];
 
@@ -186,7 +186,7 @@ describe("createAdkNormalizer — after a bare success close, no later event of 
     }
   });
 
-  it("after a reply closes the first turn, each content-less shape that maps to more than shared state (the relay's code-less failure, a usage report with modelVersion, a branch and nodeInfo carry, a prompt block) opens a second turn, nothing names the first after its terminal, and the fold is clean", () => {
+  it("after a reply closes the first turn, each content-less shape that maps to more than shared state (the relay's code-less failure, a usage report with modelVersion, a node's output, a prompt block) opens a second turn, nothing names the first after its terminal, and the fold is clean", () => {
     for (const i of [0, 1]) {
       const inv = `inv-shape-${i}`;
       for (const [label, later] of shapes(inv, i)) {
@@ -337,14 +337,14 @@ describe("createAdkNormalizer — the events that stay on a turn after its bare 
     expect(tails.length).toBe(20);
   });
 
-  it("an event with a member that maps to more than shared state or a handoff opens the next turn, whatever else it holds: a non-empty artifactDelta, also beside escalate, a non-empty longRunningToolIds, an unknown member", () => {
+  it("an event with a member that needs a turn opens the next one, whatever else it holds: a token count, a request to the user, an error, an end of its own", () => {
     for (const i of [0, 1]) {
       const inv = `inv-state-plus-${i}`;
       for (const [label, later] of [
-        ["artifactDelta beside escalate", stateOnly(inv, { k: i }, { escalate: true, artifactDelta: { [`f${i}.txt`]: 1 } })],
-        ["artifactDelta", stateOnly(inv, { k: i }, { artifactDelta: { [`f${i}.txt`]: 1 } })],
-        ["longRunningToolIds", { ...stateOnly(inv, { k: i }), longRunningToolIds: [`c-${i}`] }],
-        ["an unknown member", { ...stateOnly(inv, { k: i }), futureMember: { v: i } }],
+        ["a token count beside escalate", { ...stateOnly(inv, { k: i }, { escalate: true }), usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 1, totalTokenCount: 6 } }],
+        ["a request to the user", stateOnly(inv, { k: i }, { requestedToolConfirmations: { [`c-${i}`]: { hint: "ok?", confirmed: false } } })],
+        ["an error", { ...stateOnly(inv, { k: i }), errorCode: "429", errorMessage: "Busy." }],
+        ["an end of its own", { ...stateOnly(inv, { k: i }), finishReason: "STOP", partial: false }],
       ] as Array<[string, Obj]>) {
         const out = run([reply(inv, "planner", `Hello ${i}.`), later], false);
         expect(new Set(out.filter((e) => e.type === "turn.start").map((e) => Reflect.get(e, "turnId"))), `${label} #${i}`).toEqual(new Set([`turn_adk_${inv}`, `turn_adk_${inv}_g1`]));

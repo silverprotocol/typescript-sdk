@@ -1420,18 +1420,28 @@ function onlyStateChange(ev: AdkEvent): boolean {
   return true;
 }
 
-/** Whether an event only says what an agent does next, with no content: a
- *  handoff (escalate, a transfer), a skipped summary, shared state, a search's
- *  sources, queries and suggestions, or an empty text. None of them maps to a
- *  block, so after a finished turn it opens no new one. An event with any member
- *  that a block carries is none, such as grounding supports, which cite a text. */
-function onlyActions(event: AdkEvent): boolean {
-  const { content, partial: _partial, groundingMetadata, actions, ...rest } = event;
-  const { escalate: _escalate, transferToAgent: _transfer, skipSummarization: _skip, ...others } = actions ?? {};
-  const emptyText = (part: AdkPart): boolean => Object.entries(part).every(([key, value]) => value === undefined || (key === "text" && value === ""));
-  const supports: unknown = groundingMetadata?.groundingSupports;
-  const citesText = supports !== undefined && !(Array.isArray(supports) && supports.length === 0);
-  return !citesText && (content?.parts ?? []).every(emptyText) && onlyStateChange({ ...rest, actions: others });
+/** Whether an event after a finished turn needs a turn of its own: it has a part
+ *  other than an empty text, a transcription, a request to the user, an error, a
+ *  prompt block, a node's output, a token count, an interruption, or an end of
+ *  its own. An event with only actions, search results or metadata needs none:
+ *  an empty turn would end as aborted after a run that ended well. */
+function needsTurn(event: AdkEvent): boolean {
+  const emptyPart = (part: AdkPart): boolean => Object.entries(part).every(([key, value]) => value === undefined || (key === "text" && value === ""));
+  if (!(event.content?.parts ?? []).every(emptyPart)) return true;
+  if (event.inputTranscription !== undefined || event.outputTranscription !== undefined) return true;
+  if (event.interrupted === true || event.turnComplete === true) return true;
+  const asks = [event.actions?.requestedAuthConfigs, event.actions?.requestedToolConfirmations];
+  if (asks.some((entries) => entries !== undefined && !isEmptyObject(entries))) return true;
+  return [event.errorCode, event.errorMessage, event.promptFeedback, event.output, event.usageMetadata, event.finishReason].some((member) => member !== undefined && member !== null);
+}
+
+/** Carry what has no AgJSON target: in a provider-raw block of the turn's
+ *  message, or, after a finished turn, which no block can follow, in an ext
+ *  event that names no turn. Both hold the same value, reduced the same way. */
+function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }): void {
+  const raw = reduceCarried(JsonValue.parse(members));
+  if (afterTurn) a.emitExt("google", "after-turn", { native: raw });
+  else a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw });
 }
 
 /** Whether an event is a usage report and nothing else, as ADK's Live aggregator
@@ -2733,6 +2743,7 @@ function driveAdkTopLevel(
   streamedTranscription: Map<string, string>,
   carriedModelVersion: Map<string, string>,
   turnClosed: boolean,
+  afterTurn: boolean,
   addedSources: ReadonlyArray<{ id: string; index: number; chunk: JsonValue }>
 ): void {
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
@@ -2957,11 +2968,7 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["compaction"] = carried.value;
     }
     if (Object.keys(unmappedActions).length > 0) {
-      a.contentBlock(messageId, {
-        type: "provider-raw",
-        vendor: "google",
-        raw: reduceCarried(JsonValue.parse(unmappedActions)),
-      });
+      carryRaw(a, messageId, afterTurn, unmappedActions);
     }
   }
 
@@ -3069,11 +3076,7 @@ function driveAdkTopLevel(
   if ((message === undefined || message === null) && typeof pythonMessage === "string" && pythonMessage !== "")
     unmappedEvent["error_message"] = statementFor(event.errorCode, pythonMessage, event) ?? pythonMessage;
   if (Object.keys(unmappedEvent).length > 0) {
-    a.contentBlock(messageId, {
-      type: "provider-raw",
-      vendor: "google",
-      raw: reduceCarried(JsonValue.parse(unmappedEvent)),
-    });
+    carryRaw(a, messageId, afterTurn, unmappedEvent);
   }
 }
 
@@ -4481,7 +4484,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (turnId === undefined) return;
     if (isLiveEvidence(event)) liveSession = true;
     // Its empty text would be a block of the finished turn.
-    if (successClosed.has(turnId) && onlyActions(event)) event = { ...event, content: undefined };
+    if (successClosed.has(turnId) && !needsTurn(event)) event = { ...event, content: undefined };
     const messageId = ensureOpen(turnId, event);
     // A relayed repeat of the forwarded request whose parts push() removed:
     // one content-free marker, after the opening of the turn the event maps
@@ -4697,7 +4700,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (citationsPlaced) placed.add(JSON.stringify(citation));
     }
     if (!isPartial && !citationsPlaced && citations?.some((citation) => !placed.has(JSON.stringify(citation)))) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(JsonValue.parse({ groundingSupports: event.groundingMetadata?.groundingSupports })) });
+      carryRaw(a, messageId, successClosed.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports });
     }
     if (isPartial && event.finishReason !== undefined) {
       const block = streamBlocks.get(ownKey);
@@ -4759,7 +4762,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId), addedSources); // standalone and content arms
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId), successClosed.has(turnId), addedSources); // standalone and content arms
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);
@@ -4843,13 +4846,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // success close interrupts the next generation, which then closes
     // turn.abort interrupted; ADK's bare re-yield after a message carrying
     // both flags follows an interrupt close, handled below. Two stay: an event
-    // without content whose only mappings are shared state, a handoff and a
-    // search's results (onlyActions), which would leave an empty turn that ends as
-    // aborted, and an aggregate that only repeats the closed turn's streamed
+    // that needs no turn (needsTurn), whose metadata rides an ext event
+    // (carryRaw), and an aggregate that only repeats the closed turn's streamed
     // text (the window suppresses it).
     const afterSuccess =
       successClosed.has(current) &&
-      !onlyActions(event) &&
+      (omittedParts || needsTurn(event)) &&
       !repeatsClosedTurn(current, event);
     if (!interruptClosed.has(current) && !afterSuccess) return current;
     if (!afterSuccess && reyield && event.interrupted === true && !hasLiveContent(event) && !omittedParts) return undefined;

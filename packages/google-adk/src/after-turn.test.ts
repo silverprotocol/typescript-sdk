@@ -68,9 +68,49 @@ describe("createAdkNormalizer — an event without content after a finished turn
     expect(turns).toHaveLength(2);
   });
 
-  it("one with metadata that only a block can carry still opens a turn, so nothing is lost", () => {
-    for (const extra of [{ actions: { ...NONE, artifactDelta: { file: 1 } } }, { branch: "par.loop", actions: { ...NONE, escalate: true } }, { customMetadata: { k: 1 } }, { groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }], groundingSupports: [{ segment: { startIndex: 0, endIndex: 5, text: "Done." }, groundingChunkIndices: [0] }] } }, { content: { role: "model", parts: [{ text: "", thoughtSignature: "c2ln" }] } }] as Obj[])
-      expect(run([answer, checker(extra)]).turns, JSON.stringify(extra)).toHaveLength(2);
+  const late = (natives: Obj[], host = false): JsonValue[] =>
+    run(natives, host).events.flatMap((e) =>
+      e.type === "ext.google.after-turn" ? [toJsonValue(Reflect.get(e, "native"))] : e.type === "content.block" ? [toJsonValue(Reflect.get(Object(e.block), "raw"))] : [],
+    );
+
+  it("its metadata rides an ext event, with the value its block has with host completion", () => {
+    for (const [extra, native] of [
+      [{ actions: { ...NONE, artifactDelta: { file: 1 } } }, { artifactDelta: { file: 1 } }],
+      [{ branch: "par.loop", actions: { ...NONE, escalate: true } }, { branch: "par.loop" }],
+      [{ customMetadata: { k: 1 }, nodeInfo: { path: "n" } }, { customMetadata: { k: 1 }, nodeInfo: { path: "n" } }],
+    ] as Array<[Obj, Obj]>) {
+      const natives = [answer, checker(extra)];
+      expect(run(natives).ends, JSON.stringify(extra)).toEqual(["turn.done"]);
+      expect(late(natives), JSON.stringify(extra)).toEqual([native]);
+      expect(late(natives, true), JSON.stringify(extra)).toEqual([native]);
+    }
+    // Nothing to carry: no ext event.
+    expect(late([answer, checker({ actions: { ...NONE, escalate: true } })])).toEqual([]);
+  });
+
+  it("grounding supports, which cite a text of the finished turn, ride it as they are", () => {
+    const groundingSupports = [{ segment: { startIndex: 0, endIndex: 5, text: "Done." }, groundingChunkIndices: [0] }];
+    const natives = [answer, checker({ author: "writer", groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test", title: "A" } }], groundingSupports } })];
+    expect(run(natives).ends).toEqual(["turn.done"]);
+    expect(late(natives)).toEqual([{ groundingSupports }]);
+  });
+
+  it("the ext event leaves out all that the block leaves out", () => {
+    const credential: Obj = { authType: "oauth2", oauth2: { clientId: "c", accessToken: "PLANTED" } };
+    const extra: Obj = {
+      customMetadata: { "a2a:error": "PLANTED", "a2a:request": { token: "PLANTED" }, __adk_internal_x: "PLANTED", k: credential },
+      error_message: "PLANTED",
+      actions: { ...NONE, stateDelta: { __adk_internal_token: "PLANTED" }, agentState: { s: credential } },
+    };
+    const natives = [answer, checker(extra)];
+    expect(run(natives).ends).toEqual(["turn.done"]);
+    expect(late(natives)).toHaveLength(2);
+    expect(late(natives)).toEqual(late(natives, true));
+    expect(JSON.stringify(run(natives).events)).not.toContain("PLANTED");
+    // An error is no metadata: it opens a turn, where its message is replaced.
+    const failed = run([answer, checker({ errorMessage: "PLANTED", customMetadata: { "a2a:error": "PLANTED" } })]);
+    expect(failed.turns).toHaveLength(2);
+    expect(JSON.stringify(failed.events)).not.toContain("PLANTED");
   });
 
   it("with host completion the run is one turn, as before", () => {
