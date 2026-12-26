@@ -256,6 +256,13 @@ export const Scenario = z.object({
   // OpenAI's Chat Completions API. The key follows the provider. MUST be
   // captured with an explicit CAPTURE_MODEL: the default is an OpenAI model.
   vercelProvider: z.enum(["anthropic", "google", "openai-chat"]).optional(),
+  // Model-API knob (openai-agents only, 2026-12-26): the model behind the
+  // agent, where the default is OpenAI's Responses API. `chat-completions` is
+  // OpenAI's older API, through the SDK's own provider; `ai-sdk-anthropic` and
+  // `ai-sdk-google` go through the SDK's adapter for AI SDK models, with
+  // thinking on. The key follows the provider. MUST be captured with an
+  // explicit CAPTURE_MODEL, because the default suits the Responses API.
+  openaiModelApi: z.enum(["chat-completions", "ai-sdk-anthropic", "ai-sdk-google"]).optional(),
   // Tool-change knob (pi only, 2026-12-26): the MCP tool of this name is held
   // back until the first turn has finished, then given to the agent through
   // Pi's own prepareNextTurn. Pi declares the change to the model in a system

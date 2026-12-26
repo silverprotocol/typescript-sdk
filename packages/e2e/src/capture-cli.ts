@@ -81,11 +81,14 @@ const KEY_ENV_VAR: Record<Framework, string> = {
   pi: "OPENAI_API_KEY",
 };
 
-/** The key a scenario's `vercelProvider` needs. */
-const PROVIDER_KEY_ENV_VAR: Record<NonNullable<Scenario["vercelProvider"]>, string> = {
+/** The key a scenario's `vercelProvider` or `openaiModelApi` needs. */
+const PROVIDER_KEY_ENV_VAR: Record<NonNullable<Scenario["vercelProvider"] | Scenario["openaiModelApi"]>, string> = {
   anthropic: "ANTHROPIC_API_KEY",
   google: "GOOGLE_API_KEY",
   "openai-chat": "OPENAI_API_KEY",
+  "chat-completions": "OPENAI_API_KEY",
+  "ai-sdk-anthropic": "ANTHROPIC_API_KEY",
+  "ai-sdk-google": "GOOGLE_API_KEY",
 };
 
 /** The npm package whose installed `package.json#version` is this
@@ -308,7 +311,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "piLateTool" | "piCancel",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -330,6 +333,7 @@ export const KNOB_SUPPORT: Readonly<
   adkLive: { frameworks: ["adk"], proof: "runAdkLiveCapture" },
   vercelWebSearch: { frameworks: ["vercel"], proof: "VERCEL_WEB_SEARCH_TOOL" },
   vercelProvider: { frameworks: ["vercel"], proof: "VERCEL_PROVIDERS" },
+  openaiModelApi: { frameworks: ["openai"], proof: "openaiCaptureModel" },
   piLateTool: { frameworks: ["pi"], proof: "withoutLateTool" },
   piCancel: { frameworks: ["pi"], proof: "isStreamedText" },
 };
@@ -603,13 +607,14 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
   }
   const scenario = Scenario.parse(JSON.parse(raw));
   let runKey = apiKey;
-  if (scenario.vercelProvider !== undefined) {
+  const [knob, provider] = scenario.vercelProvider !== undefined ? ["vercelProvider", scenario.vercelProvider] as const : ["openaiModelApi", scenario.openaiModelApi] as const;
+  if (provider !== undefined) {
     if (!process.env["CAPTURE_MODEL"]) {
-      throw new Error(`e2e:capture: scenario "${scenario.name}" sets vercelProvider, so it needs an explicit CAPTURE_MODEL. No capture attempted.`);
+      throw new Error(`e2e:capture: scenario "${scenario.name}" sets ${knob}, so it needs an explicit CAPTURE_MODEL. No capture attempted.`);
     }
-    const providerKey = PROVIDER_KEY_ENV_VAR[scenario.vercelProvider];
+    const providerKey = PROVIDER_KEY_ENV_VAR[provider];
     runKey = process.env[providerKey] ?? "";
-    if (runKey === "") throw new Error(`e2e:capture: ${providerKey} is required for vercelProvider "${scenario.vercelProvider}". No capture attempted.`);
+    if (runKey === "") throw new Error(`e2e:capture: ${providerKey} is required for ${knob} "${provider}". No capture attempted.`);
   }
 
   const ports = await Promise.all(scenario.mcpServers.map(() => freePort()));

@@ -144,6 +144,9 @@ export interface CaptureRunInput {
   /** vercel-ai only: the AI SDK provider to run through instead of OpenAI's
    *  Responses API. See scenario.ts `vercelProvider`. */
   aiProvider?: "anthropic" | "google" | "openai-chat";
+  /** openai-agents only: the model API behind the agent instead of the Responses
+   *  API. See scenario.ts `openaiModelApi`. */
+  modelApi?: "chat-completions" | "ai-sdk-anthropic" | "ai-sdk-google";
   /** pi only: hold this tool back until the first turn has finished. See
    *  scenario.ts `piLateTool`. */
   lateTool?: string;

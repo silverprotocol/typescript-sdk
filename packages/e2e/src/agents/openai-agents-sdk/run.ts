@@ -29,11 +29,17 @@ import {
   getAllMcpTools,
   type MCPServer,
   MCPServerStreamableHttp,
+  type Model,
   type ModelSettings,
+  OpenAIProvider,
   run,
   RunState,
+  setTracingDisabled,
   type Tool,
 } from "@openai/agents";
+import { aisdk } from "@openai/agents-extensions/ai-sdk";
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { JsonValue } from "@silverprotocol/core";
 import { toJsonValue } from "@silverprotocol/core";
 import type { CaptureRunInput } from "../types.js";
@@ -49,8 +55,21 @@ import type { CaptureRunInput } from "../types.js";
  * so the keyless smoke test can pin it.
  */
 export function openaiModelSettings(input: CaptureRunInput): ModelSettings | undefined {
+  if (input.modelApi === "chat-completions") return { reasoning: { effort: "none" } }; // with tools, this API takes no other effort from gpt-6.1-terra
+  if (input.modelApi === "ai-sdk-anthropic") return { providerData: { providerOptions: { anthropic: { thinking: { type: "adaptive", display: "summarized" }, effort: "high" } } } };
+  if (input.modelApi === "ai-sdk-google") return { providerData: { providerOptions: { google: { thinkingConfig: { includeThoughts: true, thinkingLevel: "high" } } } } };
   if (input.reasoningSummary === undefined) return undefined;
   return { reasoning: { summary: input.reasoningSummary } };
+}
+
+/**
+ * The agent's model: the id alone for the Responses API, else the SDK's own model
+ * object for the `modelApi` knob. Also this knob's KNOB_SUPPORT proof export.
+ */
+export async function openaiCaptureModel(model: string, modelApi: CaptureRunInput["modelApi"], apiKey: string): Promise<string | Model> {
+  if (modelApi === undefined) return model;
+  if (modelApi === "chat-completions") return new OpenAIProvider({ apiKey, useResponses: false }).getModel(model);
+  return aisdk(modelApi === "ai-sdk-anthropic" ? createAnthropic({ apiKey })(model) : createGoogleGenerativeAI({ apiKey })(model));
 }
 
 /**
@@ -189,7 +208,7 @@ export function openaiHandoffAgent(
 }
 
 /** What every handoff target shares with the main agent. */
-type OpenaiHandoffShared = { model: string; modelSettings?: ModelSettings; toolSource: OpenaiToolSource };
+type OpenaiHandoffShared = { model: string | Model; modelSettings?: ModelSettings; toolSource: OpenaiToolSource };
 
 function buildHandoffAgent(
   t: { name: string; instructions: string; handoffDescription?: string },
@@ -276,7 +295,8 @@ export async function* runOpenaiCapture(input: OpenaiCaptureRunInput): AsyncIter
   // override plumbed through Agent/run(), so we set it for the process
   // (mirrors the claude agent's `env: { ANTHROPIC_API_KEY }` per-call scoping
   // as closely as the SDK allows).
-  process.env["OPENAI_API_KEY"] = apiKey;
+  if (input.modelApi === undefined || input.modelApi === "chat-completions") process.env["OPENAI_API_KEY"] = apiKey;
+  else setTracingDisabled(true); // the key is another provider's, and traces go to OpenAI
   // Validate the approval knobs BEFORE any MCP connect or API call.
   const approval = openaiApprovalPlan(input);
 
@@ -346,7 +366,7 @@ export async function* runOpenaiCapture(input: OpenaiCaptureRunInput): AsyncIter
     const modelSettings = openaiModelSettings(input);
     // With an approval knob, the MCP tools are listed once and passed as
     // approval-gated `tools`; otherwise the agent is built exactly as before.
-    const model = input.model ?? FALLBACK_MODEL;
+    const model = await openaiCaptureModel(input.model ?? FALLBACK_MODEL, input.modelApi, apiKey);
     const toolSource: OpenaiToolSource =
       approval === undefined ? { mcpServers } : { tools: withRequiredApproval(await getAllMcpTools(mcpServers)) };
     // The main agent, handing off to the handoff knob's targets (if any).

@@ -1,0 +1,71 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_openai_r1",
+    "threadId": "openai"
+  },
+  {
+    "type": "message.start",
+    "seq": 1,
+    "id": "msg_turn_openai_r1",
+    "turnId": "turn_openai_r1",
+    "threadId": "openai",
+    "role": "assistant",
+    "model": "gpt-6.1-terra"
+  },
+  {
+    "type": "tool.start",
+    "seq": 2,
+    "turnId": "turn_openai_r1",
+    "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "name": "echo",
+    "messageId": "msg_turn_openai_r1"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 3,
+    "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "input": {
+      "message": "conformance-probe-approval"
+    }
+  },
+  {
+    "type": "hitl.ask",
+    "askId": "approval_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "kind": "approval",
+    "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_openai_r1",
+    "seq": 4
+  },
+  {
+    "type": "message.end",
+    "seq": 5,
+    "id": "msg_turn_openai_r1"
+  },
+  {
+    "type": "turn.done",
+    "seq": 6,
+    "turnId": "turn_openai_r1",
+    "outcome": {
+      "type": "paused",
+      "asks": [
+        {
+          "askId": "approval_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+          "kind": "approval",
+          "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv"
+        }
+      ]
+    },
+    "finishReason": "stop",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 187,
+      "outputTokens": 21,
+      "totalTokens": 208,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
+  }
+]

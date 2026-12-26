@@ -30,7 +30,8 @@ import { Scenario, derivedTools } from "./scenario.js";
 import { extractToolCalls } from "./extract-tools.js";
 import { HOST_COMPLETE_MARKER, splitHostCompleteMarker } from "./replay.js";
 import { redactNative } from "./redact.js";
-import { piCensusEvents, piEvents } from "./pi-record.js";
+import { censusView } from "./census-view.js";
+import { piEvents } from "./pi-record.js";
 
 export type { CaptureRunInput };
 
@@ -195,6 +196,7 @@ export async function runCapture(
       ...(scenario.openaiHandoffs !== undefined ? { handoffs: scenario.openaiHandoffs } : {}),
       ...(scenario.vercelWebSearch !== undefined ? { webSearch: true } : {}),
       ...(scenario.vercelProvider !== undefined ? { aiProvider: scenario.vercelProvider } : {}),
+      ...(scenario.openaiModelApi !== undefined ? { modelApi: scenario.openaiModelApi } : {}),
       ...(scenario.piLateTool !== undefined ? { lateTool: scenario.piLateTool } : {}),
       ...(scenario.piCancel !== undefined ? { cancelAtText: true } : {}),
     };
@@ -256,7 +258,7 @@ export async function runCapture(
     const agjsonValue: JsonValue = agEvents;
     // The marker is harness data, not framework wire: census the natives without it.
     const framed = splitHostCompleteMarker(native).native;
-    const nativeValue: JsonValue = opts.framework === "pi" ? piCensusEvents(framed) : framed;
+    const nativeValue: JsonValue = censusView(opts.framework, framed);
 
     const coverage = deps.census({
       native: nativeValue,

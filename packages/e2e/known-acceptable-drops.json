@@ -705,7 +705,7 @@
   },
   {
     "path": "[*].data.itemId",
-    "reason": "openai: NEW optional correlation id on the SDK-flattened output_text_delta arm (@openai/agents-core 0.13.5, protocol.d.ts StreamEventTextStream.itemId \u2014 'the ID of the output item this delta belongs to'); the flattened arm is IGNORED as the documented duplicate of the authoritative model:response.output_text.delta path, whose snake_case item_id is unchanged and already drives text correlation. First observed live 2026-07-22 (echo-gpt56 @0.13.5 peer-bump re-capture).",
+    "reason": "openai: NEW optional correlation id on the SDK-flattened output_text_delta arm (@openai/agents-core 0.13.5, protocol.d.ts StreamEventTextStream.itemId \u2014 'the ID of the output item this delta belongs to'); on the Responses API the flattened arm is IGNORED as the documented duplicate of the authoritative model:response.output_text.delta path, whose snake_case item_id is unchanged and already drives text correlation. First observed live 2026-07-22 (echo-gpt56 @0.13.5 peer-bump re-capture).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -713,7 +713,7 @@
   },
   {
     "path": "[*].data.providerData.content_index",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -721,7 +721,7 @@
   },
   {
     "path": "[*].data.providerData.obfuscation",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -729,7 +729,7 @@
   },
   {
     "path": "[*].data.providerData.output_index",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -761,7 +761,7 @@
   },
   {
     "path": "[*].data.providerData.response.background",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -769,7 +769,7 @@
   },
   {
     "path": "[*].data.providerData.response.completed_at",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -777,7 +777,7 @@
   },
   {
     "path": "[*].data.providerData.response.created_at",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -785,7 +785,7 @@
   },
   {
     "path": "[*].data.providerData.response.error",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -793,7 +793,7 @@
   },
   {
     "path": "[*].data.providerData.response.frequency_penalty",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -801,7 +801,7 @@
   },
   {
     "path": "[*].data.providerData.response.id",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -817,7 +817,7 @@
   },
   {
     "path": "[*].data.providerData.response.incomplete_details",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -825,7 +825,7 @@
   },
   {
     "path": "[*].data.providerData.response.instructions",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -833,7 +833,7 @@
   },
   {
     "path": "[*].data.providerData.response.max_output_tokens",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -841,7 +841,7 @@
   },
   {
     "path": "[*].data.providerData.response.max_tool_calls",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -849,7 +849,7 @@
   },
   {
     "path": "[*].data.providerData.response.model",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -857,7 +857,7 @@
   },
   {
     "path": "[*].data.providerData.response.moderation",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -865,7 +865,7 @@
   },
   {
     "path": "[*].data.providerData.response.object",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -873,7 +873,7 @@
   },
   {
     "path": "[*].data.providerData.response.parallel_tool_calls",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -881,7 +881,7 @@
   },
   {
     "path": "[*].data.providerData.response.presence_penalty",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -889,7 +889,7 @@
   },
   {
     "path": "[*].data.providerData.response.previous_response_id",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -897,7 +897,7 @@
   },
   {
     "path": "[*].data.providerData.response.prompt_cache_key",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -905,7 +905,7 @@
   },
   {
     "path": "[*].data.providerData.response.prompt_cache_retention",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -913,7 +913,7 @@
   },
   {
     "path": "[*].data.providerData.response.reasoning.context",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -921,7 +921,7 @@
   },
   {
     "path": "[*].data.providerData.response.reasoning.effort",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -937,7 +937,7 @@
   },
   {
     "path": "[*].data.providerData.response.reasoning.summary",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -945,7 +945,7 @@
   },
   {
     "path": "[*].data.providerData.response.safety_identifier",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -953,7 +953,7 @@
   },
   {
     "path": "[*].data.providerData.response.service_tier",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -961,7 +961,7 @@
   },
   {
     "path": "[*].data.providerData.response.status",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -969,7 +969,7 @@
   },
   {
     "path": "[*].data.providerData.response.store",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -977,7 +977,7 @@
   },
   {
     "path": "[*].data.providerData.response.text.verbosity",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -985,7 +985,7 @@
   },
   {
     "path": "[*].data.providerData.response.tool_choice",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1057,7 +1057,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].description",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1073,7 +1073,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].parameters.$schema",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1081,7 +1081,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].parameters.additionalProperties",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1121,7 +1121,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].parameters.properties.text.type",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1145,7 +1145,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].parameters.type",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1153,7 +1153,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].strict",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1161,7 +1161,7 @@
   },
   {
     "path": "[*].data.providerData.response.tools[*].type",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1169,7 +1169,7 @@
   },
   {
     "path": "[*].data.providerData.response.top_logprobs",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1185,7 +1185,7 @@
   },
   {
     "path": "[*].data.providerData.response.truncation",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1193,7 +1193,7 @@
   },
   {
     "path": "[*].data.providerData.response.usage",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1201,7 +1201,7 @@
   },
   {
     "path": "[*].data.providerData.response.user",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1209,7 +1209,7 @@
   },
   {
     "path": "[*].data.providerData.sequence_number",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -1217,7 +1217,7 @@
   },
   {
     "path": "[*].data.providerData.type",
-    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
+    "reason": "openai: opaque providerData sidecar on SDK-flattened response_started/output_text_delta/response_done event; on the Responses API these SDK-flattened events are IGNORED (duplicates of model:response.created/output_text.delta/completed).",
     "reviewed": "any",
     "frameworks": [
       "openai"
@@ -4787,6 +4787,198 @@
     "reviewed": "any",
     "frameworks": [
       "pi"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].id",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: the SDK's own id of the item: a Chat Completions reply id that its message and call share, or a number. The facet gives messages ids of its own (its README, Models that are not on the Responses API); a call keeps its callId.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].type",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: which kind of item it is; the event the facet emits says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].status",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: always completed for an item of a finished reply; the turn's close says how it ended.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].content[*].type",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: always output_text; the block is a text block.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].content[*].text",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: the text of the reply once more, whole; the client got it from the output_text_delta events.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].arguments",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: the call's arguments as JSON text; the facet emits them parsed, on tool.args.assembled.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].rawContent[*].type",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: always reasoning_text; the block is a reasoning block.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].providerData.model",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: the adapter's name for the model, with its provider in front; left out with the item's other providerData (the facet's README).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].providerData.responseId",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: the provider's id of the reply; left out with the item's other providerData (the facet's README).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].providerData.anthropic.signature",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: Anthropic's signature on the thinking, wanted back on the next request; the README says to continue from the SDK's history for that reason.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].providerData.anthropic.caller.type",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: who made the call, always direct here; left out with the item's other providerData (the facet's README).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].data.response.otherApiOutput[*].providerData.google.thoughtSignature",
+    "reason": "openai, a model not on the Responses API, in the reply's list of items: Gemini's signature on a call, wanted back on the next request; the README says to continue from the SDK's history for that reason.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.id",
+    "reason": "openai, a model not on the Responses API, on the item's own event: the SDK's own id of the item: a Chat Completions reply id that its message and call share, or a number. The facet gives messages ids of its own (its README, Models that are not on the Responses API); a call keeps its callId.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.type",
+    "reason": "openai, a model not on the Responses API, on the item's own event: which kind of item it is; the event the facet emits says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.status",
+    "reason": "openai, a model not on the Responses API, on the item's own event: always completed for an item of a finished reply; the turn's close says how it ended.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.content[*].type",
+    "reason": "openai, a model not on the Responses API, on the item's own event: always output_text; the block is a text block.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.content[*].text",
+    "reason": "openai, a model not on the Responses API, on the item's own event: the text of the reply once more, whole; the client got it from the output_text_delta events.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.arguments",
+    "reason": "openai, a model not on the Responses API, on the item's own event: the call's arguments as JSON text; the facet emits them parsed, on tool.args.assembled.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.rawContent[*].type",
+    "reason": "openai, a model not on the Responses API, on the item's own event: always reasoning_text; the block is a reasoning block.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.providerData.model",
+    "reason": "openai, a model not on the Responses API, on the item's own event: the adapter's name for the model, with its provider in front; left out with the item's other providerData (the facet's README).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.providerData.responseId",
+    "reason": "openai, a model not on the Responses API, on the item's own event: the provider's id of the reply; left out with the item's other providerData (the facet's README).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.providerData.anthropic.signature",
+    "reason": "openai, a model not on the Responses API, on the item's own event: Anthropic's signature on the thinking, wanted back on the next request; the README says to continue from the SDK's history for that reason.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.providerData.anthropic.caller.type",
+    "reason": "openai, a model not on the Responses API, on the item's own event: who made the call, always direct here; left out with the item's other providerData (the facet's README).",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
+    ]
+  },
+  {
+    "path": "[*].item.otherApiItem.providerData.google.thoughtSignature",
+    "reason": "openai, a model not on the Responses API, on the item's own event: Gemini's signature on a call, wanted back on the next request; the README says to continue from the SDK's history for that reason.",
+    "reviewed": "any",
+    "frameworks": [
+      "openai"
     ]
   },
   {

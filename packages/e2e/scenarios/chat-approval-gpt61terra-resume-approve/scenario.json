@@ -1,0 +1,14 @@
+{
+  "name": "chat-approval-gpt61terra-resume-approve",
+  "prompt": "Continue.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "You MUST call the tool mcp__t__echo with message='conformance-probe-approval'. Do not answer from memory.",
+  "toolApproval": "approve",
+  "resumeFrom": "chat-approval-gpt61terra",
+  "openaiModelApi": "chat-completions"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "chat-echo-gpt61terra",
+  "prompt": "First say in one short sentence what you will do, then echo the message 'conformance-probe-chat-gpt61terra' back to me using the available tool, then confirm what came back.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "You MUST call the tool mcp__t__echo with message='conformance-probe-chat-gpt61terra'. Do not answer from memory. Write one short sentence BEFORE the tool call and one after it.",
+  "openaiModelApi": "chat-completions"
+}

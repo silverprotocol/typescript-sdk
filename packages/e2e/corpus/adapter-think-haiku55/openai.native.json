@@ -1,0 +1,1305 @@
+[
+  {
+    "data": {
+      "type": "response_started"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "stream-start",
+        "warnings": []
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response-metadata",
+        "id": "msg_011CiPs9cjyt1Dq2YDvzL9oz",
+        "modelId": "claude-haiku-5-5"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "custom",
+        "kind": "anthropic.message_start",
+        "providerMetadata": {
+          "anthropic": {
+            "id": "msg_011CiPs9cjyt1Dq2YDvzL9oz",
+            "model": "claude-haiku-5-5",
+            "usage": {
+              "service_tier": "standard",
+              "input_tokens": 515,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 4,
+              "inference_geo": "global",
+              "speed": "standard"
+            }
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-start",
+        "id": "0"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "I'm"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " going to call the echo tool"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " once"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": ", since the system prompt's"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " mcp__t__echo"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " name loo"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "ks like the same t"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "ool under"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " a namespace. Then I"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "'ll work"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " out 17 × 23 "
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "step by step: 17 ×"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " 20 is"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " 340,"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " and 17 × 3 "
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "is 51."
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "\n\n"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "I'm sett"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "ling on"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " the final step now"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": ": 17 × 23 "
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "com"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "es to 340"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " plus 51, which is"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " 391, and"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " the"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " message I'm echoing car"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "ries that number."
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " I'll put"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " the computation in one sentence"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": " before the tool call."
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "\n\n"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-delta",
+        "id": "0",
+        "delta": "",
+        "providerMetadata": {
+          "anthropic": {
+            "signature": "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"
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "reasoning-end",
+        "id": "0"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-start",
+        "id": "1"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": "17"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "17",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": " × 23 ="
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " × 23 =",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": " (17 × 20"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " (17 × 20",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": ") + (17 ×"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": ") + (17 ×",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": " 3) = 340"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " 3) = 340",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": " + 51 ="
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " + 51 =",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": " 391, so I'"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " 391, so I'",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": "ll echo the message with that"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "ll echo the message with that",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "1",
+        "delta": " result."
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " result.",
+      "itemId": "1"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-end",
+        "id": "1"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-input-start",
+        "id": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "toolName": "echo"
+      },
+      "toolInput": {
+        "type": "start",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "name": "echo"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-input-delta",
+        "id": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "{\"message\": \"conformance"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "{\"message\": \"conformance"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-input-delta",
+        "id": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "-probe-adapter-"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "-probe-adapter-"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-input-delta",
+        "id": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "haiku55-391"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "haiku55-391"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-input-delta",
+        "id": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "\"}"
+      },
+      "toolInput": {
+        "type": "delta",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "delta": "\"}"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-input-end",
+        "id": "toolu_019Hya9H1q4gN7p1tJ5afwtR"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "tool-call",
+        "toolCallId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "toolName": "echo",
+        "input": "{\"message\": \"conformance-probe-adapter-haiku55-391\"}",
+        "providerMetadata": {
+          "anthropic": {
+            "caller": {
+              "type": "direct"
+            }
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "finish",
+        "finishReason": {
+          "unified": "tool-calls",
+          "raw": "tool_use"
+        },
+        "usage": {
+          "inputTokens": {
+            "total": 515,
+            "noCache": 515,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "outputTokens": {
+            "total": 465,
+            "text": 109,
+            "reasoning": 356
+          },
+          "raw": {
+            "service_tier": "standard",
+            "input_tokens": 515,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 465,
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+              "thinking_tokens": 356
+            }
+          }
+        },
+        "providerMetadata": {
+          "anthropic": {
+            "usage": {
+              "service_tier": "standard",
+              "input_tokens": 515,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 465,
+              "inference_geo": "global",
+              "speed": "standard",
+              "output_tokens_details": {
+                "thinking_tokens": 356
+              }
+            },
+            "stopSequence": null,
+            "serviceTier": "standard",
+            "iterations": null,
+            "container": null,
+            "contextManagement": null
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "msg_011CiPs9cjyt1Dq2YDvzL9oz",
+        "usage": {
+          "inputTokens": 515,
+          "outputTokens": 465,
+          "totalTokens": 980,
+          "inputTokensDetails": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 356,
+            "text_tokens": 109
+          }
+        },
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "340d13cd-46f5-4340-8bc6-8e6b54f79647",
+            "content": [
+              {
+                "type": "input_text",
+                "text": "I'm going to call the echo tool once, since the system prompt's mcp__t__echo name looks like the same tool under a namespace. Then I'll work out 17 × 23 step by step: 17 × 20 is 340, and 17 × 3 is 51.\n\nI'm settling on the final step now: 17 × 23 comes to 340 plus 51, which is 391, and the message I'm echoing carries that number. I'll put the computation in one sentence before the tool call.\n\n"
+              }
+            ],
+            "rawContent": [
+              {
+                "type": "reasoning_text",
+                "text": "I'm going to call the echo tool once, since the system prompt's mcp__t__echo name looks like the same tool under a namespace. Then I'll work out 17 × 23 step by step: 17 × 20 is 340, and 17 × 3 is 51.\n\nI'm settling on the final step now: 17 × 23 comes to 340 plus 51, which is 391, and the message I'm echoing carries that number. I'll put the computation in one sentence before the tool call.\n\n"
+              }
+            ],
+            "providerData": {
+              "model": "anthropic.messages:claude-haiku-5-5",
+              "anthropic": {
+                "signature": "CAQSzgwKEAgkGAI4AUIIdGhpbmtpbmcSDF0meaIj/bT6udUI8RoMZmghpWr0+0iaCvN8IjABDsjEe7lM+EVuqkXgbcMReqX5WdEkJo3/SVveuGxVv0IB37+FG/sxlBMHiqgJCjUq6wuGRI3E97b1RYgS/9RGIbNDcMcrgnXTK0XjGrhsQRNQZk+RmEwc2IjZWVN76f60HuJCWFxnWPTHyvWSKuFt7f3fIzeKtTVGorDhqvCzPcZl9VsrJEPkYCbP+HUwzIg8IrZOhMu0qvdYIXFtd+u8r+D0JHzACJLi2Zj+MXMc9YpbmJ7iebgYRFu0JaG8fLFRfb6W3WA58H60o/ovKLvymX0bMhbQsAJ3VdlU25xJcHC/AM5o1uUAU0OvsOOmq246twqcipZwlE79T68nCXGiBAZQBDTSzKtjatYguRcM1hER1sHkW/h+uaCahTFxDvQjLV984qGNzmN6N7IwMDcBwN1SAHeUQvZ52T3g9AOtgDppHha57jJixS+TQuqs9u706jX/m5Y9suV5HouIkKlzpwVPI2Gv7YLc0nh5c4r+JcIm9GzsERCPBoYWD6l4/d2MV97TIGZDayGyp5UB1YKe/07LuBgMwOgFD0kF6SxCBRK4eIxOqrDdROgrx/H+kHhEyph+jmVdlZtxBR9bfhx++zS+y0uZxLRWZSUY9N/vChxoRzOERXoLXBRWJDR0tUzZjndfnuSAF5WrB+HARG9P0I3l1QgkVl6Boc+UwXR0fFTDBx9mlleS5ID41QjAXwI7zVv2YwRKuLLRMnGpUi7bSVuDldV9QaaYhD/z9ixOqVQvqgQFiseyogOxAmqvIkiymPhIPvJCq8KlKiqr5rQcZA0PudvPzntadmXVlIq6zUG4WlJr2DO8RFZ+sLhD2p2xhBv4cRP6sYhN1lal/0KeBCHHGS+z+uQAiSHBxLPM865mBfAxihQfgxJFtYD0w7sOCNy2JV2cwDbUpGfXdzSSW/94L9J8dEEcf/VGChRJm7WmPdFIE40/qCLBaFelXgmVaZJxOjoPUvF4cD2V4InLV8J8AkTLy3zKAapnxECqzm7Hs15n99YorJJdb5MRqAF21HMO5grfxVucLJAn66JFWe8Z8qRhjDPbpIrZ5LPdT12u7iY5S7RponVw59q4mhXa/2PMY71sxF9UCoOqKy3hJXcb/+FXcU8FC9m7A5EODQBn9GIb41Q9EUq570MxrfkkRpbMxWJphUK//W35R7KqbuUcdW6l0qG3bs+tzAlM/j+sKb9SrpVEx6f0buXhNcwkqNBPi6WzhdJBIhiJ7nsjrlDmloga/n5PdGM0Fccao2roWjzl7kgBiTszfZCz4Zj3u5QMrBBlKerfVnplLNU8E+EbxZntNZT/IU0ZdY7xDbaIKK1ZkKfzMB6ZpZwCixwmG8iOFkNBt4nCHJXm/6HbKhyrGdwGrLzl2hAprf4gz4kD4+7Qp+9IjCxR7uxxjSGOpg6ng5pg0ggFvSz8kqdRfp1LlUZOei4VABfmNYzAl6d7qwPFeH0euRXXN+RDez2KpMOk3kq0yEDRntYZj8KafcXcH+cXQ4hU8FyFBzTqghQd5p9y8JYWjnFuKSQN8j1JJ8yjY825z7HKq6apVZ7nlsg9CBVNuUBzzF2LHr1+/dYvaImcyQbMLLp/f5y8WutT3e+FAdWW8v854gjbRT+AWuyYO13Xee7m5y05zNM63l2Epx+kJ0lWw6S4yX95g7KTCjxVtfzqWFAvrXbOHwLohqkv6jOVeHyJEcvufwgG3mgI9OECfw6d06wSLZGm6vW3pxb+sJgH1x9ByalssZY6nhm+6fA8f00WMnDXWzzSZ9gdCun+pgtsC7nZbvnYPS67SaeNxBbAtqR5ugzNIhWBsB7u0t0H1nkh/NITIvPe2b3GjRCz7QKIAv4GMLbzrPql6vXPf0K70Z3GrKGxnHBe2wirZuRI3Z8Az/VhQr99hitKi6l4nOBpC8VSz5cxjjRUnY99LVdnRglierVxS5WjN//mEqyC3i/sNzgc7W5Gexnv7soxyzfUaJX3PdLGi1vFISAH1hW1nN+RqDcec57dCKoD0rJXKDQURyZ9dTkG/FqOYFgdlsSXUg3ByuGWyVJF2bYRWU0lrLcVfZyLtksVqsWuKTC+Hqbll+1hb7UYAQ=="
+              },
+              "responseId": "msg_011CiPs9cjyt1Dq2YDvzL9oz"
+            }
+          },
+          {
+            "type": "message",
+            "id": "1",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "17 × 23 = (17 × 20) + (17 × 3) = 340 + 51 = 391, so I'll echo the message with that result."
+              }
+            ],
+            "status": "completed",
+            "providerData": {
+              "model": "anthropic.messages:claude-haiku-5-5",
+              "responseId": "msg_011CiPs9cjyt1Dq2YDvzL9oz"
+            }
+          },
+          {
+            "type": "function_call",
+            "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+            "name": "echo",
+            "arguments": "{\"message\": \"conformance-probe-adapter-haiku55-391\"}",
+            "status": "completed",
+            "providerData": {
+              "model": "anthropic.messages:claude-haiku-5-5",
+              "anthropic": {
+                "caller": {
+                  "type": "direct"
+                }
+              },
+              "responseId": "msg_011CiPs9cjyt1Dq2YDvzL9oz"
+            }
+          }
+        ]
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "reasoning_item_created",
+    "item": {
+      "type": "reasoning_item",
+      "rawItem": {
+        "providerData": {
+          "model": "anthropic.messages:claude-haiku-5-5",
+          "anthropic": {
+            "signature": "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"
+          },
+          "responseId": "msg_011CiPs9cjyt1Dq2YDvzL9oz"
+        },
+        "id": "340d13cd-46f5-4340-8bc6-8e6b54f79647",
+        "type": "reasoning",
+        "content": [
+          {
+            "type": "input_text",
+            "text": "I'm going to call the echo tool once, since the system prompt's mcp__t__echo name looks like the same tool under a namespace. Then I'll work out 17 × 23 step by step: 17 × 20 is 340, and 17 × 3 is 51.\n\nI'm settling on the final step now: 17 × 23 comes to 340 plus 51, which is 391, and the message I'm echoing carries that number. I'll put the computation in one sentence before the tool call.\n\n"
+          }
+        ],
+        "rawContent": [
+          {
+            "type": "reasoning_text",
+            "text": "I'm going to call the echo tool once, since the system prompt's mcp__t__echo name looks like the same tool under a namespace. Then I'll work out 17 × 23 step by step: 17 × 20 is 340, and 17 × 3 is 51.\n\nI'm settling on the final step now: 17 × 23 comes to 340 plus 51, which is 391, and the message I'm echoing carries that number. I'll put the computation in one sentence before the tool call.\n\n"
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "message_output_created",
+    "item": {
+      "type": "message_output_item",
+      "rawItem": {
+        "providerData": {
+          "model": "anthropic.messages:claude-haiku-5-5",
+          "responseId": "msg_011CiPs9cjyt1Dq2YDvzL9oz"
+        },
+        "id": "1",
+        "type": "message",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "17 × 23 = (17 × 20) + (17 × 3) = 340 + 51 = 391, so I'll echo the message with that result."
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_called",
+    "item": {
+      "type": "tool_call_item",
+      "rawItem": {
+        "providerData": {
+          "model": "anthropic.messages:claude-haiku-5-5",
+          "anthropic": {
+            "caller": {
+              "type": "direct"
+            }
+          },
+          "responseId": "msg_011CiPs9cjyt1Dq2YDvzL9oz"
+        },
+        "type": "function_call",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "name": "echo",
+        "status": "completed",
+        "arguments": "{\"message\": \"conformance-probe-adapter-haiku55-391\"}"
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_output",
+    "item": {
+      "type": "tool_call_output_item",
+      "rawItem": {
+        "type": "function_call_result",
+        "name": "echo",
+        "callId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
+        "status": "completed",
+        "output": [
+          {
+            "type": "input_text",
+            "text": "conformance-probe-adapter-haiku55-391"
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      },
+      "output": "{\"type\":\"text\",\"text\":\"conformance-probe-adapter-haiku55-391\"}",
+      "executionStatus": "executed"
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_started"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "stream-start",
+        "warnings": []
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response-metadata",
+        "id": "msg_011CiPs9pasLbaz3JdNTLcnr",
+        "modelId": "claude-haiku-5-5"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "custom",
+        "kind": "anthropic.message_start",
+        "providerMetadata": {
+          "anthropic": {
+            "id": "msg_011CiPs9pasLbaz3JdNTLcnr",
+            "model": "claude-haiku-5-5",
+            "usage": {
+              "service_tier": "standard",
+              "input_tokens": 1002,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 4,
+              "inference_geo": "global",
+              "speed": "standard"
+            }
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-start",
+        "id": "0"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "0",
+        "delta": "The echo retur"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "The echo retur",
+      "itemId": "0"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "0",
+        "delta": "ned \"conformance-probe"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "ned \"conformance-probe",
+      "itemId": "0"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "0",
+        "delta": "-adapter-haiku"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "-adapter-haiku",
+      "itemId": "0"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "0",
+        "delta": "55-391,\" which matches the"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "55-391,\" which matches the",
+      "itemId": "0"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-delta",
+        "id": "0",
+        "delta": " message I sent."
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": " message I sent.",
+      "itemId": "0"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "text-end",
+        "id": "0"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "finish",
+        "finishReason": {
+          "unified": "stop",
+          "raw": "end_turn"
+        },
+        "usage": {
+          "inputTokens": {
+            "total": 1002,
+            "noCache": 1002,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "outputTokens": {
+            "total": 35,
+            "text": 35,
+            "reasoning": 0
+          },
+          "raw": {
+            "service_tier": "standard",
+            "input_tokens": 1002,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 35,
+            "inference_geo": "global",
+            "speed": "standard",
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            }
+          }
+        },
+        "providerMetadata": {
+          "anthropic": {
+            "usage": {
+              "service_tier": "standard",
+              "input_tokens": 1002,
+              "cache_creation_input_tokens": 0,
+              "cache_read_input_tokens": 0,
+              "cache_creation": {
+                "ephemeral_5m_input_tokens": 0,
+                "ephemeral_1h_input_tokens": 0
+              },
+              "output_tokens": 35,
+              "inference_geo": "global",
+              "speed": "standard",
+              "output_tokens_details": {
+                "thinking_tokens": 0
+              }
+            },
+            "stopSequence": null,
+            "serviceTier": "standard",
+            "iterations": null,
+            "container": null,
+            "contextManagement": null
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "msg_011CiPs9pasLbaz3JdNTLcnr",
+        "usage": {
+          "inputTokens": 1002,
+          "outputTokens": 35,
+          "totalTokens": 1037,
+          "inputTokensDetails": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 0,
+            "text_tokens": 35
+          }
+        },
+        "output": [
+          {
+            "type": "message",
+            "id": "0",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "The echo returned \"conformance-probe-adapter-haiku55-391,\" which matches the message I sent."
+              }
+            ],
+            "status": "completed",
+            "providerData": {
+              "model": "anthropic.messages:claude-haiku-5-5",
+              "responseId": "msg_011CiPs9pasLbaz3JdNTLcnr"
+            }
+          }
+        ]
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "message_output_created",
+    "item": {
+      "type": "message_output_item",
+      "rawItem": {
+        "providerData": {
+          "model": "anthropic.messages:claude-haiku-5-5",
+          "responseId": "msg_011CiPs9pasLbaz3JdNTLcnr"
+        },
+        "id": "0",
+        "type": "message",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "type": "output_text",
+            "text": "The echo returned \"conformance-probe-adapter-haiku55-391,\" which matches the message I sent."
+          }
+        ]
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  }
+]

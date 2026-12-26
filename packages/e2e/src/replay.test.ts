@@ -390,6 +390,14 @@ const OPENAI_SEEDS = [
   // ext.openai.dropped-call names it, and the source round closes
   // turn.done{success} with its usage instead of flush's turn.abort.
   "handoff-parallel-gpt6sol",
+  // 2026-12-26: models that are not on the Responses API: Chat Completions, and
+  // Claude and Gemini through the SDK's AI SDK adapter, with thinking on.
+  "chat-echo-gpt61terra",
+  "chat-approval-gpt61terra",
+  "chat-approval-gpt61terra-resume-approve",
+  "chat-handoff-gpt61terra",
+  "adapter-think-haiku55",
+  "adapter-think-gemini38",
 ] as const;
 
 /**

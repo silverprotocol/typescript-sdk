@@ -715,6 +715,31 @@ describe("vercelProvider: the knob guard and the run", () => {
 
 });
 
+describe("openaiModelApi: the knob guard and the run", () => {
+  const scenario = Scenario.parse({ name: "chat", prompt: "x", openaiModelApi: "chat-completions" });
+
+  it("passes on an openai agent that exports openaiCaptureModel, fails without it or off openai; an unknown API is refused", () => {
+    expect(() => assertKnobsHonored(scenario, "openai", { openaiCaptureModel: () => "m" })).not.toThrow();
+    expect(() => assertKnobsHonored(scenario, "openai", {})).toThrow(/does not export openaiCaptureModel/);
+    expect(() => assertKnobsHonored(scenario, "vercel", { openaiCaptureModel: () => "m" })).toThrow(/only the openai capture agent honors/);
+    expect(() => Scenario.parse({ name: "s", prompt: "x", openaiModelApi: "completions" })).toThrow();
+  });
+
+  it("needs an explicit CAPTURE_MODEL and the provider's own key, before any call", async () => {
+    const saved = { ...process.env };
+    try {
+      Object.assign(process.env, { OPENAI_API_KEY: "fake" });
+      delete process.env["CAPTURE_MODEL"];
+      await expect(runCaptureCli("adapter-think-haiku55", "openai")).rejects.toThrow(/sets openaiModelApi, so it needs an explicit CAPTURE_MODEL/);
+      process.env["CAPTURE_MODEL"] = "m";
+      delete process.env["ANTHROPIC_API_KEY"];
+      await expect(runCaptureCli("adapter-think-haiku55", "openai")).rejects.toThrow(/ANTHROPIC_API_KEY is required for openaiModelApi/);
+    } finally {
+      process.env = saved;
+    }
+  });
+});
+
 describe("piLateTool and piCancel: the knob guards, and the tools a run starts with", () => {
   const scenario = Scenario.parse({ name: "late", prompt: "x", piLateTool: "find_doc" });
 

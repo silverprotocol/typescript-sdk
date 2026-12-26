@@ -215,6 +215,12 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   // (a832444). Its census triage came first; a later step regenerated it on the
   // openai facet's per-call release and enrolled it in OPENAI_SEEDS.
   { scenario: "handoff-parallel-gpt6sol", framework: "openai" },
+  { scenario: "chat-echo-gpt61terra", framework: "openai" },
+  { scenario: "chat-approval-gpt61terra", framework: "openai" },
+  { scenario: "chat-approval-gpt61terra-resume-approve", framework: "openai" },
+  { scenario: "chat-handoff-gpt61terra", framework: "openai" },
+  { scenario: "adapter-think-haiku55", framework: "openai" },
+  { scenario: "adapter-think-gemini38", framework: "openai" },
   // 2026-09-25 (nested-turn capture ask): the first live Claude subagent runs,
   // enrolled on the claude facet's subagent carries (f2c75d8 + bd4d414).
   { scenario: "subagent-fg-sonnet5", framework: "claude" },

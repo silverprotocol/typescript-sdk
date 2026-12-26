@@ -1,0 +1,1170 @@
+[
+  {
+    "data": {
+      "type": "response_started",
+      "providerData": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "object": "chat.completion.chunk",
+        "created": 1798266593,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "id": "call_J3TCcD6WtmZIe8X4F1jU5O6h",
+                  "type": "function",
+                  "function": {
+                    "name": "transfer_to_Echoer",
+                    "arguments": ""
+                  }
+                }
+              ],
+              "refusal": null
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "u"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "object": "chat.completion.chunk",
+        "created": 1798266593,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "id": "call_J3TCcD6WtmZIe8X4F1jU5O6h",
+                  "type": "function",
+                  "function": {
+                    "name": "transfer_to_Echoer",
+                    "arguments": ""
+                  }
+                }
+              ],
+              "refusal": null
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "u"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "object": "chat.completion.chunk",
+        "created": 1798266593,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "{}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "nOh"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "object": "chat.completion.chunk",
+        "created": 1798266593,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": null,
+        "obfuscation": "AAp"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "object": "chat.completion.chunk",
+        "created": 1798266593,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 226,
+          "completion_tokens": 16,
+          "total_tokens": 242,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "obfuscation": "jQoxL"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "usage": {
+          "inputTokens": 226,
+          "outputTokens": 16,
+          "totalTokens": 242,
+          "inputTokensDetails": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 0
+          }
+        },
+        "output": [
+          {
+            "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+            "arguments": "{}",
+            "name": "transfer_to_Echoer",
+            "type": "function_call",
+            "callId": "call_J3TCcD6WtmZIe8X4F1jU5O6h"
+          }
+        ],
+        "requestId": "req_64ddacd4594a4f0382fda1f7d9be2188"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "handoff_requested",
+    "item": {
+      "type": "handoff_call_item",
+      "rawItem": {
+        "id": "chatcmpl-EzFZplVMTGgD8tnsFTtC86MLLcU5u",
+        "type": "function_call",
+        "callId": "call_J3TCcD6WtmZIe8X4F1jU5O6h",
+        "name": "transfer_to_Echoer",
+        "arguments": "{}"
+      },
+      "agent": {
+        "name": "spike"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "handoff_occurred",
+    "item": {
+      "type": "handoff_output_item",
+      "rawItem": {
+        "type": "function_call_result",
+        "name": "transfer_to_Echoer",
+        "callId": "call_J3TCcD6WtmZIe8X4F1jU5O6h",
+        "status": "completed",
+        "output": {
+          "type": "text",
+          "text": "{\"assistant\":\"Echoer\"}"
+        }
+      },
+      "sourceAgent": {
+        "name": "spike"
+      },
+      "targetAgent": {
+        "name": "Echoer"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "agent": {
+      "name": "Echoer"
+    },
+    "type": "agent_updated_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_started",
+      "providerData": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "id": "call_BwxuxwcPSek6BXlDibhptA1q",
+                  "type": "function",
+                  "function": {
+                    "name": "echo",
+                    "arguments": ""
+                  }
+                }
+              ],
+              "refusal": null
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "LHomdsIwDhtR1cj"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": null,
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "id": "call_BwxuxwcPSek6BXlDibhptA1q",
+                  "type": "function",
+                  "function": {
+                    "name": "echo",
+                    "arguments": ""
+                  }
+                }
+              ],
+              "refusal": null
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "LHomdsIwDhtR1cj"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "{\""
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "Wg"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "message"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "SnxG2Ogo3rKqLG"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "\":\""
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": ""
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "hando"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": ""
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "ff"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "bvu"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "-pro"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "S"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "be"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "Q6E"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "tool_calls": [
+                {
+                  "index": 0,
+                  "function": {
+                    "arguments": "\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "qg"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": null,
+        "obfuscation": "RLZ"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "object": "chat.completion.chunk",
+        "created": 1798266594,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 228,
+          "completion_tokens": 19,
+          "total_tokens": 247,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "obfuscation": "nCOkA"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "usage": {
+          "inputTokens": 228,
+          "outputTokens": 19,
+          "totalTokens": 247,
+          "inputTokensDetails": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 0
+          }
+        },
+        "output": [
+          {
+            "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+            "arguments": "{\"message\":\"handoff-probe\"}",
+            "name": "echo",
+            "type": "function_call",
+            "callId": "call_BwxuxwcPSek6BXlDibhptA1q"
+          }
+        ],
+        "requestId": "req_1986c2ec66f64ed9bce7b21227b91ded"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "tool_called",
+    "item": {
+      "type": "tool_call_item",
+      "rawItem": {
+        "id": "chatcmpl-EzFZqIOj7qvSTAytzmKM4t9guQkXv",
+        "type": "function_call",
+        "callId": "call_BwxuxwcPSek6BXlDibhptA1q",
+        "name": "echo",
+        "arguments": "{\"message\":\"handoff-probe\"}"
+      },
+      "agent": {
+        "name": "Echoer"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_output",
+    "item": {
+      "type": "tool_call_output_item",
+      "rawItem": {
+        "type": "function_call_result",
+        "name": "echo",
+        "callId": "call_BwxuxwcPSek6BXlDibhptA1q",
+        "status": "completed",
+        "output": [
+          {
+            "type": "input_text",
+            "text": "handoff-probe"
+          }
+        ]
+      },
+      "agent": {
+        "name": "Echoer"
+      },
+      "output": "{\"type\":\"text\",\"text\":\"handoff-probe\"}",
+      "executionStatus": "executed"
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_started",
+      "providerData": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": "",
+              "refusal": null
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "FJU5zkf3EBIQQ"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "role": "assistant",
+              "content": "",
+              "refusal": null
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "FJU5zkf3EBIQQ"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "hando"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "vqqskVVbGK"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "hando",
+      "itemId": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+      "providerData": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "hando"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "vqqskVVbGK"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "ff"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "KZhHZq9qBZPjw"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "ff",
+      "itemId": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+      "providerData": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "ff"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "KZhHZq9qBZPjw"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "-pro"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "pQ3QZntCvBg"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "-pro",
+      "itemId": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+      "providerData": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "-pro"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "pQ3QZntCvBg"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "be"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "D4sy8o0bOEgOn"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "output_text_delta",
+      "delta": "be",
+      "itemId": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+      "providerData": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {
+              "content": "be"
+            },
+            "finish_reason": null
+          }
+        ],
+        "usage": null,
+        "obfuscation": "D4sy8o0bOEgOn"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [
+          {
+            "index": 0,
+            "delta": {},
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": null,
+        "obfuscation": "URGN84Nvi"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "object": "chat.completion.chunk",
+        "created": 1798266596,
+        "model": "gpt-6.1-terra",
+        "service_tier": "default",
+        "system_fingerprint": null,
+        "choices": [],
+        "usage": {
+          "prompt_tokens": 261,
+          "completion_tokens": 7,
+          "total_tokens": 268,
+          "prompt_tokens_details": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0,
+            "audio_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 0,
+            "audio_tokens": 0,
+            "accepted_prediction_tokens": 0,
+            "rejected_prediction_tokens": 0
+          }
+        },
+        "obfuscation": "gPpIHu"
+      },
+      "providerData": {
+        "rawModelEventSource": "openai-chat-completions"
+      }
+    },
+    "source": "openai-chat-completions",
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "usage": {
+          "inputTokens": 261,
+          "outputTokens": 7,
+          "totalTokens": 268,
+          "inputTokensDetails": {
+            "cached_tokens": 0,
+            "cache_write_tokens": 0
+          },
+          "outputTokensDetails": {
+            "reasoning_tokens": 0
+          }
+        },
+        "output": [
+          {
+            "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+            "content": [
+              {
+                "text": "handoff-probe",
+                "type": "output_text",
+                "providerData": {
+                  "annotations": []
+                }
+              }
+            ],
+            "role": "assistant",
+            "type": "message",
+            "status": "completed"
+          }
+        ],
+        "requestId": "req_864c8f9c4d334f76b91e6c3e2bb017a1"
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "message_output_created",
+    "item": {
+      "type": "message_output_item",
+      "rawItem": {
+        "id": "chatcmpl-EzFZsBBRfY98Oo4PdRE4ncIE8xBli",
+        "type": "message",
+        "role": "assistant",
+        "status": "completed",
+        "content": [
+          {
+            "providerData": {
+              "annotations": []
+            },
+            "type": "output_text",
+            "text": "handoff-probe"
+          }
+        ]
+      },
+      "agent": {
+        "name": "Echoer"
+      }
+    },
+    "type": "run_item_stream_event"
+  }
+]

@@ -1,0 +1,121 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "threadId": "openai"
+  },
+  {
+    "type": "tool.done",
+    "seq": 1,
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "content": [
+      {
+        "type": "text",
+        "text": "conformance-probe-approval"
+      }
+    ],
+    "outcome": "ok",
+    "isError": false,
+    "providerMetadata": {
+      "executionStatus": "executed"
+    },
+    "messageId": "call_E1sC5yPB1C5fWo2CJdEIB7gv:result"
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "threadId": "openai",
+    "role": "assistant",
+    "model": "gpt-6.1-terra"
+  },
+  {
+    "type": "text.start",
+    "seq": 3,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "role": "assistant"
+  },
+  {
+    "type": "text.delta",
+    "seq": 4,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "delta": "con",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "text.delta",
+    "seq": 5,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "delta": "formance",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "text.delta",
+    "seq": 6,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "delta": "-pro",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "text.delta",
+    "seq": 7,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "delta": "be",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "text.delta",
+    "seq": 8,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "delta": "-",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "text.delta",
+    "seq": 9,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "delta": "approval",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "text.end",
+    "seq": 10,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "message.end",
+    "seq": 11,
+    "id": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+  },
+  {
+    "type": "turn.done",
+    "seq": 12,
+    "turnId": "turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 224,
+      "outputTokens": 9,
+      "totalTokens": 233,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
+  }
+]

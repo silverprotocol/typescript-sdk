@@ -41,7 +41,8 @@ import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 import { createPiNormalizer } from "@silverprotocol/pi";
-import { overPiRecords, piCensusEvents } from "./pi-record.js";
+import { censusView } from "./census-view.js";
+import { overPiRecords } from "./pi-record.js";
 import {
   census,
   type CensusReport,
@@ -321,7 +322,7 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
     agjson.push(toWire(e));
   }
 
-  const report = census({ native: fw === "pi" ? piCensusEvents(native) : native, agjson, ...(await loadTriage()), framework: fw });
+  const report = census({ native: censusView(fw, native), agjson, ...(await loadTriage()), framework: fw });
 
   return { agjson, report, hostCompleted };
 }
