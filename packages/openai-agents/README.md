@@ -384,7 +384,11 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
 **Finish or drop open approvals before you update `@openai/agents` to 0.19.0 or later.** A
 run that was paused with an SDK before 0.19.0 can't be resumed with 0.19.0 or later: the SDK
 refuses it ("Cannot resume this checkpoint"). If you have updated already, keep the saved
-run: the SDK version that paused it can still resume it.
+run: the SDK version that paused it can still resume it. The SDK's message tells you to
+start a fresh run instead, but then you have to ask the user again.
+
+**Update all your servers before you use a new SDK feature.** A run that uses one can be
+saved in a form that an older SDK version can't read.
 
 ## When a reply fails while it streams
 
@@ -770,10 +774,13 @@ turn under the source round. At `handoff_occurred` it emits:
   its own `turn.done`.
 
 A transfer whose call gets an ordinary tool result instead of
-`handoff_occurred` never ran (the SDK ignored it, up to 0.8.0; see below). Its
-nested turn closes at that result with `turn.abort` (no `reason`), then
-`subagent.done`, and the result lands as the call's `tool.done`. Brackets are
-matched to their transfer by call id.
+`handoff_occurred` did not complete. Either the SDK ignored it (up to 0.8.0; see
+below), or it failed: from 0.22.0, a handoff can have an `errorFunction`, which
+writes the result when the handoff can't run, and the source agent goes on. In
+both cases the nested turn closes at that result with `turn.abort` (no
+`reason`), then `subagent.done`, and the result lands as the call's `tool.done`.
+So a failed handoff is shown as aborted, not as an error; 1.0 shows an error.
+Brackets are matched to their transfer by call id.
 
 When the model requests several handoffs in one response, the SDK runs only
 the first. What happens to the others depends on the `@openai/agents` version:
@@ -799,8 +806,10 @@ The source round is still closed at `flush()` when:
 - a handoff input filter removes `handoff_occurred` or the round's tool
   results from the stream (for example `removeAllTools`): `turn.abort`
   (`stream-truncated`);
-- an approval is pending beside the transfer (reachable on 0.8.x): `turn.done`
-  (`paused`), naming that approval;
+- an approval is pending beside the transfer: `turn.done` (`paused`), naming
+  that approval. Before `@openai/agents` 0.17.1, the SDK makes the transfer
+  without waiting and never runs the call, so nobody can answer that approval:
+  `stream.interruptions` is empty;
 - a program, hosted-shell or tool-search call of the round is still pending.
 
 A call replayed on a resumed invoke gets no `tool.start` from the facet, so it

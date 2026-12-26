@@ -3444,6 +3444,16 @@ describe("createOpenaiNormalizer — HO-2 handoff brackets closed by a tool_outp
     expect(fold(without).result()).toEqual(res);
   });
 
+  it("a handoff that failed into its errorFunction (0.22.0 on): its bracket closes aborted, the round and the run go on", () => {
+    const result = JSON.stringify(ignoredOutput("call_a", "transfer_to_Echoer"));
+    const failed: JsonValue = JSON.parse(result.replace('"item":{', '"item":{"executionStatus":"executed",'));
+    expect(JSON.stringify(failed)).not.toBe(result);
+    const evs = run([...src("resp_ho_fail", [["call_a", "transfer_to_Echoer"]]), requested("call_a", "transfer_to_Echoer"), failed]);
+    expectClosedBracket(evs, "turn_inv1_handoff_1", "turn.abort");
+    expect(evs.find((e) => e.type === "turn.done" && e.turnId === "turn_resp_ho_fail")).toMatchObject({ outcome: { type: "success" } });
+    expect(fold(evs).needsResync).toBe(false);
+  });
+
   it("<=0.8.0, THREE transfers (two ignored): each ignored bracket closes at its own tool_output, distinct nested turns, no flush close", () => {
     const evs = run([
       ...src("resp_ho2_three", [["call_a", "transfer_to_Echoer"], ["call_b", "transfer_to_Shouter"], ["call_c", "transfer_to_Whisperer"]]),
