@@ -303,8 +303,9 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
 - **A turn that waits for an approval** still closes as `paused`, because you can resume
   the saved run with an answer. If the request should be gone, decline it.
 - **If every turn has already closed,** a stop changes nothing.
-- **Push it once, last.** With a `__host_error__` too, the first of the two decides. An SDK
-  event that you push after it opens no turn and closes none.
+- **Push it once, last.** With a `__host_error__` too, the first of the two decides. But an error
+  after a stop that found every turn closed still gets its turn, as a run can be stopped
+  and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none.
 
 ## When a guardrail blocks a reply
 

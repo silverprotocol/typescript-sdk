@@ -5059,6 +5059,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
 
   // ── A run the host stopped ──
   let stopped = false;
+  let ended = false; // a turn closed for the stop, so the run's ending is decided
 
   /** Everything a flush closes, and nothing it would not. */
   function closeAll(): AgEvent[] {
@@ -5080,9 +5081,15 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     push(pushed: JsonValue): AgEvent[] {
       const hostEvent = isJsonObject(pushed) && (pushed.type === "__host_cancelled__" || pushed.type === "__host_error__");
       if (stopped) {
-        // The run is over. A host's second word on how it ended adds nothing; a native
-        // that still arrives opens and closes nothing.
-        if (hostEvent) return [];
+        // The run is over: a native that still arrives opens and closes nothing. A host's
+        // second word on how it ended adds nothing either, but for an error after a stop
+        // that found every turn closed: that stop decided nothing.
+        if (hostEvent && (ended || pushed.type === "__host_cancelled__")) return [];
+        if (hostEvent && isOpenAIStreamEvent(pushed)) {
+          ended = true;
+          drive(pushed);
+          return a.drain();
+        }
         a.emitExt("openai", "unparsed", { native: carriedToolConfig(pushed) });
         return a.drain();
       }
@@ -5091,7 +5098,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         // knows. So a turn that waits for an approval still closes as paused: the
         // saved run can be resumed with an answer.
         stopped = true;
-        return closeAll().map((ev) => (ev.type === "turn.abort" ? { ...ev, reason: "cancelled" } : ev));
+        const closed = closeAll();
+        ended = closed.some((ev) => ev.type === "turn.abort" || ev.type === "turn.done");
+        return closed.map((ev) => (ev.type === "turn.abort" ? { ...ev, reason: "cancelled" } : ev));
       }
       const native = routeModelRound(pushed);
       if (native === undefined) return a.drain();
