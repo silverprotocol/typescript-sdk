@@ -261,8 +261,8 @@ async function readJson(path) {
 }
 
 /** One scan item per non-@silverprotocol peerDependency across packages/*. */
-async function discoverPeers() {
-  const packagesDir = resolve(typescriptRoot, "packages");
+async function discoverPeers(root = typescriptRoot) {
+  const packagesDir = resolve(root, "packages");
   const e2ePkg = await readJson(resolve(packagesDir, "e2e", "package.json"));
   const items = [];
   for (const facet of (await readdir(packagesDir, { withFileTypes: true }))
@@ -300,12 +300,28 @@ async function discoverPeers() {
   return items;
 }
 
+/** `--line 0.12=release/0.12=<checkout>`: an older release line that is still maintained.
+ *  Its peers are scanned as well, against ITS ranges; every item then names the line. */
+function otherLines(argv) {
+  const out = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] !== "--line") throw new Error(`unknown argument: ${argv[i]}`);
+    const m = /^(\d+\.\d+)=(release\/\d+\.\d+)=(.+)$/.exec(argv[++i] ?? "");
+    if (!m) throw new Error("--line wants <line>=<branch>=<checkout>, e.g. 0.12=release/0.12=older-line");
+    out.push({ line: m[1], ref: m[2], dir: m[3] });
+  }
+  return out;
+}
+
 async function main() {
   if (process.argv.slice(2).includes("--self-test")) {
     selfTest();
     return;
   }
-  const items = await discoverPeers();
+  const items = (await discoverPeers()).map((i) => ({ ...i, line: null, ref: null }));
+  for (const { line, ref, dir } of otherLines(process.argv.slice(2))) {
+    items.push(...(await discoverPeers(resolve(process.cwd(), dir))).map((i) => ({ ...i, line, ref })));
+  }
   for (const item of items) {
     item.latest = await fetchLatest(item.name);
     item.inRange = satisfies(item.latest, item.range);
@@ -313,7 +329,7 @@ async function main() {
 
   const lines = items.map(
     (i) =>
-      `${i.inRange ? "✓" : "✖"} ${i.name}  latest ${i.latest}  range \`${i.range}\`  ` +
+      `${i.inRange ? "✓" : "✖"} ${i.line ? `${i.line}: ` : ""}${i.name}  latest ${i.latest}  range \`${i.range}\`  ` +
       (i.inRange ? "(in range)" : "→ OUT OF DECLARED RANGE") +
       `  [e2e pin ${i.pinned ?? "—"}, newest verified ${i.newestVerified?.sdkVersion ?? "—"}]`,
   );
@@ -325,7 +341,7 @@ async function main() {
   if (process.env.GITHUB_STEP_SUMMARY) {
     const rows = items.map(
       (i) =>
-        `| \`${i.name}\` | \`${i.range}\` | \`${i.latest}\` | ${i.inRange ? "✓" : "**✖ out of range**"} | \`${i.pinned ?? "—"}\` |`,
+        `| ${i.line ? `${i.line}: ` : ""}\`${i.name}\` | \`${i.range}\` | \`${i.latest}\` | ${i.inRange ? "✓" : "**✖ out of range**"} | \`${i.pinned ?? "—"}\` |`,
     );
     await appendFile(
       process.env.GITHUB_STEP_SUMMARY,

@@ -73,11 +73,21 @@ describe("the client and the list", () => {
       expect(proof, `${l.framework}: ${l.what}`).toBeDefined();
       if (proof === undefined || "run" in proof) continue;
       const dir = packageDir(proof.package);
-      expect((JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { version: string }).version, proof.package).toBe(proof.version);
+      // The proof was read in the version we pin: after a new pin it has to be read again. Where a
+      // newer version is forced (the nightly check), our pin still says which one it was read in.
+      expect(pinOf(proof.package), proof.package).toBe(proof.version);
+      const installed = (JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { version: string }).version;
+      if (installed !== proof.version) continue;
       expect(readFileSync(join(dir, proof.file), "utf8"), `${proof.package} ${proof.file}`).toContain(proof.text);
     }
   });
 });
+
+/** The version e2e pins. agents-core is published with @openai/agents, at the same version. */
+function pinOf(name: string): string | undefined {
+  const { devDependencies } = JSON.parse(readFileSync(join(DIR, "..", "..", "package.json"), "utf8")) as { devDependencies: Record<string, string> };
+  return devDependencies[name === "@openai/agents-core" ? "@openai/agents" : name];
+}
 
 /** Where a package is installed. agents-core is a dependency of @openai/agents, so it is beside it. */
 function packageDir(name: string): string {

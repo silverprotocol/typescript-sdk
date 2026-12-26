@@ -13,6 +13,10 @@ name: Nightly peer check
 #            wontfix stays closed for that version); newer issues auto-close
 #            superseded open ones for the same peer + signal.
 #
+# Two release lines: the current one (main) and 0.12, which still gets fixes. The
+# scan reads both, every leg checks out its own line, and an issue about 0.12
+# says so in its title. Drop the 0.12 lines below when that line ends.
+#
 # Like ci.yml this runs on the standalone typescript-sdk mirror (this
 # directory is the repo root there); inside the private workspace
 # the file is inert. Keyless: no secrets, no LLM calls — a green
@@ -49,6 +53,10 @@ jobs:
       peers: ${{ steps.scan.outputs.peers }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: release/0.12
+          path: line-0.12
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -62,10 +70,10 @@ jobs:
       # its range evaluator against the spec table, then hit the registry.
       - run: node scripts/check-peer-latest.mjs --self-test
       - id: scan
-        run: node scripts/check-peer-latest.mjs
+        run: node scripts/check-peer-latest.mjs --line 0.12=release/0.12=line-0.12
 
   test-latest:
-    name: "${{ matrix.peer.facet }}: force ${{ matrix.peer.name }}@${{ matrix.peer.latest }}"
+    name: "${{ matrix.peer.line && format('{0} ', matrix.peer.line) || '' }}${{ matrix.peer.facet }}: force ${{ matrix.peer.name }}@${{ matrix.peer.latest }}"
     needs: scan
     strategy:
       fail-fast: false
@@ -74,7 +82,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # an empty ref is the branch this run started on, the current line.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.peer.ref }}
       - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7
         with:
@@ -91,7 +102,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: peer-result-${{ matrix.peer.facet }}
+          name: peer-result-${{ matrix.peer.facet }}${{ matrix.peer.line && format('-{0}', matrix.peer.line) || '' }}
           path: leg-result/
           # "Re-run failed jobs" is routine here (red legs are this
           # workflow's expected output); without this the re-run 409s on the

@@ -42,6 +42,10 @@
  * present, fully-green leg (a missing leg artifact is an infra problem and
  * closes nothing).
  *
+ * Release lines: an item of an older line that is still maintained carries
+ * `line` ("0.12"). Its titles start `[signal] 0.12: `, its artifacts end in
+ * `-0.12`, so the lines never dedupe, supersede or close each other's issues.
+ *
  * Exit code: 0 even when issues were filed (red legs already mark the run);
  * 1 only when the report itself could not do its job (missing leg artifact,
  * gh failure) — infra problems must look different from upstream drift.
@@ -114,10 +118,15 @@ function stageTable(leg) {
   return ["| stage | outcome |", "| --- | --- |", ...rows].join("\n");
 }
 
+/** How a peer is named in titles and in the summary: an older line in front, today's line bare. */
+const label = (item) => `${item.line ? `${item.line}: ` : ""}${item.name}`;
+const artifactOf = (item) => `peer-result-${item.facet}${item.line ? `-${item.line}` : ""}`;
+
 function factsTable(item) {
   return [
     "| | |",
     "| --- | --- |",
+    ...(item.line ? [`| release line | **${item.line}** (branch \`${item.ref}\`), not the current one |`] : []),
     `| facet | \`packages/${item.facet}\` (\`${item.facetPkg}\`) |`,
     `| declared peer range | \`${item.range}\` |`,
     `| latest upstream | \`${item.latest}\` |`,
@@ -145,7 +154,7 @@ function ritualChecklist(item, leg) {
       ? ` NOTE: \`${item.name}\` is a lockstep family — force the sibling overrides the leg used (see the forced-combination line above), or a lone \`${item.name}\` override reproduces the provider-utils skew instead of this run.`
       : "";
   return [
-    `To adopt \`${item.latest}\` (the verification ritual — see the \`scripts/render-compat.mjs\` header):`,
+    `To adopt \`${item.latest}\`${item.line ? ` on the ${item.line} line (branch \`${item.ref}\`)` : ""} (the verification ritual — see the \`scripts/render-compat.mjs\` header):`,
     "",
     `- [ ] override locally (temporary \`overrides:\` stanza in \`pnpm-workspace.yaml\`, or \`node scripts/nightly-peer-leg.mjs ${item.name} ${item.latest} --out /tmp/leg\` on a throwaway checkout) and triage \`pnpm fixture-drift\`'s surface diff into \`packages/${item.facet}/sdk-surface.json\`'s member dispositions (\`members\` / \`sections.*.members\`, whichever this facet uses)${familyNote}`,
     "- [ ] `pnpm typecheck && pnpm test && pnpm e2e:replay` green against it",
@@ -157,7 +166,7 @@ function ritualChecklist(item, leg) {
 }
 
 function driftLogSection(item, resultsDir) {
-  const logPath = join(resultsDir, `peer-result-${item.facet}`, "drift.log");
+  const logPath = join(resultsDir, artifactOf(item), "drift.log");
   if (!existsSync(logPath)) return "";
   let log = readFileSync(logPath, "utf8");
   const lines = log.split("\n");
@@ -244,19 +253,19 @@ function main() {
   }
 
   for (const item of scan) {
-    const legPath = join(resultsDir, `peer-result-${item.facet}`, "result.json");
+    const legPath = join(resultsDir, artifactOf(item), "result.json");
     const leg = existsSync(legPath) ? JSON.parse(readFileSync(legPath, "utf8")) : null;
-    if (!leg) infraProblems.push(`missing leg artifact for ${item.facet} (expected ${legPath})`);
+    if (!leg) infraProblems.push(`missing leg artifact for ${artifactOf(item)} (expected ${legPath})`);
     // An ABORTED leg (infra failure before any stage, or a lockstep publish
     // skew) is evidence in NEITHER direction: never file from it, never
     // resolved-close from it — surface it and move on. leg-infra keeps the
     // report red (same posture as a missing artifact); skew is benign.
     if (leg?.aborted !== undefined) {
       if (leg.aborted.kind !== "lockstep-skew") {
-        infraProblems.push(`aborted leg for ${item.facet}: ${leg.aborted.kind} — ${leg.aborted.detail}`);
+        infraProblems.push(`aborted leg for ${artifactOf(item)}: ${leg.aborted.kind} — ${leg.aborted.detail}`);
       }
       summaryRows.push(
-        `| \`${item.name}\` | \`${item.latest}\` | leg aborted (${leg.aborted.kind}) | ${leg.aborted.detail} |`,
+        `| ${item.line ? `${item.line}: ` : ""}\`${item.name}\` | \`${item.latest}\` | leg aborted (${leg.aborted.kind}) | ${leg.aborted.detail} |`,
       );
       continue;
     }
@@ -275,7 +284,7 @@ function main() {
       const closedRefs = [];
       if (leg && !requiredFailed) {
         for (const sig of Object.keys(LABELS)) {
-          const prefix = `[${sig}] ${item.name}@`;
+          const prefix = `[${sig}] ${label(item)}@`;
           const stillOpen = listIssues(sig, { repo: args.repo, dryRun: args.dryRun, existing: args.existing })
             .filter((i) => i.state === "OPEN" && i.title.startsWith(prefix));
           for (const old of stillOpen) {
@@ -290,24 +299,24 @@ function main() {
         }
       }
       summaryRows.push(
-        `| \`${item.name}\` | \`${item.latest}\` | in range, gate green | ${closedRefs.length > 0 ? `closed resolved ${closedRefs.join(", ")}` : "—"} |`,
+        `| ${item.line ? `${item.line}: ` : ""}\`${item.name}\` | \`${item.latest}\` | in range, gate green | ${closedRefs.length > 0 ? `closed resolved ${closedRefs.join(", ")}` : "—"} |`,
       );
       continue;
     }
 
     const title =
       signal === "peer-drift"
-        ? `[peer-drift] ${item.name}@${item.latest} is outside the declared peer range`
-        : `[peer-compat] ${item.name}@${item.latest} fails CI within the declared peer range`;
+        ? `[peer-drift] ${label(item)}@${item.latest} is outside the declared peer range`
+        : `[peer-compat] ${label(item)}@${item.latest} fails CI within the declared peer range`;
     const existing = listIssues(signal, { repo: args.repo, dryRun: args.dryRun, existing: args.existing });
     const match = existing.find((i) => i.title === title);
     if (match) {
       console.log(`already filed (${match.state} #${match.number}): ${title}`);
-      summaryRows.push(`| \`${item.name}\` | \`${item.latest}\` | ${signal} | already filed #${match.number} (${match.state}) |`);
+      summaryRows.push(`| ${item.line ? `${item.line}: ` : ""}\`${item.name}\` | \`${item.latest}\` | ${signal} | already filed #${match.number} (${match.state}) |`);
       continue;
     }
 
-    const bodyFile = join(bodyDir, `${item.facet}-${signal}.md`);
+    const bodyFile = join(bodyDir, `${artifactOf(item)}-${signal}.md`);
     const body = signal === "peer-drift" ? driftBody(item, leg, resultsDir) : compatBody(item, leg, resultsDir);
     writeFileSync(bodyFile, body, "utf8");
     if (args.dryRun) console.log(`[dry-run] issue body for ${JSON.stringify(title)}:\n${body}\n`);
@@ -317,10 +326,10 @@ function main() {
     ).trim();
     const createdRef = createdUrl ? `#${createdUrl.split("/").pop()}` : "(dry-run)";
     console.log(`filed ${createdRef}: ${title}`);
-    summaryRows.push(`| \`${item.name}\` | \`${item.latest}\` | ${signal} | filed ${createdRef} |`);
+    summaryRows.push(`| ${item.line ? `${item.line}: ` : ""}\`${item.name}\` | \`${item.latest}\` | ${signal} | filed ${createdRef} |`);
 
     // supersede: older still-open issues for the same peer + signal.
-    const prefix = `[${signal}] ${item.name}@`;
+    const prefix = `[${signal}] ${label(item)}@`;
     for (const old of existing.filter((i) => i.state === "OPEN" && i.title.startsWith(prefix) && i.title !== title)) {
       gh(
         ["issue", "close", String(old.number), "--repo", args.repo, "--comment",
