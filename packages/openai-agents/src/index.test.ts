@@ -5521,6 +5521,19 @@ describe("createOpenaiNormalizer — web citations, in the order the SDK streams
     expect(cut.r.result().turns).toMatchObject([{ outcome: { type: "error" } }]);
   });
 
+  it("after a hosted call of the same reply, what has no place on the text is still carried", () => {
+    const natives = round([url, file]);
+    const search = runItem("tool_called", { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "fs_1", name: "file_search_call", status: "completed", providerData: { type: "file_search_call" } } });
+    const { late, blocks } = run([...natives.slice(0, -1), search, ...natives.slice(-1)]);
+    expect(blocks[0]).toMatchObject(cited);
+    expect(late).toEqual([[file]]);
+    // The message's phase too.
+    const phased = runItem("message_output_created", { type: "message_output_item", rawItem: { type: "message", id: "m1", role: "assistant", status: "completed", phase: "final_answer", content: [{ type: "output_text", text: "See Turin." }] } });
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    const evs = [...round([]).slice(0, -1), search, phased].flatMap((ev) => n.push(ev));
+    expect(evs.filter((ev) => ev.type === "ext.openai.late-phase")).toMatchObject([{ itemId: "m1", phase: "final_answer" }]);
+  });
+
   it("a run-item with another id than the text's carries them all", () => {
     const { late, blocks } = run(round([url], [], {}, "msg_tmp_1"));
     expect(blocks).toMatchObject([cited]);

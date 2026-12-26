@@ -3115,8 +3115,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           if (annotations.length > 0) a.emitExt("openai", "late-citations", { annotations });
           continue;
         }
-        if (msgId === undefined) {
-          // response already closed — see doc above.
+        // The text's own response has closed — see doc above. A turn can be open all the
+        // same: the one a hosted call of that response got, which has no text.
+        if (msgId === undefined || openTextStreams.size === 0) {
           const all = partAnnotations(part);
           const annotations = citedItems.has(item.id) ? splitAnnotations(all, part.text).unmapped : all;
           if (annotations.length > 0) a.emitExt("openai", "late-citations", { itemId: item.id, annotations });
