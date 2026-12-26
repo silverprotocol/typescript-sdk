@@ -224,4 +224,4 @@ A repaired block gets a new id, such as `0:repeat-1`.
 
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
-version `1.0.0-rc.7`.
+version `1.0.0-rc.8`.
