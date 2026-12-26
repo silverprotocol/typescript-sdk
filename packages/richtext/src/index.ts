@@ -74,9 +74,9 @@
  * LIMITS keep the work in proportion to the text's length, whatever the text:
  *  - emphasis and links nest at most 100 deep. Past that a marker is literal
  *    text, and a link is shown as it was written;
- *  - short table rows are padded with at most 10,000 empty cells per call. The
- *    row that would pass that ends its table; it and the rows after it are
- *    prose.
+ *  - short table rows are padded with at most 10,000 empty cells per call, all
+ *    tables together. The row that would pass that ends its table and is read
+ *    as an ordinary line; a complete row never counts.
  *
  * Deliberately OUT of the v1 subset (parse as plain text; future spec-process
  * additions, not silent behavior): images, blockquotes, strikethrough,
@@ -186,9 +186,10 @@ interface InlineSource {
   readonly src: string;
   /**
    * For each position, where the text from there reaches the `]` that ends an
-   * open link text, or -1 when the input ends first. Empty when `src` holds no
-   * `[`. It says whether a `[` starts a link before anything inside is parsed,
-   * so nothing is parsed twice.
+   * open link text, or -1 when no `]` is left for it. A `[text]` that ends the
+   * input gives its own `]`: the "(" may still arrive, so that link is open
+   * either way. Empty when `src` holds no `[`. It says whether a `[` starts a
+   * link before anything inside is parsed, so nothing is parsed twice.
    */
   readonly closeAt: Int32Array;
   /** Where the delimiter run last measured ends, so a long run is measured once. */

@@ -649,14 +649,15 @@ describe("limits: the work grows with the text's length, whatever the text", () 
     ["unclosed em", fill("*a ")],
     ["unclosed strong", fill("**a ")],
     ["mixed emphasis", fill("*a _b __c ")],
-    ["one long delimiter run", fill("*")],
-    ["a long run that opens nothing", `${fill("*")} x`],
+    ["one long delimiter run", fill("*", 4)],
+    ["a long run that opens nothing", `${fill("*", 4)} x`],
     ["a long closing run", `${fill("*a ", 0.5)}b${fill("*", 0.5)}`],
+    ["runs that close nothing, a hundred levels deep", `${" **a".repeat(100)}${fill("*_")}`],
     ["underscores in words", `a${fill("_")}b`],
     ["underscores that never close", fill(")__a|")],
     ["backticks", fill("``a`")],
     ["a fence line that is prose", `${fill("`")} a b`],
-    ["a fence line of spaces", `\`\`\`${fill(" ")}a b`],
+    ["a fence line of spaces", `\`\`\`${fill(" ", 4)}a b`],
     ["a heading line of spaces", `# ${fill(" ", 4)}a\rb`],
     ["a bullet line of spaces", `- ${fill(" ", 4)}a\rb`],
     ["an ordered line of spaces", `1. ${fill(" ", 4)}a\rb`],
@@ -723,5 +724,8 @@ describe("limits: the work grows with the text's length, whatever the text", () 
     expect(table.rows.every((row) => row.cells.length === wide)).toBe(true);
     expect(rest).toEqual({ type: "paragraph", children: [{ type: "text", text: "|x|" }] });
     expect(more).toEqual([]);
+    // The limit is for the whole call: a later table keeps its complete rows, and a short one ends it.
+    const after = parseRichText(`${head}${"|x|\n".repeat(10)}\n|a|b|\n|-|-|\n|1|2|\n|3|\n`);
+    expect(after.map((b) => (b.type === "table" ? b.rows.length : b.type))).toEqual([10, 1, "paragraph"]);
   });
 });
