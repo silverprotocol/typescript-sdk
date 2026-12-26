@@ -1,4 +1,11 @@
 {
+  "ACCEPTED_REVISIONS": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const ACCEPTED_REVISIONS: readonly string[];"
+    ]
+  },
   "CLAUDE_HOST_ERROR_TYPE": {
     "module": "index",
     "tag": "public",
@@ -10,7 +17,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface ClaudeNormalizerOptions {\n    threadId?: string;\n    invokeId?: string;\n}"
+      "export interface ClaudeNormalizerOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n}"
     ]
   },
   "createClaudeNormalizer": {

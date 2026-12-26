@@ -51,6 +51,8 @@ import {
   toJsonValueSafe,
   withAtomicPush,
   type ToolOutcome,
+  AGJSON_VERSION,
+  checkTargetRevision,
 } from "@silverprotocol/core";
 
 // ─── types DERIVED from SDKMessage (version-correct) ──────────────────────────
@@ -1679,6 +1681,14 @@ function calledNoModel(msg: SDKResultMsg): boolean {
 
 // ─── the stateful normalizer ──────────────────────────────────────────────────
 
+/**
+ * The schema revisions this package can emit for: what the option `target` accepts. Today that
+ * is its own only. It can be read without creating a normalizer.
+ *
+ * @beta
+ */
+export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
+
 /** Options for {@link createClaudeNormalizer}. */
 export interface ClaudeNormalizerOptions {
   /**
@@ -1713,6 +1723,14 @@ export interface ClaudeNormalizerOptions {
    * replay, tests), as vercel-ai's `invokeId`.
    */
   invokeId?: string;
+  /**
+   * The schema revision to emit for, when a client reads an older one: a value of
+   * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
+   * on the list throws an `UnsupportedRevisionError` here, not later in the stream.
+   *
+   * @beta
+   */
+  target?: string;
 }
 
 /**
@@ -4392,6 +4410,7 @@ function rememberFrame(frame: unknown): unknown {
  * poisoned) and a rebuild re-reads the same stem.
  */
 export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): Normalizer {
+  checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   let stem = options.invokeId;
   const invokeStem = (): string => (stem ??= `claude_${mintInvokeNonce()}`);
   return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame });
