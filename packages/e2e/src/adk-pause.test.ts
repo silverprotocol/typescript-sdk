@@ -348,6 +348,12 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
   // flushes turn.abort; with it the facet closes success from push(). Every
   // other ADK golden ends on an in-band close, which the marker leaves as is.
   const MARKER_CLOSES = new Set(["workflow-complete-gemini38"]);
+  // Streamed runs of @google/adk 2.6.0 that send an empty final response after a
+  // tool's response. In the first the model's answer follows it: without the
+  // marker that is the next turn, with it the run is one turn. In the second
+  // (an agent with an outputKey) ADK ends the run there. In both a split model
+  // call counts once only with the marker's opt-in.
+  const SPLIT_CALL = ["sse-text-tool-gemini38", "sse-text-tool-outputkey-gemini38"];
 
   // The bare natives of a golden: a cassette captured since the live workflow
   // captures records the marker itself (capture-cli sets hostCompletion for adk).
@@ -358,9 +364,9 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
     return { native: split.native, recorded: split.hostCompleted };
   };
 
-  it(`the ADK goldens with an in-band close (${adkGoldens.length - MARKER_CLOSES.size} of ${adkGoldens.length}) replay byte-identically with and without a trailing marker (it drives the hostCompletion opt-in; the golden close is the same event at the same seq)`, async () => {
+  it(`the ADK goldens with an in-band close (${adkGoldens.length - MARKER_CLOSES.size - SPLIT_CALL.length} of ${adkGoldens.length}) replay byte-identically with and without a trailing marker (it drives the hostCompletion opt-in; the golden close is the same event at the same seq)`, async () => {
     expect(adkGoldens.length).toBeGreaterThan(0);
-    for (const d of adkGoldens.filter((g) => !MARKER_CLOSES.has(g))) {
+    for (const d of adkGoldens.filter((g) => !MARKER_CLOSES.has(g) && !SPLIT_CALL.includes(g))) {
       const { native } = bareNatives(d);
       const plain = await replayNatives(native, "adk");
       const marked = await replayNatives([...native, marker], "adk");
@@ -368,6 +374,35 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
       expect(plain.hostCompleted, d).toBe(false);
       expect(JSON.stringify(marked.agjson), d).toBe(JSON.stringify(plain.agjson));
       expect(marked.report, d).toEqual(plain.report);
+    }
+  });
+
+  it("a live streamed run that goes on after an empty final response is two turns without the marker and one with it, and each fold holds the answer", async () => {
+    const ends = (agjson: JsonValue[]) =>
+      agjson
+        .map((e) => e as { type: string; turnId?: string; outcome?: { type: string }; usage?: { inputTokens?: number } })
+        .filter((e) => /^turn\.(done|error|abort)$/.test(e.type))
+        .map((e) => ({ turn: e.turnId, end: `${e.type}:${e.outcome?.type}`, input: e.usage?.inputTokens }));
+    const read = (agjson: JsonValue[]) => {
+      const r = new Reducer();
+      for (const e of agjson) r.push(AgEvent.parse(e));
+      return { resync: r.needsResync, texts: r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "text" ? [b.text] : []))).join("") };
+    };
+    for (const d of SPLIT_CALL) {
+      expect(adkGoldens, d).toContain(d);
+      const { native } = bareNatives(d);
+      const plain = await replayNatives(native, "adk");
+      const marked = await replayNatives([...native, marker], "adk");
+      const [one, ...none] = ends(marked.agjson);
+      expect(none, d).toEqual([]);
+      expect(one?.end, d).toBe("turn.done:success");
+      const turns = ends(plain.agjson);
+      const answered = d === "sse-text-tool-gemini38";
+      expect(turns.map((t) => [t.turn, t.end]), d).toEqual([[one?.turn, "turn.done:success"], ...(answered ? [[`${one?.turn}_g1`, "turn.done:success"]] : [])]);
+      expect(read(plain.agjson), d).toEqual(read(marked.agjson));
+      expect(read(plain.agjson).resync, d).toBe(false);
+      // The same tokens, but for the call that ADK's three events repeat.
+      expect(turns.reduce((sum, t) => sum + (t.input ?? 0), 0), d).toBeGreaterThan(one?.input ?? 0);
     }
   });
 
