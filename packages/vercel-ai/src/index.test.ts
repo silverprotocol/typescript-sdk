@@ -2420,6 +2420,34 @@ describe("Anthropic stop details (@ai-sdk/anthropic finish-step providerMetadata
     expect(metadataOf(evs)!["stopDetails"]).toEqual({ type: "refusal", recommendedModel: "m", deep: { list: [{ keep: 1 }] } });
   });
 
+  it("never emits a credit or resumption token, on the stop details, in a raw provider chunk or in a part it cannot read, and keeps every other member", () => {
+    const sd = { type: "refusal", token: "kept", fallback_credit_token: SENTINEL, resumption: { token: SENTINEL, type: "r" }, deep: [{ resumption: { token: SENTINEL, more: { token: "kept" } } }, { resumption: "text" }, { resumption: [{ token: SENTINEL, keep: 1 }, "x"] }] };
+    const kept = { type: "refusal", token: "kept", resumption: { type: "r" }, deep: [{ resumption: { more: { token: "kept" } } }, { resumption: "text" }, { resumption: [{ keep: 1 }, "x"] }] };
+    const before = JSON.stringify(sd);
+    const parts = refusal(sd);
+    const at = parts.findIndex((p) => p.type === "finish-step");
+    const evs = run([...parts.slice(0, at), { type: "raw", rawValue: { type: "message_delta", delta: { stop_details: sd } } }, ...parts.slice(at)]);
+    expect(JSON.stringify(evs)).not.toContain(SENTINEL);
+    expect(JSON.stringify(foldBatch(evs).result)).not.toContain(SENTINEL);
+    expect(metadataOf(evs)!["stopDetails"]).toEqual(kept);
+    const raw = evs.filter((e) => e.type === "ext.vercel.frame").map((e) => (e as unknown as { frame: { rawValue?: unknown } }).frame.rawValue);
+    expect(raw).toEqual([{ type: "message_delta", delta: { stop_details: kept } }]);
+    const failed = run([{ type: "start" }, { type: "raw", rawValue: { delta: sd }, error: "e" }, { type: 7, native: sd }]);
+    expect(JSON.stringify(failed)).toContain("kept");
+    expect(JSON.stringify(failed)).not.toContain(SENTINEL);
+    // A part whose download error is reduced to its name and text: its other members ride the same filter.
+    const download = Object.assign(new Error("Failed to download"), { name: "AI_DownloadError", url: "https://files.invalid/x" });
+    const reduced = run([{ type: "start" }, { type: "raw", rawValue: { delta: sd }, error: download }]);
+    const frame = reduced.find((e) => e.type === "ext.vercel.frame") as unknown as { frame: { rawValue: unknown; error: { name: string } } };
+    expect(frame.frame.rawValue).toEqual({ delta: kept });
+    expect(frame.frame.error.name).toBe("AI_DownloadError");
+    expect(JSON.stringify(sd)).toBe(before);
+    // A tool's own input is user content: kept whole.
+    const input = { resumption: { token: "user-data" } };
+    const called = run([{ type: "start" }, { type: "start-step", request: {}, warnings: [] }, { type: "tool-call", toolCallId: "c1", toolName: "t", input }]);
+    expect(called.find((e) => e.type === "tool.args.assembled")).toMatchObject({ input });
+  });
+
   it("emits no stopDetails key when the provider reports none (every other finish-step is unchanged)", () => {
     for (const pm of [undefined, { anthropic: { usage: {} } }, { anthropic: { stopDetails: null } }, { openai: { responseId: "x" } }]) {
       const parts = refusal(undefined).map((p) => (p.type === "finish-step" ? { ...p, providerMetadata: pm } : p));
