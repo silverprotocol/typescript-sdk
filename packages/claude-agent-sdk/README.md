@@ -30,7 +30,7 @@ too, but it has not been checked against a live run.
      edit those, then re-run `node scripts/render-compat.mjs`. -->
 ## Upstream compatibility
 
-Supported peer range: `@anthropic-ai/claude-agent-sdk` `>=0.2.76 <0.4` (npm-enforced, optional — this package never imports the SDK).
+Supported peer range: `@anthropic-ai/claude-agent-sdk` `>=0.3.339 <0.4` (npm-enforced, optional — this package never imports the SDK).
 
 Wire shapes outside the verified set never crash the normalizer, and the
 fixture-drift gate (`scripts/check-fixture-drift.mjs`) turns every newly-appeared

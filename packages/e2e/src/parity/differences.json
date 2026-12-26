@@ -257,7 +257,7 @@
     "why": "The SDK replaces the error's text before it reports the result.",
     "proof": {
       "package": "@openai/agents-core",
-      "version": "0.23.2",
+      "version": "0.25.0",
       "file": "dist/tool.mjs",
       "text": "An error occurred while running the tool."
     },
