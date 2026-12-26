@@ -535,7 +535,7 @@
   {
     "framework": "google-adk",
     "what": "thinking",
-    "kind": "our choice",
+    "kind": "defect",
     "effect": "With streaming on, the thinking appears twice, the second time after the answer.",
     "why": "ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking.",
     "where": [
@@ -552,7 +552,7 @@
   {
     "framework": "google-adk",
     "what": "order",
-    "kind": "our choice",
+    "kind": "defect",
     "effect": "The same: the second copy of the thinking comes after the answer.",
     "why": "See the row above.",
     "where": [

@@ -5,8 +5,9 @@
  * differences.json, with who can change it. An unlisted difference fails, and so
  * does a listed one that is gone.
  *
- * PARITY_WRITE=1 rewrites PARITY.md from the same data; PARITY_OUT=<file> writes
- * the differences found.
+ * PARITY_WRITE=1 rewrites PARITY.md from the same data. PARITY_OUT=<file> writes
+ * what the runs found: `added` is not in the list yet, `gone` is in the list and
+ * no longer happens, `all` is everything.
  */
 import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -45,7 +46,12 @@ describe("one client on every framework", () => {
   }
 
   it("the table in PARITY.md is up to date", () => {
-    if (process.env["PARITY_OUT"] !== undefined) writeFileSync(process.env["PARITY_OUT"], JSON.stringify(found, null, 1));
+    if (process.env["PARITY_OUT"] !== undefined) {
+      const inList = listed.flatMap((l) => l.where.map((w) => ({ framework: l.framework, scenario: w.scenario, run: w.run, what: l.what, actual: w.actual })));
+      const keyOf = (d: Pick<Difference, "run" | "what" | "actual"> & { framework: string; scenario: string }) => key(d.framework, d.scenario, d);
+      const [known, now] = [new Set(inList.map(keyOf)), new Set(found.map(keyOf))];
+      writeFileSync(process.env["PARITY_OUT"], JSON.stringify({ added: found.filter((d) => !known.has(keyOf(d))), gone: inList.filter((d) => !now.has(keyOf(d))), all: found }, null, 1));
+    }
     const file = join(DIR, "PARITY.md");
     const table = parityTable(listed);
     if (process.env["PARITY_WRITE"] === "1") writeFileSync(file, table);
