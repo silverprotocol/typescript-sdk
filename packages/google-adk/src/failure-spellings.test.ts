@@ -82,6 +82,11 @@ describe("createAdkNormalizer — a failure whose message is only in Python's sp
       { type: "provider-raw", vendor: "google", raw: { error_message: "ADK reported an error message without an error code. The message is left out." } },
     ]);
   });
+
+  it("adds nothing beside errorMessage, which already has its place", () => {
+    const events = (failure: Obj): unknown[] => createAdkNormalizer({ invokeId: "adk" }).push(toJsonValue({ invocationId: "inv-1", author: "remote", ...failure }));
+    for (const code of [{}, { errorCode: "UNAVAILABLE" }] as Obj[]) expect(events({ ...code, errorMessage: ONE, error_message: TWO })).toEqual(events({ ...code, errorMessage: ONE }));
+  });
 });
 
 describe("createAdkNormalizer — an Interactions close repeated with another withheld message", () => {
