@@ -133,6 +133,7 @@ import {
   adkAuthConfigView,
 } from "./auth-objects.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
+import { withoutMediaContent } from "./remember.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AdkEvent — the HAND-DEFINED fixture contract (a faithful PROJECTION of the
@@ -2214,6 +2215,8 @@ function driveAdkPart(
   // fabricated value. Branch order is unchanged: the carry fires exactly
   // where the arm would otherwise have mapped. codeExecutionResult defaults
   // both of its optional members, so only a JSON-null arm needs the carry.
+  // After a fault, a rebuild sees a stand-in for the content (remember.ts), so
+  // nothing here may decide by the content itself, its length included.
   if (part.inlineData !== undefined) {
     const mimeType = stringMember(part.inlineData, "mimeType");
     const data = stringMember(part.inlineData, "data");
@@ -2736,7 +2739,7 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // The per-invoke id stem, drawn ONCE here, OUTSIDE the inner, so a rebuild
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
-  return withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem));
+  return withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent });
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem (as the
