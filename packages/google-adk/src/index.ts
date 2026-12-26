@@ -2915,7 +2915,7 @@ function driveAdkTopLevel(
   // it on every chunk of a streamed response, and the Live API's chunks had it
   // before, so each chunk of a stream gained a block. A stream cut short still
   // names its model, and chunks of two models that alternate each carry theirs.
-  if (event.modelVersion !== undefined && !(event.partial === true && carriedModelVersion.get(turnId) === event.modelVersion)) {
+  if (event.modelVersion !== undefined && !((event.partial === true || turnClosed) && carriedModelVersion.get(turnId) === event.modelVersion)) {
     unmappedEvent["modelVersion"] = event.modelVersion;
     carriedModelVersion.set(turnId, event.modelVersion);
   }
