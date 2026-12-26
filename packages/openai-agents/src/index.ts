@@ -4815,7 +4815,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
           // call's callId, else the item's id. A hosted-MCP approval request
           // has no callId, and its id is the request id its tool.start uses.
           // callId comes first, so a function approval's ask is unchanged.
-          const gatedId = item.callId ?? item.id;
+          // A saved and restored run has it only in the item's providerData.
+          const nativeId: unknown = item.providerData?.id;
+          const gatedId = item.callId ?? item.id ?? (typeof nativeId === "string" && nativeId.length > 0 ? nativeId : undefined);
           if (gatedId === undefined) {
             // No id to key on: a collision-free derived askId (INV-BLOCK) and
             // no toolCallId, rather than naming a call the facet cannot find.
