@@ -4,8 +4,9 @@
  * then an answer, then the user's next message.
  */
 import { readFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { describe, expect, it } from "vitest";
-import { isStepCount, streamText, tool, type ModelMessage } from "ai";
+import { isStepCount, streamText, tool, type ModelMessage, type TextStreamPart, type ToolCallPart, type ToolModelMessage, type ToolSet } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { z } from "zod";
 import { Reducer, type AgPausedAsk } from "@silverprotocol/core";
@@ -96,5 +97,83 @@ describe("the approval example in the AI SDK README", () => {
     await a.run({ role: "user", content: "and now?" }, TEXT);
     expect(a.results()).toEqual(["c0 text"]);
     expect(a.calls()).toEqual(["c0"]);
+  });
+});
+
+const closing = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((c) => c.includes("function closeCalls("));
+type Ask = { askId: string; toolCallId?: string };
+type Close = (seen?: TextStreamPart<ToolSet>[], answers?: ToolModelMessage) => ToolModelMessage[];
+const closeCallsOf = (asks: Ask[], calls: ToolCallPart[]) => (new Function("asks", "calls", `${stripTypeScriptTypes(closing[0]!)}\nreturn closeCalls;`) as (asks: Ask[], calls: ToolCallPart[]) => Close)(asks, calls);
+
+/** An app whose model calls `look`, which needs no approval, whenever it gets a turn. */
+function stoppable() {
+  const ran: string[] = [];
+  let turns = 0;
+  const input = z.object({ n: z.number() });
+  const tools = {
+    look: tool({ inputSchema: input, execute: async ({ n }) => (ran.push(`look ${n}`), "seen") }),
+    pay: tool({ inputSchema: input, needsApproval: true, execute: async ({ n }) => { ran.push(`pay ${n}`); if (n === 3) throw new Error("no money"); return `PAID ${n}`; } }),
+  };
+  const run = async (messages: ModelMessage[], replies: unknown[][], fail = false) => {
+    const seen: TextStreamPart<ToolSet>[] = [];
+    let prompt = "";
+    const model = new MockLanguageModelV4({ doStream: async (o) => { turns++; prompt ||= JSON.stringify(o.prompt); if (fail) throw new Error("down"); return { stream: new ReadableStream({ start(c) { for (const p of [{ type: "stream-start", warnings: [] }, ...(replies.shift() ?? TEXT)]) c.enqueue(p); c.close(); } }) as never }; } });
+    const errors: unknown[] = [];
+    const result = streamText({ model, tools, messages, maxRetries: 0, stopWhen: isStepCount(3), onError: ({ error }) => void errors.push(error) });
+    for await (const p of result.fullStream) seen.push(p as TextStreamPart<ToolSet>);
+    const messagesOf = await keep(result).catch(() => []);
+    return { seen, kept: JSON.parse(JSON.stringify(messagesOf)) as ModelMessage[], errors, prompt };
+  };
+  const ask = async (reply: unknown[]) => {
+    const one = await run([{ role: "user", content: "go" }], [[...reply, FINISH("tool-calls")]]);
+    const stored: ModelMessage[] = [{ role: "user", content: "go" }, ...one.kept];
+    const last = stored.filter((m) => m.role === "assistant").at(-1)!.content;
+    const calls = (Array.isArray(last) ? last : []).filter((p): p is ToolCallPart => p.type === "tool-call");
+    const asks = one.seen.flatMap((p) => (p.type === "tool-approval-request" ? [{ askId: p.approvalId, toolCallId: p.toolCall.toolCallId }] : []));
+    ran.length = 0; turns = 0;
+    return { stored, calls, asks };
+  };
+  return { run, ask, ran, turns: () => turns };
+}
+const PAY = (n: number) => ({ type: "tool-call", toolCallId: `p${n}`, toolName: "pay", input: JSON.stringify({ n }) });
+const FREE = [{ type: "tool-call", toolCallId: "free", toolName: "look", input: '{"n":50}' }, FINISH("tool-calls")];
+
+describe("closeCalls() in the AI SDK README", () => {
+  it("is there once", () => expect(closing).toHaveLength(1));
+
+  it("after a stop it asks no model and runs no tool, and the next message works", async () => {
+    const a = stoppable();
+    const { stored, calls, asks } = await a.ask([{ type: "tool-call", toolCallId: "l", toolName: "look", input: '{"n":7}' }, PAY(1), PAY(2)]);
+    stored.push(...closeCallsOf(asks, calls)());
+    expect([a.turns(), a.ran]).toEqual([0, []]);
+    const next = await a.run([...stored, { role: "user", content: "and now?" }], [TEXT]);
+    expect(next.errors).toEqual([]);
+    expect(next.prompt.match(/execution-denied/g)).toHaveLength(2);
+    expect(a.ran).toEqual([]);
+  });
+
+  it("control: a no sent as a run gives the model a turn, and a tool without approval runs", async () => {
+    const a = stoppable();
+    const { stored, asks } = await a.ask([PAY(1)]);
+    await a.run([...stored, makeAnswers(stored, asks as AgPausedAsk[], {})], [FREE, TEXT]);
+    expect([a.turns(), a.ran]).toEqual([2, ["look 50"]]);
+  });
+
+  it("when the answering run fails, the model still learns what ran, what failed and what was refused", async () => {
+    const a = stoppable();
+    const { stored, calls, asks } = await a.ask([PAY(1), PAY(2), PAY(3)]);
+    const answers = makeAnswers(stored, asks as AgPausedAsk[], { [asks[0]!.askId]: true, [asks[2]!.askId]: true }) as ToolModelMessage;
+    const failed = await a.run([...stored, answers], [], true);
+    expect([failed.kept, a.ran]).toEqual([[], ["pay 1", "pay 3"]]);
+    const next = await a.run([...stored, answers, ...closeCallsOf(asks, calls)(failed.seen, answers), { role: "user", content: "and now?" }], [TEXT]);
+    expect(next.errors).toEqual([]);
+    for (const text of ["PAID 1", "execution-denied", "The tool failed."]) expect(next.prompt).toContain(text);
+    expect(a.ran).toEqual(["pay 1", "pay 3"]);
+    expect(JSON.stringify(closeCallsOf(asks, calls)([], answers))).toContain("this may have run");
+  });
+
+  it("leaves out a call that the provider runs", () => {
+    const call: ToolCallPart = { type: "tool-call", toolCallId: "h", toolName: "mcp.pay", input: {}, providerExecuted: true };
+    expect(closeCallsOf([{ askId: "a", toolCallId: "h" }], [call])()).toEqual([]);
   });
 });
