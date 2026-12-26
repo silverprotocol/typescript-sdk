@@ -11765,3 +11765,44 @@ describe("createClaudeNormalizer — __host_error__ (the host reports that query
     expect(run([{ type: "__host_error__", code: "x" }]).turns).toMatchObject([{ outcome: { code: "x", message: "x" } }]);
   });
 });
+
+describe("createClaudeNormalizer — agentName: which subagent wrote a message", () => {
+  const frame = (id: string, words: string, extra: { [k: string]: unknown } = {}) => ({
+    ...assistantMsg([]), message: { ...betaMessage([{ type: "text", text: words, citations: null }]), id }, uuid: `00000000-0000-0000-0000-${id.padStart(12, "0")}`, ...extra,
+  });
+  const names = (frames: unknown[]) => {
+    const n = createClaudeNormalizer({ threadId: "t" });
+    const evs = [...frames.flatMap((f) => n.push(JsonValue.parse(f))), ...n.flush()];
+    assertAllValid(evs);
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    expect(r.needsResync).toBe(false);
+    expect(JSON.stringify(evs)).not.toContain("agentId");
+    return Object.fromEntries(r.result().messages.map((m) => [m.id, m.agentName]));
+  };
+
+  it("names each subagent on the message it wrote, a nested one too, and leaves the main one unnamed", () => {
+    const outer = { parent_tool_use_id: "toolu_outer", subagent_type: "writer", agent_id: "a1" };
+    const inner = { parent_tool_use_id: "toolu_inner", subagent_type: "critic", agent_id: "a2" };
+    expect(names([frame("1", "main"), frame("2", "asking", outer), frame("3", "inner", inner), frame("4", "outer", outer), frame("5", "main"), resultSuccess("end_turn")])).toEqual({
+      "1": undefined, "2": "writer", "3": "critic", "4": "writer", "5": undefined,
+    });
+  });
+
+  it("a streamed subagent message is named from its message_start", () => {
+    const start = { type: "stream_event", event: { type: "message_start", message: { ...betaMessage([]), id: "9" } }, parent_tool_use_id: "toolu_a", subagent_type: "writer", uuid: "00000000-0000-0000-0000-00000000ab01", session_id: "sess_fixture" };
+    expect(names([frame("1", "main"), start])).toEqual({ "1": undefined, "9": "writer" });
+  });
+
+  it.each<[string, { [k: string]: unknown }]>([
+    ["the SDK sends no name", { parent_tool_use_id: "toolu_a" }],
+    ["the name is empty", { parent_tool_use_id: "toolu_a", subagent_type: "" }],
+    ["the name is not a string", { parent_tool_use_id: "toolu_a", subagent_type: { v: "x" } }],
+    ["the frame is the main conversation's", { parent_tool_use_id: null, subagent_type: "writer" }],
+  ])("CONTROL: no agentName member when %s", (_label, extra) => {
+    const n = createClaudeNormalizer({ threadId: "t" });
+    const start = n.push(JsonValue.parse(frame("7", "hi", extra))).find((e) => e.type === "message.start");
+    expect(start).toMatchObject({ id: "7" });
+    expect(start).not.toHaveProperty("agentName");
+  });
+});

@@ -237,6 +237,14 @@ An error result is never a pause. The host answers through its own hook on a
 resumed session; the resumed invoke opens its own turn, and the call's result
 lands there as a `role: "tool"` message.
 
+### Which subagent is speaking
+
+A message that a subagent wrote has `agentName`: the name you gave that subagent
+in `options.agents`, or the name of a built-in one. The main conversation's
+messages have none. Everyone who reads the stream sees these names, so do not
+put anything internal in them. An SDK version that does not send
+`subagent_type` with a subagent's messages gives no name.
+
 ### When `query()` throws
 
 `query()` can throw before it sends anything, for example when Claude Code does

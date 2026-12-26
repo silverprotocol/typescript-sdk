@@ -1706,6 +1706,17 @@ export interface ClaudeNormalizerOptions {
 }
 
 /**
+ * Which subagent wrote a nested frame: `subagent_type`, the name the host gave it in
+ * `options.agents` (on every nested frame from 0.3.199 or earlier). The main conversation's
+ * frames name no agent. The frame's `agent_id` is not used: it identifies one run, not the agent.
+ */
+function speakingAgent(frame: unknown): { agentName?: string } {
+  if (!isJsonObject(frame) || typeof frame["parent_tool_use_id"] !== "string") return {};
+  const name = frame["subagent_type"];
+  return typeof name === "string" && name !== "" ? { agentName: name } : {};
+}
+
+/**
  * The `type` of the event a host pushes when `query()` threw: `{ type: CLAUDE_HOST_ERROR_TYPE,
  * code?, message }`. Write `message` yourself: every reader of the stream sees it.
  */
@@ -2592,6 +2603,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         role: "assistant",
         turnId,
         threadId: options.threadId ?? msg.session_id,
+        ...speakingAgent(msg),
         model: m.model,
       });
       // NOT registered in messageIdsByUuid: retractions name DELIVERED messages
@@ -3167,6 +3179,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           role: "assistant",
           turnId,
           threadId: options.threadId ?? msg.session_id,
+          ...speakingAgent(msg),
           model: m.model,
         });
       }
