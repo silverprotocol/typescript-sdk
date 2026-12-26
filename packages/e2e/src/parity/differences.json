@@ -282,7 +282,7 @@
     "what": "who the second agent's answer is from",
     "kind": "our choice",
     "effect": "The app sees that the work went to a second agent, but the answer does not say that it is from that agent.",
-    "why": "We put the second agent's name on the hand-over, not on the messages after it. The SDK names the agent on its events, and AgJSON has a field for it on the message.",
+    "why": "We put the second agent's name on the hand-over, not on the messages after it. The SDK names that agent before its first message, and AgJSON has a field for it. The first agent is different: the SDK names it only after its first reply.",
     "where": [
       {
         "scenario": "helper",
