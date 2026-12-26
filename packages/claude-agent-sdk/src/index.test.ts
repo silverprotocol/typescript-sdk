@@ -1108,6 +1108,77 @@ describe("createClaudeNormalizer — result error", () => {
   });
 });
 
+describe("createClaudeNormalizer — usage and retriable of an error result", () => {
+  const MODEL = {
+    inputTokens: 3, outputTokens: 27, cacheReadInputTokens: 10, cacheCreationInputTokens: 5,
+    webSearchRequests: 0, costUSD: 0.25, contextWindow: 200_000, maxOutputTokens: 64_000,
+  };
+  /** An error result with the numbers of a run that called the model. */
+  function stopped(subtype: string, over: Record<string, unknown> = {}): unknown {
+    return {
+      ...resultError("error_max_turns"),
+      subtype,
+      total_cost_usd: 0.25,
+      usage: { ...USAGE, input_tokens: 2, output_tokens: 18, cache_read_input_tokens: 10, cache_creation_input_tokens: 5 },
+      modelUsage: { "claude-sonnet-5-5": MODEL },
+      ...over,
+    };
+  }
+  const success = resultSuccess("end_turn");
+  const USAGE = success.type === "result" ? success.usage : undefined;
+  const close = (frame: unknown): AgEvent | undefined => {
+    const n = createClaudeNormalizer();
+    const evs = [...n.push(frame), ...n.flush()];
+    assertAllValid(evs);
+    return evs.find((e) => e.type === "turn.error");
+  };
+
+  for (const [subtype, retriable] of [
+    ["error_max_turns", false],
+    ["error_max_budget_usd", false],
+    ["error_during_execution", true],
+    ["error_max_structured_output_retries", true],
+  ] as const) {
+    it(`${subtype}: the close carries the tokens, the cost and the per-model split; retriable ${retriable}`, () => {
+      expect(close(stopped(subtype))).toMatchObject({
+        type: "turn.error", code: subtype, retriable,
+        usage: {
+          inputTokens: 17, outputTokens: 18, cacheReadTokens: 10, cacheWriteTokens: 5, cumulative: false,
+          costUsd: 0.25, costScope: "query",
+          byModel: { "claude-sonnet-5-5": { inputTokens: 18, outputTokens: 27, costUsd: 0.25, cumulative: true } },
+        },
+      });
+    });
+  }
+
+  it("the same numbers as a success result with the same usage", () => {
+    const n = createClaudeNormalizer();
+    const done = n.push(stopped("success", { is_error: false, result: "ok", errors: undefined })).find((e) => e.type === "turn.done");
+    const err = close(stopped("error_max_turns"));
+    expect(done?.type === "turn.done" && done.usage).toBeTruthy();
+    expect(err?.type === "turn.error" ? err.usage : undefined).toEqual(done?.type === "turn.done" ? done.usage : null);
+  });
+
+  it("the folded turn keeps the usage beside the error", () => {
+    const r = new Reducer();
+    const n = createClaudeNormalizer();
+    for (const e of [...n.push(stopped("error_max_budget_usd")), ...n.flush()]) r.push(e);
+    expect(r.result().turns[0]).toMatchObject({ outcome: { type: "error", code: "error_max_budget_usd", retriable: false }, usage: { costUsd: 0.25 } });
+    expect(r.needsResync).toBe(false);
+  });
+
+  it("zero turn counters stay when the result lists a model (a budget spent by the first call)", () => {
+    const e = close(stopped("error_max_budget_usd", { usage: { ...USAGE, input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }));
+    expect(e).toMatchObject({ usage: { inputTokens: 0, outputTokens: 0, costUsd: 0.25, byModel: { "claude-sonnet-5-5": { outputTokens: 27 } } } });
+  });
+
+  it("a run that never called the model carries no usage; a malformed usage is left out and does not throw", () => {
+    expect(close(resultError("error_during_execution"))).not.toHaveProperty("usage");
+    for (const over of [{ usage: undefined }, { usage: {} }, { modelUsage: { m: null } }, { total_cost_usd: "1" }])
+      expect(close(stopped("error_max_turns", over))).not.toHaveProperty("usage");
+  });
+});
+
 describe("createClaudeNormalizer — tool_result image sources (SPEC §2 AgSource)", () => {
   // SPEC §2 types AgSource as:
   //   | { type: "base64"; mediaType: string; data: string }
@@ -6916,7 +6987,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     expect(turn?.outcome).toEqual({ type: "error", message: "rate_limit", code: "rate_limit", retriable: true });
     expect(turn?.usage).toEqual(RESULT_USAGE);
 
-    // Without a stash the error arm is unchanged: its own fields, no usage key.
+    // Without a stash the close has the result's own fields and the same usage.
     // (A result-only turn: named by the error result's own uuid.)
     const alone = turnCloses(drive([errorResultWithUsage()]));
     expect(alone).toEqual([
@@ -6927,9 +6998,9 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
         message: "max turns reached",
         code: "error_during_execution",
         retriable: true,
+        usage: RESULT_USAGE,
       },
     ]);
-    expect(alone[0]).not.toHaveProperty("usage");
   });
 
   it("a malformed error-subtype result (no usage trio) after an assistant error frame still closes once, with no usage key, and never throws (SPEC §8.0)", () => {
@@ -10198,16 +10269,15 @@ describe("createClaudeNormalizer — draft.5 usage accounting", () => {
     expect(oneAbsent).toMatchObject({ inputTokens: 6860 });
   });
 
-  it("an error-subtype result: its usage (same per-turn flag, query-scoped cost) rides the turn.error only where an API-error frame decided the close", () => {
+  it("an error-subtype result: its usage (same per-turn flag, query-scoped cost) rides the turn.error, whether or not an API-error frame decided the close", () => {
     const stashed = drive([apiErrorAssistantFrame(), { ...RESULT, subtype: "error_during_execution", is_error: true, errors: ["x"] }]);
     expect(stashed.find((e) => e.type === "turn.error")).toMatchObject({
       usage: { inputTokens: 7047, costScope: "query", cumulative: false },
     });
-    // The asymmetry: a plain error-subtype result closes its turn without usage.
     const plain = drive([{ ...RESULT, subtype: "error_during_execution", is_error: true, errors: ["x"] }]);
-    const plainClose = plain.find((e) => e.type === "turn.error");
-    expect(plainClose).toBeDefined();
-    expect(plainClose).not.toHaveProperty("usage");
+    expect(plain.find((e) => e.type === "turn.error")).toMatchObject({
+      usage: { inputTokens: 7047, costScope: "query", cumulative: false },
+    });
   });
 
   it("message level, no partials: cache-inclusive inputTokens, cumulative true, and the placeholder outputTokens omitted", () => {

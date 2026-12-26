@@ -1667,6 +1667,16 @@ function guardedTurnUsage(msg: SDKResultMsg): AgUsage | undefined {
     : undefined;
 }
 
+// Error subtypes that name a spent limit: the same request, sent again, meets the same limit.
+const SPENT_LIMITS: ReadonlySet<string> = new Set(["error_max_turns", "error_max_budget_usd"]);
+
+// An error result written before any model call (an unknown resume id, a startup failure): every
+// counter and the cost are zero, and no model is listed.
+function calledNoModel(msg: SDKResultMsg): boolean {
+  const usage = guardedTurnUsage(msg);
+  return usage !== undefined && usage.byModel === undefined && usage.costUsd === 0 && usage.inputTokens === 0 && usage.outputTokens === 0;
+}
+
 // ─── the stateful normalizer ──────────────────────────────────────────────────
 
 /** Options for {@link createClaudeNormalizer}. */
@@ -3999,7 +4009,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       const retriable =
         startupFailureReason !== undefined
           ? startupFailureRetriable(startupFailureReason)
-          : subtype !== "error_max_turns";
+          : !SPENT_LIMITS.has(subtype);
       // Denials ride the SAME carrier as on the success arm, at the same point,
       // through the same shape guard (a malformed entry is skipped; SPEC §8.0:
       // never throw).
@@ -4035,10 +4045,14 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         a.closeTurnError(turnId, { ...stashedError, ...(usage !== undefined ? { usage } : {}) });
         return;
       }
+      // The usage of the run up to the stop, mapped as on every other close. A run that never
+      // called the model reports zeros, which count nothing, so its close carries none.
+      const usage = calledNoModel(msg) ? undefined : guardedTurnUsage(msg);
       a.closeTurnError(turnId, {
         message: errors.length > 0 ? errors.join("; ") : subtype,
         code: subtype,
         retriable,
+        ...(usage !== undefined ? { usage } : {}),
       });
       return;
     }

@@ -331,11 +331,13 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
   `output_tokens` is a placeholder for a count the SDK reports on the result,
   so `message.end.usage` omits `outputTokens`; the turn terminal carries the
   turn's output count.
-- **Error results:** a success-subtype result carries its usage whether it
-  closes the turn as `turn.done` or, on an API error, as `turn.error`. An
-  error-subtype result (`error_max_turns`, `error_during_execution`, …) carries
-  its usage only when an API-error assistant message had already ended the
-  turn; otherwise its `turn.error` carries none. (A refusal: see Refusals.)
+- **Error results** carry their usage too: tokens, cost and the per-model split
+  are on the `turn.error`, also when a turn or budget limit stops the run. A run
+  that never called the model carries none. When the budget is spent, the SDK's
+  counters for the turn leave out the call that crossed it; `costUsd` and
+  `byModel` include that call. (A refusal: see Refusals.)
+- **`retriable` is `false` for a spent limit** (`error_max_turns`,
+  `error_max_budget_usd`): the same request would meet the same limit again.
 
 ### Refusals
 
