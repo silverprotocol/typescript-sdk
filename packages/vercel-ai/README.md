@@ -157,6 +157,21 @@ request has no frame: read the ask instead, and don't handle both. A request you
 `toolApproval` policy (ai 7) answered by itself makes no ask, and keeps its frame
 on both lines.
 
+### If you turn on `streamRetries`
+
+**The user then sees the broken piece and the new answer, one after the other.** With
+`streamRetries` (ai 7) the SDK starts a reply again that failed in the middle. What it had
+already sent stays in its stream, and nothing in the stream marks the new start: it looks
+the same as a reply with two texts. So this package can't take the broken piece out. It
+stays in the message, also in the stored one, and the turn closes as a success. The same
+goes for thinking.
+
+- **If your users watch the answer arrive, leave `streamRetries` off,** which is the
+  default. `maxRetries` still repeats a request that fails before any output.
+- **If you keep it on, the right text is in the SDK's result:** `await result.steps` and
+  `await result.responseMessages` leave the broken piece out. Take the messages for the
+  next request from there.
+
 ### Signed reasoning
 
 Anthropic and Gemini sign parts of a reply and expect them back on the next request.
