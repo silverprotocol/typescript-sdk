@@ -1760,6 +1760,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   function closeRun(parentToolUseId: string, close: NestedClose): void {
     const run = openRuns.get(parentToolUseId);
     if (run === undefined) return;
+    // A run's message still streaming ends here, before its turn does. (No CLI labels stream
+    // events with a subagent's id so far, 0.2.76 to 0.3.358; the type allows it.)
+    if (pendingBySource.get(parentToolUseId)?.streamed === true) closePendingMessage(parentToolUseId);
     openRuns.delete(parentToolUseId);
     closedRuns.add(parentToolUseId);
     closedNestedTurnIds.add(run.turnId);
@@ -2069,6 +2072,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
      * equals the complete-only state).
      */
     streamed: boolean;
+    /** The stream's message_stop arrived. The seal stays deferred (a complete frame may follow),
+     *  but another source's frame may now seal the message: nothing of it is still streaming. */
+    stopped: boolean;
     /** workspace#7 — open streaming block state by content `index` (streamed lifecycles only). */
     readonly streamBlocks: Map<number, StreamBlockState>;
     /** workspace#7 — `ttft_ms` carried at most once per message (message.metadata). */
@@ -2134,7 +2140,15 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     | { kind: "tool"; toolCallId: string; json: string; startInput: JsonValue; wireInput?: JsonValue }
     | { kind: "compaction"; content: string | null; encrypted: string | null }
     | { kind: "emitted" };
-  let pending: PendingMessage | undefined;
+  // One slot per SOURCE: the main conversation (null) and each subagent run (its
+  // `parent_tool_use_id`). A subagent's frames arrive while the main answer is
+  // still streaming (a background run, live at 0.3.348), and stream events name
+  // no message, only their source. With one shared slot a subagent frame sealed
+  // the streaming message: its later deltas had nothing to join, and its complete
+  // frame opened a `:cont:` copy that repeated the text and started the same tool
+  // call twice, which parks the fold. Messages of different turns may be open
+  // together (SPEC §4, Per-turn routing). Insertion order is open order.
+  const pendingBySource = new Map<string | null, PendingMessage>();
   // How many lifecycles each SDK message id has already opened. A same-id frame
   // arriving after its lifecycle closed (a fold-binding frame landed between two
   // frames of one message) can NEVER re-open the sealed id, so its blocks ride a
@@ -2143,13 +2157,13 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // blocks, their order and their content are the SDK's own.
   const lifecyclesBySdkId = new Map<string, number>();
 
-  /** Seal the deferred message, if one is open (a run's bracket closes separately; see `openRun`).
-   *  `atFlush`: the stream ENDED here, so open stream blocks close without minting content
-   *  (INV-FLUSH (3), draft.4; see `finalizeStreamBlock`). */
-  function closePendingMessage(atFlush = false): void {
-    if (pending === undefined) return;
-    const p = pending;
-    pending = undefined;
+  /** Seal the deferred message of one source, if one is open (a run's bracket closes separately;
+   *  see `openRun`). `atFlush`: the stream ENDED here, so open stream blocks close without minting
+   *  content (INV-FLUSH (3), draft.4; see `finalizeStreamBlock`). */
+  function closePendingMessage(source: string | null, atFlush = false): void {
+    const p = pendingBySource.get(source);
+    if (p === undefined) return;
+    pendingBySource.delete(source);
     // workspace#7: a stream interrupted mid-block (abort / flush / a binding
     // frame racing the stop) leaves open stream blocks — finalize each in
     // index order (the same emission its content_block_stop would have
@@ -2162,6 +2176,19 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     a.closeMessage(p.emittedId, p.usage !== undefined && !p.usageDelta ? withoutOutputTokens(p.usage) : p.usage);
     // The subagent bracket is per RUN now (see `openRun`), so sealing a nested
     // message no longer closes its nested turn.
+  }
+
+  /** Seal every message built from complete frames, whose native boundary is any next frame. A
+   *  STREAMED one ends with its own source's next message, that source's close, or flush. */
+  function closeUnstreamedMessages(): void {
+    for (const [source, p] of [...pendingBySource]) if (!p.streamed) closePendingMessage(source);
+  }
+  /** A new message of `source` opens: seal its predecessor, and every other source's message
+   *  that is not in the middle of its stream. */
+  function closeForNewMessage(source: string | null): void {
+    for (const [other, p] of [...pendingBySource]) {
+      if (other === source || !p.streamed || p.stopped) closePendingMessage(other);
+    }
   }
 
   // ─── workspace#7: stream_event mapping helpers ──────────────────────────────
@@ -2322,22 +2349,20 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           : topTurnId(m.id, msg.uuid);
       const parentTurnId =
         msg.parent_tool_use_id !== null ? `turn_${msg.parent_tool_use_id}` : undefined;
+      const source = msg.parent_tool_use_id;
+      const pending = pendingBySource.get(source);
       // Same continuation test as the complete arm: a message_start naming the
       // message already open just joins it (and marks it streamed).
       const continued: PendingMessage | undefined =
-        pending !== undefined &&
-        pending.sdkId === m.id &&
-        pending.turnId === turnId &&
-        pending.parentTurnId === parentTurnId
-          ? pending
-          : undefined;
+        pending !== undefined && pending.sdkId === m.id && pending.turnId === turnId ? pending : undefined;
       if (continued !== undefined) {
         continued.streamed = true;
+        continued.stopped = false;
         carryTtft(msg, continued);
         carryTurnBinding(msg, continued);
         return;
       }
-      closePendingMessage();
+      closeForNewMessage(source);
       // Open exactly as the complete arm would — same subagent seeding, same
       // lifecycle counter, same emittedId derivation — so the complete frame
       // that follows JOINS this lifecycle and is content-suppressed.
@@ -2356,12 +2381,13 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         rawInput: nativeInput({}, m.usage),
         usageDelta: false,
         streamed: true,
+        stopped: false,
         streamBlocks: new Map(),
         ttftCarried: false,
         framedThrough: 0,
         turnBindingCarried: false,
       };
-      pending = open;
+      pendingBySource.set(source, open);
       // The turn's trigger rides its turn.start, so the turn opens explicitly
       // before openMessage would synthesize a trigger-less one.
       const trigger = opensTopTurn ? openerTrigger(msg.user_message_uuid) : undefined;
@@ -2390,18 +2416,20 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // the binding frame seals first on EVERY tool round — the frame is still
       // pure punctuation ({type:"message_stop"} carries no content): a no-op
       // either way, never an ext carry.
+      const pending = pendingBySource.get(msg.parent_tool_use_id);
       if (pending !== undefined && pending.streamed) {
+        pending.stopped = true;
         carryTtft(msg, pending);
         carryTurnBinding(msg, pending);
       }
       return;
     }
 
-    // Every other stream event belongs to the open STREAMED lifecycle — stream
+    // Every other stream event belongs to its source's open STREAMED lifecycle — stream
     // frames carry no message id of their own. Without one (its message_start
     // was never observed, or a binding frame already sealed it), the frame is
     // unmappable → lossless carry.
-    const p = pending;
+    const p = pendingBySource.get(msg.parent_tool_use_id);
     if (p === undefined || !p.streamed) {
       carryStreamFrame(msg);
       return;
@@ -2726,17 +2754,14 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       const parentTurnId =
         msg.parent_tool_use_id !== null ? `turn_${msg.parent_tool_use_id}` : undefined;
 
-      // INV-MSG: does this frame CONTINUE the message left open by the previous
+      const source = msg.parent_tool_use_id;
+      const pending = pendingBySource.get(source);
+      // INV-MSG: does this frame CONTINUE the message its source left open by a previous
       // frame? Same SDK message id, same turn, same nesting — anything else is a
       // new message and seals the open one first (unchanged emission order).
       const continued: PendingMessage | undefined =
-        pending !== undefined &&
-        pending.sdkId === m.id &&
-        pending.turnId === turnId &&
-        pending.parentTurnId === parentTurnId
-          ? pending
-          : undefined;
-      if (continued === undefined) closePendingMessage();
+        pending !== undefined && pending.sdkId === m.id && pending.turnId === turnId ? pending : undefined;
+      if (continued === undefined) closeForNewMessage(source);
 
       // Finding #1 (critical): this frame supersedes prior delivered messages
       // (refusal-fallback retry) — evict them "on arrival", per the field's own
@@ -2931,12 +2956,13 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           rawInput: {},
           usageDelta: false,
           streamed: false,
+          stopped: false,
           streamBlocks: new Map(),
           ttftCarried: false,
           framedThrough: 0,
           turnBindingCarried: false,
         };
-        pending = open;
+        pendingBySource.set(source, open);
         // The turn's trigger rides its turn.start (see `openerTrigger`).
         const trigger = opensTopTurn ? openerTrigger(msg.user_message_uuid) : undefined;
         if (trigger !== undefined) a.openTurn(turnId, options.threadId ?? msg.session_id, trigger);
@@ -3158,7 +3184,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // The API error ended the model's output — nothing can continue this
         // message. Seal it now, so `message.end` still precedes the (deferred)
         // close.
-        closePendingMessage();
+        closePendingMessage(source);
         const errCode: NonNullable<SDKAssistantError> = msg.error;
         const retriable = assistantErrorRetriable(errCode);
         if (msg.parent_tool_use_id !== null) {
@@ -3239,9 +3265,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // depends on the seal, predates the explicit `:result` id.) The streamed
       // message is sealed by the next message's start, the turn's result, or
       // flush; message_stop still never seals, since a complete frame may follow.
-      if (!(pending !== undefined && pending.streamed)) {
-        closePendingMessage();
-      }
+      closeUnstreamedMessages();
       // A tool_result answering a Task call ENDS that subagent run, by what it
       // reports (B-strict, see `openRun`): its nested terminal and bracket close
       // come before the result's own tool.done. A result for any other tool
@@ -3526,8 +3550,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
 
     if (msg.type === "result" && msg.subtype === "success") {
       // INV-MSG: the turn is closing — seal the open assistant message first
-      // (message.end has always preceded the turn close).
-      closePendingMessage();
+      // (message.end has always preceded the turn close). A background run's
+      // message that still streams belongs to its own turn and stays open.
+      closeUnstreamedMessages();
+      closePendingMessage(null);
       // B-strict: a subagent run still open (a background or unreported sub-run)
       // is NOT closed by its parent's result; it closes when the framework
       // reports it, or at flush.
@@ -3696,7 +3722,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     if (msg.type === "result") {
       // At this point msg.subtype can only be an error variant (success handled above).
       // INV-MSG: seal the open assistant message before the turn close.
-      closePendingMessage();
+      closeUnstreamedMessages();
+      closePendingMessage(null);
       const turnId = closingTopTurnId(msg.uuid, msg.session_id);
       releaseHeldToolDones(msg);
       // Consume any stashed assistant-error close for this turnId — this
@@ -3808,7 +3835,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // superseding assistant frame's own `supersedes` field directly.
       // INV-MSG: a retraction can name the still-open message — seal it first so
       // `message.end` never trails its own `message.remove`.
-      closePendingMessage();
+      closeUnstreamedMessages();
+      closePendingMessage(null);
       const uuids = Array.isArray(msg.retracted_message_uuids) ? msg.retracted_message_uuids : [];
       retractUuids(uuids);
       // X4 (the 2026-09-23 re-cut): only the retraction has a core home.
@@ -3973,7 +4001,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // INV-MSG: nothing can continue the deferred message now — seal it with
       // its real usage rather than leaving INV-FLUSH to synthesize a bare
       // `message.end`. At flush: no content is minted (INV-FLUSH (3), C1).
-      closePendingMessage(true);
+      for (const source of [...pendingBySource.keys()]) closePendingMessage(source, true);
       // A tool.done still held (see `heldStopToolDones`) is not emitted: a
       // flush emits no tool.done. Its tool_result frame rides the `kind:
       // "user"` frame carry instead, verbatim, before every close below

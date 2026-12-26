@@ -10528,3 +10528,124 @@ describe("README — blanking ext frames for a client", () => {
     expect(fold([...run().slice(0, 1), ...dropped]).resync).toBe(true);
   });
 });
+
+// A background subagent works while the main answer streams, so its frames arrive between the
+// main message's stream events. The order is the CLI's (recorded at 0.3.348 and 0.3.358).
+describe("createClaudeNormalizer — a subagent's frames while the main answer streams", () => {
+  const SUB = "toolu_agent";
+  let n = 0;
+  const env = (parent: string | null) => ({ parent_tool_use_id: parent, session_id: "sess_fixture", uuid: `00000000-0000-0000-0000-${String(++n).padStart(12, "0")}` });
+  const stream = (event: unknown, parent: string | null = null) => ({ type: "stream_event", event, ...env(parent) });
+  const message = (id: string, content: unknown[]) => ({ ...betaMessage([]), id, content, stop_reason: null });
+  const frame = (id: string, content: unknown[], parent: string | null = null) => ({ type: "assistant", message: message(id, content), ...env(parent) });
+  const toolResult = (id: string, parent: string | null = null, extra: { [k: string]: unknown } = {}) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "done" }] }, ...env(parent), ...extra });
+  const start = (id: string, parent: string | null = null) => stream({ type: "message_start", message: message(id, []) }, parent);
+  const open = (index: number, content_block: unknown, parent: string | null = null) => stream({ type: "content_block_start", index, content_block }, parent);
+  const delta = (index: number, d: unknown, parent: string | null = null) => stream({ type: "content_block_delta", index, delta: d }, parent);
+  const stop = (index: number) => stream({ type: "content_block_stop", index });
+  const end = (reason: string) => [stream({ type: "message_delta", delta: { stop_reason: reason, stop_sequence: null }, usage: { output_tokens: 9 } }), stream({ type: "message_stop" })];
+  const text = (t: string) => ({ type: "text", text: t, citations: null });
+  const launch = [
+    frame("msg_launch", [{ type: "tool_use", id: SUB, name: "Agent", input: { prompt: "p", run_in_background: true } }]),
+    toolResult(SUB, null, { tool_use_result: { status: "async_launched", agentId: "a1" } }),
+  ];
+  const subWork = [
+    frame("msg_sub", [text("Looking.")], SUB),
+    frame("msg_sub", [{ type: "tool_use", id: "toolu_sub", name: "Glob", input: { pattern: "*" } }], SUB),
+    toolResult("toolu_sub", SUB),
+    frame("msg_sub_2", [text("Found it.")], SUB),
+  ];
+  const run = (frames: unknown[]) => {
+    const norm = createClaudeNormalizer({ threadId: "t" });
+    const evs = [...frames.flatMap((f) => norm.push(JsonValue.parse(f))), ...norm.flush()];
+    assertAllValid(evs);
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    expect(r.needsResync).toBe(false);
+    expect(evs.filter((e) => e.type === "ext.anthropic.frame")).toEqual([]);
+    const starts = evs.filter((e) => e.type === "message.start").map((e) => e.id);
+    expect(new Set(starts).size).toBe(starts.length);
+    expect(starts.filter((id) => id?.includes(":cont:"))).toEqual([]);
+    const { messages, turns } = r.result();
+    const content = (id: string) => messages.find((m) => m.id === id)?.content;
+    expect(content("msg_sub")).toMatchObject([{ type: "text", text: "Looking." }, { type: "tool-call", toolCallId: "toolu_sub", input: { pattern: "*" } }]);
+    return { evs, content, turns };
+  };
+  // The subagent's frames after each prefix of the main stream, so no position is special.
+  const mixes = (main: unknown[]) => main.map((_, i) => [...launch, ...main.slice(0, i + 1), ...subWork, ...main.slice(i + 1)]);
+
+  it("text: the answer is one message, whole, wherever the subagent's frames fall", () => {
+    const main = [
+      start("msg_main"), open(0, text("")), delta(0, { type: "text_delta", text: "The main " }), delta(0, { type: "text_delta", text: "answer." }),
+      frame("msg_main", [text("The main answer.")]), stop(0), ...end("end_turn"), resultSuccess("end_turn"),
+    ];
+    for (const frames of mixes(main)) {
+      const { content, turns } = run(frames);
+      expect(content("msg_main")).toMatchObject([{ type: "text", text: "The main answer." }]);
+      expect(turns[0]?.outcome?.type).toBe("success");
+    }
+  });
+
+  it("a tool call: one start, the whole input, its result, and the turn closes", () => {
+    const main = [
+      start("msg_main"), open(0, { type: "tool_use", id: "toolu_main", name: "Read", input: {} }),
+      delta(0, { type: "input_json_delta", partial_json: '{"p":' }), delta(0, { type: "input_json_delta", partial_json: '"x"}' }),
+      frame("msg_main", [{ type: "tool_use", id: "toolu_main", name: "Read", input: { p: "x" } }]), stop(0), ...end("tool_use"),
+      toolResult("toolu_main"), frame("msg_final", [text("Final.")]), resultSuccess("end_turn"),
+    ];
+    for (const frames of mixes(main)) {
+      const { evs, content, turns } = run(frames);
+      expect(evs.filter((e) => e.type === "tool.start" && e.toolCallId === "toolu_main")).toHaveLength(1);
+      expect(content("msg_main")).toMatchObject([{ type: "tool-call", toolCallId: "toolu_main", input: { p: "x" } }]);
+      expect(content("msg_final")).toMatchObject([{ type: "text", text: "Final." }]);
+      expect(turns[0]?.outcome?.type).toBe("success");
+    }
+  });
+
+  it("a cut-off stream still closes every open message and both turns", () => {
+    const { evs, content, turns } = run([...launch, start("msg_main"), open(0, text("")), delta(0, { type: "text_delta", text: "The ma" }), ...subWork]);
+    expect(content("msg_main")).toMatchObject([{ type: "text", text: "The ma" }]);
+    expect(evs.filter((e) => e.type === "message.end")).toHaveLength(evs.filter((e) => e.type === "message.start").length);
+    expect(turns.map((t) => t.outcome?.type)).toEqual(["aborted", "aborted"]);
+  });
+
+  it("CONTROL: once the main message has stopped, a subagent's frame seals it, as before", () => {
+    const main = [start("msg_main"), open(0, text("")), delta(0, { type: "text_delta", text: "Done." }), frame("msg_main", [text("Done.")]), stop(0), ...end("end_turn")];
+    const { evs } = run([...launch, ...main, ...subWork, resultSuccess("end_turn")]);
+    const mainEnd = evs.findIndex((e) => e.type === "message.end" && e.id === "msg_main");
+    expect(mainEnd).toBeGreaterThan(-1);
+    expect(mainEnd).toBeLessThan(evs.findIndex((e) => e.type === "message.start" && e.id === "msg_sub"));
+  });
+
+  it("a stream cut off before its stop is sealed by the next message of its own source", () => {
+    const { evs, content } = run([
+      ...launch, ...subWork, start("msg_cut"), open(0, text("")), delta(0, { type: "text_delta", text: "Half" }),
+      start("msg_next"), open(0, text("")), delta(0, { type: "text_delta", text: "Whole." }), stop(0), ...end("end_turn"), resultSuccess("end_turn"),
+    ]);
+    expect(content("msg_cut")).toMatchObject([{ type: "text", text: "Half" }]);
+    expect(content("msg_next")).toMatchObject([{ type: "text", text: "Whole." }]);
+    const cutEnd = evs.findIndex((e) => e.type === "message.end" && e.id === "msg_cut");
+    expect(cutEnd).toBeGreaterThan(-1);
+    expect(cutEnd).toBeLessThan(evs.findIndex((e) => e.type === "message.start" && e.id === "msg_next"));
+  });
+
+  it("two sources streaming at once keep their own deltas, and a run's open message ends before its turn", () => {
+    const norm = createClaudeNormalizer({ threadId: "t" });
+    const evs = [
+      ...launch, ...subWork, start("msg_main"), open(0, text("")), start("msg_sub_3", SUB), open(0, text(""), SUB),
+      delta(0, { type: "text_delta", text: "main " }), delta(0, { type: "text_delta", text: "sub" }, SUB), delta(0, { type: "text_delta", text: "text" }),
+      { type: "system", subtype: "task_notification", task_id: "k1", tool_use_id: SUB, status: "completed", output_file: "", summary: "", ...env(null) },
+      delta(0, { type: "text_delta", text: "." }), resultSuccess("end_turn"),
+    ].flatMap((f) => norm.push(JsonValue.parse(f))).concat(norm.flush());
+    assertAllValid(evs);
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    expect(r.needsResync).toBe(false);
+    const content = (id: string) => r.result().messages.find((m) => m.id === id)?.content;
+    expect(content("msg_main")).toMatchObject([{ type: "text", text: "main text." }]);
+    expect(content("msg_sub_3")).toMatchObject([{ type: "text", text: "sub" }]);
+    const subEnd = evs.findIndex((e) => e.type === "message.end" && e.id === "msg_sub_3");
+    expect(subEnd).toBeGreaterThan(-1);
+    expect(subEnd).toBeLessThan(evs.findIndex((e) => e.type === "turn.done"));
+  });
+});
