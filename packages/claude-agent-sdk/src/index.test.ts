@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { type AgClosedEventType, AG_EVENT_MAX_DEPTH, AgEvent, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer } from "@silverprotocol/core";
-import createClaudeNormalizer, { mapStopReason } from "./index.js";
+import createClaudeNormalizer, { CLAUDE_HOST_ERROR_TYPE, mapStopReason } from "./index.js";
 
 // Types DERIVED from SDKMessage so the fixtures track the EXACT Anthropic SDK the
 // Claude Agent SDK bundles (a root-level @anthropic-ai/sdk copy may differ).
@@ -11674,5 +11674,94 @@ describe("createClaudeNormalizer — a subagent's frames while the main answer s
     const subEnd = evs.findIndex((e) => e.type === "message.end" && e.id === "msg_sub_3");
     expect(subEnd).toBeGreaterThan(-1);
     expect(subEnd).toBeLessThan(evs.findIndex((e) => e.type === "turn.done"));
+  });
+});
+
+describe("createClaudeNormalizer — __host_error__ (the host reports that query() threw)", () => {
+  const HOST_ERROR = { type: "__host_error__", code: "run_failed", message: "The run failed." };
+  const run = (frames: unknown[], options?: Parameters<typeof createClaudeNormalizer>[0]) => {
+    const n = createClaudeNormalizer({ invokeId: "i", ...options });
+    const pushed = frames.flatMap((f) => n.push(JsonValue.parse(f)));
+    const flushed = n.flush();
+    const evs = [...pushed, ...flushed];
+    assertAllValid(evs);
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    expect(r.needsResync).toBe(false);
+    const terminals = evs.flatMap((e) => (e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort" ? [`${e.type}${e.type === "turn.error" ? `:${e.code}` : ""}`] : []));
+    return { evs, pushed, flushed, terminals, turns: r.result().turns };
+  };
+  const text = assistantMsg([{ type: "text", text: "Half an ans", citations: null }]);
+  const init = { type: "system", subtype: "init", session_id: "sess_fixture", uuid: "00000000-0000-0000-0000-00000000aa01" };
+  const maxTurns = { ...resultSuccess(null), subtype: "error_max_turns", is_error: true, errors: ["Reached maximum number of turns (1)"] };
+
+  it("before any frame: opens a turn and closes it as turn.error, and flush adds nothing", () => {
+    const { evs, flushed, turns } = run([HOST_ERROR]);
+    expect(evs.map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
+    expect(flushed).toEqual([]);
+    expect(turns).toMatchObject([{ turnId: "turn_i_frame_1", threadId: "turn_i_frame_1", outcome: { type: "error", code: "run_failed", message: "The run failed." } }]);
+    expect(run([HOST_ERROR], { threadId: "t" }).turns).toMatchObject([{ threadId: "t" }]);
+    expect(run([init, HOST_ERROR]).turns).toMatchObject([{ threadId: "sess_fixture" }]);
+  });
+
+  it("mid-answer: the open turn closes, its text stays, and a second report is not a second error", () => {
+    const { evs, terminals, turns } = run([text, HOST_ERROR, HOST_ERROR]);
+    expect(terminals).toEqual(["turn.error:run_failed"]);
+    expect(turns).toHaveLength(1);
+    expect(evs.findIndex((e) => e.type === "message.end")).toBeLessThan(evs.findIndex((e) => e.type === "turn.error"));
+    expect(evs.filter((e) => e.type === "ext.anthropic.frame")).toMatchObject([{ kind: "__host_error__", frame: HOST_ERROR }]);
+  });
+
+  it.each<[string, unknown]>([
+    ["an error result", maxTurns],
+    ["an error subtype without is_error", { ...maxTurns, is_error: false }],
+    ["a success result with is_error", { ...resultSuccess("end_turn"), is_error: true }],
+  ])("after %s the SDK throws the same failure: one terminal, and the event stays visible", (_label, result) => {
+    for (const between of [[], [hookResponseMsg()]]) {
+      const without = run([text, result, ...between]);
+      const { terminals, turns, evs } = run([text, result, ...between, HOST_ERROR]);
+      expect(terminals).toEqual(without.terminals);
+      expect(terminals).toHaveLength(1);
+      expect(turns).toEqual(without.turns);
+      expect(evs.at(-1)).toMatchObject({ type: "ext.anthropic.frame", kind: "__host_error__", frame: HOST_ERROR });
+    }
+  });
+
+  it("CONTROL: after a success, or once the next prompt has started, a new turn carries the error", () => {
+    expect(run([text, resultSuccess("end_turn"), HOST_ERROR]).terminals).toEqual(["turn.done", "turn.error:run_failed"]);
+    expect(run([text, maxTurns, init, HOST_ERROR]).terminals).toEqual(["turn.error:error_max_turns", "turn.error:run_failed"]);
+    const next = { ...text, uuid: "00000000-0000-0000-0000-00000000aa02", message: { ...betaMessage([{ type: "text", text: "next", citations: null }]), id: "msg_next" } };
+    expect(run([text, maxTurns, next, HOST_ERROR]).terminals).toEqual(["turn.error:error_max_turns", "turn.error:run_failed"]);
+  });
+
+  it("a subagent run still open closes first, inside the same push", () => {
+    const { pushed } = run([text, { ...text, parent_tool_use_id: "toolu_agent", message: { ...betaMessage([{ type: "text", text: "sub", citations: null }]), id: "msg_sub" } }, HOST_ERROR]);
+    expect(pushed.filter((e) => /^(turn\.(error|abort)|subagent\.done)$/.test(e.type)).map((e) => e.type)).toEqual(["turn.abort", "subagent.done", "turn.error"]);
+  });
+
+  it("after an error result, only code and message are carried, not what else the host attached", () => {
+    const { evs } = run([text, maxTurns, { ...HOST_ERROR, stack: "at /secret/path", cause: { token: "x" } }]);
+    expect(evs.at(-1)).toMatchObject({ type: "ext.anthropic.frame", kind: CLAUDE_HOST_ERROR_TYPE });
+    expect(evs.at(-1)).toHaveProperty("frame", HOST_ERROR);
+  });
+
+  it("a caught Error that is pushed IS read, message and all: the README says never to push one", () => {
+    const n = createClaudeNormalizer({ invokeId: "i" });
+    const caught: unknown = Object.assign(new Error("ENOENT /a/path"), { type: CLAUDE_HOST_ERROR_TYPE });
+    // The host's object enters as it is, past the type, as a careless caller's would.
+    const evs: AgEvent[] = Reflect.apply(n.push, n, [caught]);
+    expect(evs.at(-1)).toMatchObject({ type: "turn.error", message: "ENOENT /a/path" });
+  });
+
+  it("a cancel of the host's own is not pushed: flush alone closes the turn as turn.abort", () => {
+    expect(run([text]).terminals).toEqual(["turn.abort"]);
+    expect(run([text, resultSuccess("end_turn")]).terminals).toEqual(["turn.done"]);
+  });
+
+  it("the host's error replaces a stashed API error, and members of the wrong type are not used", () => {
+    const apiError = { ...text, error: "rate_limit" };
+    expect(run([apiError, HOST_ERROR]).terminals).toEqual(["turn.error:run_failed"]);
+    expect(run([{ type: "__host_error__", code: 7, message: { a: 1 } }]).turns).toMatchObject([{ outcome: { type: "error", message: "the run threw an error" } }]);
+    expect(run([{ type: "__host_error__", code: "x" }]).turns).toMatchObject([{ outcome: { code: "x", message: "x" } }]);
   });
 });

@@ -237,6 +237,38 @@ An error result is never a pause. The host answers through its own hook on a
 resumed session; the resumed invoke opens its own turn, and the call's result
 lands there as a `role: "tool"` message.
 
+### When `query()` throws
+
+`query()` can throw before it sends anything, for example when Claude Code does
+not start, and in the middle of an answer. Tell the normalizer, or the client
+does not learn of the failure:
+
+```ts
+const abort = new AbortController(); // abort.abort() cancels the run
+try {
+  for await (const native of query({ prompt, options: { abortController: abort } })) send(n.push(native));
+} catch {
+  if (!abort.signal.aborted) send(n.push({ type: "__host_error__", code: "run_failed", message: "The run failed." }));
+}
+send(n.flush());
+```
+
+- **Never push the error you caught.** Its `message` would go to everyone who
+  reads the stream, and the SDK's text can hold paths on your machine. Write your
+  own `code` and `message`, as above.
+- **Do not push for a cancel of your own.** The SDK throws then too. `flush()`
+  alone closes the open turn, as `turn.abort`.
+- The open turn closes as `turn.error` with your `code` and `message`, also when
+  the SDK had already reported an API error on it. If no turn is open, a new one
+  carries the error. A subagent that is still running closes first, as
+  `turn.abort`.
+- You do not have to find out whether the client already knows. After an error
+  result, such as `error_max_turns`, the SDK throws the same failure again. The
+  turn already closed with the error, so your event adds no second one: its
+  `code` and `message` ride `ext.anthropic.frame` with `kind: "__host_error__"`.
+
+The type is also exported, as `CLAUDE_HOST_ERROR_TYPE`.
+
 ### Usage
 
 Usage follows the AgJSON draft.5 accounting rules (spec §4):

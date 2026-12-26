@@ -1,4 +1,11 @@
 {
+  "CLAUDE_HOST_ERROR_TYPE": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export declare const CLAUDE_HOST_ERROR_TYPE = \"__host_error__\";"
+    ]
+  },
   "ClaudeNormalizerOptions": {
     "module": "index",
     "tag": "public",

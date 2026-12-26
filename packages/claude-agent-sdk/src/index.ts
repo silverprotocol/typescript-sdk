@@ -1705,6 +1705,12 @@ export interface ClaudeNormalizerOptions {
   invokeId?: string;
 }
 
+/**
+ * The `type` of the event a host pushes when `query()` threw: `{ type: CLAUDE_HOST_ERROR_TYPE,
+ * code?, message }`. Write `message` yourself: every reader of the stream sees it.
+ */
+export const CLAUDE_HOST_ERROR_TYPE = "__host_error__";
+
 /** 64 random bits as 16 hex chars: the default per-invoke fallback id stem
  *  (vercel-ai's mintInvokeNonce). */
 function mintInvokeNonce(): string {
@@ -1762,6 +1768,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   let openTopTurnId: string | undefined;
   const closedTopTurnIds = new Set<string>();
   let framesSeen = 0;
+  // For a host error (see `driveHostError`): the thread placeholder of a turn it opens, and
+  // whether the last top-level turn already closed with the error the SDK is about to throw.
+  let lastSessionId: string | undefined;
+  let errorReported = false;
   function mintId(candidate: unknown): string | undefined {
     return typeof candidate === "string" && candidate.length > 0 ? `turn_${candidate}` : undefined;
   }
@@ -1807,11 +1817,11 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // `openerUuid`: the success result's `user_message_uuid`, which becomes the
   // trigger when this result OPENS its turn (see `openerTrigger`). The error
   // arm passes none.
-  function closingTopTurnId(resultUuid: unknown, sessionId: string, openerUuid?: unknown): string {
+  function closingTopTurnId(resultUuid: unknown, sessionId: string | undefined, openerUuid?: unknown): string {
     let turnId = openTopTurnId;
     if (turnId === undefined) {
       turnId = topTurnId(resultUuid, undefined);
-      a.openTurn(turnId, options.threadId ?? sessionId, openerTrigger(openerUuid));
+      a.openTurn(turnId, options.threadId ?? sessionId ?? turnId, openerTrigger(openerUuid));
     }
     openTopTurnId = undefined;
     closedTopTurnIds.add(turnId);
@@ -3755,6 +3765,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       return;
     }
 
+    if (msg.type === "result") errorReported = msg.is_error || msg.subtype !== "success";
+    // The CLI sends system/init again when it starts the host's next prompt.
+    if (msg.type === "system" && msg.subtype === "init") errorReported = false;
+
     if (msg.type === "result" && msg.subtype === "success") {
       // INV-MSG: the turn is closing — seal the open assistant message first
       // (message.end has always preceded the turn close). A background run's
@@ -4185,6 +4199,60 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     // events.
   }
 
+  /** The stream has ended (flush, or a host error): seal and close all that hangs below the
+   *  top-level turn. No content is minted (INV-FLUSH (3)). */
+  function endOpenWork(): void {
+    // INV-MSG: nothing can continue the deferred message now — seal it with
+    // its real usage rather than leaving INV-FLUSH to synthesize a bare
+    // `message.end`.
+    for (const source of [...pendingBySource.keys()]) closePendingMessage(source, true);
+    // A tool.done still held (see `heldStopToolDones`) is not emitted: a
+    // flush emits no tool.done. Its tool_result frame rides the `kind:
+    // "user"` frame carry instead, verbatim, before every close below
+    // (INV-FLUSH (3) allows the graceful-degradation carries there).
+    const carriedHeldFrames = new Set<unknown>();
+    for (const { frame } of heldStopToolDones.splice(0)) {
+      if (carriedHeldFrames.has(frame)) continue;
+      carriedHeldFrames.add(frame);
+      a.emitExt("anthropic", "frame", { kind: "user", frame: carryVerbatim(frame) });
+    }
+    heldStopMarker = undefined;
+    // B-strict: every subagent run still open closes here with its nested
+    // terminal (turn.abort{stream-truncated}, or its stashed API error) and
+    // its subagent.done, innermost first.
+    abortOpenRuns();
+  }
+
+  /**
+   * `{type: "__host_error__", code?, message}`, pushed by the host when `query()` throws (SPEC
+   * §8.0 host obligation 1). It closes the open turn, or a turn it opens, as turn.error.
+   *
+   * The SDK also throws AFTER it delivered an error result ("Claude Code returned an error
+   * result: …", live at 0.3.348 for max turns and an unknown resume id). That failure already
+   * closed its turn, so a second terminal would report it twice: the event then rides
+   * ext.anthropic.frame, visible and not folded. Decided on structure, never on the text.
+   *
+   * It must not be pushed for a cancel of the host's own: the SDK throws then too (live at
+   * 0.3.348 and 0.3.358), and flush alone closes the turn as turn.abort.
+   */
+  function driveHostError(event: { readonly [k: string]: JsonValue }): void {
+    if (openTopTurnId === undefined && errorReported) {
+      // Only the members the other branch reads, so nothing else the host attached goes out.
+      const frame: { [k: string]: JsonValue } = { type: CLAUDE_HOST_ERROR_TYPE };
+      for (const k of ["code", "message"]) if (typeof event[k] === "string") frame[k] = event[k];
+      a.emitExt("anthropic", "frame", { kind: CLAUDE_HOST_ERROR_TYPE, frame });
+      return;
+    }
+    endOpenWork();
+    const code = typeof event["code"] === "string" && event["code"] !== "" ? event["code"] : undefined;
+    const message = typeof event["message"] === "string" && event["message"] !== "" ? event["message"] : (code ?? "the run threw an error");
+    const turnId = closingTopTurnId(undefined, lastSessionId);
+    stashedTurnErrors.delete(turnId);
+    refusedTurns.delete(turnId);
+    a.closeTurnError(turnId, { message, ...(code !== undefined ? { code } : {}) });
+    errorReported = true;
+  }
+
   return {
     push(native: JsonValue): AgEvent[] {
       framesSeen++;
@@ -4201,6 +4269,11 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         if (marker !== undefined) heldStopMarker = marker;
         else if (continuesTopLevelTurn(frame)) releaseHeldToolDones();
       }
+      if (isJsonObject(frame) && frame["type"] === CLAUDE_HOST_ERROR_TYPE) {
+        driveHostError(frame);
+        return a.drain();
+      }
+      if (isJsonObject(frame) && typeof frame["session_id"] === "string") lastSessionId = frame["session_id"];
       if (!isSDKMessage(frame)) {
         // Graceful guard (SPEC §8.0): route the raw payload through the lossless
         // vendor channel rather than throwing. Nest under `native` so a payload
@@ -4219,25 +4292,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       return a.drain();
     },
     flush(): AgEvent[] {
-      // INV-MSG: nothing can continue the deferred message now — seal it with
-      // its real usage rather than leaving INV-FLUSH to synthesize a bare
-      // `message.end`. At flush: no content is minted (INV-FLUSH (3)).
-      for (const source of [...pendingBySource.keys()]) closePendingMessage(source, true);
-      // A tool.done still held (see `heldStopToolDones`) is not emitted: a
-      // flush emits no tool.done. Its tool_result frame rides the `kind:
-      // "user"` frame carry instead, verbatim, before every close below
-      // (INV-FLUSH (3) allows the graceful-degradation carries there).
-      const carriedHeldFrames = new Set<unknown>();
-      for (const { frame } of heldStopToolDones.splice(0)) {
-        if (carriedHeldFrames.has(frame)) continue;
-        carriedHeldFrames.add(frame);
-        a.emitExt("anthropic", "frame", { kind: "user", frame: carryVerbatim(frame) });
-      }
-      heldStopMarker = undefined;
-      // B-strict: every subagent run still open closes here with its nested
-      // terminal (turn.abort{stream-truncated}, or its stashed API error) and
-      // its subagent.done, innermost first.
-      abortOpenRuns();
+      endOpenWork();
       // A turn whose assistant error frame stashed its close but whose
       // result frame never arrived still closes as that turn.error (no usage:
       // only a result carries the turn's), never as INV-FLUSH's synthesized
