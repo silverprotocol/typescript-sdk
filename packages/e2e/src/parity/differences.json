@@ -52,8 +52,8 @@
     "framework": "claude-agent-sdk",
     "what": "error message",
     "kind": "our choice",
-    "effect": "The app can only say \"unknown\". The server's own words are not on the failed turn.",
-    "why": "We put the SDK's error code there, and it is \"unknown\" for this failure. The SDK sends the server's message on the same frame and on the result.",
+    "effect": "The app cannot show what went wrong: the failed turn only holds the SDK's error code, here \"unknown\".",
+    "why": "We put the error code there for every kind of failure. The SDK sends the message too.",
     "where": [
       {
         "scenario": "refused",
@@ -66,7 +66,7 @@
     "framework": "claude-agent-sdk",
     "what": "texts",
     "kind": "our choice",
-    "effect": "The error appears as if the assistant had said it.",
+    "effect": "The error appears as if the assistant had said it. Nothing on the message says that it is an error; an app has to look at how the turn ended.",
     "why": "The SDK sends the error as a message of the assistant and marks it as an API error. We carry the text and not the mark.",
     "where": [
       {
@@ -177,9 +177,9 @@
   {
     "framework": "openai-agents",
     "what": "tool status",
-    "kind": "our choice",
-    "effect": "A tool the user refused looks like one that worked.",
-    "why": "The SDK marks a tool that ran with executionStatus executed. The result of a refused one has no such mark. We report both as ok.",
+    "kind": "specification",
+    "effect": "A tool the user refused looks like one that worked. An app that sent the answer itself knows better.",
+    "why": "The specification closes a refused function tool as ok (section 8.0, item 20). The SDK marks a tool that ran, so an app can see on the result's extra data that this one did not. It gives the same picture when a guardrail refused the tool, so it does not say that the user did.",
     "where": [
       {
         "scenario": "denied",
@@ -192,8 +192,8 @@
     "framework": "openai-agents",
     "what": "how the run ended",
     "kind": "our choice",
-    "effect": "A run that the user stopped looks like one whose connection broke.",
-    "why": "The SDK ends its stream without a word about the stop, and our package has no way to be told by the app.",
+    "effect": "A run that the user stopped looks like one whose connection broke. Until this changes, an app that stops a run has to remember that it did.",
+    "why": "The SDK ends its stream without a word about the stop. The app can see it on the SDK's result, but our package has no way to be told.",
     "where": [
       {
         "scenario": "cancel",
@@ -558,20 +558,6 @@
     ]
   },
   {
-    "framework": "google-adk",
-    "what": "how the run ended",
-    "kind": "our choice",
-    "effect": "A run that the user stopped while text was arriving looks like one whose connection broke.",
-    "why": "ADK throws in this case instead of sending its own closing event, and our package has no way to be told by the app.",
-    "where": [
-      {
-        "scenario": "cancel",
-        "run": 1,
-        "actual": "cut off"
-      }
-    ]
-  },
-  {
     "framework": "vercel-ai",
     "what": "model named",
     "kind": "specification",
@@ -633,7 +619,7 @@
   {
     "framework": "pi",
     "what": "tool status",
-    "kind": "our choice",
+    "kind": "defect",
     "effect": "A tool the user refused shows as failed, when the run had stopped to wait for the answer.",
     "why": "Pi says nothing about a refusal, so the app has to. Our package takes that only for a call of the same run, not for one that an earlier run left waiting.",
     "where": [

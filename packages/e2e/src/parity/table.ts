@@ -45,7 +45,7 @@ ${Object.entries(SCENARIOS).map(([s, x]) => row([x.title, ...frameworks.map((f) 
 
 ## The differences
 
-"Our choice": a release of our package can change it. "Defect": it is wrong, and a release will fix it.
+"Our choice": a release of our package can change it. "Defect": it is wrong, and a release should fix it.
 "Specification": AgJSON asks for it, so only a new version of AgJSON can change it. "Framework limit": the framework
 gives us nothing to do it with.
 

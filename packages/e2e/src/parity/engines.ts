@@ -177,7 +177,11 @@ const adk: Engine = async (modelUrl, c) => {
         watch(out);
       }
     } catch (e) {
-      if (!controller.signal.aborted) events.push(...n.push({ type: "__host_error__", code: "run_failed", message: (e as Error).message } as never));
+      if (controller.signal.aborted) {
+        // ADK 2.7.0 can throw on a stop and only store its closing event; the app hands that event over.
+        const stored = (await runner.sessionService.getSession({ appName: "parity", userId: "user", sessionId: session.id }))?.events.at(-1);
+        if (stored?.errorCode === "INVOCATION_ABORTED") events.push(...n.push(stored as never));
+      } else events.push(...n.push({ type: "__host_error__", code: "run_failed", message: (e as Error).message } as never));
     }
     runs.push([...events, ...(controller.signal.aborted ? [] : n.push({ type: "__host_complete__" } as never)), ...n.flush()]);
   };
