@@ -113,7 +113,6 @@ const EXPECTED: { readonly [stream: string]: readonly string[] } = {
   "status-last-other-replace": ["Hel", "T", "lo", "lo", "Done."],
   "status-task-grown": ["Hel", "Thinking", "lo", "Done."],
   "status-two-tasks": ["Hel", "Thinking", "Hello", "Done."],
-  "status-user-final": ["Done", "Q", "."],
   "task-append-replace-last": ["Hel", "Q", "el", "Done."],
   "task-clears-aggregation": ["Hel", "lo", "XX", "!", "Done."],
   "task-status-append": ["Hel", "Thinking", "lo", "lloThinking", "Done."],
@@ -136,7 +135,6 @@ const EXPECTED: { readonly [stream: string]: readonly string[] } = {
   "user-empty": ["Hel", "Done."],
   "user-more": ["Hel", "Hel", "lo", "Done."],
   "user-other": ["Hel", "Hello", "Done."],
-  "user-replace-last": ["Hel", "Hel", "lo", "Done."],
   "user-replace-twice": ["Hel", "Q", "Bye", "Done."],
   "user-same": ["Hel", "Hel", "Done."],
 };
@@ -159,7 +157,9 @@ const PARENT_GAPS: { readonly [stream: string]: readonly string[] } = {
 };
 /** The streams whose text deltas depend on the host-completion event. */
 const BY_MODE: { readonly [stream: string]: { readonly withoutHost: readonly string[]; readonly withHost: readonly string[] } } = {
-
+  // Without it the turn closed before the aggregate, whose longer text opens the next turn whole.
+  "status-user-final": { withoutHost: ["Done", "Q", "Done."], withHost: ["Done", "Q", "."] },
+  "user-replace-last": { withoutHost: ["Hel", "Hel", "Hello", "Done."], withHost: ["Hel", "Hel", "lo", "Done."] },
 };
 
 describe("createAdkNormalizer — ADK's aggregate of a relayed artifact renders once where the facet followed ADK's aggregation", () => {

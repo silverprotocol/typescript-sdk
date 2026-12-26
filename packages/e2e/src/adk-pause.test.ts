@@ -25,9 +25,9 @@
  *  - the sentinel-fed close: with `createAdkNormalizer({ hostCompletion: true })`
  *    and `{type:"__host_complete__"}` after the natives, a completed run closes
  *    success from push(), and the two plain-plane parks fold clean.
- * Two success-close engine shapes remain host-completion-only
- * (SUCCESS_CLOSE_SHAPES): without the opt-in they still park. They
- * are a success-close class, not a pause class.
+ * Two success-close engine shapes (SUCCESS_CLOSE_SHAPES) go on after a success
+ * close: without the opt-in what follows opens the next turn. They are a
+ * success-close class, not a pause class.
  */
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
@@ -113,8 +113,8 @@ const COMPLETED = ["wf-complete", "wf-terminal-llm", "wf-functionnode-only"] as 
 const TRUNCATED = ["truncated-after-classify", "truncated-after-spike-final"] as const;
 const ABORT_AT_FLUSH = [...COMPLETED, ...TRUNCATED] as const;
 const SUCCESS = ["nodetool-in-llmagent"] as const;
-/** Success-close engine shapes that remain host-completion-only: a success
- *  close precedes more of the invocation (a SequentialAgent root's next agent,
+/** Success-close engine shapes: a success close precedes more of the
+ *  invocation (a SequentialAgent root's next agent,
  *  after-agent callback content). Not a pause class. */
 const SUCCESS_CLOSE_SHAPES = ["known-gap-sequential-root", "known-gap-after-agent-callback"] as const;
 /** Pauses the invocation outlives: an ADK event follows the pause end in the
@@ -213,12 +213,17 @@ describe("ADK pause / completion closure (§10 item 25, step-1 scope)", () => {
   });
 
   for (const name of SUCCESS_CLOSE_SHAPES) {
-    it(`success-close shape, host-completion-only: ${name} parks without the opt-in`, () => {
+    it(`success-close shape without the opt-in: ${name} closes success from push(), and the content after the close opens the next turn`, () => {
       const { r, tagged } = fold(load(name));
-      expect(r.needsResync).toBe(true);
-      const [term] = terminals(tagged);
-      expect(term?.ev.type).toBe("turn.done");
-      expect(term?.from).toBe("push");
+      expect(r.needsResync).toBe(false);
+      expectOneTerminalAndNothingAfter(tagged);
+      const terms = terminals(tagged);
+      expect(terms).toHaveLength(2);
+      expect([terms[0]?.ev.type, terms[0]?.from]).toEqual(["turn.done", "push"]);
+      expect(outcomeOf(terms[0]!.ev).type).toBe("success");
+      expect((terms[1]!.ev as { turnId?: string }).turnId).toBe(`${(terms[0]!.ev as { turnId?: string }).turnId}_g1`);
+      // The next turn closes by its own final response, else as a truncation.
+      expect(terms[1]?.from === "push" ? outcomeOf(terms[1].ev).type : terms[1]?.ev.type).toBe(terms[1]?.from === "push" ? "success" : "turn.abort");
     });
 
     it(`${name}: success-close shape — with the sentinel fed it folds clean and closes success from push()`, () => {

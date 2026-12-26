@@ -4718,7 +4718,7 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
     expect(r.result().turns).toHaveLength(2);
   });
 
-  it("a turn gets one terminal: a second interrupt before the generation completes adds none, and an interrupt after a success close aborts the next generation, never the closed turn", () => {
+  it("a turn gets one terminal: a second interrupt before the generation completes adds none, and content after a success close opens the next generation, which the interrupt aborts", () => {
     const twoInterrupts = drive([
       liveEvent("inv_c", "c1", { content: audio }),
       liveEvent("inv_c", "c2", { interrupted: true }),
@@ -4736,9 +4736,8 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
       ["turn.done", "turn_adk_inv_a"],
       ["turn.abort", "turn_adk_inv_a_g1"],
     ]);
-    // On this line the a3 audio (no flag yet) still lands on the closed turn, and _g1 holds none of it.
-    expect(blockTypesOf(afterSuccess, "msg_turn_adk_inv_a")).toEqual(["text", "audio"]);
-    expect(blockTypesOf(afterSuccess, "msg_turn_adk_inv_a_g1")).toEqual([]);
+    expect(blockTypesOf(afterSuccess, "msg_turn_adk_inv_a")).toEqual(["text"]);
+    expect(blockTypesOf(afterSuccess, "msg_turn_adk_inv_a_g1")).toEqual(["audio"]);
     const bothFlags = drive([
       liveEvent("inv_b", "b1", { content: audio }),
       liveEvent("inv_b", "b2", { turnComplete: true, interrupted: true }),
@@ -4774,7 +4773,7 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
     }
   });
 
-  it("content after a success close with no interruption stays on the closed turn: no next generation opens, and only the turn.done closes", () => {
+  it("content after a success close opens the next generation, with its own usage and close", () => {
     for (const i of [0, 1]) {
       const inv = `inv_noflag_${i}`;
       const out = drive([
@@ -4784,9 +4783,10 @@ describe("createAdkNormalizer — a Live barge-in closes turn.abort after the ev
         liveEvent(inv, "n4", usage(600 + i, 40)),
         liveEvent(inv, "n5", { turnComplete: true }),
       ]);
-      expect(turnsOf(out), `#${i}`).toEqual([`turn_adk_${inv}`]);
-      expect(closes(out), `#${i}`).toEqual([[`turn_adk_${inv}`, "turn.done:success"]]);
-      expect(blockTypesOf(out, `msg_turn_adk_${inv}`), `#${i}`).toEqual(["text", "audio"]);
+      expect(turnsOf(out), `#${i}`).toEqual([`turn_adk_${inv}`, `turn_adk_${inv}_g1`]);
+      expect(closes(out), `#${i}`).toEqual([[`turn_adk_${inv}`, "turn.done:success"], [`turn_adk_${inv}_g1`, "turn.done:success"]]);
+      expect(blockTypesOf(out, `msg_turn_adk_${inv}`), `#${i}`).toEqual(["text"]);
+      expect(blockTypesOf(out, `msg_turn_adk_${inv}_g1`), `#${i}`).toEqual(["audio"]);
     }
   });
 

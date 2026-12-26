@@ -967,6 +967,21 @@ function continuesCall(previous: CallReport, next: Omit<CallReport, "slot">): bo
   return previous.unfinished && !(previous.kind === "text" && next.kind === "text");
 }
 
+/** The code and message a turn.error takes from an event with both, or
+ *  undefined (see maybeCloseTurn). */
+function errorCloseOf(event: AdkEvent): { code?: string; message: string } | undefined {
+  if (event.errorCode === undefined || event.errorMessage === undefined) return undefined;
+  return { ...(isErrorCode(event.errorCode) ? { code: event.errorCode } : {}), message: statementFor(event.errorCode, event.errorMessage, event) ?? event.errorMessage };
+}
+
+/** Whether an event holds an error, with its code and message, and nothing else
+ *  the facet maps. */
+function isErrorAlone(event: AdkEvent): boolean {
+  const { errorCode, errorMessage, partial: _partial, turnComplete: _complete, finishReason: _finish, ...rest } = event;
+  const state = event.actions?.stateDelta;
+  return errorCode !== undefined && errorMessage !== undefined && onlyStateChange(rest) && (state === undefined || Object.keys(state).length === 0);
+}
+
 /** Whether an event is one ADK's A2A relay forwards: it has a relay entry in its
  *  customMetadata. */
 function isRelayedEvent(event: AdkEvent): boolean {
@@ -2888,6 +2903,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // host-completion event only). An interruption that follows such a close
   // interrupts the next generation, not the closed one (SPEC §8.0 item 17).
   const successClosed = new Set<string>();
+  // Per turn, the text its last streamed call gave, and that call's source.
+  const lastStreamed = new Map<string, { source: string; text: string }>();
   // Turns whose last function response has no model output after it yet. On
   // the Live path the model always answers a tool result with a reply
   // generation, and ADK can yield the call generation's turnComplete between
@@ -3030,13 +3047,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // closes the turn as an error. One that is no code for the message gives the
     // fixed statement and no code. A relay failure keeps its code, and its
     // message is its statement.
-    const errorClose =
-      event.errorCode !== undefined && event.errorMessage !== undefined
-        ? {
-            ...(isErrorCode(event.errorCode) ? { code: event.errorCode } : {}),
-            message: statementFor(event.errorCode, event.errorMessage, event) ?? event.errorMessage,
-          }
-        : undefined;
+    const errorClose = errorCloseOf(event);
     // ── The nodeInfo gate (R&D item 6, step 1) ──
     // ADK's final-response rule is PER AGENT. On a Workflow invoke a node's
     // final text (nodeInfo present) is mid-invocation: closing the invocation
@@ -3295,6 +3306,21 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // (liveTurnFor returns undefined).
     if (turnId === undefined) return;
     if (isLiveEvidence(event)) liveSession = true;
+    if (successClosed.has(turnId) && repeatsClosedTurn(turnId, event)) {
+      // ADK's repeat of a closed turn's text leaves only its shared state: its
+      // branch would land after the turn's end.
+      const { invocationId, author, id, timestamp, actions } = event;
+      event = { invocationId, author, id, timestamp, ...(actions !== undefined ? { actions } : {}) };
+    }
+    if (!openTurns.has(turnId) && /_g\d+$/.test(turnId) && isErrorAlone(event)) {
+      // The run failed after a turn that ended: the next turn holds that
+      // error, and no message.
+      openTurns.add(turnId);
+      closedTurns.add(turnId);
+      a.openTurn(turnId, threadId);
+      a.closeTurnError(turnId, errorCloseOf(event) ?? { message: UNCODED_ERROR_STATEMENT });
+      return;
+    }
     const messageId = ensureOpen(turnId);
     // A relayed repeat of the forwarded request whose parts push() removed:
     // one content-free marker, after the opening of the turn the event maps
@@ -3428,6 +3454,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (isPartial) {
       streamedText.set(turnId, accumulated);
+      if (accumulated !== "") lastStreamed.set(turnId, { source: eventSource(event), text: accumulated });
       const held = heldByLiveRecord.get(turnId);
       if (held !== undefined) held.since += accumulated.slice(alreadyStreamed.length);
       streamedSource.set(turnId, eventSource(event));
@@ -3529,7 +3556,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const g = generationOf.get(base) ?? 0;
     const current = g === 0 ? base : `${base}_g${g}`;
     // An interruption after a success close interrupts the next generation.
-    const interruptsNext = successClosed.has(current) && event.interrupted === true;
+    // So does any other event that follows a success close and adds something:
+    // ADK can go on after a final response (the model's answer after a tool, a
+    // loop's next iteration, a sequence's next agent), and nothing may land
+    // after the closed turn's end.
+    const interruptsNext = successClosed.has(current) && (event.interrupted === true || !addsNothing(current, event));
     if (!interruptsNext) {
       if (!interruptClosed.has(current)) return current;
       // An event push() removed relayed-repeat parts from is not that
@@ -3539,6 +3570,31 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
     generationOf.set(base, g + 1);
     return `${base}_g${g + 1}`;
+  }
+
+  /** Whether an event after its turn's success close leaves nothing in that turn:
+   *  shared state alone, a usage report with no content, or a repeat. */
+  function addsNothing(turnId: string, event: AdkEvent): boolean {
+    const { usageMetadata: _usage, finishReason: _finish, partial: _partial, turnComplete: _complete, ...rest } = event;
+    return onlyStateChange(rest) || repeatsClosedTurn(turnId, event);
+  }
+
+  /** Whether an event only repeats text its closed turn streamed: ADK's
+   *  aggregate, which the turn's window suppresses. */
+  function repeatsClosedTurn(turnId: string, event: AdkEvent): boolean {
+    const parts = event.content?.parts ?? [];
+    if (event.partial === true || parts.length === 0) return false;
+    const streamed = streamedText.get(turnId) ?? "";
+    if (!parts.every((p) => typeof p.text === "string" && p.thought !== true)) return false;
+    const text = parts.map((p) => p.text ?? "").join("");
+    if (text === "") return false;
+    if (streamed !== "") return streamed.startsWith(text);
+    // The event that closed the turn can have ended the window, as a finish
+    // without content does. ADK's aggregate (partial: false) of the same source
+    // is then still the repeat of that whole text: a new call would have
+    // streamed its chunks first. A relayed event says nothing of the kind.
+    const last = lastStreamed.get(turnId);
+    return event.partial === false && !isRelayedEvent(event) && last?.source === eventSource(event) && last.text === text;
   }
 
   /** interrupted → turn.abort, after the event's own content and carries and

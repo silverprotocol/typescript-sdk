@@ -129,7 +129,7 @@ describe("createAdkNormalizer — a model call ADK splits in SSE counts its usag
   it("without host completion every report counts: no total falls because of the join", () => {
     const n = createAdkNormalizer({ invokeId: "adk" });
     const out = [ev([call("c1")], { ...last, ...use(100, 20) }), result("c1"), NO_CONTENT(use(100, 20)), ...answer].flatMap((e) => n.push(toJsonValue(e)));
-    expect(out.flatMap((e) => (e.type === "turn.done" ? [e.usage] : []))).toEqual([expect.objectContaining({ inputTokens: 200, outputTokens: 40 })]);
+    expect(out.flatMap((e) => (e.type === "turn.done" ? [e.usage] : []))).toEqual([expect.objectContaining({ inputTokens: 200, outputTokens: 40 }), expect.objectContaining({ inputTokens: 130, outputTokens: 7 })]);
   });
 
   it("a prompt count of 0 tells nothing, so both reports count", () => {
