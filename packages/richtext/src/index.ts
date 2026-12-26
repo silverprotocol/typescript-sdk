@@ -71,6 +71,13 @@
  * lines parse as one inline run, so emphasis may span them); an unindented
  * line ends the list and starts a paragraph.
  *
+ * LIMITS keep the work in proportion to the text's length, whatever the text:
+ *  - emphasis and links nest at most 100 deep. Past that a marker is literal
+ *    text, and a link is shown as it was written;
+ *  - short table rows are padded with at most 10,000 empty cells per call. The
+ *    row that would pass that ends its table; it and the rows after it are
+ *    prose.
+ *
  * Deliberately OUT of the v1 subset (parse as plain text; future spec-process
  * additions, not silent behavior): images, blockquotes, strikethrough,
  * autolinked bare URLs, nested lists (indented bullets FLATTEN into the open
@@ -171,6 +178,23 @@ function safeHref(raw: string): string | undefined {
 
 type Closer = "**" | "__" | "*" | "_" | "]";
 
+/** How deep emphasis and links nest; a deeper marker is literal text. */
+const MAX_NESTING = 100;
+
+/** One inline run: its text, and what is worked out once for the whole of it. */
+interface InlineSource {
+  readonly src: string;
+  /**
+   * For each position, where the text from there reaches the `]` that ends an
+   * open link text, or -1 when the input ends first. Empty when `src` holds no
+   * `[`. It says whether a `[` starts a link before anything inside is parsed,
+   * so nothing is parsed twice.
+   */
+  readonly closeAt: Int32Array;
+  /** Where the delimiter run last measured ends, so a long run is measured once. */
+  runEnd: number;
+}
+
 interface InlineResult {
   children: RichTextInline[];
   /** Index into `closers` of the OUTERMOST frame the ending delimiter run closed, or -1 for end-of-input. */
@@ -220,7 +244,46 @@ function canClose(marker: Closer, prev: string | undefined, next: string | undef
 // literal asterisk; `\n` (the letter n) is just "\" + "n".
 const ESCAPABLE = new Set("!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~");
 
-function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineResult {
+/**
+ * {@link InlineSource.closeAt}, filled from right to left: each position takes
+ * the answer of the next one the parser would step to, which does not depend on
+ * the emphasis open there.
+ */
+function bracketCloses(src: string): Int32Array {
+  const n = src.length;
+  const closeAt = new Int32Array(n + 1).fill(-1);
+  const parenAt = new Int32Array(n + 1).fill(-1);
+  let tick = -1;
+  for (let i = n - 1; i >= 0; i--) {
+    const ch = src[i];
+    parenAt[i] = ch === ")" ? i : (parenAt[i + 1] ?? -1);
+    let next = i + 1;
+    if (ch === "]") {
+      closeAt[i] = i;
+      continue;
+    }
+    if (ch === "\\" && ESCAPABLE.has(src[i + 1] ?? "")) next = i + 2;
+    else if (ch === "`") {
+      next = tick === -1 ? n : tick + 1;
+      tick = i;
+    } else if (ch === "[") {
+      const close = closeAt[i + 1] ?? -1;
+      // A `[text](target)` is stepped over whole; one without its `)` takes the rest.
+      if (close !== -1 && src[close + 1] === "(") next = (parenAt[close + 2] ?? -1) + 1 || n;
+    }
+    closeAt[i] = closeAt[next] ?? -1;
+  }
+  return closeAt;
+}
+
+const NO_BRACKETS = new Int32Array(0);
+
+function parseInline(src: string): RichTextInline[] {
+  return parseInlineFrom({ src, closeAt: src.includes("[") ? bracketCloses(src) : NO_BRACKETS, runEnd: 0 }, 0, []).children;
+}
+
+function parseInlineFrom(source: InlineSource, start: number, closers: Closer[]): InlineResult {
+  const { src } = source;
   const children: RichTextInline[] = [];
   let buf = "";
   const flush = (): void => {
@@ -231,9 +294,17 @@ function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineR
   };
 
   let pos = start;
+  // End of a link nested past MAX_NESTING: up to there the text is literal.
+  let literalEnd = start;
   while (pos < src.length) {
     const ch = src[pos];
     if (ch === undefined) break;
+
+    if (pos < literalEnd && ch !== "\n") {
+      buf += ch;
+      pos += 1;
+      continue;
+    }
 
     // Backslash escape.
     if (ch === "\\") {
@@ -290,17 +361,21 @@ function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineR
       // across frames OUTERMOST-first: a *** run seals the em AND the strong.
       // The closure SET rides the unwind so every level marks its own
       // `closed` flag accurately.
-      let runLen = 1;
-      while (src[pos + runLen] === ch) runLen++;
+      if (source.runEnd <= pos) {
+        source.runEnd = pos + 1;
+        while (src[source.runEnd] === ch) source.runEnd++;
+      }
+      const runLen = source.runEnd - pos;
       const nextAfterRun = src[pos + runLen];
       const bracket = closers.indexOf("]");
       const bound = bracket === -1 ? closers.length - 1 : bracket - 1;
       const closedIdxs = new Set<number>();
-      let budget = runLen;
-      for (let ci = 0; ci <= bound; ci++) {
+      // Whether the run may close is the same for every frame of its character.
+      let budget = canClose(single, prev, nextAfterRun) ? runLen : 0;
+      const closing = budget > 0;
+      for (let ci = 0; closing && ci <= bound; ci++) {
         const m = closers[ci];
         if (m === undefined || m[0] !== ch || m.length !== runLen) continue;
-        if (!canClose(m, prev, nextAfterRun)) continue;
         closedIdxs.add(ci);
         budget = 0;
         break;
@@ -309,7 +384,6 @@ function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineR
         const m = closers[ci];
         if (m === undefined || m[0] !== ch) continue;
         if (m.length > budget) continue;
-        if (!canClose(m, prev, nextAfterRun)) continue;
         closedIdxs.add(ci);
         budget -= m.length;
       }
@@ -328,9 +402,9 @@ function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineR
       // open stays a literal double, never a half-open single.
       const marker: Closer = double ?? single;
       const next = src[pos + marker.length];
-      if (canOpen(marker, prev, next)) {
+      if (closers.length < MAX_NESTING && canOpen(marker, prev, next)) {
         flush();
-        const inner = parseInlineFrom(src, pos + marker.length, [marker, ...closers]);
+        const inner = parseInlineFrom(source, pos + marker.length, [marker, ...closers]);
         const node: RichTextInline =
           marker === "**" || marker === "__"
             ? { type: "strong", children: inner.children, closed: inner.closedIdxs.has(0) }
@@ -366,50 +440,39 @@ function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineR
     // literal bracket text it always was; `[text]` at END of input stays an
     // open link — the "(url)" may still be in flight (fail-soft, documented).
     if (ch === "[") {
-      const inner = parseInlineFrom(src, pos + 1, ["]", ...closers]);
-      if (inner.closedBy > 0) {
-        // An outer delimiter fired inside the bracket — the bracket is literal.
+      const close = source.closeAt[pos + 1] ?? -1;
+      const paren = close === -1 ? undefined : src[close + 1];
+      if (paren !== undefined && paren !== "(") {
+        // `[text]` followed by something else — literal brackets.
         buf += "[";
         pos += 1;
         continue;
       }
-      if (inner.closedBy === -1) {
-        // Input ended inside [ … — an open link with no target yet.
-        flush();
-        children.push({ type: "link", children: inner.children, href: undefined, rawHref: "", closed: false });
-        pos = inner.pos;
+      const targetEnd = paren === "(" ? src.indexOf(")", close + 2) : -1;
+      if (closers.length >= MAX_NESTING) {
+        literalEnd = targetEnd === -1 ? src.length : targetEnd + 1;
         continue;
       }
-      const afterBracket = inner.pos + 1;
-      const paren = src[afterBracket];
-      if (paren === "(") {
-        const close = src.indexOf(")", afterBracket + 1);
-        if (close === -1) {
-          // Target still streaming — style the text, expose NO href yet.
-          const partial = src.slice(afterBracket + 1);
-          flush();
-          children.push({ type: "link", children: inner.children, href: undefined, rawHref: partial, closed: false });
-          pos = src.length;
-          continue;
-        }
-        // `(url "title")` tolerance: the target is the first whitespace-run-
-        // delimited word; anything after it inside the parens is ignored.
-        const rawHref = (src.slice(afterBracket + 1, close).trim().split(/\s+/)[0] ?? "");
-        flush();
-        children.push({ type: "link", children: inner.children, href: safeHref(rawHref), rawHref, closed: true });
-        pos = close + 1;
-        continue;
-      }
+      flush();
+      const inner = parseInlineFrom(source, pos + 1, ["]", ...closers]).children;
       if (paren === undefined) {
-        // Input ended exactly at `[text]` — the "(" may still arrive.
-        flush();
-        children.push({ type: "link", children: inner.children, href: undefined, rawHref: "", closed: false });
-        pos = afterBracket;
+        // Input ended inside `[ …`, or exactly at `[text]` where the "(" may
+        // still arrive — an open link with no target yet.
+        children.push({ type: "link", children: inner, href: undefined, rawHref: "", closed: false });
+        pos = src.length;
         continue;
       }
-      // `[text]` followed by something else — literal brackets.
-      buf += "[";
-      pos += 1;
+      if (targetEnd === -1) {
+        // Target still streaming — style the text, expose NO href yet.
+        children.push({ type: "link", children: inner, href: undefined, rawHref: src.slice(close + 2), closed: false });
+        pos = src.length;
+        continue;
+      }
+      // `(url "title")` tolerance: the target is the first whitespace-run-
+      // delimited word; anything after it inside the parens is ignored.
+      const rawHref = (src.slice(close + 2, targetEnd).trim().split(/\s+/)[0] ?? "");
+      children.push({ type: "link", children: inner, href: safeHref(rawHref), rawHref, closed: true });
+      pos = targetEnd + 1;
       continue;
     }
 
@@ -433,21 +496,31 @@ function parseInlineFrom(src: string, start: number, closers: Closer[]): InlineR
  * host renders one-line strings (labels, list items it assembled itself).
  */
 export function parseInlineRichText(text: string): RichTextInline[] {
-  return parseInlineFrom(text, 0, []).children;
+  return parseInline(text);
 }
 
 // ─── block parser ─────────────────────────────────────────────────────────────
 
-const FENCE_OPEN = /^( *)```+\s*(\S*)\s*$/;
+const FENCE_OPEN = /^( *)```+/;
 const FENCE_CLOSE = /^( *)```+\s*$/;
 /** Spaces a fence may be indented at top level (CommonMark: 0–3). */
 const FENCE_MAX_INDENT = 3;
-const HEADING = /^(#{1,6})\s+(.*)$/;
+// `(?!\s)` in the three below keeps a line of many spaces from being tried at
+// every split of them.
+const HEADING = /^(#{1,6})\s+(?!\s)(.*)$/;
 // Leading indent is ACCEPTED and flattened (nested lists are a documented
 // future addition, not silent structure loss — the items are all kept, in
 // order, in the one open list).
-const BULLET = /^\s*[-*+]\s+(.*)$/;
-const ORDERED = /^\s*(\d{1,9})[.)]\s+(.*)$/;
+const BULLET = /^\s*[-*+]\s+(?!\s)(.*)$/;
+const ORDERED = /^\s*(\d{1,9})[.)]\s+(?!\s)(.*)$/;
+
+/** The opening fence line's indent and info string, or undefined when `line` opens no fence. */
+function fenceOpen(line: string): { indent: number; info: string } | undefined {
+  const m = line.match(FENCE_OPEN);
+  if (m === null) return undefined;
+  const info = line.slice(m[0].length).trim();
+  return /\s/.test(info) ? undefined : { indent: m[1]?.length ?? 0, info };
+}
 
 /**
  * Whether a fence line indented `indent` spaces opens (or closes) a fence:
@@ -469,6 +542,8 @@ function stripIndent(line: string, n: number): string {
 // ── tables (GFM pipe subset) ──
 // A delimiter cell: optional colon, one-or-more hyphens, optional colon.
 const DELIMITER_CELL = /^(:?)-+(:?)$/;
+/** How many empty cells one call adds to short rows. Without a limit a wide header and many short rows make their product. */
+const MAX_PADDED_CELLS = 10_000;
 
 /**
  * Split a line into raw (trimmed) cell strings on its UNESCAPED pipes, or
@@ -528,7 +603,7 @@ function delimiterAlignment(cells: string[]): (RichTextTableAlign | undefined)[]
 function tableRow(cells: string[], columns: number): RichTextTableRow {
   const fitted = cells.slice(0, columns);
   while (fitted.length < columns) fitted.push("");
-  return { cells: fitted.map((c) => ({ children: parseInlineFrom(c, 0, []).children })) };
+  return { cells: fitted.map((c) => ({ children: parseInline(c) })) };
 }
 
 /**
@@ -545,19 +620,20 @@ export function parseRichText(text: string): RichTextBlock[] {
   // joins its item's inline run, so `**a` / `  b**` is one strong.
   let list: { ordered: boolean; start: number | undefined; items: string[][] } | undefined;
   let table: Extract<RichTextBlock, { type: "table" }> | undefined;
+  let paddedCells = 0;
   // Content column of the last list item while a fence could still continue
   // it: set by an item line, kept across blank lines, cleared by anything else.
   let itemCol: number | undefined;
 
   const flushPara = (): void => {
     if (para.length > 0) {
-      blocks.push({ type: "paragraph", children: parseInlineFrom(para.join("\n"), 0, []).children });
+      blocks.push({ type: "paragraph", children: parseInline(para.join("\n")) });
       para = [];
     }
   };
   const flushList = (): void => {
     if (list !== undefined) {
-      const items: RichTextListItem[] = list.items.map((lines) => ({ children: parseInlineFrom(lines.join("\n"), 0, []).children }));
+      const items: RichTextListItem[] = list.items.map((lines) => ({ children: parseInline(lines.join("\n")) }));
       blocks.push({ type: "list", ordered: list.ordered, start: list.start, items });
       list = undefined;
     }
@@ -580,14 +656,14 @@ export function parseRichText(text: string): RichTextBlock[] {
 
     // Fenced code — verbatim until the closing fence (or end of input:
     // closed:false, content-so-far intact).
-    const fence = line.match(FENCE_OPEN);
-    const fenceIndent = fence?.[1]?.length ?? 0;
-    if (fence !== null && fenceIndentOk(fenceIndent, contCol)) {
+    const fence = fenceOpen(line);
+    const fenceIndent = fence?.indent ?? 0;
+    if (fence !== undefined && fenceIndentOk(fenceIndent, contCol)) {
       flushPara();
       flushList();
       flushTable();
       const closeCol = fenceIndent > FENCE_MAX_INDENT ? contCol : undefined;
-      const lang = fence[2] !== undefined && fence[2].length > 0 ? fence[2] : undefined;
+      const lang = fence.info.length > 0 ? fence.info : undefined;
       const body: string[] = [];
       let closed = false;
       let j = i + 1;
@@ -619,7 +695,7 @@ export function parseRichText(text: string): RichTextBlock[] {
       flushList();
       flushTable();
       const level = heading[1].length as 1 | 2 | 3 | 4 | 5 | 6;
-      blocks.push({ type: "heading", level, children: parseInlineFrom(heading[2] ?? "", 0, []).children });
+      blocks.push({ type: "heading", level, children: parseInline(heading[2] ?? "") });
       continue;
     }
 
@@ -664,7 +740,9 @@ export function parseRichText(text: string): RichTextBlock[] {
     // flush as their own block.
     const cells = splitTableRow(line);
     if (table !== undefined) {
-      if (cells !== undefined) {
+      const missing = cells === undefined ? 0 : Math.max(0, table.align.length - cells.length);
+      if (cells !== undefined && paddedCells + missing <= MAX_PADDED_CELLS) {
+        paddedCells += missing;
         table.rows.push(tableRow(cells, table.align.length));
         continue;
       }

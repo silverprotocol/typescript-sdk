@@ -101,6 +101,21 @@ parseRichText("**bol");
 `closed: false` is the signal — style it optimistically or plainly, your call;
 when the closing marker arrives, the same node completes in place.
 
+### Limits
+
+Parsing time grows in step with the text's length, whatever the text holds. Two
+limits make that so, and ordinary text reaches neither:
+
+- **Emphasis and links nest at most 100 deep.** A marker nested deeper is literal
+  text, though a closing marker there can still close an outer one. A link nested
+  deeper is shown as it was written.
+- **One call adds at most 10,000 empty cells to short table rows.** The row that
+  would pass that ends its table; it and the rows after it are plain text.
+
+While a message streams you parse the whole text again on each delta, so the total
+work still grows faster than the message. For very long messages, parse on a timer
+or once per frame instead of on every delta.
+
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — proposed
 in [workspace#8]; the AST is protocol-adjacent (it defines what a `text`
 block's content means to a renderer), presentation is host business.
