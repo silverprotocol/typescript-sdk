@@ -203,7 +203,7 @@ const pay = new FunctionTool({
 
 - The tool runs only after a yes to that very question. No answer in time, a no, an answer to another question or an old answer sent again does not run it, and two calls can wait at once.
 - After a refusal, the model can call the tool again, and the user is then asked again. That is expected: a second question needs a yes of its own.
-- **When the user's or the model's connection ends, or you close the queue, call `approvals.refuseAll()`.** ADK does not end the wait by itself then, and a yes that arrives later would still run the tool. An abort through the run's `abortSignal` ends the wait.
+- **When the user's or the model's connection ends, or you close the queue, call `approvals.refuseAll()`.** ADK does not end the wait by itself then, and a yes that arrives later would still run the tool. An abort through the run's `abortSignal` ends the wait. **Before `@google/adk` 2.6.0, abort the run first, then call `refuseAll()`:** there the calls of one message run one after another, so after `refuseAll()` alone the next one would still ask, and a yes would run it.
 - **An interruption does not withdraw the question.** While a tool waits, ADK passes on no further events, so you learn of the interruption only afterwards. If the user speaks over it and that should count as a no, call `refuseAll()`.
 - The wait is inside the tool, so the user is asked about the values that will run. This works for tools you write, not for the tools of an MCP server.
 
@@ -257,13 +257,31 @@ it is then the same, but the request is another one.
   whether the call ran: check that first, then ask again if it did not.
 - **An answer that finds no open request runs nothing.** When a pause is over, delete what
   is left of it, its answers too.
+- **Check who answers.** An answer counts only when your server has checked that this
+  person may give it: that they may see this session, and may approve this call. Knowing
+  an `askId` is not a permission. Another agent, also one that calls yours, is never that
+  person.
+- **Only your server writes an answer.** Build the message for the framework yourself,
+  from the text of the client's message and from files as parts that your server builds.
+  Never pass on its parts as they came, a tool result, a history or a saved run that a
+  client sent: one of them can be the answer to an open request, or a result that the
+  client wrote itself. A call then runs without a yes, or looks as if it had run.
+- **A client's text is still the client's.** Some frameworks act on what a text or a part
+  names, for example by fetching an address. Check it first, and build every part on your
+  server.
+- **A stopped or failed run ends its pause.** When a person stops a run, your app gives it
+  up, or the run fails after it has asked, delete its open requests from your store, saved
+  ones too, before anything else runs: an answer that arrives later must find no open
+  request. Where the framework still holds a question that nobody has answered, close it
+  there as refused, without starting a run: the model must not get a turn, and no other
+  tool may run. A request that already got its yes may have run: never answer it again,
+  and never report it as refused; find out whether it ran, or tell the model that it may
+  have.
 - **If two requests of one pause have the same `askId`,** refuse both.
-- **To remember a permission,** such as "always allow", store your own rule about the tool
-  and its input, never an old answer.
+- **To remember a permission,** such as "always allow", store your own rule about the
+  tool, its server and its input, never an old answer.
 - **Answers that you have stored so far:** delete those that are not tied to one pause, and
   ask again for requests that are still open.
-- **If your app makes the `askId`,** make a new random one for every request. Never build it
-  from a call id or a name.
 
 ### On ADK
 
@@ -271,10 +289,11 @@ ADK keeps the paused call in its session and runs it itself, so your part is to 
 
 ```ts
 import { randomUUID } from "node:crypto";
-import type { Event } from "@google/adk";
+import { createEvent, type BaseSessionService, type Event } from "@google/adk";
 import type { Content } from "@google/genai";
 
-type Request = { callId: string; name: string; args: unknown };
+type Call = { id: string; name: string; args: unknown };
+type Request = { callId: string; name: string; args: unknown; toolCallId: string; tools: string[]; from: Partial<Event> };
 type Pause = { sessionId: string; requests: Request[] };
 // Keep this in your database: a `Pause` can be stored as JSON. The key is an id of your own for each pause.
 const pauses = new Map<string, Pause>();
@@ -287,14 +306,18 @@ export function savePause(sessionId: string, events: Event[]) {
     for (const { functionCall: call } of event.content?.parts ?? []) {
       if (call?.name !== "adk_request_confirmation" || !call.id) continue;
       if (requests.some(({ callId }) => callId === call.id)) throw new Error("Two requests have the same id.");
-      const original = call.args?.["originalFunctionCall"] as Request;
-      requests.push(structuredClone({ callId: call.id, name: original.name, args: original.args }));
+      const { id, name, args } = call.args?.["originalFunctionCall"] as Call;
+      const from = { invocationId: event.invocationId, ...(event.author && { author: event.author }), ...(event.branch && { branch: event.branch }) };
+      // The tools of the reply that asked: more than one if the model used the id twice in it.
+      const calls = (e: Event) => (e.partial || e.author !== event.author ? [] : (e.content?.parts ?? []).flatMap((part) => (part.functionCall?.id === id ? [part.functionCall] : [])));
+      const tools = (events.map(calls).findLast((found) => found.length > 0) ?? []).map((found) => found.name ?? name);
+      requests.push(structuredClone({ callId: call.id, name, args, toolCallId: id, tools, from }));
     }
   }
   if (requests.length === 0) return undefined;
   const pauseId = randomUUID();
   pauses.set(pauseId, { sessionId, requests });
-  return { pauseId, requests: structuredClone(requests) };
+  return { pauseId, requests: structuredClone(requests.map(({ callId, name, args }) => ({ callId, name, args }))) };
 }
 
 /** The message for the next `runAsync`, once. `callId` is the ask's `toolCallId`. */
@@ -308,14 +331,58 @@ export function answerPause(sessionId: string, pauseId: string, callId: string, 
   else pauses.delete(pauseId);
   return { role: "user", parts: [{ functionResponse: { id: callId, name: "adk_request_confirmation", response: { confirmed: yes === true } } }] };
 }
+
+/** After Stop, once the run has ended: a later yes finds nothing, and the model learns that the tools did not run. */
+export async function endPauses(sessionService: BaseSessionService, key: { appName: string; userId: string; sessionId: string }) {
+  const open: Request[] = [];
+  for (const [pauseId, pause] of pauses) {
+    if (pause.sessionId !== key.sessionId) continue;
+    open.push(...pause.requests);
+    pauses.delete(pauseId);
+  }
+  const results: Event[] = [];
+  for (const { toolCallId: id, tools, from } of open) {
+    const session = await sessionService.getSession(key);
+    if (!session) break;
+    const response = { error: "The call was not approved, and the tool did not run." };
+    const event = createEvent({ ...from, content: { role: "user", parts: tools.map((name) => ({ functionResponse: { id, name, response } })) } });
+    results.push(await sessionService.appendEvent({ session, event }));
+  }
+  return results;
+}
 ```
 
+- **The message you build** is `newMessage: { role: "user", parts: [{ text }] }`, with the client's text. Leave `plainTextToolConfirmation` off in ADK's `runConfig`, unless a "yes" in the text shall be an answer.
+- **Over A2A:** if you serve your agent with ADK's `toA2a`, leave `allowRemoteToolConfirmation` off, as it is by default. It trusts every peer, and a peer's word is not a person's yes: ask the person on your own server.
+- **When a run was stopped or has failed,** or the user writes something else instead of answering: wait until the run has ended, call `savePause` with the events you have read, then `endPauses`, and only then send the next message. An abort through `abortSignal` alone is not enough: ADK can still take a yes. A failure is an event with an `errorCode`, or `runAsync` throws.
+- **`endPauses` starts no run.** It writes a result for each waiting call into ADK's session, so the model learns that the tool did not run, and ADK takes no later answer. A no through `runAsync` would let the agent go on. To show the end on the tool's card, give the events that `endPauses` returns to a new normalizer.
+- **Before `@google/adk` 2.5.0, the result of a tool that ran beside the waiting call is lost to the model,** with or without Stop: ADK does not store it. The model may then call that tool again. If that matters, let that tool ask for an approval too.
 - **The call that waits is in `originalFunctionCall`,** in the input of the `adk_request_confirmation` call. Take the `name` and `args` from there, as the example does, and not from the tool's own card: `metadata.originalFunctionCallId` can lead to an earlier call with other arguments, if the model used its id twice.
 - **Those `args` are the model's, before your tool's schema.** The tool runs with the values after it, defaults and conversions included, so show the user `schema.parse(args)`, where `schema` is the `z.object(...)` you gave the tool as `parameters`. ADK applies no other schema: with a JSON schema, the `args` are what runs. A default that is new each time, such as the current time, cannot be shown this way, so use none in a tool that needs an approval. If you do not hold the tool's schema, as with a tool of an MCP server, you can show only the model's values.
+- **Do not change a call's input after the question was sent.** The user would say yes to one input, and another would run. On ADK a `beforeToolCallback`, of the agent or of a plugin, comes too late, although it also runs before the question: from `@google/adk` 2.6.0 on, ADK makes the question from the model's call, whatever the callback did, and after the yes the callback changes the input. Change it in an `afterModelCallback`, which runs before the question. In a `beforeToolCallback`, only check it, and refuse the call by returning a result:
+
+```ts
+import type { SingleAfterModelCallback, SingleBeforeToolCallback } from "@google/adk";
+
+const LIMIT = 100;
+
+// Before the question: the user is asked about the changed input, and that input runs.
+export const limitAmount: SingleAfterModelCallback = ({ response }) => {
+  for (const { functionCall: call } of response.content?.parts ?? []) {
+    if (call?.name === "pay" && call.args) call.args["amount"] = Math.min(Number(call.args["amount"]), LIMIT);
+  }
+  return response;
+};
+
+// Before the question, and again after the yes: only a check. It changes nothing.
+export const checkAmount: SingleBeforeToolCallback = ({ tool, args }) =>
+  tool.name === "pay" && !(Number(args["amount"]) <= LIMIT) ? { error: "The amount is over the limit." } : undefined;
+```
+
 - **Approvals and sign-in requests:** ADK gives each request an id of its own, so their `askId`s differ even when the model repeats a call id. For an approval, ADK also compares the arguments, so `answerPause` does not: if the call id names a call with other arguments by then, the run throws an `IntentMismatchError` and the tool does not run. An approval that was already used, sent again, runs nothing once ADK has stored the tool's result. Use the same rule for sign-in requests, and do not store the credential with the answer.
 - **If your server stops while the tool runs,** ADK has the yes but no result, and the same yes, sent again, runs the tool a second time. `answerPause` refuses it, if its change was stored before the run. Find out whether the tool did its work before you ask the user again.
 - **An open request does not expire.** ADK accepts its answer in any later run of the session. A copy of the session accepts the same answer too, and the tool then runs in both. So give the copy a pause of its own, with the requests that are still open, and ask there again. Take them from your stored pauses: the events of a stored session also hold the requests that were already answered.
 - **Questions of a Workflow:** an `interruptId` that your app sets is the `askId`. If it is fixed, every run has the same one, and ADK takes an old answer, sent again, for the new question. See "The id of a Workflow's question" above.
 - **ADK's input tool (`requestInputTool`)** takes the id of the model's call. A model that repeats it asks two questions with one `askId`, so keep the answer with its run here too.
 
-Run on `@google/adk` 2.6.0 and 2.7.0 with scripted model replies.
+Run on `@google/adk` 2.1.0, 2.6.0 and 2.7.0 with scripted model replies.
