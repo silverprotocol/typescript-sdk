@@ -168,8 +168,8 @@ const normalizer = createOpenaiNormalizer({ carryToolImagesAndFiles: true });
 
 **The option does not cover the screenshots of a computer tool or generated images.**
 They reach clients with the option on or off, and a screenshot can show anything on
-the screen. To keep every picture from clients, take them out on your server, before
-you send or store the events:
+the screen. To keep these pictures, and those in a tool's image and file parts, from
+clients, take them out on your server, before you send or store the events:
 
 ```ts
 import type { AgBlock, AgEvent } from "@silverprotocol/core";
@@ -187,11 +187,23 @@ const forClient = (e: AgEvent): AgEvent => {
 ```
 
 A screenshot is a `file` block in the call's `tool.done`. A generated image is base64
-*text* there, so the code finds it by the name of its call. `ext.openai.dropped-call`
-can hold a late result with its pictures. Do not leave an event out: a missing event
-leaves a gap in `seq`, and the client stops updating until it gets a snapshot. The
-code leaves other text alone, so a file or a URL the SDK turned into text still
-arrives.
+*text* there, so the code finds it by the name of its call; the call and its result
+arrive in the same run. `ext.openai.dropped-call` can hold a late result with its
+pictures. Do not leave an event out: a missing event leaves a gap in `seq`, and the
+client stops updating until it gets a snapshot.
+
+**It does not catch a picture that is text.** A function tool that returns a picture as
+base64 text, and a file or a URL the SDK turned into text, still reach clients: change
+what the tool returns.
+
+To show a screenshot, build its URL from the block's `source`. Versions before 0.12.20 and
+1.0.0-rc.1 put a whole `data:` URL in `source.data`, so stored events can hold either
+form. This reads both:
+
+```ts
+const pictureUrl = (source: { mediaType: string; data: string }): string =>
+  source.data.startsWith("data:") ? source.data : `data:${source.mediaType};base64,${source.data}`;
+```
 
 The option exists on 0.12 only. On 1.0, versions up to 1.0.0-rc.16 drop these
 parts and later ones always carry them; passing the option there is a type error,

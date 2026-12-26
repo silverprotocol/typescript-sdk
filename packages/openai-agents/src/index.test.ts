@@ -4438,6 +4438,21 @@ describe("README — keeping every picture from clients", () => {
     expect(source(PNG)).toMatchObject([{ source: { mediaType: "image/png", data: PNG } }]);
   });
 
+  it("a screenshot's URL, from an event of this version or an old stored one", () => {
+    const pictureUrl = (source: { mediaType: string; data: string }): string =>
+      source.data.startsWith("data:") ? source.data : `data:${source.mediaType};base64,${source.data}`;
+    const url = `data:image/png;base64,${PNG}`;
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    const evs = [rawModel({ type: "response.created", response: { id: "r" } }), ...screenshot(url)].flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const ev of evs) r.push(ev);
+    const file = r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? b.content : []))).find((b) => b.type === "file");
+    if (file?.type !== "file" || file.source.type !== "base64") throw new Error("no screenshot");
+    const { source } = file;
+    expect(pictureUrl(source)).toBe(url);
+    expect(pictureUrl({ mediaType: "image/png", data: url })).toBe(url);
+  });
+
   it("no picture is left with the option on or off, the text stays, and the fold goes on", () => {
     for (const on of [true, false]) {
       const evs = run(natives, on);
