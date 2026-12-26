@@ -89,7 +89,8 @@ the main cases, not a complete list:
   an object, no string `type`, or, for example, an `assistant` frame without a
   `message.id` string and a `message.content` array) rides
   `ext.anthropic.unparsed` whole. As in every whole-frame carry, `__proto__`
-  members and `fallback_credit_token` keys are removed.
+  members, `fallback_credit_token` keys and the `token` of a `resumption`
+  object are removed.
 - A frame that passes those checks but holds a member the normalizer cannot
   read (for example a `user` frame whose `message.content` is a number, or an
   `assistant` frame without `usage`) is dropped. Anything it had emitted is
@@ -107,9 +108,9 @@ the subtype (`"system"` when the subtype is not a string). A top-level frame
 type the SDK does not declare rides the same way, with `kind` set to that type.
 The CLI adds subtypes without a type entry, so such a frame can hold local
 paths, the git branch, hook command lines and free text. Apart from
-`__proto__` members, only `fallback_credit_token` keys are removed, at any
-depth. A host that relays ext events to another party should filter them by
-`kind`.
+`__proto__` members, only `fallback_credit_token` keys and the `token` of a
+`resumption` object are removed, at any depth. A host that relays ext events to
+another party should filter them by `kind`.
 
 ### Secrets for HTTP hooks
 

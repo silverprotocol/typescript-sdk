@@ -967,8 +967,8 @@ function readNarrationBlockIndexes(v: unknown): number[] | undefined {
 }
 
 // A provider- or harness-originated native subtree forwarded WHOLE: JSON-
-// validated (a copy) and with every `fallback_credit_token` deleted at any
-// depth (withoutCreditTokens). Every verbatim carrier of this facet goes
+// validated (a copy) and without the provider tokens withoutCreditTokens
+// deletes at any depth. Every verbatim carrier of this facet goes
 // through it: the whole-frame ext.anthropic.frame / ext.anthropic.unparsed
 // carries, provider-raw blocks, and the CLI/API wrapper subtrees
 // (context_usage, usage_report, diagnostics, api_error_params, subagent_stats,
@@ -982,17 +982,30 @@ function carryVerbatim(v: unknown): JsonValue {
 }
 
 // SPEC §13.10: a provider credit or bearer token is never
-// emitted. Anthropic's refusal `stop_details` can hold `fallback_credit_token`
-// (top level and per fallback), so every key of that name is deleted at any
-// depth; everything else is kept verbatim.
+// emitted. Anthropic's `stop_details` can hold two: `fallback_credit_token`
+// (top level and per fallback), and from @anthropic-ai/sdk 1.25.0 the `token`
+// of its `resumption` object, which continues the turn. So every
+// `fallback_credit_token` key, and the `token` key of an object (or of each
+// object in an array) under a `resumption` key, is deleted at any depth. Any
+// other key named `token` is kept, and so is everything else, verbatim.
 function withoutCreditTokens(v: JsonValue): JsonValue {
-  if (Array.isArray(v)) return v.map(withoutCreditTokens);
+  if (Array.isArray(v)) return v.map((x) => withoutCreditTokens(x));
   if (typeof v === "object" && v !== null) {
     const out: { [k: string]: JsonValue } = {};
-    for (const [k, x] of Object.entries(v)) if (k !== "fallback_credit_token") out[k] = withoutCreditTokens(x);
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "fallback_credit_token") continue;
+      const kept = withoutCreditTokens(x);
+      if (k !== "resumption") out[k] = kept;
+      else out[k] = Array.isArray(kept) ? kept.map(withoutTokenKey) : withoutTokenKey(kept);
+    }
     return out;
   }
   return v;
+}
+function withoutTokenKey(v: JsonValue): JsonValue {
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return v;
+  const { token: _token, ...rest } = v;
+  return rest;
 }
 
 // A tool_result's text, for a failed Task's nested turn.error message: the
