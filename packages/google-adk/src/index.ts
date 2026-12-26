@@ -3480,8 +3480,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // transforms-registered thoughtsTokenCount target never landing). Summed
   // over the turn's NON-PARTIAL events only: the partial:true stream and its
   // partial:false aggregate re-send carry the SAME per-round usage (§8.3's
-  // double-render quirk applies to usage too), so counting non-partial
-  // events counts each round exactly once.
+  // double-render quirk applies to usage too), so only non-partial
+  // events are read, and countReport counts each call once among them.
   const usageByTurn = new Map<string, NonNullable<AdkEvent["usageMetadata"]>>();
   // The usage reports summed into usageByTurn, in order, so the report that an
   // in-band error's repeat supersedes can be replaced (spec §8.0 item 35).
@@ -3845,7 +3845,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const slotBefore = openCallReport.get(sourceKey);
     const parts = event.content?.parts ?? [];
     const kind = parts.length === 0 ? "none" : parts.every((part) => typeof part.text === "string") ? "text" : "other";
-    const initial: unknown = Reflect.get(usage, "initialPromptTokenCount");
+    // A relayed event's usageMetadata can be of any type.
+    const initial: unknown = typeof usage === "object" ? Reflect.get(usage, "initialPromptTokenCount") : undefined;
     const report: Omit<CallReport, "slot"> = {
       turnId,
       kind,

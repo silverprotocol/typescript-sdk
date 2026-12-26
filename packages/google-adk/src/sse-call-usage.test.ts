@@ -108,6 +108,24 @@ describe("createAdkNormalizer — a model call ADK splits in SSE counts its usag
     expect(out.flatMap((e) => (e.type === "turn.done" ? [Reflect.get(Object(Reflect.get(e, "usage")), "inputTokens")] : []))).toEqual(expect.arrayContaining([130, 230]));
   });
 
+  it("usageMetadata of another type counts nothing and loses no content", () => {
+    for (const odd of ["x", 5, true, []] as JsonValue[]) {
+      const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
+      const out = [ev([text("Hi.")], { ...last, usageMetadata: odd }), ev([text("Bye.")], { ...last, ...use(100, 5) })].flatMap((e) => n.push(toJsonValue(e)));
+      expect(out.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])), JSON.stringify(odd)).toEqual(["Hi.", "Bye."]);
+      expect(out.filter((e) => e.type === "error")).toEqual([]);
+    }
+  });
+
+  it("an unfinished stream of one invocation leaves the next one's count alone", () => {
+    const next = (e: Obj): Obj => ({ ...e, invocationId: "inv-2" });
+    const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
+    const image = ev([{ inlineData: { mimeType: "image/png", data: "AAAA" } }], { ...last, ...use(100, 5) });
+    const out = [ev([text("Hel")], { partial: true }), next(image), next(ev([text("Hi.")], { ...last, ...use(100, 7) }))].flatMap((e) => n.push(toJsonValue(e)));
+    out.push(...n.push({ type: "__host_complete__" }), ...n.flush());
+    expect(out.flatMap((e) => (/^turn\.(done|abort)$/.test(e.type) ? [Reflect.get(Object(Reflect.get(e, "usage")), "inputTokens")] : []))).toContain(200);
+  });
+
   it("a prompt count of 0 tells nothing, so both reports count", () => {
     expect(totals([ev([text("One.")], { ...whole, ...use(0, 5) }), ev([call("c1")], { ...last, ...use(0, 5) })])).toEqual([[0, 10]]);
   });
