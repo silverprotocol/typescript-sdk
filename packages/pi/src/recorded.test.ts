@@ -132,9 +132,9 @@ describe("recorded runs of the real Agent", () => {
       if (Array.isArray(v)) v.push("MUTATED");
       else (v as Record<string, unknown>)["__mutated__"] = 1;
     };
-    const probe = { a: [{}] };
-    mutate(probe);
-    expect(JSON.stringify(probe)).toBe('{"a":[{"__mutated__":1},"MUTATED"],"__mutated__":1}');
+    const sample = { a: [{}] };
+    mutate(sample);
+    expect(JSON.stringify(sample)).toBe('{"a":[{"__mutated__":1},"MUTATED"],"__mutated__":1}');
     for (const { name, runs } of structuredClone(scenes)) {
       for (const pushes of runs) {
         const n = createPiNormalizer({ invokeId: "r", threadId: "T" });

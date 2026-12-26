@@ -27,7 +27,8 @@ try {
 - **Pass `signal`.** Pi emits no event for some cancels. Without the signal,
   such a run closes as a success.
 - **Pass `threadId`** if you store events by thread. Pi reports no thread, so
-  the default `"pi"` is only a placeholder.
+  the default `"pi"` is a facet-local placeholder, not a partition root: never
+  store events under it.
 - **`send` must not throw.** Pi awaits its listeners, and a listener that throws
   fails the user's run. `push()` itself never throws.
 
