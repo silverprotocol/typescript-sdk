@@ -343,6 +343,10 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
   // without the host-completion event flush() closes the turn as a truncated
   // stream; with it the turn closes success.
   const MARKER_CLOSES = new Set(["workflow-complete-gemini38", "structured-output-gemini38"]);
+  // A streamed run of @google/adk 2.6.0 that sends an empty final response after a
+  // tool's response, and then the model's answer: without the marker the answer is
+  // the next turn, with it the run is one turn.
+  const CONTINUES = "sse-text-tool-gemini38";
 
   // The bare natives of a golden: a cassette captured since the live workflow
   // captures records the marker itself (capture-cli sets hostCompletion for adk).
@@ -353,9 +357,9 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
     return { native: split.native, recorded: split.hostCompleted };
   };
 
-  it(`the ADK goldens with an in-band close (${adkGoldens.length - MARKER_CLOSES.size} of ${adkGoldens.length}) replay byte-identically with and without a trailing marker (it drives the hostCompletion opt-in; the golden close is the same event at the same seq)`, async () => {
+  it(`the ADK goldens with an in-band close (${adkGoldens.length - MARKER_CLOSES.size - 1} of ${adkGoldens.length}) replay byte-identically with and without a trailing marker (it drives the hostCompletion opt-in; the golden close is the same event at the same seq)`, async () => {
     expect(adkGoldens.length).toBeGreaterThan(0);
-    for (const d of adkGoldens.filter((g) => !MARKER_CLOSES.has(g))) {
+    for (const d of adkGoldens.filter((g) => !MARKER_CLOSES.has(g) && g !== CONTINUES)) {
       const { native } = bareNatives(d);
       const plain = await replayNatives(native, "adk");
       const marked = await replayNatives([...native, marker], "adk");
@@ -364,6 +368,32 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
       expect(JSON.stringify(marked.agjson), d).toBe(JSON.stringify(plain.agjson));
       expect(marked.report, d).toEqual(plain.report);
     }
+  });
+
+  it("a live streamed run that goes on after an empty final response is two turns without the marker and one with it, and each fold holds the answer", async () => {
+    const ends = (agjson: JsonValue[]) =>
+      agjson
+        .map((e) => e as { type: string; turnId?: string; outcome?: { type: string }; usage?: { inputTokens?: number } })
+        .filter((e) => /^turn\.(done|error|abort)$/.test(e.type))
+        .map((e) => ({ turn: e.turnId, end: `${e.type}:${e.outcome?.type}`, input: e.usage?.inputTokens }));
+    const read = (agjson: JsonValue[]) => {
+      const r = new Reducer();
+      for (const e of agjson) r.push(AgEvent.parse(e));
+      return { resync: r.needsResync, texts: r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "text" ? [b.text] : []))).join("") };
+    };
+    expect(adkGoldens).toContain(CONTINUES);
+    const { native } = bareNatives(CONTINUES);
+    const plain = await replayNatives(native, "adk");
+    const marked = await replayNatives([...native, marker], "adk");
+    const [one, ...none] = ends(marked.agjson);
+    expect(none).toEqual([]);
+    expect(one?.end).toBe("turn.done:success");
+    const turns = ends(plain.agjson);
+    expect(turns.map((t) => [t.turn, t.end])).toEqual([[one?.turn, "turn.done:success"], [`${one?.turn}_g1`, "turn.done:success"]]);
+    expect(read(plain.agjson)).toEqual(read(marked.agjson));
+    expect(read(plain.agjson).resync).toBe(false);
+    // The same tokens, although ADK repeats the split call's count on three events.
+    expect(turns.reduce((sum, t) => sum + (t.input ?? 0), 0)).toBe(one?.input);
   });
 
   it("a completed live Workflow closes success only with the marker (without it, the INV-FLUSH abort); its golden records the marker", async () => {

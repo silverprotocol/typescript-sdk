@@ -107,7 +107,10 @@ describe("adk oracle fixtures: what differs between 2.5.0 and 2.6.0", () => {
       got[`${l}.hc`] = hc;
     }
     expect(got).toEqual(want);
-    for (const k of Object.keys(got)) expect(got[k], k).toEqual(nowWant[k]);
+    // 2.5.0 writes the structured answer as text and 2.6.0 runs a tool for it, so only the reading that is not expected
+    // scores differently there.
+    const expectedReading = (k: string, r: FoldRecord | undefined) => (k.startsWith("set-model-response.") && r !== undefined ? { ...r, alt: undefined } : r);
+    for (const k of Object.keys(got)) expect(expectedReading(k, got[k]), k).toEqual(expectedReading(k, nowWant[k]));
   });
 
   /** Non-partial model events whose only part is the text `t`. */
