@@ -37,7 +37,7 @@ describe("one client on every framework", () => {
           const client = new Client();
           const differences = compare(s.expected, runs.map((run) => client.receive(run)));
           found.push(...differences.map((d) => ({ framework, scenario, ...d })));
-          const known = listed.flatMap((l) => l.where.filter((w) => w.scenario === scenario && columnOf(l, w) === framework).map((w) => key(framework, scenario, { run: w.run, what: l.what, actual: w.actual })));
+          const known = listed.flatMap((l) => l.where.filter((w) => w.scenario === scenario && columnOf(l, w) === framework).map((w) => key(framework, scenario, { run: w.run, what: l.what, actual: w.before !== undefined && l.proof !== undefined && "package" in l.proof && older(installed(l.proof.package), w.before.version) ? w.before.actual : w.actual })));
           expect(differences.map((d) => key(framework, scenario, d)).sort()).toEqual(known.sort());
         } finally {
           await model.close();
@@ -76,12 +76,20 @@ describe("the client and the list", () => {
       // The proof was read in the version we pin: after a new pin it has to be read again. Where a
       // newer version is forced (the nightly check), our pin still says which one it was read in.
       expect(pinOf(proof.package), proof.package).toBe(proof.version);
-      const installed = (JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as { version: string }).version;
-      if (installed !== proof.version) continue;
+      if (installed(proof.package) !== proof.version) continue;
       expect(readFileSync(join(dir, proof.file), "utf8"), `${proof.package} ${proof.file}`).toContain(proof.text);
     }
   });
 });
+
+const installed = (name: string): string => (JSON.parse(readFileSync(join(packageDir(name), "package.json"), "utf8")) as { version: string }).version;
+
+/** a < b, for plain versions. */
+function older(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((v) => v.split(".").map(Number));
+  const i = x!.findIndex((n, k) => n !== y![k]);
+  return i >= 0 && x![i]! < y![i]!;
+}
 
 /** The version e2e pins. agents-core is published with @openai/agents, at the same version. */
 function pinOf(name: string): string | undefined {

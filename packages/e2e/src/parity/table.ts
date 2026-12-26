@@ -16,7 +16,8 @@ export interface Listed {
   /** For a framework limit: the framework's own source, or the run, that shows it. */
   proof?: { package: string; version: string; file: string; text: string } | { run: string };
   /** Each place it was seen. `notStreaming` when it was in the framework's column without streaming. */
-  where: Array<{ scenario: string; run: number; actual: unknown; notStreaming?: true }>;
+  /** `before`: what an SDK older than `version` gives there instead; read only when such a one is installed. */
+  where: Array<{ scenario: string; run: number; actual: unknown; notStreaming?: true; before?: { version: string; actual: unknown } }>;
 }
 
 /** The engine, which is the table's column, that a place belongs to. */

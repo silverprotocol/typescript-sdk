@@ -265,7 +265,11 @@
       {
         "scenario": "tool-error",
         "run": 1,
-        "actual": "An error occurred while running the tool."
+        "actual": "An error occurred while running the tool.",
+        "before": {
+          "version": "0.22.0",
+          "actual": "An error occurred while running the tool. Please try again. Error: Error: The weather service is down."
+        }
       }
     ]
   },

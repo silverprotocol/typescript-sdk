@@ -318,6 +318,14 @@ async function main() {
     selfTest();
     return;
   }
+  if (process.argv[2] === "--lowest") {
+    // `<peer> <lowest version of its range>` for one package: what the candidate check forces.
+    const item = (await discoverPeers()).find((i) => i.facet === process.argv[3]);
+    const lowest = /^>=(\S+)/.exec(item?.range ?? "")?.[1];
+    if (lowest === undefined || !isValidVersion(lowest)) throw new Error(`no lowest version for ${process.argv[3]}`);
+    console.log(`${item.name} ${lowest}`);
+    return;
+  }
   const items = (await discoverPeers()).map((i) => ({ ...i, line: null, ref: null }));
   for (const { line, ref, dir } of otherLines(process.argv.slice(2))) {
     items.push(...(await discoverPeers(resolve(process.cwd(), dir))).map((i) => ({ ...i, line, ref })));
