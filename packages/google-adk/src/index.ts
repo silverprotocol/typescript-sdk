@@ -593,9 +593,9 @@ export function isLossyFinishReason(reason: string): boolean {
 // carry them, wherever customMetadata is carried (the provider-raw carry and
 // the ext.google.unparsed native, where an event serialized from Python spells
 // it custom_metadata):
-// - ADK's RemoteA2AAgent writes up to four bookkeeping entries into the
-//   customMetadata of the events it relays: its send request, the peer's raw
-//   A2A event and their task and context ids.
+// - ADK's RemoteA2AAgent writes bookkeeping entries into the customMetadata of
+//   the events it relays: its send request, the peer's raw A2A event, their
+//   task and context ids, and the text of a failed call.
 // - ADK reserves the entries whose name begins with `__adk_internal_` for its
 //   own components (events/internal_metadata.js, @google/adk 2.2.1): callers
 //   cannot set them, and ADK removes them from the API responses, saved
@@ -738,14 +738,18 @@ function wireText(value: unknown): string | undefined {
   return typeof value === "number" || typeof value === "boolean" ? String(value) : undefined;
 }
 
-/** A native carried as `ext.google.unparsed` with an error message that may not
- *  be emitted (statementFor) replaced by its statement, in either spelling, as
- *  a new value. A code in one spelling is the native's code, whatever the other
- *  holds. */
+/** The error code that decides about a native's message. The facet maps only
+ *  `errorCode`, so of an event it maps that is the code; of a native it carries
+ *  unparsed, a code in either spelling is, whatever the other holds. */
+function errorCodeOf(native: { readonly [k: string]: JsonValue }): JsonValue | undefined {
+  return isAdkEvent(native) || isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
+}
+
+/** A native with an error message that may not be emitted (statementFor)
+ *  replaced by its statement, in either spelling, as a new value. */
 function nativeWithErrorStatement(native: JsonValue): JsonValue {
   if (!isJsonObject(native)) return native;
-  const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
-  const statement = statementFor(code, native["errorMessage"] ?? native["error_message"], native);
+  const statement = statementFor(errorCodeOf(native), native["errorMessage"] ?? native["error_message"], native);
   if (statement === undefined) return native;
   const out = Object.entries(native)
     .filter(([k]) => k !== "__proto__")
@@ -766,7 +770,6 @@ function nativeWithErrorStatement(native: JsonValue): JsonValue {
  *  entry. */
 function withheldFailures(native: JsonValue): Array<{ message: string; statement: string }> {
   if (!isJsonObject(native)) return [];
-  const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
   const content = native["content"];
   if (isJsonObject(content) && Array.isArray(content["parts"]) && content["parts"].length > 0) return [];
   const ofRemoteTask = ["customMetadata", "custom_metadata"].some((key) => {
@@ -776,7 +779,7 @@ function withheldFailures(native: JsonValue): Array<{ message: string; statement
   if (ofRemoteTask) return [];
   return [native["errorMessage"], native["error_message"]].flatMap((message) => {
     if (typeof message !== "string" || message === "") return [];
-    const statement = statementFor(code, message, native);
+    const statement = statementFor(errorCodeOf(native), message, native);
     return statement === undefined ? [] : [{ message, statement }];
   });
 }
@@ -1512,7 +1515,8 @@ function turnKey(ev: AdkEvent): string | undefined {
 //      errorText when it is a string and errorCode from a string
 //      error_code/errorCode.
 //   6. Otherwise "ok" (incl. `{status:"error", …}`, out of scope per item 25).
-// `content` always carries the response verbatim (functionResponseToToolDoneFields).
+// `content` carries the response as the facet reads it (functionResponseToToolDoneFields):
+// verbatim, but for an `error` that is a copy of a withheld message (copyStandIn).
 // Literals pinned at @google/adk 2.1.0: function_tool.js:144,
 // security_plugin.js:75 and :113, run_skill_inline_script_tool.js:160-163.
 // The pending literal: function_tool.js :240 and
@@ -1602,10 +1606,11 @@ function canonicalJson(v: JsonValue): string {
 }
 
 /** An Interactions-route close (`partial: false` and `turnComplete: true`
- *  with an `interactionId`), and what the facet maps of it: the event in sorted-key JSON without `id` and
- *  `timestamp`, the two members it maps to nothing that ADK sets afresh on
- *  every event it yields (NO_EMIT_EVENT_MEMBERS). `undefined` for any other
- *  event. See `lastInteractionsEvent`. */
+ *  with an `interactionId`), and what the facet maps of it: the event in
+ *  sorted-key JSON, with a message it leaves out replaced by its statement, and
+ *  without `id` and `timestamp`, the two members it maps to nothing that ADK
+ *  sets afresh on every event it yields (NO_EMIT_EVENT_MEMBERS). `undefined`
+ *  for any other event. See `lastInteractionsEvent`. */
 function interactionsClose(native: JsonValue): { interactionId: string; mapped: string } | undefined {
   // ADK also yields `partial: false` mid-response, with `turnComplete: false`:
   // each media delta and each finished function call (@google/adk 2.3.0 and
@@ -1615,7 +1620,7 @@ function interactionsClose(native: JsonValue): { interactionId: string; mapped: 
   const interactionId = native["interactionId"];
   if (typeof interactionId !== "string" || interactionId.length === 0) return undefined;
   const { id: _id, timestamp: _timestamp, ...mapped } = native;
-  return { interactionId, mapped: canonicalJson(mapped) };
+  return { interactionId, mapped: canonicalJson(nativeWithErrorStatement(mapped)) };
 }
 
 /** The schema surface fitMember reads: core's member schema. `validate` is
@@ -3044,6 +3049,11 @@ function driveAdkTopLevel(
     if (isErrorCode(code) || typeof code === "number" || typeof code === "boolean") unmappedEvent["errorCode"] = code;
     unmappedEvent["errorMessage"] = statementFor(code, message, event) ?? JsonValue.parse(message);
   }
+  // The same failure in Python's spelling, which the facet does not map: the
+  // block says that there was one.
+  const pythonMessage: unknown = Reflect.get(event, "error_message");
+  if ((message === undefined || message === null) && typeof pythonMessage === "string" && pythonMessage !== "")
+    unmappedEvent["error_message"] = statementFor(event.errorCode, pythonMessage, event) ?? pythonMessage;
   if (Object.keys(unmappedEvent).length > 0) {
     a.contentBlock(messageId, {
       type: "provider-raw",
@@ -3460,7 +3470,7 @@ function isAdkRelayAggregate(event: AdkEvent): boolean {
 
 /** ADK's aggregate carrying nothing the facet maps but its text and state:
  *  no usage, grounding or citations, and no metadata entry but the relay's
- *  four (RELAY_BOOKKEEPING_KEYS). ADK merges the chunks' metadata into it,
+ *  own (RELAY_BOOKKEEPING_KEYS). ADK merges the chunks' metadata into it,
  *  and a peer's entry can start with "a2a:" too. */
 function isBareAdkRelayAggregate(event: AdkEvent): boolean {
   if (!isAdkRelayAggregate(event)) return false;

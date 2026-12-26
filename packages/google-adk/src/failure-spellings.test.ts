@@ -42,4 +42,61 @@ describe("createAdkNormalizer — copies of a failure's message, in either spell
   it("a text no failure reported is carried as it is", () => {
     expect(wire({ errorMessage: ONE }, TWO)).toContain("key=second");
   });
+
+  it("are replaced at any depth of an output, and in a function response, whatever the text's length", () => {
+    for (const text of ["x?key=second", TWO, `${TWO}${"-".repeat(500)}`]) {
+      const n = createAdkNormalizer({ invokeId: "adk" });
+      const natives: Obj[] = [
+        { invocationId: "inv-1", author: "remote", errorMessage: text },
+        { invocationId: "inv-1", author: "remote", output: { a: [{ b: { error: text } }] } },
+        copy("c1", text),
+        { invocationId: "inv-1", author: "a", content: { role: "user", parts: [{ function_response: { id: "c2", name: "ask", response: { error: text } } }] } },
+      ];
+      expect(JSON.stringify([...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()])).not.toContain("key=second");
+    }
+  });
+});
+
+describe("createAdkNormalizer — the code that decides about a failure's message", () => {
+  const event = (extra: Obj): Obj => ({ ...extra, errorMessage: TWO });
+
+  it("of an event the facet maps it is errorCode alone: a code in Python's spelling does not let a later copy through", () => {
+    expect(wire(event({ error_code: "UNAVAILABLE" }), TWO)).not.toContain("key=second");
+    expect(wire(event({ errorCode: "\u3164", error_code: "UNAVAILABLE" }), TWO)).not.toContain("key=second");
+    expect(wire(event({ errorCode: "UNAVAILABLE" }), TWO)).toContain("key=second");
+  });
+
+  it("of a native carried unparsed it is a code in either spelling", () => {
+    for (const code of [{ errorCode: "UNAVAILABLE" }, { error_code: "UNAVAILABLE" }] as Obj[]) {
+      const n = createAdkNormalizer({ invokeId: "adk" });
+      expect(JSON.stringify([event(code), copy("c1", TWO)].flatMap((e) => n.push(toJsonValue(e))))).toContain("key=second");
+    }
+  });
+});
+
+describe("createAdkNormalizer — a failure whose message is only in Python's spelling", () => {
+  it("leaves a block with the fixed statement", () => {
+    const n = createAdkNormalizer({ invokeId: "adk" });
+    const out = n.push(toJsonValue({ invocationId: "inv-1", author: "remote", error_message: TWO }));
+    expect(out.flatMap((e) => (e.type === "content.block" ? [e.block] : []))).toEqual([
+      { type: "provider-raw", vendor: "google", raw: { error_message: "ADK reported an error message without an error code. The message is left out." } },
+    ]);
+  });
+});
+
+describe("createAdkNormalizer — an Interactions close repeated with another withheld message", () => {
+  const closing = (extra: Obj): Obj => ({ invocationId: "inv-1", author: "a", interactionId: "int-1", partial: false, turnComplete: true, ...extra });
+  const ends = (...natives: Obj[]): number => {
+    const n = createAdkNormalizer({ invokeId: "adk" });
+    return [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()].filter((e) => /^turn\.(done|error|abort)$/.test(e.type)).length;
+  };
+
+  it("is the same close: only what is emitted is compared", () => {
+    expect(ends(closing({ errorMessage: ONE }), closing({ errorMessage: TWO }))).toBe(1);
+    expect(ends(closing({ errorCode: "A2A_CLIENT_ERROR", errorMessage: ONE }), closing({ errorCode: "A2A_CLIENT_ERROR", errorMessage: TWO }))).toBe(1);
+  });
+
+  it("is another close when what is emitted differs", () => {
+    expect(ends(closing({ errorMessage: ONE }), closing({ errorMessage: ONE, modelVersion: "m2" }))).toBe(2);
+  });
 });
