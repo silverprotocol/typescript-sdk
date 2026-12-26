@@ -4426,9 +4426,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (parts.length === 0) return false;
     const skipped = skippedParts(event, parts);
     const reading = readWindow(turnId, event, parts, skipped, false);
+    // The repeat can hold the thinking its source streamed too. New thinking, or
+    // a signature the turn has not given, is no repeat.
+    const thoughts = parts.filter((p, idx) => !skipped.has(idx) && p.thought === true);
+    const streamed = streamedThoughts.get(reading.readKey) ?? "";
+    const thinking = thoughts.map((p) => p.text ?? "").join("");
+    const given = thoughtBlocks.get(reading.readKey) ?? [];
+    const repeatsThinking =
+      (streamed.startsWith(thinking) || streamed.endsWith(thinking)) &&
+      thoughts.every((p) => typeof p.text === "string" && (p.thoughtSignature === undefined || given.some((block) => block.signature === p.thoughtSignature)));
     return (
       reading.suppressAggregateText &&
-      parts.every((p, idx) => skipped.has(idx) || reading.isTextPart(p, idx) || (p.thought !== true && p.text === ""))
+      repeatsThinking &&
+      parts.every((p, idx) => skipped.has(idx) || p.thought === true || reading.isTextPart(p, idx) || p.text === "")
     );
   }
 

@@ -69,3 +69,27 @@ describe("createAdkNormalizer — an event without content after a finished turn
     expect(turns[0]?.handoffs).toEqual([{ kind: "escalate" }]);
   });
 });
+
+describe("createAdkNormalizer — ADK's repeat of a finished turn, with the thinking it streamed", () => {
+  const ev = (parts: Obj[], extra: Obj = {}): Obj => ({ invocationId: "inv-1", author: "writer", content: { role: "model", parts }, actions: NONE, ...extra });
+  const usage: Obj = { usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 5, totalTokenCount: 105 } };
+  const image: Obj = { inlineData: { mimeType: "image/png", data: "AAAA" } };
+  const thought = (text: string, extra: Obj = {}): Obj => ({ text, thought: true, ...extra });
+  // From 2.4.0 on ADK yields an image at once: here it closes the turn, and the repeat follows.
+  const streamed = (extra: Obj = {}): Obj[] => [ev([{ text: "A cat." }], { partial: true }), ev([thought("Hm. ", extra)], { partial: true }), ev([image], { partial: false, finishReason: "STOP", ...usage })];
+  const repeat = (...parts: Obj[]): Obj => ev([...parts, { text: "A cat." }], { partial: false, finishReason: "STOP", ...usage });
+
+  it("opens no turn: the answer, its thinking and its tokens are there once", () => {
+    for (const [natives, last] of [[streamed(), repeat(thought("Hm. "))], [streamed({ thoughtSignature: "c2ln" }), repeat(thought("Hm. ", { thoughtSignature: "c2ln" }))]] as Array<[Obj[], Obj]>) {
+      const { events, ends, texts } = run([...natives, last]);
+      expect(ends).toEqual(["turn.done"]);
+      expect(texts).toEqual(["A cat."]);
+      expect(events.filter((e) => e.type === "reasoning.start")).toHaveLength(1);
+      expect(events.flatMap((e) => (e.type === "turn.done" ? [Reflect.get(Object(Reflect.get(e, "usage")), "inputTokens")] : []))).toEqual([100]);
+    }
+  });
+
+  it("opens one when its thinking is new, or has a signature the turn has not given", () => {
+    for (const last of [repeat(thought("Another thought.")), repeat(thought("Hm. ", { thoughtSignature: "bmV3" }))]) expect(run([...streamed(), last]).ends).toHaveLength(2);
+  });
+});
