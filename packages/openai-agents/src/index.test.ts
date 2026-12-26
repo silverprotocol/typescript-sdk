@@ -4930,7 +4930,6 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     return { evs, r };
   }
   const signals = (evs: AgEvent[]): AgEvent[] => evs.filter((ev) => ev.type === "error");
-  const signal = { type: "error", code: "unsupported_model_stream", retriable: false };
   const texts = (r: Reducer): string[] => r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "text" ? [b.text] : [])));
   /** The events with every id replaced by the order in which it first appears. */
   const shape = (evs: AgEvent[]): string => {
@@ -4945,7 +4944,10 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
   it("text, a tool call and usage: the same events as the same conversation on the Responses API", () => {
     const ours = run([...chat(["Let ", "me."], "c1"), result("c1"), ...chat(["Ans", "wer"])]);
     const theirs = run([...responses("r1", ["Let ", "me."], "c1"), result("c1"), ...responses("r2", ["Ans", "wer"])]);
-    expect(shape(ours.evs)).toBe(shape(theirs.evs));
+    // But for `itemId`: a minted id is never one, as a host sends it to the provider.
+    const noItemId = (evs: AgEvent[]): string => shape(evs.map((ev) => (ev.type === "tool.start" ? AgEvent.parse({ ...ev, itemId: undefined }) : ev)));
+    expect(ours.evs.filter((ev) => "itemId" in ev)).toEqual([]);
+    expect(noItemId(ours.evs)).toBe(noItemId(theirs.evs));
     expect(ours.r.result().turns).toMatchObject([{ outcome: { type: "success" }, finishReason: "stop", usage: { inputTokens: 3, outputTokens: 2, cacheReadTokens: 1 } }, { outcome: { type: "success" } }]);
     expect(texts(ours.r)).toEqual(["Let me.", "Answer"]);
   });
@@ -4986,6 +4988,11 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     // It is never the reply before it's.
     const second = run([...chat(["x"], undefined, "length"), delta("y"), done([messageItem([text("y")])])]).r.result().turns;
     expect(second.map((t) => t.finishReason)).toEqual(["token_limit", "unknown"]);
+    const ended = run([chunk({}, "length"), delta("x"), { type: "__host_error__", code: "g", message: "m" }, delta("y"), done([messageItem([text("y")])])]);
+    expect(ended.r.result().turns.map((t) => t.finishReason)).toEqual([undefined, "unknown"]);
+    // The model id is that reply's alone, too.
+    const models = run([...chat(["x"]), delta("y"), done([messageItem([text("y")])])]).evs.flatMap((ev) => (ev.type === "message.start" ? [ev.model] : []));
+    expect(models).toEqual(["m-1", undefined]);
     // Nor the reply after it's, on either API.
     const next = run([done([messageItem([text("x")])]), chunk({}, "length"), delta("y"), done([messageItem([text("y")])]), ...responses("r1", ["z"])]).r.result().turns;
     expect(next.map((t) => t.finishReason)).toEqual(["unknown", "token_limit", "stop"]);
@@ -5013,7 +5020,9 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       const { evs, blocks } = reply(i);
       expect(blocks).toMatchObject([{ type: "text", text: "A" }, full]);
       expect(blocks).toHaveLength(2);
-      expect(evs.find((ev) => ev.type === "reasoning.start")).toMatchObject({ mode: "full" });
+      // The adapter doesn't say which kind it is, so `mode` is set only without `content`.
+      const start = evs.find((ev) => ev.type === "reasoning.start");
+      expect(start?.type === "reasoning.start" && start.mode).toBe(JSON.stringify(i).includes("input_text") ? undefined : "full");
     }
     const both = reply(item(["sum"], ["PRIVATE"]));
     expect(both.blocks[1]).toMatchObject({ type: "reasoning", text: "sum", providerMetadata: { reasoningText: "omitted" } });
@@ -5024,7 +5033,8 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     // Encrypted reasoning (a Model class around the Responses API) is kept, once.
     const sealed = { type: "reasoning", id: "rs_native", content: [], providerData: { encrypted_content: "enc" } };
     const kept = run([done([sealed, messageItem([text("A")])]), reasoningRun(sealed)]);
-    expect(kept.r.result().messages.flatMap((m) => m.content)[0]).toMatchObject({ type: "reasoning", opaque: { value: "enc" } });
+    expect(kept.r.result().messages.flatMap((m) => m.content)[0]).toMatchObject({ type: "reasoning", opaque: { value: "enc" }, itemId: "rs_native" });
+    for (const id of ["FAKE_ID", ""]) expect(JSON.stringify(run([done([{ ...sealed, id }])]).evs)).not.toContain("itemId");
     expect(kept.evs.some((ev) => ev.type.startsWith("ext."))).toBe(false);
     // Two in one reply, neither with an id.
     const two = run([done([item([], ["one"]), item([], ["two"]), messageItem([text("A")])])]).r.result().messages.flatMap((m) => m.content);
@@ -5084,6 +5094,12 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(texts(run([...b, ...a]).r)).toEqual(["RESP", "CHAT"]);
     expect(texts(run([...b, ...a, ...responses("r2", ["LAST"])]).r)).toEqual(["RESP", "CHAT", "LAST"]);
     expect(texts(run([...a, ...a, ...b, ...a]).r)).toEqual(["CHAT", "CHAT", "RESP", "CHAT"]);
+    // With no event between the two but the reply itself.
+    const [, created, d1, d2, , completed] = b;
+    const bare = [created, d1, d2, completed].flatMap((e) => (e === undefined ? [] : [e]));
+    expect(texts(run([...bare, messageRun(messageItem([text("RESP")], "m_r1")), delta("X"), done([messageItem([text("X")])])]).r)).toEqual(["RESP", "X"]);
+    // A chat chunk inside a Responses reply opens nothing.
+    expect(run([...b.slice(0, 3), chunk({ content: "?" }), ...b.slice(3)]).evs).toEqual(run(b).evs);
   });
 
   it("a guardrail error after such a reply marks its turn", () => {
@@ -5131,15 +5147,198 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(signals(run(all.slice(0, 4)).evs)).toEqual([]);
   });
 
-  it("a reply that ended before anything could be mapped is still named by one error", () => {
-    for (const cut of [[started, chunk({ tool_calls: [{ index: 0, id: "c1" }] })], [started, other({ type: "stream-start" })]]) {
-      const { evs } = run(cut);
-      expect(evs).toMatchObject([signal]);
-      expect(evs).toMatchObject([{ message: expect.stringMatching(/^A model reply ended before any of it could be mapped/) }]);
-      expect(signals(run([...cut, ...chat(["x"])]).evs)).toMatchObject([signal]);
-      expect(signals(run([...responses("r1", ["x"]), ...cut]).evs)).toMatchObject([signal]);
+  /** The event types a flush may send (SPEC §5.0 INV-FLUSH): closes and carries. */
+  const FLUSH = /^(text\.end|reasoning\.end|step\.done|subagent\.done|message\.end|turn\.abort|turn\.error|ext\.openai\..+)$/;
+
+  it("cut anywhere, a flush lands no content and claims no success", () => {
+    const full: JsonValue = { type: "reasoning", content: [], rawContent: [{ type: "reasoning_text", text: "think" }], providerData: { encrypted_content: "enc" } };
+    const reasoned = [started, chunk({ reasoning: "think" }), chunk({ content: "x" }), delta("x"), chunk({}, "stop"), done([full, messageItem([text("x")])]), reasoningRun(full), messageRun(messageItem([text("x")]))];
+    const adapter = [started, other({ type: "stream-start" }), other({ type: "text-start", id: "0" }), delta("A"), other({ type: "finish", finishReason: "stop" }), done([messageItem([text("A")])])];
+    const streams = [
+      [...chat(["Let ", "me."], "c1"), result("c1"), ...chat(["Ans", "wer"])],
+      [...chat([], "c1"), result("c1"), ...reasoned],
+      [...adapter, ...responses("r1", ["B"])],
+      [...responses("r1", ["B"], "c1"), result("c1"), ...chat(["C"])],
+      [done([full, messageItem([text("bare")]), callItem("c1")]), callRun("c1"), result("c1")],
+    ];
+    for (const all of streams) {
+      for (let i = 0; i <= all.length; i++) {
+        const n = createOpenaiNormalizer({ invokeId: "inv_u", threadId: "t_u" });
+        const pushed = all.slice(0, i).flatMap((e) => n.push(e));
+        const flushed = n.flush();
+        expect(flushed.filter((ev) => !FLUSH.test(ev.type))).toEqual([]);
+        const r = new Reducer();
+        for (const ev of [...pushed, ...flushed]) r.push(ev);
+        expect(r.needsResync).toBe(false);
+        expect(r.result().turns.every((t) => t.outcome != null)).toBe(true);
+      }
     }
-    expect(signals(run([...chat(["x"], "c1"), result("c1"), ...chat(["y"])]).evs)).toEqual([]);
+  });
+
+  it("a reply cut before its text closes as aborted, on a turn of its own", () => {
+    for (const cut of [[started, chunk({ tool_calls: [{ index: 0, id: "c1" }] })], [started, other({ type: "stream-start" }), other({ type: "reasoning-start", id: "0" })]]) {
+      const outcomes = (natives: JsonValue[]): unknown[] => run(natives).r.result().turns.map((t) => t.outcome?.type);
+      expect(outcomes(cut)).toEqual(["aborted"]);
+      expect(outcomes([...cut, ...chat(["x"])])).toEqual(["aborted", "success"]);
+      expect(outcomes([...responses("r1", ["x"]), ...cut])).toEqual(["success", "aborted"]);
+      expect(outcomes([...cut, ...responses("r1", ["x"])])).toEqual(["aborted", "success"]);
+    }
+    // A Responses reply that was cut is not joined with the reply after it.
+    const { r } = run([...responses("r1", ["par"]).slice(0, 4), ...chat(["whole"])]);
+    expect(texts(r)).toEqual(["par", "whole"]);
+    expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["aborted", "success"]);
+    // Events that show no reply open no turn.
+    const chunkOf = (choices: JsonValue[]): JsonValue => other({ object: "chat.completion.chunk", choices });
+    expect(run([started, chunkOf([]), other({ type: "stream-start" }), other({ type: "response-metadata", id: "a" }), other({ type: "keepalive" })].slice(0, 4)).evs).toEqual([]);
+    expect(run([started, other({ type: "text-start" })]).evs).toEqual([]);
+  });
+
+  it("a host error that ends a reply is the only error", () => {
+    const stop: JsonValue = { type: "__host_error__", code: "g", message: "m", guardrail: { type: "input" } };
+    for (const start of [chunk({ content: "NO" }), other({ type: "stream-start" })]) {
+      const { evs, r } = run([started, start, delta("NO"), stop, ...chat(["next"])]);
+      expect(evs.filter((ev) => ev.type === "error")).toEqual([]);
+      expect(r.result().turns).toMatchObject([{ outcome: { type: "error", code: "g" }, guardrails: [{ target: "input" }] }, { outcome: { type: "success" } }]);
+    }
+    // Thrown right after `response_done`, before any run-item: the reply is whole.
+    const { r } = run([started, chunk({ content: "NO" }), delta("NO"), chunk({}, "stop"), done([messageItem([text("NO")])]), stop]);
+    expect(r.result().turns).toMatchObject([{ outcome: { type: "success" }, finishReason: "stop", guardrails: [{ target: "input" }] }, { outcome: { type: "error" } }]);
+  });
+
+  describe("tool calls whose id is empty or repeated", () => {
+    const call = (callId: string, name: string, args = "{}"): JsonValue => ({ type: "function_call", id: "FAKE_ID", callId, name, arguments: args });
+    const called = (rawItem: JsonValue): JsonValue => runItem("tool_called", { type: "tool_call_item", rawItem });
+    const asked = (rawItem: JsonValue): JsonValue => runItem("tool_approval_requested", { type: "tool_approval_item", rawItem });
+    const out = (callId: string, name: string, t: string): JsonValue => runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name, callId, status: "completed", output: { type: "text", text: t } }, output: t });
+    /** Each stored call: its name, input and result text. */
+    const calls = (r: Reducer): unknown[] => {
+      const blocks = r.result().messages.flatMap((m) => m.content);
+      return blocks.flatMap((b) => (b.type === "tool-call" ? [[b.name, b.input, blocks.flatMap((x) => (x.type === "tool-result" && x.toolCallId === b.toolCallId ? x.content.flatMap((c) => (c.type === "text" ? [c.text] : [])) : []))]] : []));
+    };
+
+    it("two calls with no id in one reply", () => {
+      const items = [call("", "t", '{"x":1}'), call("", "u", '{"y":2}'), call("", "t", '{"x":3}')];
+      const { evs, r } = run([started, done(items), ...items.map(called), out("", "t", "R1"), out("", "u", "R2"), out("", "t", "R3"), ...chat(["A"])]);
+      expect(calls(r)).toEqual([["t", { x: 1 }, ["R1"]], ["u", { y: 2 }, ["R2"]], ["t", { x: 3 }, ["R3"]]]);
+      expect(texts(r)).toEqual(["A"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success"]);
+      expect(evs.every((ev) => ev.type !== "tool.start" || ev.toolCallId !== "")).toBe(true);
+    });
+
+    it("one id in two rounds, after a Responses reply that used it too", () => {
+      const round = (n: number): JsonValue[] => [started, done([call("call_0", "t", `{"n":${n}}`)]), called(call("call_0", "t", `{"n":${n}}`)), out("call_0", "t", `R${n}`)];
+      const { evs, r } = run([...round(1), ...round(2), ...chat(["A"])]);
+      expect(calls(r)).toEqual([["t", { n: 1 }, ["R1"]], ["t", { n: 2 }, ["R2"]]]);
+      expect(texts(r)).toEqual(["A"]);
+      // The first keeps the provider's id.
+      expect(evs.flatMap((ev) => (ev.type === "tool.start" ? [ev.toolCallId] : []))).toEqual(["call_0", "inv_u_r2_fc1"]);
+      const mixed = run([...responses("r1", [], "call_0"), result("call_0"), ...round(2), ...chat(["A"])]).r;
+      expect(calls(mixed)).toEqual([["t", { a: 1 }, ["R"]], ["t", { n: 2 }, ["R2"]]]);
+    });
+
+    it("results that arrive in another order find their call by the tool's name", () => {
+      const items = [call("", "t"), call("", "u")];
+      const { r } = run([started, done(items), ...items.map(called), out("", "u", "U"), out("", "t", "T")]);
+      expect(calls(r)).toEqual([["t", {}, ["T"]], ["u", {}, ["U"]]]);
+    });
+
+    it("an approval names the call it is for, and the other call's result is not taken for it", () => {
+      const [ask, go] = [call("", "t", '{"x":1}'), call("", "t", '{"x":2}')];
+      const { evs, r } = run([started, done([ask, go]), called(ask), called(go), asked(ask), out("", "t", "R2")]);
+      expect(calls(r)).toEqual([["t", { x: 1 }, []], ["t", { x: 2 }, ["R2"]]]);
+      expect(evs.flatMap((ev) => (ev.type === "hitl.ask" ? [ev.toolCallId] : []))).toEqual(["inv_u_r1_fc1"]);
+      expect(r.result().turns).toMatchObject([{ outcome: { type: "paused" } }]);
+      const second = run([started, done([ask, go]), called(ask), called(go), asked(go), out("", "t", "R1")]);
+      expect(second.evs.flatMap((ev) => (ev.type === "hitl.ask" ? [ev.toolCallId] : []))).toEqual(["inv_u_r1_fc2"]);
+      expect(calls(second.r)).toEqual([["t", { x: 1 }, ["R1"]], ["t", { x: 2 }, []]]);
+    });
+
+    it("a handoff", () => {
+      const transfer = call("", "transfer_to_B");
+      const { r } = run([
+        started,
+        done([transfer]),
+        runItem("handoff_requested", { type: "handoff_call_item", rawItem: transfer }),
+        runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
+        ...chat(["B here"]),
+      ]);
+      expect(calls(r)).toEqual([["transfer_to_B", {}, ["{}"]]]);
+      expect(texts(r)).toEqual(["B here"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success", "success"]);
+    });
+  });
+
+  it("a hosted tool call and the answer in one reply stay in its turn", () => {
+    const hosted: JsonValue = { type: "hosted_tool_call", id: "ws_1", name: "web_search_call", status: "completed", providerData: { type: "web_search_call", id: "ws_1", action: { type: "search", query: "q" } } };
+    const m = messageItem([text("Found.")], "msg_1");
+    const { r } = run([started, delta("Found."), done([hosted, m]), runItem("tool_called", { type: "tool_call_item", rawItem: hosted }), messageRun(m)]);
+    expect(r.result().turns).toMatchObject([{ turnId: "turn_inv_u_r1", outcome: { type: "success" } }]);
+    expect(r.result().turns).toHaveLength(1);
+    expect(r.result().messages.flatMap((x) => x.content.map((b) => b.type))).toEqual(expect.arrayContaining(["text", "tool-call", "tool-result"]));
+  });
+
+  it("a reply the content filter withheld whole closes as one it withheld in part", () => {
+    const withheld = messageItem([{ type: "refusal", refusal: "Response withheld by the provider's content filter." }]);
+    const whole = run([started, chunk({}, "content_filter"), done([withheld]), messageRun(withheld)]).r.result().turns;
+    const part = run(chat(["par"], undefined, "content_filter")).r.result().turns;
+    for (const turns of [whole, part]) expect(turns).toMatchObject([{ outcome: { type: "error" }, finishReason: "safety_blocked", safety: [{ category: "content_filter", blocked: true }] }]);
+  });
+
+  it("usage details as a list, one entry for each request, are added up", () => {
+    const listed = { inputTokens: 10, outputTokens: 4, totalTokens: 14, inputTokensDetails: [{ cached_tokens: 6 }, { cached_tokens: 1 }], outputTokensDetails: [{ reasoning_tokens: 3 }] };
+    expect(run([done([messageItem([text("x")])], { usage: listed })]).r.result().turns[0]?.usage).toMatchObject({ inputTokens: 10, cacheReadTokens: 7, reasoningTokens: 3 });
+  });
+
+  it("a Responses reply is mapped once wherever its response_done copy is, and the same response_done twice is one reply", () => {
+    const [s0, created, d1, d2, , completed, item] = responses("r1", ["hi"]);
+    const copy = raw({ type: "response_done", response: { id: "r1", output: [messageItem([text("hi")], "m_r1")], usage } });
+    const list = (...e: (JsonValue | undefined)[]): JsonValue[] => e.flatMap((x) => (x === undefined ? [] : [x]));
+    const last = run(list(s0, created, d1, d2, completed, item, copy));
+    expect(texts(last.r)).toEqual(["hi"]);
+    expect(last.r.result().turns).toHaveLength(1);
+    // First of all: the reply is the SDK's, and every late Responses event is carried.
+    const first = run([...list(s0, copy, created, d2, completed, item), ...responses("r2", ["yo"])]);
+    expect(texts(first.r)).toEqual(["hi", "yo"]);
+    expect(first.r.result().turns).toHaveLength(2);
+    expect(first.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toHaveLength(3);
+    const twice = run([...chat(["x"], "c1").slice(0, 5), done([messageItem([text("x")]), callItem("c1")]), callRun("c1"), result("c1")]);
+    expect(texts(twice.r)).toEqual(["x"]);
+    expect(twice.evs.filter((ev) => ev.type === "tool.start")).toHaveLength(1);
+    // Two different ones in a row are two replies.
+    expect(texts(run([done([messageItem([text("one")])]), done([messageItem([text("two")])])]).r)).toEqual(["one", "two"]);
+    // Late Responses events end with their terminal, or with the next reply's first event.
+    const late = rawModel({ type: "response.output_text.delta", item_id: "m_r1", delta: "A" });
+    for (const end of [[], [rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [] } })]]) {
+      const { r } = run([delta("A"), late, done([messageItem([text("A")])]), ...end, ...responses("r2", ["B"]).slice(1)]);
+      expect(texts(r)).toEqual(["A", "B"]);
+      expect(r.result().turns.map((t) => t.turnId)).toEqual(["turn_inv_u_r1", "turn_r2"]);
+    }
+    const closed = rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [] } });
+    const alone = rawModel({ type: "response.completed", response: { id: "r2", status: "completed", output: [] } });
+    expect(run([delta("A"), late, closed, done([messageItem([text("A")])]), messageRun(messageItem([text("A")])), alone]).r.result().turns.map((t) => t.turnId)).toEqual(["turn_inv_u_r1", "turn_r2"]);
+    // A Model class that gives every reply the same id: two replies.
+    const same = (t: string): JsonValue[] => [raw({ type: "response_done", response: { id: "c", output: [messageItem([text(t)])] } }), messageRun(messageItem([text(t)]))];
+    expect(texts(run([...same("one"), ...same("two")]).r)).toEqual(["one", "two"]);
+  });
+
+  it("full reasoning in a run-item of a reply that was cut has the mark too", () => {
+    const item = (content: string[]): JsonValue => ({ type: "reasoning", id: "u1", content: content.map((t) => ({ type: "input_text", text: t })), rawContent: [{ type: "reasoning_text", text: "RAW" }] });
+    const block = (i: JsonValue): unknown => run([started, delta("A"), reasoningRun(i)]).r.result().messages.flatMap((m) => m.content).find((b) => b.type === "reasoning");
+    for (const i of [item(["RAW"]), item([])]) expect(block(i)).toMatchObject({ text: "RAW", providerMetadata: { reasoningText: "full" } });
+    expect(block(item(["sum"]))).toMatchObject({ text: "sum", providerMetadata: { reasoningText: "omitted" } });
+  });
+
+  it("a handoff in either direction keeps both agents' text", () => {
+    const transfer = (id: string): JsonValue[] => [
+      runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", id: "fc", callId: id, name: "t", arguments: '{"a":1}' } }),
+      runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "t", callId: id, status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
+    ];
+    const withoutCall = (natives: JsonValue[]): JsonValue[] => natives.slice(0, -1);
+    for (const natives of [[...withoutCall(chat(["one"], "h1")), ...transfer("h1"), ...responses("r2", ["two"])], [...withoutCall(responses("r1", ["one"], "h1")), ...transfer("h1"), ...chat(["two"])]]) {
+      const { r } = run(natives);
+      expect(texts(r)).toEqual(["one", "two"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success", "success"]);
+    }
   });
 
   it("control: a Responses stream is mapped from its own events only, cut anywhere, with response_done on either side of the close", () => {
@@ -5389,10 +5588,10 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
     expect(third.filter((t) => t.guardrails !== undefined)).toMatchObject([{ turnId: "turn_resume_c9", outcome: { type: "success" } }]);
   });
 
-  it("a blocked reply that ended before any of it could be mapped: another agent's reply is never marked in its place", () => {
-    const cut = [raw({ type: "response_started" }), raw({ type: "model", event: { object: "chat.completion.chunk" } })];
+  it("a blocked reply that was cut before its text: its own turn has the record, never another agent's", () => {
+    const cut = [raw({ type: "response_started" }), raw({ type: "model", event: { object: "chat.completion.chunk", choices: [{ index: 0, delta: {} }] } })];
     const { r } = run([...reply("r1", "FINE"), ...cut, blocked(OUT)]);
-    expect(turns(r)).toEqual([["turn_r1", "success", undefined], ["turn_inv_g_1", "error", [record]]]);
+    expect(turns(r)).toEqual([["turn_r1", "success", undefined], ["turn_inv_g_r1", "error", [record]]]);
   });
 
   it("the same guardrail error arriving twice marks once", () => {

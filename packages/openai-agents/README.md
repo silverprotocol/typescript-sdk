@@ -84,7 +84,7 @@ agEvents.push(...n.flush());         // seal anything still open
 ```
 
 `push()` returns the `AgEvent[]` synthesized from each native stream event
-(run items, and the Responses events the SDK wraps as
+(run items, and the model events the SDK wraps as
 `raw_model_stream_event`); `flush()`
 drains buffered end-of-stream state. Any async/sync iterable of those native
 events works — a live streamed run, or events you captured earlier.
@@ -193,14 +193,14 @@ const pictureUrl = (source: { mediaType: string; data: string }): string =>
 
 The Responses API is the SDK's default for OpenAI models. An agent can also use Chat
 Completions (`OpenAIChatCompletionsModel`, `useResponses: false` or
-`setDefaultOpenAIAPI("chat_completions")`), a model through the AI SDK adapter
+`setOpenAIAPI("chat_completions")`), a model through the AI SDK adapter
 (`aisdk()` from `@openai/agents-extensions/ai-sdk`), or a `Model` class of your own.
 Their text, reasoning, tool calls, approvals, handoffs and usage are mapped too, from
 the SDK's own `output_text_delta` and `response_done` events.
 
 **If you upgrade from a version that did not map them** and show the reply from the
 SDK's own result (`stream.finalOutput` or `stream.history`), remove that: your users
-would see each answer twice.
+would see each answer twice. Full reasoning reaches clients too: see "Reasoning text".
 
 What differs from the Responses API:
 - **Reasoning comes after the text,** as one block, because the SDK sends it when the
@@ -211,19 +211,27 @@ What differs from the Responses API:
   was cut short.
 - **Usage is absent when every count is zero.** That is what the SDK reports when the
   provider sent none.
+- **A reply cut at the token limit** closes as `success` with the finish reason
+  `"token_limit"`. On the Responses API it closes as an error with the code
+  `max_output_tokens`.
 - **Ids are this package's own.** The SDK can give a message and a tool call the same
-  id, and every reply the id `FAKE_ID`. Tool calls keep their `callId`.
+  id, and every reply the id `FAKE_ID`. Tool calls keep their `callId`, but for one that
+  is empty or already used in this run: that call gets an id of its own, and its result
+  has the same one. After a pause for approval, the next run knows only the provider's
+  id, so the result of such a call is not matched to it.
 - **`providerData` on these items is not carried,** apart from encrypted reasoning.
   It can hold a signature the provider wants back on the next request, so continue a
   conversation from the SDK's `history`, not from these events.
 
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
-SDK's events, it rides `ext.openai.unparsed`. A reply that ends before any of it could
-be mapped adds one non-terminal `error` event with the code
-`unsupported_model_stream`; `reduce()` does not store it, so watch for it live.
+SDK's events, it rides `ext.openai.unparsed`. A stream that is cut in the middle of a
+reply closes the turn as `aborted`.
 
 ## Reasoning text
+
+**Full reasoning is sent to clients by default.** It can quote your system prompt, tool
+results and user data. The filter below keeps it back.
 
 A reasoning block holds the model's summary when there is one. A model that sends
 no summary but its full reasoning (`reasoning.content`) has that as the block's
@@ -240,13 +248,16 @@ const forClients = (ev: AgEvent): AgEvent => {
 };
 ```
 
-Every delta has the mark, so the check holds on a live stream. Don't drop the event:
+Every delta that holds full reasoning has the mark, so the check holds on a live stream.
+The AI SDK adapter does not say whether its text is a summary, so there it is always
+marked. An `ext.openai.unparsed` event can hold reasoning without the mark: empty those
+too, as "Images and files in tool results" shows. Don't drop the event:
 `seq` must stay without gaps. Hiding the text in the client is too late: it has been
 sent.
 
 With both a summary and the full text, the block holds the summary, and
 `providerMetadata.reasoningText` is `"omitted"`. A block has one of the two values,
-or neither. Were both ever to apply, it is `"full"`, because the text was sent. The
+or neither, and it never changes. It is for your code: don't send it to a provider. The
 key is this package's own, not one OpenAI sends: the keys this package adds are at the
 top level of `providerMetadata`, and no field of the provider's reasoning item is
 copied there.
@@ -283,8 +294,7 @@ agEvents.push(...n.flush());
 The turn of the run's last reply then gets a `guardrail.result` event with
 `passed: false` and `action: "terminate"`, and the error arrives as a `turn.error`:
 on a turn of its own when that reply had finished, on the reply's turn when it had
-not. If this run has no reply, or the last one ended before any of it could be mapped,
-both are on the turn opened for the error.
+not. If this run has no reply, both are on the turn opened for the error.
 
 - **Write the message yourself.** The SDK's `err.message` can hold the guardrail's
   `outputInfo`, and clients would receive it. The package never sets the event's
@@ -316,6 +326,8 @@ stem, so ids stay unique when a host folds every invoke of a conversation into
 one reducer:
 - a response with no `response.created`, or a host error with no turn open,
   gets a fallback turn `turn_<stem>_<n>`;
+- a reply that is not on the Responses API gets `turn_<stem>_r<n>`, and its text,
+  reasoning and calls `<stem>_r<n>_m<n>`, `_rs<n>` and `_fc<n>`;
 - a handoff gets a subagent turn `turn_<stem>_handoff_<n>`.
 
 A resumed invoke can stream a handoff before any turn of the invoke has
