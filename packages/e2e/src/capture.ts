@@ -187,6 +187,7 @@ export async function runCapture(
       ...(scenario.adkStreamingMode !== undefined
         ? { adkStreamingMode: scenario.adkStreamingMode as NonNullable<CaptureRunInput["adkStreamingMode"]> }
         : {}),
+      ...(scenario.adkOutputKey !== undefined ? { adkOutputKey: scenario.adkOutputKey } : {}),
       ...(scenario.claudeSubagents !== undefined ? { subagents: scenario.claudeSubagents } : {}),
       ...(scenario.openaiHandoff !== undefined ? { handoff: scenario.openaiHandoff } : {}),
       ...(scenario.openaiHandoffs !== undefined ? { handoffs: scenario.openaiHandoffs } : {}),

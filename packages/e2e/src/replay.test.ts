@@ -469,6 +469,12 @@ const ADK_SEEDS = [
   // Re-captured 2026-10-07 under adk 2.2.1: the functionCall is yielded at once
   // and now opens the message; both message.metadata land after tool.done.
   "live-tool-gemini38live",
+  // Gemini streams a sentence and then a tool call, taken with ADK 2.6.0 on
+  // purpose: up to that version ADK sends an empty STOP report after the tool's
+  // result, which 2.7.0 no longer does. The answer follows the report; with an
+  // `outputKey` on the agent ADK ends there and never asks for one.
+  "sse-text-tool-gemini38",
+  "sse-text-tool-outputkey-gemini38",
 ] as const;
 
 /**

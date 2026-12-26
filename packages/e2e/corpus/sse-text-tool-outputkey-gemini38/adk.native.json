@@ -1,0 +1,183 @@
+[
+  {
+    "invocationId": "e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
+    "author": "spike",
+    "id": "GuLD8EfI",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272131174,
+    "content": {
+      "parts": [
+        {
+          "text": "I am going to echo the requested message."
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 9,
+      "totalTokenCount": 216,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 82,
+      "serviceTier": "standard"
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
+    "author": "spike",
+    "id": "GuLD8EfI",
+    "actions": {
+      "stateDelta": {
+        "answer": "I am going to echo the requested message."
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272131276,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "I am going to echo the requested message."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 32,
+      "totalTokenCount": 239,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 82,
+      "serviceTier": "standard"
+    },
+    "partial": false
+  },
+  {
+    "invocationId": "e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
+    "author": "spike",
+    "id": "UgyK723e",
+    "actions": {
+      "stateDelta": {
+        "answer": "I am going to echo the requested message."
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272131277,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "echo",
+            "args": {
+              "message": "conformance-probe-sse-text-tool"
+            },
+            "id": "call_906056959511699867"
+          },
+          "thoughtSignature": "EpcECpQEAVjVB3sP8t0N1HKJL0I6bYyS12MYXcOS3cLLqI1Uq2RHzY60HZu7im13MS0oC/0prVP63Mp8HUYFCn4apq5zomdtv9qYjs6iA51nO85eFdx7zEbpSVQ5bFIwcpEpvIlsOAXclGI/AFulsfYaPvKs1abms1zmcxHzklDP3uHiS7Kj72/zBqjMHMUcISbBdQT5X65zXUmm6NrhvQVzTDmpjbmixzkkwt9sUzsfjDxYdX0U+XEQTgpgIJl9Sc+1+YYm4JLszzp/4Sb5iM3XuT3RLfqhDuwcm0wUscZ0OobZ20pzuF5QkRgUpNYS2XIE/pHpXnEAkXlarad1oeOl7cT4+ekXPEJbMlQNs5SUxKqwImPlj+6aUd00GkLyilKt9F992k7yGegtUIZVW4TaSkBC59XcESfeDitC86zcnXG58mc/o8BSdiXsu1OCcovFePidCqWZ7Ng7YLV7rLWwm4SrMsFmARl2xXLWSks5JZNTDChhgKEWR5l/1z/fiQsYgxdNXPERHrywSDXRG9Ae1vrk6yI5Xg2ssfruFEyQlC9yL3hP1E+rGSJ0W7ycmNpxUpEd3GhEHrLYGZVxDxCruroTNTDt8uvaDoNLTvcx+sOVBd8i9x+d25KxO+z0T+gSeaDaH0x6gpwG2dYdirJoYFEjpsTpDcpRjPGbwokt7ewmIJCj79JQzprqURSMLW8L9ZNnFk8QoA=="
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 32,
+      "totalTokenCount": 239,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 82,
+      "serviceTier": "standard"
+    },
+    "partial": false
+  },
+  {
+    "invocationId": "e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
+    "author": "spike",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_906056959511699867",
+            "name": "echo",
+            "response": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "conformance-probe-sse-text-tool"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "fMl3NRdT",
+    "longRunningToolIds": [],
+    "timestamp": 1798272131284
+  },
+  {
+    "invocationId": "e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
+    "author": "spike",
+    "id": "CyeTk8se",
+    "actions": {
+      "stateDelta": {
+        "answer": "I am going to echo the requested message."
+      },
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272131325,
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 32,
+      "totalTokenCount": 239,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 82,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "type": "__host_complete__"
+  }
+]

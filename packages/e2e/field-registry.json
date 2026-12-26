@@ -1,5 +1,6 @@
 [
   "[*].actions.agentState.input",
+  "[*].actions.stateDelta.answer",
   "[*].actions.stateDelta.app:flag",
   "[*].actions.stateDelta.cfg.a",
   "[*].actions.stateDelta.cfg.b",

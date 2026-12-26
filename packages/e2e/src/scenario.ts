@@ -184,6 +184,10 @@ export const Scenario = z.object({
   // as a production SSE host runs it. It applies to runAsync captures only; a
   // Live capture (adkLive) streams by construction. Absent: no streamingMode key.
   adkStreamingMode: z.enum(ADK_RUNASYNC_STREAMING_MODES).optional(),
+  // Output-key knob (google-adk only, 2026-12-26): the LlmAgent's `outputKey`, the
+  // state key ADK saves the agent's final text under. Before ADK 2.7.0 it changes
+  // what a streamed run sends after a tool. runAsync's plain agent (run.ts) only.
+  adkOutputKey: z.string().min(1).optional(),
   // Subagent knob (claude-agent-sdk only; the nested-turn package's capture ask,
   // 2026-09-24). Each entry is a programmatic subagent the agent passes as the
   // query's options.agents, with the built-in Agent tool enabled and

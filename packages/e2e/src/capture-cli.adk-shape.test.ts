@@ -17,6 +17,11 @@ describe("loadFrameworkDeps (adk): knobs the capture shape would drop", () => {
   const safety = [{ category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_LOW_AND_ABOVE" }];
   const parse = (extra: Record<string, unknown>) => Scenario.parse({ name: "shape", prompt: "x", ...extra });
 
+  it("refuses adkOutputKey with adkLive or adkWorkflow", async () => {
+    await expect(loadFrameworkDeps("adk", parse({ adkOutputKey: "answer", adkLive: {} }))).rejects.toThrow(/adkOutputKey with adkLive/);
+    await expect(loadFrameworkDeps("adk", parse({ adkOutputKey: "answer", adkWorkflow: "pause" }))).rejects.toThrow(/adkOutputKey with adkWorkflow/);
+  });
+
   it("refuses adkStreamingMode with adkLive or adkWorkflow, and adkSafetySettings with adkLive", async () => {
     await expect(loadFrameworkDeps("adk", parse({ adkStreamingMode: "sse", adkLive: {} }))).rejects.toThrow(/adkStreamingMode with adkLive/);
     await expect(loadFrameworkDeps("adk", parse({ adkStreamingMode: "sse", adkWorkflow: "pause" }))).rejects.toThrow(/adkStreamingMode with adkWorkflow/);
