@@ -6129,6 +6129,20 @@ describe("createOpenaiNormalizer — web citations, in the order the SDK streams
     expect(late).toEqual([]);
   });
 
+  it("offsets that do not fit the text are kept as the provider sent them, with no cited text, by either path", () => {
+    const far = { ...url, start_index: 0, end_index: 50 };
+    const hosted = { type: "web_search_call", id: "ws_1", status: "completed" };
+    const search = runItem("tool_called", { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "ws_1", name: "web_search_call", status: "completed", providerData: hosted } });
+    const [created, delta, , item] = round([far]);
+    // The second reply waits for its search, and only the message's own item brings the citation.
+    const waits = [created!, delta!, rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [hosted, { type: "message", id: "m1", role: "assistant", content: [{ type: "output_text", text: "See Turin." }] }] } }), search, item!];
+    for (const natives of [round([far]), waits]) {
+      const { blocks, late } = run(natives);
+      expect(blocks.find((b) => JSON.stringify(b).includes("See Turin."))).toMatchObject({ citations: [{ url: "https://x.example", citedText: "", startIndex: 0, endIndex: 50 }] });
+      expect(late).toEqual([]);
+    }
+  });
+
   it("control: no annotations adds nothing", () => {
     const plain = run(round([]));
     expect(plain.blocks[0]).not.toHaveProperty("citations");
