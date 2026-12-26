@@ -387,6 +387,7 @@ export async function endPauses(sessionService: BaseSessionService, key: { appNa
   }
   const results: Event[] = [];
   for (const { toolCallId: id, tools, from } of open) {
+    if (!from) continue; // Stored by an older form of this example, without what is needed here: it is only deleted.
     const session = await sessionService.getSession(key);
     if (!session) break;
     const response = { error: "The call was not approved, and the tool did not run." };
