@@ -2819,16 +2819,18 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // transforms-registered thoughtsTokenCount target never landing). Summed
   // over the turn's NON-PARTIAL events only: the partial:true stream and its
   // partial:false aggregate re-send carry the SAME per-round usage (§8.3's
-  // double-render quirk applies to usage too), so counting non-partial
-  // events counts each round exactly once.
+  // double-render quirk applies to usage too), so only non-partial
+  // events are read, and countReport counts each call once among them.
   const usageByTurn = new Map<string, NonNullable<AdkEvent["usageMetadata"]>>();
   // The usage reports summed into usageByTurn, in order, and per source the slot
   // of one its model call can still replace (countReport).
   const usageReportsByTurn = new Map<string, Array<NonNullable<AdkEvent["usageMetadata"]>>>();
   const openCallReport = new Map<string, CallReport>();
-  // Sources whose current model call has streamed a chunk with a finishReason.
+  // Per turn, the sources whose current model call has streamed a chunk with a
+  // finishReason.
   const streamEnded = new Set<string>();
-  // Sources that streamed text or thinking no finished event has repeated yet.
+  // Per turn, the sources that streamed text or thinking no finished event has
+  // repeated yet.
   const heldText = new Set<string>();
   // Per-turn HITL asks emitted by the two `actions.requested*` arms (audit
   // M26) — populated in emission order by `trackPendingAsk` inside
@@ -2918,16 +2920,20 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *    text that was already streaming when the previous event came;
    *  - both have the same prompt count (the initial one, where Gemini reports a
    *    later prompt too), and the output count has not gone down.
+   *  Only with host completion: without it a turn closes at its first finished
+   *  reply and lacks the calls after it, so joining could only lower a total that
+   *  is short already. Every report then counts, as before.
    *  Anything else counts on its own. An event ADK's A2A relay forwards has no
    *  finishReason and is never split, so it replaces none and is replaced by none. */
   function countReport(event: AdkEvent, usage: NonNullable<AdkEvent["usageMetadata"]>, turnId: string): void {
-    const source = eventSource(event);
+    const source = JSON.stringify([turnId, eventSource(event)]);
     const reports = usageReportsByTurn.get(turnId) ?? [];
     usageReportsByTurn.set(turnId, reports);
     const slotBefore = openCallReport.get(source);
     const parts = event.content?.parts ?? [];
     const kind = parts.length === 0 ? "none" : parts.every((part) => typeof part.text === "string") ? "text" : "other";
-    const initial: unknown = Reflect.get(usage, "initialPromptTokenCount");
+    // A relayed event's usageMetadata can be of any type.
+    const initial: unknown = typeof usage === "object" ? Reflect.get(usage, "initialPromptTokenCount") : undefined;
     const report: Omit<CallReport, "slot"> = {
       turnId,
       kind,
@@ -2940,7 +2946,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     };
     streamEnded.delete(source);
     if (kind === "text") heldText.delete(source);
-    const sameCall = slotBefore !== undefined && continuesCall(slotBefore, report);
+    const sameCall = hostCompletion && slotBefore !== undefined && continuesCall(slotBefore, report);
     const slot = sameCall ? slotBefore.slot : reports.length;
     reports[slot] = usage;
     let sum: NonNullable<AdkEvent["usageMetadata"]> | undefined;
@@ -2950,8 +2956,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   }
 
   /** A streamed chunk of a source: one with a finishReason ends its call's stream. */
-  function noteChunk(event: AdkEvent): void {
-    const source = eventSource(event);
+  function noteChunk(event: AdkEvent, turnId: string): void {
+    const source = JSON.stringify([turnId, eventSource(event)]);
     if (event.finishReason !== undefined) streamEnded.add(source);
     if ((event.content?.parts ?? []).some((part) => typeof part.text === "string" && part.text !== "")) heldText.add(source);
     const open = openCallReport.get(source);
@@ -2964,7 +2970,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     messageId: string,
     isPartial: boolean
   ): void {
-    if (isPartial) noteChunk(event);
+    if (isPartial) noteChunk(event, turnId);
     if (isPartial || closedTurns.has(turnId)) return;
     // Every non-partial event contributes its per-round usage to the turn's
     // accumulator — including functionCall rounds, which never close the
