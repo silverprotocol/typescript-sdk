@@ -133,7 +133,7 @@
  */
 
 import type { AgCitation, AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
-import { AgProviderMeta, StreamAssembler, toJsonValueSafe } from "@silverprotocol/core";
+import { AgProviderMeta, StreamAssembler, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
 import { type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -597,6 +597,14 @@ function splitCitations(raw: readonly unknown[], blockText: string): { citations
   return { citations, unmapped };
 }
 
+/**
+ * The schema revisions this package can emit for: what the option `target` accepts. Today that
+ * is its own only. It can be read without creating a normalizer.
+ *
+ * @beta
+ */
+export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
+
 /** Options for {@link createVercelNormalizer}. */
 export interface VercelNormalizerOptions {
   /**
@@ -625,6 +633,14 @@ export interface VercelNormalizerOptions {
    * stamped at construction. The `ext.vercel.*` namespace never follows it.
    */
   threadId?: string;
+  /**
+   * The schema revision to emit for, when a client reads an older one: a value of
+   * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
+   * on the list throws an `UnsupportedRevisionError` here, not later in the stream.
+   *
+   * @beta
+   */
+  target?: string;
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
@@ -641,6 +657,7 @@ function mintInvokeNonce(): string {
  * how its ids stay unique across invokes.
  */
 export function createVercelNormalizer(options: VercelNormalizerOptions = {}): Normalizer {
+  checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   const a = new StreamAssembler();
 
   const threadId = options.threadId ?? THREAD_ID;

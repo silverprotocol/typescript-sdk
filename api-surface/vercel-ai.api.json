@@ -1,4 +1,11 @@
 {
+  "ACCEPTED_REVISIONS": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const ACCEPTED_REVISIONS: readonly string[];"
+    ]
+  },
   "AgEvent": {
     "module": "@silverprotocol/core",
     "tag": "public",
@@ -24,7 +31,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface VercelNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
+      "export interface VercelNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n}"
     ]
   },
   "VercelStreamPart": {
