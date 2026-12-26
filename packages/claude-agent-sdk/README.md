@@ -338,6 +338,11 @@ waits and is not in that list. SDK 0.3.199 and older do not send the list. So
 without `uuid`s, or on such a version, keep waiting messages in your own queue
 and send the next one only when the current answer has ended.
 
+**Send nothing new while you stop a run.** A message sent during the loop can
+still run and start tools. The number of waiting messages does not matter: with
+30 of them, four rounds were the most we saw. If the list is not empty after the
+last round, treat the run as not stopped.
+
 The SDK supports `interrupt()` when `prompt` is a stream of messages, not a
 string. The running command stops, no new tool starts, and the turn closes as
 `turn.abort`. A command in the background goes on until Claude Code has ended.
