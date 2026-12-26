@@ -339,6 +339,41 @@ The open turn then closes with `turn.error`, and the text that had streamed stay
 closed as an error, with the API's code and message. Your error then gets a turn of its
 own. To avoid two, push yours only when no `turn.error` has gone out for this run.
 
+## When an approval is not in the stream
+
+Two kinds of paused runs send no request in the SDK's stream, so this package can't show
+one, and the open turn closes as `aborted` with the reason `stream-truncated`:
+
+- **an agent used as a tool** (`agent.asTool()`) waits for an approval of one of its own tools;
+- **a resumed run answered only some** of the approvals that were open.
+
+The run is only paused: `stream.interruptions` lists what waits. After `flush()`, add a
+paused turn of your own for the requests that were not shown:
+
+```ts
+agEvents.push(...n.flush());
+const shown = new Set(agEvents.flatMap((ev) => (ev.type === "hitl.ask" ? [ev.askId] : [])));
+const asks = stream.interruptions
+  .map(({ rawItem }) => ("callId" in rawItem ? rawItem.callId : rawItem.id))
+  .map((callId) => ({ askId: `approval_${callId}`, kind: "approval" as const, toolCallId: callId }))
+  .filter((ask) => !shown.has(ask.askId));
+if (asks.length > 0) {
+  const turnId = `turn_${runId}_waiting`; // runId: yours, another one for each run
+  let seq = agEvents.at(-1)?.seq ?? -1; // of this run
+  agEvents.push(
+    { type: "turn.start", seq: ++seq, turnId, threadId },
+    ...asks.map((ask) => ({ type: "hitl.ask" as const, seq: ++seq, turnId, ...ask })),
+    { type: "turn.done", seq: ++seq, turnId, outcome: { type: "paused", asks }, finishReason: "paused" },
+  );
+}
+```
+
+- **`agEvents` holds the events of this run only,** and yours continue its `seq`.
+- **Give the turn an id of its own.** Naming the turn that has closed stops the fold.
+- The earlier turn stays `aborted`. To show how the run ended, use the last turn.
+- An inner agent's call is not in the stream either: only your code knows the tool's name
+  and arguments (`interruption.name`, `interruption.arguments`). They can be private.
+
 ## When a guardrail blocks a reply
 
 **A blocked reply's turn can still have the outcome `success`.** Check
