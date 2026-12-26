@@ -126,6 +126,7 @@ By default this version leaves out the image and file parts of a function tool's
 result. The model receives them; the event stream only says that something was
 left out, on the result's `tool.done`, one entry for each part in order:
 
+<!-- not a program: the shape of one member -->
 ```ts
 _meta: { "openai/omittedParts": [{ kind: "image", mediaType: "image/png", bytes: 48213 }] }
 ```

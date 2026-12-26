@@ -1,0 +1,58 @@
+{
+  "claude-agent-sdk": {
+    "query": "import { query } from \"@anthropic-ai/claude-agent-sdk\";",
+    "run": "declare const run: import(\"@anthropic-ai/claude-agent-sdk\").Query;",
+    "abort": "declare const abort: AbortController;"
+  },
+  "core": {
+    "rawWireObjects": "declare const rawWireObjects: import(\"@silverprotocol/core\").JsonValue[];",
+    "rowsFromYourStore": "declare const rowsFromYourStore: import(\"@silverprotocol/core\").JsonValue[];",
+    "requestBody": "declare const requestBody: unknown;",
+    "reply": "declare function reply(status: number, body: object): void;",
+    "reducer": "declare const reducer: import(\"@silverprotocol/core\").Reducer;",
+    "store": "declare const store: { save(value: object): Promise<void> };",
+    "log": "declare const log: { info(...what: unknown[]): void };"
+  },
+  "google-adk": {
+    "z": "import { z } from \"zod\";",
+    "payNow": "declare function payNow(amount: number): Promise<object>;",
+    "sendQuestionToTheUser": "declare function sendQuestionToTheUser(question: { id: string; name: string; args: unknown }): void;"
+  },
+  "openai-agents": {
+    "MCPServerStreamableHttp": "import { MCPServerStreamableHttp } from \"@openai/agents\";",
+    "url": "declare const url: string;",
+    "agEvents": "declare const agEvents: import(\"@silverprotocol/core\").AgEvent[];",
+    "n": "declare const n: ReturnType<typeof import(\"@silverprotocol/openai-agents\").createOpenaiNormalizer>;",
+    "stream": "declare const stream: import(\"@openai/agents\").StreamedRunResult<any, import(\"@openai/agents\").Agent<any, any>>;",
+    "RunState": "import { RunState } from \"@openai/agents\";",
+    "RunToolApprovalItem": "import type { RunToolApprovalItem } from \"@openai/agents\";",
+    "run": "import { run } from \"@openai/agents\";",
+    "agent": "declare const agent: import(\"@openai/agents\").Agent;",
+    "runId": "declare const runId: string;",
+    "sessionId": "declare const sessionId: string;",
+    "threadId": "declare const threadId: string;",
+    "Reducer": "import { Reducer } from \"@silverprotocol/core\";",
+    "requestIdOf": "declare function requestIdOf(item: import(\"@openai/agents\").RunToolApprovalItem): string;",
+    "createOpenaiNormalizer": "import { createOpenaiNormalizer } from \"@silverprotocol/openai-agents\";",
+    "tool": "import { tool } from \"@openai/agents\";",
+    "z": "import { z } from \"zod\";",
+    "Agent": "import type { Agent } from \"@openai/agents\";",
+    "sendMoney": "declare function sendMoney(input: { to: string; amount: number; account: string }): Promise<string>;"
+  },
+  "richtext": {
+    "parseRichText": "import { parseRichText } from \"@silverprotocol/richtext\";"
+  },
+  "vercel-ai": {
+    "echoTool": "declare const echoTool: import(\"ai\").Tool;",
+    "asks": "declare const asks: import(\"@silverprotocol/core\").AgPausedAsk[];",
+    "decisions": "declare const decisions: Record<string, boolean>;",
+    "storedMessages": "declare const storedMessages: import(\"ai\").ModelMessage[];",
+    "streamText": "import { streamText } from \"ai\";",
+    "model": "declare const model: import(\"ai\").LanguageModel;",
+    "tools": "declare const tools: import(\"ai\").ToolSet;",
+    "TextStreamPart": "import type { TextStreamPart } from \"ai\";",
+    "ToolSet": "import type { ToolSet } from \"ai\";",
+    "ToolModelMessage": "import type { ToolModelMessage } from \"ai\";",
+    "calls": "declare const calls: import(\"ai\").ToolCallPart[];"
+  }
+}

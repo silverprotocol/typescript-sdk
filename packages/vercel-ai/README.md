@@ -104,6 +104,7 @@ A tool that needs a person's approval ends the `streamText` run. The normalizer
 then emits one `hitl.ask` per waiting call and closes the turn as **paused**, not
 as success:
 
+<!-- not a program: the shape of two events -->
 ```ts
 { type: "hitl.ask", kind: "approval", askId, toolCallId, reason? }
 { type: "turn.done", outcome: { type: "paused", asks: [/* the same asks */] }, finishReason: "paused" }
