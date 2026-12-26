@@ -1015,6 +1015,46 @@ describe("mapStopReason", () => {
     expect(mapStopReason("model_context_window_exceeded")).toBe("context_window_exceeded");
     expect(mapStopReason(null)).toBe("stop");
   });
+
+  // Every stop reason the Messages API types declare, with the finish reason it
+  // maps to. "unknown" is a decision here, not an oversight: AgFinishReason has
+  // no value for these two, so turn.done carries the native value on
+  // finishReasonRaw (SPEC §8.0).
+  //  - server_timeout: the server's time limit cut the response off. It is not a
+  //    pause_turn: a plain replay does not continue it.
+  //  - schema_enforcement_failed: the output did not match the schema. That can
+  //    be text output as well as a tool call, so it is not malformed_tool_call.
+  const STOP_REASONS = {
+    end_turn: "stop",
+    stop_sequence: "stop",
+    max_tokens: "token_limit",
+    model_context_window_exceeded: "context_window_exceeded",
+    tool_use: "tool_call",
+    pause_turn: "pause_turn",
+    compaction: "pause_turn",
+    refusal: "refusal",
+    server_timeout: "unknown",
+    schema_enforcement_failed: "unknown",
+  } as const;
+
+  it("maps every declared stop reason as the table says", () => {
+    // A stop reason the installed @anthropic-ai/sdk declares and the table
+    // lacks fails the typecheck here, and the error names it. A value the table
+    // has ahead of the installed SDK is fine.
+    type Missing = Exclude<NonNullable<BetaMessage["stop_reason"]>, keyof typeof STOP_REASONS>;
+    const missing: [Missing] extends [never] ? "none" : Missing = "none";
+    expect(missing).toBe("none");
+    for (const [native, finish] of Object.entries(STOP_REASONS)) expect(mapStopReason(native), native).toBe(finish);
+  });
+
+  it("a stop reason with no finish reason of its own keeps its native value on turn.done", () => {
+    for (const native of ["server_timeout", "schema_enforcement_failed"]) {
+      const n = createClaudeNormalizer();
+      const frame = JsonValue.parse({ ...(resultSuccess("end_turn") as object), stop_reason: native });
+      const done = [...n.push(frame), ...n.flush()].filter((e) => e.type === "turn.done");
+      expect(done, native).toEqual([expect.objectContaining({ finishReason: "unknown", finishReasonRaw: native })]);
+    }
+  });
 });
 
 // ─── Extended population tests ───────────────────────────────────────────────
