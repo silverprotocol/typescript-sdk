@@ -311,7 +311,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "claudeLimits" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey" | "adkGoogleSearch" | "openaiWebSearch",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "claudeBackgroundCommand" | "claudeLimits" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey" | "adkGoogleSearch" | "openaiWebSearch",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -330,6 +330,7 @@ export const KNOB_SUPPORT: Readonly<
   // The nested-turn capture ask (2026-09-24): each agent proves the knob by
   // exporting the named symbol; until it does, a capture fails loud.
   claudeSubagents: { frameworks: ["claude"], proof: "claudeSubagentOptions" },
+  claudeBackgroundCommand: { frameworks: ["claude"], proof: "backgroundCommandOptions" },
   claudeLimits: { frameworks: ["claude"], proof: "CLAUDE_LIMITS" },
   openaiHandoff: { frameworks: ["openai"], proof: "openaiHandoffAgent" },
   openaiHandoffs: { frameworks: ["openai"], proof: "openaiHandoffAgents" },

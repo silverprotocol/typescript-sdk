@@ -1,0 +1,546 @@
+[
+  {
+    "seq": 0,
+    "type": "ext.anthropic.frame",
+    "kind": "command_lifecycle",
+    "frame": {
+      "type": "command_lifecycle",
+      "command_uuid": "ea5f3cd9-5a53-4f59-a008-b126409fdf56",
+      "state": "queued",
+      "uuid": "5928b7c8-aa3d-4ad1-b73c-f8a46fe95b83",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:13.640Z"
+    }
+  },
+  {
+    "seq": 1,
+    "type": "ext.anthropic.frame",
+    "kind": "command_lifecycle",
+    "frame": {
+      "type": "command_lifecycle",
+      "command_uuid": "ea5f3cd9-5a53-4f59-a008-b126409fdf56",
+      "state": "started",
+      "uuid": "ff446fd4-5944-438e-beac-981f9c52c63d",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:13.641Z"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 2,
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+    "trigger": {
+      "kind": "user",
+      "ref": "ea5f3cd9-5a53-4f59-a008-b126409fdf56"
+    }
+  },
+  {
+    "type": "message.start",
+    "seq": 3,
+    "id": "msg_011CiQHNsjY3Z18N5pF464id",
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+    "role": "assistant",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "tool.start",
+    "seq": 4,
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+    "name": "Bash",
+    "index": 0,
+    "messageId": "msg_011CiQHNsjY3Z18N5pF464id",
+    "providerExecuted": false
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 5,
+    "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+    "delta": "{\"command\":\"/bin/sleep 12; echo build failed; exit 3\",\"description\":\"Start build placeholder command in background\",\"run_in_background\":true}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 6,
+    "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+    "input": {
+      "command": "/bin/sleep 12; echo build failed; exit 3",
+      "description": "Start build placeholder command in background",
+      "run_in_background": true
+    }
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_011CiQHNsjY3Z18N5pF464id",
+    "metadata": {
+      "user_message_uuid": "ea5f3cd9-5a53-4f59-a008-b126409fdf56",
+      "user_message_uuids": [
+        "ea5f3cd9-5a53-4f59-a008-b126409fdf56"
+      ]
+    },
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "seq": 7
+  },
+  {
+    "seq": 8,
+    "type": "ext.anthropic.frame",
+    "kind": "background_tasks_changed",
+    "frame": {
+      "type": "system",
+      "subtype": "background_tasks_changed",
+      "tasks": [
+        {
+          "task_id": "blahbhfbh",
+          "run_id": "0my4cu4bm-23f8778f",
+          "task_type": "local_bash",
+          "description": "Start build placeholder command in background",
+          "start_time": 1798285634914
+        }
+      ],
+      "uuid": "3f02973d-f0f8-4bba-8cec-2ebe3206c82a",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:14.914Z"
+    }
+  },
+  {
+    "seq": 9,
+    "type": "ext.anthropic.frame",
+    "kind": "task_started",
+    "frame": {
+      "type": "system",
+      "subtype": "task_started",
+      "task_id": "blahbhfbh",
+      "run_id": "0my4cu4bm-23f8778f",
+      "tool_use_id": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+      "description": "Start build placeholder command in background",
+      "is_backgrounded": true,
+      "task_type": "local_bash",
+      "uuid": "42a4eb8c-5935-4be9-868d-c98e3569e833",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:14.914Z"
+    }
+  },
+  {
+    "type": "message.end",
+    "seq": 10,
+    "id": "msg_011CiQHNsjY3Z18N5pF464id",
+    "usage": {
+      "inputTokens": 2904,
+      "cacheReadTokens": 1898,
+      "cacheWriteTokens": 1004,
+      "cumulative": true
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 11,
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+    "content": [
+      {
+        "type": "text",
+        "text": "Command running in background with ID: blahbhfbh. Output is being written to: <redacted-path>. You will be notified when it completes. To check interim output, use Read on that file path."
+      }
+    ],
+    "outcome": "ok",
+    "isError": false,
+    "messageId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ:result",
+    "_meta": {
+      "anthropic/toolResultMeta": {
+        "id": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+        "permission_decision": {
+          "decision": "accept",
+          "source": "config",
+          "reason_type": "rule"
+        }
+      }
+    }
+  },
+  {
+    "type": "message.start",
+    "seq": 12,
+    "id": "msg_011CiQHNwiu9AGMYRSbxpfyH",
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+    "role": "assistant",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "text.start",
+    "seq": 13,
+    "id": "msg_011CiQHNwiu9AGMYRSbxpfyH:text:0",
+    "messageId": "msg_011CiQHNwiu9AGMYRSbxpfyH",
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id"
+  },
+  {
+    "type": "text.delta",
+    "seq": 14,
+    "id": "msg_011CiQHNwiu9AGMYRSbxpfyH:text:0",
+    "messageId": "msg_011CiQHNwiu9AGMYRSbxpfyH",
+    "delta": "The build is running in the background now.",
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id"
+  },
+  {
+    "type": "text.end",
+    "seq": 15,
+    "id": "msg_011CiQHNwiu9AGMYRSbxpfyH:text:0",
+    "messageId": "msg_011CiQHNwiu9AGMYRSbxpfyH",
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id"
+  },
+  {
+    "type": "message.end",
+    "seq": 16,
+    "id": "msg_011CiQHNwiu9AGMYRSbxpfyH",
+    "usage": {
+      "inputTokens": 3209,
+      "cacheReadTokens": 2902,
+      "cacheWriteTokens": 305,
+      "cumulative": true
+    }
+  },
+  {
+    "seq": 17,
+    "type": "ext.anthropic.result-meta",
+    "fastModeDisabledReason": "sdk_opt_in_required",
+    "userMessageUuid": "ea5f3cd9-5a53-4f59-a008-b126409fdf56",
+    "userMessageUuids": [
+      "ea5f3cd9-5a53-4f59-a008-b126409fdf56"
+    ],
+    "queuedTurnCount": 0,
+    "resultIndex": 0,
+    "subagentStats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "modelUsageSinceLastResult": {
+      "claude-haiku-5-5": {
+        "inputTokens": 7390,
+        "outputTokens": 150,
+        "cacheReadTokens": 4800,
+        "cacheWriteTokens": 1309,
+        "reasoningTokens": 0,
+        "costUsd": 0.00041472499999999996,
+        "serverToolRequests": 0,
+        "cumulative": false
+      }
+    }
+  },
+  {
+    "type": "turn.done",
+    "seq": 18,
+    "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
+    "outcome": {
+      "type": "success",
+      "result": "The build is running in the background now."
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 6113,
+      "outputTokens": 132,
+      "cacheReadTokens": 4800,
+      "cacheWriteTokens": 1309,
+      "reasoningTokens": 0,
+      "serverToolRequests": 0,
+      "costUsd": 0.00041472499999999996,
+      "costScope": "query",
+      "cumulative": false,
+      "byModel": {
+        "claude-haiku-5-5": {
+          "inputTokens": 7390,
+          "outputTokens": 150,
+          "cacheReadTokens": 4800,
+          "cacheWriteTokens": 1309,
+          "reasoningTokens": 0,
+          "costUsd": 0.00041472499999999996,
+          "serverToolRequests": 0,
+          "cumulative": true
+        }
+      }
+    }
+  },
+  {
+    "seq": 19,
+    "type": "ext.anthropic.frame",
+    "kind": "command_lifecycle",
+    "frame": {
+      "type": "command_lifecycle",
+      "command_uuid": "ea5f3cd9-5a53-4f59-a008-b126409fdf56",
+      "state": "completed",
+      "uuid": "1d6cd091-4084-4ea3-bda6-d38bfb570f40",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:15.362Z"
+    }
+  },
+  {
+    "seq": 20,
+    "type": "ext.anthropic.frame",
+    "kind": "task_updated",
+    "frame": {
+      "type": "system",
+      "subtype": "task_updated",
+      "task_id": "blahbhfbh",
+      "run_id": "0my4cu4bm-23f8778f",
+      "patch": {
+        "status": "failed",
+        "end_time": 1798285646939
+      },
+      "uuid": "cf9aed58-5ed4-4577-834d-0bee708a36c9",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:26.940Z"
+    }
+  },
+  {
+    "seq": 21,
+    "type": "ext.anthropic.frame",
+    "kind": "task_notification",
+    "frame": {
+      "type": "system",
+      "subtype": "task_notification",
+      "task_id": "blahbhfbh",
+      "run_id": "0my4cu4bm-23f8778f",
+      "tool_use_id": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+      "status": "failed",
+      "output_file": "<redacted-path>",
+      "summary": "Background command \"Start build placeholder command in background\" failed with exit code 3",
+      "duration_ms": 12025,
+      "uuid": "85320e40-ed29-4929-93b6-7bb6839382b4",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:26.940Z"
+    }
+  },
+  {
+    "seq": 22,
+    "type": "ext.anthropic.frame",
+    "kind": "background_tasks_changed",
+    "frame": {
+      "type": "system",
+      "subtype": "background_tasks_changed",
+      "tasks": [],
+      "uuid": "993fc2ab-ea39-4f3a-9f38-6ed68a3dac62",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "written_at": "2026-12-26T11:47:26.940Z"
+    }
+  },
+  {
+    "seq": 23,
+    "type": "ext.anthropic.frame",
+    "kind": "thinking_tokens",
+    "frame": {
+      "type": "system",
+      "subtype": "thinking_tokens",
+      "estimated_tokens": 50,
+      "estimated_tokens_delta": 50,
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "uuid": "319c0d9d-0fb2-4c74-bee6-098fa8770f47"
+    }
+  },
+  {
+    "seq": 24,
+    "type": "ext.anthropic.frame",
+    "kind": "thinking_tokens",
+    "frame": {
+      "type": "system",
+      "subtype": "thinking_tokens",
+      "estimated_tokens": 238,
+      "estimated_tokens_delta": 188,
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "uuid": "97b46d1b-14a5-4f13-9315-44085bfd6aeb"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 25,
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
+    "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c"
+  },
+  {
+    "type": "message.start",
+    "seq": 26,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
+    "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+    "role": "assistant",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "reasoning.start",
+    "seq": 27,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 28,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "delta": "",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
+  },
+  {
+    "type": "reasoning.end",
+    "seq": 29,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
+  },
+  {
+    "type": "reasoning.opaque",
+    "seq": 30,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "kind": "signature",
+    "value": "CAQSrwcKEAgkGAI4AUIIdGhpbmtpbmcSDBS9TjJVInsQ0k2CzRoMLykOgVFzRVuBBuSdIjDZxvsdvFL0M7PsDUieaE82Z0NDUMHNuv1wkUYKgzb7cpcaAsNg23vdREFYaavNKbkqzAbl46EeX1rlazwxleVDf4ds6nuUlp4fT2pyBNV0DoW1YtyzREiZEBNs1scYBDPJjAkPqsyNkiRzBGoehlEYakTedxRe7wYQ8Ofnc2HpvhrOt+YmttOm4zjj6HivZxlpKFIT9zX4yuoWFGP/v3AdFhEeIysqGAslSq0vRNfATckApLbQdITxiVyiUQCJFWQ3lVBraduKn5cKGob5CgWoxKKaZfps3bPFq/IMAEHBwTZbyQ39vEE1A2jv7BZp3u1IqYQVW5MhltZvH274Sxdl/+OlK6jSb26TEMXYn6O6wsY1M9apl0TB7UPOnu7etl+tPKcldHnH9pr4BvGv1slImXhjxSXhSGTIqWW2OHM4ocTEnFY4C5TCskvg9xpl8AHidf6NNL+lZyMQOc5M2oYNvr7yznQ2LcbBMEXi2OPeez7PY35Im4O/JhHpCAS23E6pf5xKeOpl5aidl8bIxL2a01Uq/zphuGcDqoD7Q/s4mkoLpnegsBCnOd4Vjpwj+BF6lmxyAOfJFQGdhkhdJEH9EKxhCB9fZ+54b87/ccT1w4f5OlrNdfT+YbUVNeBSPuKY8cNmfHupxaTo8zVggIBrqKYt7PmrQ9QH3PioR2s3YBZRQrkF0sCddE2BDPcqTFVwS6xQWQNwD58Zb5uPIq3AGaloOZfON8tiMnIjd06cALq1diptdZi7U6Clgvjy235iW+dVcxQZsdd73EPxvNGryK/ZLOMpnON7qsX6xR3KQYhPWVYdW0M7JAWx3HmqzA1eqwRDbvxMphw37obv5OA/vYcLnI9z2e2A6MllNqhmRA3Ju34ZNwA1RsdTP4FyGXH4Un4oMex7c7xYTTsTnIuwoYum2cOha/tF1D3LRfZ3zLutFEWr99o2Uc1JmyORqU/PXZpVY7a2VSV/zFBlDGuBUcN7NtNk0Sw6Q5nB4pk2x0T/EtUAljr4hTiznMXzCdIVuVx0G2H0RGHDtBPvXOEKydAB0MbHJ+nOJEqomNIuT1LjdcIF9RNI2uvYMRxeTxiBz6MDSK9n0Yn4lE7/l3CfnFFF1n5sm998IV8laVCtcivdPZ6hXdRfxYCgxj7t9IMsgyj5rYsXR6EwxSGFC5EqwJlnmPK+ghIc2iyEiX7JGAE=",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
+    "provider": "anthropic"
+  },
+  {
+    "type": "text.start",
+    "seq": 31,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:text:1",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
+  },
+  {
+    "type": "text.delta",
+    "seq": 32,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:text:1",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "delta": "The background command finished with exit code 3. That matches the `exit 3` in the command I ran, which was a placeholder that echoes \"build failed,\" not a real build.",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
+  },
+  {
+    "type": "text.end",
+    "seq": 33,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U:text:1",
+    "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
+  },
+  {
+    "type": "message.end",
+    "seq": 34,
+    "id": "msg_011CiQHPqBGipxBK236FQq9U",
+    "usage": {
+      "inputTokens": 3626,
+      "cacheReadTokens": 3207,
+      "cacheWriteTokens": 415,
+      "cumulative": true
+    }
+  },
+  {
+    "seq": 35,
+    "type": "ext.anthropic.result-meta",
+    "fastModeDisabledReason": "sdk_opt_in_required",
+    "queuedTurnCount": 0,
+    "resultIndex": 1,
+    "subagentStats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "origin": {
+      "kind": "task-notification",
+      "producer": "session-task",
+      "runId": "0my4cu4bm-23f8778f"
+    },
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "modelUsageSinceLastResult": {
+      "claude-haiku-5-5": {
+        "inputTokens": 3626,
+        "outputTokens": 161,
+        "cacheReadTokens": 3207,
+        "cacheWriteTokens": 415,
+        "reasoningTokens": 109,
+        "costUsd": 0.000164845,
+        "serverToolRequests": 0,
+        "cumulative": false
+      }
+    }
+  },
+  {
+    "type": "turn.done",
+    "seq": 36,
+    "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
+    "outcome": {
+      "type": "success",
+      "result": "The background command finished with exit code 3. That matches the `exit 3` in the command I ran, which was a placeholder that echoes \"build failed,\" not a real build."
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 3626,
+      "outputTokens": 161,
+      "cacheReadTokens": 3207,
+      "cacheWriteTokens": 415,
+      "reasoningTokens": 109,
+      "serverToolRequests": 0,
+      "costUsd": 0.00057957,
+      "costScope": "query",
+      "cumulative": false,
+      "byModel": {
+        "claude-haiku-5-5": {
+          "inputTokens": 11016,
+          "outputTokens": 311,
+          "cacheReadTokens": 8007,
+          "cacheWriteTokens": 1724,
+          "reasoningTokens": 109,
+          "costUsd": 0.00057957,
+          "serverToolRequests": 0,
+          "cumulative": true
+        }
+      }
+    }
+  }
+]

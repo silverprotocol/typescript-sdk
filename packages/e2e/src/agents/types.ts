@@ -42,6 +42,8 @@ export interface CaptureRunInput {
   maxTurns?: number;
   /** claude-agent-sdk only: the query's `maxBudgetUsd`. See scenario.ts `claudeLimits`. */
   maxBudgetUsd?: number;
+  /** claude-agent-sdk only: the one shell command the run may start in the background. See scenario.ts `claudeBackgroundCommand`. */
+  backgroundCommand?: string;
   /**
    * The provider API key. Falls back to the framework's own env var. Throws a
    * clear error at ITERATION time (not at import/call time — the boundary is

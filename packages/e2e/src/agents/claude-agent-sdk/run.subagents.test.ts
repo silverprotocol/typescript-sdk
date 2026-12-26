@@ -4,6 +4,7 @@
  * end-of-input gate that holds a streaming-input capture open until every
  * background sub-run has reported. All pure: no SDK, no network.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { UUID } from "node:crypto";
 import {
@@ -47,6 +48,18 @@ describe("claudeSubagentOptions", () => {
 });
 
 describe("createBackgroundTracker", () => {
+  it("a background shell command: named by its task_started, held until its notice and the turn after it; a foreground one is not held", () => {
+    const t = createBackgroundTracker();
+    t.observe({ type: "system", subtype: "task_started", task_id: "f", tool_use_id: "c0", task_type: "local_bash", is_backgrounded: false });
+    expect(t.canEnd()).toBe(true);
+    t.observe({ type: "system", subtype: "task_started", task_id: "b", tool_use_id: "c1", task_type: "local_bash", is_backgrounded: true });
+    t.observe({ type: "result" });
+    expect([t.pending(), t.canEnd()]).toEqual([["c1"], false]);
+    t.observe({ type: "system", subtype: "task_notification", task_id: "b", tool_use_id: "c1", status: "failed" });
+    expect(t.canEnd()).toBe(false);
+    t.observe({ type: "result" });
+    expect(t.canEnd()).toBe(true);
+  });
   const launch = (id: string, status = "async_launched", agentId = "agent_1"): unknown => ({
     type: "user",
     message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "launched" }] },
@@ -172,5 +185,16 @@ describe("capture isolation: never write outside the capture's tree, never load 
     expect(mergeHooks(undefined, sub.hooks)).toBe(sub.hooks);
     expect(mergeHooks(undefined, undefined)).toBeUndefined();
     expect(claudeSubagentOptions({ allowedTools: [] })).toEqual({});
+  });
+});
+
+describe("the recording of a background command that fails late", () => {
+  it("the command's notice comes after the turn's result and before a second one, whose origin is the notice", () => {
+    const frames = JSON.parse(readFileSync(new URL("../../../corpus/background-command-fails-haiku55/claude.native.json", import.meta.url), "utf8")) as Array<{ type: string; subtype?: string; status?: string; origin?: { kind?: string } }>;
+    const results = frames.flatMap((f, i) => (f.type === "result" ? [i] : []));
+    const notice = frames.findIndex((f) => f.subtype === "task_notification");
+    expect([results.length, frames[notice]?.status, frames[results[1] ?? -1]?.origin?.kind]).toEqual([2, "failed", "task-notification"]);
+    expect(notice).toBeGreaterThan(results[0] as number);
+    expect(notice).toBeLessThan(results[1] as number);
   });
 });

@@ -1,0 +1,5 @@
+{
+  "name": "background-command-fails-haiku55",
+  "prompt": "Start the build in the background with the Bash tool: command exactly `/bin/sleep 12; echo build failed; exit 3`, run_in_background true. Then answer at once with one sentence that it is running. Do not wait for it and do not read its output.",
+  "claudeBackgroundCommand": "/bin/sleep 12; echo build failed; exit 3"
+}

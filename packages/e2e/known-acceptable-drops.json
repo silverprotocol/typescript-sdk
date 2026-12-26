@@ -5532,5 +5532,53 @@
     "frameworks": [
       "adk"
     ]
+  },
+  {
+    "path": "[*].tool_use_result.stdout",
+    "reason": "claude: the built-in Bash tool's own result record (tool_use_result), beside the tool_result block. First seen 2026-12-26 (background-command-fails-haiku55). The command's output, its error output included: the same as the result's text, except for very long output, where the text holds only the beginning (about 2,000 characters) and this member the first 30,000. The model does not get the rest either, and it can be large and private, so nothing carries it. A command that fails or is stopped has no such record, only the text (runs on 0.3.348).",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].tool_use_result.stderr",
+    "reason": "claude: the built-in Bash tool's own result record (tool_use_result), beside the tool_result block. First seen 2026-12-26 (background-command-fails-haiku55). Empty in every run on 0.3.348: the SDK puts the error output into stdout, and the result's text has it.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].tool_use_result.interrupted",
+    "reason": "claude: the built-in Bash tool's own result record (tool_use_result), beside the tool_result block. First seen 2026-12-26 (background-command-fails-haiku55). Whether the command was stopped. False in every run on 0.3.348: a stopped call has no such record.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].tool_use_result.isImage",
+    "reason": "claude: the built-in Bash tool's own result record (tool_use_result), beside the tool_result block. First seen 2026-12-26 (background-command-fails-haiku55). A display flag of the CLI.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].tool_use_result.noOutputExpected",
+    "reason": "claude: the built-in Bash tool's own result record (tool_use_result), beside the tool_result block. First seen 2026-12-26 (background-command-fails-haiku55). A display flag of the CLI.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].thinking_duration_ms",
+    "reason": "claude: how long the model thought, measured by the CLI, on an assistant frame. First seen 2026-12-26 (background-command-fails-haiku55). The SDK's types do not declare it (up to 0.3.358), AgJSON has no field for the time a reasoning block took, and nothing carries it.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
   }
 ]

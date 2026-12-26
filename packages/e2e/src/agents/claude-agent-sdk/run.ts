@@ -45,6 +45,8 @@ export interface CaptureRunInput {
   maxTurns?: number;
   /** The query's `maxBudgetUsd`; see scenario.ts `claudeLimits`. */
   maxBudgetUsd?: number;
+  /** The one shell command the run may start in the background; see `backgroundCommandOptions`. */
+  backgroundCommand?: string;
   /**
    * Anthropic API key. Falls back to `process.env.ANTHROPIC_API_KEY`.
    * Throws a clear error at iteration time (not at import time) when absent.
@@ -142,6 +144,11 @@ export interface CaptureRunInput {
       }
     >
   >;
+}
+
+/** The built-in Bash tool, allowed for exactly the scenario's command: any other command is denied. Pure. */
+export function backgroundCommandOptions(command: string | undefined, allowedTools: readonly string[]): { tools?: string[]; allowedTools?: string[] } {
+  return command === undefined ? {} : { tools: ["Bash"], allowedTools: [...allowedTools, `Bash(${command})`] };
 }
 
 /** The options the `claudeLimits` knob drives, and the harness's proof that this
@@ -319,7 +326,11 @@ export function createBackgroundTracker(): {
       }
       if (msg["type"] === "system" && typeof msg["task_id"] === "string") {
         const named = typeof msg["tool_use_id"] === "string" ? msg["tool_use_id"] : undefined;
-        if (msg["subtype"] === "task_started" && named !== undefined) toolUseByTask.set(msg["task_id"], named);
+        if (msg["subtype"] === "task_started" && named !== undefined) {
+          toolUseByTask.set(msg["task_id"], named);
+          // A background shell command has no launch status on its result; this frame names it.
+          if (msg["task_type"] === "local_bash" && msg["is_backgrounded"] === true) pending.add(named);
+        }
         if (msg["subtype"] === "task_notification") {
           const key = named ?? toolUseByTask.get(msg["task_id"]);
           if (key !== undefined && pending.delete(key)) awaitingWokenResult = true;
@@ -531,7 +542,7 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
   // A background subagent needs streaming-input mode: a plain string prompt ends
   // the input at the first result, before its task_notification can arrive.
   const background =
-    input.subagents !== undefined && Object.values(input.subagents).some((d) => d.background === true)
+    input.backgroundCommand !== undefined || (input.subagents !== undefined && Object.values(input.subagents).some((d) => d.background === true))
       ? { tracker: createBackgroundTracker(), gate: createEndGate(BACKGROUND_HOLD_CAP_MS) }
       : undefined;
   // The Stop capture holds the input open until the first result frame (see
@@ -572,6 +583,7 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
         : {}),
       ...extras,
       ...subagentExtras,
+      ...backgroundCommandOptions(input.backgroundCommand, input.allowedTools),
       ...(hooks !== undefined ? { hooks } : {}),
       abortController,
     },

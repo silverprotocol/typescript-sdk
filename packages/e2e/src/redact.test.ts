@@ -92,6 +92,14 @@ describe("redactNative", () => {
     expect(JSON.stringify(redactNative(native))).toBe(JSON.stringify(native));
   });
 
+  it("replaces a local path inside running text, and nothing else of the text", () => {
+    const text = (path: string) => `Output is being written to: ${path}. Use "${path}" to read it.`;
+    for (const path of ["/private/tmp/claude-501/-Users-someone-app/4f/tasks/b0.output", "/tmp/claude-1000/x/tasks/b0.output", "/Users/someone/app/a.txt", "/home/someone/app/a.txt", "C:\\Users\\someone\\a.txt", "/private/var/folders/ab/cd/T/x.log"]) {
+      expect(redactNative([{ type: "tool_result", content: text(path) }]), path).toEqual([{ type: "tool_result", content: text(REDACTED_PATH) }]);
+      expect(JSON.stringify(redactNative(text(path)))).not.toContain("someone");
+    }
+    for (const kept of ["https://example.com/Users/", "https://example.com/homepage/x", "a /tmp/other/file", "/usr/bin/node", "either/or", "GET /users/42"]) expect(redactNative(kept)).toBe(kept);
+  });
   it("puts a fingerprint in place of the token of a Google Search redirect link, also in text around it", () => {
     const link = (token: string) => `https://vertexaisearch.cloud.google.com/grounding-api-redirect/${token}`;
     const [a, b] = [link("AUZIYQ_first-token=="), link("AUZIYQ_second-token%3D")];

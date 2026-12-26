@@ -238,6 +238,10 @@ export const Scenario = z.object({
     )
     .refine((r) => Object.keys(r).length > 0, "claudeSubagents needs at least one agent")
     .optional(),
+  // Background-command knob (claude-agent-sdk only, 2026-12-26): the run gets the built-in
+  // Bash tool, allowed for exactly this command, and stays open until the command has
+  // reported and the turn that its report starts has closed.
+  claudeBackgroundCommand: z.string().min(1).optional(),
   // Limits knob (claude-agent-sdk only, 2026-12-26): the query's `maxTurns` and
   // `maxBudgetUsd`, set low to record a run that a limit stops. The SDK throws
   // after such a result, so the scenario sets expectError too.

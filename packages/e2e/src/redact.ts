@@ -86,6 +86,15 @@ const redactRedirects = (s: string): string =>
   s.replace(REDIRECT_TOKEN, (_, path: string, token: string) =>
     path + (/^redacted-[0-9a-f]{12}$/.test(token) ? token : `redacted-${createHash("sha256").update(token).digest("hex").slice(0, 12)}`));
 
+/**
+ * A local path inside running text: a tool result of the Claude CLI names the output file of a
+ * background command in a sentence, and that path holds the operator's account name. A home
+ * directory (macOS, Linux, Windows) or the CLI's own temporary directory, up to the next space or
+ * quote; the punctuation that ends the sentence stays.
+ */
+const LOCAL_PATH = /(?:(?:\/private)?(?:\/var\/folders|\/tmp\/claude-\d+)|\/(?:Users|home)|\b[A-Za-z]:\\Users)[\\/][^\s"'`<>]*[^\s"'`<>.,;:!?)\]}]/g;
+const redactText = (s: string): string => redactRedirects(s).replace(LOCAL_PATH, REDACTED_PATH);
+
 /** Every string leaf of `v` becomes REDACTED_PATH; structure and other values stay. */
 function redactPathLeaves(v: JsonValue): JsonValue {
   if (typeof v === "string") return REDACTED_PATH;
@@ -107,7 +116,7 @@ function redactPathLeaves(v: JsonValue): JsonValue {
  * object value.
  */
 export function redactNative(value: JsonValue): JsonValue {
-  if (typeof value === "string") return redactRedirects(value);
+  if (typeof value === "string") return redactText(value);
   if (Array.isArray(value)) return value.map(redactNative);
   if (value === null || typeof value !== "object") return value;
   const out: { [k: string]: JsonValue } = {};
