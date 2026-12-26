@@ -685,9 +685,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-extension.np.hc": {
@@ -698,9 +698,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-extension.prog.bare": {
@@ -711,9 +711,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-extension.prog.hc": {
@@ -724,15 +724,15 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-prefix.np.bare": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -742,10 +742,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -753,9 +751,9 @@
   ]
  },
  "replace-first-final-prefix.np.hc": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -765,10 +763,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -776,9 +772,9 @@
   ]
  },
  "replace-first-final-prefix.prog.bare": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -788,10 +784,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -799,9 +793,9 @@
   ]
  },
  "replace-first-final-prefix.prog.hc": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -811,10 +805,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -834,11 +826,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -858,11 +848,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -882,11 +870,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -906,11 +892,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -1003,9 +987,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 14,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 20,
+   "under": 6
   }
  },
  "set-model-response.prog.hc": {
@@ -1016,9 +1000,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 14,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 20,
+   "under": 6
   }
  },
  "strip-every-final-usage-loop.np.bare": {

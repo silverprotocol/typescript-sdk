@@ -74,7 +74,7 @@ describe("the oracle's match and move rules", () => {
     expect(as(wanted, event(true, { text: "Looking", thought: true }), done)).toEqual(["MATCH", 0, 0, undefined]);
     expect(as(wanted, event(true, { text: "Looking" }), done)).toEqual(["OVER+UNDER", 7, 7, []]);
     expect(as(wanted, done)).toEqual(["UNDER", 0, 7, []]);
-    expect(as(wanted, event(true, { text: "Looking", thought: true }), event(false, { text: "Looking", thought: true }), event(true, { text: "Looking on", thought: true }), done)).toEqual(["OVER", 17, 0, ["Looking", "Looking", "Looking on"]]);
+    expect(as(wanted, event(true, { text: "Looking", thought: true }), event(false, { text: "Looking", thought: true }), event(true, { text: "Looking on", thought: true }), done)).toEqual(["OVER", 10, 0, ["Looking", "Looking on"]]);
     expect(as(oracle([u("Done.")]), event(true, { text: "Looking", thought: true }), done)).toEqual(["MATCH", 0, 0, undefined]);
   });
 

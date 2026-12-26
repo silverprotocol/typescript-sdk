@@ -34,10 +34,8 @@
   "park": true,
   "status": "known-defect",
   "blocks": [
-   "Sun",
-   "ny",
-   "Sun",
-   "ny"
+   "Sunny",
+   "Sunny"
   ],
   "units": [
    "Sunny",
@@ -52,10 +50,8 @@
   "park": true,
   "status": "known-defect",
   "blocks": [
-   "Sun",
-   "ny",
-   "Sun",
-   "ny"
+   "Sunny",
+   "Sunny"
   ],
   "units": [
    "Sunny",
@@ -190,8 +186,7 @@
   "park": true,
   "status": "known-defect",
   "blocks": [
-   "And ",
-   "so",
+   "And so",
    "then"
   ],
   "units": [
@@ -207,8 +202,7 @@
   "park": true,
   "status": "known-defect",
   "blocks": [
-   "And ",
-   "so",
+   "And so",
    "then"
   ],
   "units": [
@@ -224,8 +218,7 @@
   "park": true,
   "status": "known-defect",
   "blocks": [
-   "And ",
-   "so",
+   "And so",
    "then"
   ],
   "units": [
@@ -241,8 +234,7 @@
   "park": true,
   "status": "known-defect",
   "blocks": [
-   "And ",
-   "so",
+   "And so",
    "then"
   ],
   "units": [

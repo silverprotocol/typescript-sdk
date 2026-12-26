@@ -311,9 +311,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 8,
+   "under": 3
   }
  },
  "chrome-loop-strip-first-state-streamed-prefix.np.hc": {
@@ -324,9 +324,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 8,
+   "under": 3
   }
  },
  "chrome-loop-strip-first-state.np.bare": {
@@ -337,9 +337,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "chrome-loop-strip-first-state.np.hc": {
@@ -350,9 +350,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "chrome-loop-strip-first.np.bare": {
@@ -363,9 +363,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "chrome-loop-strip-first.np.hc": {
@@ -376,9 +376,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "chrome-single-stream.np.bare": {
@@ -462,9 +462,9 @@
   }
  },
  "custom-final-strict-prefix.np.bare": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -474,17 +474,16 @@
    "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hel"
   ]
  },
  "custom-final-strict-prefix.np.hc": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -494,8 +493,7 @@
    "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hel"
@@ -1159,9 +1157,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "live-goaway-resumption-mid-text.live.hc": {
@@ -1172,9 +1170,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "live-grounding-between-chunks.live.bare": {
@@ -1226,8 +1224,7 @@
   "park": false,
   "status": "known-defect",
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Hello"
   ],
   "units": [
@@ -1241,8 +1238,7 @@
   "park": false,
   "status": "known-defect",
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Hello"
   ],
   "units": [
@@ -1285,13 +1281,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -1306,13 +1301,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -1327,13 +1321,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -1348,13 +1341,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -2045,13 +2037,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -2066,13 +2057,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -2087,13 +2077,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -2108,13 +2097,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 2,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 3
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -3197,9 +3185,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-extension.np.hc": {
@@ -3210,9 +3198,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-extension.prog.bare": {
@@ -3223,9 +3211,9 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-extension.prog.hc": {
@@ -3236,15 +3224,15 @@
   "status": "clean",
   "alt": {
    "reading": "raw",
-   "verdict": "OVER",
-   "over": 6,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 11,
+   "under": 5
   }
  },
  "replace-first-final-prefix.np.bare": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -3254,10 +3242,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -3265,9 +3251,9 @@
   ]
  },
  "replace-first-final-prefix.np.hc": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -3277,10 +3263,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -3288,9 +3272,9 @@
   ]
  },
  "replace-first-final-prefix.prog.bare": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -3300,10 +3284,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -3311,9 +3293,9 @@
   ]
  },
  "replace-first-final-prefix.prog.hc": {
-  "verdict": "OVER",
-  "over": 2,
-  "under": 0,
+  "verdict": "OVER+UNDER",
+  "over": 5,
+  "under": 3,
   "park": false,
   "status": "stated-residual",
   "alt": {
@@ -3323,10 +3305,8 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
-   "Hi ",
-   "there"
+   "Hello",
+   "Hi there"
   ],
   "units": [
    "Hel",
@@ -3346,11 +3326,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -3370,11 +3348,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -3394,11 +3370,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -3418,11 +3392,9 @@
    "under": 0
   },
   "blocks": [
-   "Hel",
-   "lo",
+   "Hello",
    "Redacted.",
-   "Hi ",
-   "there"
+   "Hi there"
   ],
   "units": [
    "Redacted.",
@@ -4061,13 +4033,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 3,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 2
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -4082,13 +4053,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 3,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 2
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -4103,13 +4073,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 3,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 2
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
@@ -4124,13 +4093,12 @@
   "status": "known-defect",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 3,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 5,
+   "under": 2
   },
   "blocks": [
-   "Hel",
-   "lo"
+   "Hello"
   ],
   "units": [
    "Hello",
