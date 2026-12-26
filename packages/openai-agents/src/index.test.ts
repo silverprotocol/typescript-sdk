@@ -5704,7 +5704,21 @@ describe("createOpenaiNormalizer — a run the host stopped", () => {
     expect(run(open, [STOP, error]).said).toEqual(run(open, [STOP]).said);
     expect(run(open, [error, STOP]).said).toEqual(run(open, [error]).said);
     expect(run(open, [STOP, STOP]).said).toEqual(run(open, [STOP]).said);
-    expect(run([], [STOP, error]).said).toEqual([]);
+    const waiting = [...round("r1"), called, asked]; // closes as paused
+    expect(run(waiting, [STOP, error]).said).toEqual(run(waiting, [STOP]).said);
+  });
+
+  it("a stop that found every turn closed decides nothing: an error after it is reported, once", () => {
+    const error: JsonValue = { type: "__host_error__", code: "x", message: "m", guardrail: { type: "output" } };
+    for (const natives of [[], text("r1", ["a"]), other]) {
+      const plain = run(natives, [error]).said;
+      expect(plain.map((ev) => ev.type)).toEqual(expect.arrayContaining(["guardrail.result", "turn.error"]));
+      expect(run(natives, [STOP, error]).said).toEqual(plain);
+      expect(run(natives, [STOP, STOP, error, error, STOP]).said).toEqual(plain);
+      // A native after both is still only named.
+      const late = run(natives, [STOP, error, ...text("r9", ["z"])]).said.slice(plain.length);
+      expect(late.map((ev) => (ev.type === "ext.openai.unparsed" ? ev.name : ev.type))).toEqual(["native-after-stop", "native-after-stop", "native-after-stop"]);
+    }
   });
 
   it("flush() adds no second terminal, and a native that still arrives neither reopens nor closes a turn", () => {
@@ -5715,7 +5729,9 @@ describe("createOpenaiNormalizer — a run the host stopped", () => {
       expect(outcomes(r)).toEqual(["cancelled"]);
       const exts = said.filter((ev) => ev.type.startsWith("ext.openai."));
       expect(exts).toHaveLength(late.length);
-      expect(exts[0]).toMatchObject({ name: "native-after-stop", event: "raw_model_stream_event" });
+      expect(exts.map((ev) => (ev.type === "ext.openai.unparsed" ? [ev.name, ev.event] : [ev.type]))).toEqual(
+        late.map((native) => ["native-after-stop", native === result ? "run_item_stream_event" : "raw_model_stream_event"]),
+      );
       expect(JSON.stringify(exts)).not.toMatch(/Hello|delta/);
       expect(said.filter((ev) => !ev.type.startsWith("ext.openai."))).toEqual(run(natives, [STOP]).said);
     }
