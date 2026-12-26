@@ -237,7 +237,7 @@
         },
         "errorMessage": {
           "disposition": "handled",
-          "note": "turn.error `message` \u2014 gates whether a completed turn with errorCode closes via closeTurnError (both set) vs closeTurnDone (errorCode alone, e.g. a non-fatal block reason). With a string errorCode that has a visible character the message is mapped or carried as it is; without one (ADK's A2A relay can report a failed call so) one fixed statement stands in for it, whoever wrote the event: in the event-level provider-raw block (driveAdkTopLevel) while the turn is open, as the turn.error message when any errorCode closes the turn, and in an ext.google.unparsed native."
+          "note": "turn.error `message` \u2014 gates whether a completed turn with errorCode closes via closeTurnError (both set) vs closeTurnDone (errorCode alone, e.g. a non-fatal block reason). With a string errorCode that has a visible character the message is mapped or carried as it is, but for a relay's own failed call (errorCode A2A_CLIENT_ERROR, or an a2a:error entry), whose message a fixed statement replaces, as it does an exact copy of that message in the error member of a later output or function response; without one (ADK's A2A relay can report a failed call so) one fixed statement stands in for it, whoever wrote the event: in the event-level provider-raw block (driveAdkTopLevel) while the turn is open, as the turn.error message when any errorCode closes the turn, and in an ext.google.unparsed native."
         },
         "interrupted": {
           "disposition": "handled",
