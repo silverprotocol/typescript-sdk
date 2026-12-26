@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-6fc40c5a-5d72-45c2-96e1-08cfe98170b2",
+    "invocationId": "e-317fe41a-2417-4273-a685-347e62ce441f",
     "author": "spike",
-    "id": "RcbMhAlU",
+    "id": "B9V8DKfp",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,7 +10,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491507441,
+    "timestamp": 1798246166174,
     "content": {
       "parts": [
         {
@@ -19,9 +19,9 @@
             "args": {
               "topic": "conformance probes"
             },
-            "id": "call_13921188647899609597"
+            "id": "call_8842397625220440252"
           },
-          "thoughtSignature": "EssCCsgCAVjVB3tPq494apxvjH1uT6yfDc0zVH/9glNMYigSmVGX1l2c/WrJurV3mD69hExhX645+ydP/964jxZmvFzlfQs/ojBe+AjeJ0ilIoDa4GL5mThzhI8GRff1N6kUW+44jUg2uiMQB8pMfftNm5Ta3Pt6Oxdt/1Usx/qX5L9BWM7m5SLJk2QVOZ+g7esCQaO8pzubJhimIRCpK0K/7OX0biXnXdVEJ/nNWQD/AnUxBa3nhMnsgtGNZurhxMyuCG9VNq6CvyMx1pkqVgeXHOnpODlBZrro102361PQEvxWfUubN0QinHX13YehFA9YwNdYv2bRJXPjgGKy5KTFfR/Tk94VbiwVLnEyRjU4RratbmVMBF28/Doxmk8gL7smoBat4lXQl2PkrC/iogOAlIE1qZ8X6qCZl98EYYpMI99PUtuDZgQW/pnIBA=="
+          "thoughtSignature": "EoAECv0DAVjVB3uXY+Pzzm41rBKMMk505ZSDQ37gtuxtU4GOG88/VG1bsZHCXuCW3vKQ0E+wsblr7and1ilPp26MUvXrzfsuwDZxgtNo1QqZB+HdjkkATSYDMMtnyS1vIlbBHSBOzrFd6/1DHZRUKk6cNFwAh0VlgBsW4ULYSrygoSAIoT8mTY63jTeFe0W3j6TyLk0HrrB4xyfUMDPpAz7N7QqCL6bf7hs92QYHuWZ8a5ikAMWYT2Ei4pBz+cOwv8XR8ADRuIZJp1f8WqmbZ+U8ki0C8y+ZY1KletDxvQ1TJY5I2A9326eU+RDztzHPdxwSH9MV5TgEMEkfOaHNlAOkMWiMDGfX18/QJj3Dxvod+Y2mPC62wf9ZQIk4XzIBCjQj5MCkbNsjStfpIeI3Lx16H7EZlIuTxNe4UthN/rWYB63CfKEz7EFIspDrd28wvnwzlkRArTFo9btzAGsdukRZm7g4Yd9Nla7X+/+sQnQiKPKkqpQkLJWfZFEJv5yS7lnd6G55kBuqlNNh/WxhkcL+wfn0CsrJYrLUwk++MxiK3V/Q3hQwEnvmIueyN4IpE87sWReHO5AJrqLd0CnNwi19j7Cl0dXXLjUstCt+dAqLX3a0NwM0x0n9XqNowx9RnHVx6sgF881khGEG8dvmNUAVilJQM3qQ3Wq1ZGn3iijAP3I="
         }
       ],
       "role": "model"
@@ -29,27 +29,28 @@
     "usageMetadata": {
       "promptTokenCount": 114,
       "candidatesTokenCount": 18,
-      "totalTokenCount": 171,
+      "totalTokenCount": 219,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
           "tokenCount": 114
         }
       ],
-      "thoughtsTokenCount": 39,
+      "thoughtsTokenCount": 87,
       "serviceTier": "standard"
     },
-    "finishReason": "STOP"
+    "finishReason": "STOP",
+    "modelVersion": "gemini-3.8-flash"
   },
   {
-    "invocationId": "e-6fc40c5a-5d72-45c2-96e1-08cfe98170b2",
+    "invocationId": "e-317fe41a-2417-4273-a685-347e62ce441f",
     "author": "spike",
     "content": {
       "role": "user",
       "parts": [
         {
           "functionResponse": {
-            "id": "call_13921188647899609597",
+            "id": "call_8842397625220440252",
             "name": "find_doc",
             "response": {
               "content": [
@@ -85,14 +86,14 @@
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {}
     },
-    "id": "iWkMAzR9",
+    "id": "jRcpwW6D",
     "longRunningToolIds": [],
-    "timestamp": 1797491507465
+    "timestamp": 1798246166181
   },
   {
-    "invocationId": "e-6fc40c5a-5d72-45c2-96e1-08cfe98170b2",
+    "invocationId": "e-317fe41a-2417-4273-a685-347e62ce441f",
     "author": "spike",
-    "id": "pTAdiTEh",
+    "id": "A5nffles",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -100,30 +101,31 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491509024,
+    "timestamp": 1798246168038,
     "content": {
       "parts": [
         {
-          "text": "The document about \"conformance probes\" is named `conformance-probe-resource-link.md` (titled \"Conformance probe: resource link\").",
-          "thoughtSignature": "EscDCsQDAVjVB3sPu0iOrwsKZlSI9FMTCgmSPxv4jeK1AuToBD9kN7aVSu+c1SJ2COoTACACVDEIsjRNWSeMymBvdv0vcEn26RrGy90GSXBvCks7s6mcKHhrKEeTUGhwxXHyID1ofjWbcrFpZATZX1SeflhzVFc/oL0RDp8KV/3ZPjk1yya33kCou8aF/48SI7qrZw6NP0S4yZUoddi7PW9NbGEWxxMOXLGpz5sYVj+Trkkw8a+jESO385cZVb72mIwjoe12PQ9daXT3VKfVJBf4Nm0VLy8dMWREIb19D+H6YD8NN3eMytN+0l8Yg7R9/Gjzn2Cw939Hg78T2eIzMhXqirzBQBuX1XbsAxfmzbg+vewL+mNa1T+v6cUEUiN+y1Xx7wScmEf6TlQjOu0+8f5jNSUSiedkqa9g/kfmQg19mEW+12Ou7WawQMRxHggJw+KSPII0+LZKmISdqb6YBVjQ6v+zgXVmibMCKRlKaZinAhnrJv1yLqDjpjEcIk4W0nMek045+riEO85rqm6KcecRO10k6zQq3HsRI4G+EqvMcrWbERch9B7V+6d0itfKkmFuO34+OtJ62l/l1nadLIn0Si2zQ7s6Uho="
+          "text": "The document about 'conformance probes' is `conformance-probe-resource-link.md` (titled \"Conformance probe: resource link\").",
+          "thoughtSignature": "Eq0DCqoDAVjVB3ta32/W/amQyxP7EbsWRVeVH1Dkros2uAvP2ej/0RJv7WpbS5/iO0fNrPxaikVRKO4T1H121nX68eLMB7wgYB6ZT+zPTD6dn0JUu4TdrHTMQvT1e2MmLYcc1eUR+6PLvtlpkrz1NqKS9HDBClgszaLx0Cxt53WyhEi4iNpweBzxwiPKzsI82jllv+iSKLtN7GUYxUIqjenHoKMeTyY7+mNEuiFYiHlUhGgVyNS4KtUvoiM07orxHvI1ntK2SAjswp54tQxi+fCcly9aUHJaM0J1KA0Wq8PN29xVM36fSVXwDsIPYHpxIc+cUZduph0A7ksmxp9jTwu5e3dmqNH/Z4U0N4KPB9YsAl2owZh9/XWAJFj5yYGBW7KQgu9Dvt8Vek9ynHKzmcfu1USE4XnM5+ytq1vSV0gljy4cJzhEgDeCBveUV0TWkEJDacVK8YC9NaDRP71bvDm4Uf7AI+C3LJ8/kaCFsaAuS4Ik9v871c5ldywoykExqXeoTV0XrlH1DTUs2haJfCkie+tYN8d28ZpX9nl1VA8KDCauEq2fA8eWwGnx+ONV"
         }
       ],
       "role": "model"
     },
     "usageMetadata": {
-      "promptTokenCount": 307,
-      "candidatesTokenCount": 31,
-      "totalTokenCount": 404,
+      "promptTokenCount": 355,
+      "candidatesTokenCount": 30,
+      "totalTokenCount": 450,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
-          "tokenCount": 307
+          "tokenCount": 355
         }
       ],
-      "thoughtsTokenCount": 66,
+      "thoughtsTokenCount": 65,
       "serviceTier": "standard"
     },
-    "finishReason": "STOP"
+    "finishReason": "STOP",
+    "modelVersion": "gemini-3.8-flash"
   },
   {
     "type": "__host_complete__"

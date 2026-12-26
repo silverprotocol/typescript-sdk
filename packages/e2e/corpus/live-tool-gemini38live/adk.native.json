@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "muF5pZlb",
+    "id": "AtBf2SH1",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,16 +10,16 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491592013,
+    "timestamp": 1798246231409,
     "liveSessionResumptionUpdate": {
       "newHandle": "<redacted>",
       "resumable": true
     }
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "932C80Qw",
+    "id": "h1xlhNzt",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -27,7 +27,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491592617,
+    "timestamp": 1798246231947,
     "content": {
       "role": "model",
       "parts": [
@@ -37,7 +37,7 @@
             "args": {
               "message": "conformance-probe-live"
             },
-            "id": "call_2749786617554778046"
+            "id": "call_17945696734626975070"
           }
         }
       ]
@@ -45,14 +45,14 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
     "content": {
       "role": "user",
       "parts": [
         {
           "functionResponse": {
-            "id": "call_2749786617554778046",
+            "id": "call_17945696734626975070",
             "name": "echo",
             "response": {
               "content": [
@@ -72,14 +72,14 @@
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {}
     },
-    "id": "gTu5ckog",
+    "id": "reVEVJma",
     "longRunningToolIds": [],
-    "timestamp": 1797491592640
+    "timestamp": 1798246231970
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "YBAEdSG3",
+    "id": "BEo0BUR2",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -87,29 +87,29 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491592641,
+    "timestamp": 1798246231971,
     "usageMetadata": {
-      "promptTokenCount": 666,
-      "responseTokenCount": 15,
-      "totalTokenCount": 781,
+      "promptTokenCount": 1335,
+      "totalTokenCount": 1518,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
-          "tokenCount": 395
+          "tokenCount": 396
         },
         {
           "modality": "AUDIO",
           "tokenCount": 222
         }
       ],
-      "thoughtsTokenCount": 100
+      "thoughtsTokenCount": 72,
+      "candidatesTokenCount": 111
     },
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "N2HfIXwB",
+    "id": "CxTczrx8",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -117,14 +117,14 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491592641,
+    "timestamp": 1798246231972,
     "turnComplete": true,
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "Ga7qRUTu",
+    "id": "v5LLMQ3n",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -132,13 +132,13 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593394,
+    "timestamp": 1798246232583,
     "content": {
       "parts": [
         {
           "inlineData": {
             "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:6400 chars>"
+            "data": "<audio-elided:4 chars>"
           }
         }
       ],
@@ -147,9 +147,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "s53n9Knr",
+    "id": "6HCSr84a",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -157,17 +157,17 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593394,
+    "timestamp": 1798246232583,
     "outputTranscription": {
-      "text": "The tool returned ",
+      "text": "The tool ",
       "finished": false
     },
     "partial": true
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "HmdlUT8k",
+    "id": "mqSgrRFd",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -175,7 +175,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593394,
+    "timestamp": 1798246232595,
     "content": {
       "parts": [
         {
@@ -190,9 +190,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "cqug63J4",
+    "id": "A8cywZIS",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -200,13 +200,13 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593395,
+    "timestamp": 1798246232625,
     "content": {
       "parts": [
         {
           "inlineData": {
             "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:10240 chars>"
+            "data": "<audio-elided:15360 chars>"
           }
         }
       ],
@@ -215,9 +215,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "orCIpxtO",
+    "id": "ebHRtR9a",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -225,7 +225,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593440,
+    "timestamp": 1798246232644,
     "content": {
       "parts": [
         {
@@ -240,9 +240,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "Z0LQuzPB",
+    "id": "XlnsSm2M",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -250,7 +250,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593452,
+    "timestamp": 1798246232665,
     "content": {
       "parts": [
         {
@@ -265,9 +265,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "Uql5B9PI",
+    "id": "6DODr18e",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -275,13 +275,13 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593584,
+    "timestamp": 1798246232686,
     "content": {
       "parts": [
         {
           "inlineData": {
             "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:40960 chars>"
+            "data": "<audio-elided:12800 chars>"
           }
         }
       ],
@@ -290,9 +290,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "NbA8GvJB",
+    "id": "KXqgEbZC",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -300,17 +300,42 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593584,
+    "timestamp": 1798246232763,
+    "content": {
+      "parts": [
+        {
+          "inlineData": {
+            "mimeType": "audio/pcm;rate=24000",
+            "data": "<audio-elided:15360 chars>"
+          }
+        }
+      ],
+      "role": "model"
+    },
+    "modelVersion": "gemini-3.8-live"
+  },
+  {
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
+    "author": "spike",
+    "id": "L5HqReI5",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798246232763,
     "outputTranscription": {
-      "text": "the message conformance",
+      "text": "echoed conformance-probe-live.",
       "finished": false
     },
     "partial": true
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "niSeBev9",
+    "id": "Xzmi9Ac3",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -318,13 +343,13 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593584,
+    "timestamp": 1798246232807,
     "content": {
       "parts": [
         {
           "inlineData": {
             "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:23040 chars>"
+            "data": "<audio-elided:33280 chars>"
           }
         }
       ],
@@ -333,9 +358,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "uNngVXWc",
+    "id": "FGoQD8oe",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -343,75 +368,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593585,
-    "content": {
-      "parts": [
-        {
-          "inlineData": {
-            "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:23040 chars>"
-          }
-        }
-      ],
-      "role": "model"
-    },
-    "modelVersion": "gemini-3.8-live"
-  },
-  {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
-    "author": "spike",
-    "id": "C4DO50Ix",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1797491593585,
-    "outputTranscription": {
-      "text": " probe live.",
-      "finished": false
-    },
-    "partial": true
-  },
-  {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
-    "author": "spike",
-    "id": "zFsyw4iW",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1797491593631,
-    "content": {
-      "parts": [
-        {
-          "inlineData": {
-            "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:30720 chars>"
-          }
-        }
-      ],
-      "role": "model"
-    },
-    "modelVersion": "gemini-3.8-live"
-  },
-  {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
-    "author": "spike",
-    "id": "SKOupNEH",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1797491593654,
+    "timestamp": 1798246232853,
     "content": {
       "parts": [
         {
@@ -426,9 +383,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "46DsbqAe",
+    "id": "ZlR16lCM",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -436,13 +393,13 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593686,
+    "timestamp": 1798246232940,
     "content": {
       "parts": [
         {
           "inlineData": {
             "mimeType": "audio/pcm;rate=24000",
-            "data": "<audio-elided:17920 chars>"
+            "data": "<audio-elided:28160 chars>"
           }
         }
       ],
@@ -451,9 +408,9 @@
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "3VPmL60x",
+    "id": "IUoRyedh",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -461,17 +418,17 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491593700,
+    "timestamp": 1798246232941,
     "outputTranscription": {
-      "text": "The tool returned the message conformance probe live.",
+      "text": "The tool echoed conformance-probe-live.",
       "finished": true
     },
     "partial": false
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "VquJeJXo",
+    "id": "5PHFGfAu",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -479,35 +436,35 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491596727,
+    "timestamp": 1798246235187,
     "usageMetadata": {
-      "promptTokenCount": 709,
-      "responseTokenCount": 89,
-      "totalTokenCount": 867,
+      "promptTokenCount": 1421,
+      "totalTokenCount": 1687,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
-          "tokenCount": 414
+          "tokenCount": 415
         },
         {
           "modality": "AUDIO",
           "tokenCount": 222
         }
       ],
-      "responseTokensDetails": [
+      "thoughtsTokenCount": 53,
+      "candidatesTokenCount": 213,
+      "candidatesTokensDetails": [
         {
           "modality": "AUDIO",
-          "tokenCount": 89
+          "tokenCount": 71
         }
-      ],
-      "thoughtsTokenCount": 69
+      ]
     },
     "modelVersion": "gemini-3.8-live"
   },
   {
-    "invocationId": "e-8b73247f-1cbc-48fa-a559-d42028ed3fc1",
+    "invocationId": "e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "author": "spike",
-    "id": "biSgZrla",
+    "id": "zaffBTKX",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -515,7 +472,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491596728,
+    "timestamp": 1798246235187,
     "turnComplete": true,
     "modelVersion": "gemini-3.8-live"
   },

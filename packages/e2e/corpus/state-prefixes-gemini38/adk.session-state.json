@@ -1,5 +1,5 @@
 {
   "plain": 1,
-  "user:pref": "dark",
-  "app:flag": true
+  "app:flag": true,
+  "user:pref": "dark"
 }

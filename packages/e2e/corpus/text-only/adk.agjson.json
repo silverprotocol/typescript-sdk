@@ -2,14 +2,14 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "threadId": "google"
   },
   {
     "type": "message.start",
     "seq": 1,
-    "id": "msg_turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
+    "id": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "threadId": "google",
     "role": "assistant"
   },
@@ -17,11 +17,11 @@
     "type": "text.start",
     "seq": 2,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
+    "messageId": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "providerMetadata": {
       "google": {
-        "thoughtSignature": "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"
+        "thoughtSignature": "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"
       }
     }
   },
@@ -29,46 +29,59 @@
     "type": "text.delta",
     "seq": 3,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
-    "delta": "The purpose of a conformance test harness is to systematically verify that a system or software implementation strictly adheres to a defined standard, specification, or contract.",
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e"
+    "messageId": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
+    "delta": "The purpose of a conformance test harness is to systematically verify that a system or software implementation strictly adheres to a defined standard or technical specification.",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2"
   },
   {
     "type": "text.end",
     "seq": 4,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
+    "messageId": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "providerMetadata": {
       "google": {
-        "thoughtSignature": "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"
+        "thoughtSignature": "EqQNCqENAVjVB3tohDiQCR6CMhgeg2ntAGagKo73zj7JptHwBUk9rI9zjqImHIql+JPjsYctlifxtsCNJE5FRc7rEUWUrb1OZVGoS57gsZA7y7o48d4F2Uq5sp+GhqjLxJOV1pS2LwMasfOTx78DbAQXji3l6wq5NHwWWTHVh/QTFXdVYvnIdX1rrK41I6ppXYDHTaFYBS7M5BU7h/QOpIS2wMqOyTdvFfouQ8daq79Ppp3FSnGZTYPHW7k6IJ3BzaOxSMypuuG6F9HTzfrnASzvMBKeNOiGr3cNK/7rhGehShONdxqiingJqwtcds8PhAtMG8XbYnbDQvSb+C2S4RjFSal291QUPfjpWwEUifcMdZ91KWS9mSUylF4ZMj698e3jNYQKRV72dAie4e5sKWXTcBi9Eh6HfWp5RyLSa7EQWa19Z3LtQU9+ErbNwb6Rat4leNRKXk4MubvZyOmp4tdsyefsiR/khwlakCBPra4rvXN+FEHwC2n7k2HTW2CRla4q0Wd3SPbLLAAkGUORBgc5RM2juVRvqgiYVXG1wIDFVEWaah57g6nAJNL4aTpecOt1ybty1875rAL6UBstkn/8bTm+d5K0RBLex9iQyn24NQaTBQBaXZD13JWcwpPI6a/6NNkcwTfKQ32HRRT7GdzmFK9bSy1/kxsU7u/YdbjMI1SPw44iLzm+PbprNTaRheSG+RmM8lQHCQyMPsPfatUWm9VldaP7Gs9Z/qXUxzchNNThp7ARf5kyM5ypHyQG6xb+zVBQsXvM2MZ9jwvySlZkj7p24zCO78dyIyZzvGkjnI+00m5cJiILqHqlYpIKDlUygMhS88EQjYOI+CY8g7m+SKs665TVnMBV0Dev/qmFaP5RYwSjMh3HRF8keqa0bUQDduGLFI4V5iR3gsRFgKJirZaUypgkBzsrNJCMnsvnoUirbRX7pmYo53FPh2CdbXhzkSRnb5K9BmMAiha/VABNFT/m6ZgvRAS9dGgOSW6yh30E+xk1LaPzAYZkE4kFVOpdRGA4mNQSqAzzl1HlEpIMi8XFVWafkTKynW1TbFjBbT7vVwEdb7wZVGV/Zkgudh9fg9GQ97OdKNqp1RaYavyJCGN+kxMyIFZ5CDDgIusFfig+NhpElr8yON/mETnBW+YKVV2beDCJe+QC/Ng5x4izZUrML1XU0JhEeWNrVE4aQTJrGmyMiJiP96tYoUqbPJjNQ31km7GDGK1hhFuLqzU6kpD69Wa4UbKeBtBz/0KXiATvB3OkhY9DFr4vpC0+P3GEycWwDQ/7g41h7mdPlJ/lFAvbVbMdRDAoxxZ6TRSO+APjrjrgCMGchgGnRpx/gXbnJ9F3KbtYgKTK3QwRAR+rCVkSy5a5Nz7KIdR7BkmjD0vMDWub2+sg0upvXDdsBAYBKtkn01C4fDR7qrb7K+BEgv7CHcX677MCPjcrx6V5vlnA82YPtu2/KecF1khmM02L+0uj0bUbUBsqYZH0SOkxIUEXMyQG6w+fRBtWEBTgZ1eZpIwREE1VHL4Vx+cuxmQ8uL7O7PyFsFEAH2p/+O8DLyLTKWnmyJU8kyMMb6cxBLOKZtZT8ktbJH3e8mZghkO3UABzUpNF3mDJo4psd0B7hCRzkiu6adw+/BGQ020MLgI6dXG+aa/sQzbjACAmZrxYhPpMVwLnGziOmoY2VMVRHDR5ByTOkPlQyPMV/Kxw/13Qv6JwL3GtZC4N5hyK+im+j3uo+ngr4lclExXtOOinwVU6CK69nL20lTgvsX/4hF5dU041daJYlh/gl7Skifz/PHnqP/7t9PMGberWU/HYC3ww/uGyyJ9pAzFrejrbIF/CmKyIDjWQJnicbfSPIVcKHmokN9gAJC2jfeg2MGBrCrB7TpKCl+yJ+EPOqG9jztMCHqUwjqX/B9/W9WkTk431XFIV/9QX4yyptoR1VozYrsh4PxNG1DiVmqSkJrlGS40xZbfB2p2yefOwXlUYK1LEgikGpIqpngR8evbc9MY/AtOciacr7TU83NPpA3ZX1jyd5V1Etr06ZQnoq/z4tst4HjZyjsJCv864nSbJAa7S5wbsirvH/M/0jI3pjueJ17EeFBXKEN8pTel/P5V0HwPuO1MVBw2plEtkZMmnw6rSFShDJx+Nbmdcq0/MRjM1qGxZeHH5idcPQP7TFe6Rdq3cevSAyj0gW/GXcAskM8jICni7PE155t4CmmwwEcj8c/qh5vvyewvlX7H4Vt5kenOE12XV/p8UAz9cjXfKulBrYrC87jw="
       }
     }
   },
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "seq": 5
   },
   {
-    "type": "message.end",
+    "type": "content.block",
     "seq": 6,
-    "id": "msg_turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e"
+    "block": {
+      "type": "provider-raw",
+      "vendor": "google",
+      "raw": {
+        "modelVersion": "gemini-3.8-flash"
+      }
+    },
+    "messageId": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2"
+  },
+  {
+    "type": "message.end",
+    "seq": 7,
+    "id": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2"
   },
   {
     "type": "turn.done",
-    "seq": 7,
-    "turnId": "turn_adk_e-260fe036-c476-4649-b210-d6c275190b2e",
+    "seq": 8,
+    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
       "inputTokens": 40,
-      "outputTokens": 352,
-      "totalTokens": 392,
-      "reasoningTokens": 323,
+      "outputTokens": 359,
+      "totalTokens": 399,
+      "reasoningTokens": 332,
       "cumulative": false
     }
   }

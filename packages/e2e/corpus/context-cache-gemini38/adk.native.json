@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-0ec0a900-7079-4bb6-86e9-3ea8189bb610",
+    "invocationId": "e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "author": "spike",
-    "id": "jHwZMS4J",
+    "id": "fCfmtqSA",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,7 +10,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491390686,
+    "timestamp": 1798246201171,
     "content": {
       "parts": [
         {
@@ -19,9 +19,9 @@
             "args": {
               "message": "conformance-probe-cache"
             },
-            "id": "call_14271824544606814657"
+            "id": "call_12193075326411822284"
           },
-          "thoughtSignature": "ErQDCrEDAVjVB3s7GAyeNHLxfI8p/ELVJ3lRU1dr0/mwK4YE+AKlxeIqoHiGEl1/rfXk8pTbQLFcF65y9+Lc2R6xYiy1Hwu9W7PsEj5jS2RfCo3XfZwzwtGOxRpfUzEWsGdNfsGMZNpqRxgKdxBujtOiaBAq8MJXIylKmYucOrkKNVDUJZrirhJ6yKSm3R/4sYQ1ESnvHpLuXqgnUkiL098JsqDX9ZLbzUYzJCB/2M9Kv8d4kU+j+Vk6x8EfUuRCTfSk62jl13/ofUTXkBYxXqpgUuewlkCTtI7QRtoqa2EoE67EuXNusuf2n52ah8d/XL1X1Bg4/3ph9sEh8OFrHdaCTqSSUsH643mzgDP/OLoOcxk/EBO87byueGjDb3nHMa3rP5NYEIEItuO0ZFqm3B6UbBu/cNJBqlDy1KVUJFuEa3uZhLeVJQfFwugHCXV4AXIEzQTYtND6EFdZWuRe2pEgFBdAkV5FflUNmSm50c+QRyC2QF3JzV9FL+3B+RyhK3b0UWY1A6Ps2TIXkHz0UFRfuUS0bpSRGQy95lCGCvoknkIvOKMyVekvAvhKY8lLpx9voIo9sA=="
+          "thoughtSignature": "Et0DCtoDAVjVB3vhcAJyEczfOYyZDIKxhf2elj57UE4tnOFBDyxfbXW2zNtNXJhFIkIqzXoKSDCOfmOWmgOnMi3nWDcNoh/kRjteXtRF8ydnbJuVKHpDTgjyQr+jASEBrb0SyViMxOfyTpRk8MbblTCKXzGCt133Txff1tm1RSGFUrowYp3UoM9VJMrc85sjv4r0+6q7+GjQ2RMmivcieVHR8ZhtMMyOjAYr+bDxWnjBdBheOZQbCqd6WdU+MAjmfP+R2Wd21Pdowhi74tO38ObKthJk/GNGuhr0yIHT5tN+jWE54doWENf3NpMJMrwdZFxqQ6NuW0asJv48BPICVlHpYCPx32p3kIbs34VDu2Z5ts+mF/3BPeR+ddixEROkFlUI5yrUEH7Q+K9ptB0qynWX1hh9ZEL32lz8ZUfafIK1oZXQJN8kgC/bE8guXGtrHtlDRiZkltPZVwu+DRPwEXtvau2uDoe/EilL1LQbGQDX5dbWSFqHLVbb+GjLDcNWnKCEkVgLk0wGOALO15+6//eeSERvdbSvdF2zgZisY2pgzdSt8RQekqf2asZT+6D/5BQhZ/vYYskJo2L3Ji1Qd3KtqMGUccpRYQcOWI4ijrBGpyJT6x2WN9Y3OiamJj2l"
         }
       ],
       "role": "model"
@@ -29,31 +29,32 @@
     "usageMetadata": {
       "promptTokenCount": 5377,
       "candidatesTokenCount": 19,
-      "totalTokenCount": 5465,
+      "totalTokenCount": 5474,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
           "tokenCount": 5377
         }
       ],
-      "thoughtsTokenCount": 69,
+      "thoughtsTokenCount": 78,
       "serviceTier": "standard"
     },
     "finishReason": "STOP",
+    "modelVersion": "gemini-3.8-flash",
     "cacheMetadata": {
-      "fingerprint": "e61dac1fae4f5467",
+      "fingerprint": "25b1389f6439e03d",
       "contentsCount": 0
     }
   },
   {
-    "invocationId": "e-0ec0a900-7079-4bb6-86e9-3ea8189bb610",
+    "invocationId": "e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "author": "spike",
     "content": {
       "role": "user",
       "parts": [
         {
           "functionResponse": {
-            "id": "call_14271824544606814657",
+            "id": "call_12193075326411822284",
             "name": "echo",
             "response": {
               "content": [
@@ -73,14 +74,14 @@
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {}
     },
-    "id": "JZkrR7k8",
+    "id": "jlO1DX7r",
     "longRunningToolIds": [],
-    "timestamp": 1797491390693
+    "timestamp": 1798246201179
   },
   {
-    "invocationId": "e-0ec0a900-7079-4bb6-86e9-3ea8189bb610",
+    "invocationId": "e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "author": "spike",
-    "id": "XGf6vjLl",
+    "id": "d76WAPmi",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -88,25 +89,25 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797491394546,
+    "timestamp": 1798246204514,
     "content": {
       "parts": [
         {
-          "text": "The `echo` tool returned: `conformance-probe-cache`.",
-          "thoughtSignature": "Ev8BCvwBAVjVB3sf5wwOX1G+uUdORl5nQS0ZJ0vpcY76Xl/1H4BOmtJr3Z4YKyUP6OuR3fQRawytc/HwZoPS4W/JJdGcJtkGryzyMBLqXVlST/nHma9J1muUWh1zlbxBAjV11bBN8mqFCDUsCh2gAlipIfQQ9J4BpmacAc7dljNBBNkiM5+f3sWjqPQsYwKZNR1LS739JrXm+Wapoefo8kNU/9YM4UvH7RV1TSCO+xQeNubwDWPr1X2xSsLYcFPjxGkzaxtgXQKv8fdq3iO9Dg1+O+LHR8Ke/OKVJFsOi0/gmomt7NZ513SlL6tRumMxwkRF5zdLztb2sAaxlTrIsuiz"
+          "text": "The echo tool returned: `'conformance-probe-cache'`.",
+          "thoughtSignature": "Ev0BCvoBAVjVB3vIkIZP3AYDv0jO/VHGCOMWn9hHth1sx1OW6Fcx/geymuXHLZc+i/zpNwCkHIAg4ghmRSD8mxf+R+lgdM4an/LD2okujqT9mYw6wWe/iTLyJvH+aKZbueW5iIuq9rmegQh6/BSm/40EUyftYcbAd0afd24CrAhnPLz4pOgP5ZlW9LT27WpR6qrAyqhEKHV6gz7vr6Ar4zTDdqRDEQCdKQbTHIKAZMcvBXJxZ94Sdz2MsojdJ7bC7wcCm+gLyobllXbH+rWsJ9nqk4H7iTV2lNXvPCQpEmclx/UTiU2GYIihBGfOX9P/LLI38lyJwGFcTy5HmR6gCA=="
         }
       ],
       "role": "model"
     },
     "usageMetadata": {
-      "promptTokenCount": 5491,
-      "candidatesTokenCount": 15,
-      "totalTokenCount": 5526,
+      "promptTokenCount": 5500,
+      "candidatesTokenCount": 14,
+      "totalTokenCount": 5533,
       "cachedContentTokenCount": 5395,
       "promptTokensDetails": [
         {
           "modality": "TEXT",
-          "tokenCount": 5491
+          "tokenCount": 5500
         }
       ],
       "cacheTokensDetails": [
@@ -115,17 +116,18 @@
           "tokenCount": 5395
         }
       ],
-      "thoughtsTokenCount": 20,
+      "thoughtsTokenCount": 19,
       "serviceTier": "standard"
     },
     "finishReason": "STOP",
+    "modelVersion": "gemini-3.8-flash",
     "cacheMetadata": {
-      "fingerprint": "162ea011d8ca8f2d",
+      "fingerprint": "141c07bcfedf5cb9",
       "contentsCount": 2,
-      "cacheName": "cachedContents/ohcflv8q19us0uyz4b9edre0f75zq9kzrtma2jqy",
-      "expireTime": 1797491990.847,
+      "cacheName": "cachedContents/m9rkqqvd0vfbhpmpqofuv7jf04mtflwuwinpkrpi",
+      "expireTime": 1798246801.305,
       "invocationsUsed": 1,
-      "createdAt": 1797491392.591
+      "createdAt": 1798246202.845
     }
   },
   {

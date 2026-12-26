@@ -2,14 +2,14 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "threadId": "google"
   },
   {
     "type": "message.start",
     "seq": 1,
-    "id": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "id": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "threadId": "google",
     "role": "assistant"
   },
@@ -17,59 +17,72 @@
     "type": "reasoning.start",
     "seq": 2,
     "id": "reasoning:0",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6"
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "reasoning.delta",
     "seq": 3,
     "id": "reasoning:0",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "delta": "**Analyzing the system instructions and planning the `echo` tool call**\n\nI recognize that the user wants me to invoke the `echo` tool. Reviewing the explicit directive in the system prompt, I see a mandatory instruction: I *must* call the `echo` tool with the exact message `'thinking-probe-gemini38'` rather than relying on my memory or generating a standard text response. \n\nLooking at the tool's declaration, the `echo` function accepts a single string parameter named `message`. Accordingly, I need to format my tool call with the argument `{\"message\": \"thinking-probe-gemini38\"}`. I am proceeding to execute this tool call now to comply fully with the instructions.\n\n",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6"
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "delta": "**Reflecting on the Instruction Set**\n\nAs I review my operating parameters, I recognize that I am operating as the agent named \"spike.\" My immediate priority is to carefully evaluate the instructions provided by the developer. Those instructions explicitly require me to utilize the available tool rather than relying solely on my internal memory. Specifically, I need to invoke the `echo` tool and pass the exact string `thinking-probe-gemini38` as the `message` parameter to fulfill the user's request.\n\n",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "reasoning.end",
     "seq": 4,
     "id": "reasoning:0",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "provider": "google"
   },
   {
     "type": "tool.start",
     "seq": 5,
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "toolCallId": "call_4558108188089248197",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "toolCallId": "call_16495049745014258004",
     "name": "echo",
     "index": 1
   },
   {
     "type": "tool.args.delta",
     "seq": 6,
-    "toolCallId": "call_4558108188089248197",
+    "toolCallId": "call_16495049745014258004",
     "delta": "{\"message\":\"thinking-probe-gemini38\"}"
   },
   {
     "type": "tool.args.assembled",
     "seq": 7,
-    "toolCallId": "call_4558108188089248197",
+    "toolCallId": "call_16495049745014258004",
     "input": {
       "message": "thinking-probe-gemini38"
     },
-    "signature": "EroECrcEAVjVB3sPuoMCHRzYtUdJh0Nz3ibX9DElDpoBiRLu7GEY0+JXU8kNgkpbh9hOQWT6tJRI0XgP48bphx704wZ14YOtBagBaf748mTaQXCS6Jm/USWAQkj4eGwoGf2puvVpwNWLU6CVbqIEgta/mVkQksSIK++Cshd37TK5iZquof7Yo2YbFybEOzDdEomEIzIIC3uRVqhCi2DdPgXOECXe1eyJDhr3poYQnQbBGV3zLIoBtt2iC1Cc7xbaeqFWG4JX20fc3hC4g9Ur+k+E7bmkq+X6M0HBP65a1SvWjrOZQkIj8Akz/gq3T21R1nabqCIf4ErNbKNi6A9rTWqo9Kez67dx7fjHPTVgmR/sG6KtWJmWgrzi4By1xNw7elkpeOV3/aw478WW6q/tC+dfJhSNJVsY3rVDcU9oKgQWHUWvFoz9tcah895z1FrytK3FYgQZ2B+6sI9t+eB53YoGD1JwOfszVn9wSdwwyLuKUZjg0KFPy5bos6681poBsKw72ysWPEJMYwfwEukQu4R7noMXcfYRgWW325Jbn5rU/P5OjAuXeyNYnJARGcyLCmuFoALIkqYbEtZav55s36J6OX3zQaFMX6KobPu1Hx5dA3zQqeoe06toBUiL2PCeeluH07r/DGGJnBQqkULas0zK32M9hDOssSIGW8AmCguFAfOTDX/0VIoTTThY9Iw6m3GDbQ4caaHM3Et/SDPaFG16dUdb9Jp97idZjEa1CK6/NqdcbcPactnpQ99+"
+    "signature": "EvkECvYEAVjVB3t5okwsgdScSWoEa1LYJLX43jhcFgXEdPWY8ZcuRKZi+9O6fuQFiUFgYU0nPQYQFItUQQX1jEEVEtlDtLkQHq14Vp+4UWvr1bueRWL5jxez/fJ+gDMxcL33VYueQrtnkxsSMibDwN0wvauqDFDKTQXwaKEk2oPlc4LbbXRcdWM9i81lgKyH8WDhecF3/Z1aRi4vaGnOazYzQ52Nn0iZ1vYaWnPJ6p1unveKVtstVQjucch9xh+WB5d/AQI6rIZYpFISgCms4emOwSARiVAeHOMUVWAzw3u70/8imRtQ6cbej/Sz79iGb8n1A64taVMfBEEoesEHMGgcTYmPRmoSZ1fbXe1Wv3qCnirq6YZ2rW4IIvWt5WysjZFBSfy3iVxkS2x8P9Rkfhpi1udIjHpD8+42osHJEpHQ5o+/qfMmmvgGzOLqafzCvpbKhFaxdvaKmAphyqbNtejMsj3ClSxduXxJ7p/dVkaZL8oFeOkPzFN+EGHZ6YUxIgV6XRI5JPy6JuGPVbx4IR8EnZtK/ggSPH5QMM4E2dMG2UIFY46b5FfatRdBmAY3i8uL33l0hwR2OGS7Pi3oHk9qmOk3azAuyhRDQfX+YZ6SQFP0LloMvvyVn3vMOdsiXClHC4bKz5xaCXXT1t6MmaiWJCpBYkiQkidDvlmx2nlXk8d0J4pvwlLpp6fkhITaMwzf6LIKd0IXjuMHuMCYfX68neYzaK3sBnGSbj1Wre4z+dRKzQ3cfS63ZOjuwUob38iibAYC32qXDu/HS+U87EG8QX+Xxi12oKA2wVISbCwQfjLSzE1QHFyL+aScCpE4a8cVPkJ/SEyXt2BM"
   },
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "seq": 8
   },
   {
-    "type": "tool.done",
+    "type": "content.block",
     "seq": 9,
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "toolCallId": "call_4558108188089248197",
+    "block": {
+      "type": "provider-raw",
+      "vendor": "google",
+      "raw": {
+        "modelVersion": "gemini-3.8-flash"
+      }
+    },
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
+  },
+  {
+    "type": "tool.done",
+    "seq": 10,
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "toolCallId": "call_16495049745014258004",
     "content": [
       {
         "type": "text",
@@ -81,88 +94,101 @@
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "seq": 10
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "seq": 11
   },
   {
     "type": "reasoning.start",
-    "seq": 11,
+    "seq": 12,
     "id": "reasoning:1",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6"
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "reasoning.delta",
-    "seq": 12,
+    "seq": 13,
     "id": "reasoning:1",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "delta": "**System Response Delivery**\n\nAfter receiving the echoed string 'thinking-probe-gemini38' from the tool, I determined it was time to formulate a helpful and friendly reply to present this result clearly to the user.\n\n",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6"
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "delta": "**Processing Tool Output and Formulating the Final Response**\n\nI have just received the tool output labeled 'thinking-probe-gemini38'. My immediate focus is to synthesize this information and structure a precise, high-value final response tailored to the user's advanced level of expertise. I am ensuring that the output is both technically rigorous and directly addresses the underlying objectives without unnecessary elaboration.\n\n",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "reasoning.end",
-    "seq": 13,
+    "seq": 14,
     "id": "reasoning:1",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "provider": "google"
   },
   {
     "type": "text.start",
-    "seq": 14,
+    "seq": 15,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "providerMetadata": {
       "google": {
-        "thoughtSignature": "EqwCCqkCAVjVB3vF4i/c+Dh/cAoqVYD0hLkmwZjkVSa8b60fIDAVv/E43hGvu05Jf+asIgfbivlcKM73DxItQDndn1kGQoyk1u3IY4uqLSXImfXzKO+WG6bhUuDZr6L5oxrd4rAFwKW7LBcgfn8QAp9rGYTB6yFr6FIIKIX6lQ2t5fS3Z/nulSuqKFC//2r/Jq3k9W0bEiIeTyGEzHjrUGB2l2y+xNU7P76d0tnIqDzGLONGmAJmLo4BWWxlZmAJkmML4039elpGAlidwj9eNB5ka+ugfK2pnC1c76LwoNJ2FkLAQeHhF+xlt00fHKBsaRVzNeUO1apnY6x2N+8dre8aiKsQxYLnpe7HHwY6IeRgnBjrSlgX8ZplDBMutDOh+EZdQEzafE+Dgqo2P8Dn"
+        "thoughtSignature": "EpUCCpICAVjVB3vHc59CBsm2hn3Z6QcUHj1gEBQB1GPr5u0hBbLh4uqe7/ygWua3YyF1swzUAz5PRCp+4iZaYBSsMtHWnjzu2QhajR6HeT78pdYPObjpNZT0ctUVN0aZdfG0KCMvKxkd+Oi6tQSh7YVVq2MlY47qIC9ptRbJKYR/pDYYRcnc11kIPEa5El5DWceQ7xU1si6ByyogwMy0IZDjgC6i6eJU6WZ9Yyw+6cMNSBV6R87EkjzUcbcArprbG9hRAZneT+eqFKa1VC9/wV6lo7TUEi45QNJ2oYbWvmA+ncEcAXNyqYL5INrHr/FLg8eXUFKu9J6klno48Q4PMGmMewO9OUV893axnpF0RtQhg9Xl4Fqt0A=="
       }
     }
   },
   {
     "type": "text.delta",
-    "seq": 15,
+    "seq": 16,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "delta": "thinking-probe-gemini38",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6"
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "text.end",
-    "seq": 16,
+    "seq": 17,
     "id": "text:0",
-    "messageId": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "providerMetadata": {
       "google": {
-        "thoughtSignature": "EqwCCqkCAVjVB3vF4i/c+Dh/cAoqVYD0hLkmwZjkVSa8b60fIDAVv/E43hGvu05Jf+asIgfbivlcKM73DxItQDndn1kGQoyk1u3IY4uqLSXImfXzKO+WG6bhUuDZr6L5oxrd4rAFwKW7LBcgfn8QAp9rGYTB6yFr6FIIKIX6lQ2t5fS3Z/nulSuqKFC//2r/Jq3k9W0bEiIeTyGEzHjrUGB2l2y+xNU7P76d0tnIqDzGLONGmAJmLo4BWWxlZmAJkmML4039elpGAlidwj9eNB5ka+ugfK2pnC1c76LwoNJ2FkLAQeHhF+xlt00fHKBsaRVzNeUO1apnY6x2N+8dre8aiKsQxYLnpe7HHwY6IeRgnBjrSlgX8ZplDBMutDOh+EZdQEzafE+Dgqo2P8Dn"
+        "thoughtSignature": "EpUCCpICAVjVB3vHc59CBsm2hn3Z6QcUHj1gEBQB1GPr5u0hBbLh4uqe7/ygWua3YyF1swzUAz5PRCp+4iZaYBSsMtHWnjzu2QhajR6HeT78pdYPObjpNZT0ctUVN0aZdfG0KCMvKxkd+Oi6tQSh7YVVq2MlY47qIC9ptRbJKYR/pDYYRcnc11kIPEa5El5DWceQ7xU1si6ByyogwMy0IZDjgC6i6eJU6WZ9Yyw+6cMNSBV6R87EkjzUcbcArprbG9hRAZneT+eqFKa1VC9/wV6lo7TUEi45QNJ2oYbWvmA+ncEcAXNyqYL5INrHr/FLg8eXUFKu9J6klno48Q4PMGmMewO9OUV893axnpF0RtQhg9Xl4Fqt0A=="
       }
     }
   },
   {
     "type": "state.delta",
     "patch": {},
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
-    "seq": 17
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "seq": 18
+  },
+  {
+    "type": "content.block",
+    "seq": 19,
+    "block": {
+      "type": "provider-raw",
+      "vendor": "google",
+      "raw": {
+        "modelVersion": "gemini-3.8-flash"
+      }
+    },
+    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "message.end",
-    "seq": 18,
-    "id": "msg_turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6"
+    "seq": 20,
+    "id": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "turn.done",
-    "seq": 19,
-    "turnId": "turn_adk_e-77bd18de-3a47-463d-afa1-9c2998e312a6",
+    "seq": 21,
+    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
-      "inputTokens": 533,
-      "outputTokens": 166,
-      "totalTokens": 699,
-      "reasoningTokens": 137,
+      "inputTokens": 498,
+      "outputTokens": 179,
+      "totalTokens": 677,
+      "reasoningTokens": 150,
       "cumulative": false
     }
   }
