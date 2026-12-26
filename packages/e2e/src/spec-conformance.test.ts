@@ -223,10 +223,11 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 43, title: "Never-opened terminals (draft.4): a terminal for a turn not seen opened folds to no record without a resync; a snapshot carrying turns replaces what is seen, one omitting turns keeps it; a seen turn with no record takes its snapshot message's threadId or gets no record; no created record carries a threadId no event carried; on every replay golden each terminal follows its turn's opener in the invoke", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.43, reference reduce() + Reducer (f3d5256 + the snapshot rework) and a scan of every corpus/*/*.agjson.json" },
   { n: 44, leg: "adk", title: "MCP resource links (draft.5, §8.0 item 31): N resource_link parts → N resource-link blocks in native order, members verbatim and absent where absent; a residual provider-raw only for icons, a mistyped size or a member the schema would alter; a signed uri byte-equal; item 28 reductions inside the link; a uri-less part stays one reduced provider-raw", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"createAdkNormalizer — an MCP resource_link part becomes one resource-link block, with a residual-only provider-raw\" (the §10 item 44 case, the residual-verbatim case, the item-28 case, the uri-less case, the signed-uri case)" },
   { n: 44, leg: "golden", title: "MCP resource links (draft.5): resource-link-gemini38/adk's linking-call tool.done holds exactly one resource-link whose members equal the native resource_link part's, and no provider-raw for that link", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(golden)" },
-  { n: 44, leg: "not-bound", title: "MCP resource links (draft.5): no claude, openai, vercel or pi golden emits a resource-link block into tool.done.content (§8 applicability: none of the four emits an MCP link part into content today)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(not-bound), a scan of every corpus/*/{claude,openai,vercel}.agjson.json" },
+  { n: 44, leg: "not-bound", title: "MCP resource links (draft.5): no claude, openai or pi golden emits a resource-link block into tool.done.content (§8 applicability: none of the three emits an MCP link part into content today)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(not-bound), a scan of every corpus/*/{claude,openai,pi}.agjson.json" },
   { n: 44, leg: "claude", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: the claude-agent-sdk facet delivers an MCP link to the model as rendered text and carries the structured list as a host record (§2.1); it emits no link part into tool.done.content" },
   { n: 44, leg: "openai", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: the openai-agents facet receives MCP output stringified and emits no link part into tool.done.content" },
-  { n: 44, leg: "vercel", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: the vercel-ai facet routes the whole CallToolResult to structuredContent and emits no link part into tool.done.content" },
+  { n: 44, leg: "vercel", title: "MCP resource links (draft.5, §8.0 item 31): the Vercel AI SDK normalizer emits an MCP tool result's content parts, so the item binds it: N resource_link parts → N resource-link blocks in native order, members verbatim and absent where absent; a residual provider-raw only for icons, a size that is not an integer or an annotations member the block does not define; a part whose uri is absent or not a string stays one provider-raw holding the whole part. Item 28 defines no framework credential object for the AI SDK, so its reductions change nothing here", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.44(vercel), the recorded stream of resource-link-gpt6sol with the tool result's content replaced by six synthetic parts" },
+  { n: 44, leg: "vercel-golden", title: "MCP resource links (draft.5): resource-link-gpt6sol/vercel's linking-call tool.done holds exactly one resource-link whose members equal the native resource_link part's, the blocks in native order, and no provider-raw for that link", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(vercel-golden)" },
   { n: 44, leg: "pi", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: a Pi tool result's content parts are text and image; the pi facet receives no MCP link part and emits none into tool.done.content" },
   { n: 45, leg: "scan", title: "Host records are side metadata (draft.5): on every claude-agent-sdk golden no event's providerMetadata has a top-level member named a host-record key (the wrapper keys, resourceLinks, the denial keys, the notice siblings)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.45(scan), a scan of every corpus/*/claude.agjson.json" },
   { n: 45, leg: "resourceLinks", title: "Host records are side metadata (draft.5): resource-link-sonnet5's adopted tool.done carries _meta[\"anthropic/resourceLinks\"] deep-equal to the native tool_use_result.resourceLinks and no providerMetadata member", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.45(resourceLinks)" },
@@ -4061,11 +4062,57 @@ describe("§10.44 — MCP resource links (draft.5; §8.0 item 31)", () => {
     expect(links[0]).toEqual({ type: "resource-link", ...members });
     expect(ev.content.filter((b) => b["type"] === "provider-raw").some((b) => JSON.stringify(b).includes("resource_link"))).toBe(false);
   });
-  it("(not-bound) no claude, openai, vercel or pi golden emits a resource-link block into tool.done.content", () => {
+  // The Vercel AI SDK normalizer emits an MCP tool result's content parts into tool.done.content, so item 31
+  // binds it and this item with it. Both legs run on the recorded stream of resource-link-gpt6sol: the golden
+  // leg as recorded, the synthetic leg with the tool result's content replaced.
+  const vercelNative = () => JSON.parse(readFileSync(new URL("resource-link-gpt6sol/vercel.native.json", corpus), "utf8")) as Array<Record<string, unknown>>;
+  const isLinkResult = (p: Record<string, unknown>) => p["type"] === "tool-result" && findLinkParts(p["output"]).length > 0;
+  it("(vercel-golden) resource-link-gpt6sol/vercel: the linking call's tool.done holds exactly one resource-link whose members equal the native part's, in native order, and no provider-raw for it", () => {
+    const results = vercelNative().filter(isLinkResult);
+    expect(results).toHaveLength(1);
+    const nativeContent = (results[0]!["output"] as { content: Array<Record<string, unknown>> }).content;
+    const carriers = load("resource-link-gpt6sol", "vercel").filter((e) => e["type"] === "tool.done" && ((e["content"] as Array<Record<string, unknown>> | undefined) ?? []).some((b) => b["type"] === "resource-link"));
+    expect(carriers.map((e) => e["toolCallId"])).toEqual([results[0]!["toolCallId"]]);
+    const content = carriers[0]!["content"] as Array<Record<string, unknown>>;
+    expect(content.map((b) => b["type"])).toEqual(nativeContent.map((p) => (p["type"] === "resource_link" ? "resource-link" : p["type"])));
+    const parts = findLinkParts(nativeContent);
+    expect(parts).toHaveLength(1);
+    const { type: _t, ...members } = parts[0] as Record<string, unknown>;
+    expect(content.filter((b) => b["type"] === "resource-link")).toEqual([{ type: "resource-link", ...members }]);
+    expect(content.some((b) => b["type"] === "provider-raw")).toBe(false);
+  });
+  it("(vercel) N resource_link parts → N resource-link blocks in native order, members verbatim and absent where absent; a member that does not fit rides exactly one provider-raw right after its link; a part whose uri is absent or not a string stays one provider-raw holding the whole part; push() does not throw", async () => {
+    const full = { type: "resource_link", uri: "https://example.com/a?sig=abc%2F123", name: "a", title: "A", description: "first", mimeType: "text/plain", size: 12, annotations: { audience: ["user"], priority: 0.5 }, _meta: { k: { v: 1 } } };
+    const bare = { type: "resource_link", uri: "file:///b" };
+    const misfit = { type: "resource_link", uri: "u:c", name: "c", size: 1.5, icons: [{ src: "i" }], annotations: { audience: ["user"], extra: 1 } };
+    const fits = { type: "resource_link", uri: "u:d", name: "d" };
+    const noUri = { type: "resource_link", name: "e" };
+    const badUri = { type: "resource_link", uri: 7, name: "f" };
+    const parts: Array<Record<string, unknown>> = [full, bare, misfit, fits, noUri, badUri];
+    const natives = vercelNative().map((p) => (isLinkResult(p) ? { ...p, output: { content: parts, isError: false } } : p));
+    const out = (await replayNatives(natives as unknown as JsonValue[], "vercel")).agjson as Array<Record<string, unknown>>;
+    for (const e of out) expect(AgEvent.safeParse(e).success, String(e["type"])).toBe(true);
+    const dones = out.filter((e) => e["type"] === "tool.done");
+    expect(dones).toHaveLength(1);
+    const strip = ({ type: _t, ...rest }: Record<string, unknown>) => rest;
+    expect(dones[0]!["content"]).toEqual([
+      { type: "resource-link", ...strip(full) },
+      { type: "resource-link", uri: "file:///b" },
+      { type: "resource-link", uri: "u:c", name: "c" },
+      { type: "provider-raw", vendor: "vercel", raw: { size: 1.5, icons: [{ src: "i" }], annotations: { audience: ["user"], extra: 1 } } },
+      { type: "resource-link", uri: "u:d", name: "d" },
+      { type: "provider-raw", vendor: "vercel", raw: noUri },
+      { type: "provider-raw", vendor: "vercel", raw: badUri },
+    ]);
+    // no provider-raw of this result carries a member `type` equal to "resource_link" beside a link it was emitted for
+    const content = dones[0]!["content"] as Array<{ type: string; raw?: Record<string, unknown> }>;
+    expect(content.filter((b) => b.type === "provider-raw" && b.raw?.["type"] === "resource_link").map((b) => b.raw)).toEqual([noUri, badUri]);
+  });
+  it("(not-bound) no claude, openai or pi golden emits a resource-link block into tool.done.content", () => {
     const bad: string[] = [];
     let files = 0;
     for (const dir of readdirSync(corpus).sort()) {
-      for (const fw of ["claude", "openai", "vercel", "pi"]) {
+      for (const fw of ["claude", "openai", "pi"]) {
         if (!existsSync(new URL(`${dir}/${fw}.agjson.json`, corpus))) continue;
         files++;
         for (const e of load(dir, fw)) {
