@@ -9216,3 +9216,41 @@ describe("createOpenaiNormalizer — an output item this version does not map is
     expect(texts).toEqual(["Answer"]);
   });
 });
+
+describe("the README on events that clients must not see", () => {
+  /** A sentence that tells a reader to take an event out of the stream. */
+  const removes = (prose: string): string[] =>
+    prose
+      .replace(/```[\s\S]*?```/g, "")
+      .split("\n")
+      .filter((line) => !line.startsWith("|"))
+      .join(" ")
+      .split(/(?<=[.:;!?])\s+/)
+      // The verb, then the event as its object, with no "don't" or "never" just before.
+      .filter((x) => /(?<!\b(?:don't|not|never) )\b(?:remove|drop|delete|discard|skip|omit|filter out|leave out|leave|take out|strip) (?:(?!before|from|when)\S+ ){0,3}?(?:events?\b|`ext\.)/i.test(x));
+
+  it("never says to remove one; control: the check finds such a sentence", () => {
+    expect(removes(readFileSync(new URL("../README.md", import.meta.url), "utf8"))).toEqual([]);
+    for (const bad of ["If your clients must not see that,\nremove `ext.openai.unparsed` events on your server.", "Filter out these events first.", "Then drop the event.", "Never mind: skip such an event."]) expect(removes(bad)).toHaveLength(1);
+    for (const good of ["Don't drop the event: `seq` must stay without gaps.", "Do not leave an event out.", "Remove tool inputs before events go to clients."]) expect(removes(good)).toEqual([]);
+  });
+
+  it("an emptied event keeps the client going; control: a removed one stops it", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i" });
+    const parts: JsonValue[] = [{ type: "output_text", text: "hi" }, { type: "audio", audio: "B", transcript: "private" }, { type: "output_text", text: " there" }];
+    const done: JsonValue = { type: "raw_model_stream_event", data: { type: "response_done", response: { id: "r1", usage: {}, output: [{ type: "message", role: "assistant", id: "m1", status: "completed", content: parts }] } } };
+    const evs = [...n.push(done), ...n.flush()];
+    const hidden = (ev: AgEvent): boolean => ev.type === "ext.openai.unparsed";
+    const folded = (list: AgEvent[]): Reducer => {
+      const r = new Reducer();
+      for (const ev of list) r.push(ev);
+      return r;
+    };
+    expect(evs.filter(hidden)).toHaveLength(1);
+    const emptied = evs.map((ev): AgEvent => (hidden(ev) ? { type: "ext.openai.unparsed", seq: ev.seq } : ev));
+    expect(JSON.stringify(emptied)).not.toContain("private");
+    expect(folded(emptied).needsResync).toBe(false);
+    expect(folded(emptied).result()).toEqual(folded(evs).result());
+    expect(folded(evs.filter((ev) => !hidden(ev))).needsResync).toBe(true);
+  });
+});

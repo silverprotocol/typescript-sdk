@@ -352,7 +352,9 @@ app needs it, read it from the SDK's own events on your server.
 **With models that are not on the Responses API, a message part of another kind is sent with
 its content,** for example audio and its transcript: `name: "response_done"` and the `part`.
 So are the SDK's events that this package does not know. If your clients must not see that,
-remove `ext.openai.unparsed` events on your server.
+empty `ext.openai.unparsed` events on your server, before they go out: keep only their
+`type` and `seq`. Don't drop them: a missing event leaves a gap in `seq`, and the client
+stops updating.
 
 ## When you stop a run
 
