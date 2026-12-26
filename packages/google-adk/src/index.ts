@@ -728,6 +728,15 @@ function withheldFailure(native: JsonValue): { message: string; statement: strin
   return ofRemoteTask ? undefined : { message, statement };
 }
 
+/** What stands in for an `error` that is a copy of a withheld message. ADK's own
+ *  approval texts hold nothing of a failure, and classifyFunctionResponse reads
+ *  them, so they stay; of a policy rejection, ADK's opening sentence does. */
+function copyStandIn(text: string, withheld: ReadonlyMap<string, string>): string | undefined {
+  const statement = withheld.get(text);
+  if (statement === undefined || text === ADK_CONFIRMATION_PENDING_ERROR || ADK_REJECTION_ERRORS.has(text)) return undefined;
+  return text.startsWith(ADK_POLICY_REJECTION_PREFIX) ? ADK_POLICY_REJECTION_PREFIX : statement;
+}
+
 /** A value with each `error` member, at every depth, that is exactly a withheld
  *  message replaced by its statement: the value itself when it holds none. */
 function withoutWithheldErrors(value: JsonValue, withheld: ReadonlyMap<string, string>): JsonValue {
@@ -738,7 +747,7 @@ function withoutWithheldErrors(value: JsonValue, withheld: ReadonlyMap<string, s
   if (!isJsonObject(value)) return value;
   let changed = false;
   const out = Object.entries(value).map(([k, v]): [string, JsonValue] => {
-    const next = (k === "error" && typeof v === "string" ? withheld.get(v) : undefined) ?? withoutWithheldErrors(v, withheld);
+    const next = (k === "error" && typeof v === "string" ? copyStandIn(v, withheld) : undefined) ?? withoutWithheldErrors(v, withheld);
     if (next !== v) changed = true;
     return [k, next];
   });
@@ -1410,6 +1419,7 @@ const ADK_REJECTION_ERRORS: ReadonlySet<string> = new Set([
 ]);
 const ADK_POLICY_REJECTION_PREFIX = "This tool call is rejected by policy engine.";
 const ADK_REJECTION_ERROR_CODE = "CONFIRMATION_REJECTED";
+const ADK_CONFIRMATION_PENDING_ERROR = "This tool call requires confirmation, please approve or reject.";
 
 type ToolResultClassification = {
   outcome: ToolOutcome;
