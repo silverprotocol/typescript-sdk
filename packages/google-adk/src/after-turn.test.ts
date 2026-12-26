@@ -171,6 +171,12 @@ describe("createAdkNormalizer — ADK's repeat of a token count, after a reply t
     for (const part of [code, image]) for (const host of [false, true]) expect(tokens([reply(part), report()], host)).toEqual([100]);
   });
 
+  it("another finish reason is another report", () => {
+    const { events, ends } = run([reply(code), report({ finishReason: "MAX_TOKENS" })]);
+    expect(ends).toEqual(["turn.done", "turn.done"]);
+    expect(events.flatMap((e) => (e.type === "turn.done" ? [e.finishReason] : []))).toEqual(["stop", "token_limit"]);
+  });
+
   it("another count, another agent's, one without a partial flag, and one after another event are reports of their own", () => {
     for (const later of [[report(counted(2))], [report({ author: "b" })], [{ ...report(), partial: null }], [checker({ actions: { ...NONE, stateDelta: { k: 1 } } }), report()]] as Obj[][]) expect(tokens([reply(code), ...later]), JSON.stringify(later)).toEqual([100, 100]);
   });

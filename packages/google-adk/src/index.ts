@@ -4452,15 +4452,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   /** Whether an event after a success close only repeats the token count of the
    *  event before it: when a streamed reply ends with an image or code, ADK
    *  yields that part as a finished event and then its aggregate, which holds no
-   *  content and the same count (partial: false). It is the same call. */
+   *  content and the same finish reason and count (partial: false). It is the same call. */
   function repeatsClosedReport(turnId: string, event: AdkEvent): boolean {
     const { usageMetadata, finishReason, ...rest } = event;
     return event.partial === false && finishReason !== undefined && usageMetadata !== undefined && lastReport.get(turnId) === reportKey(event) && !needsTurn(rest);
   }
 
-  /** An event's agent and its token count. */
+  /** An event's agent, its finish reason and its token count. */
   function reportKey(event: AdkEvent): string {
-    return canonicalJson(JsonValue.parse([event.author ?? null, event.branch ?? null, event.usageMetadata ?? null]));
+    return canonicalJson(JsonValue.parse([event.author ?? null, event.branch ?? null, event.finishReason ?? null, event.usageMetadata ?? null]));
   }
 
   /** A turn's usage, read as Live's when its reports are. */
