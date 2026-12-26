@@ -64,8 +64,10 @@ import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 //               record them N/A"), or the claim is scoped to a framework
 //               with no in-repo emitter (only claude-agent-sdk, google-adk,
 //               openai-agents and vercel-ai exist here — no LangChain/LangGraph/
-//               Pydantic-AI facet); the citation names the §8 clause, the §10
-//               preamble carve-out or the item's own binding sentence.
+//               Pydantic-AI facet), or the item binds an implementation this
+//               SDK does not ship at all (a host that dispatches answers to a
+//               framework, §10 item 72); the citation names the §8 clause, the
+//               §10 preamble carve-out or the item's own binding sentence.
 //
 //   evidence    what backs the disposition, separately from it: "corpus" (a
 //               committed capture or replay golden), "fixture-only" (a hand-
@@ -346,6 +348,11 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 70, leg: "claude", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
   { n: 70, leg: "openai", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
   { n: 70, leg: "vercel", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
+  { n: 71, leg: "claude", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
+  { n: 71, leg: "openai", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
+  { n: 71, leg: "adk", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
+  { n: 71, leg: "vercel", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
+  { n: 72, title: "A reply on an approval (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 72 binding sentence and the §10 preamble: the item binds an implementation that dispatches an AgHitlAnswer to a framework; the reference SDK ships none, and its ingest-only normalizers record it N/A" },
   { n: 65, leg: "ext-and-request", title: "Wire-selected prototypes at the decode (rc.1): a consuming ingest of an ext.* event, and the request carriers of an AgClientCapabilities (AgInputEnvelope.capabilities) and an AgHitlAnswer (a resume's answers[]) through the reference's AgInput receiver, drop an own __proto__ planted at the top level and nested, once per value leg, and return the value, not a stub or a rejection, deep-equal to the unplanted one; the bare parse keeps the member; Object.prototype gains no member", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.65 (ext …) and (request …) via core ingestAgEvent and checkAgInput; the request legs bind implementations that ship such a receiver (item 65), and the reference's is checkAgInput" },
 ];
 
@@ -3164,6 +3171,11 @@ describe("§10.33 — ext segment reservation (draft.4; §12)", () => {
     expect(collides("ext.vercel.foo")).toBe(true);
     expect(collides("ext.agjson.ignored")).toBe(false);
     expect(collides("ext.acme.frame")).toBe(false);
+    // The reference SDK's own segment (rc.8): reserved, and this specification names no type under it.
+    expect(reserved.has("silverprotocol")).toBe(true);
+    expect(collides("ext.silverprotocol.foo")).toBe(true);
+    expect(collides("ext.silverprotocol.frame")).toBe(true);
+    expect([...specNamed].filter((t) => t.startsWith("ext.silverprotocol."))).toEqual([]);
   });
 });
 
@@ -6834,4 +6846,16 @@ describe("§10.24(adk-pending-literal-engine) — ADK's confirmation-pending lit
       });
     }
   }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// §10.71 / §10.72 — Pi system messages omitted; a reply on an approval (rc.8)
+// Item 71 binds normalizers targeting Pi: the four packages above record it
+// N/A, and the leg for the reference Pi normalizer joins the manifest with
+// that package. Item 72 binds a host that dispatches answers to a framework;
+// the reference SDK ships none.
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("§10.72 — a reply on an approval (rc.8; §7)", () => {
+  it.skip("N/A: §10 item 72 binding sentence and the §10 preamble — the item binds an implementation that dispatches an AgHitlAnswer to a framework; the reference SDK ships none", () => {});
 });
