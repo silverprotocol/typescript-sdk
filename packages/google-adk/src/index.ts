@@ -929,6 +929,42 @@ const USAGE_SUM_FIELDS = [
   "responseTokenCount",
 ] as const;
 
+/** A source's latest usage report, as countReport compares it with the next. */
+interface CallReport {
+  readonly turnId: string;
+  /** Its place among the turn's reports. */
+  readonly slot: number;
+  /** The event's content: none, text alone, or anything else. */
+  readonly kind: "none" | "text" | "other";
+  readonly prompt: number | undefined;
+  readonly output: number;
+  /** Nothing of the call had a finishReason yet. */
+  readonly unfinished: boolean;
+  /** An event ADK can have split off a call: `partial: false`, not relayed. */
+  readonly split: boolean;
+  /** It came while streamed text still waited for its finished event. */
+  readonly holdsText: boolean;
+  /** Whether the source streamed a chunk after it. */
+  chunksSince: boolean;
+}
+
+/** Whether a report continues the model call of its source's previous one. */
+function continuesCall(previous: CallReport, next: Omit<CallReport, "slot">): boolean {
+  if (!next.split || previous.turnId !== next.turnId) return false;
+  if (!previous.prompt || previous.prompt !== next.prompt || next.output < previous.output) return false;
+  if (next.kind === "text" && previous.holdsText && !previous.chunksSince) return true;
+  if (!previous.split) return false;
+  if (next.kind === "none" && previous.kind === "other" && !previous.chunksSince) return true;
+  return previous.unfinished && !(previous.kind === "text" && next.kind === "text");
+}
+
+/** Whether an event is one ADK's A2A relay forwards: it has a relay entry in its
+ *  customMetadata. */
+function isRelayedEvent(event: AdkEvent): boolean {
+  const metadata: unknown = event.customMetadata;
+  return isJsonObject(metadata) && Object.keys(metadata).some((key) => RELAY_BOOKKEEPING_KEYS.has(key));
+}
+
 /** Fold one event's usageMetadata into a turn's running accumulator
  *  (field-wise sum; absent fields stay absent so mapUsage's presence checks
  *  keep working). Returns the accumulator (creating it on first use). */
@@ -2786,6 +2822,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // double-render quirk applies to usage too), so counting non-partial
   // events counts each round exactly once.
   const usageByTurn = new Map<string, NonNullable<AdkEvent["usageMetadata"]>>();
+  // The usage reports summed into usageByTurn, in order, and per source the slot
+  // of one its model call can still replace (countReport).
+  const usageReportsByTurn = new Map<string, Array<NonNullable<AdkEvent["usageMetadata"]>>>();
+  const openCallReport = new Map<string, CallReport>();
+  // Sources whose current model call has streamed a chunk with a finishReason.
+  const streamEnded = new Set<string>();
+  // Sources that streamed text or thinking no finished event has repeated yet.
+  const heldText = new Set<string>();
   // Per-turn HITL asks emitted by the two `actions.requested*` arms (audit
   // M26) — populated in emission order by `trackPendingAsk` inside
   // `driveAdkTopLevel`. Consulted ONLY by `maybeCloseTurn`'s REAL close path
@@ -2862,18 +2906,70 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     return messageId;
   }
 
+  /** Count one model event's usage report. In SSE, ADK can split one model call
+   *  into several `partial: false` events (its text, then its function call, and
+   *  to 2.6.0 a report with no content after the tool's response), and each
+   *  holds the call's usage so far. So a report replaces its source's previous
+   *  one when all of this shows one call (CallReport):
+   *  - the previous event left the call unfinished: neither it nor a chunk before
+   *    it had a finishReason, and it is not text followed by text, which ADK
+   *    never makes of one call; or, with no chunk between them, this event has
+   *    no content and follows the call's function call or media, or it is the
+   *    text that was already streaming when the previous event came;
+   *  - both have the same prompt count (the initial one, where Gemini reports a
+   *    later prompt too), and the output count has not gone down.
+   *  Anything else counts on its own. An event ADK's A2A relay forwards has no
+   *  finishReason and is never split, so it replaces none and is replaced by none. */
+  function countReport(event: AdkEvent, usage: NonNullable<AdkEvent["usageMetadata"]>, turnId: string): void {
+    const source = eventSource(event);
+    const reports = usageReportsByTurn.get(turnId) ?? [];
+    usageReportsByTurn.set(turnId, reports);
+    const slotBefore = openCallReport.get(source);
+    const parts = event.content?.parts ?? [];
+    const kind = parts.length === 0 ? "none" : parts.every((part) => typeof part.text === "string") ? "text" : "other";
+    const initial: unknown = Reflect.get(usage, "initialPromptTokenCount");
+    const report: Omit<CallReport, "slot"> = {
+      turnId,
+      kind,
+      prompt: typeof initial === "number" ? initial : usage.promptTokenCount,
+      output: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
+      unfinished: event.partial === false && kind !== "none" && event.finishReason === undefined && !streamEnded.has(source),
+      split: event.partial === false && !isRelayedEvent(event),
+      holdsText: kind !== "text" && heldText.has(source),
+      chunksSince: false,
+    };
+    streamEnded.delete(source);
+    if (kind === "text") heldText.delete(source);
+    const sameCall = slotBefore !== undefined && continuesCall(slotBefore, report);
+    const slot = sameCall ? slotBefore.slot : reports.length;
+    reports[slot] = usage;
+    let sum: NonNullable<AdkEvent["usageMetadata"]> | undefined;
+    for (const each of reports) sum = accumulateUsage(sum, each);
+    if (sum !== undefined) usageByTurn.set(turnId, sum);
+    openCallReport.set(source, { ...report, slot });
+  }
+
+  /** A streamed chunk of a source: one with a finishReason ends its call's stream. */
+  function noteChunk(event: AdkEvent): void {
+    const source = eventSource(event);
+    if (event.finishReason !== undefined) streamEnded.add(source);
+    if ((event.content?.parts ?? []).some((part) => typeof part.text === "string" && part.text !== "")) heldText.add(source);
+    const open = openCallReport.get(source);
+    if (open !== undefined) open.chunksSince = true;
+  }
+
   function maybeCloseTurn(
     event: AdkEvent,
     turnId: string,
     messageId: string,
     isPartial: boolean
   ): void {
+    if (isPartial) noteChunk(event);
     if (isPartial || closedTurns.has(turnId)) return;
     // Every non-partial event contributes its per-round usage to the turn's
     // accumulator — including functionCall rounds, which never close the
     // turn themselves (see the usageByTurn doc above).
-    const accumulated = accumulateUsage(usageByTurn.get(turnId), event.usageMetadata);
-    if (accumulated !== undefined) usageByTurn.set(turnId, accumulated);
+    if (event.usageMetadata !== undefined) countReport(event, event.usageMetadata, turnId);
     const parts = event.content?.parts ?? [];
     const hasFunctionCall = parts.some((p) => p.functionCall !== undefined);
     const interrupted = event.interrupted === true || interruptPending.has(turnId);
