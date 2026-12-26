@@ -88,7 +88,8 @@ reason. It is not on the live ask, and an app may show it to a person.
   `agent.state.messages` before `continue()` never reaches the stream.
 - **If the person refuses a parked call,** do the same with a result that says so, and
   push `{ type: PI_HOST_DENIED, toolCallId }` to the new normalizer before the
-  `prompt()`. Without it the result is an `error`, not `denied`.
+  `prompt()`. Without it the result is an `error`, not `denied`. The next result for
+  that call is then recorded as the refusal, whatever it says.
 - **If the run fails after the park,** the turn still closes `paused`, and the
   error gets a turn of its own.
 - **If Pi carries on in the same run,** the block becomes the call's error result
@@ -149,6 +150,9 @@ first failure is reported.
   text (Responses) or drops it (Chat Completions).
 - **OpenAI's interim text is not marked as interim.** Pi keeps that label only inside
   a replay signature, which AgJSON forbids decoding. The signature itself is carried.
+- **Sources and citations don't arrive.** Pi doesn't pass on the sources a model
+  names, for any provider. Your app can look for them in the raw provider events, through
+  the `onProviderStreamEvent` option of Pi's `Agent`, where Pi supports it.
 - **A Google prompt block arrives as an error** with Pi's text, not as
   `prompt.blocked`.
 - **A `deferred` reply closes as a success with no answer yet**
