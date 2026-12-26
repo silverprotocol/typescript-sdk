@@ -128,6 +128,7 @@
     "turnId": "turn_cae190ff-8ef1-4252-863d-a7069300d539",
     "threadId": "c169eb45-404d-450f-9498-ba69e06ca104",
     "role": "assistant",
+    "agentName": "echoer",
     "model": "claude-sonnet-5"
   },
   {

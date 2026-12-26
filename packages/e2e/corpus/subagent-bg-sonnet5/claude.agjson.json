@@ -194,6 +194,7 @@
     "turnId": "turn_msg_011CfM8SexUt3KWnDDVT6V6P",
     "threadId": "84757e79-4bd4-4e7e-9203-ef3ed7dbd1ad",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5"
   },
   {

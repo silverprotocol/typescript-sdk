@@ -348,6 +348,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
@@ -472,6 +473,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
@@ -564,6 +566,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
@@ -1889,6 +1892,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
@@ -2181,6 +2185,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
@@ -2465,6 +2470,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
@@ -2733,6 +2739,7 @@
     "turnId": "turn_msg_011CiPnJzwPVteMC53dnBw2m",
     "threadId": "3aed017e-a3ec-4690-a60b-c60b3260d780",
     "role": "assistant",
+    "agentName": "notetaker",
     "model": "claude-sonnet-5-5"
   },
   {
