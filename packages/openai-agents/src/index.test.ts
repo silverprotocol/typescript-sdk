@@ -1693,6 +1693,28 @@ describe("createOpenaiNormalizer — refusal text", () => {
     expect(terminal(ended("response.completed", { status: "completed" }).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "refusal" }]);
   });
 
+  it("a refused and cut reply that also called a tool waits for the result, then closes as the error", () => {
+    const natives = [
+      created("resp_t_w"),
+      rawModel({ type: "response.output_item.added", item: { id: "fc_w", type: "function_call", call_id: "call_w", name: "echo", arguments: "" } }),
+      rawModel({ type: "response.incomplete", response: { id: "resp_t_w", status: "incomplete", incomplete_details: { reason: "max_output_tokens" }, output: [message("msg_t_w")], usage: RU } }),
+    ];
+    const result = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "echo", callId: "call_w", status: "completed", output: "ok" }, output: "ok" });
+    const asked = runItem("tool_approval_requested", { type: "tool_approval_item", rawItem: { type: "function_call", callId: "call_w", name: "echo", arguments: "{}" } });
+    const error = { outcome: { type: "error", code: "max_output_tokens" }, finishReason: "refusal" };
+    const closes = (more: JsonValue[]): { types: string[]; turns: unknown[] } => {
+      const { evs, r } = run([...natives, ...more]);
+      expect(r.needsResync).toBe(false);
+      return { types: evs.map((ev) => ev.type).filter((type) => type === "tool.done" || type === "turn.done" || type === "turn.error" || type === "turn.abort"), turns: r.result().turns };
+    };
+    const landed = closes([result]);
+    expect(landed.types).toEqual(["tool.done", "turn.done"]);
+    expect(landed.turns).toMatchObject([error]);
+    // No result: the same close at the end of the stream. An approval that waits: paused.
+    expect(closes([]).turns).toMatchObject([error]);
+    expect(closes([asked]).turns).toMatchObject([{ outcome: { type: "paused", asks: [{ toolCallId: "call_w" }] }, finishReason: "refusal" }]);
+  });
+
   it("a refusal stream cut off by response.failed or by the end of the stream ends before its message closes", () => {
     const failed = run([
       created("resp_rt_8a"),
