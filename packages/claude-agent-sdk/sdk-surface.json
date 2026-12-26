@@ -280,6 +280,10 @@
     "SDKConversationResetMessage": {
       "disposition": "carried",
       "note": "RE-TRIAGED at 0.3.207 (previously UNVERIFIABLE + router-plane-by-report-classification; the declaration now exists): {type:'conversation_reset', new_conversation_id: UUID}. A session-identity ROTATION signal \u2014 no free text, but the old no-op made the rotation INVISIBLE to AgJSON consumers correlating by conversation id, an untracked correlation break. Carried losslessly via ext.anthropic.frame{kind:'conversation_reset'} (added to CARRIED_STANDALONE_TYPES). A first-class thread-rotation mapping is a future spec-process decision."
+    },
+    "SDKSessionWritesLostMessage": {
+      "disposition": "carried",
+      "note": "0.3.317: subtype 'session_writes_lost' {error_code: 'ENOSPC'|'EDQUOT', lost: ('transcript'|'global_config')[], transcript_session_ids?: string[]}. The CLI sends it at most once, as it exits with status 0, after the last result, when the disk was full or over quota and lines of a session transcript or changes to ~/.claude.json were not saved. A run that exits 1 gets only the stderr line, though CLI 2.1.317 and some later releases sent the message there too. Upstream calls it safe to ignore, but a host that resumes a listed session may find part of its conversation missing, and no AgJSON event says so. A persistence-failure diagnostic like mirror_error, with no free text: carried losslessly via ext.anthropic.frame{kind:'session_writes_lost', frame}, as every system subtype the facet does not map. It rides after the turn's close and leaves the folded outcome unchanged. Fixture-only: no capture fills a disk."
     }
   }
 }

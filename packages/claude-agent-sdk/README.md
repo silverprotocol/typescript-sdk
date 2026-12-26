@@ -308,6 +308,7 @@ With the Claude Agent SDK:
   in the versions and the ways we tested.
   What counts is the Claude Code that runs: if your app starts its own
   (`pathToClaudeCodeExecutable`), it needs version 2.1.339 or newer.
+  This release line is tested with SDK 0.3.348.
 - **Before SDK 0.2.89 there is no pause:** Claude Code ignores `defer`. A call that only reads
   runs at once, and other calls go on as if you had no hook.
 - **With every version, do not allow a tool in advance if its calls need approval:** not in
