@@ -496,7 +496,7 @@ export interface OpenAIComputerCallItem {
 
 /** protocol `ComputerCallResultItem` (the `rawItem` of a `tool_output` run-item
  *  for a completed Computer-Use call). `output` is ALWAYS the
- *  `computer_screenshot` shape (a base64-encoded PNG screenshot) — NO
+ *  `computer_screenshot` shape (a `data:image/png;base64,…` URL) — NO
  *  `status`/error discriminant exists on this wire arm (unlike shell/apply-
  *  patch results), so the facet maps every occurrence to `outcome:"ok"`.
  * @beta
@@ -1618,6 +1618,18 @@ function callerToJson(caller: OpenAIToolCaller | undefined): JsonValue | undefin
 // widens to `unknown` losslessly (mirrors the Claude facet's `isSDKMessage`).
 function isJsonObject(v: unknown): v is { readonly [k: string]: JsonValue } {
   return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+/**
+ * A computer screenshot's `data` as an AgSource `base64` arm. The SDK sends a
+ * `data:<media type>;base64,<payload>` URL; the payload lands as `data` and the
+ * header's media type as `mediaType`. A value with no such header lands
+ * verbatim as image/png.
+ */
+function screenshotSource(data: string): { type: "base64"; mediaType: string; data: string } {
+  const header = /^data:([^;,]+);base64,/.exec(data);
+  if (header === null || header[1] === undefined) return { type: "base64", mediaType: "image/png", data };
+  return { type: "base64", mediaType: header[1], data: data.slice(header[0].length) };
 }
 
 /**
@@ -3076,11 +3088,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     } else if (rawItem.type === "computer_call_result") {
       // spec §8 item 20's extended discriminant: the screenshot is base64 image
       // data, not text — land it as an AgBlock `file` block (AgSource's
-      // `base64` arm) rather than dropping it via the text-only path.
+      // `base64` arm) rather than dropping it via the text-only path. The SDK
+      // sends a `data:` URL, and that arm holds the base64 text alone.
       content = [
         {
           type: "file",
-          source: { type: "base64", mediaType: "image/png", data: rawItem.output.data },
+          source: screenshotSource(rawItem.output.data),
           filename: "screenshot.png",
         },
       ];

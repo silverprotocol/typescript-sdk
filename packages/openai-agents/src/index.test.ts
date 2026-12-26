@@ -4399,6 +4399,61 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
   });
 });
 
+describe("README — keeping every picture from clients", () => {
+  const generatedImages = new Set<string>(); // one per run
+
+  const forClient = (e: AgEvent): AgEvent => {
+    if (e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call") return { type: e.type, seq: e.seq };
+    if (e.type === "tool.start" && e.name === "image_generation_call") generatedImages.add(String(e.toolCallId));
+    if (e.type !== "tool.done") return e;
+    if (generatedImages.has(String(e.toolCallId))) return { ...e, content: [] };
+    const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file");
+    return { ...e, content };
+  };
+  const PNG = "iVBORw0KGgoAAAA=";
+  const screenshot = (output: string): JsonValue[] => [
+    runItem("tool_called", { type: "tool_call_item", rawItem: { type: "computer_call", callId: "call_cu", status: "completed", action: { type: "screenshot" }, id: "cu_1" } }),
+    runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "computer_call_result", callId: "call_cu", output: { type: "computer_screenshot", data: output } }, output }),
+  ];
+  const generated = runItem("tool_called", { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "ig_1", name: "image_generation_call", status: "completed", output: PNG, providerData: { type: "image_generation_call" } } });
+  const text = { type: "input_text", text: "seen" };
+  const run = (natives: JsonValue[], carryToolImagesAndFiles: boolean): AgEvent[] => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c", carryToolImagesAndFiles });
+    return natives.flatMap((e) => n.push(e)).concat(n.flush());
+  };
+  const natives: JsonValue[] = [
+    rawModel({ type: "response.created", response: { id: "r" } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc_1", call_id: "c1", name: "snap", arguments: "" } }),
+    ...screenshot(`data:image/png;base64,${PNG}`),
+    generated,
+    runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "snap", callId: "c1", status: "completed", output: [text, { type: "input_image", image: PNG }] }, output: "" }),
+    rawModel({ type: "response.completed", response: { id: "r", status: "completed", output: [] } }),
+  ];
+
+  it("a screenshot is the base64 text alone, with the header's media type", () => {
+    const source = (data: string): unknown => run([rawModel({ type: "response.created", response: { id: "r" } }), ...screenshot(data)], false).flatMap((ev) => (ev.type === "tool.done" ? [ev.content] : []))[0];
+    expect(source(`data:image/png;base64,${PNG}`)).toEqual([{ type: "file", source: { type: "base64", mediaType: "image/png", data: PNG }, filename: "screenshot.png" }]);
+    expect(source("data:image/jpeg;base64,/9j/4A==")).toMatchObject([{ source: { mediaType: "image/jpeg", data: "/9j/4A==" } }]);
+    // No header: as it came.
+    expect(source(PNG)).toMatchObject([{ source: { mediaType: "image/png", data: PNG } }]);
+  });
+
+  it("no picture is left with the option on or off, the text stays, and the fold goes on", () => {
+    for (const on of [true, false]) {
+      const evs = run(natives, on);
+      expect(JSON.stringify(evs).split(PNG).length - 1).toBe(on ? 3 : 2);
+      generatedImages.clear();
+      const sent = evs.map(forClient);
+      expect(JSON.stringify(sent)).not.toContain(PNG);
+      const r = new Reducer();
+      for (const ev of sent) r.push(AgEvent.parse(ev));
+      expect(r.needsResync).toBe(false);
+      expect(JSON.stringify(r.result().messages)).toContain("seen");
+      expect(r.result().messages.flatMap((m) => m.content.filter((b) => b.type === "tool-result"))).toHaveLength(3);
+    }
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();

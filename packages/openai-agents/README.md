@@ -166,6 +166,33 @@ To carry them here too, turn it on:
 const normalizer = createOpenaiNormalizer({ carryToolImagesAndFiles: true });
 ```
 
+**The option does not cover the screenshots of a computer tool or generated images.**
+They reach clients with the option on or off, and a screenshot can show anything on
+the screen. To keep every picture from clients, take them out on your server, before
+you send or store the events:
+
+```ts
+import type { AgBlock, AgEvent } from "@silverprotocol/core";
+
+const generatedImages = new Set<string>(); // one per run
+
+const forClient = (e: AgEvent): AgEvent => {
+  if (e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call") return { type: e.type, seq: e.seq };
+  if (e.type === "tool.start" && e.name === "image_generation_call") generatedImages.add(String(e.toolCallId));
+  if (e.type !== "tool.done") return e;
+  if (generatedImages.has(String(e.toolCallId))) return { ...e, content: [] };
+  const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file");
+  return { ...e, content };
+};
+```
+
+A screenshot is a `file` block in the call's `tool.done`. A generated image is base64
+*text* there, so the code finds it by the name of its call. `ext.openai.dropped-call`
+can hold a late result with its pictures. Do not leave an event out: a missing event
+leaves a gap in `seq`, and the client stops updating until it gets a snapshot. The
+code leaves other text alone, so a file or a URL the SDK turned into text still
+arrives.
+
 The option exists on 0.12 only. On 1.0, versions up to 1.0.0-rc.16 drop these
 parts and later ones always carry them; passing the option there is a type error,
 so remove it when you move.
