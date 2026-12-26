@@ -284,6 +284,30 @@ block. The key is this package's own, not one OpenAI sends, and it is not for a
 provider. The AI SDK adapter does not say whether its text is a summary, so there it is
 always left out.
 
+## When you stop a run
+
+If you abort a run (`signal`), the SDK's stream just ends, as it does when a connection
+is lost, and the turn closes as `aborted` with the reason `stream-truncated`. Only you
+know that it was a stop. Say so before `flush()`:
+
+```ts
+for await (const native of stream) agEvents.push(...n.push(native));
+await stream.completed;
+if (stream.cancelled) agEvents.push(...n.push({ type: "__host_cancelled__" }));
+agEvents.push(...n.flush());
+```
+
+The open turn then closes as `aborted` with the reason `cancelled`. It means that your
+code stopped the run: `stream.cancelled` is also true when your own timeout did.
+
+- **A tool that had not answered** gets no result.
+- **A turn that waits for an approval** still closes as `paused`, because you can resume
+  the saved run with an answer. If the request should be gone, decline it.
+- **If every turn has already closed,** a stop changes nothing.
+- **Push it once, last.** With a `__host_error__` too, the first of the two decides. An SDK
+  event that you push after it opens no turn and closes none: it is only named, in an
+  `ext.openai.unparsed` event (`{name: "native-after-stop", event}`).
+
 ## When a guardrail blocks a reply
 
 **A blocked reply's turn can still have the outcome `success`.** Check

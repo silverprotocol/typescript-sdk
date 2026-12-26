@@ -1253,6 +1253,15 @@ export interface OpenAIHostError {
   guardrail?: { type: "input" | "output"; name?: string };
 }
 
+/**
+ * What a host pushes, before `flush()`, when it stopped the run itself (the SDK's
+ * result has `cancelled: true`). The SDK's stream ends without a word then, so only
+ * the host can tell a stop from a lost connection.
+ */
+export interface OpenAIHostCancelled {
+  type: "__host_cancelled__";
+}
+
 /** The fixture-contract input union (verified shapes; see file header).
  * @beta
  */
@@ -1268,7 +1277,8 @@ export type OpenAIStreamEvent =
   | OpenAIToolApprovalRequestedEvent
   | OpenAICompactionItemCreatedEvent
   | OpenAIRawModelStreamEvent
-  | OpenAIHostError;
+  | OpenAIHostError
+  | OpenAIHostCancelled;
 
 // ─── finish-reason → AgFinishReason (spec §4) ─────────────────────────────────
 // Maps any OpenAI completion / `response.incomplete_details.reason` to the
@@ -1929,6 +1939,7 @@ function isOpenAIStreamEvent(v: unknown): v is OpenAIStreamEvent {
   if (!isJsonObject(v)) return false;
   if (v.type === "run_item_stream_event") return typeof v.name === "string";
   if (v.type === "raw_model_stream_event") return isJsonObject(v.data);
+  if (v.type === "__host_cancelled__") return true;
   if (v.type === "__host_error__")
     return typeof v.code === "string" && typeof v.message === "string";
   return false;
@@ -3881,6 +3892,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       driveHostError(event);
       return;
     }
+    if (event.type === "__host_cancelled__") return; // `push` handles it
     if (event.type === "run_item_stream_event") {
       // Widened reference for the switch's `default` arm — see OpenAIRunItemEvent's
       // docstring (Task 3, audit M48).
@@ -4498,8 +4510,43 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return native;
   }
 
+  // ── A run the host stopped ──
+  let stopped = false;
+
+  /** Everything a flush closes, and nothing it would not. */
+  function closeAll(): AgEvent[] {
+    // O1 (INV-FLUSH as amended; fold/flush option 1): release the deferred
+    // closes FIRST — they are older rounds, so their message.end precedes the
+    // live response's (insertion order) — as paused / verbatim /
+    // message.end+usage then turn.abort (`releaseDeferredClose`); a flush
+    // never emits a success turn.done.
+    releaseAllDeferredCloses();
+    // Then close any dangling open response (a stream that ended before
+    // response.completed): its message ends here and the engine's flush
+    // aborts its turn as stream-truncated.
+    if (turnId !== undefined) closeResponse();
+    // Flush the engine's dangling open messages / turns (I7).
+    return a.flush();
+  }
+
   return {
     push(pushed: JsonValue): AgEvent[] {
+      const hostEvent = isJsonObject(pushed) && (pushed.type === "__host_cancelled__" || pushed.type === "__host_error__");
+      if (stopped) {
+        // The run is over. A host's second word on how it ended adds nothing; a native
+        // that still arrives opens and closes nothing.
+        if (hostEvent) return [];
+        // Named only: it can hold the full reasoning, which this version does not send.
+        a.emitExt("openai", "unparsed", { name: "native-after-stop", ...(isJsonObject(pushed) && typeof pushed.type === "string" ? { event: pushed.type } : {}) });
+        return a.drain();
+      }
+      if (hostEvent && pushed.type === "__host_cancelled__") {
+        // The same closes as at the end of the stream, with the reason only the host
+        // knows. So a turn that waits for an approval still closes as paused: the
+        // saved run can be resumed with an answer.
+        stopped = true;
+        return closeAll().map((ev) => (ev.type === "turn.abort" ? { ...ev, reason: "cancelled" } : ev));
+      }
       const native = routeModelRound(pushed);
       if (native === undefined) return a.drain();
       // LV: a host may push the SDK's LIVE stream objects (undefined members,
@@ -4527,18 +4574,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       return a.drain();
     },
     flush(): AgEvent[] {
-      // O1 (INV-FLUSH as amended; fold/flush option 1): release the deferred
-      // closes FIRST — they are older rounds, so their message.end precedes the
-      // live response's (insertion order, CB-16) — as paused / verbatim /
-      // message.end+usage then turn.abort (`releaseDeferredClose`); a flush
-      // never emits a success turn.done.
-      releaseAllDeferredCloses();
-      // Then close any dangling open response (a stream that ended before
-      // response.completed): its message ends here and the engine's flush
-      // aborts its turn as stream-truncated.
-      if (turnId !== undefined) closeResponse();
-      // Flush the engine's dangling open messages / turns (I7).
-      return a.flush();
+      return closeAll();
     },
   };
 }

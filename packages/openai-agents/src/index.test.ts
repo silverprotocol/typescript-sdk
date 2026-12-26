@@ -5549,6 +5549,108 @@ describe("createOpenaiNormalizer — a run that ends during a handoff", () => {
   });
 });
 
+describe("createOpenaiNormalizer — a run the host stopped", () => {
+  const STOP: JsonValue = { type: "__host_cancelled__" };
+  const raw = (data: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data });
+  const delta = (t: string): JsonValue => raw({ type: "output_text_delta", delta: t });
+  const text = (id: string, words: string[]): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    ...words.map((w) => rawModel({ type: "response.output_text.delta", item_id: `m_${id}`, delta: w })),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: [], usage: { input_tokens: 3, output_tokens: 2, total_tokens: 5 } } }),
+  ];
+  const callItem = { type: "function_call", callId: "c1", name: "t", arguments: "{}" };
+  const round = (id: string, name = "t"): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "fc_1", call_id: "c1", name, arguments: "" } }),
+    rawModel({ type: "response.function_call_arguments.done", item_id: "fc_1", arguments: "{}" }),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: [], usage: { input_tokens: 3, output_tokens: 2, total_tokens: 5 } } }),
+  ];
+  const called = runItem("tool_called", { type: "tool_call_item", rawItem: callItem });
+  const asked = runItem("tool_approval_requested", { type: "tool_approval_item", rawItem: callItem });
+  const result = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "t", callId: "c1", status: "completed", output: { type: "text", text: "R" } }, output: "R" });
+  const transfer = runItem("handoff_requested", { type: "handoff_call_item", rawItem: { ...callItem, name: "transfer_to_B" } });
+  const occurred = runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "c1", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } });
+  const other = [delta("Hel"), delta("lo"), raw({ type: "response_done", response: { id: "c", output: [{ type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Hello" }] }] } })];
+  const streams: JsonValue[][] = [
+    [...round("r1"), called, result, ...text("r2", ["a", "b"])],
+    [...round("r1"), called, asked],
+    [...round("r1", "transfer_to_B"), transfer, occurred, ...text("r2", ["a"])],
+    [...other, ...text("r2", ["a"]), ...other],
+  ];
+  /** Push `natives`, then `after`, then flush. */
+  function run(natives: JsonValue[], after: JsonValue[]): { said: AgEvent[]; flushed: AgEvent[]; r: Reducer } {
+    const n = createOpenaiNormalizer({ invokeId: "inv_s", threadId: "t_s" });
+    const before = natives.flatMap((e) => n.push(e));
+    const said = after.flatMap((e) => n.push(e));
+    const flushed = n.flush();
+    const r = new Reducer();
+    [...before, ...said, ...flushed].forEach((ev, i) => {
+      expect(ev.seq).toBe(i);
+      r.push(AgEvent.parse(ev));
+    });
+    expect(r.needsResync).toBe(false);
+    return { said, flushed, r };
+  }
+  const outcomes = (r: Reducer): unknown[] => r.result().turns.map((t) => (t.outcome?.type === "aborted" ? t.outcome.reason : t.outcome?.type));
+
+  it("stopped anywhere: what a flush would have closed, at once and with the reason, and the flush adds nothing", () => {
+    for (const all of streams) {
+      for (let i = 0; i <= all.length; i++) {
+        const plain = run(all.slice(0, i), []).flushed;
+        const { said, flushed } = run(all.slice(0, i), [STOP]);
+        expect(said).toEqual(plain.map((ev) => (ev.type === "turn.abort" ? { ...ev, reason: "cancelled" } : ev)));
+        expect(flushed).toEqual([]);
+      }
+    }
+  });
+
+  it("an open reply, and a tool that had not answered: cancelled, with the round's usage and no invented result", () => {
+    expect(outcomes(run(text("r1", ["a", "b"]).slice(0, 2), [STOP]).r)).toEqual(["cancelled"]);
+    expect(outcomes(run(other.slice(0, 1), [STOP]).r)).toEqual(["cancelled"]);
+    const { said, r } = run([...round("r1"), called], [STOP]);
+    expect(outcomes(r)).toEqual(["cancelled"]);
+    expect(said).toMatchObject([{ type: "message.end", usage: { inputTokens: 3, outputTokens: 2 } }, { type: "turn.abort", reason: "cancelled" }]);
+    expect(r.result().messages.flatMap((m) => m.content.map((b) => b.type))).toEqual(["tool-call"]);
+  });
+
+  it("a pending approval still closes as paused", () => {
+    const { r } = run([...round("r1"), called, asked], [STOP]);
+    expect(r.result().turns).toMatchObject([{ outcome: { type: "paused", asks: [{ toolCallId: "c1" }] } }]);
+  });
+
+  it("a handoff in progress: the nested turn first, then its parent", () => {
+    const { said } = run([...round("r1", "transfer_to_B"), transfer], [STOP]);
+    expect(said.flatMap((ev) => (ev.type === "turn.abort" ? [[ev.turnId, ev.reason]] : []))).toEqual([["turn_inv_s_handoff_1", "cancelled"], ["turn_r1", "cancelled"]]);
+  });
+
+  it("every turn closed, or none opened: nothing", () => {
+    for (const natives of [[], text("r1", ["a"]), other]) expect(run(natives, [STOP]).said).toEqual([]);
+  });
+
+  it("a stop and a host error: the first decides, the second adds nothing", () => {
+    const error: JsonValue = { type: "__host_error__", code: "x", message: "m", guardrail: { type: "output" } };
+    const open = text("r1", ["a"]).slice(0, 2);
+    expect(run(open, [STOP, error]).said).toEqual(run(open, [STOP]).said);
+    expect(run(open, [error, STOP]).said).toEqual(run(open, [error]).said);
+    expect(run(open, [STOP, STOP]).said).toEqual(run(open, [STOP]).said);
+    expect(run([], [STOP, error]).said).toEqual([]);
+  });
+
+  it("flush() adds no second terminal, and a native that still arrives neither reopens nor closes a turn", () => {
+    for (const natives of [text("r1", ["a", "b"]).slice(0, 2), [...round("r1"), called]]) {
+      const late = [...text("r1", ["a", "b"]), result, ...text("r2", ["c"]), ...other];
+      const { said, flushed, r } = run(natives, [STOP, ...late]);
+      expect(flushed).toEqual([]);
+      expect(outcomes(r)).toEqual(["cancelled"]);
+      const exts = said.filter((ev) => ev.type.startsWith("ext.openai."));
+      expect(exts).toHaveLength(late.length);
+      expect(exts[0]).toMatchObject({ name: "native-after-stop", event: "raw_model_stream_event" });
+      expect(JSON.stringify(exts)).not.toMatch(/Hello|delta/);
+      expect(said.filter((ev) => !ev.type.startsWith("ext.openai."))).toEqual(run(natives, [STOP]).said);
+    }
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();
