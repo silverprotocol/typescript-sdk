@@ -322,7 +322,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 60, leg: "openai", title: "ADK invocation errors (rc.1): a host-terminal event while an approval round's close is deferred releases that close as a turn.done carrying the deferred round's finishReason, and exactly one other top-level turn closes turn.error", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a host-terminal event while an approval round's close is deferred releases that round's turn.done paused with its asks and deferred finishReason, then exactly one other top-level turn closes turn.error with the host's code; two invokes in one fold give distinct error-turn ids\"" },
   { n: 60, leg: "claude", title: "ADK invocation errors (rc.1): no fixture of the item is a Claude Agent SDK run", disposition: "N/A", evidence: "none", citation: "§10 item 60 binds each fixture a normalizer's framework has; its list names ADK and OpenAI Agents runs only" },
   { n: 60, leg: "vercel", title: "ADK invocation errors (rc.1): no fixture of the item is a Vercel AI SDK run", disposition: "N/A", evidence: "none", citation: "§10 item 60 binds each fixture a normalizer's framework has; its list names ADK and OpenAI Agents runs only" },
-  { n: 61, leg: "adk", title: "ADK relay bookkeeping off carries (rc.1): in one fold of fresh synthetic natives (a relayed event completing a turn, one not completing one, one whose only unmapped value is a customMetadata of the four keys, and an unmappable native under either spelling), no secret leaf of a2a:request, a2a:response, a2a:task_id or a2a:context_id reaches an emitted event or a text block's deltas; other entries ride byte-identical; the stream and its fold deep-equal those from the natives without the four keys", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.61, facet-driven via createAdkNormalizer; the replay goldens: replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\"; the facet legs google-adk/src/index.test.ts \"a relayed event's other customMetadata entries ride in the provider-raw carry, without the four relay entries; the pushed native is not changed\"; \"a relayed event without turnComplete that carries the relay entries (a chained chunk) carries none of them\"; \"a customMetadata that held only the relay entries is not carried at all, and adds no provider-raw block\"; \"a native that is not an ADK event rides ext.google.unparsed without the relay entries: its other customMetadata entries stay, and a customMetadata left empty is dropped; the pushed native is not changed\"; \"an event serialized from Python (snake_case custom_metadata, no content) rides ext.google.unparsed without the relay entries: its other entries stay; the pushed native is not changed\"; \"a relayed event whose a2a:response records a task at completed with no status message carries none of the relay entries; its other entries ride\"" },
+  { n: 61, leg: "adk", title: "ADK relay bookkeeping off carries (rc.1): in one fold of fresh synthetic natives (a relayed event completing a turn, one not completing one, one whose only unmapped value is a customMetadata of the five keys, and an unmappable native under either spelling), no secret leaf of a2a:request, a2a:response, a2a:task_id or a2a:context_id reaches an emitted event or a text block's deltas; other entries ride byte-identical; the stream and its fold deep-equal those from the natives without the five keys", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.61, facet-driven via createAdkNormalizer; the replay goldens: replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\"; the facet legs google-adk/src/index.test.ts \"a relayed event's other customMetadata entries ride in the provider-raw carry, without the four relay entries; the pushed native is not changed\"; \"a relayed event without turnComplete that carries the relay entries (a chained chunk) carries none of them\"; \"a customMetadata that held only the relay entries is not carried at all, and adds no provider-raw block\"; \"a native that is not an ADK event rides ext.google.unparsed without the relay entries: its other customMetadata entries stay, and a customMetadata left empty is dropped; the pushed native is not changed\"; \"an event serialized from Python (snake_case custom_metadata, no content) rides ext.google.unparsed without the relay entries: its other entries stay; the pushed native is not changed\"; \"a relayed event whose a2a:response records a task at completed with no status message carries none of the relay entries; its other entries ride\"" },
   { n: 61, leg: "claude", title: "ADK relay bookkeeping off carries (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 61 binds normalizers targeting ADK: no A2A relay surface" },
   { n: 61, leg: "openai", title: "ADK relay bookkeeping off carries (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 61 binds normalizers targeting ADK: no A2A relay surface" },
   { n: 61, leg: "vercel", title: "ADK relay bookkeeping off carries (rc.1)", disposition: "N/A", evidence: "none", citation: "§10 item 61 binds normalizers targeting ADK: no A2A relay surface" },
@@ -363,6 +363,12 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 71, leg: "adk", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
   { n: 71, leg: "vercel", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
   { n: 72, title: "A reply on an approval (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 72 binding sentence and the §10 preamble: the item binds an implementation that dispatches an AgHitlAnswer to a framework; the reference SDK ships none, and its ingest-only normalizers record it N/A" },
+  { n: 73, leg: "adk", title: "ADK failure text off the wire (rc.9): fresh synthetic natives in the item's shapes (a) to (q), each instance through a fresh normalizer, leaves of two lengths: no leaf in any emitted event or in the fold, instances that differ only in their leaves byte-identical, the fixed string in a provider-raw block or as the error's message with the code kept, exact copies replaced in a later output and function response, the two repeat positions one error, ADK's pending and rejection texts keeping their outcome, and the controls carried", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.73(adk), one case per shape" },
+  { n: 73, leg: "adk-goldens", title: "ADK failure text off the wire (rc.9): on every replay golden the rule changes no byte of the serialized stream", disposition: "COVERED-BY", evidence: "corpus", citation: "replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\"" },
+  { n: 73, leg: "claude", title: "ADK failure text off the wire (rc.9)", disposition: "N/A", evidence: "none", citation: "§10 item 73 binds normalizers targeting ADK" },
+  { n: 73, leg: "openai", title: "ADK failure text off the wire (rc.9)", disposition: "N/A", evidence: "none", citation: "§10 item 73 binds normalizers targeting ADK" },
+  { n: 73, leg: "vercel", title: "ADK failure text off the wire (rc.9)", disposition: "N/A", evidence: "none", citation: "§10 item 73 binds normalizers targeting ADK" },
+  { n: 73, leg: "pi", title: "ADK failure text off the wire (rc.9)", disposition: "N/A", evidence: "none", citation: "§10 item 73 binds normalizers targeting ADK" },
   { n: 65, leg: "ext-and-request", title: "Wire-selected prototypes at the decode (rc.1): a consuming ingest of an ext.* event, and the request carriers of an AgClientCapabilities (AgInputEnvelope.capabilities) and an AgHitlAnswer (a resume's answers[]) through the reference's AgInput receiver, drop an own __proto__ planted at the top level and nested, once per value leg, and return the value, not a stub or a rejection, deep-equal to the unplanted one; the bare parse keeps the member; Object.prototype gains no member", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.65 (ext …) and (request …) via core ingestAgEvent and checkAgInput; the request legs bind implementations that ship such a receiver (item 65), and the reference's is checkAgInput" },
 ];
 
@@ -5446,8 +5452,8 @@ describe("§10.59 — OpenAI built-in round and hosted-MCP approval (rc.1)", () 
 // §10.61 — ADK relay bookkeeping off carries (rc.1), RUNNABLE, facet-driven
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("§10.61 — ADK relay bookkeeping off carries (rc.1): the four relay entries reach no emitted event, and the stream equals the one from natives without them", () => {
-  const RELAY_KEYS = ["a2a:request", "a2a:response", "a2a:task_id", "a2a:context_id"] as const;
+describe("§10.61 — ADK relay bookkeeping off carries (rc.1; rc.9): the five relay entries reach no emitted event, and the stream equals the one from natives without them", () => {
+  const RELAY_KEYS = ["a2a:request", "a2a:response", "a2a:task_id", "a2a:context_id", "a2a:error"] as const;
   const LEAVES: string[] = [];
   const leaf = (tag: string): string => {
     const v = `S10R-${tag}-${LEAVES.length}`;
@@ -5469,7 +5475,7 @@ describe("§10.61 — ADK relay bookkeeping off carries (rc.1): the four relay e
       repeated: { text, user, session },
     };
   };
-  const fourKeys = (tag: string) => {
+  const fiveKeys = (tag: string) => {
     const req = request(tag);
     return {
       "a2a:request": req.value,
@@ -5482,20 +5488,21 @@ describe("§10.61 — ADK relay bookkeeping off carries (rc.1): the four relay e
       },
       "a2a:task_id": leaf(`${tag}-task-id`),
       "a2a:context_id": leaf(`${tag}-context-id`),
+      "a2a:error": leaf(`${tag}-error`),
     };
   };
   const inv = { invocationId: "inv_s10_relay" };
-  // (a) completes a turn, with a member `other`; (b) does not complete a turn; (c) no branch/nodeInfo, the four keys only;
+  // (a) completes a turn, with a member `other`; (b) does not complete a turn; (c) no branch/nodeInfo, the five keys only;
   // (d) cannot be mapped (no content, no invocationId), camelCase and snake_case.
-  const shapeA = (i: number) => ({ ...inv, author: `relay-a${i}`, content: model(`Done ${i}.`), turnComplete: true, customMetadata: { ...fourKeys(`a${i}`), other: { note: `kept-${i}`, nested: [i, { deeper: true }] } } });
+  const shapeA = (i: number) => ({ ...inv, author: `relay-a${i}`, content: model(`Done ${i}.`), turnComplete: true, customMetadata: { ...fiveKeys(`a${i}`), other: { note: `kept-${i}`, nested: [i, { deeper: true }] } } });
   const shapeB = (i: number) => ({ ...inv, author: `relay-b${i}`, content: model(`Hel${i}`), partial: true, customMetadata: { "a2a:request": request(`b${i}`).value } });
-  const shapeC = (i: number) => ({ ...inv, author: `relay-c${i}`, content: model(`Ok ${i}.`), customMetadata: fourKeys(`c${i}`) });
-  const shapeD = (i: number) => ({ author: `relay-d${i}`, turnComplete: true, customMetadata: fourKeys(`d${i}`) });
-  const shapeDs = (i: number) => ({ author: `relay-ds${i}`, turn_complete: true, custom_metadata: fourKeys(`ds${i}`) });
+  const shapeC = (i: number) => ({ ...inv, author: `relay-c${i}`, content: model(`Ok ${i}.`), customMetadata: fiveKeys(`c${i}`) });
+  const shapeD = (i: number) => ({ author: `relay-d${i}`, turnComplete: true, customMetadata: fiveKeys(`d${i}`) });
+  const shapeDs = (i: number) => ({ author: `relay-ds${i}`, turn_complete: true, custom_metadata: fiveKeys(`ds${i}`) });
   const shapes = { a: [shapeA(1), shapeA(2)], b: [shapeB(1), shapeB(2)], c: [shapeC(1), shapeC(2)], d: [shapeD(1), shapeD(2), shapeDs(1), shapeDs(2)] };
   const all = [...shapes.a, ...shapes.b, ...shapes.c, ...shapes.d];
 
-  /** The same native with the four keys removed, and the metadata member removed where that removal empties it. */
+  /** The same native with the five keys removed, and the metadata member removed where that removal empties it. */
   const stripped = (native: Record<string, unknown>): Record<string, unknown> => {
     const out: Record<string, unknown> = { ...native };
     for (const member of ["customMetadata", "custom_metadata"]) {
@@ -7159,4 +7166,169 @@ describe("§10.71 — Pi system messages omitted (rc.8; §8.0 item 39)", () => {
 
 describe("§10.72 — a reply on an approval (rc.8; §7)", () => {
   it.skip("N/A: §10 item 72 binding sentence and the §10 preamble — the item binds an implementation that dispatches an AgHitlAnswer to a framework; the reference SDK ships none", () => {});
+});
+
+// §10.73 — ADK failure text off the wire (rc.9; §8.0 items 35 and 36, §13.12). Fresh synthetic natives, one case
+// per shape of the item, each instance through a fresh normalizer. A leaf is planted in every error message,
+// `a2a:error` entry and copy of one; two instances of a shape differ only in their leaves, which differ in length.
+describe("§10.73 — ADK failure text off the wire (rc.9): the error message of an event without an error code, or of one that reports a failed call to a remote agent, reaches no emitted event, nor does an exact copy in a later error member; ADK's own approval texts keep their meaning", () => {
+  type Obj = { [k: string]: JsonValue };
+  const U = "ADK reported an error message without an error code. The message is left out.";
+  const R = "ADK reported that a call to a remote agent failed. The message is left out.";
+  const PENDING = "This tool call requires confirmation, please approve or reject.";
+  const REJECT = ["This tool call is rejected.", "Tool call rejected from confirmation flow."];
+  const POLICY = "This tool call is rejected by policy engine.";
+  const run = (natives: Obj[]) => {
+    const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
+    const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.push({ type: "__host_complete__" }), ...n.flush()];
+    const r = new Reducer();
+    for (const e of out) r.push(e);
+    const invalid = out.filter((e) => !AgEvent.safeParse(e).success).length;
+    expect(invalid).toBe(0);
+    return { out, json: JSON.stringify(out), text: JSON.stringify(out) + JSON.stringify(r.result()) };
+  };
+  const ev = (extra: Obj): Obj => ({ invocationId: "inv-1", author: "remote", ...extra });
+  const raws = (out: AgEvent[]) => out.flatMap((e) => { const b: any = e.type === "content.block" ? (e as any).block : undefined; return b?.type === "provider-raw" ? [b.raw] : []; });
+  const closes = (out: AgEvent[]) => out.filter((e) => /^turn\.(done|error|abort)$/.test(e.type)).map((e) => [e.type, (e as any).code, (e as any).message]);
+  const errors = (out: AgEvent[]) => out.filter((e) => e.type === "error").map((e) => [(e as any).code, (e as any).message]);
+  const dones = (out: AgEvent[]) => out.filter((e) => e.type === "tool.done").map((e) => e as any);
+  const unparsed = (out: AgEvent[]) => out.filter((e) => e.type === "ext.google.unparsed");
+  // two leaves of different lengths
+  const L = { one: "LEAF-1a", two: "LEAF-2bbbbbbbbbbbb" } as const;
+  const X = { one: "XLEAF-1c", two: "XLEAF-2dddddddddd" } as const;
+  type K = keyof typeof L;
+  const pair = (f: (k: K) => Obj[]) => {
+    const a = run(f("one")), b = run(f("two"));
+    expect(a.text).not.toMatch(/LEAF/); expect(b.text).not.toMatch(/LEAF/);
+    expect(a.json).toBe(b.json);
+    expect(a.text).not.toContain("a2a:error");
+    return a;
+  };
+  const call: Obj = { invocationId: "inv-1", author: "root", content: { role: "model", parts: [{ functionCall: { id: "call-1", name: "r", args: {} } }] } };
+  const fr = (response: JsonValue, extra: Obj = {}): Obj => ({ invocationId: "inv-1", author: "user", content: { role: "user", parts: [{ functionResponse: { id: "call-1", name: "r", response } }] }, ...extra });
+  const outp = (output: JsonValue): Obj => ({ invocationId: "inv-1", author: "r", output });
+
+  it("(adk) shape (a)", () => { for (const tc of [true, false]) { const a = pair((k) => [ev({ errorMessage: L[k], ...(tc ? { turnComplete: true } : {}) })]); expect(raws(a.out)).toEqual([{ errorMessage: U }]); expect(errors(a.out)).toEqual([]); } });
+  it("(adk) shapes (b)(c)", () => {
+    for (const entry of [(k: K): JsonValue => L[k], (k: K): JsonValue => ({ nested: X[k] })]) {
+      const a = pair((k) => [ev({ errorMessage: L[k], turnComplete: true, customMetadata: { "a2a:error": entry(k), other: { keep: 1 } } })]);
+      expect(raws(a.out)).toEqual([{ customMetadata: { other: { keep: 1 } }, errorMessage: U }]);
+    }
+  });
+  it("(adk) shape (d)", () => { const a = pair((k) => [ev({ errorMessage: L[k], turnComplete: true, customMetadata: { "a2a:response": { kind: "status-update", status: { state: "failed" } } } })]); expect(raws(a.out).some((r: any) => r.errorMessage === U)).toBe(true); });
+  it("(adk) shape (e)", () => { const a = pair((k) => [ev({ partial: true, content: { role: "model", parts: [{ text: "So far." }] } }), ev({ errorMessage: L[k], turnComplete: true, customMetadata: { "a2a:error": L[k], other: 1 } })]); expect(a.text).toContain("So far."); expect(raws(a.out).some((r: any) => r.errorMessage === U)).toBe(true); });
+  it("(adk) shape (f)", () => {
+    for (const native of [
+      (k: K): Obj[] => [{ author: "r", errorMessage: L[k], customMetadata: { "a2a:error": L[k], other: 1 } }],
+      (k: K): Obj[] => [{ author: "r", error_message: L[k], custom_metadata: { "a2a:error": L[k], other: 1 } }],
+      (k: K): Obj[] => [{ author: "r", errorCode: "", error_code: "A2A_CLIENT_ERROR", error_message: L[k] }],
+      (k: K): Obj[] => [{ author: "r", errorMessage: L[k], error_message: X[k] }, outp({ error: X[k] })],
+      (k: K): Obj[] => [{ author: "r", errorMessage: "", error_message: X[k] }, outp({ error: X[k] })],
+    ]) { const a = pair(native); expect(unparsed(a.out).length).toBeGreaterThan(0); }
+  });
+  it("(adk) shape (g)", () => {
+    for (const code of ["", " ", "\u00a0", "\u200b", "\u00ad", "\ufeff", "\u3164"]) {
+      const a = pair((k) => [ev({ errorCode: code, errorMessage: L[k], turnComplete: true })]);
+      expect(errors(a.out), JSON.stringify(code)).toEqual([[undefined, U]]); expect(closes(a.out), JSON.stringify(code)).toEqual([["turn.error", undefined, U]]);
+    }
+    for (const code of [7, true] as JsonValue[]) { const a = pair((k) => [ev({ errorCode: code, errorMessage: L[k], turnComplete: true })]); expect(errors(a.out)).toEqual([]); expect(raws(a.out).some((r: any) => r.errorCode === code)).toBe(true); }
+    expect(errors(pair((k) => [ev({ errorCode: null, errorMessage: L[k], turnComplete: true })]).out)).toEqual([]);
+  });
+  it("(adk) shape (h)", () => {
+    for (const m of [(k: K): JsonValue => ({ a: L[k] }), (k: K): JsonValue => [L[k]], (_: K): JsonValue => 5]) for (const code of [undefined, ""]) {
+      const a = pair((k) => [ev({ errorMessage: m(k), turnComplete: true, ...(code === undefined ? {} : { errorCode: code }) })]);
+      expect(errors(a.out)).toEqual([]);
+    }
+    const n = run([ev({ errorMessage: null, turnComplete: true })]);
+    expect(n.text).not.toContain(U); expect(errors(n.out)).toEqual([]);
+  });
+  const I: Array<[string, (k: K) => Obj]> = [
+    ["A2A_CLIENT_ERROR", (k) => ({ errorCode: "A2A_CLIENT_ERROR", errorMessage: L[k], customMetadata: { "a2a:error": L[k] } })],
+    ["A2A_CLIENT_ERROR", (k) => ({ errorCode: "A2A_CLIENT_ERROR", errorMessage: L[k] })],
+    ["UNAVAILABLE", (k) => ({ errorCode: "UNAVAILABLE", errorMessage: L[k], customMetadata: { "a2a:error": L[k] } })],
+  ];
+  it("(adk) shape (i)", () => {
+    for (const [code, f] of I) { const a = pair((k) => [ev(f(k))]); expect(errors(a.out)).toEqual([[code, R]]); expect(closes(a.out)).toEqual([["turn.error", code, R]]); }
+    for (const f of [
+      (k: K): Obj => ({ author: "r", error_code: "A2A_CLIENT_ERROR", error_message: L[k], custom_metadata: { "a2a:error": L[k] } }),
+      (k: K): Obj => ({ author: "r", error_code: "A2A_CLIENT_ERROR", error_message: L[k] }),
+      (k: K): Obj => ({ author: "r", error_code: "UNAVAILABLE", error_message: L[k], custom_metadata: { "a2a:error": L[k] } }),
+    ]) { const a = pair((k) => [f(k)]); expect(unparsed(a.out).length).toBe(1); }
+  });
+  it("(adk) shape (j)", () => {
+    for (const [, f] of I) {
+      const a = pair((k) => [call, ev(f(k)), outp({ error: L[k] }), fr({ error: L[k] })]);
+      const d = dones(a.out); expect(d.length).toBe(1); expect(d[0].errorText).toBe(R); expect(JSON.stringify(d[0].content)).toContain(R);
+      pair((k) => [call, ev(f(k)), outp({ deep: { functionResponse: { id: "call-1", name: "r", response: { error: L[k] } } } }), fr({ error: L[k] })]);
+      pair((k) => [call, ev(f(k)), { invocationId: "inv-1", author: "user", content: { role: "user", parts: [{ function_response: { id: "call-1", name: "r", response: { error: L[k] } } }] } }]);
+    }
+    // a mapped first event whose only code is in error_code: the code that decides is errorCode, so this is an uncoded failure
+    pair((k) => [call, ev({ error_code: "A2A_CLIENT_ERROR", errorMessage: L[k] }), fr({ error: L[k] })]);
+  });
+  it("(adk) shape (k)", () => {
+    const base = (k: K, extra: Obj): Obj => ({ invocationId: "inv-1", author: "remote", branch: "b", nodeInfo: { path: "p" }, errorCode: "A2A_CLIENT_ERROR", errorMessage: L[k], customMetadata: { "a2a:error": L[k] }, ...extra });
+    const count = (ns: Obj[]) => errors(run(ns).out).length;
+    for (const [k2] of [["same"], ["diff"]] as const) {
+      const second = (k: K): K => (k2 === "same" ? k : k === "one" ? "two" : "one");
+      // first repeat position: the second carries partial:false after a first that does not
+      const p1 = (k: K) => [base(k, {}), base(second(k), { partial: false })];
+      expect(count(p1("one")), `p1 ${k2}`).toBe(1); expect(run(p1("one")).text).not.toMatch(/LEAF/);
+      // second: the second carries turnComplete and an a2a:request entry, both the same task id and usage
+      const meta = (k: K, more: Obj): Obj => ({ customMetadata: { "a2a:error": L[k], "a2a:task_id": "t1", ...more }, usageMetadata: { promptTokenCount: 3, candidatesTokenCount: 4, totalTokenCount: 7 } });
+      const p2 = (k: K) => [base(k, meta(k, {})), base(second(k), { ...meta(second(k), { "a2a:request": { x: 1 } }), turnComplete: true })];
+      expect(count(p2("one")), `p2 ${k2}`).toBe(1); expect(run(p2("one")).text).not.toMatch(/LEAF/);
+    }
+    expect(count([base("one", { errorCode: "" }), base("two", { errorCode: "", partial: false })]), "p1 blank code").toBe(1);
+    // Interactions closes that differ only in a withheld text are one close; differing otherwise, two
+    const closing = (extra: Obj): Obj => ({ invocationId: "inv-1", author: "a", interactionId: "int-1", partial: false, turnComplete: true, ...extra });
+    const ends = (...ns: Obj[]) => { const n = createAdkNormalizer({ invokeId: "adk" }); return [...ns.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()].filter((e) => /^turn\./.test(e.type) && e.type !== "turn.start").length; };
+    expect(ends(closing({ errorMessage: L.one }), closing({ errorMessage: L.two }))).toBe(1);
+    expect(ends(closing({ errorMessage: L.one }), closing({ errorMessage: L.one }))).toBe(1);
+    expect(ends(closing({ errorMessage: L.one }), closing({ errorMessage: L.one, modelVersion: "m2" }))).toBe(2);
+  });
+  const firsts = (text: string): Obj[] => [{ errorMessage: text }, { errorCode: "A2A_CLIENT_ERROR", errorMessage: text }];
+  it("(adk) shape (l)", () => {
+    for (const first of firsts(PENDING)) {
+      const d = dones(run([call, ev({ author: "r", ...first }), fr({ error: PENDING })]).out);
+      for (const x of d) { expect(x.outcome).not.toBe("error"); expect(x.isError).toBeUndefined(); expect(x.errorText).toBeUndefined(); if (JSON.stringify(x.content ?? "").includes("error")) expect(JSON.stringify(x.content)).toContain(PENDING); }
+    }
+  });
+  it("(adk) shape (m)", () => {
+    for (const lit of REJECT) for (const first of firsts(lit)) {
+      const d = dones(run([call, ev({ author: "r", ...first }), fr({ error: lit })]).out);
+      expect(d.length, lit).toBe(1); expect(d[0].outcome).toBe("denied");
+      for (const key of ["errorText", "isError", "errorCode"]) expect(key in d[0], `${lit} ${key}`).toBe(false);
+      expect(d[0].content.find((b: any) => b.type === "data")?.data ?? d[0].content.find((b: any) => b.type === "data")?.value, lit).toEqual({ error: lit });
+    }
+  });
+  it("(adk) shape (n)", () => {
+    for (const coded of [false, true]) {
+      const a = pair((k) => { const s = `${POLICY} ${L[k]}`; return [call, ev({ author: "r", ...(coded ? { errorCode: "A2A_CLIENT_ERROR" } : {}), errorMessage: s }), fr({ error: s }), outp({ error: s })]; });
+      const d = dones(a.out); expect(d.length).toBe(1); expect(d[0].outcome).toBe("denied");
+      for (const key of ["errorText", "isError", "errorCode"]) expect(key in d[0], key).toBe(false);
+      expect(JSON.stringify(d[0].content)).toContain(`"error":"${POLICY}"`);
+    }
+  });
+  it("(adk) shapes (o)(p)", () => {
+    for (const code of ["0", "RESOURCE_EXHAUSTED"]) expect(errors(run([ev({ errorCode: code, errorMessage: "kept text" })]).out)).toEqual([[code, "kept text"]]);
+    expect(run([ev({ content: { role: "model", parts: [{ text: "hello whole" }] }, turnComplete: true })]).text).toContain("hello whole");
+  });
+  it("(adk) shape (q)", () => {
+    const T = "same text";
+    const carried = (first: Obj | undefined, copy: JsonValue, member = "error") => {
+      const a = run([call, ...(first ? [ev({ author: "r", ...first })] : []), outp({ [member]: copy }), fr({ [member]: copy })]);
+      const d = dones(a.out); expect(d.length).toBe(1);
+      expect(JSON.stringify(d[0].content)).toContain(JSON.stringify({ [member]: copy }).slice(1, -1));
+    };
+    for (const [, f] of I) {
+      const base = (f("one") as any); const first: Obj = { ...base, errorMessage: T, ...(base.customMetadata ? { customMetadata: { "a2a:error": T } } : {}) };
+      carried({ ...first, customMetadata: { ...((first as any).customMetadata ?? {}), "a2a:task_id": "t1" } }, T);
+      carried({ ...first, content: { role: "model", parts: [{ text: "x" }] } }, T);
+      carried({ ...first, errorMessage: "" }, "");
+      carried(first, "another text"); carried(first, `${T} and more`); carried(first, T, "detail");
+    }
+    carried(undefined, T);
+    const s = `${POLICY} tail text`; const d = dones(run([call, fr({ error: s }), outp({ error: s })]).out);
+    expect(JSON.stringify(d[0].content)).toContain(s);
+  });
 });
