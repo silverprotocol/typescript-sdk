@@ -241,6 +241,29 @@ jobs:
             echo "• $pkg tarball README.md: $readme_bytes bytes"
           done
 
+          # Every target must already exist as a package on npm: its first
+          # version is published by hand, because npm takes a trusted publisher
+          # only for a package it has. Without this check the refusal would come
+          # after the packages before it are public. (Whether the package names
+          # this workflow as its trusted publisher cannot be read.)
+          for pkg in "${TODO[@]}"; do
+            name=$(node -pe "require('./packages/$pkg/package.json').name")
+            url="https://registry.npmjs.org/$(printf '%s' "$name" | sed 's|@|%40|;s|/|%2F|')"
+            code=000
+            for try in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$url" || true)
+              case "$code" in 200|404) break ;; esac
+              sleep "${CORE_SLEEP:-15}"
+            done
+            if [ "$code" = "404" ]; then
+              echo "::error::$name is not on npm yet. By hand, publish a placeholder version of it, 0.0.0-reserved.0 under the dist-tag 'reserved', and add this workflow as its trusted publisher (docs/RUNBOOK.md, New package). Then run this again: it publishes the real version, with provenance. Nothing was published."
+              exit 1
+            elif [ "$code" != "200" ]; then
+              echo "::error::npm did not say whether $name exists (HTTP $code). Nothing was published; run this again."
+              exit 1
+            fi
+          done
+
           # Dry-run GATE first: pack + validate every target before any
           # irreversible publish. (--provenance is omitted here — dry runs
           # cannot mint provenance.)
@@ -254,11 +277,46 @@ jobs:
             exit 0
           fi
 
+          # What a re-run does, for the messages below. An auto-numbered
+          # prerelease takes a new number each time; any other target keeps its
+          # version, and the list above skips what npm has.
+          if [ "$CHANNEL" = "none" ] || [ "${PINNED:-false}" = "true" ]; then
+            RERUN="Run this again: it goes on from here."
+          else
+            RERUN="A re-run publishes every package under the next number."
+          fi
+
+          # npm accepts a version some minutes before it shows it. True once
+          # npm shows name@version, false when it does not in time.
+          shown() {
+            local try tries="${CORE_ATTEMPTS:-40}"   # × 15s = 10 min
+            for try in $(seq 1 "$tries"); do
+              if [ "$(npm view "$1@$2" version --prefer-online 2>/dev/null || true)" = "$2" ]; then return 0; fi
+              if [ "$try" -lt "$tries" ]; then sleep "${CORE_SLEEP:-15}"; fi
+            done
+            return 1
+          }
+
+          # The others depend on core, and npm shows new versions in no fixed
+          # order, so they wait until core is shown; otherwise an install of one
+          # of them fails until core appears. A publish that fails may be one
+          # npm has already, from an earlier run or a lost answer: npm is asked
+          # for the version, whatever the error says.
           for pkg in "${TODO[@]}"; do
             name=$(node -pe "require('./packages/$pkg/package.json').name")
             ver=$(node -pe "require('./packages/$pkg/package.json').version")
             echo "Publishing $name@$ver → dist-tag '$TAG' ..."
-            (cd "packages/$pkg" && pnpm publish --provenance --no-git-checks --tag "$TAG")
+            if ! (cd "packages/$pkg" && pnpm publish --provenance --no-git-checks --tag "$TAG"); then
+              echo "The publish of $name@$ver failed; asking npm whether it has the version ..."
+              if ! shown "$name" "$ver"; then
+                echo "::error::$name@$ver was not published, and npm does not show it. No package after it was published. $RERUN"
+                exit 1
+              fi
+              echo "• npm has $name@$ver"
+            elif [ "$pkg" = "core" ] && ! shown "$name" "$ver"; then
+              echo "::error::npm accepted $name@$ver but does not show it yet. No other package was published in this run. $RERUN"
+              exit 1
+            fi
           done
 
       - name: Post-publish consumer smoke
