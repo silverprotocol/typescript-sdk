@@ -49,7 +49,7 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 
 | `@earendil-works/pi-agent-core` | verified | with | evidence |
 | --- | --- | --- | --- |
-| `1.11.0` | 2026-12-26 | 1.0.0-rc.17 | First version. 45 runs of the real Agent recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs) replay to exact goldens and fold with no resync; rule tests cover the provider shapes the fake provider cannot make. The same recordings made on 1.1.0 and 1.6.0 give the same events apart from timings. Live runs against Anthropic, Google and OpenAI passed on 2026-12-26; they are not committed as captures yet, and no census has run. |
+| `1.11.0` | 2026-12-26 | 1.0.0-rc.17 | First version. 45 runs of the real Agent recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs) replay to exact goldens and fold with no resync; rule tests cover the provider shapes the fake provider cannot make. The same recordings made on 1.1.0 and 1.6.0 give the same events apart from timings. On 2026-12-26, 21 recordings of Pi 1.11.0 against the live Anthropic Messages, Google Generative AI, OpenAI Responses and OpenAI Chat Completions APIs gave only schema-valid events that fold with no resync; four of them use an invalid key. A model refusal and a blocked Google prompt could not be triggered live. The recordings are not committed, and no census has run. |
 <!-- compat:end -->
 
 ## Approvals need your help
