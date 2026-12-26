@@ -93,6 +93,17 @@
         "run": 2,
         "actual": "mcp__app__weather",
         "notStreaming": true
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
       }
     ]
   },
@@ -165,6 +176,29 @@
     ]
   },
   {
+    "framework": "claude-agent-sdk",
+    "what": "tool result",
+    "kind": "framework limit",
+    "effect": "The tool's text has one line more, which names the file where the picture was saved.",
+    "why": "The Claude Agent SDK saves the picture and adds the line, and we carry the tool's text as it arrives. An app that does not want to show the line can take it out.",
+    "proof": {
+      "run": "In picture, the SDK's own tool result has the line, after the picture."
+    },
+    "where": [
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "The view from the hill.\n[Image: source: /a/folder/on/the/server/picture.png]"
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "The view from the hill.\n[Image: source: /a/folder/on/the/server/picture.png]",
+        "notStreaming": true
+      }
+    ]
+  },
+  {
     "framework": "openai-agents",
     "what": "told finished too early",
     "kind": "specification",
@@ -190,6 +224,11 @@
         "scenario": "helper",
         "run": 1,
         "actual": 2
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": 1
       }
     ]
   },
@@ -347,6 +386,11 @@
         "scenario": "sources",
         "run": 1,
         "actual": false
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": false
       }
     ]
   },
@@ -479,6 +523,14 @@
       {
         "scenario": "denied",
         "run": 2,
+        "actual": {
+          "input": 300,
+          "output": 60
+        }
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
         "actual": {
           "input": 300,
           "output": 60
@@ -784,6 +836,17 @@
         "run": 1,
         "actual": "none",
         "notStreaming": true
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "none"
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
       }
     ]
   },
@@ -838,6 +901,26 @@
         "scenario": "helper",
         "run": 1,
         "actual": null,
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "google-adk",
+    "what": "pictures on the tool card",
+    "kind": "our choice",
+    "effect": "The card has no picture. The app gets it as raw extra data.",
+    "why": "ADK passes on an MCP tool's picture as it is. We make a text block of its text, but not a picture block of the picture.",
+    "where": [
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": 0
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": 0,
         "notStreaming": true
       }
     ]
@@ -903,6 +986,39 @@
         "scenario": "sources",
         "run": 1,
         "actual": "none"
+      },
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "none"
+      }
+    ]
+  },
+  {
+    "framework": "vercel-ai",
+    "what": "pictures on the tool card",
+    "kind": "our choice",
+    "effect": "The card has no picture. The app gets it as data.",
+    "why": "The AI SDK passes on an MCP tool's result as one object. We carry the object, and do not take the picture out of it.",
+    "where": [
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": 0
+      }
+    ]
+  },
+  {
+    "framework": "vercel-ai",
+    "what": "tool result",
+    "kind": "our choice",
+    "effect": "The card shows the whole result as one long text, the picture's data included.",
+    "why": "The result is an object, so we write it as JSON text. Its own text and its picture are not told apart.",
+    "where": [
+      {
+        "scenario": "picture",
+        "run": 1,
+        "actual": "{\"content\":[{\"type\":\"text\",\"text\":\"The view from the hill.\"},{\"type\":\"image\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==\",\"mimeType\":\"image/png\"}]}"
       }
     ]
   },

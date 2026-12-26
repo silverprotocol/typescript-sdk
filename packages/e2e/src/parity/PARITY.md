@@ -27,6 +27,7 @@ in, and the AI SDK and Pi have no second agent of their own. "same" means the sa
 | The model thinks, then answers | same | same | same | 4 | 1 | 1 | same |
 | The model's server refuses the request | 3 | 3 | same | same | same | same | same |
 | The user stops the answer in the middle | same | not run | 1 | 1 | not run | 1 | same |
+| A tool that returns a picture, then the answer | 2 | 2 | 1 | 4 | 2 | 3 | same |
 | An answer that names its source | same | same | same | 2 | 1 | 1 | 1 |
 | The agent gives the work to a second agent | same | same | 2 | 1 | 1 | not run | not run |
 
@@ -42,6 +43,7 @@ gives us nothing to do it with.
 | claude-agent-sdk | error message | The app cannot show what went wrong: the failed turn only holds the SDK's error code, here "unknown". | our choice | We put the error code there for every kind of failure. The SDK sends the message too. |
 | claude-agent-sdk | texts | The error appears as if the assistant had said it. Nothing on the message says that it is an error; an app has to look at how the turn ended. | our choice | The SDK sends the error as a message of the assistant and marks it as an API error. We carry the text and not the mark. |
 | claude-agent-sdk | order | The same: a text block where the model said nothing. | our choice | See the row above. |
+| claude-agent-sdk | tool result | The tool's text has one line more, which names the file where the picture was saved. | framework limit | The Claude Agent SDK saves the picture and adds the line, and we carry the tool's text as it arrives. An app that does not want to show the line can take it out. In picture, the SDK's own tool result has the line, after the picture. |
 | openai-agents | told finished too early | After each tool step a turn closes as a success, and then the agent goes on. An app that stops its spinner there is wrong; it should stop when the stream ends. | specification | We make one turn per model call, as the specification describes it for this framework (section 8.0, item 14). The others have one turn per answer. |
 | openai-agents | tool status | A tool that failed looks like one that worked. | framework limit | The SDK catches the error and reports the call as completed and executed. Nothing in its stream tells it from a tool that worked. With errorFunction set to null, the SDK throws to the app instead, and no result arrives. In tool-error, the SDK's item has status completed and executionStatus executed. |
 | openai-agents | tool result | The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction. | framework limit | The SDK replaces the error's text before it reports the result. (@openai/agents-core 0.23.2, dist/tool.mjs) |
@@ -60,5 +62,8 @@ gives us nothing to do it with.
 | google-adk | thinking | The thinking appears twice, the second time after the answer. Only when streaming. | defect | ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking. |
 | google-adk | order | The same: the second copy of the thinking comes after the answer. Only when streaming. | defect | See the row above. |
 | google-adk | who the second agent's answer is from | The app sees that the work went to a second agent, but the answer does not say that it is from that agent. | our choice | We put the second agent's name on the hand-over, and both agents' texts into one message. ADK names the author on every event, and AgJSON has a field for it on the message. |
+| google-adk | pictures on the tool card | The card has no picture. The app gets it as raw extra data. | our choice | ADK passes on an MCP tool's picture as it is. We make a text block of its text, but not a picture block of the picture. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
+| vercel-ai | pictures on the tool card | The card has no picture. The app gets it as data. | our choice | The AI SDK passes on an MCP tool's result as one object. We carry the object, and do not take the picture out of it. |
+| vercel-ai | tool result | The card shows the whole result as one long text, the picture's data included. | our choice | The result is an object, so we write it as JSON text. Its own text and its picture are not told apart. |
 | pi | sources | The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent). | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |

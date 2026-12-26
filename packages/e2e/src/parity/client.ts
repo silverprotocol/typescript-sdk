@@ -9,7 +9,7 @@ import { Reducer, type AgBlock, type AgEvent } from "@silverprotocol/core";
 export type TimelineItem =
   | { kind: "text"; text: string }
   | { kind: "thinking"; text: string }
-  | { kind: "tool"; name: string; input: unknown; status: string; result: string };
+  | { kind: "tool"; name: string; input: unknown; status: string; result: string; pictures: number };
 
 /** What the screen shows when a run has ended. */
 export interface View {
@@ -70,7 +70,7 @@ export class Client {
       if (b.type !== "tool-call") return [];
       const r = results.get(b.toolCallId);
       const status = r === undefined ? "no result" : (r.outcome ?? (r.isError === true ? "error" : "ok"));
-      return [{ kind: "tool", name: b.name, input: b.input, status, result: r === undefined ? "" : r.errorText ?? textOf(r.content) }];
+      return [{ kind: "tool", name: b.name, input: b.input, status, result: r === undefined ? "" : r.errorText ?? textOf(r.content), pictures: r?.content.filter((x) => x.type === "image").length ?? 0 }];
     });
     const top = turns.filter((t) => t.parentTurnId === undefined);
     const last = top.at(-1);

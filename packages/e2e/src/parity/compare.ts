@@ -26,12 +26,15 @@ export interface Expected extends Omit<View, "models" | "tokens" | "timeline" | 
    *  because each framework has its own way back to the first agent. */
   helper?: { name: string; text: string };
   /** `result: null`: the framework writes this text, so it is not compared. */
-  timeline: Array<Exclude<TimelineItem, { kind: "tool" }> | (Omit<Extract<TimelineItem, { kind: "tool" }>, "result"> & { result: string | null })>;
+  timeline: Array<Exclude<TimelineItem, { kind: "tool" }> | (Omit<Extract<TimelineItem, { kind: "tool" }>, "result" | "pictures"> & { result: string | null; pictures?: number })>;
   /** null: the model never reported them. */
   tokens: View["tokens"] | null;
   /** "any" when no model answered; each engine asks for a model of its own, so only its presence is compared. */
   models: "one" | "any";
 }
+
+/** A file's place on the machine that ran the test differs each time and is nobody's business. */
+const withoutPaths = (text: string): string => text.replace(/\/[^\s\]"]*\/tool-results\/[^\s\]"]*/g, "/a/folder/on/the/server/picture.png");
 
 export function compare(expected: readonly Expected[], views: readonly View[]): Difference[] {
   const found: Difference[] = [];
@@ -73,7 +76,8 @@ export function compare(expected: readonly Expected[], views: readonly View[]): 
       add("tool name", card.name, c.name);
       add("tool input", card.input, c.input);
       add("tool status", card.status, c.status);
-      if (card.result !== null) add("tool result", card.result, c.result);
+      if (card.result !== null) add("tool result", card.result, withoutPaths(c.result));
+      add("pictures on the tool card", card.pictures ?? 0, c.pictures);
     }
     add("finish reason", want.finishReason, got.finishReason);
     // The card's name is compared above; here only whether the request points to the right card.

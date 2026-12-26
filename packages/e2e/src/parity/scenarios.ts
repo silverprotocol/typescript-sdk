@@ -81,6 +81,12 @@ export const SCENARIOS = {
     replies: [{ text: ANSWER, hangs: true }],
     expected: [{ ...base, timeline: [{ kind: "text", text: "It is " }], ended: "cancelled", finishReason: undefined, tokens: null }],
   },
+  picture: {
+    title: "A tool that returns a picture, then the answer",
+    conversation: { message: "Show me Turin.", weather: () => "The view from the hill.", picture: true },
+    replies: [{ text: LOOKING, calls: [CALL] }, { text: "This is Turin from the hill." }],
+    expected: [{ ...base, timeline: [{ kind: "text", text: LOOKING }, { ...card("ok", "The view from the hill."), pictures: 1 }, { kind: "text", text: "This is Turin from the hill." }], ended: "finished", finishReason: "stop", tokens: tokens(2) }],
+  },
   sources: {
     title: "An answer that names its source",
     conversation: { message: "What is the weather in Turin?", weather: () => "unused" },

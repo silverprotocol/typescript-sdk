@@ -32,6 +32,8 @@ export interface Conversation {
   approval?: "approve" | "deny";
   /** The model thinks, so the engine asks it to show that. */
   thinks?: true;
+  /** The tool returns a picture beside its text. */
+  picture?: true;
   /** A second agent, "helper", has the tool, and the first one gives it the work. */
   helper?: true;
   /** The user stops the run as soon as text appears. */
@@ -55,6 +57,10 @@ const TOOL = "weather";
 const DESCRIPTION = "The weather in a city.";
 const INSTRUCTIONS = "You answer questions about the weather.";
 const KEY = "scripted";
+/** One red pixel. */
+const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+/** A tool result in MCP's form, which is how MCP tools of ADK and the AI SDK return pictures too. */
+const mcpContent = (c: Conversation, city: string) => [{ type: "text" as const, text: c.weather(city) }, ...(c.picture === true ? [{ type: "image" as const, data: PNG, mimeType: "image/png" }] : [])];
 const CLAUDE_MODEL = "claude-haiku-5-5";
 
 const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
@@ -65,7 +71,7 @@ const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
     const run = async (decision: "defer" | "allow" | "deny" | undefined) => {
       const server = createSdkMcpServer({
         name: "app",
-        tools: [claudeTool(TOOL, DESCRIPTION, { city: z.string() }, async ({ city }) => ({ content: [{ type: "text" as const, text: c.weather(city) }] }))],
+        tools: [claudeTool(TOOL, DESCRIPTION, { city: z.string() }, async ({ city }) => ({ content: mcpContent(c, city) }))],
       });
       const decide: HookCallback = async () => ({ hookSpecificOutput: { hookEventName: "PreToolUse", ...(decision !== undefined ? { permissionDecision: decision } : {}) } });
       const n = createClaudeNormalizer({ invokeId: `run${runs.length + 1}` });
@@ -121,7 +127,7 @@ const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
 const openai: Engine = async (modelUrl, c) => {
   setTracingDisabled(true);
   const runner = new Runner({ modelProvider: new OpenAIProvider({ apiKey: KEY, baseURL: modelUrl, useResponses: true }) });
-  const tools = [openAiTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })];
+  const tools = [openAiTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => (c.picture === true ? [{ type: "text" as const, text: c.weather(city) }, { type: "image" as const, image: { data: PNG, mediaType: "image/png" } }] : c.weather(city)) })];
   const agent = new OpenAiAgent({
     name: "assistant",
     instructions: INSTRUCTIONS,
@@ -158,7 +164,7 @@ const openai: Engine = async (modelUrl, c) => {
 const adk = (streaming: boolean): Engine => async (modelUrl, c) => {
   process.env["GOOGLE_GEMINI_BASE_URL"] = modelUrl;
   process.env["GOOGLE_API_KEY"] = KEY;
-  const tools = [new FunctionTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), requireConfirmation: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })];
+  const tools = [new FunctionTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), requireConfirmation: c.approval !== undefined, execute: async ({ city }) => (c.picture === true ? { content: mcpContent(c, city) } : c.weather(city)) })];
   const agent = new LlmAgent({
     name: "assistant",
     model: "gemini-3.8-flash",
@@ -198,7 +204,7 @@ const adk = (streaming: boolean): Engine => async (modelUrl, c) => {
 
 const vercel: Engine = async (modelUrl, c) => {
   const model = createAnthropic({ apiKey: KEY, baseURL: `${modelUrl}/v1` })(CLAUDE_MODEL);
-  const tools = { [TOOL]: vercelTool({ description: DESCRIPTION, inputSchema: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => c.weather(city) }) };
+  const tools = { [TOOL]: vercelTool({ description: DESCRIPTION, inputSchema: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => (c.picture === true ? { content: mcpContent(c, city) } : c.weather(city)) }) };
   const messages: ModelMessage[] = [{ role: "user", content: c.message }];
   const runs: AgEvent[][] = [];
   const run = async (): Promise<string[]> => {
@@ -234,7 +240,7 @@ const pi: Engine = async (modelUrl, c) => {
   const listed = getModels("anthropic").find((m) => m.id === CLAUDE_MODEL);
   if (listed === undefined) throw new Error(`Pi does not list ${CLAUDE_MODEL}`);
   const { streamSimple } = await import("@earendil-works/pi-ai/api/anthropic-messages");
-  const execute = async (city: string) => ({ content: [{ type: "text" as const, text: c.weather(city) }], details: undefined });
+  const execute = async (city: string) => ({ content: mcpContent(c, city), details: undefined });
   const runs: AgEvent[][] = [];
   let push: (e: unknown, signal?: AbortSignal) => void = () => {};
   let parked: { id: string; city: string } | undefined;
