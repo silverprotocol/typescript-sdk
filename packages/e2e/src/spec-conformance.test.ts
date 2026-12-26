@@ -213,6 +213,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 40, leg: "claude", title: "Flush honesty (draft.4): a Claude stream cut mid-turn with open text, reasoning and a partial tool call flushes content-free lifecycle closes only", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/index.test.ts \"createClaudeNormalizer — C1: flush never mints content\" › \"leg (a): every flush() event is a content-free lifecycle close; …\"" },
   { n: 40, leg: "openai", title: "Flush honesty (draft.4): the approval interruption flushes exactly one turn.done{paused, one approval ask, usage U}; without the approval, turn.abort{stream-truncated} and a message.end carrying U", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"createOpenaiNormalizer — O1 honest flush (fold/flush option 1)\" › the two \"§10.26 leg: …\" cases (the item's pre-landing number)" },
   { n: 40, leg: "adk", title: "Flush honesty (draft.7): an ADK stream cut mid-turn after a pause signal flushes exactly one paused turn.done, the turn's last event, and no turn.abort for that turn — INV-FLUSH (2)'s paused release is the only turn.done a flush emits", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25 (§10.40 adk) over fixtures/adk-pause/after-pause-callback cut after the pause signal" },
+  { n: 40, leg: "pi-scenes", title: "Flush honesty (draft.4): every prefix of every run of every recorded Pi Agent scene (approvals, cancels and steering included), flushed by the reference Pi normalizer, emits only lifecycle closes, message.end, non-success terminals and ext carries, never a success turn.done or content, and every opened turn folds to an outcome", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.40 \"(pi scenes) every prefix of every run of every recorded Pi Agent scene, flushed: the same honesty, and every opened turn folds to an outcome\"" },
   { n: 40, leg: "adk-error-turn", title: "Flush honesty (rc.1): every prefix of every engine-built ADK error and pause native, flushed bare, emits a turn.start and a message.start only for the one error turn INV-FLUSH (3) admits after a paused release — that turn's turn.start, one message.start and one message.end for a message with no content and no usage, and its turn.error — and some prefix exercises it", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.40(adk fixtures) over every prefix of every fixtures/adk-error and fixtures/adk-pause native" },
   { n: 41, title: "MCP Apps view locator carry (draft.4): every native tool result's MCP Apps _meta.ui reaches its tool.done's _meta.ui deep-equal", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.41: every corpus native carrying _meta.ui, replayed through its reference normalizer (claude, openai, adk)" },
   { n: 42, leg: "vercel", title: "Kept-open results are snapshots (draft.4): yield/yield/return and yield/throw emit full snapshots; the error final carries E's message and no structuredContent", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"§10 item 42 — kept-open results are snapshots (yield/yield/return, yield/throw)\" (bec1308)" },
@@ -3659,6 +3660,31 @@ describe("§10.40 — flush honesty (draft.4; §5.0 INV-FLUSH)", () => {
     expect(bad.slice(0, 20)).toEqual([]);
     // Non-vacuity: every reference normalizer was cut and flushed.
     expect(Object.keys(cuts).sort()).toEqual(["adk", "claude", "openai", "pi", "vercel"]);
+  }, 120_000);
+
+  it("(pi scenes) every prefix of every run of every recorded Pi Agent scene, flushed: the same honesty, and every opened turn folds to an outcome", () => {
+    // The Pi package's recorded scenes hold approvals, cancels and steering that no live recording has.
+    // Each line is {event, aborted?}; a host's own events ride under `event` too.
+    const { scenes } = JSON.parse(readFileSync(new URL("../../pi/fixtures/agent.json", import.meta.url), "utf8")) as { scenes: Array<{ name: string; runs: Array<Array<{ event: JsonValue; aborted?: boolean }>> }> };
+    const bad: string[] = [];
+    let cuts = 0;
+    for (const scene of scenes) {
+      scene.runs.forEach((run, r) => {
+        for (let cut = 1; cut <= run.length; cut++) {
+          const n = createPiNormalizer({ invokeId: `run${r + 1}`, threadId: "T" });
+          const pushed: AgEvent[] = [];
+          for (const { event, aborted } of run.slice(0, cut)) pushed.push(...n.push(event, { aborted: aborted === true }));
+          const flushed = n.flush();
+          cuts++;
+          const at = `${scene.name}/run${r + 1}@${cut}`;
+          honest(flushed, at, bad);
+          for (const t of reduce([...pushed, ...flushed]).result.turns) if (t.outcome === undefined) bad.push(`${at}: turn ${t.turnId} has no outcome`);
+        }
+      });
+    }
+    expect(bad.slice(0, 20)).toEqual([]);
+    expect(scenes.length).toBeGreaterThan(0);
+    expect(cuts).toBeGreaterThan(scenes.length);
   }, 120_000);
 
   it("(adk fixtures) every prefix of every engine-built ADK error and pause native, flushed bare: the same honesty, a turn.start and a message.start at flush only for the one error turn INV-FLUSH (3) admits after a paused release, every opened turn folds to an outcome, and some prefix opens that error turn", () => {
