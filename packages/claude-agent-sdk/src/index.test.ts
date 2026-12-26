@@ -8346,6 +8346,44 @@ describe("createClaudeNormalizer — verbatim carries drop provider credit token
     expect(wire).not.toContain("SECRET_");
   });
 
+  // stop_details.resumption (@anthropic-ai/sdk 1.25.0): the token is dropped, the
+  // rest of the object stays.
+  it.each<[string, unknown, unknown]>([
+    ["available", { type: "available", token: "SECRET_resume" }, { type: "available" }],
+    ["available_on_other_model", { type: "available_on_other_model", token: "SECRET_resume", keep: 1 }, { type: "available_on_other_model", keep: 1 }],
+    ["a token that is not a string", { type: "available", token: { v: "SECRET_resume" } }, { type: "available" }],
+    ["an array of objects", [{ type: "available", token: "SECRET_resume" }, "x"], [{ type: "available" }, "x"]],
+    ["NEGATIVE CONTROL: no token", { type: "unavailable" }, { type: "unavailable" }],
+    ["NEGATIVE CONTROL: not an object", "disabled", "disabled"],
+  ])("a resumption token never reaches the wire from stop_details: %s", (_label, resumption, kept) => {
+    const evs = drive([
+      { type: "assistant", parent_tool_use_id: null, uuid: "00000000-0000-0000-0000-0000000000f0", session_id: "sess_fixture", message: { ...betaMessage([{ type: "text", text: "partial", citations: null }]), stop_reason: "refusal", stop_details: { type: "refusal", category: null, resumption } } },
+      { ...(resultSuccess("end_turn") as object), stop_reason: "refusal" },
+    ]);
+    const wire = JSON.stringify(evs);
+    expect(wire).not.toContain("SECRET_resume");
+    const done = evs.find((e) => e.type === "turn.done");
+    expect(done).toMatchObject({ messageMetadata: { stop_details: { type: "refusal", resumption: kept } } });
+    const r = new Reducer();
+    for (const e of evs) r.push(e);
+    expect(r.needsResync).toBe(false);
+    expect(JSON.stringify(r.result())).not.toContain("SECRET_resume");
+  });
+
+  it("a resumption token is dropped at any depth of a whole-frame carry; every other key named token stays", () => {
+    const evs = drive([
+      { type: "system", subtype: "a_later_subtype", uuid: "00000000-0000-0000-0000-0000000000f1", session_id: "sess_fixture", token: "KEEP_top", list: [{ resumption: { type: "available", token: "SECRET_resume" }, token: "KEEP_deep" }], resumption_note: { token: "KEEP_note" } },
+    ]);
+    const frame = evs.find((e) => e.type === "ext.anthropic.frame");
+    expect(frame).toMatchObject({ frame: { token: "KEEP_top", list: [{ resumption: { type: "available" }, token: "KEEP_deep" }], resumption_note: { token: "KEEP_note" } } });
+    expect(JSON.stringify(evs)).not.toContain("SECRET_resume");
+  });
+
+  it("NEGATIVE CONTROL: a tool input with its own resumption.token is user content and is kept", () => {
+    const evs = drive([asstWith([{ type: "tool_use", id: "toolu_user", name: "t", input: { resumption: { token: "user-data" } } }])]);
+    expect(evs.find((e) => e.type === "tool.args.assembled")).toMatchObject({ input: { resumption: { token: "user-data" } } });
+  });
+
   it("negative control: a model- or tool-authored payload is NOT stripped (a key named fallback_credit_token in tool input is user content)", () => {
     const evs = drive([asstWith([{ type: "tool_use", id: "toolu_user", name: "t", input: { fallback_credit_token: "user-data" } }])]);
     expect(evs.find((e) => e.type === "tool.args.assembled")).toMatchObject({ input: { fallback_credit_token: "user-data" } });

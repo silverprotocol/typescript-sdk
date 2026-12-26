@@ -85,8 +85,9 @@ the subtype (`"system"` when the subtype is not a string). A top-level frame
 type the SDK does not declare rides the same way, with `kind` set to that type.
 The CLI adds subtypes without a type entry, so such a frame can hold local
 paths, the git branch, hook command lines and free text. Only
-`fallback_credit_token` keys are removed, at any depth. A host that relays ext
-events to another party should filter them by `kind`.
+`fallback_credit_token` keys and the `token` of a `resumption` object are
+removed, at any depth. A host that relays ext events to another party should
+filter them by `kind`.
 
 ### Secrets for HTTP hooks
 
