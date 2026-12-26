@@ -140,6 +140,12 @@ showing them to users. OpenAI's invalid-key error, for one, shows the start and 
 last four characters of the key. When a hook throws after a failed model call, only the
 first failure is reported.
 
+## Files on your server
+
+To give your users a file that the agent made, see
+[Files on your server](https://github.com/silverprotocol/typescript-sdk#files-on-your-server).
+The client gets the link as text.
+
 ## Limits
 
 - **Only the `Agent` class.** The Pi coding agent wraps the same events, but it

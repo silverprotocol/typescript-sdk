@@ -175,7 +175,7 @@ of a long text the event holds the beginning at most.
 What to do with these files is up to your app:
 
 - **Your own tool:** store the file yourself and return a link to it, instead of
-  the file.
+  the file. See [Files on your server](https://github.com/silverprotocol/typescript-sdk#files-on-your-server) for an example.
 - **Someone else's tool:** copy the file on your server when the SDK's message
   arrives, and serve the copy to users who may see that conversation.
 - **Clients should not see the path:** change the text on your server before you

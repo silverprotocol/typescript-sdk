@@ -161,6 +161,12 @@ A request that became an ask has no `ext.vercel.frame`. One your `toolApproval`
 policy (ai 7) answered by itself makes no ask and keeps its frame, without the
 `signature`.
 
+### Files on your server
+
+To give your users a file that the agent made, see
+[Files on your server](https://github.com/silverprotocol/typescript-sdk#files-on-your-server).
+A plain tool that returns an object with the link puts it into `structuredContent`.
+
 ### Block ids
 
 Text and reasoning ids are the SDK's own, except that a block whose id the run has

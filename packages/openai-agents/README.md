@@ -156,6 +156,11 @@ check two things for every tool that returns images or files:
   single event several megabytes, on either carrier. The folded message keeps
   the same bytes, so stored records and replays grow with it.
 
+**To give your users a file from your server,** let your tool return a line of text
+with a link to your own app: see [Files on your server](https://github.com/silverprotocol/typescript-sdk#files-on-your-server).
+Don't return that link as a file or an image, because OpenAI's servers then download
+it themselves and your app refuses them.
+
 To keep these parts from clients, take the blocks out of the `tool.done` event, and
 empty the two `ext` events that can hold a part. Do not leave an event out: a
 missing event leaves a gap in `seq`, and the client stops updating until it gets a
