@@ -225,9 +225,9 @@ files:
 
 ## Context compaction
 
-When you turn on OpenAI's context compaction, a reply can hold a `compaction` item: a
-marker that stands for all context before it. It is a `compaction` block in that reply's
-message, ahead of the answer, with OpenAI's encrypted content in `opaque`. It is stored
+When you turn on OpenAI's context compaction, a reply can hold `compaction` items: each is
+a marker that stands for all context before it. It is a `compaction` block in that reply's
+message, before the answer, after it, or both, with OpenAI's encrypted content in `opaque`. It is stored
 with the message and sent to clients. Only OpenAI can read that content, so a client has
 nothing to show and can skip the block.
 
@@ -720,6 +720,13 @@ subagent turn is parented to it, so the subagent turn carries the host's thread.
 By default the stem is a random `openai_<16 hex>` drawn once per normalizer.
 Pass `createOpenaiNormalizer({ invokeId })` to make the output deterministic
 (replay, tests). An `invokeId` you pass must be unique per invoke within a fold.
+
+**Known limit:** if a server uses a call id again in a later run, and both runs were resumed
+after an approval, the second result gets the ids of the first (`turn_resume_<call id>`,
+`msg_turn_resume_<call id>` and `<call id>:result`). The fold then stops, and that run's
+result and answer are missing. A reload shows later runs again, but not what is missing. We
+have not seen a server do this. If yours can, put your run's id into those three ids before
+you store or send the events.
 
 ### Thread id
 

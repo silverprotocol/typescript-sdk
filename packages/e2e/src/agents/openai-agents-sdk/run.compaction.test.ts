@@ -52,6 +52,7 @@ describe("context compaction, real runner", () => {
     ["then an answer", [[compaction(1), answer]], [["blob_1", "Answer"]]],
     ["and a function call, then an answer", [[compaction(1), call], [answer]], [["blob_1", "tool-call", "tool-result"], ["Answer"]]],
     ["after a tool round, then an answer", [[call], [compaction(1), answer]], [["tool-call", "tool-result"], ["blob_1", "Answer"]]],
+    ["then an answer and a second compaction, as OpenAI sends it", [[compaction(1), answer, compaction(2)]], [["blob_1", "Answer", "blob_2"]]],
     ["twice in a run", [[compaction(1), call], [compaction(2), answer]], [["blob_1", "tool-call", "tool-result"], ["blob_2", "Answer"]]],
   ])("a compaction %s: the fold goes on and holds it in its place", async (_name, replies, stored) => {
     script = [...replies];
