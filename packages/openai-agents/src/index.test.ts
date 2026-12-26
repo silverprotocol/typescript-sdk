@@ -5016,6 +5016,26 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const hosted = (id: string, more: { [k: string]: JsonValue } = {}): JsonValue => ({ type: "hosted_tool_call", id, name: "web_search_call", status: "completed", providerData: { type: "web_search_call", id, action: { type: "search", query: "q" } }, ...more });
     const called = (item: JsonValue): JsonValue => runItem("tool_called", { type: "tool_call_item", rawItem: item });
     const approval = (id: string): JsonValue => hosted(id, { name: "mcp_approval_request", providerData: { type: "mcp_approval_request", id } });
+    it.each(["mcp_approval_request", "mcp_call"])("an %s is named by its tool and server, and keeps its old name beside them", (kind) => {
+      const start = (providerData: { [k: string]: JsonValue }): unknown => {
+        const item = hosted("mcpr_1", { name: kind, providerData: { type: kind, id: "mcpr_1", arguments: '{"folder":"home"}', ...providerData } });
+        const ev = run([called(item)]).evs.find((x): x is Extract<typeof x, { type: "tool.start" }> => x.type === "tool.start");
+        return ev === undefined ? undefined : JSON.parse(JSON.stringify({ name: ev.name, serverName: ev.serverName, providerMetadata: ev.providerMetadata }));
+      };
+      const old = { providerMetadata: { type: kind } };
+      expect(start({ name: "delete_all", server_label: "files" })).toEqual({ name: "delete_all", serverName: "files", ...old });
+      // Without a usable name or server, the card is as before.
+      const unusable: { [k: string]: JsonValue }[] = [{}, { name: "", server_label: "" }, { name: 5, server_label: null }];
+      for (const none of unusable) expect(start(none)).toEqual({ name: kind, ...old });
+      // A call names the request that it needed.
+      expect(start({ name: "x", approval_request_id: "mcpr_0" })).toEqual({ name: "x", providerMetadata: { type: kind, ...(kind === "mcp_call" ? { approval_request_id: "mcpr_0" } : {}) } });
+      // Only a request: another hosted call keeps its name.
+      const search = run([called(hosted("ws_1", { providerData: { type: "web_search_call", name: "x", server_label: "y" } }))]).evs.find((x) => x.type === "tool.start");
+      expect(search).toMatchObject({ name: "web_search_call" });
+      expect(search).not.toHaveProperty("serverName");
+      expect(search).not.toHaveProperty("providerMetadata");
+    });
+
     /** One reply on the Responses API: `listed` in its terminal output, then its run-items. */
     const reply = (id: string, listed: { type: string; id: string }[], items: JsonValue[], words: string[] = ["Found."]): JsonValue[] => [
       rawModel({ type: "response.created", response: { id } }),

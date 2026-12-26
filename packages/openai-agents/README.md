@@ -664,6 +664,22 @@ if (asks.length > 0) {
 - An inner agent's call is not in the stream either: only your code knows the tool's name
   and arguments (`interruption.name`, `interruption.arguments`). They can be private.
 
+## The cards of hosted MCP tools
+
+With OpenAI's hosted MCP tool, an approval request and a call are each a tool card with the
+`name` of the tool, its `serverName` and its input. `providerMetadata.type` says which one it
+is: `"mcp_approval_request"` or `"mcp_call"`. A call that needed an approval has the id of its
+request in `providerMetadata.approval_request_id`.
+
+**If you upgrade from 0.12.24 or earlier:** the `name` of these cards was
+`"mcp_approval_request"` or `"mcp_call"`, and they had no server.
+- **If your code looks for these names,** look at `providerMetadata.type` as well. Stored
+  conversations keep the old names and don't have that member.
+- **For an open request with the old name,** take the tool's name from the request on your
+  server: `rawItem.name` in `state.getInterruptions()`.
+- **If you stored a permission under the name `"mcp_approval_request"`,** delete it. It
+  covered every tool of every hosted server.
+
 ## When a guardrail blocks a reply
 
 **A blocked reply's turn can still have the outcome `success`.** Check

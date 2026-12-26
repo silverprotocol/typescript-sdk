@@ -3804,17 +3804,29 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const answered = answer ? rawItem.providerData?.approval_request_id : undefined;
     const toolCallId =
       rawItem.type === "hosted_tool_call" ? (rawItem.id ?? (typeof answered === "string" ? `${answered}:response` : rawItem.name)) : rawItem.callId;
-    const name = builtinToolName(rawItem);
+    // An MCP call or approval request is named by its MCP tool, with its server. The item's
+    // own name, which the card had before, stays in providerMetadata.type.
+    const mcp = rawItem.type === "hosted_tool_call" && (rawItem.name === "mcp_approval_request" || rawItem.name === "mcp_call") ? rawItem : undefined;
+    const mcpTool: unknown = mcp?.providerData?.name;
+    const server: unknown = mcp?.providerData?.server_label;
+    // A call that needed an approval names its request.
+    const gate: unknown = mcp?.name === "mcp_call" ? mcp.providerData?.approval_request_id : undefined;
+    const name = typeof mcpTool === "string" && mcpTool.length > 0 ? mcpTool : builtinToolName(rawItem);
     // Caller provenance (0.14.0): typed only on the shapes the wire declares
     // it for — computer_call and program carry none (protocol.d.ts).
     const caller =
       rawItem.type === "shell_call" || rawItem.type === "apply_patch_call" || rawItem.type === "hosted_tool_call"
         ? rawItem.caller
         : undefined;
-    const startMeta = openaiProviderMeta({ caller: callerToJson(caller) });
+    const startMeta = openaiProviderMeta({
+      caller: callerToJson(caller),
+      type: mcp?.name,
+      approval_request_id: typeof gate === "string" && gate.length > 0 ? gate : undefined,
+    });
     a.toolStart({
       toolCallId,
       name,
+      ...(typeof server === "string" && server.length > 0 ? { serverName: server } : {}),
       ...(rawItem.id !== undefined ? { itemId: rawItem.id } : {}),
       ...(startMeta !== undefined ? { providerMetadata: startMeta } : {}),
       // OA-13: see builtinProviderExecuted().
