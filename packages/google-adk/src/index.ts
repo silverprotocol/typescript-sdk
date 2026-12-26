@@ -2670,9 +2670,12 @@ export const ADK_HOST_COMPLETE_TYPE = "__host_complete__";
  * the stream (e.g. its LLM-call limit), the host catches it and pushes
  * `{ type: "__host_error__", code, message, usage?, invocationId? }`. The
  * open turn closes `turn.error` with that code and message. The shape matches the OpenAI
- * facet's sentinel. A host may build it from the caught Error itself
- * (`Object.assign(err, { type: "__host_error__", code })`): the sentinel is
- * read from the raw native, so the Error's own message is kept.
+ * facet's sentinel. The message
+ * goes to whoever reads the stream: when an error's text may hold a URL or a
+ * header, a host pushes a message it wrote itself, not the caught one. The
+ * caught Error may be the sentinel (`Object.assign(err, { type:
+ * "__host_error__", code })`), and then its own message is sent: the sentinel is
+ * read from the raw native.
  */
 export const ADK_HOST_ERROR_TYPE = "__host_error__";
 
