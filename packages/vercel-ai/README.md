@@ -149,7 +149,9 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
   send the messages back, set the SDK's `experimental_toolApprovalSecret` (ai 7).
   This package leaves the request's `signature` out of every event on purpose:
   whoever holds a signed request can approve that call. It is only in the SDK's
-  messages.
+  messages. The signature proves that the request is yours, not that it is unanswered:
+  the same signed request passes again. So check every answer against the asks that are
+  still open in your store, and accept each one once.
 - **The result lands in the new turn,** as a tool message with the same
   `toolCallId`. The earlier turn stays paused in the record.
 - **A tool the provider runs** (a hosted MCP server) has
@@ -178,8 +180,18 @@ apart, so your tool card shows the tool's own text and pictures:
 A part, or a member of a part, that has no place in a block follows as a
 `provider-raw` block. So does a picture or a sound whose `mimeType` is not of its own
 kind, and a resource whose `mimeType` is malformed. A quoted parameter counts as malformed
-here: write `text/plain; charset=utf-8`, without quotes. Up to 1.0.0-rc.19, `content` was the whole object as one JSON
-text and `structuredContent` was the whole object: **code that read
+here: write `text/plain; charset=utf-8`, without quotes.
+
+**Two things your client has to take care of,** because the content comes from the tool's
+server:
+
+- **An SVG picture** (`image/svg+xml`) can hold scripts. Show it in an `<img>`, where
+  they don't run, or clean it before you put it into the page.
+- **A resource link's address isn't checked.** It can be any URI, `javascript:` included.
+  Open only the kinds you expect, `https:` for example.
+
+Up to 1.0.0-rc.19, `content` was the whole object as one JSON text and
+`structuredContent` was the whole object: **code that read
 `structuredContent.content` or `structuredContent.structuredContent` must change.**
 Events you stored earlier keep the old form.
 
