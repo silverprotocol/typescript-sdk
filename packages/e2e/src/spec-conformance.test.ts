@@ -139,7 +139,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 25, leg: "fold", title: "Framework pause and completion closure (draft.4; the paused close at the invocation's end, draft.7): a pause closes paused as the turn's last event — from push() on the completion signal, else from flush() — an invocation that emits after the pause signal folds without a resync in both modes, completed-without-signal and cut-short invokes close turn.abort from flush(), never success, no park", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(fold) over the engine-built fixtures/adk-pause natives (3c82c3a); step-1 scope mirrored by adk-pause.test.ts" },
   { n: 25, leg: "answer-id", title: "Framework pause and completion closure (draft.4): each ask's toolCallId is the adk_request_* call id (the answering id), one ask per pending request, kind per §8.0 item 26", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(answer-id) over fixtures/adk-pause (step 2, 352850a)" },
   { n: 25, leg: "host-completion", title: "Framework pause and completion closure (draft.4): with the §8.0 obligation-4 host-completion event fed, a completed invoke closes turn.done success from push(); a pause closes paused from push() on it, the turn's last event", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(host-completion), createAdkNormalizer({ hostCompletion: true }) + ADK_HOST_COMPLETE_TYPE (step 2, 352850a)" },
-  { n: 25, leg: "replay", title: "Framework pause and completion closure (draft.4): a golden the normalizer closes on the framework's own events folds unchanged with and without the host-completion event; one it does not closes as obligation 4 directs with it and turn.abort from flush() without it", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.25(replay) over every corpus/*/adk golden, including the live Workflow seeds (371a02c)" },
+  { n: 25, leg: "replay", title: "Framework pause and completion closure (draft.4): a golden the normalizer closes on the framework's own events folds unchanged with and without the host-completion event; one it does not closes as obligation 4 directs with it and turn.abort from flush() without it. Two departures the package's README names are accepted by name and nothing else is: without the event a run that goes on after a final response continues in further turns, and a model call whose token count ADK reports several times is counted each time", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.25(replay) over every corpus/*/adk golden, including the live Workflow seeds (371a02c)" },
   { n: 25, leg: "no-pause-signal", title: "Framework pause and completion closure (draft.7): a stream cut after the adk_request_* call with no pause signal closes turn.abort from flush() and never turn.done, bare and with hostCompletion configured but no completion event fed (INV-FLUSH (2)'s truncation rule)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(no-pause-signal) over fixtures/adk-pause/after-pause-usage-tail cut after the reserved call" },
   { n: 25, leg: "usage", title: "Framework pause and completion closure (draft.7; stub usage): the paused close carries the invocation's usage — the field-wise sum of every non-partial ADK usageMetadata — and no message.end of the turn carries usage; the SSE-aggregator fixture is asserted only to carry usage on the paused close (its sum is §8.0 item 24's known overcount)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(stub usage) over the six after-pause fixtures × 2 modes" },
   { n: 26, leg: "fold", title: "Interim-narration marker (draft.4): phase folds set-if-present on text/reasoning start and end (end REPLACES, absent keeps), undocumented values verbatim, no-phase streams byte-identical to draft.3, INV-FOLD", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.26(fold), reference reduce() + Reducer (2abe30b)" },
@@ -1551,6 +1551,16 @@ describe("§10.25 — framework pause and completion closure: a pause closes pau
       terminals(agjson).map(({ e }) => (e.type === "turn.done" ? `done:${e.outcome?.type}` : e.type === "turn.abort" ? `abort:${e.reason}` : e.type));
     let inBand = 0;
     let markerClosed = 0;
+    // Two departures from "folds unchanged either way", both named in the package's README. Without host
+    // completion a run that goes on after a final response continues in further turns, and a model call
+    // whose token count ADK reports several times is counted each time. A golden that differs in neither
+    // of these two ways fails. The recordings are named, so that a new one is looked at before it is added.
+    const furtherTurns: string[] = [];
+    const usageOnly: string[] = [];
+    type Any = { type: string; turnId?: string; parentTurnId?: string; delta?: string; usage?: unknown };
+    const withoutUsage = (agjson: JsonValue[]) => JSON.stringify((agjson as Any[]).map(({ usage: _usage, ...rest }) => rest));
+    const topTurns = (agjson: JsonValue[]) => (agjson as Any[]).filter((e) => e.type === "turn.start" && e.parentTurnId === undefined).map((e) => e.turnId as string);
+    const textOf = (agjson: JsonValue[]) => (agjson as Any[]).filter((e) => e.type === "text.delta").map((e) => e.delta).join("");
     for (const dir of readdirSync(corpus)) {
       const nat = new URL(`${dir}/adk.native.json`, corpus);
       if (!existsSync(nat)) continue;
@@ -1562,7 +1572,19 @@ describe("§10.25 — framework pause and completion closure: a pause closes pau
       const plainCloses = closes(plain.agjson);
       if (!plainCloses.includes(FLUSH_ABORT)) {
         inBand++;
-        expect(JSON.stringify(marked.agjson), dir).toBe(JSON.stringify(plain.agjson));
+        if (JSON.stringify(marked.agjson) === JSON.stringify(plain.agjson)) continue;
+        if (withoutUsage(marked.agjson) === withoutUsage(plain.agjson)) { usageOnly.push(dir); continue; }
+        // further turns: with the event one turn; without it that turn and `<turn id>_g1`, `_g2`, … in order,
+        // every one closed as success by ADK's own events, the same text in both folds, no resync in either
+        const one = topTurns(marked.agjson), many = topTurns(plain.agjson);
+        expect(one, dir).toHaveLength(1);
+        expect(many.length, dir).toBeGreaterThan(1);
+        expect(many, dir).toEqual([one[0], ...many.slice(1).map((_, i) => `${one[0]}_g${i + 1}`)]);
+        expect(plainCloses, dir).toEqual(many.map(() => "done:success"));
+        expect(closes(marked.agjson), dir).toEqual(["done:success"]);
+        expect(textOf(plain.agjson), dir).toBe(textOf(marked.agjson));
+        for (const side of [plain, marked]) expect(reduce(side.agjson as unknown as AgEvent[]).needsResync, dir).toBe(false);
+        furtherTurns.push(dir);
       } else {
         markerClosed++;
         // Exactly one flush abort, the run's last close; every earlier close is in band and the same
@@ -1591,6 +1613,8 @@ describe("§10.25 — framework pause and completion closure: a pause closes pau
       }
     }
     expect(inBand).toBeGreaterThan(0);
+    expect(furtherTurns).toEqual(["sse-text-tool-gemini38"]);
+    expect(usageOnly).toEqual(["sse-text-tool-outputkey-gemini38"]);
     expect(markerClosed).toBeGreaterThan(0); // the live Workflow seeds (371a02c) exercise the no-in-band case
   });
 });
