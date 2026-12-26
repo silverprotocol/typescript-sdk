@@ -4838,13 +4838,29 @@ describe("README — keeping a tool's images and files from clients", () => {
     expect(r.result().turns).toEqual(fold(evs).result().turns);
   });
 
+  const PNG = "iVBORw0KGgoAAAA=";
+  const screenshot = (output: string): JsonValue[] => [
+    runItem("tool_called", { type: "tool_call_item", rawItem: { type: "computer_call", callId: "call_cu", status: "completed", action: { type: "screenshot" }, id: "cu_1" } }),
+    runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "computer_call_result", callId: "call_cu", output: { type: "computer_screenshot", data: output } }, output }),
+  ];
+  const generated = runItem("tool_called", { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "ig_1", name: "image_generation_call", status: "completed", output: PNG, providerData: { type: "image_generation_call" } } });
+
+  it("a screenshot's URL, from an event of this version or an old stored one", () => {
+    const pictureUrl = (source: { mediaType: string; data: string }): string =>
+      source.data.startsWith("data:") ? source.data : `data:${source.mediaType};base64,${source.data}`;
+    const url = `data:image/png;base64,${PNG}`;
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    const evs = [rawModel({ type: "response.created", response: { id: "r" } }), ...screenshot(url)].flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const ev of evs) r.push(ev);
+    const file = r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? b.content : []))).find((b) => b.type === "file");
+    if (file?.type !== "file" || file.source.type !== "base64") throw new Error("no screenshot");
+    const { source } = file;
+    expect(pictureUrl(source)).toBe(url);
+    expect(pictureUrl({ mediaType: "image/png", data: url })).toBe(url);
+  });
+
   it("a computer tool's screenshot and a generated image are taken out too", () => {
-    const PNG = "iVBORw0KGgoAAAA=";
-    const screenshot = (output: string): JsonValue[] => [
-      runItem("tool_called", { type: "tool_call_item", rawItem: { type: "computer_call", callId: "call_cu", status: "completed", action: { type: "screenshot" }, id: "cu_1" } }),
-      runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "computer_call_result", callId: "call_cu", output: { type: "computer_screenshot", data: output } }, output }),
-    ];
-    const generated = runItem("tool_called", { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "ig_1", name: "image_generation_call", status: "completed", output: PNG, providerData: { type: "image_generation_call" } } });
     const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
     const evs = [rawModel({ type: "response.created", response: { id: "r" } }), ...screenshot(`data:image/png;base64,${PNG}`), generated].flatMap((e) => n.push(e)).concat(n.flush());
     expect(JSON.stringify(evs).split(PNG).length - 1).toBe(2);

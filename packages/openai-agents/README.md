@@ -173,11 +173,21 @@ const forClient = (e: AgEvent): AgEvent => {
 ```
 
 `ext.openai.dropped-call` holds a tool result that arrived after a handoff had
-released its call, images and files included. The code also
-takes out the screenshots of a computer tool, which can show anything on the screen,
-and generated images: both are `file` blocks in a `tool.done`. It empties every
-`ext.openai.unparsed` event, not only those of tool results. It leaves text alone,
-so a URL or a file the SDK turned into text still arrives.
+released its call, images and files included. The code also takes out the screenshots
+of a computer tool, which can show anything on the screen, and generated images: both
+are `file` blocks in a `tool.done`. It empties every `ext.openai.unparsed` event, not
+only those of tool results. It leaves text alone:
+a picture that a function tool returns as base64 text, and a URL or a file the SDK
+turned into text, still reach clients. Change what the tool returns.
+
+To show a screenshot, build its URL from the block's `source`. 1.0.0-rc.1 and the 0.x
+versions before 0.12.20 put a whole `data:` URL in `source.data`, so stored events can
+hold either form. This reads both:
+
+```ts
+const pictureUrl = (source: { mediaType: string; data: string }): string =>
+  source.data.startsWith("data:") ? source.data : `data:${source.mediaType};base64,${source.data}`;
+```
 
 ## Models that are not on the Responses API
 
