@@ -219,13 +219,23 @@ const CREDIT_TOKEN_KEYS = new Set(["fallback_credit_token", "fallbackCreditToken
  * member named `__proto__` (an assignment by that name would set the copy's
  * prototype); everything else is kept verbatim (SPEC §13.10: a provider credit
  * token is never emitted). Anthropic's refusal stop details can hold one, in the API's
- * snake_case or a provider's camelCase spelling.
+ * snake_case or a provider's camelCase spelling. From @anthropic-ai/sdk 1.25.0 they can
+ * also hold a `resumption` object whose `token` continues the turn, so the `token` key of
+ * an object (or of each object in an array) under a `resumption` key is deleted too. Any
+ * other key named `token` is kept.
  */
 function withoutCreditTokens(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(withoutCreditTokens);
   if (typeof v === "object" && v !== null) {
     const out: { [k: string]: JsonValue } = {};
-    for (const [k, x] of Object.entries(v)) if (!CREDIT_TOKEN_KEYS.has(k) && k !== "__proto__") out[k] = withoutCreditTokens(x);
+    for (const [k, x] of Object.entries(v)) {
+      if (CREDIT_TOKEN_KEYS.has(k) || k === "__proto__") continue;
+      const kept = withoutCreditTokens(x);
+      if (k === "resumption") {
+        for (const o of Array.isArray(kept) ? kept : [kept]) if (typeof o === "object" && o !== null && !Array.isArray(o)) delete o["token"];
+      }
+      out[k] = kept;
+    }
     return out;
   }
   return v;
@@ -333,7 +343,7 @@ function errText(v: unknown): string {
   }
 }
 
-/** A native for a raw carry: as is, except that a part's `error`, or else the whole value, is reduced to its name and
+/** A native for a raw carry: as is, less the provider tokens withoutCreditTokens deletes, and except that a part's `error`, or else the whole value, is reduced to its name and
  *  the text errText gives it when it is or holds a download error, or cannot be read to the end. LIMIT: one held under
  *  another member (not `error`, `cause`, `lastError` or `errors`) rides with it. */
 function carried(v: unknown): JsonValue {
@@ -342,12 +352,12 @@ function carried(v: unknown): JsonValue {
     return whole && found.length === 0;
   };
   const brief = (e: unknown) => ({ name: errName(e), message: errText(e) });
-  if (plain(v)) return safeJson(v);
+  if (plain(v)) return withoutCreditTokens(safeJson(v));
   try {
     const bag = rec(v);
     if (bag !== undefined && !(v instanceof Error) && !plain(bag["error"])) {
       const { error, ...rest } = bag;
-      if (plain(rest)) return safeJson({ ...rest, error: brief(error) });
+      if (plain(rest)) return withoutCreditTokens(safeJson({ ...rest, error: brief(error) }));
     }
   } catch {
     // Not readable: reduced whole, below.
