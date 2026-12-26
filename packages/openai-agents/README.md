@@ -196,9 +196,9 @@ client stops updating until it gets a snapshot.
 base64 text, and a file or a URL the SDK turned into text, still reach clients: change
 what the tool returns.
 
-To show a screenshot, build its URL from the block's `source`. Versions before 0.12.20 and
-1.0.0-rc.1 put a whole `data:` URL in `source.data`, so stored events can hold either
-form. This reads both:
+To show a screenshot, build its URL from the block's `source`. 1.0.0-rc.1 and the 0.x
+versions before 0.12.20 put a whole `data:` URL in `source.data`, so stored events can
+hold either form. This reads both:
 
 ```ts
 const pictureUrl = (source: { mediaType: string; data: string }): string =>
