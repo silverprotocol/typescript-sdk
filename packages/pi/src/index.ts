@@ -75,6 +75,8 @@ export const PI_HOST_ASK = "__host_ask__";
  * `type` of the event a host pushes when a person refused a call:
  * `{type, toolCallId}`. Push it before the hook returns its block. The call's
  * result is then recorded as `denied`; without it a blocked call is an `error`.
+ * For a call an earlier run parked, push it to the new run's normalizer before
+ * the `prompt()` that brings the result.
  *
  * @beta
  */
@@ -401,6 +403,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   const landed = new Map<string, number>(); // Pi call id → results landed, their message still to come
   const asks = new Map<string, AgPausedAsk>();
   const denied = new Set<string>();
+  const deniedEarlier = new Map<string, Rec>(); // refusals of calls an earlier run parked, by Pi's call id
   let parked: Held[] = [];
   let goesOn = false; // a call of this step did not ask Pi to stop, so Pi will go on
   let flushed = false;
@@ -852,6 +855,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     if (wire === "" || ((open.get(native) ?? []).length === 0 && usedCallIds.has(native))) return frame("toolResult", m);
     open.set(native, rest);
     usedCallIds.add(wire);
+    if (deniedEarlier.delete(native)) denied.add(native);
     land(turn, { native, wire, event: { ...own, hostToolName: m["toolName"] ?? "" } });
   }
 
@@ -874,6 +878,8 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   function carryEnded(): void {
     for (const events of ended.values()) for (const e of events) frame("tool_execution_end", e);
     ended.clear();
+    for (const e of deniedEarlier.values()) frame(PI_HOST_DENIED, e); // no result came for it
+    deniedEarlier.clear();
   }
 
   function closePaused(turn: string): void {
@@ -1012,6 +1018,10 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
         const id = str(e["toolCallId"]);
         // Only for a call still open: a late refusal must not reach the next call with this id.
         const open = [...(active.get(id ?? "") ?? []), ...(waiting.get(id ?? "") ?? [])];
+        if (id !== undefined && open.length === 0 && !usedCallIds.has(id)) {
+          deniedEarlier.set(id, e); // not a call of this run: its result comes as a message
+          return;
+        }
         if (id === undefined || open.length === 0) return frame(PI_HOST_DENIED, e);
         denied.add(id);
         return;

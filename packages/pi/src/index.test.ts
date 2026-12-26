@@ -892,6 +892,27 @@ describe("approvals", () => {
     expect(r.messages.map((m) => m.role)).toEqual(["assistant", "tool", "assistant"]);
   });
 
+  it("records a refusal of a call an earlier run parked, and only for its own result", () => {
+    const refused = { type: PI_HOST_DENIED, toolCallId: "c1" };
+    const said = toolMsg("c1", { content: [text("The user said no.")], isError: true });
+    for (const natives of [[refused, ...OPEN, said], [...OPEN, refused, said]]) {
+      const r = run([...natives, ...textReply(), CLOSE]);
+      expect(r.of("tool.done")).toMatchObject([{ toolCallId: "c1", outcome: "denied", content: [{ text: "The user said no." }] }]);
+      expect(r.of("tool.done")[0]).not.toHaveProperty("isError");
+      expect(r.of("ext.silverprotocol.frame")).toHaveLength(0);
+    }
+    // Another call's result stays what it was, and a refusal nothing answers is carried, not lost.
+    const other = run([refused, ...OPEN, toolMsg("c2", { isError: true }), ...textReply(), CLOSE]);
+    expect(other.of("tool.done")).toMatchObject([{ toolCallId: "c2", outcome: "error" }]);
+    expect(other.of("ext.silverprotocol.frame")).toMatchObject([{ kind: PI_HOST_DENIED, frame: { toolCallId: "c1" } }]);
+    // A new call that happens to have the id is not refused.
+    const reused = run([refused, ...OPEN, ...callReply(call("c1")), blocked(false), toolMsg("c1"), CALL_END, CLOSE]);
+    expect(reused.of("tool.done")).toMatchObject([{ outcome: "error" }]);
+    expect(reused.of("ext.silverprotocol.frame")).toHaveLength(1);
+    // A result that ran was not refused.
+    expect(run([refused, ...OPEN, toolMsg("c1", { durationMs: 3 }), CLOSE]).of("tool.done")).toMatchObject([{ outcome: "ok" }]);
+  });
+
   it("does not hold a late refusal against the next call with that id", () => {
     const late = { type: PI_HOST_DENIED, toolCallId: "c1" };
     const r = run([...OPEN, ...callReply(call("c1")), blocked(false), late, toolMsg("c1"), CALL_END, { type: "turn_start" }, ...callReply(call("c1")), blocked(false), CALL_END, CLOSE]);

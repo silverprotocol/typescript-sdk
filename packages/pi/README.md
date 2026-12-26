@@ -86,6 +86,9 @@ reason. It is not on the live ask, and an app may show it to a person.
 - **To resume,** remove Pi's placeholder from `agent.state.messages`, then call
   `agent.prompt([toolResult])` with a new normalizer. A result written into
   `agent.state.messages` before `continue()` never reaches the stream.
+- **If the person refuses a parked call,** do the same with a result that says so, and
+  push `{ type: PI_HOST_DENIED, toolCallId }` to the new normalizer before the
+  `prompt()`. Without it the result is an `error`, not `denied`.
 - **If the run fails after the park,** the turn still closes `paused`, and the
   error gets a turn of its own.
 - **If Pi carries on in the same run,** the block becomes the call's error result
