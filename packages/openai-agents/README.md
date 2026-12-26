@@ -448,6 +448,7 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
   applies the tool's schema after the yes, so the person doesn't see a default or a
   converted value. Make every value required, and use no default and no conversion, neither
   in the schema nor in the tool's code. If a value is missing, let the tool refuse.
+  If you need a default or a conversion, see "A tool with defaults or conversions".
 - **Remove the pause before you call `run`:** the SDK runs the tools again if the same state is
   resumed twice.
 - **A request without an answer keeps waiting.** The next section shows how to show it again.
@@ -456,6 +457,47 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 - **Before `@openai/agents` 0.15.0,** if a call id comes back in the same run, the SDK itself
   runs that call on the first yes, without asking. Nothing in your app or in this package
   can stop that. Update the SDK. From 0.15.0 on, the run fails instead.
+
+### A tool with defaults or conversions
+
+Let the tool note the values that it will run with, show those to the person, and let it
+refuse anything else:
+
+```ts
+type Noted = { values: Record<string, unknown> }; // ask id → the values to show
+
+const transfer = tool({
+  name: "transfer",
+  description: "Sends money.",
+  parameters: z.object({ to: z.string(), amount: z.coerce.number(), account: z.string().default("main") }),
+  needsApproval: async (runContext, input, callId) => {
+    const { values } = runContext.context as Noted;
+    values[`approval_${callId}`] ??= input; // the first ones: the person saw those
+    return true;
+  },
+  execute: async (input, runContext, details) => {
+    const { values } = runContext?.context as Noted;
+    const noted = values[`approval_${details?.toolCall?.callId}`];
+    if (JSON.stringify(noted) !== JSON.stringify(input)) throw new Error("These are not the values that were shown.");
+    return sendMoney(input);
+  },
+});
+
+// A new object for each run. The saved state keeps it.
+const start = (agent: Agent, input: string) => run(agent, input, { stream: true, context: { values: {} } });
+
+// The run paused. Show these, not `rawItem.arguments`.
+const toShow = (paused: Awaited<ReturnType<typeof start>>) => (paused.runContext.context as Noted).values;
+```
+
+- **Never share `values` between runs.** With one object for the whole app, a person can be
+  shown the values of another conversation.
+- **Use a plain object, not a `Map`.** A `Map` doesn't survive in the saved state.
+- **Before `@openai/agents` 0.19.0,** the SDK gives `needsApproval` the values before the
+  schema. The tool then refuses every call that the schema changes.
+- **A default that changes,** such as the current time, is computed again when the tool runs.
+  The tool refuses that call too.
+- The state now holds these values. It stays on your server, like the rest of it.
 
 ## When an approval is not in the stream
 
