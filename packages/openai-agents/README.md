@@ -426,6 +426,12 @@ The source round is still closed at `flush()` when:
 A call replayed on a resumed invoke gets no `tool.start` from the facet, so it
 is never released this way.
 
+## Web citations
+
+A `url_citation` lands as `citations` on the message's text block. Any other annotation
+(such as a `file_citation`) rides `ext.openai.late-citations`. So does every annotation
+of a message whose id is not the one its text streamed under.
+
 ## Refusals
 
 When the model refuses, its message carries a `refusal` content part. The

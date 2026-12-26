@@ -1598,39 +1598,57 @@ function unmappedUsageDetails(usage: unknown): { [k: string]: JsonValue } | unde
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-// ─── url_citation annotation → AgCitation ──────────────────────────────────
-// `partText` is the source output_text part's text string; used to extract the
-// cited substring from the char-offset indices carried by the annotation (Fix 3).
-function mapAnnotationsToCitations(
-  annotations: OpenAIAnnotation[] | undefined,
-  partText: string,
-): AgCitation[] | undefined {
-  if (annotations === undefined || annotations.length === 0) return undefined;
-  const out: AgCitation[] = [];
-  for (const ann of annotations) {
-    if (ann.type === "url_citation") {
-      // Extract the cited substring from the part text when both offsets are present
-      // and valid (Fix 3). Fall back to "" when any guard condition fails.
-      const startIdx = ann.start_index;
-      const endIdx = ann.end_index;
-      const citedText =
-        startIdx !== undefined && endIdx !== undefined && startIdx >= 0 && endIdx <= partText.length
-          ? partText.slice(startIdx, endIdx)
-          : "";
-      const cit: AgCitation = {
-        kind: "url",
-        url: ann.url,
-        citedText,
-        indexFrame: "response",
-      };
-      if (ann.title !== undefined) cit.title = ann.title;
-      if (startIdx !== undefined) cit.startIndex = startIdx;
-      if (endIdx !== undefined) cit.endIndex = endIdx;
-      out.push(cit);
+// ─── output_text annotations → AgCitation ──────────────────────────────────
+/**
+ * A part's annotations as received. A terminal event has them at the top level of the
+ * part; the SDK's converter moves them to `providerData.annotations` on the run-item
+ * (and on a `response_done` item). Anything but an array is no annotations.
+ */
+function partAnnotations(part: { readonly [k: string]: unknown } | OpenAIOutputText): JsonValue[] {
+  const top: unknown = part.annotations;
+  const providerData: unknown = "providerData" in part ? part.providerData : undefined;
+  const nested: unknown = isJsonObject(providerData) ? providerData.annotations : undefined;
+  const raw = Array.isArray(top) ? top : Array.isArray(nested) ? nested : undefined;
+  if (raw === undefined) return [];
+  const parsed = JsonValue.parse(raw);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+/**
+ * Split a part's raw annotations. A `url_citation` with a string `url` maps
+ * to an AgCitation; every other annotation (file_citation,
+ * container_file_citation, file_path, …) has no citation target and stays
+ * verbatim in `unmapped`, for the `ext.openai.late-citations` carry (SPEC:965:
+ * never dropped silently).
+ */
+function splitAnnotations(raw: readonly JsonValue[], partText: string): { citations?: AgCitation[]; unmapped: JsonValue[] } {
+  const citations: AgCitation[] = [];
+  const unmapped: JsonValue[] = [];
+  for (const ann of raw) {
+    if (!isJsonObject(ann) || ann.type !== "url_citation" || typeof ann.url !== "string") {
+      unmapped.push(ann);
+      continue;
     }
-    // file_citation: no url-kind match; skip (deferred to a later slice — only remaining silent annotation drop)
+    // Extract the cited substring from the part text when both offsets are present
+    // and valid. Fall back to "" when any guard condition fails.
+    const startIdx = typeof ann.start_index === "number" ? ann.start_index : undefined;
+    const endIdx = typeof ann.end_index === "number" ? ann.end_index : undefined;
+    const citedText =
+      startIdx !== undefined && endIdx !== undefined && startIdx >= 0 && endIdx <= partText.length
+        ? partText.slice(startIdx, endIdx)
+        : "";
+    const cit: AgCitation = {
+      kind: "url",
+      url: ann.url,
+      citedText,
+      indexFrame: "response",
+    };
+    if (typeof ann.title === "string") cit.title = ann.title;
+    if (startIdx !== undefined) cit.startIndex = startIdx;
+    if (endIdx !== undefined) cit.endIndex = endIdx;
+    citations.push(cit);
   }
-  return out.length > 0 ? out : undefined;
+  return { ...(citations.length > 0 ? { citations } : {}), unmapped };
 }
 
 // ─── optional 0.14.0 wire fields → providerMetadata (spec §2) ─────────────────
@@ -2088,7 +2106,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   // `text.end` fields learned for a round close that is STASHED (deferred until
   // its tool results land) — consumed by `emitRoundClose`.
   const interimAtStart = new Set<string>();
-  const stashedEndFields = new Map<string, { phase?: string; providerMetadata?: AgProviderMeta }>();
+  const stashedEndFields = new Map<string, { phase?: string; providerMetadata?: AgProviderMeta; citations?: AgCitation[] }>();
+  // Message items whose url citations came with the terminal output, so the run-item,
+  // which lands after the close, does not carry them again.
+  const citedItems = new Set<string>();
   // O1 (fold/flush option 1): callId → the askId of the `hitl.ask{approval}`
   // emitted for it. A deferred round whose still-pending call has one flushes
   // as `paused` naming that ask (INV-FLUSH (2)).
@@ -2325,6 +2346,25 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       const endFields = stashedEndFields.get(streamId);
       stashedEndFields.delete(streamId);
       a.textEnd(streamId, mId, endFields);
+    }
+  }
+
+  /**
+   * The url citations of a terminal event's message items, for the `text.end` of their
+   * text, which the round's close sends. The run-item that also carries them lands after
+   * the close, where the text block has ended.
+   */
+  function noteTerminalCitations(output: JsonValue | undefined): void {
+    for (const member of Array.isArray(output) ? output : []) {
+      if (!isJsonObject(member) || member.type !== "message" || !Array.isArray(member.content)) continue;
+      const id = member.id;
+      if (typeof id !== "string" || !openTextStreams.has(id)) continue;
+      const citations = member.content.flatMap((part) =>
+        isJsonObject(part) && part.type === "output_text" ? (splitAnnotations(partAnnotations(part), typeof part.text === "string" ? part.text : "").citations ?? []) : [],
+      );
+      if (citations.length === 0) continue;
+      stashedEndFields.set(id, { ...stashedEndFields.get(id), citations });
+      citedItems.add(id);
     }
   }
 
@@ -2747,6 +2787,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // clears these, but a deferred close needs them later (Task 4b).
         const currentTurnId = turnId;
         const currentMsgId = msgId;
+        noteTerminalCitations(ev.response.output);
         const textStreamIds = Array.from(openTextStreams);
         const reason = ev.response.incomplete_details?.reason;
         const usage = mapUsage(ev.response.usage);
@@ -2961,7 +3002,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   /** End any still-open text streams (defensive), then close the open message. */
   function endOpenStreamsAndCloseMessage(): void {
     if (msgId !== undefined) {
-      for (const streamId of openTextStreams) a.textEnd(streamId, msgId);
+      endStashedTextStreams(msgId, Array.from(openTextStreams));
       endOpenRefusalBlocks(msgId);
       a.closeMessage(msgId);
     }
@@ -3056,21 +3097,15 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               ...(item.phase !== undefined ? { phase: item.phase } : {}),
             });
           }
-          if (part.annotations !== undefined && part.annotations.length > 0) {
-            a.emitExt("openai", "late-citations", {
-              annotations: JsonValue.parse(part.annotations),
-            });
-          }
+          const annotations = partAnnotations(part);
+          if (annotations.length > 0) a.emitExt("openai", "late-citations", { annotations });
           continue;
         }
         if (msgId === undefined) {
           // response already closed — see doc above.
-          if (part.annotations !== undefined && part.annotations.length > 0) {
-            a.emitExt("openai", "late-citations", {
-              itemId: item.id,
-              annotations: JsonValue.parse(part.annotations),
-            });
-          }
+          const all = partAnnotations(part);
+          const annotations = citedItems.has(item.id) ? splitAnnotations(all, part.text).unmapped : all;
+          if (annotations.length > 0) a.emitExt("openai", "late-citations", { itemId: item.id, annotations });
           // phase (0.14.0): the live wire delivers the FINAL round's
           // message_output_created AFTER response_done has closed the message
           // (census-caught on the first 0.14.0 gpt-5.6-sol capture), so the
@@ -3093,6 +3128,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               const interim = interimAtStart.has(item.id) ? undefined : interimPhase(lateItemPhase);
               const endMeta = openaiProviderMeta({ phase: lateItemPhase });
               stashedEndFields.set(item.id, {
+                ...stashedEndFields.get(item.id),
                 ...(endMeta !== undefined ? { providerMetadata: endMeta } : {}),
                 ...(interim !== undefined ? { phase: interim } : {}),
               });
@@ -3109,7 +3145,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           item.id !== undefined && openTextStreams.has(item.id) ? item.id : openTextStreams.values().next().value;
         if (streamId === undefined) continue; // defensive: no matching open stream
         openTextStreams.delete(streamId);
-        const citations = mapAnnotationsToCitations(part.annotations, part.text);
+        const { citations, unmapped } = splitAnnotations(partAnnotations(part), part.text);
+        if (unmapped.length > 0) a.emitExt("openai", "late-citations", { itemId: streamId, annotations: unmapped });
         // phase (0.14.0) rides the matching text.end's providerMetadata —
         // PER-PART, not message.metadata: this facet folds a response into ONE
         // message, and a program-driven turn emits multiple message items with

@@ -4576,20 +4576,18 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(run([delta(""), done([callItem("c1")])]).evs.some((ev) => ev.type === "text.start")).toBe(false);
   });
 
-  it("citations reach the reply's text as they do on the Responses API", () => {
-    const annotations = [{ type: "url_citation", url: "https://x.example", title: "T", start_index: 0, end_index: 1 }];
-    const cited = { type: "output_text", text: "A", annotations };
-    const ours = run([delta("A"), chunk({}, "stop"), done([messageItem([cited])]), messageRun(messageItem([cited]))]);
-    const [s, created, d1, d2, d3, completed] = responses("r1", ["A"]);
-    const theirs = run([s, created, d1, d2, d3, completed, messageRun(messageItem([cited], "m_r1"))].flatMap((e) => (e === undefined ? [] : [e])));
-    const cites = (evs: AgEvent[]): unknown[] => evs.filter((ev) => ev.type === "text.end" || ev.type === "ext.openai.late-citations").map((ev) => [ev.type, JSON.stringify(ev).includes("https://x.example")]);
-    expect(cites(ours.evs)).toEqual(cites(theirs.evs));
-    expect(JSON.stringify(ours.evs)).toContain("https://x.example");
-    // A reply whose run-item never came does not pass its id on to the next one's.
+  it("citations are on the reply's text, as on the Responses API", () => {
+    const cited = (type: string): JsonValue => ({ type: "output_text", text: "A", providerData: { annotations: [{ type, url: "https://x.example", title: "T", start_index: 0, end_index: 1 }] } });
+    const reply = (part: JsonValue): JsonValue[] => [delta("A"), done([messageItem([part])]), messageRun(messageItem([part]))];
+    const { evs, r } = run(reply(cited("url_citation")));
+    expect(r.result().messages.flatMap((m) => m.content)).toMatchObject([{ type: "text", text: "A", citations: [{ kind: "url", url: "https://x.example", title: "T", citedText: "A" }] }]);
+    expect(evs.some((ev) => ev.type.startsWith("ext."))).toBe(false);
+    // One with no place on the text rides the ext event, with this reply's own id: a
+    // reply whose run-item never came does not pass its id on to the next one's.
     const lost = [delta("L"), done([messageItem([text("L")])])];
-    const itemIds = (evs: AgEvent[]): unknown[] => evs.flatMap((ev) => (ev.type === "ext.openai.late-citations" ? [ev.itemId] : []));
-    expect(itemIds(run([...lost, delta("A"), done([messageItem([cited])]), messageRun(messageItem([cited]))]).evs)).toEqual(["inv_u_r2_m1"]);
-    expect(itemIds(run([...lost, ...[created, d2, completed].flatMap((e) => (e === undefined ? [] : [e])), messageRun(messageItem([cited], "m_r1"))]).evs)).toEqual(["m_r1"]);
+    const itemIds = (natives: JsonValue[]): unknown[] => run(natives).evs.flatMap((ev) => (ev.type === "ext.openai.late-citations" ? [ev.itemId] : []));
+    expect(itemIds([...lost, ...reply(cited("file_citation"))])).toEqual(["inv_u_r2_m1"]);
+    expect(itemIds([...lost, ...responses("r1", ["A"]).slice(1, -1), messageRun(messageItem([cited("file_citation")], "m_r1"))])).toEqual(["m_r1"]);
   });
 
   it("a refusal closes as one", () => {
@@ -5445,6 +5443,84 @@ describe("README — keeping every picture from clients", () => {
       expect(JSON.stringify(r.result().messages)).toContain("seen");
       expect(r.result().messages.flatMap((m) => m.content.filter((b) => b.type === "tool-result"))).toHaveLength(3);
     }
+  });
+});
+
+describe("createOpenaiNormalizer — web citations, in the order the SDK streams them", () => {
+  const url = { type: "url_citation", url: "https://x.example", title: "T", start_index: 4, end_index: 9 };
+  const file = { type: "file_citation", file_id: "f1", index: 0 };
+  /** The terminal event has the annotations on the part; the run-item, after it, in `providerData`. */
+  const round = (annotations: JsonValue[], more: JsonValue[] = [], terminal: { [k: string]: JsonValue } = {}, runId = "m1"): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id: "r1" } }),
+    rawModel({ type: "response.output_text.delta", item_id: "m1", delta: "See Turin." }),
+    ...more,
+    rawModel({ type: "response.completed", ...terminal, response: { id: "r1", status: "completed", output: [{ type: "message", id: "m1", role: "assistant", content: [{ type: "output_text", text: "See Turin.", annotations }] }], ...(terminal.type !== undefined ? { incomplete_details: { reason: "max_output_tokens" } } : {}) } }),
+    runItem("message_output_created", { type: "message_output_item", rawItem: { type: "message", id: runId, role: "assistant", status: "completed", content: [{ type: "output_text", text: "See Turin.", providerData: { annotations } }] } }),
+  ];
+  const run = (natives: JsonValue[]): { late: unknown[]; blocks: unknown[]; r: Reducer } => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    const evs = natives.flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const ev of evs) r.push(AgEvent.parse(ev));
+    expect(r.needsResync).toBe(false);
+    return { late: evs.flatMap((ev) => (ev.type === "ext.openai.late-citations" ? [ev.annotations] : [])), blocks: r.result().messages.flatMap((m) => m.content), r };
+  };
+  const cited = { type: "text", text: "See Turin.", citations: [{ kind: "url", url: "https://x.example", title: "T", citedText: "Turin", startIndex: 4, endIndex: 9 }] };
+
+  it("a url citation is on the stored text, once", () => {
+    const { late, blocks } = run(round([url]));
+    expect(blocks).toMatchObject([cited]);
+    expect(late).toEqual([]);
+  });
+
+  it("another kind rides ext.openai.late-citations, beside the url ones on the text", () => {
+    const { late, blocks } = run(round([url, file]));
+    expect(blocks).toMatchObject([cited]);
+    expect(late).toEqual([[file]]);
+  });
+
+  it("while the round waits for a tool's result, and on a reply that ends as incomplete", () => {
+    const call = rawModel({ type: "response.output_item.added", output_index: 1, item: { type: "function_call", id: "fc_1", call_id: "c1", name: "t", arguments: "" } });
+    const result = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "t", callId: "c1", status: "completed", output: { type: "text", text: "R" } }, output: "R" });
+    const held = run([...round([url], [call]), result]);
+    expect(held.blocks[0]).toMatchObject(cited);
+    expect(held.late).toEqual([]);
+    const cut = run(round([url], [], { type: "response.incomplete" }));
+    expect(cut.blocks).toMatchObject([cited]);
+    expect(cut.r.result().turns).toMatchObject([{ outcome: { type: "error" } }]);
+  });
+
+  it("a run-item with another id than the text's carries them all", () => {
+    const { late, blocks } = run(round([url], [], {}, "msg_tmp_1"));
+    expect(blocks).toMatchObject([cited]);
+    expect(late).toEqual([[url]]);
+  });
+
+  it("a terminal message whose text did not stream: its run-item still carries them", () => {
+    const [created, delta, ...rest] = round([url]);
+    const other = rawModel({ type: "response.output_text.delta", item_id: "m0", delta: "Hi" });
+    expect(run([created!, other, ...rest]).late).toEqual([[url]]);
+    expect(delta).toBeDefined();
+  });
+
+  it("a run-item that lands before the round closes: both kinds are kept", () => {
+    const natives = round([url, file]);
+    const { late, blocks } = run([...natives.slice(0, 2), natives[3]!, natives[2]!]);
+    expect(blocks).toMatchObject([cited]);
+    expect(late).toEqual([[file]]);
+  });
+
+  it("a phase learned while the round waits does not replace the citations", () => {
+    const call = rawModel({ type: "response.output_item.added", output_index: 1, item: { type: "function_call", id: "fc_1", call_id: "c1", name: "t", arguments: "" } });
+    const phased = runItem("message_output_created", { type: "message_output_item", rawItem: { type: "message", id: "m1", role: "assistant", status: "completed", phase: "commentary", content: [{ type: "output_text", text: "See Turin.", providerData: { annotations: [url] } }] } });
+    const { blocks } = run([...round([url], [call]).slice(0, -1), phased]);
+    expect(blocks[0]).toMatchObject({ ...cited, phase: "interim" });
+  });
+
+  it("control: no annotations adds nothing", () => {
+    const plain = run(round([]));
+    expect(plain.blocks[0]).not.toHaveProperty("citations");
+    expect(plain.late).toEqual([]);
   });
 });
 
