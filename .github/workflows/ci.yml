@@ -44,6 +44,8 @@ jobs:
       # which a green positive run alone cannot show.
       - run: pnpm spec-drift:self-test
       - run: pnpm api-surface
+      - run: pnpm readme-types
+      - run: pnpm readme-types:self-test
       - run: pnpm fixture-drift
       - run: pnpm test
       - run: pnpm e2e:replay

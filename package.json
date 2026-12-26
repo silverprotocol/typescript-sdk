@@ -16,6 +16,8 @@
     "spec-drift": "node scripts/check-spec-drift.mjs",
     "spec-drift:self-test": "node scripts/check-spec-drift.mjs --self-test",
     "api-surface": "node scripts/check-api-surface.mjs",
+    "readme-types": "node scripts/check-readme-types.mjs",
+    "readme-types:self-test": "node scripts/check-readme-types.mjs --self-test",
     "fixture-drift": "node scripts/check-fixture-drift.mjs"
   },
   "devDependencies": {
