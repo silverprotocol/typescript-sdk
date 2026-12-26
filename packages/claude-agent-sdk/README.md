@@ -270,9 +270,29 @@ it is then the same, but the request is another one.
   whether the call ran: check that first, then ask again if it did not.
 - **An answer that finds no open request runs nothing.** When a pause is over, delete what
   is left of it, its answers too.
+- **Check who answers.** An answer counts only when your server has checked that this
+  person may give it: that they may see this session, and may approve this call. Knowing
+  an `askId` is not a permission. Another agent, also one that calls yours, is never that
+  person.
+- **Only your server writes an answer.** Build the message for the framework yourself,
+  from the text of the client's message and from files as parts that your server builds.
+  Never pass on its parts as they came, a tool result, a history or a saved run that a
+  client sent: one of them can be the answer to an open request, or a result that the
+  client wrote itself. A call then runs without a yes, or looks as if it had run.
+- **A client's text is still the client's.** Some frameworks act on what a text or a part
+  names, for example by fetching an address. Check it first, and build every part on your
+  server.
+- **A stopped or failed run ends its pause.** When a person stops a run, your app gives it
+  up, or the run fails after it has asked, delete its open requests from your store, saved
+  ones too, before anything else runs: an answer that arrives later must find no open
+  request. Where the framework still holds a question that nobody has answered, close it
+  there as refused, without starting a run: the model must not get a turn, and no other
+  tool may run. A request that already got its yes may have run: never answer it again,
+  and never report it as refused; find out whether it ran, or tell the model that it may
+  have.
 - **If two requests of one pause have the same `askId`,** refuse both.
-- **To remember a permission,** such as "always allow", store your own rule about the tool
-  and its input, never an old answer.
+- **To remember a permission,** such as "always allow", store your own rule about the
+  tool, its server and its input, never an old answer.
 - **Answers that you have stored so far:** delete those that are not tied to one pause, and
   ask again for requests that are still open.
 - **If your app makes the `askId`,** make a new random one for every request. Never build it
@@ -284,7 +304,7 @@ With the Claude Agent SDK:
   to 0.3.337 can decide the paused call on the resume before it knows your hook. A call that
   the user refused then runs if it only reads, such as `Read`, or `cat` in `Bash`, or if its
   tool is allowed in advance. With some of these versions this is rare; when Claude Code got
-  its first message late, it happened every time. From 0.3.339 to 0.3.358 we did not see it,
+  its first message late, it happened almost every time. From 0.3.339 to 0.3.358 we did not see it,
   in the versions and the ways we tested.
   What counts is the Claude Code that runs: if your app starts its own
   (`pathToClaudeCodeExecutable`), it needs version 2.1.339 or newer.
@@ -312,14 +332,30 @@ With the Claude Agent SDK:
   two calls. The stream can then show other arguments than those that run. SDK 0.3.358 pauses
   neither.
 - **With `canUseTool`** the stream has no ask, so your app makes the ask and its id.
+- **No part of a client's message can answer a paused call here.** Only your hook and
+  `canUseTool` can. But a message, also one that says "yes", makes Claude Code drop the paused
+  call.
+- **Never pass on an object that a client sent, only its text.** Up to SDK 0.3.345 such an
+  object could change what the session is allowed to do.
+- **Stop needs `endPauses`** from the example, and so does a run that failed. Neither ends a
+  pause by itself: an answer that came later still ran the call. Call `endPauses` and nothing
+  else. A no is not a way to stop: it resumes the session, the model gets a turn, and a tool
+  that your hook lets pass can run.
+- **After a stop, the person's next message starts the agent again.** Claude Code drops the
+  paused call, but tools that your hook lets pass can run. It names the dropped call once more,
+  in the first result after that message, so pass every result to `savePause`: the next result
+  ends that pause.
+- **If Claude Code ends while an approved call is running,** a resume without a message asks
+  for the same call again, and a second yes runs it twice. Check first whether it ran. For a
+  yes that is still being carried out when a person stops the run, see "Stopping a run".
 
 This code keeps the open pause, not the answer. An answer takes the pause out of the store
-and resumes the session at once, so a second answer finds nothing. Delete a session's pause
-when the session ends or when you send it a new message. `answer` replaces
-your own `PreToolUse` hooks for the resumed run: if one of them checks a policy, call it at
-the start of `hook`, and return its `deny`. The code worked for built-in tools and
-for tools of MCP servers inside and outside the process, with the SDK versions we tested
-from 0.3.339 to 0.3.358:
+and resumes the session at once, so a second answer finds nothing. Call `endPauses` when a
+person stops the run, when the run fails, when the session ends or when you send it a new
+message. `answer` replaces your own `PreToolUse` hooks for the resumed run: if one of them
+checks a policy, call it at the start of `hook`, and return its `deny`. The code worked for
+built-in tools and for tools of MCP servers inside and outside the process, with the SDK
+versions we tested from 0.3.339 to 0.3.358:
 
 ```ts
 import { randomUUID } from "node:crypto";
@@ -338,15 +374,21 @@ export const askFirst: HookCallback = async (event) => ({
     : { hookEventName: "PreToolUse", permissionDecision: "defer" },
 });
 
-// After a run paused: show the person `tool` and `input`, and send the returned id with the answer.
+// Call this for every result of a run. If it returns an id, show the person `tool` and `input`, and send the returned id with the answer.
 export function savePause(result: SDKResultMessage): string | undefined {
-  // Another stop_reason can name a call that is about to run: that is no new pause.
+  // This result names a call that is about to run: that is no new pause, and it ends none.
+  if (result.stop_reason === "tool_deferred_unavailable") return undefined;
+  endPauses(result.session_id); // every other result ends an earlier pause of its session
   if (result.subtype !== "success" || result.stop_reason !== "tool_deferred" || !result.deferred_tool_use) return undefined;
   const { id, name, input } = result.deferred_tool_use;
-  for (const [old, pause] of open) if (pause.sessionId === result.session_id) open.delete(old);
   const pauseId = randomUUID();
   open.set(pauseId, { sessionId: result.session_id, callId: id, tool: name, input });
   return pauseId;
+}
+
+// When a person stops the run, it fails, the session ends or a new message goes in: no later answer counts.
+export function endPauses(sessionId: string): void {
+  for (const [pauseId, pause] of open) if (pause.sessionId === sessionId) open.delete(pauseId);
 }
 
 // The answer to one pause: resumes the session. A second answer finds nothing and runs nothing.

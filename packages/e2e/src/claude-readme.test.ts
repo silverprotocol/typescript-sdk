@@ -29,6 +29,7 @@ interface Query {
 interface Example {
   askFirst: Hook;
   savePause(result: Result): string | undefined;
+  endPauses(sessionId: string): void;
   answer(pauseId: string, allow: boolean, options: object): AsyncIterable<Result>;
 }
 
@@ -75,7 +76,7 @@ function app(next: Call[], o: { hookIsLate?: boolean; askedBefore?: Call[]; alre
     }
   }
   const printed = stripTypeScriptTypes(examples[0] ?? "").replace(/^import .*$/gm, "").replace(/^export /gm, "");
-  const example: Example = new Function("query", "isDeepStrictEqual", "randomUUID", `${(o.code ?? ((c) => c))(printed)}\nreturn { askFirst, savePause, answer };`)(query, isDeepStrictEqual, randomUUID);
+  const example: Example = new Function("query", "isDeepStrictEqual", "randomUUID", `${(o.code ?? ((c) => c))(printed)}\nreturn { askFirst, savePause, endPauses, answer };`)(query, isDeepStrictEqual, randomUUID);
   const pauses: string[] = [];
   const save = (r: Result) => {
     const id = example.savePause(r);
@@ -86,6 +87,8 @@ function app(next: Call[], o: { hookIsLate?: boolean; askedBefore?: Call[]; alre
   return {
     ran,
     pauses,
+    result: (stop_reason: string) => save(result(stop_reason)),
+    stop: (sessionId = "S") => example.endPauses(sessionId),
     resumes: () => resumes,
     hook: (event: object) => hook?.({ hook_event_name: "PreToolUse", session_id: "S", ...event }),
     answer: async (allow: boolean, pauseId = pauses.at(-1) ?? "") => {
@@ -125,7 +128,7 @@ describe("the approval example in the Claude README", () => {
   it("loses the second call if the resume has a string as its prompt", async () => {
     const a = app([call("X", 10), call("Y", 20)], { code: (c) => c.replace("prompt: prompt()", 'prompt: ""') });
     await a.answer(true);
-    expect(await a.answer(true)).toBe("end_turn");
+    expect(await a.answer(true)).toBeUndefined();
     expect(a.ran).toEqual([10]);
   });
 
@@ -158,6 +161,28 @@ describe("the approval example in the Claude README", () => {
     expect(a.pauses).toHaveLength(1);
     expect(a.resumes()).toBe(1);
     expect(a.ran).toEqual([10]);
+  });
+
+  it("runs nothing after a stop, and leaves the pauses of other sessions open", async () => {
+    const stopped = app([call("X", 10)]);
+    stopped.stop();
+    expect(await stopped.answer(true)).toBeUndefined();
+    expect(stopped.resumes()).toBe(0);
+    const other = app([call("X", 10)]);
+    other.stop("another session");
+    await other.answer(true);
+    expect(other.ran).toEqual([10]);
+  });
+
+  it("ends a pause with the next result of its session, but not with the one before a call runs", async () => {
+    const dropped = app([call("X", 10)]);
+    dropped.result("end_turn");
+    expect(await dropped.answer(true)).toBeUndefined();
+    expect(dropped.resumes()).toBe(0);
+    const open = app([call("X", 10)]);
+    open.result("tool_deferred_unavailable");
+    await open.answer(true);
+    expect(open.ran).toEqual([10]);
   });
 
   it("does not use the answer to an earlier pause for the one that is open", async () => {
