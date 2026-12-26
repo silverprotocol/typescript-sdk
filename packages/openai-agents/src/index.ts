@@ -115,6 +115,8 @@ import {
   toJsonValueSafeWithIssues,
   type ToolOutcome,
   type TurnDoneFields,
+  AGJSON_VERSION,
+  checkTargetRevision,
 } from "@silverprotocol/core";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2107,6 +2109,14 @@ function isOpenAIStreamEvent(v: unknown): v is OpenAIStreamEvent {
  * batch (INV-SEQ), and no facet state ever believes a block or message is
  * open that never reached the wire.
  */
+/**
+ * The schema revisions this package can emit for: what the option `target` accepts. Today that
+ * is its own only. It can be read without creating a normalizer.
+ *
+ * @beta
+ */
+export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
+
 /** Options for {@link createOpenaiNormalizer}. */
 export interface OpenaiNormalizerOptions {
   /**
@@ -2141,6 +2151,14 @@ export interface OpenaiNormalizerOptions {
    * supplies its own.
    */
   threadId?: string;
+  /**
+   * The schema revision to emit for, when a client reads an older one: a value of
+   * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
+   * on the list throws an `UnsupportedRevisionError` here, not later in the stream.
+   *
+   * @beta
+   */
+  target?: string;
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
@@ -2151,6 +2169,7 @@ function mintInvokeNonce(): string {
 }
 
 export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): Normalizer {
+  checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   const invokeStem = options.invokeId ?? `openai_${mintInvokeNonce()}`;
   const threadId = options.threadId ?? "openai";
   return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId));

@@ -1,4 +1,11 @@
 {
+  "ACCEPTED_REVISIONS": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const ACCEPTED_REVISIONS: readonly string[];"
+    ]
+  },
   "OpenAIAgentRef": {
     "module": "index",
     "tag": "beta",
@@ -234,7 +241,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface OpenaiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
+      "export interface OpenaiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n}"
     ]
   },
   "createOpenaiNormalizer": {
