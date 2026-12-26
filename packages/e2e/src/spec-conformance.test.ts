@@ -350,6 +350,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 70, leg: "claude", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
   { n: 70, leg: "openai", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
   { n: 70, leg: "vercel", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
+  { n: 71, leg: "pi", title: "Pi system messages omitted (rc.8): fresh synthetic Pi natives, two instances of each shape with distinct planted leaves (instruction text and sections only; an empty content with only a tool change; both; each between two assistant messages of one run; each as the first message after the run's first turn_start; a system message's message_start as the first native event), each delivered on message_start, on the message_end that follows and in agent_end.messages: no planted leaf in any emitted event, in any text block's deltas or in the fold; exactly one ext system-message-omitted event per message_start that delivers a system message and none from any other native event, returned by the push that received it; its only members beyond the envelope are toolsAdded and toolsRemoved, equal to the native counts; it sits after its turn's turn.start and before that turn's terminal; the events with the marker removed and later seqs renumbered are byte-identical to those of the same stream with the system message removed from all three deliveries, which emits no marker; two instances that differ only in their leaves emit byte-identical events; assistant, tool-result and user controls emit no marker; push and flush do not throw, every event passes producer-strict validation and the fold needs no resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.71 (a)–(f), (g)–(h) under \"§10.71 — Pi system messages omitted (rc.8; §8.0 item 39)\", facet-driven via createPiNormalizer" },
   { n: 71, leg: "claude", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
   { n: 71, leg: "openai", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
   { n: 71, leg: "adk", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
@@ -3136,7 +3137,7 @@ describe("§10.33 — ext segment reservation (draft.4; §12)", () => {
     expect(reserved.has("agjson")).toBe(true);
     const emitted = new Set<string>();
     const pkgs = new URL("../../", import.meta.url);
-    for (const p of ["core", "claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai"]) {
+    for (const p of ["core", "claude-agent-sdk", "openai-agents", "google-adk", "vercel-ai", "pi"]) {
       const dir = new URL(`${p}/src/`, pkgs);
       for (const f of readdirSync(dir)) {
         if (!f.endsWith(".ts") || f.endsWith(".test.ts")) continue;
@@ -3148,7 +3149,7 @@ describe("§10.33 — ext segment reservation (draft.4; §12)", () => {
     }
     const corpus = new URL("../corpus/", import.meta.url);
     for (const d of readdirSync(corpus)) {
-      for (const fw of ["claude", "openai", "adk", "vercel"]) {
+      for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
         const f = new URL(`${d}/${fw}.agjson.json`, corpus);
         if (!existsSync(f)) continue;
         for (const e of JSON.parse(readFileSync(f, "utf8")) as Array<{ type?: unknown }>) {
@@ -3159,6 +3160,7 @@ describe("§10.33 — ext segment reservation (draft.4; §12)", () => {
     }
     expect(emitted.size).toBeGreaterThan(3);
     expect([...emitted].filter((s) => !reserved.has(s))).toEqual([]);
+    expect(emitted.has("silverprotocol")).toBe(true);
   });
   it("(third-party) a reserved segment collides unless the whole type is one this specification names", () => {
     const collides = (type: string): boolean => {
@@ -6853,11 +6855,138 @@ describe("§10.24(adk-pending-literal-engine) — ADK's confirmation-pending lit
 
 // ─────────────────────────────────────────────────────────────────────────────
 // §10.71 / §10.72 — Pi system messages omitted; a reply on an approval (rc.8)
-// Item 71 binds normalizers targeting Pi: the four packages above record it
-// N/A, and the leg for the reference Pi normalizer joins the manifest with
-// that package. Item 72 binds a host that dispatches answers to a framework;
+// Item 71 binds normalizers targeting Pi: the reference Pi normalizer runs it
+// and the four other packages record it N/A. Item 72 binds a host that dispatches answers to a framework;
 // the reference SDK ships none.
 // ─────────────────────────────────────────────────────────────────────────────
+
+describe("§10.71 — Pi system messages omitted (rc.8; §8.0 item 39)", () => {
+  type Obj = { [k: string]: unknown };
+  const MARKER = "ext.silverprotocol.system-message-omitted";
+  // One instance's planted leaves; `k` makes them distinct per instance.
+  const leaves = (k: string) => ({ content: `LEAF-content-${k}`, section: `LEAF-section-${k}`, value: `LEAF-value-${k}`, added: `LEAF-added-${k}`, desc: `LEAF-desc-${k}`, schema: `LEAF-schema-${k}`, removed: `LEAF-removed-${k}` });
+  const tool = (l: ReturnType<typeof leaves>, i: number): Obj => ({ name: `${l.added}-${i}`, description: l.desc, parameters: { type: "object", properties: { [l.schema]: { type: "string" } } } });
+  const said = (l: ReturnType<typeof leaves>): Obj => ({ content: l.content, sections: { [l.section]: l.value } });
+  const changed = (l: ReturnType<typeof leaves>): Obj => ({ toolsAdded: [tool(l, 1), tool(l, 2)], toolsRemoved: [{ name: l.removed }] });
+  const system = (more: Obj): Obj => ({ role: "system", content: "", timestamp: 1, ...more });
+  // The three kinds of system message: (a) text and sections only, (b) an empty content and a tool change, (c) both.
+  const KINDS: Array<[string, (l: ReturnType<typeof leaves>) => Obj, number, number]> = [
+    ["a", (l) => system(said(l)), 0, 0],
+    ["b", (l) => system(changed(l)), 2, 1],
+    ["c", (l) => system({ ...said(l), ...changed(l) }), 2, 1],
+  ];
+  const USAGE = { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 15, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+  const assistant = (t: string, more: Obj = {}): Obj => ({ role: "assistant", content: [{ type: "text", text: t }], api: "anthropic-messages", provider: "anthropic", model: "m-1", usage: USAGE, stopReason: "stop", thinkingLevel: "off", timestamp: 1, ...more });
+  const whole = (m: Obj): Obj[] => [{ type: "message_start", message: m }, { type: "message_end", message: m }];
+  const reply = (t: string): Obj[] => [...whole(assistant(t)), { type: "turn_end", message: assistant(t), toolResults: [] }];
+  const OPEN: Obj[] = [{ type: "agent_start" }, { type: "turn_start" }];
+  const close = (messages: Obj[]): Obj => ({ type: "agent_end", messages });
+  // Where the message sits: (d) between two assistant messages of one run, (e) first after the run's first turn_start.
+  // `sys` is the system message, or undefined for the same stream with it removed from all three deliveries.
+  const PLACES: Array<[string, (sys: Obj | undefined) => Obj[]]> = [
+    ["d", (sys) => [...OPEN, ...reply("one"), { type: "turn_start" }, ...(sys ? whole(sys) : []), ...reply("two"), close(sys ? [sys] : [])]],
+    ["e", (sys) => [...OPEN, ...(sys ? whole(sys) : []), ...reply("one"), close(sys ? [sys] : [])]],
+  ];
+  const drive = (natives: Obj[]) => {
+    const n = createPiNormalizer({ invokeId: "i", threadId: "T" });
+    const perPush = natives.map((e) => n.push(toJsonValue(e)));
+    const out = [...perPush.flat(), ...n.flush()];
+    for (const e of out) expect(() => AgEvent.parse(e)).not.toThrow();
+    const folded = reduce(out);
+    expect(folded.needsResync).toBe(false);
+    return { out, perPush, folded };
+  };
+  // The emitted events with every marker removed and the later seqs renumbered.
+  const serialized = (out: AgEvent[]): string => JSON.stringify(out.filter((e) => e.type !== MARKER).map((e, seq) => ({ ...e, seq })));
+  const deltasOf = (out: AgEvent[]): string => {
+    const by = new Map<string, string>();
+    for (const e of out) if (e.type === "text.delta") by.set(e.id ?? "", (by.get(e.id ?? "") ?? "") + e.delta);
+    return [...by.values()].join("\n");
+  };
+  const expectNoLeaf = (r: ReturnType<typeof drive>, tag: string): void => {
+    for (const hay of [JSON.stringify(r.out), deltasOf(r.out), JSON.stringify(r.folded.result)]) expect(hay, tag).not.toMatch(/LEAF/);
+  };
+  const expectMarker = (r: ReturnType<typeof drive>, natives: Obj[], added: number, removed: number, tag: string): void => {
+    const markers = r.out.filter((e) => e.type === MARKER);
+    const starts = natives.filter((e) => e["type"] === "message_start" && (e["message"] as Obj)["role"] === "system");
+    expect(markers.length, tag).toBe(starts.length);
+    // each is returned by the push that received that message_start, and no other push returns one
+    natives.forEach((e, i) => expect(r.perPush[i]!.filter((x) => x.type === MARKER).length, `${tag} push ${i}`).toBe(starts.includes(e) ? 1 : 0));
+    for (const m of markers) {
+      const members = Object.keys(m).filter((k) => !["seq", "type", "id", "turnId", "messageId", "parentId", "_meta"].includes(k)).sort();
+      expect(members, tag).toEqual(["toolsAdded", "toolsRemoved"]);
+      expect([Reflect.get(m, "toolsAdded"), Reflect.get(m, "toolsRemoved")], tag).toEqual([added, removed]);
+      const turnStarts = r.out.filter((e) => e.type === "turn.start");
+      const opener = [...turnStarts].reverse().find((e) => e.seq < m.seq);
+      expect(opener, `${tag}: a turn.start precedes the marker`).toBeDefined();
+      const turnId = Reflect.get(opener!, "turnId") as string;
+      const terminal = r.out.find((e) => /^turn\.(done|error|abort)$/.test(e.type) && Reflect.get(e, "turnId") === turnId);
+      expect(terminal, `${tag}: the marker's turn has a terminal`).toBeDefined();
+      expect(terminal!.seq, tag).toBeGreaterThan(m.seq);
+      if (Reflect.get(m, "turnId") !== undefined) expect(Reflect.get(m, "turnId"), tag).toBe(turnId);
+    }
+  };
+
+  it("(a)–(e) each kind of system message at each place, two instances each: nothing of it on the wire or in the fold, one marker per message_start with the two counts, inside its turn, and nothing else on the stream changes", () => {
+    for (const [kind, build, added, removed] of KINDS) {
+      for (const [place, at] of PLACES) {
+        const runs = ["one", "two"].map((k) => {
+          const tag = `(${kind})(${place}) instance ${k}`;
+          const natives = at(build(leaves(k)));
+          const r = drive(natives);
+          expectNoLeaf(r, tag);
+          expectMarker(r, natives, added, removed, tag);
+          // the same native stream with the system message removed from all three deliveries
+          const stripped = drive(at(undefined));
+          expect(stripped.out.filter((e) => e.type === MARKER), tag).toHaveLength(0);
+          expect(serialized(r.out), tag).toBe(serialized(stripped.out));
+          return JSON.stringify(r.out);
+        });
+        // two instances that differ only in their leaves
+        expect(runs[0], `(${kind})(${place})`).toBe(runs[1]);
+      }
+    }
+  });
+
+  it("(f) a system message's message_start as the first native event: a turn.start precedes the marker and that turn carries an outcome after the fold", () => {
+    for (const [kind, build, added, removed] of KINDS) {
+      const runs = ["one", "two"].map((k) => {
+        const tag = `(f)(${kind}) instance ${k}`;
+        const sys = build(leaves(k));
+        const natives = [...whole(sys), ...OPEN, ...reply("one"), close([sys])];
+        const r = drive(natives);
+        expectNoLeaf(r, tag);
+        expectMarker(r, natives, added, removed, tag);
+        expect(r.out[0]!.type, tag).toBe("turn.start");
+        expect(r.folded.result.turns[0]!.outcome, tag).toBeDefined();
+        return JSON.stringify(r.out);
+      });
+      expect(runs[0], `(f)(${kind})`).toBe(runs[1]);
+    }
+  });
+
+  // The reference Pi normalizer has one mode: the omission is always in force,
+  // so there is no second run to compare a control with. Each control asserts
+  // that no marker is emitted and that the message is mapped by its own role.
+  it("(g)–(h) controls holding the same leaves: an assistant message, a tool-result message and a user message emit no marker, and the omission reaches none of them", () => {
+    for (const k of ["one", "two"]) {
+      const l = leaves(k);
+      const holds = { ...said(l), ...changed(l) };
+      const assistantMsg = assistant(l.content, { sections: holds["sections"], toolsAdded: holds["toolsAdded"], toolsRemoved: holds["toolsRemoved"] });
+      const g1 = drive([...OPEN, ...whole(assistantMsg), { type: "turn_end", message: assistantMsg, toolResults: [] }, close([assistantMsg])]);
+      expect(g1.out.filter((e) => e.type === MARKER), `(g) assistant ${k}`).toHaveLength(0);
+      expect(JSON.stringify(g1.folded.result), `(g) assistant ${k}`).toContain(l.content);
+      const calling = assistant("", { content: [{ type: "toolCall", id: "c1", name: "t", arguments: {} }], stopReason: "toolUse" });
+      const toolResult: Obj = { role: "toolResult", toolCallId: "c1", toolName: "t", content: [{ type: "text", text: l.content }], details: {}, isError: false, timestamp: 2, ...holds };
+      const g2 = drive([...OPEN, ...whole(calling), { type: "tool_execution_end", toolCallId: "c1", toolName: "t", isError: false, durationMs: 4, result: { content: [{ type: "text", text: l.content }], details: {} } }, { type: "message_end", message: toolResult }, { type: "turn_end", message: calling, toolResults: [] }, close([])]);
+      expect(g2.out.filter((e) => e.type === MARKER), `(g) tool result ${k}`).toHaveLength(0);
+      expect(JSON.stringify(g2.out), `(g) tool result ${k}`).toContain(l.content);
+      const user: Obj = { role: "user", timestamp: 1, ...holds };
+      const h = drive([...OPEN, ...whole(user), ...reply("one"), close([user])]);
+      expect(h.out.filter((e) => e.type === MARKER), `(h) user ${k}`).toHaveLength(0);
+    }
+  });
+});
 
 describe("§10.72 — a reply on an approval (rc.8; §7)", () => {
   it.skip("N/A: §10 item 72 binding sentence and the §10 preamble — the item binds an implementation that dispatches an AgHitlAnswer to a framework; the reference SDK ships none", () => {});
