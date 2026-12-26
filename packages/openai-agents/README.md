@@ -279,7 +279,8 @@ as `success`.
 The call's input is what the model asked for: a web search's `action`, a file search's
 `queries`, a code interpreter's `code` and `container_id`, an MCP call's arguments. What
 such a tool found (a search's sources and results, a code interpreter's outputs) is not
-sent in this version.
+sent in this version. A call that failed has the outcome `error`, with the provider's
+message as `errorText`.
 
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the

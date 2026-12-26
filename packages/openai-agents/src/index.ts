@@ -3664,6 +3664,20 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return {};
   }
 
+  /**
+   * Whether a hosted call failed: its status says `failed` or `incomplete`, or it has an
+   * `error`. The converter gives an MCP call the status "completed" always, so for that
+   * one the status in `providerData` counts. The error text is the provider's message.
+   */
+  function hostedOutcome(rawItem: OpenAIHostedToolCallItem): { outcome: ToolOutcome; isError?: true; errorText?: string } {
+    const own = isJsonObject(rawItem.providerData) ? rawItem.providerData : {};
+    const status: unknown = rawItem.name === "mcp_call" ? (own.status ?? rawItem.status) : rawItem.status;
+    const error: unknown = own.error;
+    if (status !== "failed" && status !== "incomplete" && (error === undefined || error === null)) return { outcome: "ok" };
+    const text: unknown = isJsonObject(error) ? (error.message ?? JSON.stringify(error)) : error;
+    return { outcome: "error", isError: true, ...(typeof text === "string" && text.length > 0 ? { errorText: text } : {}) };
+  }
+
   function driveBuiltinToolCalled(
     rawItem:
       | OpenAIShellCallItem
@@ -3709,7 +3723,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     if (rawItem.type === "hosted_tool_call") {
       const content: AgBlock[] =
         rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
-      a.toolDone({ toolCallId, content, outcome: "ok" });
+      a.toolDone({ toolCallId, content, ...hostedOutcome(rawItem) });
       return;
     }
     registerPendingTool(toolCallId);

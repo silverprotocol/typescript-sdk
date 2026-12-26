@@ -5802,8 +5802,21 @@ describe("createOpenaiNormalizer — a hosted tool call", () => {
     expect(input(hosted("mcp_call", { arguments: '{"a":1}' }, { arguments: '{"b":2}' }))).toEqual({ b: 2 });
   });
 
+  it("a call that failed has the outcome error, with the provider's message", () => {
+    const done = (evs: AgEvent[]): unknown[] => evs.flatMap((ev) => (ev.type === "tool.done" ? [[ev.outcome, ev.isError, ev.errorText]] : []));
+    for (const status of ["failed", "incomplete"]) expect(done(hosted("web_search_call", {}, { status }))).toEqual([["error", true, undefined]]);
+    // The SDK gives every MCP call the status "completed"; its own is in providerData.
+    expect(done(hosted("mcp_call", { status: "failed" }))).toEqual([["error", true, undefined]]);
+    expect(done(hosted("mcp_call", { error: { type: "http_error", code: 500, message: "down" } }))).toEqual([["error", true, "down"]]);
+    expect(done(hosted("mcp_call", { error: "down" }))).toEqual([["error", true, "down"]]);
+    expect(done(hosted("mcp_call", { error: { type: "tool_error", content: [] } }))).toEqual([["error", true, '{"type":"tool_error","content":[]}']]);
+    expect(done(hosted("web_search_call", { status: "failed" }))).toEqual([["ok", undefined, undefined]]);
+    for (const status of ["completed", "in_progress"]) expect(done(hosted("mcp_call", { status, error: null }))).toEqual([["ok", undefined, undefined]]);
+  });
+
   it("an input with nothing to read is empty, and an own __proto__ key is not carried", () => {
-    for (const own of [{}, { action: "search" }, { action: null }]) expect(input(hosted("web_search_call", own))).toEqual({});
+    const none: { [k: string]: JsonValue }[] = [{}, { action: "search" }, { action: null }];
+    for (const own of none) expect(input(hosted("web_search_call", own))).toEqual({});
     expect(input(hosted("file_search_call", { code: "x" }))).toEqual({});
     const action: JsonValue = JSON.parse('{"type":"search","__proto__":{"polluted":"BAD"}}');
     expect(JSON.stringify(hosted("web_search_call", { action }))).not.toContain("BAD");
