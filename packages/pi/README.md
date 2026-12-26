@@ -86,16 +86,35 @@ reason. It is not on the live ask, and an app may show it to a person.
 - **To resume,** remove Pi's placeholder from `agent.state.messages`, then call
   `agent.prompt([toolResult])` with a new normalizer. A result written into
   `agent.state.messages` before `continue()` never reaches the stream.
+- **If the person edited the arguments, check them.** Pi checks arguments against the
+  tool's schema before `beforeToolCall`, not after it, so a change made in the hook
+  reaches the tool unchecked. For a parked call, Pi's `runToolCall` checks the edited
+  arguments and then runs the tool. It calls only the hooks you pass to it.
+  If the check fails, the tool doesn't run, and the error text repeats the edited
+  arguments to the model and to clients.
+  Either way, the tool call on the stream keeps the model's arguments.
 - **If the person refuses a parked call,** do the same with a result that says so, and
   push `{ type: PI_HOST_DENIED, toolCallId }` to the new normalizer before the
   `prompt()`. Without it the result is an `error`, not `denied`. The next result for
   that call is then recorded as the refusal, whatever it says.
 - **If the run fails after the park,** the turn still closes `paused`, and the
-  error gets a turn of its own.
+  error gets a turn of its own. But if another call of the same step ended without
+  `terminate: true`, the approval is lost: the block becomes the call's error result
+  and the turn closes with the error. The `finishTurn` hook below doesn't prevent
+  that, because the run failed before Pi could end it.
 - **If Pi carries on in the same run,** the block becomes the call's error result
-  and the ask is over. Pi stops only when every call of the step ends with
-  `terminate: true`, so a sibling call that ran keeps it going. So does a queued
-  steering or follow-up message.
+  and the ask is over. That happens when another call of the same step ended without
+  `terminate: true`, or when a steering or follow-up message is queued. **To keep the approval, end the run
+  yourself** with Pi's `finishTurn` hook:
+
+  ```ts
+  const parked = new Set<string>(); // the call ids your beforeToolCall hook parked in this run
+
+  agent.finishTurn = ({ toolResults }) =>
+    toolResults.some((r) => parked.has(r.toolCallId)) ? { action: "end" } : undefined;
+  ```
+
+  The results of the other calls stay, and a queued message waits for the next run.
 - **If the run fails while your hook is still waiting,** the turn closes with the
   error. The ask was sent live but is not in the stored record.
 
