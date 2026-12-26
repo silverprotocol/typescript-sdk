@@ -5259,6 +5259,65 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
   });
 });
 
+describe("createOpenaiNormalizer — full reasoning text (`reasoning.content`) is carried and marked", () => {
+  const round = (item: { [k: string]: JsonValue }, id = "r1"): JsonValue[] => [
+    rawModel({ type: "response.created", response: { id } }),
+    rawModel({ type: "response.output_item.added", output_index: 0, item: { type: "reasoning", id: `rs_${id}`, summary: [] } }),
+    rawModel({ type: "response.completed", response: { id, status: "completed", output: [{ type: "reasoning", id: `rs_${id}`, summary: [], ...item }] } }),
+  ];
+  const run = (natives: JsonValue[]): { evs: AgEvent[]; blocks: unknown[] } => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_f", threadId: "t_f" });
+    const evs = natives.flatMap((e) => n.push(e)).concat(n.flush());
+    const r = new Reducer();
+    for (const ev of evs) {
+      expect(() => AgEvent.parse(ev)).not.toThrow();
+      r.push(ev);
+    }
+    expect(r.needsResync).toBe(false);
+    return { evs, blocks: r.result().messages.flatMap((m) => m.content) };
+  };
+  const FULL = { reasoningText: "full" };
+  const part = (text: string): JsonValue => ({ type: "reasoning_text", text });
+
+  it("no summary: the text is the block's, and every delta and the stored block have the mark", () => {
+    const { evs, blocks } = run(round({ content: [part("one "), part("two")], encrypted_content: "enc" }));
+    const deltas = evs.filter((ev) => ev.type === "reasoning.delta");
+    expect(deltas).toMatchObject([{ delta: "one ", partIndex: 0, providerMetadata: FULL }, { delta: "two", partIndex: 1, providerMetadata: FULL }]);
+    expect(blocks).toMatchObject([{ type: "reasoning", text: "one two", providerMetadata: FULL, opaque: { value: "enc" } }]);
+    // The README's filter: the text is gone, the numbering and the mark stay.
+    const r = new Reducer();
+    const forClients = (ev: AgEvent): AgEvent => {
+      const meta = ev.type === "reasoning.delta" ? (ev.providerMetadata as { reasoningText?: string } | undefined) : undefined;
+      return meta?.reasoningText === "full" ? { ...ev, delta: "" } : ev;
+    };
+    for (const ev of evs) r.push(AgEvent.parse(forClients(ev)));
+    expect(r.needsResync).toBe(false);
+    expect(r.result().messages.flatMap((m) => m.content)).toMatchObject([{ type: "reasoning", text: "", providerMetadata: FULL }]);
+    // The block opened before the kind was known, so `mode` says nothing.
+    expect(evs.find((ev) => ev.type === "reasoning.start")).not.toHaveProperty("mode");
+  });
+
+  it("a summary too: the summary is the text, and the block says that the full text was left out", () => {
+    const { evs, blocks } = run(round({ summary: [{ type: "summary_text", text: "SUM" }], content: [part("PRIVATE")] }));
+    expect(blocks).toMatchObject([{ type: "reasoning", text: "SUM", providerMetadata: { reasoningText: "omitted" } }]);
+    expect(evs.find((ev) => ev.type === "reasoning.delta")).not.toHaveProperty("providerMetadata");
+    expect(JSON.stringify(evs)).not.toContain("PRIVATE");
+  });
+
+  it("control: a summary alone, or no text at all, has no mark", () => {
+    const items: { [k: string]: JsonValue }[] = [{ summary: [{ type: "summary_text", text: "SUM" }] }, {}, { content: [] }, { content: null }, { content: [part("")] }, { content: [{ type: "other", text: "x" }, 7] }];
+    for (const item of items) {
+      expect(JSON.stringify(run(round(item)).evs)).not.toContain("reasoningText");
+    }
+  });
+
+  it("reasoning run-items with no id do not share one", () => {
+    const item = (text: string): JsonValue => runItem("reasoning_item_created", { type: "reasoning_item", rawItem: { type: "reasoning", content: [{ type: "input_text", text }] } });
+    const { blocks } = run([rawModel({ type: "response.created", response: { id: "r1" } }), item("first"), item("second"), rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [] } })]);
+    expect(blocks).toMatchObject([{ type: "reasoning", text: "first" }, { type: "reasoning", text: "second" }]);
+  });
+});
+
 describe("createOpenaiNormalizer — tool_approval_requested (Task 3, audit M48)", () => {
   it("⇒ hitl.ask{kind:'approval', toolCallId, askId} — the M26 paused-fold discipline is ADK-scoped this batch; openai just emits the ask", () => {
     const n = createOpenaiNormalizer();

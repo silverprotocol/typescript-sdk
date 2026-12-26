@@ -1004,6 +1004,8 @@ interface OpenAIResponsesCompleted {
 interface TerminalReasoningItem {
   id: string;
   summary: ReadonlyArray<{ partIndex: number; text: string }>;
+  /** The model's full reasoning (`content[]`, `reasoning_text` parts). */
+  full: ReadonlyArray<{ partIndex: number; text: string }>;
   encryptedContent?: string;
 }
 
@@ -1173,10 +1175,18 @@ function terminalReasoningItems(output: JsonValue | undefined): TerminalReasonin
         if (isJsonObject(part) && typeof part.text === "string") summary.push({ partIndex, text: part.text });
       });
     }
+    const full: { partIndex: number; text: string }[] = [];
+    const rawContent = member.content;
+    if (Array.isArray(rawContent)) {
+      rawContent.forEach((part, partIndex) => {
+        if (isJsonObject(part) && part.type === "reasoning_text" && typeof part.text === "string") full.push({ partIndex, text: part.text });
+      });
+    }
     const enc = member.encrypted_content;
     items.push({
       id,
       summary,
+      full,
       ...(typeof enc === "string" && enc.length > 0 ? { encryptedContent: enc } : {}),
     });
   }
@@ -2059,10 +2069,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   let turnId: string | undefined; // current open response's turn id
   let msgId: string | undefined; // current open message id
   let responseId: string | undefined; // real response.id once known
-  // The turn of the last model reply, open or closed: the one a guardrail error
-  // is about. Undefined when that reply was one the facet could not map.
+  // One normalizer reads one run (README "Ids across invokes"), so both live as
+  // long as it does. The turn of the last model reply, open or closed: the one a
+  // guardrail error is about. Undefined when that reply was one the facet could not map.
   let lastReplyTurnId: string | undefined;
   const recordedGuardrails = new Set<string>();
+  let idlessReasoning = 0; // reasoning run-items with no id, for a minted one
   // Open text streams keyed by Responses item_id (textStart once per id).
   const openTextStreams = new Set<string>();
   // Reasoning-block state (reasoning from the terminal output). `openReasoning`: rs_ id → the message id its
@@ -3312,17 +3324,34 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
    * the Claude signature-before-stop order). The facet never consumes
    * `response.reasoning_summary_text.delta` (the raw default arm drops it), so
    * this is the ONLY place summary text is emitted — no double under INV-DELTA.
+   *
+   * Full reasoning text is the block's text only when there is no summary, and
+   * each of its deltas says so (`providerMetadata.reasoningText: "full"`),
+   * so a host can leave it out live and in the stored block. The typed `mode`
+   * can't say it: the fold drops it, and the block opens before the kind is
+   * known. With a summary the full text is left out and the end event says
+   * `"omitted"`. One value per block, never both.
    */
   function fillReasoningBlock(
     rsId: string,
     summary: ReadonlyArray<{ partIndex: number; text: string }>,
     encryptedContent: string | undefined,
+    full: ReadonlyArray<{ partIndex: number; text: string }> = [],
   ): void {
     const mId = openReasoning.get(rsId);
     if (mId === undefined) return;
     for (const part of summary) {
       if (part.text.length > 0) {
         a.emit({ type: "reasoning.delta", id: rsId, messageId: mId, delta: part.text, partIndex: part.partIndex });
+      }
+    }
+    const hasFull = full.some((part) => part.text.length > 0);
+    const omitted = hasFull && summary.some((part) => part.text.length > 0);
+    if (hasFull && !omitted) {
+      const mark = openaiProviderMeta({ reasoningText: "full" });
+      for (const part of full) {
+        if (part.text.length === 0) continue;
+        a.emit({ type: "reasoning.delta", id: rsId, messageId: mId, delta: part.text, partIndex: part.partIndex, ...(mark !== undefined ? { providerMetadata: mark } : {}) });
       }
     }
     if (encryptedContent !== undefined) {
@@ -3336,7 +3365,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         itemId: rsId,
       });
     }
-    a.reasoningEnd(rsId, mId);
+    const omittedMark = omitted ? openaiProviderMeta({ reasoningText: "omitted" }) : undefined;
+    if (omittedMark !== undefined) a.emit({ type: "reasoning.end", id: rsId, messageId: mId, providerMetadata: omittedMark });
+    else a.reasoningEnd(rsId, mId);
     openReasoning.delete(rsId);
     filledReasoning.add(rsId);
   }
@@ -3349,7 +3380,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     for (const item of terminalReasoningItems(output)) {
       if (filledReasoning.has(item.id)) continue;
       openReasoningBlock(item.id);
-      fillReasoningBlock(item.id, item.summary, item.encryptedContent);
+      fillReasoningBlock(item.id, item.summary, item.encryptedContent, item.full);
     }
   }
 
@@ -3425,7 +3456,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       }
       return;
     }
-    const id = item.id ?? "reasoning";
+    // An item with no id gets one of its own: two that share an id lose the second.
+    const id = item.id ?? `reasoning_${invokeStem}_${++idlessReasoning}`;
     const itemId = item.id;
     const text = item.content.map((p) => p.text).join("");
     a.emit({ type: "reasoning.start", id, messageId: msgId, ...(itemId !== undefined ? { itemId } : {}) });

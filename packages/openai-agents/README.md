@@ -188,6 +188,32 @@ released its call, images and files included. This empties every
 `ext.openai.unparsed` event, not only those of tool results. It leaves text alone,
 so a URL or a file the SDK turned into text still arrives.
 
+## Reasoning text
+
+A reasoning block holds the model's summary when there is one. A model that sends
+no summary but its full reasoning (`reasoning.content`) has that as the block's
+text, and it is marked: each `reasoning.delta` and the stored block have
+`providerMetadata.reasoningText` set to `"full"`.
+
+**To keep full reasoning from your clients,** empty those deltas on your server,
+before the events go out:
+
+```ts
+const forClients = (ev: AgEvent): AgEvent => {
+  const meta = ev.type === "reasoning.delta" ? (ev.providerMetadata as { reasoningText?: string } | undefined) : undefined;
+  return meta?.reasoningText === "full" ? { ...ev, delta: "" } : ev;
+};
+```
+
+Every delta has the mark, so the check holds on a live stream. Don't drop the event:
+`seq` must stay without gaps. Hiding the text in the client is too late: it has been
+sent.
+
+With both a summary and the full text, the block holds the summary, and
+`providerMetadata.reasoningText` is `"omitted"`. A block has one of the two values,
+or neither. Were both ever to apply, it is `"full"`, because the text was sent. The
+key is this package's own, not one OpenAI sends.
+
 ## When a guardrail blocks a reply
 
 **A blocked reply's turn can still have the outcome `success`.** Check
