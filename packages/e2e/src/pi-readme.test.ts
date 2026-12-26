@@ -37,7 +37,7 @@ function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) 
   let pi = createPiNormalizer({ invokeId: "none", threadId: "T" });
   const send = (events: AgEvent[]): void => { for (const ev of events) { track(ev); out.push(ev); } };
   const push = (e: unknown): void => send(pi.push(e));
-  const { asked, open, track, approve } = new Function("agent", "push", "runToolCall", "PI_HOST_ASK", `${example("agent.beforeToolCall = ")}\nreturn { asked, open, track, approve };`)(agent, push, runToolCall, PI_HOST_ASK) as { asked: Open; open: Open; track: (ev: AgEvent) => void; approve: (askId: string) => ReturnType<typeof runToolCall> | Promise<undefined> };
+  const { asked, open, track, stopAll, approve } = new Function("agent", "push", "runToolCall", "PI_HOST_ASK", `${example("agent.beforeToolCall = ")}\nreturn { asked, open, track, stopAll, approve };`)(agent, push, runToolCall, PI_HOST_ASK) as { asked: Open; open: Open; track: (ev: AgEvent) => void; stopAll: () => void; approve: (askId: string) => ReturnType<typeof runToolCall> | Promise<undefined> };
   agent.subscribe(push);
   const run = async (input: Parameters<Agent["prompt"]>[0] & {}): Promise<void> => {
     pi = createPiNormalizer({ invokeId: `run${++runs}`, threadId: "T" });
@@ -46,7 +46,7 @@ function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) 
   };
   const asks = (): string[] => out.flatMap((e) => (e.type === "hitl.ask" ? [String(e["askId"])] : []));
   const message = (): unknown => out.flatMap((e) => (e.type === "hitl.ask" ? [e["message"]] : []))[0];
-  return { agent, asked, open, approve, run, paid, got, message, asks, ends: () => reduce(out).result.turns.map((t) => t.outcome?.type), stored: () => reduce(out).result.turns.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : [])) };
+  return { agent, asked, open, stopAll, approve, run, paid, got, message, asks, ends: () => reduce(out).result.turns.map((t) => t.outcome?.type), stored: () => reduce(out).result.turns.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : [])) };
 }
 
 describe("the approval example in the Pi README, when a call id repeats", () => {
@@ -152,13 +152,26 @@ describe("the approval example in the Pi README, when an ask is over", () => {
     expect(a.paid).toEqual(["Ann"]);
   });
 
-  it("keeps the ask when the run fails after it stopped for the answer", async () => {
+  it("runs nothing for a yes after a stop, during the run or after it", async () => {
+    const a = app([calls("Ann")]);
+    await a.run("go");
+    a.stopAll();
+    await a.approve(a.asks()[0]!);
+    expect(a.paid).toEqual([]);
+    const b: ReturnType<typeof app> = app([mixed(), () => (b.stopAll(), calls("Ann"))]);
+    await b.run("go");
+    for (const askId of b.asks()) await b.approve(askId);
+    expect(b.paid).toEqual([]);
+    expect(b.stored()).toEqual([]);
+  });
+
+  it("runs nothing for a yes after the run failed, though it had stopped for the answer", async () => {
     const a = app([calls("Ann")]);
     a.agent.finishTurn = () => { throw new Error("later"); };
     await a.run("go");
     expect(a.ends()).toEqual(["paused", "error"]);
     await a.approve(a.asks()[0]!);
-    expect(a.paid).toEqual(["Ann"]);
+    expect(a.paid).toEqual([]);
   });
 });
 

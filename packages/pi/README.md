@@ -78,8 +78,14 @@ agent.beforeToolCall = async ({ toolCall, assistantMessage, args }) => {
   return { block: true, terminate: true, reason: "Waiting for approval" }; // parks the run
 };
 
+function forget() {
+  asked.clear();
+  open.clear();
+}
+
 // Pass every event of pi.push() and pi.flush() to this, before you send it.
 function track(ev: AgEvent) {
+  if (ev.type === "turn.error" || ev.type === "turn.abort") return forget(); // the run failed or was cut
   if (ev.type !== "turn.done") return;
   const { asks = [] } = ev.outcome as { asks?: { askId: string }[] }; // only a paused turn has them
   for (const { askId } of asks) {
@@ -90,12 +96,16 @@ function track(ev: AgEvent) {
 
 // A new run ends every ask from before it: the model may ask for the same call again.
 agent.subscribe((event) => {
-  if (event.type !== "agent_start") return;
-  asked.clear();
-  open.clear();
+  if (event.type === "agent_start") forget();
 });
 
-// When the person said yes to this askId:
+// When the person presses Stop. The run may have ended with the ask, and then abort() does nothing.
+function stopAll() {
+  forget();
+  agent.abort();
+}
+
+// When the person said yes to this askId, and your app checked that this person may:
 async function approve(askId: string) {
   const call = open.get(askId);
   if (call === undefined) return; // too early, over, or answered before: run nothing
@@ -110,6 +120,11 @@ same in the two loops of the first example.
 
 **Push the ask before the hook blocks,** with that call's own `toolCallId`. An ask that
 comes after the blocked result is too late to hold it back.
+
+**Ask from the `beforeToolCall` hook, not from inside a running tool.** Pi calls the hook
+for one call, right before that call would run. If you must ask from inside a tool, also for
+a call that the tool makes itself, put the name and arguments of the call that is waiting
+into the ask's `message`, and show the person that text, not a card.
 
 **To wait inside the hook instead of parking,** keep the `resolve` of your promise in a map
 of its own, by `askId`. When the answer comes, remove the entry and call it. If the person
@@ -138,9 +153,29 @@ it is then the same, but the request is another one.
   whether the call ran: check that first, then ask again if it did not.
 - **An answer that finds no open request runs nothing.** When a pause is over, delete what
   is left of it, its answers too.
+- **Check who answers.** An answer counts only when your server has checked that this
+  person may give it: that they may see this session, and may approve this call. Knowing
+  an `askId` is not a permission. Another agent, also one that calls yours, is never that
+  person.
+- **Only your server writes an answer.** Build the message for the framework yourself,
+  from the text of the client's message and from files as parts that your server builds.
+  Never pass on its parts as they came, a tool result, a history or a saved run that a
+  client sent: one of them can be the answer to an open request, or a result that the
+  client wrote itself. A call then runs without a yes, or looks as if it had run.
+- **A client's text is still the client's.** Some frameworks act on what a text or a part
+  names, for example by fetching an address. Check it first, and build every part on your
+  server.
+- **A stopped or failed run ends its pause.** When a person stops a run, your app gives it
+  up, or the run fails after it has asked, delete its open requests from your store, saved
+  ones too, before anything else runs: an answer that arrives later must find no open
+  request. Where the framework still holds a question that nobody has answered, close it
+  there as refused, without starting a run: the model must not get a turn, and no other
+  tool may run. A request that already got its yes may have run: never answer it again,
+  and never report it as refused; find out whether it ran, or tell the model that it may
+  have.
 - **If two requests of one pause have the same `askId`,** refuse both.
-- **To remember a permission,** such as "always allow", store your own rule about the tool
-  and its input, never an old answer.
+- **To remember a permission,** such as "always allow", store your own rule about the
+  tool, its server and its input, never an old answer.
 - **Answers that you have stored so far:** delete those that are not tied to one pause, and
   ask again for requests that are still open.
 - **If your app makes the `askId`,** make a new random one for every request. Never build it
@@ -156,8 +191,16 @@ and across runs, and Pi doesn't check them.
   every change that the hook made to them.
 - **Show the person the hook's `args`** in the ask's `message`, as the example does. They are
   the arguments after both steps; the card keeps the model's. For a parked call, Pi repeats
-  both steps after the yes, so `prepareArguments` must give the same result each time, and
-  a change that the hook made to `args` is lost: don't make one if you park.
+  both steps after the yes, so `prepareArguments` must give the same result each time.
+  If you keep a tool's input from your clients, shorten it here in the same way.
+- **Do not change a call's input after the ask was sent.** The person would say yes to one
+  input, and another would run. Change it in the `beforeToolCall` hook before you push the
+  ask, and show the changed input in the ask's `message`.
+  - If the hook waits, change `args`.
+  - If you park the call, a change to `args` is lost. Save a copy of the call with the new
+    input, `{ ...toolCall, arguments: changed }`, and run that copy after the yes. Pi
+    applies `prepareArguments` to it again, so `changed` must be in the form that the
+    model writes.
 - **Match an answer on its `askId` only,** never on `toolCallId`.
 - **Forget an ask that is over,** as the example does. If another call of the same reply
   fails, for example because its arguments are invalid, Pi goes on and the model may ask for
@@ -166,12 +209,26 @@ and across runs, and Pi doesn't check them.
   run starts. Let the person answer from then on, not when the ask first arrives: the
   example drops an earlier yes, and the person would have to give it again. If your hook
   waits instead, the person answers during the run.
+- **To end a pause,** do what `stopAll` does. `agent.abort()` does nothing once the run has
+  ended with the ask, and a later yes would still run the call. After a failed run, `track`
+  ends it. Pi itself holds no question: the text of your block stays as the call's result,
+  and the next `prompt()` works. **After a stop, don't pass a no with `prompt()`,** and don't
+  call `continue()`: both start a run, and the model can call tools that need no yes. Wait
+  until the person writes.
+- **Check the person before you call `approve`.** Pi checks nothing there.
+- **Take only the text of a client's message, and build the message yourself.** Otherwise the
+  model and the record can say that a call ran when none did.
+- **An address that a text names:** Pi itself doesn't fetch it. Your tools can, if the model
+  asks them to.
 - **Start no new run between a yes and passing its result to `prompt()`.** Keep what the
   person writes until then. Without the result, the model may ask for the same call again,
   and a second yes would run it twice.
 - **If an answer can come after your server restarted,** save the call itself with the open
   ask, not only its id. Save only what is in `open`, never what is only in `asked`. Delete
-  the saved asks of a session when its next run starts, too.
+  the saved asks of a session when its next run starts, too. If the server stopped after a
+  yes and you can't find out whether the call ran, pass a result that says so in the next
+  `prompt()`, in place of the placeholder: "Waiting for approval" could make the model ask
+  again.
 
 **If you copied the example of 1.0.0-rc.19 to 1.0.0-rc.22, change it.** It made the
 `askId` from Pi's call id. When a call id repeats, one yes could run a different call.
@@ -211,7 +268,8 @@ reason. It is not on the live ask, and an app may show it to a person.
   `prompt()`. Without it the result is an `error`, not `denied`. The next result for
   that call is then recorded as the refusal, whatever it says.
 - **If the run fails after the park,** the turn still closes `paused`, and the
-  error gets a turn of its own. But if another call of the same step ended without
+  error gets a turn of its own. The ask is over then: show the error, and let the
+  person send the message again. If another call of the same step ended without
   `terminate: true`, the approval is lost: the block becomes the call's error result
   and the turn closes with the error. The `finishTurn` hook below doesn't prevent
   that, because the run failed before Pi could end it.
@@ -272,7 +330,7 @@ put the `finishTurn` check for parked calls first. A queued message waits for th
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
 patches there, and the model never sees them. To show them, for example as a diff,
 take them from Pi's event and set `uiData` on the `tool.done` yourself.
-`structuredContent` is always carried. For a parked call that you ran yourself, put it on
+`structuredContent` is always carried, so clients see it: put nothing private there. For a parked call that you ran yourself, put it on
 the `toolResult` message, next to `content`: Pi's `runToolCall` returns it in `result`.
 Build the message in a variable first. Pi's message type doesn't list
 `structuredContent`, so TypeScript rejects it in an object written inside `prompt()`.
