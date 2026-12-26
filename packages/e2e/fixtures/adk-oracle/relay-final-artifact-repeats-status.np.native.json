@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,33 +11,33 @@
      }
     }
    },
-   "a2a:task_id": "7512eb16-5693-4720-84f0-575112211d22",
-   "a2a:context_id": "e872895c-39cb-4a68-896e-99200f4ac027"
+   "a2a:task_id": "b360f6b6-f0fe-4169-9294-ac2a51febf68",
+   "a2a:context_id": "ff21f497-43c0-41f4-888d-e232c798c529"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "coqP7xxg",
-  "invocationId": "e-c1fa0edb-4839-42a6-8ca6-e39208ff4fd9",
+  "id": "98kfUEb1",
+  "invocationId": "e-560ec32c-c1a6-4d51-89d2-01f54b6b2f85",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548224,
+  "timestamp": 1798206792322,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "1 USD = 0.92 EUR.",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
@@ -47,20 +46,21 @@
      "artifactId": "art-1"
     }
    },
-   "a2a:task_id": "7512eb16-5693-4720-84f0-575112211d22",
-   "a2a:context_id": "e872895c-39cb-4a68-896e-99200f4ac027"
+   "a2a:task_id": "b360f6b6-f0fe-4169-9294-ac2a51febf68",
+   "a2a:context_id": "ff21f497-43c0-41f4-888d-e232c798c529"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "lNL9jl2E",
-  "invocationId": "e-c1fa0edb-4839-42a6-8ca6-e39208ff4fd9",
+  "id": "RLQKPQSa",
+  "invocationId": "e-560ec32c-c1a6-4d51-89d2-01f54b6b2f85",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548251,
+  "timestamp": 1798206792345,
   "content": {
    "role": "model",
    "parts": [

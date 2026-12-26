@@ -8,8 +8,9 @@
  * writes each run's yielded events verbatim (JSON round-trip) as
  * `<shape>.<instance>.native.json`, two instances per shape, each a fresh
  * runner and session (so ids and timestamps differ between instances).
- * fixtures/adk-p124-2.5.0 (the 2.5.0 instances of a shape that changed at 2.6.0)
- * is outside its scope: it never writes or deletes those files.
+ * fixtures/adk-p124-2.5.0 and -2.6.0 (the earlier instances of a shape that
+ * changed at 2.6.0 and at 2.7.0) are outside its scope: it never writes or
+ * deletes those files.
  *
  *   GEN_ADK_P124=1 npx vitest run --config ../../vitest.config.ts src/adk-p124-fixtures.gen.test.ts
  *
@@ -28,9 +29,8 @@
  *    `next`'s final response follows.
  *  - sse-seq-credential-strip: the credential shape under streamingMode SSE
  *    through ADK's own Gemini class with its transport stubbed, with the same
- *    plugin. From 2.6.0 the pausing agent stops at its pause, so only one of
- *    `agent`'s own final responses (the aggregator's content-less STOP tail)
- *    arrives while the ask is pending and before `next`'s. At 2.5.0 ADK ran the
+ *    plugin. From 2.7.0 no final response of `agent` arrives after the ask. At
+ *    2.6.0 one did, the aggregator's content-less STOP tail; at 2.5.0 ADK ran the
  *    agent's model again, and its text arrived there too.
  *
  * Not producible at the pin: an `adk_request_input` call that the MODEL emits

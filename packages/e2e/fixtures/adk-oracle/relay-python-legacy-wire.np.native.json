@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,33 +11,33 @@
      }
     }
    },
-   "a2a:task_id": "b70a4b09-1113-418c-babe-e68a7eadc019",
-   "a2a:context_id": "e5799160-c3d1-4ff3-be2a-234df45658e0"
+   "a2a:task_id": "118b32a0-773f-4ae9-88c5-ff2ada530772",
+   "a2a:context_id": "a801b061-fb1f-439d-9d9c-e84b11cb5a10"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "s8nL5oiA",
-  "invocationId": "e-10aa6cad-459b-4ef8-85f7-2959759bae5d",
+  "id": "CkHTxWM1",
+  "invocationId": "e-8e87135d-b99d-4fe9-b44c-e126ebcfca52",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548303,
+  "timestamp": 1798206792391,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Let me check the rates. ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -50,33 +49,33 @@
      }
     }
    },
-   "a2a:task_id": "b70a4b09-1113-418c-babe-e68a7eadc019",
-   "a2a:context_id": "e5799160-c3d1-4ff3-be2a-234df45658e0"
+   "a2a:task_id": "118b32a0-773f-4ae9-88c5-ff2ada530772",
+   "a2a:context_id": "a801b061-fb1f-439d-9d9c-e84b11cb5a10"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "0ikechSS",
-  "invocationId": "e-10aa6cad-459b-4ef8-85f7-2959759bae5d",
+  "id": "FhBHopst",
+  "invocationId": "e-8e87135d-b99d-4fe9-b44c-e126ebcfca52",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548338,
+  "timestamp": 1798206792413,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "1 USD = 0.92 EUR.",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
@@ -85,20 +84,21 @@
      "artifactId": "art-1"
     }
    },
-   "a2a:task_id": "b70a4b09-1113-418c-babe-e68a7eadc019",
-   "a2a:context_id": "e5799160-c3d1-4ff3-be2a-234df45658e0"
+   "a2a:task_id": "118b32a0-773f-4ae9-88c5-ff2ada530772",
+   "a2a:context_id": "a801b061-fb1f-439d-9d9c-e84b11cb5a10"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "UW2a4pHP",
-  "invocationId": "e-10aa6cad-459b-4ef8-85f7-2959759bae5d",
+  "id": "Rcif7fNU",
+  "invocationId": "e-8e87135d-b99d-4fe9-b44c-e126ebcfca52",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548362,
+  "timestamp": 1798206792435,
   "content": {
    "role": "model",
    "parts": [

@@ -1,0 +1,111 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "396a7af3-5c50-4475-8205-3b7bbd24e1e0",
+   "a2a:context_id": "ec87e17c-12f9-420b-b40a-d300c3bd668f"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "EvcKCFP8",
+  "invocationId": "e-cf7f4743-648f-4aa9-a86e-78ced9593444",
+  "longRunningToolIds": [],
+  "timestamp": 1790677551406,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "396a7af3-5c50-4475-8205-3b7bbd24e1e0",
+   "a2a:context_id": "ec87e17c-12f9-420b-b40a-d300c3bd668f"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "qxjwsPrQ",
+  "invocationId": "e-cf7f4743-648f-4aa9-a86e-78ced9593444",
+  "longRunningToolIds": [],
+  "timestamp": 1790677551428,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": false,
+  "customMetadata": {
+   "a2a:request": {},
+   "a2a:response": {
+    "kind": "message"
+   },
+   "a2a:task_id": "396a7af3-5c50-4475-8205-3b7bbd24e1e0",
+   "a2a:context_id": "ec87e17c-12f9-420b-b40a-d300c3bd668f"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "SKGWwmMF",
+  "invocationId": "e-cf7f4743-648f-4aa9-a86e-78ced9593444",
+  "longRunningToolIds": [],
+  "timestamp": 1790677551450,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": true
+ }
+]

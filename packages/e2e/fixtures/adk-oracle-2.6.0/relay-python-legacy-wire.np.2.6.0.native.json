@@ -1,0 +1,112 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "b70a4b09-1113-418c-babe-e68a7eadc019",
+   "a2a:context_id": "e5799160-c3d1-4ff3-be2a-234df45658e0"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "s8nL5oiA",
+  "invocationId": "e-10aa6cad-459b-4ef8-85f7-2959759bae5d",
+  "longRunningToolIds": [],
+  "timestamp": 1790677548303,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Let me check the rates. ",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "b70a4b09-1113-418c-babe-e68a7eadc019",
+   "a2a:context_id": "e5799160-c3d1-4ff3-be2a-234df45658e0"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "0ikechSS",
+  "invocationId": "e-10aa6cad-459b-4ef8-85f7-2959759bae5d",
+  "longRunningToolIds": [],
+  "timestamp": 1790677548338,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "1 USD = 0.92 EUR.",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": false,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "art-1"
+    }
+   },
+   "a2a:task_id": "b70a4b09-1113-418c-babe-e68a7eadc019",
+   "a2a:context_id": "e5799160-c3d1-4ff3-be2a-234df45658e0"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "UW2a4pHP",
+  "invocationId": "e-10aa6cad-459b-4ef8-85f7-2959759bae5d",
+  "longRunningToolIds": [],
+  "timestamp": 1790677548362,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "1 USD = 0.92 EUR.",
+     "thought": false
+    }
+   ]
+  }
+ }
+]

@@ -294,7 +294,7 @@ export function mapCalls(natives: Any[], calls: CallLog[]): Array<CallLog & { so
   return calls.map((c) => ({ ...c, source: scope.get(c.call) ?? `${c.agent}||`, firstNative: first.get(c.call) ?? null }));
 }
 
-export type Unit = { source: string; call: string | number; seg: number; text: string };
+export type Unit = { source: string; call: string | number; seg: number; text: string; thought?: true };
 export const unitsOf = (mapped: Array<{ source: string; call: number; segments: string[] }>): Unit[] =>
   mapped.flatMap((c) => c.segments.map((text, i) => ({ source: c.source, call: c.call, seg: i, text })));
 export { adk };

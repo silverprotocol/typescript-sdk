@@ -1,0 +1,128 @@
+[
+ {
+  "invocationId": "e-702dd488-e4b0-4061-8e85-1b9c65eef1dc",
+  "author": "assistant",
+  "id": "5WLz8TGp",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295673,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Sure. "
+    }
+   ]
+  },
+  "partial": true
+ },
+ {
+  "invocationId": "e-702dd488-e4b0-4061-8e85-1b9c65eef1dc",
+  "author": "assistant",
+  "id": "5WLz8TGp",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295673,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Sure. "
+    }
+   ]
+  },
+  "partial": false
+ },
+ {
+  "invocationId": "e-702dd488-e4b0-4061-8e85-1b9c65eef1dc",
+  "author": "assistant",
+  "id": "WGMBxYhb",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1797409295673,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "functionCall": {
+      "name": "set_model_response",
+      "args": {
+       "answer": "x"
+      },
+      "id": "adk-faddfef9-84dc-4007-a012-75989a4e749b"
+     }
+    }
+   ]
+  },
+  "partial": false
+ },
+ {
+  "invocationId": "e-702dd488-e4b0-4061-8e85-1b9c65eef1dc",
+  "author": "assistant",
+  "content": {
+   "role": "user",
+   "parts": [
+    {
+     "functionResponse": {
+      "id": "adk-faddfef9-84dc-4007-a012-75989a4e749b",
+      "name": "set_model_response",
+      "response": {
+       "answer": "x"
+      }
+     }
+    }
+   ]
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "setModelResponse": {
+    "answer": "x"
+   }
+  },
+  "id": "TSKsYBli",
+  "longRunningToolIds": [],
+  "timestamp": 1797409295673
+ },
+ {
+  "invocationId": "e-702dd488-e4b0-4061-8e85-1b9c65eef1dc",
+  "author": "assistant",
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "{\"answer\":\"x\"}"
+    }
+   ]
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "setModelResponse": {
+    "answer": "x"
+   }
+  },
+  "id": "1VWRUPYM",
+  "longRunningToolIds": [],
+  "timestamp": 1797409295673
+ }
+]

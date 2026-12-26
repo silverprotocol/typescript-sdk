@@ -20,16 +20,18 @@
     "text": "Next."
    },
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 0,
-    "text": "Hel"
+    "text": "Hel",
+    "thought": true
    },
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 1,
-    "text": "lo"
+    "text": "lo",
+    "thought": true
    },
    {
     "source": "helper|||a1",

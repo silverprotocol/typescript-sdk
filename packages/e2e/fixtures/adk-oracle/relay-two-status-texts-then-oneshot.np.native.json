@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,33 +11,33 @@
      }
     }
    },
-   "a2a:task_id": "6dbadb27-17d0-4565-9d90-66369c9928ed",
-   "a2a:context_id": "a35d9a1d-d82c-40a4-974a-f49073ed417d"
+   "a2a:task_id": "49250172-b47e-4a44-b041-da9254a523a5",
+   "a2a:context_id": "0df9c9c7-7eda-4fe8-b35a-5f65e05b13a4"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "t6HUCK4X",
-  "invocationId": "e-d5135154-bb62-41ff-95f7-bcf9370b360b",
+  "id": "n4YGy99I",
+  "invocationId": "e-00a8d28d-cd01-405c-bc68-e413fe487c7a",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677547397,
+  "timestamp": 1798206791747,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Looking up the exchange rates...",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -50,33 +49,33 @@
      }
     }
    },
-   "a2a:task_id": "6dbadb27-17d0-4565-9d90-66369c9928ed",
-   "a2a:context_id": "a35d9a1d-d82c-40a4-974a-f49073ed417d"
+   "a2a:task_id": "49250172-b47e-4a44-b041-da9254a523a5",
+   "a2a:context_id": "0df9c9c7-7eda-4fe8-b35a-5f65e05b13a4"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "W5JbVsQ8",
-  "invocationId": "e-d5135154-bb62-41ff-95f7-bcf9370b360b",
+  "id": "UYvZ2QL0",
+  "invocationId": "e-00a8d28d-cd01-405c-bc68-e413fe487c7a",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677547419,
+  "timestamp": 1798206791768,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Processing the exchange rates..",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
@@ -85,20 +84,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "6dbadb27-17d0-4565-9d90-66369c9928ed",
-   "a2a:context_id": "a35d9a1d-d82c-40a4-974a-f49073ed417d"
+   "a2a:task_id": "49250172-b47e-4a44-b041-da9254a523a5",
+   "a2a:context_id": "0df9c9c7-7eda-4fe8-b35a-5f65e05b13a4"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "lxlA2TRZ",
-  "invocationId": "e-d5135154-bb62-41ff-95f7-bcf9370b360b",
+  "id": "Zrf7Fpnt",
+  "invocationId": "e-00a8d28d-cd01-405c-bc68-e413fe487c7a",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677547442,
+  "timestamp": 1798206791790,
   "content": {
    "role": "model",
    "parts": [

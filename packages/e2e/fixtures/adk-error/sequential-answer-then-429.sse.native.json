@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "invocationId": "e-f19fa9d4-6fa1-45da-9f0d-2fe0ef5a5926",
     "author": "first",
-    "id": "QZjmfrJi",
+    "id": "aSfzbBoq",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,7 +10,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193146,
+    "timestamp": 1798206907421,
     "content": {
       "role": "model",
       "parts": [
@@ -22,9 +22,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "invocationId": "e-f19fa9d4-6fa1-45da-9f0d-2fe0ef5a5926",
     "author": "first",
-    "id": "QZjmfrJi",
+    "id": "aSfzbBoq",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -32,7 +32,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193146,
+    "timestamp": 1798206907421,
     "content": {
       "role": "model",
       "parts": [
@@ -50,9 +50,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "invocationId": "e-f19fa9d4-6fa1-45da-9f0d-2fe0ef5a5926",
     "author": "first",
-    "id": "QZjmfrJi",
+    "id": "aSfzbBoq",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -60,7 +60,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193146,
+    "timestamp": 1798206907421,
     "content": {
       "role": "model",
       "parts": [
@@ -78,11 +78,11 @@
     "partial": false
   },
   {
-    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "invocationId": "e-f19fa9d4-6fa1-45da-9f0d-2fe0ef5a5926",
     "author": "second",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "d5gezEFo",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n\n\n{\"error\":{\"code\":429,\"message\":\"Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "id": "pw09DFMp",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -90,6 +90,6 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193146
+    "timestamp": 1798206907421
   }
 ]

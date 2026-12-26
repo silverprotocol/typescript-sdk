@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,33 +11,33 @@
      }
     }
    },
-   "a2a:task_id": "5c4e358f-bd27-4727-b1d4-025dfa8b6162",
-   "a2a:context_id": "11c77b43-ac2f-451a-9fb7-9e50afaff3d4"
+   "a2a:task_id": "001efae2-c23a-4346-834d-37d4f5c1bce6",
+   "a2a:context_id": "89ccf9d7-ef71-4780-9590-c4e784f48922"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "VLZ6GQal",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "id": "cu5NftVs",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677547526,
+  "timestamp": 1798206791856,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Looking that up. ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -47,20 +46,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "5c4e358f-bd27-4727-b1d4-025dfa8b6162",
-   "a2a:context_id": "11c77b43-ac2f-451a-9fb7-9e50afaff3d4"
+   "a2a:task_id": "001efae2-c23a-4346-834d-37d4f5c1bce6",
+   "a2a:context_id": "89ccf9d7-ef71-4780-9590-c4e784f48922"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "ZTiFUpnt",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "id": "M00EA3fZ",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677547549,
+  "timestamp": 1798206791876,
   "content": {
    "role": "model",
    "parts": [
@@ -72,7 +72,6 @@
   }
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -81,20 +80,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "5c4e358f-bd27-4727-b1d4-025dfa8b6162",
-   "a2a:context_id": "11c77b43-ac2f-451a-9fb7-9e50afaff3d4"
+   "a2a:task_id": "001efae2-c23a-4346-834d-37d4f5c1bce6",
+   "a2a:context_id": "89ccf9d7-ef71-4780-9590-c4e784f48922"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "Xe9CcIPU",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "id": "VgOK2FjC",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677547590,
+  "timestamp": 1798206791898,
   "content": {
    "role": "model",
    "parts": [
@@ -107,7 +107,7 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
   "content": {
    "role": "model",
    "parts": [
@@ -116,6 +116,12 @@
     }
    ]
   },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
@@ -123,23 +129,16 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "5c4e358f-bd27-4727-b1d4-025dfa8b6162",
-   "a2a:context_id": "11c77b43-ac2f-451a-9fb7-9e50afaff3d4"
+   "a2a:task_id": "001efae2-c23a-4346-834d-37d4f5c1bce6",
+   "a2a:context_id": "89ccf9d7-ef71-4780-9590-c4e784f48922"
   },
   "turnComplete": false,
   "partial": false,
-  "id": "z5ZOv75G",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
+  "id": "2XwpWvs7",
   "longRunningToolIds": [],
-  "timestamp": 1790677547590
+  "timestamp": 1798206791898
  },
  {
-  "author": "helper2",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -151,33 +150,33 @@
      }
     }
    },
-   "a2a:task_id": "91577802-1aa9-46ab-a19d-c4730e329e01",
-   "a2a:context_id": "95f37fb4-18b7-4a2b-9062-4c4916653e37"
+   "a2a:task_id": "9647ba26-f2fb-479a-9900-eff23096508e",
+   "a2a:context_id": "563f6535-ee82-42d0-af64-911c679ed6d5"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "htJi2t7k",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "id": "oFEQRVQZ",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
+  "author": "helper2",
   "longRunningToolIds": [],
-  "timestamp": 1790677547725,
+  "timestamp": 1798206791965,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Checking. ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper2",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -186,20 +185,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "91577802-1aa9-46ab-a19d-c4730e329e01",
-   "a2a:context_id": "95f37fb4-18b7-4a2b-9062-4c4916653e37"
+   "a2a:task_id": "9647ba26-f2fb-479a-9900-eff23096508e",
+   "a2a:context_id": "563f6535-ee82-42d0-af64-911c679ed6d5"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "Y542qBRn",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "id": "JLPE5sll",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
+  "author": "helper2",
   "longRunningToolIds": [],
-  "timestamp": 1790677547760,
+  "timestamp": 1798206791987,
   "content": {
    "role": "model",
    "parts": [
@@ -211,7 +211,6 @@
   }
  },
  {
-  "author": "helper2",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -220,20 +219,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "91577802-1aa9-46ab-a19d-c4730e329e01",
-   "a2a:context_id": "95f37fb4-18b7-4a2b-9062-4c4916653e37"
+   "a2a:task_id": "9647ba26-f2fb-479a-9900-eff23096508e",
+   "a2a:context_id": "563f6535-ee82-42d0-af64-911c679ed6d5"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "iGIzvyGt",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "id": "OI3xuHFt",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
+  "author": "helper2",
   "longRunningToolIds": [],
-  "timestamp": 1790677547782,
+  "timestamp": 1798206792009,
   "content": {
    "role": "model",
    "parts": [
@@ -246,7 +246,7 @@
  },
  {
   "author": "helper2",
-  "invocationId": "e-0c3444e3-1378-44c1-9055-967d5d97a544",
+  "invocationId": "e-1155e7be-6f57-4ec3-9e04-b7451042e1f0",
   "content": {
    "role": "model",
    "parts": [
@@ -255,6 +255,12 @@
     }
    ]
   },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
@@ -262,19 +268,13 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "91577802-1aa9-46ab-a19d-c4730e329e01",
-   "a2a:context_id": "95f37fb4-18b7-4a2b-9062-4c4916653e37"
+   "a2a:task_id": "9647ba26-f2fb-479a-9900-eff23096508e",
+   "a2a:context_id": "563f6535-ee82-42d0-af64-911c679ed6d5"
   },
   "turnComplete": false,
   "partial": false,
-  "id": "Th3pSWMb",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
+  "id": "JcJcRbfO",
   "longRunningToolIds": [],
-  "timestamp": 1790677547782
+  "timestamp": 1798206792009
  }
 ]

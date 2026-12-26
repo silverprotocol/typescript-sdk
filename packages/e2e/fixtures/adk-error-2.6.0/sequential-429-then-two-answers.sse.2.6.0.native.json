@@ -1,0 +1,173 @@
+[
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "first",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "hlOzEXc2",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145
+  },
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "second",
+    "id": "5vwuwL6y",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The second agent answered"
+        }
+      ]
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "second",
+    "id": "5vwuwL6y",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": true
+  },
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "second",
+    "id": "5vwuwL6y",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The second agent answered."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "third",
+    "id": "EyBWe7BY",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The third agent answered"
+        }
+      ]
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "third",
+    "id": "EyBWe7BY",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": true
+  },
+  {
+    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "author": "third",
+    "id": "EyBWe7BY",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The third agent answered."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  }
+]

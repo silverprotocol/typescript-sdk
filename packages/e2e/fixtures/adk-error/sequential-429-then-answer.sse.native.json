@@ -1,10 +1,10 @@
 [
   {
-    "invocationId": "e-e1bebc1f-65e6-4edf-ac8d-761ec97487d4",
+    "invocationId": "e-18e86d38-bf59-4684-8a3c-973f64e8e7ab",
     "author": "first",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "Y5jMRgoK",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n\n\n{\"error\":{\"code\":429,\"message\":\"Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "id": "8kmRXjT1",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -12,12 +12,12 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193144
+    "timestamp": 1798206907418
   },
   {
-    "invocationId": "e-e1bebc1f-65e6-4edf-ac8d-761ec97487d4",
+    "invocationId": "e-18e86d38-bf59-4684-8a3c-973f64e8e7ab",
     "author": "second",
-    "id": "8RZ0jSNi",
+    "id": "gcYUy2zA",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -25,7 +25,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193144,
+    "timestamp": 1798206907419,
     "content": {
       "role": "model",
       "parts": [
@@ -37,9 +37,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-e1bebc1f-65e6-4edf-ac8d-761ec97487d4",
+    "invocationId": "e-18e86d38-bf59-4684-8a3c-973f64e8e7ab",
     "author": "second",
-    "id": "8RZ0jSNi",
+    "id": "gcYUy2zA",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -47,7 +47,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193144,
+    "timestamp": 1798206907419,
     "content": {
       "role": "model",
       "parts": [
@@ -65,9 +65,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-e1bebc1f-65e6-4edf-ac8d-761ec97487d4",
+    "invocationId": "e-18e86d38-bf59-4684-8a3c-973f64e8e7ab",
     "author": "second",
-    "id": "8RZ0jSNi",
+    "id": "gcYUy2zA",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -75,7 +75,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193144,
+    "timestamp": 1798206907419,
     "content": {
       "role": "model",
       "parts": [

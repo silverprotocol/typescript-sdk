@@ -1,0 +1,95 @@
+[
+  {
+    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "author": "first",
+    "id": "QZjmfrJi",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193146,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The first agent answered"
+        }
+      ]
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "author": "first",
+    "id": "QZjmfrJi",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193146,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": true
+  },
+  {
+    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "author": "first",
+    "id": "QZjmfrJi",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193146,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The first agent answered."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-181db8cb-cdac-4c9e-99b6-15863bf36576",
+    "author": "second",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "d5gezEFo",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193146
+  }
+]

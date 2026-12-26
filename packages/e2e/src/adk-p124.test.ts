@@ -16,14 +16,16 @@
  *    ask is pending, no pause-end event arrives, and only `next`'s final
  *    follows. `next` is not the pausing agent: no signal, so flush() closes a
  *    truncation, and a host-terminal event closes item 35's turn.error.
- *  - sse-seq-credential-strip: the same, but the pausing agent's own finals
- *    arrive while the ask is pending: they signal, so it closes paused. From
- *    @google/adk 2.6.0 the pausing agent stops at its pause, so its one final is
- *    the content-less usage report closing its step; at 2.5.0 a further model
- *    step answered too (fixtures/adk-p124-2.5.0 keeps those streams).
+ *  - sse-seq-credential-strip: the same under SSE. From @google/adk 2.7.0 the
+ *    pausing agent has no final of its own after the ask, so nothing signals and
+ *    it closes as the other strip runs do. To 2.6.0 the agent's own finals
+ *    arrived while the ask was pending: they signal, so those streams close
+ *    paused. At 2.6.0 that is the one content-less usage report closing its step
+ *    (fixtures/adk-p124-2.6.0 keeps the streams), at 2.5.0 a further model step
+ *    answered too (fixtures/adk-p124-2.5.0).
  *
  * Two PLANTED legs (rewritten natives, labelled as such) isolate what the
- * engine shapes cannot vary alone: (1) sse-seq-credential-strip with
+ * engine shapes cannot vary alone: (1) a kept sse-seq-credential-strip with
  * `agent`'s finals re-authored as `next`, the author the only change; (2) a
  * seq-<kind> stream with its pause-end members deleted, which closes as the
  * engine's strip run does and equals it modulo run identity.
@@ -59,6 +61,9 @@ const load = (shape: string, instance: number): Native[] =>
 const KEPT_250_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "adk-p124-2.5.0");
 const load250 = (shape: string, instance: number): Native[] =>
   JSON.parse(readFileSync(join(KEPT_250_DIR, `${shape}.${instance}.2.5.0.native.json`), "utf8")) as Native[];
+const KEPT_260_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "adk-p124-2.6.0");
+const load260 = (shape: string, instance: number): Native[] =>
+  JSON.parse(readFileSync(join(KEPT_260_DIR, `${shape}.${instance}.2.6.0.native.json`), "utf8")) as Native[];
 const asJson = (natives: Native[]): JsonValue[] => JSON.parse(JSON.stringify(natives)) as JsonValue[];
 
 const parts = (e: Native) => e.content?.parts ?? [];
@@ -162,9 +167,6 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
           expect(ends[0]!).toBeGreaterThanOrEqual(ask);
           expect(ends[0]!).toBeLessThan(firstNext);
           expect(agentFinalsWhileAsking).toEqual([]);
-        } else if (shape === SSE_STRIP) {
-          expect(ends).toEqual([]);
-          expect(agentFinalsWhileAsking.length).toBeGreaterThan(0);
         } else {
           expect(ends).toEqual([]);
           expect(agentFinalsWhileAsking).toEqual([]);
@@ -192,7 +194,7 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
     }
   }
 
-  for (const shape of STRIP) {
+  for (const shape of [...STRIP, SSE_STRIP]) {
     for (const i of INSTANCES) {
       it(`${shape}.${i}: only another agent's final follows the pending ask — flush closes a truncation, a host error closes item 35's turn.error, never paused`, () => {
         const natives = asJson(load(shape, i));
@@ -211,9 +213,9 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
   }
 
   for (const i of INSTANCES) {
-    it(`${SSE_STRIP}.${i}: the pausing agent's own final while the ask is pending signals — paused at flush; a host error closes paused, then the error turn`, () => {
-      const natives = asJson(load(SSE_STRIP, i));
-      const ids = askIds(load(SSE_STRIP, i));
+    it(`${SSE_STRIP}.${i} at 2.6.0 (the kept stream): the pausing agent's own final while the ask is pending signals — paused at flush; a host error closes paused, then the error turn`, () => {
+      const natives = asJson(load260(SSE_STRIP, i));
+      const ids = askIds(load260(SSE_STRIP, i));
       const bare = drive(natives, "none");
       expectClean(bare.events, bare.r);
       expect(closes(bare.events).map(strip)).toEqual([PAUSED(ids)]);
@@ -222,7 +224,7 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
       expect(closes(err.events).map(strip)).toEqual([PAUSED(ids), { type: "turn.error", code: "HostError" }]);
     });
 
-    it(`${SSE_STRIP}.${i} at 2.5.0 (the kept stream, where a further model step of the pausing agent answered after the pause): the same paused close, bare and on a host error; 2.6.0 has fewer of the pausing agent's finals after the ask`, () => {
+    it(`${SSE_STRIP}.${i} at 2.5.0 (the kept stream, where a further model step of the pausing agent answered after the pause): the same paused close, bare and on a host error; 2.6.0 has fewer of the pausing agent's finals after the ask, and 2.7.0 none`, () => {
       const old = load250(SSE_STRIP, i);
       const ids = askIds(old);
       const bare = drive(asJson(old), "none");
@@ -232,11 +234,12 @@ describe("ADK pause signal with a second agent after the pausing one (§8.0 item
       expectClean(err.events, err.r);
       expect(closes(err.events).map(strip)).toEqual([PAUSED(ids), { type: "turn.error", code: "HostError" }]);
       const agentFinals = (n: Native[]) => n.filter((e, k) => k > askIndex(n) && e.author === "agent" && isFinal(e)).length;
-      expect(agentFinals(load(SSE_STRIP, i))).toBeGreaterThan(0);
-      expect(agentFinals(load(SSE_STRIP, i))).toBeLessThan(agentFinals(old));
+      expect(agentFinals(load(SSE_STRIP, i))).toBe(0);
+      expect(agentFinals(load260(SSE_STRIP, i))).toBeGreaterThan(0);
+      expect(agentFinals(load260(SSE_STRIP, i))).toBeLessThan(agentFinals(old));
     });
 
-    for (const [at, read] of [["", load], [" at 2.5.0 (the kept stream)", load250]] as const)
+    for (const [at, read] of [[" at 2.6.0 (the kept stream)", load260], [" at 2.5.0 (the kept stream)", load250]] as const)
       it(`PLANTED ${SSE_STRIP}.${i}${at} with \`agent\`'s finals re-authored as \`next\` (the author the only change): no signal — a truncation at flush, item 35's turn.error on a host error`, () => {
         const real = read(SSE_STRIP, i);
         const ask = askIndex(real);

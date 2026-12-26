@@ -1,0 +1,179 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "bff0b50a-7e1a-4cad-8e2e-51b0998e02ca",
+   "a2a:context_id": "ed3bed11-245b-4c9a-ba51-a8bfc182dcbd"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "K5t7DNas",
+  "invocationId": "e-8bdadf94-f8ca-47ce-9d77-03d7b199ce20",
+  "longRunningToolIds": [],
+  "branch": "par.helper",
+  "timestamp": 1790677548125,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Looking that up. ",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "other",
+  "partial": false,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "art-9"
+    }
+   },
+   "a2a:task_id": "c31b9950-89d0-4933-aca3-d1e0b2c590eb",
+   "a2a:context_id": "de226357-f308-453d-87b3-7c52be5513f9"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "nftYbon2",
+  "invocationId": "e-8bdadf94-f8ca-47ce-9d77-03d7b199ce20",
+  "longRunningToolIds": [],
+  "branch": "par.other",
+  "timestamp": 1790677548126,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Fine.",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "art-1"
+    }
+   },
+   "a2a:task_id": "bff0b50a-7e1a-4cad-8e2e-51b0998e02ca",
+   "a2a:context_id": "ed3bed11-245b-4c9a-ba51-a8bfc182dcbd"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "e4KL95yt",
+  "invocationId": "e-8bdadf94-f8ca-47ce-9d77-03d7b199ce20",
+  "longRunningToolIds": [],
+  "branch": "par.helper",
+  "timestamp": 1790677548147,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "art-1"
+    }
+   },
+   "a2a:task_id": "bff0b50a-7e1a-4cad-8e2e-51b0998e02ca",
+   "a2a:context_id": "ed3bed11-245b-4c9a-ba51-a8bfc182dcbd"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "GhbceVFn",
+  "invocationId": "e-8bdadf94-f8ca-47ce-9d77-03d7b199ce20",
+  "longRunningToolIds": [],
+  "branch": "par.helper",
+  "timestamp": 1790677548171,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "invocationId": "e-8bdadf94-f8ca-47ce-9d77-03d7b199ce20",
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello"
+    }
+   ]
+  },
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "art-1"
+    }
+   },
+   "a2a:task_id": "bff0b50a-7e1a-4cad-8e2e-51b0998e02ca",
+   "a2a:context_id": "ed3bed11-245b-4c9a-ba51-a8bfc182dcbd"
+  },
+  "turnComplete": false,
+  "partial": false,
+  "id": "MTimd46c",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1790677548171
+ }
+]

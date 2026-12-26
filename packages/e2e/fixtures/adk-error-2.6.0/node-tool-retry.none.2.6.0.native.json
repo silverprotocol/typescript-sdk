@@ -1,0 +1,146 @@
+[
+  {
+    "invocationId": "e-172a855e-92f3-493b-b93b-0ea88e1f35bc",
+    "author": "assistant",
+    "id": "B0HvIaKL",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [
+      "adk-8c7c9e83-b5a5-46a7-9f48-d6a75c15a037"
+    ],
+    "timestamp": 1792039193141,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "lookup",
+            "args": {
+              "request": "weather"
+            },
+            "id": "adk-8c7c9e83-b5a5-46a7-9f48-d6a75c15a037"
+          }
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP"
+  },
+  {
+    "invocationId": "e-172a855e-92f3-493b-b93b-0ea88e1f35bc",
+    "author": "lookup",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "ON36wYrh",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "branch": "lookup@adk-8c7c9e83-b5a5-46a7-9f48-d6a75c15a037",
+    "timestamp": 1792039193141,
+    "nodeInfo": {
+      "path": "lookup"
+    }
+  },
+  {
+    "invocationId": "e-172a855e-92f3-493b-b93b-0ea88e1f35bc",
+    "author": "lookup",
+    "branch": "lookup@adk-8c7c9e83-b5a5-46a7-9f48-d6a75c15a037",
+    "id": "cW4dOHgF",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193141,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Sunny."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "output": "Sunny.",
+    "nodeInfo": {
+      "messageAsOutput": true,
+      "path": "lookup",
+      "outputFor": [
+        "lookup"
+      ]
+    }
+  },
+  {
+    "invocationId": "e-172a855e-92f3-493b-b93b-0ea88e1f35bc",
+    "author": "assistant",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "adk-8c7c9e83-b5a5-46a7-9f48-d6a75c15a037",
+            "name": "lookup",
+            "response": {
+              "result": "Sunny."
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "Vqw4LMls",
+    "longRunningToolIds": [],
+    "timestamp": 1792039193141
+  },
+  {
+    "invocationId": "e-172a855e-92f3-493b-b93b-0ea88e1f35bc",
+    "author": "assistant",
+    "id": "Zw2n2qcP",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193141,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "It is sunny."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP"
+  }
+]

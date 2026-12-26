@@ -1,0 +1,112 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "5441b409-1711-4281-bf41-895e80d56639",
+   "a2a:context_id": "3b2da55e-72d8-46ca-8f91-73cbfceb379a"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "40l6Ll9W",
+  "invocationId": "e-259e1890-99b1-441b-a02f-07cc34d97c4e",
+  "longRunningToolIds": [],
+  "timestamp": 1790677549736,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "5441b409-1711-4281-bf41-895e80d56639",
+   "a2a:context_id": "3b2da55e-72d8-46ca-8f91-73cbfceb379a"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "pSo5Y4QN",
+  "invocationId": "e-259e1890-99b1-441b-a02f-07cc34d97c4e",
+  "longRunningToolIds": [],
+  "timestamp": 1790677549786,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": false,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "b0fe89c3-236d-48c3-b00d-8866929cf7a8",
+   "a2a:context_id": "681c20dd-584f-4e01-b138-da87c4de75bb"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "Mae2UsA7",
+  "invocationId": "e-259e1890-99b1-441b-a02f-07cc34d97c4e",
+  "longRunningToolIds": [],
+  "timestamp": 1790677549868,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  }
+ }
+]

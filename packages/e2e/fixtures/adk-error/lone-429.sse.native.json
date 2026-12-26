@@ -1,10 +1,10 @@
 [
   {
-    "invocationId": "e-9c417575-5d65-4f16-8122-be413f2f457f",
+    "invocationId": "e-bfefdeea-b6fd-4230-ace3-57857f920fe6",
     "author": "assistant",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "kYX5OQOu",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n\n\n{\"error\":{\"code\":429,\"message\":\"Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "id": "PnflyRyc",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -12,6 +12,6 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193146
+    "timestamp": 1798206907422
   }
 ]

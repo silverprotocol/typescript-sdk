@@ -1,0 +1,3 @@
+# sha256/16 of the fixtures/adk-p124 files that changed at @google/adk 2.7.0, as they were at 2.6.0, byte for byte.
+f251e5998f58bbbe sse-seq-credential-strip.1.2.6.0.native.json
+b1e694676ff55208 sse-seq-credential-strip.2.2.6.0.native.json

@@ -51,7 +51,7 @@ import {
   requestInputTool,
 } from "@google/adk";
 import { A2AAgentExecutor, RemoteA2AAgent } from "@google/adk/a2a";
-import { GenerateContentResponse } from "@google/genai";
+import { ApiError, GenerateContentResponse } from "@google/genai";
 import { z } from "zod";
 import type { JsonValue } from "@silverprotocol/core";
 import { reduceRelayEntries, relayEntriesReduced } from "./adk-relay-reduce.js";
@@ -81,8 +81,9 @@ const answer = (t: string): Call => ({
 /** A chunk that carries only prompt feedback (no candidates), as the API sends when the prompt itself is blocked. */
 const promptFeedbackOnly = (opts: { usage?: Record<string, number> } = {}): Chunk =>
   chunk({ promptFeedback: { blockReason: "SAFETY", blockReasonMessage: "The prompt was blocked for safety." }, ...(opts.usage ? { usageMetadata: opts.usage } : {}) });
+/** The error @google/genai's client throws for an HTTP 429: ADK recognises it by its class and status. */
 const rateLimit = (): Error =>
-  new Error(JSON.stringify({ error: { code: 429, message: "Resource has been exhausted (e.g. check quota).", status: "RESOURCE_EXHAUSTED" } }));
+  new ApiError({ status: 429, message: JSON.stringify({ error: { code: 429, message: "Resource has been exhausted (e.g. check quota).", status: "RESOURCE_EXHAUSTED" } }) });
 
 /** What the non-streaming API returns for the same call: one candidate holding every chunk's parts, the last
  *  finishReason / finishMessage, and the last usage. A candidate that ends on a block (a finishReason other than
@@ -282,7 +283,11 @@ async function run(root: RunnerAgent, mode: Mode): Promise<Run> {
 }
 
 type Ev = { author?: string; branch?: string; partial?: boolean; errorCode?: string; errorMessage?: string; usageMetadata?: unknown; content?: { parts?: Array<Record<string, unknown>> } };
-const errorRows = (events: JsonValue[]) => (events as Ev[]).filter((e) => e.errorCode !== undefined).map((e) => `${e.author}:${e.errorCode}:${e.partial === false ? "aggregate" : "report"}`);
+/** A rate-limit error as ADK yields it. From 2.7.0 ADK puts a guidance text before the API's error, so its own parse of
+ *  the message fails and the code is UNKNOWN_ERROR; to 2.6.0 it was "429". */
+const isRateLimit = (e: { errorCode?: string; errorMessage?: string }) => e.errorCode === "UNKNOWN_ERROR" && (e.errorMessage ?? "").includes('"code":429');
+/** One row per error event; a rate limit reads as 429, which tells it from a tool's UNKNOWN_ERROR. */
+const errorRows = (events: JsonValue[]) => (events as Ev[]).filter((e) => e.errorCode !== undefined).map((e) => `${e.author}:${isRateLimit(e) ? "429" : e.errorCode}:${e.partial === false ? "aggregate" : "report"}`);
 /** One user turn over runLive; a 3 s cap closes the queue and aborts 500 ms later. A run that rejects keeps what it
  *  yielded and records the error, as run() does. */
 async function runLive(root: RunnerAgent): Promise<Run> {
@@ -437,13 +442,13 @@ const LEGS: Leg[] = [
   { name: "workflow-node-error-unrecovered", modes: ["none", "sse"], build: () => new Workflow({ name: "flow", edges: [["START", agent("assistant", [{ chunks: [block({ usage: BLOCK_USAGE })] }])]] }),
     check: (r) => { expect(errorRows(r.events)[0]).toBe("assistant:SAFETY:report"); expect(r.thrown?.name).toBe("NodeReportedError"); } },
   // A credential pause whose step the aggregator closes with a content-less usage report. To @google/adk 2.5.0 ADK
-  // re-ran the model after that report, and the later step met a rate-limit error; from 2.6.0 the agent stops at its
-  // pause, and the report ends the run (the 2.5.0 stream is in fixtures/adk-error-2.5.0). SSE only: the default mode
-  // has no such report.
+  // re-ran the model after that report, and the later step met a rate-limit error; at 2.6.0 the agent stops at its
+  // pause, and the report ends the run; from 2.7.0 there is no report, and the pause ends the run (the earlier streams
+  // are in fixtures/adk-error-2.5.0 and -2.6.0). SSE only: the default mode has no such report.
   { name: "credential-pause-usage-report-then-429", modes: ["sse"], build: () => agent("assistant", [{ chunks: [functionCall("read_mail", {})] }, { throws: rateLimit() }], { tools: [credentialTool()] }),
     check: (r) => {
-      const pause = firstIndex(r.events, isAuthPause), report = firstIndex(r.events, (e) => !hasText(e) && (e.content?.parts ?? []).length === 0 && e.usageMetadata !== undefined && e.errorCode === undefined), error = firstIndex(r.events, (e) => e.errorCode === "429");
-      expect(pause).toBeGreaterThanOrEqual(0); expect(report).toBeGreaterThan(pause); expect(error).toBe(-1); expect(report).toBe(r.events.length - 1);
+      const pause = firstIndex(r.events, isAuthPause), report = firstIndex(r.events, (e) => !hasText(e) && (e.content?.parts ?? []).length === 0 && e.usageMetadata !== undefined && e.errorCode === undefined), error = firstIndex(r.events, isRateLimit);
+      expect(pause).toBe(r.events.length - 1); expect(report).toBe(-1); expect(error).toBe(-1);
     } },
   // A confirmation pause in a non-last sub-agent; the next sub-agent's Interactions-route call ends "failed".
   { name: "confirmation-pause-then-interactions-failed", modes: ["none", "sse"], build: () => new SequentialAgent({ name: "root", subAgents: [
@@ -456,17 +461,19 @@ const LEGS: Leg[] = [
   // (the 2.5.0 streams are in fixtures/adk-error-2.5.0).
   { name: "credential-step-tool-throw-then-rerun", modes: ["none", "sse"], build: () => agent("assistant", [{ chunks: [functionCalls([["read_mail", {}], ["lookup", { query: "inbox" }]])] }, answer("Please authorize the mail tool")], { tools: [credentialTool(), lookupTool()], beforeToolCallback: failingLookupCallback }),
     check: (r) => { const e = firstIndex(r.events, (x) => x.errorCode !== undefined); expect(errorRows(r.events)).toEqual(["assistant:UNKNOWN_ERROR:report"]); expect(firstIndex(r.events, isAuthPause)).toBe(-1); expect(e).toBe(r.events.length - 1); } },
-  // The pause is signalled (the credential request's function response), then the same step's stream throws a
-  // rate-limit error that ADK yields in-band. To 2.5.0, because the step had tool calls, ADK ran a further model
-  // round; from 2.6.0 the error ends the agent's run (the 2.5.0 stream is in fixtures/adk-error-2.5.0). SSE only.
+  // A credential tool's call, then the same step's stream throws a rate-limit error that ADK yields in-band. From
+  // 2.7.0 ADK then neither yields the call nor runs the tool, so nothing pauses and the error is the run's one event.
+  // At 2.6.0 the tool ran and the pause was signalled before the error, which ended the agent's run; at 2.5.0 ADK ran a
+  // further model round after it (the leg's name says so). The earlier streams are in fixtures/adk-error-2.5.0 and
+  // -2.6.0. SSE only.
   { name: "credential-pause-stream-throw-then-rerun", modes: ["sse"], build: () => agent("assistant", [{ chunks: [functionCall("read_mail", {})], throwAfter: rateLimit() }, answer("Please authorize the mail tool")], { tools: [credentialTool()] }),
-    check: (r) => { const p = firstIndex(r.events, isAuthPause), e = firstIndex(r.events, (x) => x.errorCode === "429"); expect(p).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(p); expect(e).toBe(r.events.length - 1); } },
+    check: (r) => { expect(errorRows(r.events)).toEqual(["assistant:429:report"]); expect(firstIndex(r.events, isAuthPause)).toBe(-1); expect(firstIndex(r.events, isRateLimit)).toBe(r.events.length - 1); } },
   // After a signalled pause, an in-band error: the first sub-agent pauses on a credential request, the second meets
   // a rate-limit error.
   { name: "sequential-credential-pause-then-429", modes: ["none", "sse"], build: () => new SequentialAgent({ name: "root", subAgents: [
       agent("first", [{ chunks: [functionCall("read_mail", {})] }, answer("Waiting for authorization")], { tools: [credentialTool()] }),
       agent("second", [{ throws: rateLimit() }])] }),
-    check: (r) => { const p = firstIndex(r.events, isAuthPause), e = firstIndex(r.events, (x) => x.errorCode === "429"); expect(p).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(p); expect(errorRows(r.events)).toEqual(["second:429:report"]); } },
+    check: (r) => { const p = firstIndex(r.events, isAuthPause), e = firstIndex(r.events, isRateLimit); expect(p).toBeGreaterThanOrEqual(0); expect(e).toBeGreaterThan(p); expect(errorRows(r.events)).toEqual(["second:429:report"]); } },
   // A request-input call whose pause is not signalled: the same step's tool handling throws before the
   // skip-summarization event. To 2.5.0 the model's further round met a rate-limit error that ended the run; from
   // 2.6.0 the in-band tool error ends the agent's run (the 2.5.0 streams are in fixtures/adk-error-2.5.0).

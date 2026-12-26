@@ -1,0 +1,277 @@
+[
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "assistant",
+    "id": "Sp9p12NV",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [
+      "adk-4f6dde91-d114-40e6-9246-fe342e8a204f"
+    ],
+    "timestamp": 1792039193142,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "lookup",
+            "args": {
+              "request": "weather"
+            },
+            "id": "adk-4f6dde91-d114-40e6-9246-fe342e8a204f"
+          }
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "lookup",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "bxX7G00f",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "branch": "lookup@adk-4f6dde91-d114-40e6-9246-fe342e8a204f",
+    "timestamp": 1792039193142,
+    "nodeInfo": {
+      "path": "lookup"
+    }
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "lookup",
+    "branch": "lookup@adk-4f6dde91-d114-40e6-9246-fe342e8a204f",
+    "id": "gaQTJjGU",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193143,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Sunny"
+        }
+      ]
+    },
+    "partial": true,
+    "nodeInfo": {
+      "path": "lookup"
+    }
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "lookup",
+    "branch": "lookup@adk-4f6dde91-d114-40e6-9246-fe342e8a204f",
+    "id": "gaQTJjGU",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193143,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": true,
+    "nodeInfo": {
+      "path": "lookup"
+    }
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "lookup",
+    "branch": "lookup@adk-4f6dde91-d114-40e6-9246-fe342e8a204f",
+    "id": "gaQTJjGU",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193143,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Sunny."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false,
+    "output": "Sunny.",
+    "nodeInfo": {
+      "messageAsOutput": true,
+      "path": "lookup",
+      "outputFor": [
+        "lookup"
+      ]
+    }
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "assistant",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "adk-4f6dde91-d114-40e6-9246-fe342e8a204f",
+            "name": "lookup",
+            "response": {
+              "result": "Sunny."
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "VOVcCkMX",
+    "longRunningToolIds": [],
+    "timestamp": 1792039193144
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "assistant",
+    "id": "ebG1OOMe",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193144,
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "assistant",
+    "id": "gyIoeVmz",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193144,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "It is sunny"
+        }
+      ]
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "assistant",
+    "id": "gyIoeVmz",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193144,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": true
+  },
+  {
+    "invocationId": "e-d0c7d978-29d3-482a-82b9-195804f8dd37",
+    "author": "assistant",
+    "id": "gyIoeVmz",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193144,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "It is sunny."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  }
+]

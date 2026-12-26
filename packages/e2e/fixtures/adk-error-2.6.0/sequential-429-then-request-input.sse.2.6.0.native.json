@@ -1,0 +1,87 @@
+[
+  {
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "author": "first",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "b8a5WLu0",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1797409839008
+  },
+  {
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "author": "second",
+    "id": "mH4DYRCn",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [
+      "adk-409c07c0-ee3e-4844-99e7-c4a59b70c92f"
+    ],
+    "timestamp": 1797409839008,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_input",
+            "args": {
+              "message": "Which city?"
+            },
+            "id": "adk-409c07c0-ee3e-4844-99e7-c4a59b70c92f"
+          }
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "author": "second",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {},
+      "skipSummarization": true
+    },
+    "id": "i5a7a1CZ",
+    "longRunningToolIds": [],
+    "timestamp": 1797409839009
+  },
+  {
+    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "author": "second",
+    "id": "MZoa8IrB",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1797409839009,
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP",
+    "partial": false
+  }
+]

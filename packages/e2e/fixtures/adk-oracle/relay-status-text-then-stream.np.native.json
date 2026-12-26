@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,33 +11,33 @@
      }
     }
    },
-   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
-   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+   "a2a:task_id": "1ae1ea89-0012-47f9-af17-b5bbcf06ed8a",
+   "a2a:context_id": "ee75c0f7-2faa-4d66-a238-f8cd6a1058c8"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "cj4q8TQs",
-  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "id": "jkf6cpPi",
+  "invocationId": "e-e4ab6c95-e446-43cf-a79e-4cb1f4dfea83",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677546506,
+  "timestamp": 1798206791094,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Looking that up. ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -47,20 +46,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
-   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+   "a2a:task_id": "1ae1ea89-0012-47f9-af17-b5bbcf06ed8a",
+   "a2a:context_id": "ee75c0f7-2faa-4d66-a238-f8cd6a1058c8"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "NebI3Ij8",
-  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "id": "kXFOH5RZ",
+  "invocationId": "e-e4ab6c95-e446-43cf-a79e-4cb1f4dfea83",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677546529,
+  "timestamp": 1798206791115,
   "content": {
    "role": "model",
    "parts": [
@@ -72,7 +72,6 @@
   }
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -81,20 +80,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
-   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+   "a2a:task_id": "1ae1ea89-0012-47f9-af17-b5bbcf06ed8a",
+   "a2a:context_id": "ee75c0f7-2faa-4d66-a238-f8cd6a1058c8"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "IVVPzsgu",
-  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "id": "Y7B5kSb8",
+  "invocationId": "e-e4ab6c95-e446-43cf-a79e-4cb1f4dfea83",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677546552,
+  "timestamp": 1798206791136,
   "content": {
    "role": "model",
    "parts": [
@@ -107,7 +107,7 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "invocationId": "e-e4ab6c95-e446-43cf-a79e-4cb1f4dfea83",
   "content": {
    "role": "model",
    "parts": [
@@ -116,6 +116,12 @@
     }
    ]
   },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
@@ -123,19 +129,13 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
-   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+   "a2a:task_id": "1ae1ea89-0012-47f9-af17-b5bbcf06ed8a",
+   "a2a:context_id": "ee75c0f7-2faa-4d66-a238-f8cd6a1058c8"
   },
   "turnComplete": false,
   "partial": false,
-  "id": "PVg2Yh7u",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
+  "id": "KMYpDFvI",
   "longRunningToolIds": [],
-  "timestamp": 1790677546552
+  "timestamp": 1798206791136
  }
 ]

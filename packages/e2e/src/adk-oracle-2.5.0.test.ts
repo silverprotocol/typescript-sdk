@@ -1,8 +1,8 @@
 /**
  * The google-adk oracle leg-modes whose engine streams differ between @google/adk 2.5.0 and 2.6.0.
  *
- * fixtures/adk-oracle holds every leg as adk-oracle-fixtures.gen.test.ts generates it at the version packages/e2e
- * pins (2.6.0). With ADK's random ids, timestamps and the legs' random state value masked, the leg-modes listed in
+ * A leg-mode's 2.6.0 stream is the one fixtures/adk-oracle-2.6.0 keeps, if it changed again at 2.7.0, else the live one
+ * in fixtures/adk-oracle (adk-engine-2.6.0.test.ts covers what changed at 2.7.0). With ADK's random ids, timestamps and the legs' random state value masked, the leg-modes listed in
  * fixtures/adk-oracle-2.5.0/HASHES.txt differ from their 2.5.0 streams; every other leg-mode is the same at both.
  * fixtures/adk-oracle-2.5.0 keeps those leg-modes as the generator wrote them at 2.5.0, byte for byte, with their fold
  * records (expected.json). The generator neither writes nor deletes that directory, and the oracle gate does not read
@@ -25,6 +25,8 @@ import { emit, scoreLeg, type FoldRecord, type Oracle } from "./adk-oracle/oracl
 
 const NOW = new URL("../fixtures/adk-oracle/", import.meta.url);
 const OLD = new URL("../fixtures/adk-oracle-2.5.0/", import.meta.url);
+const MID = new URL("../fixtures/adk-oracle-2.6.0/", import.meta.url);
+const inMid = new Set(readdirSync(MID));
 
 type Native = Record<string, unknown> & { content?: { role?: string; parts?: Array<Record<string, unknown>> }; actions?: Record<string, unknown> };
 const read = <T>(dir: URL, name: string) => JSON.parse(readFileSync(new URL(name, dir), "utf8")) as T;
@@ -46,7 +48,9 @@ const LEG_MODES = Object.keys(pinned)
 const at = (version: "2.5.0" | "2.6.0", legMode: string) =>
   version === "2.5.0"
     ? { o: read<Oracle>(OLD, `${legMode}.2.5.0.oracle.json`), natives: read<Native[]>(OLD, `${legMode}.2.5.0.native.json`) }
-    : { o: read<Oracle>(NOW, `${legMode}.oracle.json`), natives: read<Native[]>(NOW, `${legMode}.native.json`) };
+    : inMid.has(`${legMode}.2.6.0.native.json`)
+      ? { o: read<Oracle>(MID, `${legMode}.2.6.0.oracle.json`), natives: read<Native[]>(MID, `${legMode}.2.6.0.native.json`) }
+      : { o: read<Oracle>(NOW, `${legMode}.oracle.json`), natives: read<Native[]>(NOW, `${legMode}.native.json`) };
 
 /** ADK's random values, masked: each event's id, invocationId and timestamp, UUID-shaped strings at any depth, and
  *  the legs' random state value (adk-oracle/legs.ts, setState). */
@@ -75,13 +79,26 @@ describe("adk oracle 2.5.0 fixtures: bytes", () => {
 });
 
 describe("adk oracle fixtures: what differs between 2.5.0 and 2.6.0", () => {
+  it("the 2.6.0 streams read from the kept set are the leg-modes that changed at both versions", () => {
+    expect(LEG_MODES.filter((l) => inMid.has(`${l}.2.6.0.native.json`))).toEqual([
+      "fc-mid-stream-then-429-loop.np",
+      "relay-status-and-artifact-then-task-snapshot.np",
+      "relay-status-stream-then-task-snapshot-extends.np",
+      "relay-status-stream-then-task-snapshot.np",
+      "relay-throw-then-oneshot-pass.np",
+      "set-model-response.np",
+      "strip-flush-before-fc-fresh-usage-usage.np",
+      "strip-split-flush-before-fc-fresh-usage.np",
+    ]);
+  });
+
   it("with ADK's random values masked, each pinned 2.5.0 stream differs from its 2.6.0 stream", () => {
     for (const l of LEG_MODES) expect(JSON.stringify(masked(at("2.5.0", l).natives)) === JSON.stringify(masked(at("2.6.0", l).natives)), l).toBe(false);
   });
 
   it("each 2.5.0 fold's record equals fixtures/adk-oracle-2.5.0/expected.json, and equals the same fold's record at 2.6.0", () => {
     const want = read<Record<string, FoldRecord>>(OLD, "expected.json");
-    const nowWant = read<Record<string, FoldRecord>>(NOW, "expected.json");
+    const nowWant = { ...read<Record<string, FoldRecord>>(NOW, "expected.json"), ...read<Record<string, FoldRecord>>(MID, "expected.json") };
     const got: Record<string, FoldRecord> = {};
     for (const l of LEG_MODES) {
       const { o, natives } = at("2.5.0", l);

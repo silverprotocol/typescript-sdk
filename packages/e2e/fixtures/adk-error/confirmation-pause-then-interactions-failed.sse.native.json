@@ -1,8 +1,8 @@
 [
   {
-    "invocationId": "e-e16aa434-59bd-4bd4-b90b-9a3dd34aa861",
+    "invocationId": "e-9dc7d5d1-624f-4393-b7ec-1ce541fc2777",
     "author": "first",
-    "id": "O688aRRz",
+    "id": "486S8UF1",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -10,7 +10,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193149,
+    "timestamp": 1798206907426,
     "content": {
       "role": "model",
       "parts": [
@@ -20,7 +20,7 @@
             "args": {
               "path": "notes/draft.txt"
             },
-            "id": "adk-a73d0254-4563-4859-8ba5-d95220b3df78"
+            "id": "adk-ab34dee0-3d43-410c-867d-817279ab2ef8"
           }
         }
       ]
@@ -34,7 +34,7 @@
     "partial": false
   },
   {
-    "invocationId": "e-e16aa434-59bd-4bd4-b90b-9a3dd34aa861",
+    "invocationId": "e-9dc7d5d1-624f-4393-b7ec-1ce541fc2777",
     "author": "first",
     "content": {
       "parts": [
@@ -47,14 +47,14 @@
                 "args": {
                   "path": "notes/draft.txt"
                 },
-                "id": "adk-a73d0254-4563-4859-8ba5-d95220b3df78"
+                "id": "adk-ab34dee0-3d43-410c-867d-817279ab2ef8"
               },
               "toolConfirmation": {
                 "hint": "Please approve or reject the tool call delete_file() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
                 "confirmed": false
               }
             },
-            "id": "adk-342236ef-ce36-4bac-ada3-f2a61d1ce7e7"
+            "id": "adk-fe4cab77-2b97-4aaf-84c8-0ed77e1d7bb8"
           }
         }
       ],
@@ -65,7 +65,7 @@
       "artifactDelta": {},
       "requestedAuthConfigs": {},
       "requestedToolConfirmations": {
-        "adk-a73d0254-4563-4859-8ba5-d95220b3df78": {
+        "adk-ab34dee0-3d43-410c-867d-817279ab2ef8": {
           "hint": "Please approve or reject the tool call delete_file() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
           "confirmed": false
         }
@@ -73,35 +73,15 @@
       "skipSummarization": true
     },
     "longRunningToolIds": [
-      "adk-342236ef-ce36-4bac-ada3-f2a61d1ce7e7"
+      "adk-fe4cab77-2b97-4aaf-84c8-0ed77e1d7bb8"
     ],
-    "id": "8YbPE8et",
-    "timestamp": 1792039193149
+    "id": "oVdFY3MO",
+    "timestamp": 1798206907426
   },
   {
-    "invocationId": "e-e16aa434-59bd-4bd4-b90b-9a3dd34aa861",
-    "author": "first",
-    "id": "wQnKSJDB",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1792039193149,
-    "usageMetadata": {
-      "promptTokenCount": 20,
-      "candidatesTokenCount": 4,
-      "totalTokenCount": 24
-    },
-    "finishReason": "STOP",
-    "partial": false
-  },
-  {
-    "invocationId": "e-e16aa434-59bd-4bd4-b90b-9a3dd34aa861",
+    "invocationId": "e-9dc7d5d1-624f-4393-b7ec-1ce541fc2777",
     "author": "second",
-    "id": "zWhDc2Hm",
+    "id": "cCOfNBSm",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -109,7 +89,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193149,
+    "timestamp": 1798206907426,
     "errorCode": "INTERNAL",
     "errorMessage": "The interaction failed.",
     "turnComplete": true,

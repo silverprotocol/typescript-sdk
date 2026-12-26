@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "customMetadata": {
    "a2a:response": {
     "kind": "task",
@@ -11,26 +10,27 @@
      }
     }
    },
-   "a2a:task_id": "6fd5b35a-b2d0-4b6b-8ab1-ac74bc7f3812",
-   "a2a:context_id": "1f52c01c-4f71-4817-853b-6363c34c1bc9"
+   "a2a:task_id": "40959ce6-6280-41a8-8870-5374a0e72300",
+   "a2a:context_id": "d6149bb7-11a2-4acc-bca7-4a199814f30e"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "900nPB3V",
-  "invocationId": "e-41b97a61-e1d9-4b4c-b046-6375014b9c46",
+  "id": "V5ECYa5x",
+  "invocationId": "e-eb76ddf5-9dfb-4b84-96c7-553baefed8b1",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677875764,
+  "timestamp": 1798206794835,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "LEAF-echo-text",
-     "thought": false
+     "thought": true
     },
     {
      "functionCall": {
@@ -39,7 +39,8 @@
        "apiKey": "LEAF-echo-args"
       },
       "id": "fc-echo"
-     }
+     },
+     "thought": true
     },
     {
      "functionResponse": {
@@ -48,7 +49,8 @@
       "response": {
        "result": "LEAF-echo-result"
       }
-     }
+     },
+     "thought": true
     }
    ]
   },

@@ -191,13 +191,15 @@ the engine's own. The runs cover:
   second, or the second and third, answer; and a lone rate-limit error that
   ends the run;
 - a Workflow node whose blocked call is not recovered, so the run throws;
-- a credential pause whose step ends on a content-less usage report, where the
-  agent stops (SSE; at 2.5.0 the model ran again and met a rate-limit error);
+- a credential pause at which the agent stops (SSE; at 2.6.0 a content-less
+  usage report followed the pause, and at 2.5.0 the model then ran again and met
+  a rate-limit error);
 - a confirmation pause in a non-last sub-agent, then a failed status on the
   next sub-agent's Interactions-route call;
-- a signalled credential pause, then a rate-limit error that the same step's
-  model stream yields, where the agent stops; the pause stands (SSE; at 2.5.0 a
-  further model round followed);
+- a credential tool's call, then a rate-limit error that the same step's model
+  stream yields: ADK yields only the error (SSE; at 2.6.0 the tool ran and the
+  signalled pause stood before the error, and at 2.5.0 a further model round
+  followed);
 - a credential call followed, in the same step, by a call whose before-tool
   callback throws: ADK never emits the credential request, so no ask reaches
   the wire and no pause is signalled, and the error ends the agent's run (at
@@ -237,12 +239,11 @@ the default mode's behaviour, not an omission:
 - `block-usage-on-finish`, `block-usage-later`, `text-then-block-no-usage` and
   `bare-block-then-streamed-block` pin the aggregate that repeats an error as a
   stream closes, which the default mode never yields;
-- in `credential-pause-usage-report-then-429` and
-  `credential-pause-stream-throw-then-rerun`, the pausing step ends on a
-  content-less usage report, or its stream throws after the pause, only in
-  SSE. The `-then-429` and `-then-rerun` in these names, and in the two
-  `-tool-throw-` legs, say what followed at 2.5.0; at 2.6.0 the run ends
-  first;
+- `credential-pause-usage-report-then-429` and
+  `credential-pause-stream-throw-then-rerun` are about what SSE yields when a
+  pausing step's stream closes or throws. Their names, and the `-then-rerun` and
+  `-then-429` of the two `-tool-throw-` legs, say what followed at 2.5.0; from
+  2.6.0 the run ends first, and from 2.7.0 no usage report follows the pause;
 - in `parallel-workflow-one-block-a-first`, the failing node's only
   default-mode event also ends it, so no sibling can finish after it;
 - `block-usage-on-finish.progressive` is SSE with ADK's progressive streaming
@@ -265,14 +266,23 @@ reduction as the oracle set (`adk-relay-reduce.ts`: `a2a:request` keeps no
 member; the task and context ids stay) before they are written.
 
 The runs are generated at the `@google/adk` version that `packages/e2e` pins
-(2.6.0). Nine differ from their 2.5.0 streams once ADK's random ids and
-timestamps are masked, for two engine reasons: from 2.6.0 an agent stops at
+(2.7.0). With ADK's random ids and timestamps masked, nineteen differ from their
+2.6.0 streams, which `packages/e2e/fixtures/adk-error-2.6.0/` keeps byte for byte
+(`HASHES.txt`). Three engine changes account for them: a rate limit's code is
+`UNKNOWN_ERROR`, where it was `429`, once the generator throws the client's own
+`ApiError` as it now does; in SSE a step's usage rides its function
+call, where a content-less report followed the tool's response; and in SSE,
+with progressive streaming off, a stream that throws after a function call yields
+neither the call nor the tool's response. `adk-engine-2.6.0.test.ts` checks the bytes and pins the changes;
+`in-band-errors.test.ts` folds both versions.
+
+Nine runs differ between 2.5.0 and 2.6.0, for two engine reasons: from 2.6.0 an agent stops at
 its own signalled pause, where a content-less usage report closing the pausing
 step made 2.5.0 run the model again; and an in-band error that ends a step with
 tool calls ends the agent's run, where 2.5.0 ran a further model step.
 `packages/e2e/fixtures/adk-error-2.5.0/` keeps those nine as the generator
 wrote them at 2.5.0, byte for byte (`HASHES.txt`); `in-band-errors.test.ts`
-folds them against their 2.5.0 expectations beside the 2.6.0 runs, and
+folds them against their 2.5.0 expectations too, and
 `adk-engine-2.5.0.test.ts` checks the bytes and pins both engine changes.
 
 `packages/e2e/fixtures/adk-pause/` holds ADK pause/completion streams built by
@@ -297,7 +307,9 @@ Two runs, `after-pause-usage-tail` and `after-pause-sse-credential`, differ at
 2.6.0: the pausing agent stops at its pause, so neither invocation outlives it.
 `packages/e2e/fixtures/adk-pause-2.5.0/` keeps their 2.5.0 streams, byte for
 byte (`HASHES.txt`); `adk-pause.test.ts` folds those for the outlived-pause
-cases and pins the 2.6.0 shape.
+cases and pins the shape since 2.6.0. `after-pause-sse-credential` changed again
+at 2.7.0, where no usage report follows the pause;
+`packages/e2e/fixtures/adk-pause-2.6.0/` keeps its 2.6.0 stream.
 
 `packages/e2e/fixtures/adk-p124/` holds the engine-built vectors of AgJSON
 §8.0 item 26's pause signal when a second agent runs after the pausing one:
@@ -313,9 +325,11 @@ plugin. Like `adk-pause/` they are not corpus cassettes (the model is a stub).
 They are regenerated only by `GEN_ADK_P124=1 … adk-p124-fixtures.gen.test.ts`
 and gated by `adk-p124.test.ts`. The runs are not byte-reproducible (event
 ids, UUIDs and timestamps change per run), so the test reads content, not
-bytes. `sse-seq-credential-strip` is regenerated at 2.6.0, where the pausing
-agent stops at its pause; `packages/e2e/fixtures/adk-p124-2.5.0/` keeps its
-2.5.0 instances, which `adk-p124.test.ts` folds beside them. Not producible at the pin: a MODEL-emitted `adk_request_input` on an
+bytes. `sse-seq-credential-strip` is regenerated at 2.7.0, where the pausing
+agent has no final of its own after the ask, so the run closes as the other
+`-strip` runs do. `packages/e2e/fixtures/adk-p124-2.6.0/` and `adk-p124-2.5.0/`
+keep its earlier instances, whose finals signal the pause; `adk-p124.test.ts`
+folds all three. Not producible at the pin: a MODEL-emitted `adk_request_input` on an
 agent without `requestInputTool`, which ADK answers at once with a
 tool-not-found error response, so no ask stays pending. The only
 credential-like string is the fake header name `X-Key`, as in `adk-pause/`.
@@ -683,9 +697,22 @@ either way fails until the expectations are re-stamped with
 not the bytes, because streams carry random ids.
 
 The set is generated at the `@google/adk` version that `packages/e2e` pins
-(2.6.0). With ADK's random ids, timestamps and the legs' random state value
-masked, 51 leg-modes differ from their 2.5.0 streams, and every fold's record is
-the same at both versions. From 2.6.0, in SSE, a final response without content
+(2.7.0). With ADK's random ids, timestamps and the legs' random state value
+masked, 42 leg-modes differ from their 2.6.0 streams.
+`packages/e2e/fixtures/adk-oracle-2.6.0/` keeps those as the generator wrote them
+at 2.6.0, byte for byte (`HASHES.txt`), with their fold records
+(`expected.json`); `adk-engine-2.6.0.test.ts` checks the bytes and pins what
+differs. The change that moves text: from 2.7.0 ADK marks a remote agent's
+submitted and working status text as a thought, so the legs' units mark it
+`thought` and the oracle scores it against the fold's reasoning. An answer that
+repeats that text is then a unit of its own. The relay reduction drops the status
+message, so these folds don't show the facet's `remoteTaskState` mark;
+`relayed-progress.test.ts` covers it. The others move a step's usage and
+finish reason onto its function call, and rename a Live usage report's output
+count.
+
+51 leg-modes differ between 2.5.0 and 2.6.0, and every fold's record is the same
+at both. From 2.6.0, in SSE, a final response without content
 that follows the call's streamed text (an after-model callback emptied it and
 kept its usage) does not end the agent's turn, so ADK calls the model again,
 unless the callback also wrote session state; in the default mode it ends the

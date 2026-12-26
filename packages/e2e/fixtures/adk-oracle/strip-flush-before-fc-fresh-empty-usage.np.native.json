@@ -1,8 +1,8 @@
 [
  {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
+  "invocationId": "e-1790a211-6e88-46eb-9a5d-e484d0a6ddcd",
   "author": "assistant",
-  "id": "48JomyAv",
+  "id": "bJuX8zQO",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -10,7 +10,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121948,
+  "timestamp": 1798206790797,
   "content": {
    "role": "model",
    "parts": [
@@ -22,9 +22,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
+  "invocationId": "e-1790a211-6e88-46eb-9a5d-e484d0a6ddcd",
   "author": "assistant",
-  "id": "1HnBfsDn",
+  "id": "bJuX8zQO",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -32,7 +32,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121948,
+  "timestamp": 1798206790797,
   "content": {
    "role": "model",
    "parts": [
@@ -40,22 +40,28 @@
      "functionCall": {
       "name": "lookup",
       "args": {},
-      "id": "adk-f422e44a-e4b8-40f4-bf7d-53bc9be18c76"
+      "id": "adk-7f8562d4-fe06-4667-bc5f-85b61c0af9b6"
      }
     }
    ]
   },
+  "usageMetadata": {
+   "promptTokenCount": 10,
+   "candidatesTokenCount": 5,
+   "totalTokenCount": 15
+  },
+  "finishReason": "STOP",
   "partial": false
  },
  {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
+  "invocationId": "e-1790a211-6e88-46eb-9a5d-e484d0a6ddcd",
   "author": "assistant",
   "content": {
    "role": "user",
    "parts": [
     {
      "functionResponse": {
-      "id": "adk-f422e44a-e4b8-40f4-bf7d-53bc9be18c76",
+      "id": "adk-7f8562d4-fe06-4667-bc5f-85b61c0af9b6",
       "name": "lookup",
       "response": {
        "ok": true
@@ -70,14 +76,14 @@
    "requestedAuthConfigs": {},
    "requestedToolConfirmations": {}
   },
-  "id": "pOfoSsQl",
+  "id": "yGOqoO8L",
   "longRunningToolIds": [],
-  "timestamp": 1790554121948
+  "timestamp": 1798206790797
  },
  {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
+  "invocationId": "e-1790a211-6e88-46eb-9a5d-e484d0a6ddcd",
   "author": "assistant",
-  "id": "fxJJBW9N",
+  "id": "Ado9UWk0",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -85,27 +91,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121948,
-  "usageMetadata": {
-   "promptTokenCount": 10,
-   "candidatesTokenCount": 5,
-   "totalTokenCount": 15
-  },
-  "finishReason": "STOP",
-  "partial": false
- },
- {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
-  "author": "assistant",
-  "id": "jZeTze0M",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
-  "longRunningToolIds": [],
-  "timestamp": 1790554121948,
+  "timestamp": 1798206790797,
   "content": {
    "role": "model",
    "parts": [
@@ -117,9 +103,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
+  "invocationId": "e-1790a211-6e88-46eb-9a5d-e484d0a6ddcd",
   "author": "assistant",
-  "id": "k1apK4gu",
+  "id": "Ado9UWk0",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -127,7 +113,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121948,
+  "timestamp": 1798206790797,
   "content": {
    "role": "model",
    "parts": [
@@ -139,9 +125,9 @@
   "partial": true
  },
  {
-  "invocationId": "e-7e54a97e-566f-4ac3-b2f3-d39a21d1e89f",
+  "invocationId": "e-1790a211-6e88-46eb-9a5d-e484d0a6ddcd",
   "author": "assistant",
-  "id": "ExCJgc0m",
+  "id": "Ado9UWk0",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -149,7 +135,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1790554121948,
+  "timestamp": 1798206790797,
   "content": {
    "role": "model",
    "parts": [

@@ -8,10 +8,11 @@
  "readings": {
   "raw": [
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 0,
-    "text": "Looking that up. "
+    "text": "Looking that up. ",
+    "thought": true
    },
    {
     "source": "helper|||a1",
@@ -20,10 +21,11 @@
     "text": "Hello"
    },
    {
-    "source": "helper2|||status",
+    "source": "helper2|||progress",
     "call": "helper2#0",
     "seg": 0,
-    "text": "Checking. "
+    "text": "Checking. ",
+    "thought": true
    },
    {
     "source": "helper2|||a1",

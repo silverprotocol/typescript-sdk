@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,40 +11,41 @@
      }
     }
    },
-   "a2a:task_id": "61996cfe-a46b-4e43-bad5-39dbf51a5596",
-   "a2a:context_id": "c4f58f15-bfb0-4070-aa6c-9259ddf0fd88"
+   "a2a:task_id": "e3e467a2-5342-4bfc-8107-e71f8a0b9c68",
+   "a2a:context_id": "110f68e0-e73b-4416-bf68-eb7a1add9f93"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "imPht4V1",
-  "invocationId": "e-ffb47ada-c021-4a00-8483-066f1e15e4d1",
+  "id": "TIzPT29k",
+  "invocationId": "e-6cf1598f-fd56-433e-a5f3-2a1f43c88d72",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548589,
+  "timestamp": 1798206792597,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Let me check the rates. ",
-     "thought": false
+     "thought": true
     },
     {
      "functionCall": {
       "id": "c1",
       "name": "get_rate",
       "args": {}
-     }
+     },
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -57,20 +57,21 @@
      }
     }
    },
-   "a2a:task_id": "61996cfe-a46b-4e43-bad5-39dbf51a5596",
-   "a2a:context_id": "c4f58f15-bfb0-4070-aa6c-9259ddf0fd88"
+   "a2a:task_id": "e3e467a2-5342-4bfc-8107-e71f8a0b9c68",
+   "a2a:context_id": "110f68e0-e73b-4416-bf68-eb7a1add9f93"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "y6wPOQZp",
-  "invocationId": "e-ffb47ada-c021-4a00-8483-066f1e15e4d1",
+  "id": "nMPUJFjn",
+  "invocationId": "e-6cf1598f-fd56-433e-a5f3-2a1f43c88d72",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548630,
+  "timestamp": 1798206792619,
   "content": {
    "role": "model",
    "parts": [
@@ -81,14 +82,14 @@
       "response": {
        "rate": 0.92
       }
-     }
+     },
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -100,55 +101,56 @@
      }
     }
    },
-   "a2a:task_id": "61996cfe-a46b-4e43-bad5-39dbf51a5596",
-   "a2a:context_id": "c4f58f15-bfb0-4070-aa6c-9259ddf0fd88"
+   "a2a:task_id": "e3e467a2-5342-4bfc-8107-e71f8a0b9c68",
+   "a2a:context_id": "110f68e0-e73b-4416-bf68-eb7a1add9f93"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "7OvFcwrj",
-  "invocationId": "e-ffb47ada-c021-4a00-8483-066f1e15e4d1",
+  "id": "OQOnvoGQ",
+  "invocationId": "e-6cf1598f-fd56-433e-a5f3-2a1f43c88d72",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548670,
+  "timestamp": 1798206792641,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "1 USD = 0.92 EUR.",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
     "artifact": {
-     "artifactId": "761d93e8-8b95-46d8-978c-62e10294879f"
+     "artifactId": "80502398-f4d5-4753-9e36-d5028ab2f33f"
     }
    },
-   "a2a:task_id": "61996cfe-a46b-4e43-bad5-39dbf51a5596",
-   "a2a:context_id": "c4f58f15-bfb0-4070-aa6c-9259ddf0fd88"
+   "a2a:task_id": "e3e467a2-5342-4bfc-8107-e71f8a0b9c68",
+   "a2a:context_id": "110f68e0-e73b-4416-bf68-eb7a1add9f93"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "K9tABJKU",
-  "invocationId": "e-ffb47ada-c021-4a00-8483-066f1e15e4d1",
+  "id": "mJdiYuEX",
+  "invocationId": "e-6cf1598f-fd56-433e-a5f3-2a1f43c88d72",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548693,
+  "timestamp": 1798206792663,
   "content": {
    "role": "model",
    "parts": [

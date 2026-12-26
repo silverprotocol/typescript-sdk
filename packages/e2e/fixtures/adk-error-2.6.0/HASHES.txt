@@ -1,0 +1,20 @@
+# sha256/16 of the fixtures/adk-error files that changed at @google/adk 2.7.0, as they were at 2.6.0, byte for byte.
+f1f087d908550517 confirmation-pause-then-interactions-failed.sse.2.6.0.native.json
+14b9419b312be7df credential-pause-stream-throw-then-rerun.sse.2.6.0.native.json
+7b270a631b9a2f4b credential-pause-usage-report-then-429.sse.2.6.0.native.json
+b1a8db06564b607f lone-429.none.2.6.0.native.json
+4a9623ef7f9a2f14 lone-429.sse.2.6.0.native.json
+9ca103a2f63d37e1 node-tool-retry.none.2.6.0.native.json
+38ff2a591b5f59dc node-tool-retry.sse.2.6.0.native.json
+e8c9fc63161c951c sequential-429-then-answer.none.2.6.0.native.json
+fe8385e819f18fcb sequential-429-then-answer.sse.2.6.0.native.json
+e810b3f6fe477ae6 sequential-429-then-credential.none.2.6.0.native.json
+adff944061ff9434 sequential-429-then-credential.sse.2.6.0.native.json
+7a88baac25bf0e87 sequential-429-then-request-input.none.2.6.0.native.json
+c56fda860f461ecd sequential-429-then-request-input.sse.2.6.0.native.json
+3e074ec752090d4f sequential-429-then-two-answers.none.2.6.0.native.json
+8a82d7c2a460a283 sequential-429-then-two-answers.sse.2.6.0.native.json
+3b8ea75f2f6c1d3d sequential-answer-then-429.none.2.6.0.native.json
+e1b959793b8a0a07 sequential-answer-then-429.sse.2.6.0.native.json
+f56608735e6ea98b sequential-credential-pause-then-429.none.2.6.0.native.json
+d5a965d38ccdc4ed sequential-credential-pause-then-429.sse.2.6.0.native.json

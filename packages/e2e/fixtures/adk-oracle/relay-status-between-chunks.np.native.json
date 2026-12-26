@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -9,20 +8,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "0fd9573b-951a-448f-a959-e5588fdd159a",
-   "a2a:context_id": "d026a93c-f329-47db-9a87-c70d0c577f83"
+   "a2a:task_id": "79df2d8f-1b23-4135-8cdf-f0ba6839aeb7",
+   "a2a:context_id": "544aa227-9e66-4073-988a-7f6b80c64aec"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "TTYHHjuJ",
-  "invocationId": "e-6a00c961-2bc4-4745-8259-be378cf6793f",
+  "id": "ynkKEdQN",
+  "invocationId": "e-42fdd780-8c95-49a6-8aeb-60a278a0efe9",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677546795,
+  "timestamp": 1798206791308,
   "content": {
    "role": "model",
    "parts": [
@@ -34,7 +34,6 @@
   }
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -46,33 +45,33 @@
      }
     }
    },
-   "a2a:task_id": "0fd9573b-951a-448f-a959-e5588fdd159a",
-   "a2a:context_id": "d026a93c-f329-47db-9a87-c70d0c577f83"
+   "a2a:task_id": "79df2d8f-1b23-4135-8cdf-f0ba6839aeb7",
+   "a2a:context_id": "544aa227-9e66-4073-988a-7f6b80c64aec"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "qvQhvjlQ",
-  "invocationId": "e-6a00c961-2bc4-4745-8259-be378cf6793f",
+  "id": "IvTUPOzT",
+  "invocationId": "e-42fdd780-8c95-49a6-8aeb-60a278a0efe9",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677546817,
+  "timestamp": 1798206791329,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": " (still working) ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -81,20 +80,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "0fd9573b-951a-448f-a959-e5588fdd159a",
-   "a2a:context_id": "d026a93c-f329-47db-9a87-c70d0c577f83"
+   "a2a:task_id": "79df2d8f-1b23-4135-8cdf-f0ba6839aeb7",
+   "a2a:context_id": "544aa227-9e66-4073-988a-7f6b80c64aec"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "3KLdeQYK",
-  "invocationId": "e-6a00c961-2bc4-4745-8259-be378cf6793f",
+  "id": "Uw9kSaOC",
+  "invocationId": "e-42fdd780-8c95-49a6-8aeb-60a278a0efe9",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677546876,
+  "timestamp": 1798206791349,
   "content": {
    "role": "model",
    "parts": [
@@ -107,7 +107,7 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-6a00c961-2bc4-4745-8259-be378cf6793f",
+  "invocationId": "e-42fdd780-8c95-49a6-8aeb-60a278a0efe9",
   "content": {
    "role": "model",
    "parts": [
@@ -116,6 +116,12 @@
     }
    ]
   },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
@@ -123,19 +129,13 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "0fd9573b-951a-448f-a959-e5588fdd159a",
-   "a2a:context_id": "d026a93c-f329-47db-9a87-c70d0c577f83"
+   "a2a:task_id": "79df2d8f-1b23-4135-8cdf-f0ba6839aeb7",
+   "a2a:context_id": "544aa227-9e66-4073-988a-7f6b80c64aec"
   },
   "turnComplete": false,
   "partial": false,
-  "id": "opfbtBb1",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
+  "id": "2ZnO4nZP",
   "longRunningToolIds": [],
-  "timestamp": 1790677546876
+  "timestamp": 1798206791349
  }
 ]

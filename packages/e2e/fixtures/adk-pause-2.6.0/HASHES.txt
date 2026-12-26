@@ -1,0 +1,2 @@
+# sha256/16 of the fixtures/adk-pause files that changed at @google/adk 2.7.0, as they were at 2.6.0, byte for byte.
+9b5751d51e085311 after-pause-sse-credential.2.6.0.native.json

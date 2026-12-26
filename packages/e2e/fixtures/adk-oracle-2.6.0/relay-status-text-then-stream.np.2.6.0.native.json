@@ -1,0 +1,141 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
+   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "cj4q8TQs",
+  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "longRunningToolIds": [],
+  "timestamp": 1790677546506,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Looking that up. ",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
+   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "NebI3Ij8",
+  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "longRunningToolIds": [],
+  "timestamp": 1790677546529,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
+   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "IVVPzsgu",
+  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "longRunningToolIds": [],
+  "timestamp": 1790677546552,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  }
+ },
+ {
+  "author": "helper",
+  "invocationId": "e-83434f9c-d266-4ff1-b525-42e3b7bbd2e8",
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello"
+    }
+   ]
+  },
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "0c3a4f23-bd4c-4eef-b4d6-680facd61635",
+   "a2a:context_id": "ddef5b3f-922f-4a61-8ca1-3c2e317b1dfb"
+  },
+  "turnComplete": false,
+  "partial": false,
+  "id": "PVg2Yh7u",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1790677546552
+ }
+]

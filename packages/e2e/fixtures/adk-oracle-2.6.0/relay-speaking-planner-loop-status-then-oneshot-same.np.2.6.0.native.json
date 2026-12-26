@@ -1,0 +1,204 @@
+[
+ {
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "author": "planner",
+  "id": "JNRh27NQ",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1790677550453,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Next."
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "author": "planner",
+  "id": "02mAoJ78",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1790677550454,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Next."
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "d4e1d71b-6f70-4084-832c-4bc0f471acd3",
+   "a2a:context_id": "83290fee-53f6-4894-a284-7ee4e3ab8af4"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "5v1MhGsD",
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "longRunningToolIds": [],
+  "timestamp": 1790677550475,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hel",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "d4e1d71b-6f70-4084-832c-4bc0f471acd3",
+   "a2a:context_id": "83290fee-53f6-4894-a284-7ee4e3ab8af4"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "0YLGb0eu",
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "longRunningToolIds": [],
+  "timestamp": 1790677550497,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "lo",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "author": "planner",
+  "id": "LKbGd3ye",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1790677550518,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Next."
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": true
+ },
+ {
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "author": "planner",
+  "id": "Vd0yT0Ib",
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
+  "longRunningToolIds": [],
+  "timestamp": 1790677550519,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Next."
+    }
+   ]
+  },
+  "finishReason": "STOP",
+  "partial": false
+ },
+ {
+  "author": "helper",
+  "partial": false,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "ac46b289-8396-46d2-86cb-ca09db0f091a",
+   "a2a:context_id": "c9936f0f-2899-41eb-ab04-9af7b83e0703"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "fvExKKs3",
+  "invocationId": "e-fb82bb8e-e6dd-4111-888b-53c39ca7093d",
+  "longRunningToolIds": [],
+  "timestamp": 1790677550564,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Hello",
+     "thought": false
+    }
+   ]
+  }
+ }
+]

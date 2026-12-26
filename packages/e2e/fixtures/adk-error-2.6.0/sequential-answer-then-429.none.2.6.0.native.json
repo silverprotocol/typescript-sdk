@@ -1,0 +1,44 @@
+[
+  {
+    "invocationId": "e-4286acf8-0d67-46df-8165-be4cc627cbc9",
+    "author": "first",
+    "id": "fqbw3rXd",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193145,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The first agent answered."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 20,
+      "candidatesTokenCount": 4,
+      "totalTokenCount": 24
+    },
+    "finishReason": "STOP"
+  },
+  {
+    "invocationId": "e-4286acf8-0d67-46df-8165-be4cc627cbc9",
+    "author": "second",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "9Rgk56ez",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193146
+  }
+]

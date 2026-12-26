@@ -2,11 +2,11 @@
  * The google-adk engine fixtures whose streams differ between @google/adk 2.5.0 and 2.6.0, outside the oracle set
  * (adk-oracle-2.5.0.test.ts covers that one).
  *
- * fixtures/adk-error, fixtures/adk-pause and fixtures/adk-p124 hold each run as its generator writes it at the version
- * packages/e2e pins (2.6.0). With ADK's random ids and timestamps masked, the runs listed in each
+ * The 2.6.0 stream of a run is the one fixtures/<set>-2.6.0 keeps, if it changed again at 2.7.0, else the live one in
+ * fixtures/<set> (adk-engine-2.6.0.test.ts covers what changed at 2.7.0). With ADK's random ids and timestamps masked, the runs listed in each
  * fixtures/<set>-2.5.0/HASHES.txt differ from their 2.5.0 streams; every other run is the same at both.
  * fixtures/<set>-2.5.0 keeps those runs as the generator wrote them at 2.5.0, byte for byte. The generators neither
- * write nor delete those directories; adk-error's and adk-pause's tests fold them beside the 2.6.0 streams.
+ * write nor delete those directories; adk-error's and adk-pause's tests fold them beside the live streams.
  *
  * Two engine changes account for every difference:
  * - from 2.6.0 an agent stops at its own signalled pause (a credential, confirmation or input request): to 2.5.0 a
@@ -37,6 +37,12 @@ function pinned(set: string): Record<string, string> {
   return out;
 }
 const liveName = (kept: string) => kept.replace(".2.5.0.", ".");
+/** The run's 2.6.0 stream. */
+function at260(set: string, kept: string): Native[] {
+  const dir = new URL(`${set}-2.6.0/`, FIXTURES);
+  const name = kept.replace(".2.5.0.", ".2.6.0.");
+  return readdirSync(dir).includes(name) ? read(dir, name) : read(dirOf(set, false), liveName(kept));
+}
 
 /** ADK's random values, masked: each event's id, invocationId and timestamp, and UUID-shaped strings at any depth,
  *  in keys too (ADK keys auth configs and tool confirmations by call id). */
@@ -66,11 +72,25 @@ describe("adk engine 2.5.0 fixtures: bytes", () => {
 });
 
 describe("adk engine fixtures: what differs between 2.5.0 and 2.6.0", () => {
+  it("the 2.6.0 streams read from the kept sets are the runs that changed at both versions", () => {
+    const again = SETS.flatMap((set) => Object.keys(pinned(set)).filter((n) => readdirSync(new URL(`${set}-2.6.0/`, FIXTURES)).includes(n.replace(".2.5.0.", ".2.6.0."))).map((n) => `${set}/${n.replace(".2.5.0.native.json", "")}`));
+    expect(again).toEqual([
+      "adk-error/credential-pause-stream-throw-then-rerun.sse",
+      "adk-error/credential-pause-usage-report-then-429.sse",
+      "adk-error/sequential-429-then-credential.sse",
+      "adk-error/sequential-429-then-request-input.sse",
+      "adk-error/sequential-credential-pause-then-429.sse",
+      "adk-pause/after-pause-sse-credential",
+      "adk-p124/sse-seq-credential-strip.1",
+      "adk-p124/sse-seq-credential-strip.2",
+    ]);
+  });
+
   it("with ADK's random values masked, each kept 2.5.0 stream differs from its 2.6.0 stream, and has more events", () => {
     for (const set of SETS)
       for (const n of Object.keys(pinned(set))) {
         const old = read(dirOf(set, true), n);
-        const now = read(dirOf(set, false), liveName(n));
+        const now = at260(set, n);
         expect(JSON.stringify(masked(old)) === JSON.stringify(masked(now)), `${set}/${n}`).toBe(false);
         expect(old.length, `${set}/${n}`).toBeGreaterThan(now.length);
       }
@@ -82,7 +102,7 @@ describe("adk engine fixtures: what differs between 2.5.0 and 2.6.0", () => {
   it("an agent stops at its signalled pause: credential-pause-usage-report-then-429 met a rate-limit error after the pause's usage report at 2.5.0; at 2.6.0 the usage report ends the run", () => {
     const n = "credential-pause-usage-report-then-429.sse.2.5.0.native.json";
     const old = read(dirOf("adk-error", true), n);
-    const now = read(dirOf("adk-error", false), liveName(n));
+    const now = at260("adk-error", n);
     expect(old.some((e) => e.errorCode === "429")).toBe(true);
     expect(now.some(isError)).toBe(false);
     expect(now.at(-1)?.content?.parts ?? []).toEqual([]);
@@ -93,7 +113,7 @@ describe("adk engine fixtures: what differs between 2.5.0 and 2.6.0", () => {
     for (const mode of ["none", "sse"]) {
       const n = `credential-step-tool-throw-then-rerun.${mode}.2.5.0.native.json`;
       const old = read(dirOf("adk-error", true), n);
-      const now = read(dirOf("adk-error", false), liveName(n));
+      const now = at260("adk-error", n);
       const at = old.findIndex(isError);
       expect(at, n).toBeGreaterThanOrEqual(0);
       expect(old.slice(at + 1).some(hasText), n).toBe(true);

@@ -8,15 +8,23 @@
  "readings": {
   "raw": [
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 0,
-    "text": "Research notes: rates are stable. "
+    "text": "Research notes: rates are stable. ",
+    "thought": true
    },
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 1,
+    "text": "1 USD = 0.92 EUR.",
+    "thought": true
+   },
+   {
+    "source": "helper|||final",
+    "call": "helper#0",
+    "seg": 2,
     "text": "1 USD = 0.92 EUR."
    }
   ]

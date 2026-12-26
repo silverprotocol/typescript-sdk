@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,34 +11,34 @@
      }
     }
    },
-   "a2a:task_id": "28d6cb91-1840-43da-ae0c-33611ce072fe",
-   "a2a:context_id": "076f9c33-d216-4a81-b38c-58e6b6b07247"
+   "a2a:task_id": "ca403ed5-ddab-4b6a-b8b9-5a49d8579a48",
+   "a2a:context_id": "0bf7805b-2e57-48e4-99c3-2f5fbd5a0b3e"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "YdsywbI0",
-  "invocationId": "e-80f1ca56-61ac-4e47-8bfa-4f0a20eef526",
+  "id": "bgxQswPZ",
+  "invocationId": "e-eb84e81b-e0af-4abc-b50a-fb8318c56d08",
+  "author": "helper",
   "longRunningToolIds": [],
   "branch": "par.helper",
-  "timestamp": 1790677546647,
+  "timestamp": 1798206791202,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Looking that up. ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -48,21 +47,22 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "28d6cb91-1840-43da-ae0c-33611ce072fe",
-   "a2a:context_id": "076f9c33-d216-4a81-b38c-58e6b6b07247"
+   "a2a:task_id": "ca403ed5-ddab-4b6a-b8b9-5a49d8579a48",
+   "a2a:context_id": "0bf7805b-2e57-48e4-99c3-2f5fbd5a0b3e"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "PL8oFkN0",
-  "invocationId": "e-80f1ca56-61ac-4e47-8bfa-4f0a20eef526",
+  "id": "gaEaHkZy",
+  "invocationId": "e-eb84e81b-e0af-4abc-b50a-fb8318c56d08",
+  "author": "helper",
   "longRunningToolIds": [],
   "branch": "par.helper",
-  "timestamp": 1790677546671,
+  "timestamp": 1798206791225,
   "content": {
    "role": "model",
    "parts": [
@@ -74,7 +74,6 @@
   }
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -83,21 +82,22 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "28d6cb91-1840-43da-ae0c-33611ce072fe",
-   "a2a:context_id": "076f9c33-d216-4a81-b38c-58e6b6b07247"
+   "a2a:task_id": "ca403ed5-ddab-4b6a-b8b9-5a49d8579a48",
+   "a2a:context_id": "0bf7805b-2e57-48e4-99c3-2f5fbd5a0b3e"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "S3VjwhNn",
-  "invocationId": "e-80f1ca56-61ac-4e47-8bfa-4f0a20eef526",
+  "id": "hNZK7qcg",
+  "invocationId": "e-eb84e81b-e0af-4abc-b50a-fb8318c56d08",
+  "author": "helper",
   "longRunningToolIds": [],
   "branch": "par.helper",
-  "timestamp": 1790677546693,
+  "timestamp": 1798206791245,
   "content": {
    "role": "model",
    "parts": [
@@ -110,7 +110,7 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-80f1ca56-61ac-4e47-8bfa-4f0a20eef526",
+  "invocationId": "e-eb84e81b-e0af-4abc-b50a-fb8318c56d08",
   "content": {
    "role": "model",
    "parts": [
@@ -119,6 +119,12 @@
     }
    ]
   },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {}
+  },
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
@@ -126,19 +132,13 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "28d6cb91-1840-43da-ae0c-33611ce072fe",
-   "a2a:context_id": "076f9c33-d216-4a81-b38c-58e6b6b07247"
+   "a2a:task_id": "ca403ed5-ddab-4b6a-b8b9-5a49d8579a48",
+   "a2a:context_id": "0bf7805b-2e57-48e4-99c3-2f5fbd5a0b3e"
   },
   "turnComplete": false,
   "partial": false,
-  "id": "b27gwpLz",
-  "actions": {
-   "stateDelta": {},
-   "artifactDelta": {},
-   "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {}
-  },
+  "id": "V8tMMRYW",
   "longRunningToolIds": [],
-  "timestamp": 1790677546693
+  "timestamp": 1798206791246
  }
 ]

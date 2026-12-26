@@ -8,16 +8,18 @@
  "readings": {
   "raw": [
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 0,
-    "text": "Looking up the exchange rates..."
+    "text": "Looking up the exchange rates...",
+    "thought": true
    },
    {
-    "source": "helper|||status",
+    "source": "helper|||progress",
     "call": "helper#0",
     "seg": 1,
-    "text": "Processing the exchange rates.."
+    "text": "Processing the exchange rates..",
+    "thought": true
    },
    {
     "source": "helper|||a1",

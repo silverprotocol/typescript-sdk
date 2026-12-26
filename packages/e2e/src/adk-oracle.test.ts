@@ -14,7 +14,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { match, moves, scoreLeg, type FoldRecord, type Oracle, type Unit } from "./adk-oracle/oracle.js";
+import { match, moves, score, scoreLeg, type FoldRecord, type Oracle, type Unit } from "./adk-oracle/oracle.js";
 
 const DIR = new URL("../fixtures/adk-oracle/", import.meta.url);
 const EXPECTED = new URL("expected.json", DIR);
@@ -64,6 +64,19 @@ describe("google-adk text-window oracle (engine fixtures, ground truth per model
 
 describe("the oracle's match and move rules", () => {
   const u = (text: string, source = "a"): Unit => ({ source, call: 0, seg: 0, text });
+
+  it("score: a thought unit counts only as reasoning, once; a leg without one ignores reasoning", () => {
+    const event = (partial: boolean, ...parts: Array<{ text: string; thought?: boolean }>) => ({ invocationId: "i", author: "a", partial, content: { role: "model", parts }, ...(partial ? {} : { finishReason: "STOP" }) });
+    const oracle = (raw: Unit[]): Oracle => ({ leg: "l", mode: "np", hcOnly: false, threw: null, note: null, expected: "raw", readings: { raw } });
+    const wanted = oracle([{ ...u("Looking", "p"), thought: true }, u("Done.")]);
+    const done = event(false, { text: "Done." });
+    const as = (o: Oracle, ...natives: unknown[]) => { const r = score(o, natives, true); return [r.verdict, r.over, r.under, r.thoughts]; };
+    expect(as(wanted, event(true, { text: "Looking", thought: true }), done)).toEqual(["MATCH", 0, 0, undefined]);
+    expect(as(wanted, event(true, { text: "Looking" }), done)).toEqual(["OVER+UNDER", 7, 7, []]);
+    expect(as(wanted, done)).toEqual(["UNDER", 0, 7, []]);
+    expect(as(wanted, event(true, { text: "Looking", thought: true }), event(false, { text: "Looking", thought: true }), event(true, { text: "Looking on", thought: true }), done)).toEqual(["OVER", 17, 0, ["Looking", "Looking", "Looking on"]]);
+    expect(as(oracle([u("Done.")]), event(true, { text: "Looking", thought: true }), done)).toEqual(["MATCH", 0, 0, undefined]);
+  });
 
   it("match: a block may start a later unit of its source, charging the rest of the unit it leaves as UNDER", () => {
     expect(match(["Hel", "World"], [u("Hello"), u("World")])).toEqual({ over: 0, under: 2 });

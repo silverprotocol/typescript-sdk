@@ -1,10 +1,10 @@
 [
   {
-    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "invocationId": "e-bc18cbcb-49c7-405f-a955-66feb3200161",
     "author": "first",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "b8a5WLu0",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n\n\n{\"error\":{\"code\":429,\"message\":\"Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "id": "s3wC3E3v",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -12,12 +12,12 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1797409839008
+    "timestamp": 1798206907411
   },
   {
-    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "invocationId": "e-bc18cbcb-49c7-405f-a955-66feb3200161",
     "author": "second",
-    "id": "mH4DYRCn",
+    "id": "A8GF14ps",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -25,9 +25,9 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [
-      "adk-409c07c0-ee3e-4844-99e7-c4a59b70c92f"
+      "adk-533d236c-d2cd-4183-b0e5-f9479eea395d"
     ],
-    "timestamp": 1797409839008,
+    "timestamp": 1798206907411,
     "content": {
       "role": "model",
       "parts": [
@@ -37,7 +37,7 @@
             "args": {
               "message": "Which city?"
             },
-            "id": "adk-409c07c0-ee3e-4844-99e7-c4a59b70c92f"
+            "id": "adk-533d236c-d2cd-4183-b0e5-f9479eea395d"
           }
         }
       ]
@@ -51,7 +51,7 @@
     "partial": false
   },
   {
-    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
+    "invocationId": "e-bc18cbcb-49c7-405f-a955-66feb3200161",
     "author": "second",
     "actions": {
       "stateDelta": {},
@@ -60,28 +60,8 @@
       "requestedToolConfirmations": {},
       "skipSummarization": true
     },
-    "id": "i5a7a1CZ",
+    "id": "tP8Wq4r2",
     "longRunningToolIds": [],
-    "timestamp": 1797409839009
-  },
-  {
-    "invocationId": "e-f46c6269-d4b4-4e1f-a647-630f3dc73ebf",
-    "author": "second",
-    "id": "MZoa8IrB",
-    "actions": {
-      "stateDelta": {},
-      "artifactDelta": {},
-      "requestedAuthConfigs": {},
-      "requestedToolConfirmations": {}
-    },
-    "longRunningToolIds": [],
-    "timestamp": 1797409839009,
-    "usageMetadata": {
-      "promptTokenCount": 20,
-      "candidatesTokenCount": 4,
-      "totalTokenCount": 24
-    },
-    "finishReason": "STOP",
-    "partial": false
+    "timestamp": 1798206907411
   }
 ]

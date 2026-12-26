@@ -1,6 +1,5 @@
 [
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -12,33 +11,33 @@
      }
     }
    },
-   "a2a:task_id": "83bcfc0b-f598-4a3d-abdb-2346b4030bc1",
-   "a2a:context_id": "a39f2ce4-d83f-42b3-8038-2ba9cb929307"
+   "a2a:task_id": "19938889-329a-454c-9cfc-06999e397200",
+   "a2a:context_id": "82b4ef57-a989-4781-bc32-8887d0697c03"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "RPJH7xSK",
-  "invocationId": "e-be4709f1-67ac-4436-91f7-8e1406db97bc",
+  "id": "4w5IwOsy",
+  "invocationId": "e-ebaa921b-1f82-491e-9f26-aa6665a6f328",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548758,
+  "timestamp": 1798206792729,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Research notes: rates are stable. ",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": true,
   "customMetadata": {
    "a2a:response": {
@@ -50,55 +49,56 @@
      }
     }
    },
-   "a2a:task_id": "83bcfc0b-f598-4a3d-abdb-2346b4030bc1",
-   "a2a:context_id": "a39f2ce4-d83f-42b3-8038-2ba9cb929307"
+   "a2a:task_id": "19938889-329a-454c-9cfc-06999e397200",
+   "a2a:context_id": "82b4ef57-a989-4781-bc32-8887d0697c03"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "I7Yl67Cg",
-  "invocationId": "e-be4709f1-67ac-4436-91f7-8e1406db97bc",
+  "id": "KNGafAZV",
+  "invocationId": "e-ebaa921b-1f82-491e-9f26-aa6665a6f328",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548780,
+  "timestamp": 1798206792752,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "1 USD = 0.92 EUR.",
-     "thought": false
+     "thought": true
     }
    ]
   },
   "turnComplete": false
  },
  {
-  "author": "helper",
   "partial": false,
   "customMetadata": {
    "a2a:response": {
     "kind": "artifact-update",
     "artifact": {
-     "artifactId": "70e048b3-827d-45c3-864d-7a64408dfc07"
+     "artifactId": "c140b1d6-a152-42ec-bcd1-b6d855a50604"
     }
    },
-   "a2a:task_id": "83bcfc0b-f598-4a3d-abdb-2346b4030bc1",
-   "a2a:context_id": "a39f2ce4-d83f-42b3-8038-2ba9cb929307"
+   "a2a:task_id": "19938889-329a-454c-9cfc-06999e397200",
+   "a2a:context_id": "82b4ef57-a989-4781-bc32-8887d0697c03"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "LzUkAJPo",
-  "invocationId": "e-be4709f1-67ac-4436-91f7-8e1406db97bc",
+  "id": "wndGi40E",
+  "invocationId": "e-ebaa921b-1f82-491e-9f26-aa6665a6f328",
+  "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1790677548801,
+  "timestamp": 1798206792774,
   "content": {
    "role": "model",
    "parts": [

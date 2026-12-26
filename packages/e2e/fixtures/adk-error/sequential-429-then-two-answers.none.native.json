@@ -1,10 +1,10 @@
 [
   {
-    "invocationId": "e-a023fab5-d0d0-4fd3-98c6-9179ba02aac4",
+    "invocationId": "e-cd7f3444-7c10-42e3-8fa2-5357bc9b2458",
     "author": "first",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "fBmL5TdA",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n\n\n{\"error\":{\"code\":429,\"message\":\"Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "id": "HIBXlULW",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -12,12 +12,12 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145
+    "timestamp": 1798206907419
   },
   {
-    "invocationId": "e-a023fab5-d0d0-4fd3-98c6-9179ba02aac4",
+    "invocationId": "e-cd7f3444-7c10-42e3-8fa2-5357bc9b2458",
     "author": "second",
-    "id": "9x7oEden",
+    "id": "qspuG7HC",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -25,7 +25,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907419,
     "content": {
       "role": "model",
       "parts": [
@@ -42,9 +42,9 @@
     "finishReason": "STOP"
   },
   {
-    "invocationId": "e-a023fab5-d0d0-4fd3-98c6-9179ba02aac4",
+    "invocationId": "e-cd7f3444-7c10-42e3-8fa2-5357bc9b2458",
     "author": "third",
-    "id": "w1iW1sT6",
+    "id": "dY7nrTGp",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -52,7 +52,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907419,
     "content": {
       "role": "model",
       "parts": [

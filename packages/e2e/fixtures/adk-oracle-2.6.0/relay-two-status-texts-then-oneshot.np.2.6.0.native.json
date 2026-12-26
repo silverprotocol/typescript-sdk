@@ -1,0 +1,112 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "6dbadb27-17d0-4565-9d90-66369c9928ed",
+   "a2a:context_id": "a35d9a1d-d82c-40a4-974a-f49073ed417d"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "t6HUCK4X",
+  "invocationId": "e-d5135154-bb62-41ff-95f7-bcf9370b360b",
+  "longRunningToolIds": [],
+  "timestamp": 1790677547397,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Looking up the exchange rates...",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "6dbadb27-17d0-4565-9d90-66369c9928ed",
+   "a2a:context_id": "a35d9a1d-d82c-40a4-974a-f49073ed417d"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "W5JbVsQ8",
+  "invocationId": "e-d5135154-bb62-41ff-95f7-bcf9370b360b",
+  "longRunningToolIds": [],
+  "timestamp": 1790677547419,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "Processing the exchange rates..",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": false,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "a1"
+    }
+   },
+   "a2a:task_id": "6dbadb27-17d0-4565-9d90-66369c9928ed",
+   "a2a:context_id": "a35d9a1d-d82c-40a4-974a-f49073ed417d"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "lxlA2TRZ",
+  "invocationId": "e-d5135154-bb62-41ff-95f7-bcf9370b360b",
+  "longRunningToolIds": [],
+  "timestamp": 1790677547442,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "1 USD = 0.92 EUR",
+     "thought": false
+    }
+   ]
+  }
+ }
+]

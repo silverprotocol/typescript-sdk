@@ -11,27 +11,27 @@
      }
     }
    },
-   "a2a:task_id": "deb58b97-3a3b-4fba-9063-6dc5c7ea6230",
-   "a2a:context_id": "b1e0990d-010e-4444-be3d-3fa5ed59c75a"
+   "a2a:task_id": "7305574d-0996-4996-86e3-6f153328a10d",
+   "a2a:context_id": "2d721c65-134b-403d-92d9-3be1e453cd32"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "23r9xARE",
-  "invocationId": "e-42cefbc8-7e99-4c0c-984c-dc97e56662a5",
+  "id": "SCPfzEkl",
+  "invocationId": "e-570d1a45-0105-42a1-9475-d14e061f954b",
   "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1797409298574,
+  "timestamp": 1798206793656,
   "content": {
    "role": "model",
    "parts": [
     {
      "text": "Hel",
-     "thought": false
+     "thought": true
     }
    ]
   },
@@ -39,14 +39,14 @@
  },
  {
   "author": "helper",
-  "invocationId": "e-42cefbc8-7e99-4c0c-984c-dc97e56662a5",
+  "invocationId": "e-570d1a45-0105-42a1-9475-d14e061f954b",
   "errorMessage": "A2A request failed: connection reset",
   "customMetadata": {
    "a2a:error": {},
    "a2a:request": {}
   },
   "turnComplete": true,
-  "id": "UE3TCBzr",
+  "id": "3vorB92L",
   "actions": {
    "stateDelta": {},
    "artifactDelta": {},
@@ -54,7 +54,7 @@
    "requestedToolConfirmations": {}
   },
   "longRunningToolIds": [],
-  "timestamp": 1797409298597
+  "timestamp": 1798206793678
  },
  {
   "partial": false,
@@ -65,21 +65,21 @@
      "artifactId": "a1"
     }
    },
-   "a2a:task_id": "1f8a68d8-d0ed-4d8a-bd0c-11eb743875d9",
-   "a2a:context_id": "76c1e4c5-230a-4993-bf6e-faac4c1d1c7e"
+   "a2a:task_id": "feaec4e2-ef59-4961-8fcf-5dad979d36de",
+   "a2a:context_id": "0f8b991a-ad3e-4217-bc77-63559f8d56ff"
   },
   "actions": {
+   "escalate": false,
    "stateDelta": {},
    "artifactDelta": {},
    "requestedAuthConfigs": {},
-   "requestedToolConfirmations": {},
-   "escalate": false
+   "requestedToolConfirmations": {}
   },
-  "id": "uAUi07XH",
-  "invocationId": "e-42cefbc8-7e99-4c0c-984c-dc97e56662a5",
+  "id": "KHWu5Of1",
+  "invocationId": "e-570d1a45-0105-42a1-9475-d14e061f954b",
   "author": "helper",
   "longRunningToolIds": [],
-  "timestamp": 1797409298641,
+  "timestamp": 1798206793722,
   "content": {
    "role": "model",
    "parts": [

@@ -8,10 +8,11 @@
  "readings": {
   "raw": [
    {
-    "source": "first|||status",
+    "source": "first|||progress",
     "call": "first#0",
     "seg": 0,
-    "text": "One moment. "
+    "text": "One moment. ",
+    "thought": true
    },
    {
     "source": "first|||art-1",
@@ -20,10 +21,11 @@
     "text": "Hello"
    },
    {
-    "source": "second|||status",
+    "source": "second|||progress",
     "call": "second#0",
     "seg": 0,
-    "text": "Checking. "
+    "text": "Checking. ",
+    "thought": true
    },
    {
     "source": "second|||art-1",

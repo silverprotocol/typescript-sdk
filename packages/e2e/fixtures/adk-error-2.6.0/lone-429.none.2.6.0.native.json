@@ -1,0 +1,17 @@
+[
+  {
+    "invocationId": "e-8dcf4b64-d694-453d-b55c-6214c7dabc60",
+    "author": "assistant",
+    "errorCode": "429",
+    "errorMessage": "Resource has been exhausted (e.g. check quota).",
+    "id": "x3S0eXHj",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1792039193146
+  }
+]

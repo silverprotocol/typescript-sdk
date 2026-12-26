@@ -1,0 +1,74 @@
+[
+ {
+  "author": "helper",
+  "partial": true,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "status-update",
+    "status": {
+     "state": "working",
+     "message": {
+      "role": "agent"
+     }
+    }
+   },
+   "a2a:task_id": "7512eb16-5693-4720-84f0-575112211d22",
+   "a2a:context_id": "e872895c-39cb-4a68-896e-99200f4ac027"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "coqP7xxg",
+  "invocationId": "e-c1fa0edb-4839-42a6-8ca6-e39208ff4fd9",
+  "longRunningToolIds": [],
+  "timestamp": 1790677548224,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "1 USD = 0.92 EUR.",
+     "thought": false
+    }
+   ]
+  },
+  "turnComplete": false
+ },
+ {
+  "author": "helper",
+  "partial": false,
+  "customMetadata": {
+   "a2a:response": {
+    "kind": "artifact-update",
+    "artifact": {
+     "artifactId": "art-1"
+    }
+   },
+   "a2a:task_id": "7512eb16-5693-4720-84f0-575112211d22",
+   "a2a:context_id": "e872895c-39cb-4a68-896e-99200f4ac027"
+  },
+  "actions": {
+   "stateDelta": {},
+   "artifactDelta": {},
+   "requestedAuthConfigs": {},
+   "requestedToolConfirmations": {},
+   "escalate": false
+  },
+  "id": "lNL9jl2E",
+  "invocationId": "e-c1fa0edb-4839-42a6-8ca6-e39208ff4fd9",
+  "longRunningToolIds": [],
+  "timestamp": 1790677548251,
+  "content": {
+   "role": "model",
+   "parts": [
+    {
+     "text": "1 USD = 0.92 EUR.",
+     "thought": false
+    }
+   ]
+  }
+ }
+]

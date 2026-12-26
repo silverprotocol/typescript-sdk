@@ -36,7 +36,7 @@
    "call": 1,
    "agent": "assistant",
    "source": "assistant||",
-   "firstNative": 5,
+   "firstNative": 4,
    "segments": [
     "Answer"
    ],

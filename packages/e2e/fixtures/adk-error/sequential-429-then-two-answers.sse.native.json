@@ -1,10 +1,10 @@
 [
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "first",
-    "errorCode": "429",
-    "errorMessage": "Resource has been exhausted (e.g. check quota).",
-    "id": "hlOzEXc2",
+    "errorCode": "UNKNOWN_ERROR",
+    "errorMessage": "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n\n\n{\"error\":{\"code\":429,\"message\":\"Resource has been exhausted (e.g. check quota).\",\"status\":\"RESOURCE_EXHAUSTED\"}}",
+    "id": "JyKgPQAj",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -12,12 +12,12 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145
+    "timestamp": 1798206907420
   },
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "second",
-    "id": "5vwuwL6y",
+    "id": "vhjFKc4a",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -25,7 +25,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907420,
     "content": {
       "role": "model",
       "parts": [
@@ -37,9 +37,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "second",
-    "id": "5vwuwL6y",
+    "id": "vhjFKc4a",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -47,7 +47,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907420,
     "content": {
       "role": "model",
       "parts": [
@@ -65,9 +65,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "second",
-    "id": "5vwuwL6y",
+    "id": "vhjFKc4a",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -75,7 +75,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907420,
     "content": {
       "role": "model",
       "parts": [
@@ -93,9 +93,9 @@
     "partial": false
   },
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "third",
-    "id": "EyBWe7BY",
+    "id": "vjYitc7v",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -103,7 +103,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907420,
     "content": {
       "role": "model",
       "parts": [
@@ -115,9 +115,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "third",
-    "id": "EyBWe7BY",
+    "id": "vjYitc7v",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -125,7 +125,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907420,
     "content": {
       "role": "model",
       "parts": [
@@ -143,9 +143,9 @@
     "partial": true
   },
   {
-    "invocationId": "e-8e58a759-96fb-48ea-af33-073d58dc9fcf",
+    "invocationId": "e-4b5784a5-3dc2-4f68-9e5a-7160f96038bc",
     "author": "third",
-    "id": "EyBWe7BY",
+    "id": "vjYitc7v",
     "actions": {
       "stateDelta": {},
       "artifactDelta": {},
@@ -153,7 +153,7 @@
       "requestedToolConfirmations": {}
     },
     "longRunningToolIds": [],
-    "timestamp": 1792039193145,
+    "timestamp": 1798206907420,
     "content": {
       "role": "model",
       "parts": [

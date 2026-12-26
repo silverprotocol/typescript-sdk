@@ -7,12 +7,16 @@
  * charged as UNDER), and may run on into that source's next unit; a source's units are consumed in order, and
  * different sources may interleave. The best partition minimises OVER (block
  * characters assigned to no unit) plus UNDER (unit characters no block covers), OVER breaking ties. A fold that
- * needs a resync is reported apart (`park`). Reasoning blocks are not scored.
+ * needs a resync is reported apart (`park`).
+ *
+ * A unit marked `thought` is scored the same way against the fold's reasoning blocks, so it counts only when it arrives
+ * as reasoning, once. In a leg with no such unit, reasoning blocks are not scored.
  */
 import { reduce, type AgEvent } from "@silverprotocol/core";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 
-export type Unit = { source: string; call: string | number; seg: number; text: string };
+/** `thought`: the text is meant to arrive as reasoning (from @google/adk 2.7.0, a remote agent's progress text). */
+export type Unit = { source: string; call: string | number; seg: number; text: string; thought?: true };
 export type Reading = "raw" | "callback";
 export type Oracle = {
   leg: string;
@@ -26,7 +30,8 @@ export type Oracle = {
 };
 export type Score = { over: number; under: number };
 export type Verdict = "MATCH" | "OVER" | "UNDER" | "OVER+UNDER";
-/** One leg-mode-fold's recorded result. `blocks` / `units` (the unit diff) only when the verdict is not MATCH. */
+/** One leg-mode-fold's recorded result. `blocks` / `units` (the unit diff) only when the verdict is not MATCH;
+ *  `thoughts`, the fold's reasoning blocks, only beside them in a leg with a `thought` unit. */
 export type FoldRecord = {
   verdict: Verdict;
   over: number;
@@ -35,6 +40,7 @@ export type FoldRecord = {
   status: "clean" | "by-design" | "stated-residual" | "known-defect";
   alt?: { reading: Reading; verdict: Verdict; over: number; under: number };
   blocks?: string[];
+  thoughts?: string[];
   units?: string[];
 };
 
@@ -94,12 +100,12 @@ export function emit(natives: unknown[], hc: boolean, threw: Oracle["threw"]): A
   return out;
 }
 
-/** Folds natives through the facet and core (emit()), and reads the text blocks and whether the fold parks. */
-export function fold(natives: unknown[], hc: boolean, threw: Oracle["threw"]): { blocks: string[]; park: boolean } {
+/** Folds natives through the facet and core (emit()), and reads the text and reasoning blocks and whether the fold parks. */
+export function fold(natives: unknown[], hc: boolean, threw: Oracle["threw"]): { blocks: string[]; thoughts: string[]; park: boolean } {
   const r = reduce(emit(natives, hc, threw));
   const messages = (r.result as unknown as { messages?: Array<{ content?: Array<{ type: string; text?: unknown }> }> }).messages ?? [];
-  const blocks = messages.flatMap((m) => (m.content ?? []).filter((b) => b.type === "text" && typeof b.text === "string" && b.text !== "").map((b) => b.text as string));
-  return { blocks, park: r.needsResync };
+  const texts = (type: string) => messages.flatMap((m) => (m.content ?? []).filter((b) => b.type === type && typeof b.text === "string" && b.text !== "").map((b) => b.text as string));
+  return { blocks: texts("text"), thoughts: texts("reasoning"), park: r.needsResync };
 }
 
 const verdictOf = (s: Score): Verdict => (s.over && s.under ? "OVER+UNDER" : s.over ? "OVER" : s.under ? "UNDER" : "MATCH");
@@ -108,14 +114,20 @@ const verdictOf = (s: Score): Verdict => (s.over && s.under ? "OVER+UNDER" : s.o
 export function score(o: Oracle, natives: unknown[], hc: boolean): FoldRecord {
   const f = fold(natives, hc, o.threw);
   const units = o.readings[o.expected] ?? o.readings.raw;
-  const s = match(f.blocks, units);
+  const both = (all: Unit[]): Score => {
+    const thoughts = all.filter((u) => u.thought === true);
+    const text = match(f.blocks, all.filter((u) => u.thought !== true));
+    const thought = thoughts.length > 0 ? match(f.thoughts, thoughts) : { over: 0, under: 0 };
+    return { over: text.over + thought.over, under: text.under + thought.under };
+  };
+  const s = both(units);
   const verdict = verdictOf(s);
   const clean = verdict === "MATCH" && !f.park;
   const rec: FoldRecord = { verdict, over: s.over, under: s.under, park: f.park, status: clean ? "clean" : o.hcOnly && !hc ? "by-design" : o.residual ? "stated-residual" : "known-defect" };
   const altName: Reading = o.expected === "raw" ? "callback" : "raw";
   const alt = o.readings[altName];
-  if (alt) { const a = match(f.blocks, alt); rec.alt = { reading: altName, verdict: verdictOf(a), over: a.over, under: a.under }; }
-  if (verdict !== "MATCH") { rec.blocks = f.blocks; rec.units = units.map((u) => u.text); }
+  if (alt) { const a = both(alt); rec.alt = { reading: altName, verdict: verdictOf(a), over: a.over, under: a.under }; }
+  if (verdict !== "MATCH") { rec.blocks = f.blocks; if (units.some((u) => u.thought === true)) rec.thoughts = f.thoughts; rec.units = units.map((u) => u.text); }
   return rec;
 }
 
@@ -143,6 +155,7 @@ export function moves(was: FoldRecord | undefined, now: FoldRecord): { direction
   if (was.under !== now.under) parts.push(`UNDER ${was.under}→${now.under}`);
   if (was.park !== now.park) parts.push(`park ${was.park ? "yes" : "no"}→${now.park ? "yes" : "no"}`);
   if (JSON.stringify(was.alt) !== JSON.stringify(now.alt)) parts.push(`alt ${was.alt ? `OVER ${was.alt.over}/UNDER ${was.alt.under}` : "none"}→${now.alt ? `OVER ${now.alt.over}/UNDER ${now.alt.under}` : "none"}`);
+  if (JSON.stringify(was.thoughts) !== JSON.stringify(now.thoughts)) parts.push(`thoughts ${was.thoughts?.length ?? 0}→${now.thoughts?.length ?? 0}`);
   if (JSON.stringify(was.blocks) !== JSON.stringify(now.blocks)) parts.push(`blocks ${was.blocks?.length ?? 0}→${now.blocks?.length ?? 0}`);
   const signs = [Math.sign(now.over - was.over), Math.sign(now.under - was.under), Math.sign(Number(now.park) - Number(was.park))].filter((x) => x !== 0);
   const direction = !was.park && now.park ? "WORSE" : signs.includes(1) && signs.includes(-1) ? "MIXED" : signs.includes(1) ? "WORSE" : signs.includes(-1) ? "BETTER" : "CHANGED";
