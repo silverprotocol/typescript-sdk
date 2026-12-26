@@ -372,15 +372,9 @@
   {
     "framework": "google-adk",
     "what": "tool result",
-    "kind": "framework limit",
+    "kind": "our choice",
     "effect": "The error's text has a few words in front.",
-    "why": "ADK adds them.",
-    "proof": {
-      "package": "@google/adk",
-      "version": "2.7.0",
-      "file": "dist/esm/tools/function_tool.js",
-      "text": "throw new Error(`Error in tool '${this.name}'"
-    },
+    "why": "ADK adds them. An app can return the tool's own text from a plugin's onToolErrorCallback; our README does not say so yet.",
     "where": [
       {
         "scenario": "tool-error",
@@ -449,15 +443,9 @@
   {
     "framework": "google-adk",
     "what": "waiting for the user",
-    "kind": "framework limit",
+    "kind": "our choice",
     "effect": "After the answer, the approval still looks open in the stored conversation.",
-    "why": "ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The row goes away if we stop showing that call.",
-    "proof": {
-      "package": "@google/adk",
-      "version": "2.7.0",
-      "file": "dist/esm/runner/runner.js",
-      "text": "async appendNewMessageToSession(params)"
-    },
+    "why": "ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The app has the answer and could hand it to our package, which offers no way for that yet. The row also goes away if we stop showing that call.",
     "where": [
       {
         "scenario": "approval",
