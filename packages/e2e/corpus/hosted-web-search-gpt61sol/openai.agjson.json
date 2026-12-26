@@ -340,9 +340,12 @@
     "id": "msg_turn_openai_1"
   },
   {
-    "type": "turn.abort",
+    "type": "turn.done",
     "seq": 38,
     "turnId": "turn_openai_1",
-    "reason": "stream-truncated"
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "unknown"
   }
 ]
