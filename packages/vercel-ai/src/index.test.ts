@@ -1551,7 +1551,7 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
     { type: "finish", finishReason: "stop", rawFinishReason: "stop", totalUsage: USAGE },
   ];
 
-  it("emits a prior-call tool.done right after turn.start, naming its own <id>:result message — settled one way with the initial pass's prior-call tool-result", () => {
+  it("emits a prior-call tool.done right after turn.start, naming its own <turnId>:<id>:result message — settled one way with the initial pass's prior-call tool-result", () => {
     const out = run(parts);
     expect(types(out)).toEqual([
       "turn.start",
@@ -1573,12 +1573,12 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
       seq: 1,
       turnId: "turn_vercel_1",
       toolCallId: "old1",
-      messageId: "old1:result",
+      messageId: "turn_vercel_1:old1:result",
       outcome: "denied",
       content: [], // the initial pass's denial carries no reason on the wire
     });
-    // same envelope as the prior-call tool-result: its own <id>:result message, turnId from the invoke's turn
-    expect(out[2]).toMatchObject({ seq: 2, turnId: "turn_vercel_1", toolCallId: "old2", messageId: "old2:result", outcome: "ok" });
+    // same envelope as the prior-call tool-result: its own <turnId>:<id>:result message, turnId from the invoke's turn
+    expect(out[2]).toMatchObject({ seq: 2, turnId: "turn_vercel_1", toolCallId: "old2", messageId: "turn_vercel_1:old2:result", outcome: "ok" });
     expectAllParse(out);
   });
 
@@ -1604,10 +1604,10 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
     for (const id of ["old1", "old2"]) {
       const dones = second.filter((e) => e.type === "tool.done" && (e as { toolCallId?: string }).toolCallId === id) as Array<Record<string, unknown>>;
       expect(dones).toHaveLength(1);
-      expect(dones[0]).toMatchObject({ messageId: `${id}:result`, turnId: thisTurn });
+      expect(dones[0]).toMatchObject({ messageId: `${thisTurn}:${id}:result`, turnId: thisTurn });
       expect("more" in dones[0]!).toBe(false);
       expect(second.some((e) => e.type === "tool.start" && (e as { toolCallId?: string }).toolCallId === id)).toBe(false);
-      const msg = r.result().messages.find((m) => m.id === `${id}:result`);
+      const msg = r.result().messages.find((m) => m.id === `${thisTurn}:${id}:result`);
       expect(msg).toMatchObject({ role: "tool", turnId: thisTurn });
       expect(msg!.content.filter((b) => b.type === "tool-result")).toHaveLength(1);
       // exactly one tool-call and one tool-result for the id across the fold, in different turns
@@ -1615,11 +1615,29 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
       expect(all.filter(({ b }) => b.type === "tool-call" && (b as { toolCallId?: string }).toolCallId === id)).toHaveLength(1);
       expect(all.filter(({ b }) => b.type === "tool-result" && (b as { toolCallId?: string }).toolCallId === id)).toHaveLength(1);
     }
-    const denied = r.result().messages.find((m) => m.id === "old1:result")!.content[0] as { outcome?: string };
+    const denied = r.result().messages.find((m) => m.id === `${thisTurn}:old1:result`)!.content[0] as { outcome?: string };
     expect(denied.outcome).toBe("denied");
   });
 
-  it("a prior-call tool-error names its own <id>:result message too; a call opened in this invoke gets no messageId", () => {
+  it.each(["call_0", ""])("a call id that a later reply uses again (%j): both results stay, each in the turn that delivered it", (id) => {
+    const r = new Reducer();
+    const invoke = (invokeId: string, parts: unknown[]) => {
+      const n = createVercelNormalizer({ invokeId });
+      for (const p of [{ type: "start" }, ...parts, { type: "finish", finishReason: "stop", rawFinishReason: "stop", totalUsage: USAGE }]) for (const e of n.push(p)) r.push(e);
+      for (const e of n.flush()) r.push(e);
+    };
+    const call = { type: "tool-call", toolCallId: id, toolName: "echo", input: {} };
+    for (const [i, output] of ["first", "second"].entries()) {
+      invoke(`ask${i}`, [{ type: "start-step", request: {}, warnings: [] }, call]);
+      invoke(`answer${i}`, [{ type: "tool-result", toolCallId: id, toolName: "echo", input: {}, output }]);
+    }
+    expect(r.needsResync).toBe(false);
+    const { messages, turns } = r.result();
+    expect(messages.filter((m) => m.role === "tool").map((m) => [m.turnId, (m.content[0] as { structuredContent?: unknown }).structuredContent])).toEqual([["turn_answer0_1", "first"], ["turn_answer1_1", "second"]]);
+    expect(turns.map((t) => t.outcome?.type)).toEqual(["success", "success", "success", "success"]);
+  });
+
+  it("a prior-call tool-error names its own <turnId>:<id>:result message too; a call opened in this invoke gets no messageId", () => {
     const out = run([
       { type: "start" },
       { type: "tool-error", toolCallId: "old3", toolName: "echo", input: {}, error: "boom" },
@@ -1631,7 +1649,7 @@ describe("tool-output-denied — PRIOR-CALL id from streamText's initial pass (n
     ]);
     expectAllParse(out);
     const done = (id: string) => out.find((e) => e.type === "tool.done" && (e as { toolCallId?: string }).toolCallId === id) as Record<string, unknown>;
-    expect(done("old3")).toMatchObject({ messageId: "old3:result", outcome: "error", isError: true });
+    expect(done("old3")).toMatchObject({ messageId: "turn_vercel_1:old3:result", outcome: "error", isError: true });
     expect("messageId" in done("new1")).toBe(false);
     const r = new Reducer();
     for (const e of out) r.push(e);
