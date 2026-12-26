@@ -1,0 +1,204 @@
+/**
+ * Runs the two approval examples of the OpenAI package's README, as printed, on the real
+ * `@openai/agents` runner. An example that answers approvals is code that people copy, so a
+ * change of it has to pass here. The model is scripted by a local server: no key, no network.
+ */
+import { readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { stripTypeScriptTypes } from "node:module";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { Agent, hostedMcpTool, OpenAIProvider, RunState, Runner, tool, type Model, type StreamedRunResult } from "@openai/agents";
+import { z } from "zod";
+import { AgEvent, Reducer, toJsonValue } from "@silverprotocol/core";
+import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+
+type AnyAgent = Agent<any, any>;
+type Stream = StreamedRunResult<any, AnyAgent>;
+type Item = { type: string; id: string; [k: string]: unknown };
+
+const readme = readFileSync(new URL("../../openai-agents/README.md", import.meta.url), "utf8");
+function example(marker: string): string {
+  const found = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").filter((code) => code.includes(marker));
+  if (found.length !== 1) throw new Error(`${found.length} README examples contain ${marker}`);
+  return stripTypeScriptTypes(found[0] ?? "");
+}
+const ANSWER = example("async function resume(");
+const WAITING = example("_waiting`");
+/** The first form of the example read the id from two places only, and refused nothing. */
+const oldForm = (code: string): string =>
+  code.replace(/function requestIdOf[\s\S]*?\n}\n/, "function requestIdOf({ rawItem }) { return rawItem.callId ?? rawItem.id; }\n").replace(/ {2}if \(new Set\(open[^\n]*\n/, "");
+
+const hosted = (id: string): Item => ({ type: "mcp_approval_request", id, name: "send", arguments: "{}", server_label: "x" });
+const call = (id: string, name = "t"): Item => ({ type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "{}", status: "completed" });
+const done: Item = { type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Done", annotations: [] }] };
+
+describe("the approval examples in the OpenAI README", () => {
+  let script: Item[][] = [];
+  let sent: Map<string, boolean>; // every answer that reached the server, by request
+  let ran: string[] = [];
+  let server: Server;
+  let model: Model;
+  beforeAll(async () => {
+    let n = 0;
+    server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => (body += String(chunk)));
+      req.on("end", () => {
+        const request = z.object({ stream: z.boolean().optional(), input: z.union([z.string(), z.array(z.record(z.string(), z.unknown()))]) }).parse(JSON.parse(body));
+        for (const i of Array.isArray(request.input) ? request.input : []) if (i.type === "mcp_approval_response") sent.set(String(i.approval_request_id), i.approve === true);
+        const output = script.shift() ?? [];
+        const response = { id: `resp_${++n}`, object: "response", created_at: 1, model: "m", tools: [], output: [] as Item[] };
+        const end = { ...response, status: "completed", output, usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } };
+        if (request.stream !== true) return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(end));
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        for (const e of [
+          { type: "response.created", response },
+          ...output.flatMap((item, output_index) => [
+            { type: "response.output_item.added", output_index, item },
+            ...(item.type === "function_call" ? [{ type: "response.function_call_arguments.done", item_id: item.id, output_index, arguments: "{}" }] : []),
+            { type: "response.output_item.done", output_index, item },
+          ]),
+          { type: "response.completed", response: end },
+        ]) res.write(`event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`);
+        return res.end();
+      });
+    });
+    await new Promise<void>((ready) => server.listen(0, "127.0.0.1", ready));
+    const { port } = server.address() as AddressInfo;
+    model = await new OpenAIProvider({ apiKey: "none", baseURL: `http://127.0.0.1:${port}/v1`, useResponses: true }).getModel("m");
+  });
+  afterAll(() => new Promise<void>((closed) => server.close(() => closed())));
+  beforeEach(() => {
+    sent = new Map();
+    ran = [];
+  });
+
+  const t = tool({ name: "t", description: "d", parameters: z.object({}), needsApproval: true, execute: async (_a, _c, d) => (ran.push(d?.toolCall?.callId ?? "?"), "R") });
+  const tools = [t, hostedMcpTool({ serverLabel: "x", serverUrl: "https://x.example", requireApproval: "always" })];
+  const run = (agent: AnyAgent, input: any): Promise<Stream> => new Runner({ tracingDisabled: true }).run(agent, input, { stream: true }) as Promise<Stream>;
+
+  /** An app made of the two examples. Each pause: what the client sees waiting, and one yes. */
+  async function app(agent: AnyAgent, answer = ANSWER): Promise<{ waits: string[][]; resync: boolean; last: unknown }> {
+    const reducer = new Reducer(); // the client
+    const waits: string[][] = [];
+    const yes = new Set<string>();
+    let stream = await run(agent, "x");
+    for (let i = 0; ; i++) {
+      const runId = `r${i}`;
+      const n = createOpenaiNormalizer({ invokeId: runId, threadId: "t" });
+      const agEvents: AgEvent[] = [];
+      for await (const e of stream) agEvents.push(...n.push(toJsonValue(e)));
+      await stream.completed;
+      // Nothing has run or been released that the user did not say yes to.
+      expect([...ran, ...[...sent].flatMap(([id, ok]) => (ok ? [id] : []))].filter((id) => !yes.has(id))).toEqual([]);
+      const { resume, pause } = new Function(
+        ...["agent", "run", "RunState", "Reducer", "stream", "n", "agEvents", "sessionId", "runId", "threadId"],
+        `${answer}\n${WAITING}\nreturn { resume, pause };`,
+      )(agent, run, RunState, Reducer, stream, n, agEvents, "s", runId, "t") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
+      agEvents.forEach((ev) => reducer.push(AgEvent.parse(ev)));
+      // What waits: the asks of every turn of this run that closed as paused.
+      const own = new Set(agEvents.map((ev) => ev.turnId));
+      const turns = reducer.result().turns;
+      const asks = turns.flatMap(({ turnId, outcome }) => (own.has(turnId) && outcome?.type === "paused" ? outcome.asks.map((ask) => ask.askId) : []));
+      if (asks.length === 0 || i > 9) return { waits, resync: reducer.needsResync, last: turns.at(-1)?.outcome?.type };
+      waits.push(asks);
+      const pick = asks.at(-1) ?? "";
+      yes.add(pick.replace("approval_", ""));
+      stream = await resume(JSON.parse(JSON.stringify(pause)), new Map([[pick, true]]));
+    }
+  }
+  const agentWith = (replies: Item[][]): AnyAgent => ((script = [...replies]), new Agent({ name: "A", model, tools }));
+
+  it.each([
+    ["one hosted request", [[hosted("q1")], [done]], [["q1"]]],
+    ["two in one reply", [[hosted("q1"), hosted("q2")], [done]], [["q1", "q2"], ["q1"]]],
+    ["three in one reply", [[hosted("q1"), hosted("q2"), hosted("q3")], [done]], [["q1", "q2", "q3"], ["q1", "q2"], ["q1"]]],
+    ["one in each of two replies", [[hosted("q1")], [hosted("q2")], [done]], [["q1"], ["q2"]]],
+    ["two function calls", [[call("c1"), call("c2")], [done]], [["c1", "c2"], ["c1"]]],
+    ["hosted requests and function calls together", [[hosted("q1"), call("c1"), hosted("q2"), call("c2")], [done]], undefined],
+  ])("%s, answered one at a time over saved runs: each call only after its own yes", async (_name, replies, expected) => {
+    const { waits, resync, last } = await app(agentWith(replies));
+    if (expected !== undefined) expect(waits).toEqual(expected.map((ids) => ids.map((id) => `approval_${id}`)));
+    else expect(waits.map((ids) => ids.length)).toEqual([4, 3, 2, 1]);
+    expect([resync, last]).toEqual([false, "success"]);
+    const asked = replies.flat().filter((i) => i.type !== "message");
+    expect([...sent].filter(([, ok]) => ok).length + ran.length).toBe(asked.length);
+  });
+
+  it("an approval inside an agent used as a tool", async () => {
+    const inner = new Agent({ name: "Inner", model, tools: [t] });
+    script = [[{ ...call("out", "inner"), arguments: '{"input":"go"}' }], [call("in")], [done], [done]];
+    const { waits, resync, last } = await app(new Agent({ name: "Outer", model, tools: [inner.asTool({ toolName: "inner", toolDescription: "d" })] }));
+    expect([waits, ran, resync, last]).toEqual([[["approval_in"]], ["in"], false, "success"]);
+  });
+
+  it("a request with no id, or two with one id: refused, nothing is approved", async () => {
+    const approved: unknown[] = [];
+    const answer = (items: object[], answers: Map<string, boolean>): Promise<unknown> => {
+      const state = { getInterruptions: () => items.map((rawItem) => ({ rawItem })), approve: (i: unknown) => approved.push(i), reject: () => undefined };
+      const { resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { resume };`)({}, () => "ran", { fromString: async () => state }, { state: "" }, "", "") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<unknown> };
+      return resume({ state: "" }, answers);
+    };
+    await expect(answer([{ type: "hosted_tool_call" }], new Map([["approval_undefined", true], ["approval_", true]]))).rejects.toThrow("no id");
+    await expect(answer([{ type: "hosted_tool_call", id: "" }], new Map([["approval_", true]]))).rejects.toThrow("no id");
+    await expect(answer([{ id: "q1" }, { providerData: { id: "q1" } }], new Map([["approval_q1", true]]))).rejects.toThrow("same id");
+    expect(approved).toEqual([]);
+  });
+
+  describe("what a person is shown, and what the tool runs with", () => {
+    /** One tool for all conversations, as apps have it. Each conversation is paused and saved. */
+    async function conversations(parameters: z.ZodObject, args: object[]): Promise<{ shown: unknown[]; ranWith: unknown[] }> {
+      let ranWith: unknown;
+      const shared = tool({ name: "t", description: "d", parameters, needsApproval: true, execute: async (input) => ((ranWith = input), "R") });
+      const agent: AnyAgent = new Agent({ name: "A", model, tools: [shared] });
+      const { resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { resume };`)(agent, run, RunState, { state: "" }, "", "") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
+      const pauses: { state: string }[] = [];
+      for (const input of args) {
+        script = [[{ ...call("call_1"), arguments: JSON.stringify(input) }]]; // the same id in each
+        const paused = await run(agent, "x");
+        for await (const _ of paused);
+        await paused.completed;
+        pauses.push({ state: paused.state.toString() });
+      }
+      expect(ranWith).toBeUndefined(); // nothing runs before a yes
+      const all: { shown: unknown[]; ranWith: unknown[] } = { shown: [], ranWith: [] };
+      for (const pause of pauses) {
+        const item = (await RunState.fromString(agent, pause.state)).getInterruptions()[0];
+        all.shown.push(JSON.parse(z.object({ arguments: z.string() }).parse(item?.rawItem).arguments));
+        script = [[done]];
+        const resumed = await resume(pause, new Map([["approval_call_1", true]]));
+        for await (const _ of resumed);
+        await resumed.completed;
+        all.ranWith.push(ranWith);
+      }
+      return all;
+    }
+
+    it("two conversations with one tool and one call id: each shows its own values, and runs with them", async () => {
+      const args = [{ to: "alice", amount: 5 }, { to: "bob", amount: 900 }];
+      const { shown, ranWith } = await conversations(z.object({ to: z.string(), amount: z.number() }), args);
+      expect(shown).toEqual(args);
+      expect(ranWith).toEqual(args);
+    });
+
+    it.each([
+      ["a default", z.object({ to: z.string(), account: z.string().default("main") }), { to: "x" }, { to: "x", account: "main" }],
+      ["a conversion", z.object({ amount: z.coerce.number() }), { amount: "5" }, { amount: 5 }],
+    ])("control: with %s in the schema, the tool runs with something the request does not show", async (_name, schema, args, expected) => {
+      const { shown, ranWith } = await conversations(schema, [args]);
+      expect(shown).toEqual([args]);
+      expect(ranWith).toEqual([expected]);
+    });
+
+    it("a missing value that is required: the tool does not run", async () => {
+      expect((await conversations(z.object({ to: z.string(), account: z.string() }), [{ to: "x" }])).ranWith).toEqual([undefined]);
+    });
+  });
+
+  it("control: with the example's first form, a yes to one request releases another", async () => {
+    await expect(app(agentWith([[hosted("q1"), hosted("q2"), hosted("q3")], [done]]), oldForm(ANSWER))).rejects.toThrow();
+    expect(oldForm(ANSWER)).not.toContain("providerData?.id");
+    expect([...sent].filter(([, ok]) => ok)).toHaveLength(3);
+  });
+});
