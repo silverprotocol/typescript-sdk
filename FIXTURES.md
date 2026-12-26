@@ -160,6 +160,8 @@ sentence in the package's README.
 | | Anthropic, with thinking | yes (`think-tool-haiku55`) |
 | | Google Gemini API, with thinking | yes (`think-tool-gemini38`) |
 | | Any other AI SDK provider | none |
+| `pi` | Anthropic, Google Gemini and OpenAI Responses, each with thinking | yes |
+| | OpenAI Chat Completions, and Pi's other providers | none |
 
 A seed for a provider makes the model think, call a tool and answer where the
 provider allows it, because ids and signatures repeat or differ across those steps.
