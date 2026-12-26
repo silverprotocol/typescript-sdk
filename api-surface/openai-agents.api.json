@@ -83,6 +83,13 @@
       "export interface OpenAIFunctionCallResultItem {\n    type: \"function_call_result\";\n    name: string;\n    callId: string;\n    status: \"in_progress\" | \"completed\" | \"incomplete\";\n    output: string | OpenAIToolOutputText | OpenAIToolOutputInputText[];\n    caller?: OpenAIToolCaller;\n    providerData?: {\n        [k: string]: JsonValue;\n    };\n}"
     ]
   },
+  "OpenAIHostCancelled": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export interface OpenAIHostCancelled {\n    type: \"__host_cancelled__\";\n}"
+    ]
+  },
   "OpenAIHostError": {
     "module": "index",
     "tag": "public",
@@ -178,7 +185,7 @@
     "module": "index",
     "tag": "beta",
     "decl": [
-      "export type OpenAIStreamEvent = OpenAIMessageOutputEvent | OpenAIToolCalledEvent | OpenAIToolOutputEvent | OpenAIToolSearchCalledEvent | OpenAIToolSearchOutputCreatedEvent | OpenAIReasoningEvent | OpenAIHandoffRequestedEvent | OpenAIHandoffOccurredEvent | OpenAIToolApprovalRequestedEvent | OpenAICompactionItemCreatedEvent | OpenAIRawModelStreamEvent | OpenAIHostError;"
+      "export type OpenAIStreamEvent = OpenAIMessageOutputEvent | OpenAIToolCalledEvent | OpenAIToolOutputEvent | OpenAIToolSearchCalledEvent | OpenAIToolSearchOutputCreatedEvent | OpenAIReasoningEvent | OpenAIHandoffRequestedEvent | OpenAIHandoffOccurredEvent | OpenAIToolApprovalRequestedEvent | OpenAICompactionItemCreatedEvent | OpenAIRawModelStreamEvent | OpenAIHostError | OpenAIHostCancelled;"
     ]
   },
   "OpenAIToolCaller": {
