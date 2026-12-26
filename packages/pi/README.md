@@ -92,6 +92,10 @@ reason. It is not on the live ask, and an app may show it to a person.
   arguments and then runs the tool. It calls only the hooks you pass to it.
   If the check fails, the tool doesn't run, and the error text repeats the edited
   arguments to the model and to clients.
+- **To let the person stop a parked call after the yes,** pass your own `signal` to
+  `runToolCall`: `agent.abort()` doesn't reach a tool that runs before `prompt()`. A
+  tool that ignores the signal still finishes. If the person stopped, don't call
+  `prompt()` yet. Keep the result for the next one, because the call still needs it.
   Either way, the tool call on the stream keeps the model's arguments.
 - **If the person refuses a parked call,** do the same with a result that says so, and
   push `{ type: PI_HOST_DENIED, toolCallId }` to the new normalizer before the
