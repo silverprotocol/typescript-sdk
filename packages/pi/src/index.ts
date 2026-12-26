@@ -260,7 +260,8 @@ function mapUsage(v: JsonValue | undefined): AgUsage | undefined {
   const [input, output, read, write, total] = ["input", "output", "cacheRead", "cacheWrite", "totalTokens"].map((k) => num(u[k]) ?? 0) as [number, number, number, number, number];
   const reasoning = num(u["reasoning"]);
   const cost = num(rec(u["cost"])?.["total"]);
-  // A provider can charge for a call and report no tokens.
+  // A provider can charge for a call and report no tokens. Reasoning needs no
+  // test of its own: Pi counts it inside `output`.
   if ([input, output, read, write, total, cost ?? 0].every((n) => n === 0)) return undefined;
   const inputTokens = input + read + write;
   return {
