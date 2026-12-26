@@ -1387,5 +1387,13 @@
   "[*].systemMessages[*].toolsAdded[*].parameters.$schema",
   "[*].systemMessages[*].toolsAdded[*].parameters.properties.topic.description",
   "[*].systemMessages[*].toolsAdded[*].parameters.properties.topic.type",
-  "[*].systemMessages[*].toolsAdded[*].parameters.type"
+  "[*].systemMessages[*].toolsAdded[*].parameters.type",
+  "[*].groundingMetadata.searchEntryPoint.renderedContent",
+  "[*].groundingMetadata.groundingChunks[*].web.uri",
+  "[*].groundingMetadata.groundingChunks[*].web.title",
+  "[*].groundingMetadata.groundingSupports[*].segment.endIndex",
+  "[*].groundingMetadata.groundingSupports[*].segment.text",
+  "[*].groundingMetadata.groundingSupports[*].groundingChunkIndices[*]",
+  "[*].groundingMetadata.groundingSupports[*].segment.startIndex",
+  "[*].groundingMetadata.webSearchQueries[*]"
 ]

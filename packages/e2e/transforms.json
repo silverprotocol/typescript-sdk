@@ -306,5 +306,6 @@
   "[*].data.event.part.annotations[*].type": "[*].citations[*].kind",
   "[*].data.event.response.output[*].content[*].annotations[*].type": "[*].citations[*].kind",
   "[*].data.response.output[*].content[*].providerData.annotations[*].type": "[*].citations[*].kind",
-  "[*].item.rawItem.content[*].providerData.annotations[*].type": "[*].citations[*].kind"
+  "[*].item.rawItem.content[*].providerData.annotations[*].type": "[*].citations[*].kind",
+  "[*].groundingMetadata.groundingSupports[*].groundingChunkIndices[*]": "[*].citations[*].sourceIds[*]"
 }

@@ -5524,5 +5524,13 @@
     "frameworks": [
       "openai"
     ]
+  },
+  {
+    "path": "[*].groundingMetadata.webSearchQueries[*]",
+    "reason": "google-adk: Gemini's search queries are not carried as a value; they are inside the links of the search suggestions, which a host must show. Carrying them is a new output, still to be decided.",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
   }
 ]

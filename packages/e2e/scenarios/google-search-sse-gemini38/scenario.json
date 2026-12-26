@@ -1,0 +1,8 @@
+{
+  "name": "google-search-sse-gemini38",
+  "prompt": "How long is the Danube, and through how many countries does it flow? Use Google Search and answer in two sentences.",
+  "mcpServers": [],
+  "steer": "Answer from Google Search results only.",
+  "adkGoogleSearch": true,
+  "adkStreamingMode": "sse"
+}

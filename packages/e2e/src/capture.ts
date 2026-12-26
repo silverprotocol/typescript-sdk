@@ -192,6 +192,7 @@ export async function runCapture(
       ...(scenario.adkOutputSchema !== undefined ? { adkOutputSchema: scenario.adkOutputSchema } : {}),
       ...(scenario.adkContextCache !== undefined ? { adkContextCache: scenario.adkContextCache } : {}),
       ...(scenario.adkOutputKey !== undefined ? { adkOutputKey: scenario.adkOutputKey } : {}),
+      ...(scenario.adkGoogleSearch !== undefined ? { adkGoogleSearch: true as const } : {}),
       ...(scenario.claudeSubagents !== undefined ? { subagents: scenario.claudeSubagents } : {}),
       ...(scenario.openaiHandoff !== undefined ? { handoff: scenario.openaiHandoff } : {}),
       ...(scenario.openaiHandoffs !== undefined ? { handoffs: scenario.openaiHandoffs } : {}),

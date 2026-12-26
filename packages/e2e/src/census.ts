@@ -24,7 +24,10 @@
  *      apply at all (closes the framework-unscoped-guard hole).
  *   3. value is AMBIENT (0, '', false, true, null) → always a drop (never
  *      auto-covered by value-match — coincidental collisions would mask real loss)
- *   4. else (distinctive value): covered iff leaf.value ∈ collectValues(agjson)
+ *   4. else (distinctive value): covered iff leaf.value ∈ collectValues(agjson), or it is
+ *      the whole text of a block whose text.delta or reasoning.delta events, joined, give it
+ *
+ * An empty string under a key named `text` holds nothing that could be lost, so it is no drop.
  *
  * CAVEAT (spec §4.5): drops===[] is NOT proof of zero real loss for ambient-valued
  * fields unless those fields are explicitly registered in transforms/allowlist.
@@ -280,6 +283,23 @@ function isAmbient(v: Scalar): boolean {
   return v === 0 || v === "" || v === false || v === true || v === null;
 }
 
+/**
+ * Each block's whole text: its text.delta or reasoning.delta events, joined in order. A
+ * text found here has reached the client in pieces. It does not say that a stored block
+ * equals it; the fold tests check that.
+ */
+function joinedText(agjson: JsonValue): string[] {
+  const blocks = new Map<string, string>();
+  for (const e of Array.isArray(agjson) ? agjson : []) {
+    if (e === null || typeof e !== "object" || Array.isArray(e)) continue;
+    const { type, id, messageId, delta } = e;
+    if ((type !== "text.delta" && type !== "reasoning.delta") || typeof delta !== "string") continue;
+    const key = JSON.stringify([type, messageId ?? null, id ?? null]);
+    blocks.set(key, (blocks.get(key) ?? "") + delta);
+  }
+  return [...blocks.values()];
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // census
 // ─────────────────────────────────────────────────────────────────────────────
@@ -304,6 +324,7 @@ export function census(input: CensusInput): CensusReport {
 
   const leaves = flattenLeaves(native);
   const agJsonValues = collectValues(agjson);
+  for (const text of joinedText(agjson)) agJsonValues.add(text);
   const agJsonNormPaths = new Set(flattenLeaves(agjson).map((l) => l.norm));
 
   // Precompile {*} dynamic-key wildcard entries (see compileWildcardPath).
@@ -359,6 +380,9 @@ export function census(input: CensusInput): CensusReport {
       // reviewed:"null-only" with a populated value (or out-of-scope framework)
       // falls through to Rule 3/4 below.
     }
+
+    // An empty text holds nothing (a stream's last event can have one).
+    if (leaf.value === "" && /(?:^|\.)text$/.test(leaf.norm)) continue;
 
     // ── Rule 3: ambient scalar ────────────────────────────────────────────────
     if (isAmbient(leaf.value)) {

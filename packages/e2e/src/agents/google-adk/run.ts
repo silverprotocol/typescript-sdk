@@ -48,7 +48,8 @@
  * no mock server booted.
  */
 
-import { type BaseTool, FunctionTool, InMemoryRunner, LlmAgent, MCPToolset, type StreamingMode } from "@google/adk";
+import { type BaseTool, FunctionTool,
+  GOOGLE_SEARCH, InMemoryRunner, LlmAgent, MCPToolset, type StreamingMode } from "@google/adk";
 import { ThinkingLevel, type GenerateContentConfig, type HarmBlockThreshold, type HarmCategory } from "@google/genai";
 import { z } from "zod";
 import type { JsonValue } from "@silverprotocol/core";
@@ -104,6 +105,8 @@ export interface AdkCaptureInput extends CaptureRunInput {
   adkStreamingMode?: StreamingMode;
   /** The agent's `outputKey`: the state key ADK saves its final text under. */
   adkOutputKey?: string;
+  /** Gives the agent ADK's GOOGLE_SEARCH tool, as its only tool. */
+  adkGoogleSearch?: true;
 }
 
 /** The config path the `adkOutputSchema` knob drives, and the harness's proof
@@ -123,6 +126,10 @@ export const ADK_CONTEXT_CACHE = "Runner.contextCacheConfig";
 /** The config path the `adkOutputKey` knob drives, and the harness's proof that
  *  this agent honors the knob (its knob guard, KNOB_SUPPORT). */
 export const ADK_OUTPUT_KEY = "LlmAgent.outputKey";
+
+/** The tool the `adkGoogleSearch` knob adds, and the harness's proof that this
+ *  agent honors the knob (its knob guard, KNOB_SUPPORT). */
+export const ADK_GOOGLE_SEARCH = "GOOGLE_SEARCH";
 
 /** The config path the `adkStreamingMode` knob drives, and the harness's proof
  *  that this agent honors the knob (its knob guard, KNOB_SUPPORT). */
@@ -289,7 +296,7 @@ export async function* runAdkCapture(input: AdkCaptureInput): AsyncIterable<Json
       name: "spike",
       model,
       instruction: input.systemPrompt ?? "You are a helpful assistant.",
-      tools: input.adkStateScript !== undefined ? [...toolsets, adkStateTool(input.adkStateScript)] : toolsets,
+      tools: input.adkGoogleSearch === true ? [GOOGLE_SEARCH] : input.adkStateScript !== undefined ? [...toolsets, adkStateTool(input.adkStateScript)] : toolsets,
       ...(generateContentConfig !== undefined ? { generateContentConfig } : {}),
       ...(input.adkOutputSchema !== undefined ? { outputSchema: adkOutputSchema(input.adkOutputSchema) } : {}),
       ...(input.adkOutputKey !== undefined ? { outputKey: input.adkOutputKey } : {}),

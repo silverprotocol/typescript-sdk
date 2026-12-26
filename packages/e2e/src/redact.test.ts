@@ -91,4 +91,17 @@ describe("redactNative", () => {
     const native: JsonValue = [1, "a", null, true, { type: "text-delta", text: "authorization is a word" }];
     expect(JSON.stringify(redactNative(native))).toBe(JSON.stringify(native));
   });
+
+  it("puts a fingerprint in place of the token of a Google Search redirect link, also in text around it", () => {
+    const link = (token: string) => `https://vertexaisearch.cloud.google.com/grounding-api-redirect/${token}`;
+    const [a, b] = [link("AUZIYQ_first-token=="), link("AUZIYQ_second-token%3D")];
+    const out = redactNative({ uri: a, again: a, other: b, html: `<a class="x" href="${a}">x</a>` }) as Record<string, string>;
+    expect(JSON.stringify(out)).not.toContain("AUZIYQ");
+    expect(out["uri"]).toMatch(/\/grounding-api-redirect\/redacted-[0-9a-f]{12}$/);
+    expect(out["again"]).toBe(out["uri"]);
+    expect(out["other"]).not.toBe(out["uri"]);
+    expect(out["html"]).toBe(`<a class="x" href="${out["uri"]}">x</a>`);
+    expect(redactNative(out)).toEqual(out);
+    expect(redactNative("https://example.com/a?b=c")).toBe("https://example.com/a?b=c");
+  });
 });

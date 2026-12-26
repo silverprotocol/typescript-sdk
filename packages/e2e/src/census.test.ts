@@ -611,4 +611,18 @@ describe("census", () => {
     const drop = report.drops.find((d) => d.norm === "[*].status");
     expect(drop).toBeUndefined();
   });
+
+  it("a text that ADK repeats whole is covered by its block's deltas, joined, and only by one block's", () => {
+    const native: JsonValue = [{ text: "Hello world" }];
+    const delta = (id: string, d: string): JsonValue => ({ type: "text.delta", messageId: "m", id, delta: d });
+    const dropped = (agjson: JsonValue) => census(makeInput({ native, agjson })).drops.length;
+    expect(dropped([delta("a", "Hello "), delta("a", "world")])).toBe(0);
+    expect(dropped([delta("a", "Hello "), delta("b", "world")])).toBe(1);
+    expect(dropped([delta("a", "Hello ")])).toBe(1);
+  });
+
+  it("an empty text is no drop; an empty value under another key is", () => {
+    const native: JsonValue = [{ text: "", status: "" }];
+    expect(census(makeInput({ native, agjson: [] })).drops.map((d) => d.norm)).toEqual(["[*].status"]);
+  });
 });

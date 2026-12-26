@@ -17,6 +17,11 @@ describe("loadFrameworkDeps (adk): knobs the capture shape would drop", () => {
   const safety = [{ category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_LOW_AND_ABOVE" }];
   const parse = (extra: Record<string, unknown>) => Scenario.parse({ name: "shape", prompt: "x", ...extra });
 
+  it("refuses adkGoogleSearch with another agent shape or another tool", async () => {
+    for (const other of [{ adkLive: {} }, { adkWorkflow: "pause" }, { adkStateScript: [{ a: 1 }] }, { mcpServers: [{ key: "t", kind: "text" }] }])
+      await expect(loadFrameworkDeps("adk", parse({ adkGoogleSearch: true, ...other })), JSON.stringify(other)).rejects.toThrow(/adkGoogleSearch with/);
+  });
+
   it("refuses adkOutputKey with adkLive or adkWorkflow", async () => {
     await expect(loadFrameworkDeps("adk", parse({ adkOutputKey: "answer", adkLive: {} }))).rejects.toThrow(/adkOutputKey with adkLive/);
     await expect(loadFrameworkDeps("adk", parse({ adkOutputKey: "answer", adkWorkflow: "pause" }))).rejects.toThrow(/adkOutputKey with adkWorkflow/);

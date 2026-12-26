@@ -212,6 +212,10 @@ export const Scenario = z.object({
   // state key ADK saves the agent's final text under. Before ADK 2.7.0 it changes
   // what a streamed run sends after a tool. runAsync's plain agent (run.ts) only.
   adkOutputKey: z.string().min(1).optional(),
+  // Google Search knob (google-adk only, 2026-12-26): the agent gets ADK's own
+  // GOOGLE_SEARCH tool, so Gemini answers from pages it found and sends grounding
+  // metadata. Gemini runs the search itself; it is not mixed with other tools.
+  adkGoogleSearch: z.literal(true).optional(),
   // Subagent knob (claude-agent-sdk only; the nested-turn package's capture ask,
   // 2026-09-24). Each entry is a programmatic subagent the agent passes as the
   // query's options.agents, with the built-in Agent tool enabled and

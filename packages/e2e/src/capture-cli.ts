@@ -311,7 +311,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey" | "openaiWebSearch",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey" | "adkGoogleSearch" | "openaiWebSearch",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -326,6 +326,7 @@ export const KNOB_SUPPORT: Readonly<
   adkOutputSchema: { frameworks: ["adk"], proof: "ADK_OUTPUT_SCHEMA" },
   adkContextCache: { frameworks: ["adk"], proof: "ADK_CONTEXT_CACHE" },
   adkOutputKey: { frameworks: ["adk"], proof: "ADK_OUTPUT_KEY" },
+  adkGoogleSearch: { frameworks: ["adk"], proof: "ADK_GOOGLE_SEARCH" },
   // The nested-turn capture ask (2026-09-24): each agent proves the knob by
   // exporting the named symbol; until it does, a capture fails loud.
   claudeSubagents: { frameworks: ["claude"], proof: "claudeSubagentOptions" },
@@ -368,7 +369,8 @@ export function assertLiveToolsHonored(scenario: Scenario, liveAgentModule: obje
  * builds its own model request and run config:
  *  - adkStreamingMode sets runAsync's runConfig.streamingMode in run.ts only;
  *    the workflow agent (workflow.ts) and the Live agent (live.ts) would drop it;
- *  - adkOutputKey is set on run.ts's agent only;
+ *  - adkOutputKey and adkGoogleSearch are set on run.ts's agent only, and the
+ *    search is the agent's one tool;
  *  - adkSafetySettings reaches the model request in run.ts and workflow.ts
  *    (adkGenerateContentConfig), not in live.ts.
  * Exported for unit testing.
@@ -383,6 +385,12 @@ export function assertAdkShapeHonors(scenario: Scenario): void {
   if (scenario.adkStreamingMode !== undefined) {
     if (scenario.adkWorkflow !== undefined) refuse("adkStreamingMode", "adkWorkflow");
     if (scenario.adkLive !== undefined) refuse("adkStreamingMode", "adkLive");
+  }
+  if (scenario.adkGoogleSearch !== undefined) {
+    if (scenario.adkWorkflow !== undefined) refuse("adkGoogleSearch", "adkWorkflow");
+    if (scenario.adkLive !== undefined) refuse("adkGoogleSearch", "adkLive");
+    if (scenario.adkStateScript !== undefined) refuse("adkGoogleSearch", "adkStateScript");
+    if ((scenario.mcpServers?.length ?? 0) > 0) refuse("adkGoogleSearch", "mcpServers");
   }
   if (scenario.adkOutputKey !== undefined) {
     if (scenario.adkWorkflow !== undefined) refuse("adkOutputKey", "adkWorkflow");

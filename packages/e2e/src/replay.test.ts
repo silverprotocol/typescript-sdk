@@ -560,6 +560,11 @@ const ADK_SEEDS = [
   // `outputKey` on the agent ADK ends there and never asks for one.
   "sse-text-tool-gemini38",
   "sse-text-tool-outputkey-gemini38",
+  // Gemini answers from Google Search, with and without streaming: the pages it
+  // found and which text rests on which page. Google's redirect links have a
+  // fingerprint in place of their token (redact.ts).
+  "google-search-gemini38",
+  "google-search-sse-gemini38",
 ] as const;
 
 /**
