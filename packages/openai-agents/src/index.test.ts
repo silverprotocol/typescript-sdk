@@ -4893,6 +4893,21 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(JSON.stringify(evs)).not.toContain("PRIVATE");
   });
 
+  it("a hosted tool call gets a turn of its own after the answer's, as on the Responses API in this version", () => {
+    const hosted: JsonValue = { type: "hosted_tool_call", id: "ws_1", name: "web_search_call", status: "completed", providerData: { type: "web_search_call", id: "ws_1", action: { type: "search", query: "q" } } };
+    const called = runItem("tool_called", { type: "tool_call_item", rawItem: hosted });
+    const m = messageItem([text("Found.")]);
+    for (const natives of [
+      [started, delta("Found."), done([hosted, m]), called, messageRun(m)],
+      responses("r1", ["Found."]).flatMap((e, i, all) => (i === all.length - 1 ? [called, e] : [e])),
+    ]) {
+      const { evs, r } = run(natives);
+      expect(r.result().turns.map((t) => t.outcome)).toEqual([{ type: "success" }, { type: "aborted", reason: "stream-truncated" }]);
+      expect(r.result().messages.map((x) => x.content.map((b) => b.type))).toEqual([["text"], ["tool-call", "tool-result"]]);
+      expect(evs.some((ev) => ev.type.startsWith("ext."))).toBe(false);
+    }
+  });
+
   it("a reply the content filter withheld whole closes as one it withheld in part", () => {
     const withheld = messageItem([{ type: "refusal", refusal: "Response withheld by the provider's content filter." }]);
     const whole = run([started, chunk({}, "content_filter"), done([withheld]), messageRun(withheld)]).r.result().turns;

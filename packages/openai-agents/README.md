@@ -269,6 +269,12 @@ What differs from the Responses API:
   It can hold a signature the provider wants back on the next request, so continue a
   conversation from the SDK's `history`, not from these events.
 
+**A hosted tool call** (web search, for example) reaches this package after its reply has
+closed, on the Responses API and elsewhere. In this version it gets a turn of its own,
+after the answer's. That turn has the call and its result, and closes as `aborted` with
+the reason `stream-truncated`, although nothing went wrong. The answer's own turn closes
+as `success`.
+
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
 SDK's events, it is only named, in an `ext.openai.unparsed` event
@@ -293,9 +299,10 @@ whether it is one. If you write your own `Model` class, put full reasoning in
 
 When text was left out of a block, with a summary or without one, the block's
 `providerMetadata.reasoningText` is `"omitted"`, on `reasoning.end` and in the stored
-block. Reasoning that has no complete block gets no such mark: in a reply that was cut,
-or in an event that came too late. The key is this package's own, not one OpenAI sends,
-and it is not for a provider.
+block. The mark can be missing on a Responses reply whose reasoning block was filled or
+closed before `response.completed` said what was left out: when the reply was cut or
+failed, or when you filter or reorder the stream. The text is left out there too. The key
+is this package's own, not one OpenAI sends, and it is not for a provider.
 
 ## When you stop a run
 
