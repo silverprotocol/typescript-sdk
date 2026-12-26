@@ -154,7 +154,7 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
 - **Answer every ask in one message.** If one is missing, the SDK runs the approved
   tools and then fails; before ai 6.0.43 it goes on without the missing result.
 - **Take the decision on your server,** for the asks it stored. Set the
-  SDK's `experimental_toolApprovalSecret` (ai 7) too, see
+  SDK's `experimental_toolApprovalSecret` (ai 6.0.202 and later) too, see
   [Answering an approval](#answering-an-approval).
   This package leaves the request's `signature` out of every event on purpose:
   whoever holds a signed request can approve that call. It is only in the SDK's
@@ -318,17 +318,70 @@ it is then the same, but the request is another one.
   whether the call ran: check that first, then ask again if it did not.
 - **An answer that finds no open request runs nothing.** When a pause is over, delete what
   is left of it, its answers too.
+- **Check who answers.** An answer counts only when your server has checked that this
+  person may give it: that they may see this session, and may approve this call. Knowing
+  an `askId` is not a permission. Another agent, also one that calls yours, is never that
+  person.
+- **Only your server writes an answer.** Build the message for the framework yourself,
+  from the text of the client's message and from files as parts that your server builds.
+  Never pass on its parts as they came, a tool result, a history or a saved run that a
+  client sent: one of them can be the answer to an open request, or a result that the
+  client wrote itself. A call then runs without a yes, or looks as if it had run.
+- **A client's text is still the client's.** Some frameworks act on what a text or a part
+  names, for example by fetching an address. Check it first, and build every part on your
+  server.
+- **A stopped or failed run ends its pause.** When a person stops a run, your app gives it
+  up, or the run fails after it has asked, delete its open requests from your store, saved
+  ones too, before anything else runs: an answer that arrives later must find no open
+  request. Where the framework still holds a question that nobody has answered, close it
+  there as refused, without starting a run: the model must not get a turn, and no other
+  tool may run. A request that already got its yes may have run: never answer it again,
+  and never report it as refused; find out whether it ran, or tell the model that it may
+  have.
 - **If two requests of one pause have the same `askId`,** refuse both.
-- **To remember a permission,** such as "always allow", store your own rule about the tool
-  and its input, never an old answer.
+- **To remember a permission,** such as "always allow", store your own rule about the
+  tool, its server and its input, never an old answer.
 - **Answers that you have stored so far:** delete those that are not tied to one pause, and
   ask again for requests that are still open.
 
 **With the AI SDK:**
 
-- **Set `experimental_toolApprovalSecret` in every app that asks for approvals** (ai 7). It
-  makes the SDK sign each approval request and check the signature when the answer comes
-  back.
+- **Build each message on your server,** from the client's text and from files that your server
+  loaded. Never pass on a message that a client wrote. Otherwise a client can answer its own
+  approval, or make the model believe that a tool ran.
+- **Take the history from your own store, never from the client.** The SDK's chat transport
+  sends the whole list of messages from the browser by default. A client can change that list,
+  and a tool then runs with other arguments, or without the model ever having called it.
+- **Never pass on a file address that a client sent.** Load the file on your server from a place
+  you trust, and give the SDK its bytes. Otherwise your server fetches an address that the
+  client chose.
+- **Set `experimental_toolApprovalSecret` in every app that asks for approvals** (ai 6.0.202
+  and later). It makes the SDK sign each approval request and check the signature when the
+  answer comes back, so a request that your server did not make, or whose arguments were
+  changed, runs nothing. It does not replace the points above: a client can still answer a
+  real request, and the rest of a history is not signed. Before ai 6.0.202 there is no such
+  option.
+- **After Stop, when a run fails, or when the user writes something new instead of answering,
+  take the open requests out of your store first.** That is what stops a late yes; a refusal in
+  the messages does not. A yes that comes later still runs the tool, also after the user's next
+  message, if the run had ended with its question, if the provider reported an error after the
+  question, or if the stream ended without a finish.
+- **Then store `closeCalls()` (at the end of this section), and start no run for it.** It
+  writes a refusal for each call that waited: no model is asked, no tool runs, and the user's
+  next message works. A no that you send through `streamText` instead gives the model a turn,
+  and it can run tools that need no approval although the user pressed Stop. With nothing
+  stored, the next message fails (before ai 6.0.43, the model sees calls without results). A
+  run that you stop before it ends, or whose connection breaks, leaves no messages to store
+  and nothing to close.
+- **`closeCalls()` leaves out a tool that the provider runs,** such as a hosted MCP tool: a
+  refusal would reach the provider as a result without its call. The next request then doesn't
+  mention that call. We saw this in the requests that the SDK makes for OpenAI; what the
+  service itself does with a request left open, we have not run.
+- **If the run that you started with an answer fails or is stopped, keep its results.** The
+  approved tools have run by then, but unless the run ended with an error that the provider
+  reported, the SDK gives you no messages for it. Without them the model doesn't know that the
+  tool ran, and may ask for it again. Never report such a call as refused. Store your answers,
+  then `closeCalls(seen, answers)`: `seen` are the parts of that run's stream.
 - **The SDK accepts the same answer again,** also with the secret, and the tool then runs
   again. "Only once" is your check: remove the ask from your store before you start the run
   that answers it.
@@ -339,6 +392,26 @@ it is then the same, but the request is another one.
   `toolCall.input`.
 - **If two calls of one reply have the same `toolCallId`,** answer no to every request of
   that reply.
+
+`calls` are the `tool-call` parts of the reply that asked, `asks` its requests:
+
+```ts
+// What became of the calls that waited, for your stored messages. It asks no model and runs no tool.
+function closeCalls(seen: TextStreamPart<ToolSet>[] = [], answers?: ToolModelMessage): ToolModelMessage[] {
+  const content = asks.flatMap((ask) => {
+    const call = calls.find((c) => c.toolCallId === ask.toolCallId);
+    if (call === undefined || call.providerExecuted) return []; // a tool that the provider runs needs nothing here
+    const part = seen.find((p) => (p.type === "tool-result" && !p.preliminary || p.type === "tool-error") && p.toolCallId === call.toolCallId);
+    const yes = answers?.content.some((a) => a.type === "tool-approval-response" && a.approvalId === ask.askId && a.approved);
+    const output = part?.type === "tool-result" ? { type: "json" as const, value: part.output ?? null }
+      : part ? { type: "error-text" as const, value: "The tool failed." }
+      : yes ? { type: "error-text" as const, value: "Unknown: this may have run. Check before you try again." }
+      : { type: "execution-denied" as const };
+    return [{ type: "tool-result" as const, toolCallId: call.toolCallId, toolName: call.toolName, output }];
+  });
+  return content.length > 0 ? [{ role: "tool", content }] : [];
+}
+```
 
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
