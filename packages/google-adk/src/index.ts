@@ -390,7 +390,12 @@ export interface AdkEvent {
   };
   /** Gemini grounding metadata (search result chunks, citations, search widget). */
   groundingMetadata?: {
-    groundingChunks?: Array<{ web?: { uri?: string; title?: string } }>;
+    groundingChunks?: Array<{
+      web?: { uri?: string; title?: string };
+      retrievedContext?: { uri?: string; title?: string; pageNumber?: number };
+      maps?: { uri?: string; title?: string; placeId?: string };
+      image?: { sourceUri?: string; imageUri?: string; title?: string };
+    }>;
     groundingSupports?: Array<{
       groundingChunkIndices?: number[];
       confidenceScores?: number[];
@@ -1716,15 +1721,152 @@ function functionResponseToToolDoneFields(
   return { content: [{ type: "data", name, data: response }] };
 }
 
+// ─── groundingMetadata.groundingChunks → source ids and payloads ──────────────
+// A turn can hold several grounded model calls, and each counts its chunks from
+// 0; in SSE, ADK also repeats a call's metadata on the event that closes it. So
+// a turn gives each distinct chunk one id: a chunk it has seen keeps its id and
+// yields no second `source`, and a new one takes `grounding_<index>`, or the
+// next number no chunk of the turn uses.
+
+/** One turn's grounding sources. */
+interface GroundingSources {
+  /** A chunk (as sorted-key JSON, with its count among equal chunks of its set) → its id. */
+  readonly idByChunk: Map<string, string>;
+  /** Every number an id has. */
+  readonly used: Set<number>;
+  /** No number below it is free. */
+  next: number;
+  /** The model call each source (aggregateWindowKey) is in. */
+  readonly calls: Map<string, GroundedCall>;
+}
+
+/** What one model call's metadata has said so far. */
+interface GroundedCall {
+  /** The ids of its latest chunk list, by index. */
+  ids: readonly string[];
+  /** Ids of indices it cited that no list of its own has held yet. */
+  readonly waiting: Map<number, string>;
+  /** A chunk of it had a finishReason: only ADK's repeat still belongs to it. */
+  ended: boolean;
+}
+
+/** A new id: the index's own number, or the first free one when it is taken. */
+function mintSourceId(sources: GroundingSources, index: number): string {
+  let number = index;
+  if (sources.used.has(index)) {
+    while (sources.used.has(sources.next)) sources.next += 1;
+    number = sources.next;
+  }
+  sources.used.add(number);
+  return `grounding_${number}`;
+}
+
+/** The model call an event's grounding metadata belongs to. A call's indices
+ *  count its own chunks, so nothing of an ended call is read for the next. */
+function groundedCallOf(sources: GroundingSources, source: string, event: AdkEvent): GroundedCall {
+  const open = sources.calls.get(source);
+  const answered = (event.content?.parts ?? []).some((part) => part.functionResponse !== undefined);
+  const call = open === undefined || answered || (open.ended && event.partial === true) ? { ids: [], waiting: new Map<number, string>(), ended: false } : open;
+  const finished = event.finishReason !== undefined || event.turnComplete === true;
+  if (event.partial !== true && (finished || call.ended)) sources.calls.delete(source);
+  else {
+    if (event.partial === true && finished) call.ended = true;
+    sources.calls.set(source, call);
+  }
+  return call;
+}
+
+/** Read a chunk list: the call's source ids by index, and the sources to emit.
+ *  A chunk its call cited before listing it takes the id that citation has,
+ *  also when the turn knows the page: the citation must find it. */
+function readGroundingChunks(sources: GroundingSources, call: GroundedCall, chunks: unknown): ReadonlyArray<{ id: string; index: number; chunk: JsonValue }> {
+  if (!Array.isArray(chunks)) return [];
+  const added: Array<{ id: string; index: number; chunk: JsonValue }> = [];
+  const equalSoFar = new Map<string, number>();
+  call.ids = chunks.map((raw: unknown, index): string => {
+    const chunk = JsonValue.parse(raw ?? null);
+    const json = canonicalJson(chunk);
+    const nth = equalSoFar.get(json) ?? 0;
+    equalSoFar.set(json, nth + 1);
+    const key = `${nth}:${json}`;
+    const cited = call.waiting.get(index);
+    const known = sources.idByChunk.get(key);
+    if (cited === undefined && known !== undefined) return known;
+    const id = cited ?? mintSourceId(sources, index);
+    call.waiting.delete(index);
+    if (known === undefined) sources.idByChunk.set(key, id);
+    added.push({ id, index, chunk });
+    return id;
+  });
+  return added;
+}
+
+/** A support's chunk indices, or none when one is not a list position: the list
+ *  comes from the provider or a relayed remote agent. */
+function chunkIndicesOf(indices: unknown): number[] {
+  if (!Array.isArray(indices)) return [];
+  const positions = indices.filter((i: unknown): i is number => Number.isSafeInteger(i) && Number(i) >= 0);
+  return positions.length === indices.length ? positions : [];
+}
+
+/** The `source` payload of one grounding chunk. A chunk with a web address is a
+ *  link; any other is a document with its title. For a chunk that is not a web
+ *  page, providerMetadata.google names its kind and holds what a host needs to
+ *  find it. The passage a retrieval tool read (`text`, `ragChunk`), its custom
+ *  metadata and Maps review snippets are not carried: they can hold more of a
+ *  private document than the answer shows. */
+function groundingSource(chunk: JsonValue): Pick<Extract<AgEvent, { type: "source" }>, "source" | "providerMetadata"> {
+  const kinds = isJsonObject(chunk) ? Object.keys(chunk).filter((k) => isJsonObject(chunk[k])) : [];
+  const known = ["web", "retrievedContext", "maps", "image"].find((k) => kinds.includes(k));
+  // A kind this facet does not know: a document that names the kind only.
+  if (known === undefined && kinds[0] !== undefined) return { source: { type: "document" }, providerMetadata: AgProviderMeta.parse({ google: { groundingChunk: kinds[0] } }) };
+  const kind = known;
+  const held = isJsonObject(chunk) && kind !== undefined ? chunk[kind] : undefined;
+  const text = (key: string): string | undefined => (held !== undefined && isJsonObject(held) ? stringMember(held, key) : undefined);
+  const title = text("title");
+  const uri = kind === "image" ? (text("sourceUri") ?? text("imageUri")) : text("uri");
+  const isLink = uri !== undefined && (kind === "web" || /^https?:/i.test(uri));
+  const source = isLink
+    ? { url: uri, ...(title !== undefined ? { title } : {}) }
+    : { type: "document" as const, ...(title !== undefined ? { title } : {}) };
+  if (kind === undefined || kind === "web") return { source };
+  const page = held !== undefined && isJsonObject(held) ? finiteNumber(held["pageNumber"]) : undefined;
+  const placeId = text("placeId");
+  const imageUri = text("imageUri");
+  return {
+    source,
+    providerMetadata: AgProviderMeta.parse({
+      google: {
+        groundingChunk: kind,
+        ...(uri !== undefined && !isLink ? { uri } : {}),
+        ...(page !== undefined ? { pageNumber: page } : {}),
+        ...(placeId !== undefined ? { placeId } : {}),
+        ...(imageUri !== undefined ? { imageUri } : {}),
+      },
+    }),
+  };
+}
+
 // ─── groundingMetadata.groundingSupports → ONE citations[] (audit M22) ────────
 // Each `groundingSupports` entry is a distinct SEGMENT of the SAME grounded text
 // output (its own offsets + sourceIds, self-contained), so collecting them into
 // one array — attached to the ONE streamed text block's `text.end` — is correct:
 // no per-segment supplement block, no duplicate-fold.
 function mapGroundingCitations(
-  gm: AdkEvent["groundingMetadata"]
+  gm: AdkEvent["groundingMetadata"],
+  sources: GroundingSources,
+  call: GroundedCall,
 ): AgCitation[] | undefined {
   if (gm?.groundingSupports === undefined || gm.groundingSupports.length === 0) return undefined;
+  // An index with no chunk yet has an id only a later list of its call can use,
+  // so it never names another call's page.
+  const idAt = (index: number): string => {
+    const known = call.ids[index] ?? call.waiting.get(index);
+    if (known !== undefined) return known;
+    const id = mintSourceId(sources, index);
+    call.waiting.set(index, id);
+    return id;
+  };
   return gm.groundingSupports.map((support: unknown): AgCitation => {
     // genai types these members (numbers, a string, number lists). A value of
     // another type has no AgCitation home: the citation takes the member's
@@ -1739,7 +1881,7 @@ function mapGroundingCitations(
       startIndex: read.startIndex ?? 0,
       endIndex: read.endIndex ?? 0,
       bounds: "[start,end)",
-      sourceIds: (read.chunkIndices ?? []).map((i) => `grounding_${i}`),
+      sourceIds: chunkIndicesOf(read.chunkIndices).map(idAt),
       ...(read.scores !== undefined ? { confidenceScores: read.scores } : {}),
       citedText: read.text ?? "",
       indexFrame: "response",
@@ -2481,7 +2623,8 @@ function driveAdkTopLevel(
   reserved: ReservedAskState,
   streamedTranscription: Map<string, string>,
   carriedModelVersion: Map<string, string>,
-  turnClosed: boolean
+  turnClosed: boolean,
+  addedSources: ReadonlyArray<{ id: string; index: number; chunk: JsonValue }>
 ): void {
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
   // a `finished: true` transcription whose text is the chunks joined
@@ -2565,16 +2708,9 @@ function driveAdkTopLevel(
   // id-less per-segment supplement blocks, one per grounding segment).
   if (event.groundingMetadata !== undefined) {
     const gm = event.groundingMetadata;
-    if (gm.groundingChunks !== undefined) {
-      gm.groundingChunks.forEach((chunk, chunkIndex) => {
-        if (chunk.web?.uri !== undefined) {
-          a.emit({
-            type: "source",
-            sourceId: `grounding_${chunkIndex}`,
-            source: { url: chunk.web.uri, title: chunk.web.title },
-          });
-        }
-      });
+    // chunkIndex rides where the id's number is not the chunk's own index.
+    for (const { id, index, chunk } of addedSources) {
+      a.emit({ type: "source", sourceId: id, ...groundingSource(chunk), ...(id !== `grounding_${index}` ? { chunkIndex: index } : {}) });
     }
     if (gm.searchEntryPoint?.renderedContent !== undefined) {
       a.emit({
@@ -3409,6 +3545,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // instance (one invoke, per §8.0's lifetime rule).
   // Per-turn, per-kind block ordinals (INV-BLOCK); lives as long as the invoke.
   const blockIds: BlockIdMint = new Map();
+  // Each turn's grounding sources, so an id names one source (readGroundingChunks).
+  const groundingByTurn = new Map<string, GroundingSources>();
   // Each withheld message of a failed relay call this invoke, with its statement.
   const withheldMessages = new Map<string, string>();
   const toolCallMint: ToolCallMintState = {
@@ -4090,7 +4228,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // the FIRST such part in this event's `parts[]` is the citation carrier for
     // ALL of this event's groundingSupports segments — attached at that one
     // part's text.end below (never a per-segment supplement block).
-    const citations = mapGroundingCitations(event.groundingMetadata);
+    const turnSources = groundingByTurn.get(turnId) ?? { idByChunk: new Map(), used: new Set(), next: 0, calls: new Map() };
+    groundingByTurn.set(turnId, turnSources);
+    const groundedCall = groundedCallOf(turnSources, aggregateWindowKey(turnId, event), event);
+    const addedSources = readGroundingChunks(turnSources, groundedCall, event.groundingMetadata?.groundingChunks);
+    const citations = mapGroundingCitations(event.groundingMetadata, turnSources, groundedCall);
     const citedPartIndex =
       citations !== undefined
         ? parts.findIndex(
@@ -4275,7 +4417,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId)); // standalone and content arms
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId), addedSources); // standalone and content arms
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);

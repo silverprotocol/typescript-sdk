@@ -256,7 +256,7 @@
         },
         "groundingMetadata": {
           "disposition": "handled",
-          "note": "mapGroundingCitations() (per-segment citations attached to the ONE grounded text block's text.end) + driveAdkTopLevel's `source`/`display.required` emission from groundingChunks/searchEntryPoint."
+          "note": "mapGroundingCitations() (per-segment citations attached to the ONE grounded text block's text.end) + driveAdkTopLevel's `source`/`display.required` emission from groundingChunks/searchEntryPoint. Every chunk kind yields a source (groundingSource): a web address as a link, else a document with its title; for a kind other than web, providerMetadata.google names the kind and holds an address that is no web link, pageNumber, placeId and imageUri; an unknown kind is a document that names the kind only. A source id names one source in its turn (readGroundingChunks). NOT carried, except inside an event the facet cannot read (ext.google.unparsed holds it whole): a chunk's retrieved text, ragChunk, customMetadata, documentName, fileSearchStore and mediaId, Maps text, route and placeAnswerSources, and domain; webSearchQueries, retrievalQueries, imageSearchQueries, retrievalMetadata, googleMapsWidgetContextToken and sourceFlaggingUris."
         },
         "partial": {
           "disposition": "handled",
