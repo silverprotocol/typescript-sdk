@@ -173,7 +173,9 @@ const forClient = (e: AgEvent): AgEvent => {
 ```
 
 `ext.openai.dropped-call` holds a tool result that arrived after a handoff had
-released its call, images and files included. This empties every
+released its call, images and files included. The code also
+takes out the screenshots of a computer tool, which can show anything on the screen,
+and generated images: both are `file` blocks in a `tool.done`. It empties every
 `ext.openai.unparsed` event, not only those of tool results. It leaves text alone,
 so a URL or a file the SDK turned into text still arrives.
 

@@ -4838,6 +4838,20 @@ describe("README — keeping a tool's images and files from clients", () => {
     expect(r.result().turns).toEqual(fold(evs).result().turns);
   });
 
+  it("a computer tool's screenshot and a generated image are taken out too", () => {
+    const PNG = "iVBORw0KGgoAAAA=";
+    const screenshot = (output: string): JsonValue[] => [
+      runItem("tool_called", { type: "tool_call_item", rawItem: { type: "computer_call", callId: "call_cu", status: "completed", action: { type: "screenshot" }, id: "cu_1" } }),
+      runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "computer_call_result", callId: "call_cu", output: { type: "computer_screenshot", data: output } }, output }),
+    ];
+    const generated = runItem("tool_called", { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "ig_1", name: "image_generation_call", status: "completed", output: PNG, providerData: { type: "image_generation_call" } } });
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    const evs = [rawModel({ type: "response.created", response: { id: "r" } }), ...screenshot(`data:image/png;base64,${PNG}`), generated].flatMap((e) => n.push(e)).concat(n.flush());
+    expect(JSON.stringify(evs).split(PNG).length - 1).toBe(2);
+    expect(JSON.stringify(evs.map(forClient))).not.toContain(PNG);
+    expect(fold(evs.map(forClient)).needsResync).toBe(false);
+  });
+
   it("control: leaving the events out stops the fold", () => {
     expect(fold(run().filter((ev) => ev.type !== "ext.openai.unparsed")).needsResync).toBe(true);
   });
