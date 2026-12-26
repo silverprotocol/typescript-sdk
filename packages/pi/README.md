@@ -103,7 +103,8 @@ reason. It is not on the live ask, and an app may show it to a person.
 | User messages Pi repeats | not emitted; a steered message leaves no mark in the record |
 | Tool `details` | left out; the result says so in `_meta["silverprotocol/piToolRun"].detailsOmitted` |
 | Diagnostics | type and error code only, with `detailsOmitted: true` when there were details |
-| A tool result's `timestamp`, a diagnostic's `timestamp`, a deferred reply's `data`, and `nestedCalls` | left out, with no mark |
+| `nestedCalls`, which the `Agent` class never sets | left out, with `nestedCallsOmitted: true` on the result or in an ext event |
+| A deferred reply's `data` (Pi's own state), and the `timestamp` of a tool result or a diagnostic | left out, with no mark |
 | Custom messages | **sent whole**, live only |
 | Event types this package doesn't know | sent without system messages or a tool's `details`, live only |
 
@@ -117,9 +118,9 @@ carried.
 message types, or filter the `ext` events before you send them on.
 
 **Events this package doesn't know are sent too, minus two things.** A message whose
-`role` is exactly `"system"` keeps only that `role`. `details` are removed from a
-tool-result message, and from an object that names a `toolCallId`, its `result` and
-its `partialResult`. Anything else in them is sent as it came.
+`role` is exactly `"system"` keeps only that `role`. `details` and `nestedCalls` are
+removed from a tool-result message, and from an object that names a `toolCallId`, its
+`result` and its `partialResult`. Anything else in them is sent as it came.
 
 **Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
 `turn.done.outcome.message` when the model refused or was stopped for safety. If

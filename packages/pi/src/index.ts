@@ -107,6 +107,9 @@ const TOOL_RUN_META = "silverprotocol/piToolRun";
 /** Says that a tool result (in {@link TOOL_RUN_META}) or a diagnostic had `details`
  *  and they were left out. It never says what was in them. */
 const DETAILS_OMITTED = "detailsOmitted";
+/** The same for the record of the calls a tool made to other tools. The `Agent`
+ *  class never sets one, so this mark says that something else produced the event. */
+const NESTED_CALLS_OMITTED = "nestedCallsOmitted";
 /** The ext event that stands in for a system message. */
 const SYSTEM_OMITTED = "system-message-omitted";
 const THREAD_ID = "pi";
@@ -143,7 +146,7 @@ function systemCounts(m: { [k: string]: unknown }): Rec {
 function projectMessage(m: unknown): Rec {
   if (!isObj(m)) return {};
   if (m["role"] === "system") return systemCounts(m);
-  if (m["role"] === "toolResult") return withoutDetails(rec(json(m)) ?? {});
+  if (m["role"] === "toolResult") return withoutRecords(rec(json(m)) ?? {});
   if (m["role"] !== "assistant") return rec(json(m)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
   if (Array.isArray(m["diagnostics"])) {
@@ -200,7 +203,7 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined):
     case "tool_execution_update":
     case "tool_execution_end": {
       const result = rec(json(type === "tool_execution_end" ? e["result"] : e["partialResult"])) ?? {};
-      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutDetails(result) };
+      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutRecords(result) };
     }
     default: {
       const native = rec(withoutPrivate(json(e))) ?? {};
@@ -220,12 +223,16 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
 /** Whether a `details` member holds anything worth a mark. */
 const hasDetails = (v: unknown): boolean => v !== undefined && v !== null && !(isObj(v) && Object.keys(v).length === 0);
 
-/** `o` without its `details`, marked when there was something in them. They are
- *  the tool's own host-side record: any tool can put local paths or file patches
- *  there, and the model never reads them. Dropped in the projection, so no path
- *  can emit them. */
-function withoutDetails({ details, ...rest }: Rec): Rec {
-  return hasDetails(details) ? { ...rest, [DETAILS_OMITTED]: true } : rest;
+/** `o` without its `details` and `nestedCalls`, marked when there was something in
+ *  them. Both are host-side records of the tool: they can hold local paths, file
+ *  patches or another call's arguments, and the model never reads them. Dropped in
+ *  the projection, so no path can emit them. */
+function withoutRecords({ details, nestedCalls, ...rest }: Rec): Rec {
+  return {
+    ...rest,
+    ...(hasDetails(details) ? { [DETAILS_OMITTED]: true } : {}),
+    ...(hasDetails(nestedCalls) ? { [NESTED_CALLS_OMITTED]: true } : {}),
+  };
 }
 
 /** The same for an event this facet does not know, and for system messages: a
@@ -238,10 +245,10 @@ function withoutPrivate(v: JsonValue): JsonValue {
   if (v["role"] === "system") return { role: "system" }; // the counts belong to the marker only
   let o: Rec = Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutPrivate(x)]));
   if ("toolCallId" in o || o["role"] === "toolResult") {
-    o = withoutDetails(o);
+    o = withoutRecords(o);
     for (const k of ["result", "partialResult"]) {
       const r = rec(o[k]);
-      if (r !== undefined) o[k] = withoutDetails(r);
+      if (r !== undefined) o[k] = withoutRecords(r);
     }
   }
   return o;
@@ -725,7 +732,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   function toolResult(wire: string, turn: string, result: Rec, isError: boolean, extra: { more?: boolean; denied?: boolean; run?: Rec }): void {
     const structured = result["structuredContent"];
     const outcome = extra.denied === true ? "denied" : isError ? "error" : "ok";
-    const run: Rec = { ...pick(result, ["usage", "terminate", DETAILS_OMITTED]), ...extra.run };
+    const run: Rec = { ...pick(result, ["usage", "terminate", DETAILS_OMITTED, NESTED_CALLS_OMITTED]), ...extra.run };
     a.toolDone({
       toolCallId: wire,
       turnId: turn,
@@ -804,10 +811,12 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     const n = landed.get(native) ?? 0;
     if (n > 0) {
       landed.set(native, n - 1); // repeats the result already landed
+      // Only this message says it, and the result is gone: mark it on its own.
+      if (m[NESTED_CALLS_OMITTED] === true) frame("toolResult", pick(m, ["role", "toolCallId", NESTED_CALLS_OMITTED]));
       return;
     }
     const running = active.get(native) ?? [];
-    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage", DETAILS_OMITTED]) };
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage", DETAILS_OMITTED, NESTED_CALLS_OMITTED]) };
     const events = ended.get(native) ?? [];
     if (events.length > 0 && running[0] !== undefined) {
       // Messages come in call order. Take the end event with this message's

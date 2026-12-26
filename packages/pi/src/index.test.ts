@@ -567,6 +567,25 @@ describe("tools", () => {
     expect(JSON.stringify(r.of("ext.silverprotocol.frame"))).toContain("again");
   });
 
+  it("never emits the calls a tool made to other tools, and marks that there were some", () => {
+    const nestedCalls = { calls: [{ id: "n1", name: "read", arguments: { path: "/secret" }, status: "ok" }], complete: true };
+    const one = [...OPEN, ...callReply(call("c1"))];
+    const mark = { nestedCallsOmitted: true };
+    const repeated = run([...one, toolEnd("c1"), toolMsg("c1", { nestedCalls }), CALL_END, CLOSE]);
+    expect(repeated.of("tool.done")).toHaveLength(1);
+    expect(repeated.of("ext.silverprotocol.frame")).toMatchObject([{ kind: "toolResult", frame: { role: "toolResult", toolCallId: "c1", ...mark } }]);
+    const landed = run([...one, toolMsg("c1", { nestedCalls }), CALL_END, CLOSE]);
+    expect(landed.of("tool.done")).toMatchObject([{ _meta: { "silverprotocol/piToolRun": mark } }]);
+    const unknown = run([...OPEN, { type: "batch_new", results: [{ toolCallId: "c1", nestedCalls }] }, CLOSE]);
+    expect(unknown.of("ext.silverprotocol.unparsed").concat(unknown.of("ext.silverprotocol.frame"))).toHaveLength(1);
+    for (const r of [repeated, landed, unknown]) {
+      expect(JSON.stringify(r.out)).not.toMatch(/secret|"nestedCalls"/);
+      expect(JSON.stringify(r.out).match(/"nestedCallsOmitted":true/g)).toHaveLength(1);
+    }
+    const none = run([...one, toolEnd("c1"), toolMsg("c1"), CALL_END, CLOSE]);
+    expect(JSON.stringify(none.out)).not.toContain("nestedCallsOmitted");
+  });
+
   it("reads a result whose content is a plain string", () => {
     const r = run([...OPEN, toolMsg("old", { content: "plain" }), ...textReply(), CLOSE]);
     expect(r.of("tool.done")).toMatchObject([{ content: [{ type: "text", text: "plain" }] }]);

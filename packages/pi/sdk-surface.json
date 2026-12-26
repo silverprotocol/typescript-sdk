@@ -417,8 +417,8 @@
           "note": "Carried in _meta[\"silverprotocol/piToolRun\"].usage; it is the tool's own spend, so it never joins the turn's usage."
         },
         "ToolResultMessage.nestedCalls": {
-          "disposition": "silently-dropped",
-          "note": "Calls a tool made to other tools. Set only by Pi's coding agent, which this facet does not support; the Agent class never sets it. The README lists it."
+          "disposition": "not-applicable",
+          "note": "Never emitted: the calls a tool made to other tools, with their arguments. Set only by Pi's coding agent, which this facet does not support; the Agent class never sets it. nestedCallsOmitted: true marks it, on the tool.done this message lands or in a frame when the result already landed."
         },
         "ToolResultMessage.isError": {
           "disposition": "handled",
@@ -622,7 +622,7 @@
         },
         "DeferredHandle.data": {
           "disposition": "silently-dropped",
-          "note": "Provider conversion state with no declared content. No mark is emitted; the README lists it."
+          "note": "Provider conversion state with no declared content. No mark is emitted; the README lists it. The rest of the handle is carried."
         },
         "AssistantMessageDiagnostic.type": {
           "disposition": "carried",
