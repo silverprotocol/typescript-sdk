@@ -3137,9 +3137,12 @@ export const ADK_HOST_COMPLETE_TYPE = "__host_complete__";
  * a host passes the usage of unreported work, never a total); a turn whose
  * pause was signalled closes paused first, and the error then closes on a
  * new top-level turn (spec §8.0 item 26). The shape matches the OpenAI
- * facet's sentinel. A host may build it from the caught Error itself
- * (`Object.assign(err, { type: "__host_error__", code })`): the sentinel is
- * read from the raw native, so the Error's own message is kept.
+ * facet's sentinel. The message
+ * goes to whoever reads the stream: when an error's text may hold a URL or a
+ * header, a host pushes a message it wrote itself, not the caught one. The
+ * caught Error may be the sentinel (`Object.assign(err, { type:
+ * "__host_error__", code })`), and then its own message is sent: the sentinel is
+ * read from the raw native.
  */
 export const ADK_HOST_ERROR_TYPE = "__host_error__";
 
