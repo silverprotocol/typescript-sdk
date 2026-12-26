@@ -273,7 +273,7 @@ not start, and in the middle of an answer. Tell the normalizer, or the client
 does not learn of the failure:
 
 ```ts
-const abort = new AbortController(); // abort.abort() cancels the run
+const abort = new AbortController(); // to stop a run, see "Stopping a run"
 try {
   for await (const native of query({ prompt, options: { abortController: abort } })) send(n.push(native));
 } catch {
@@ -286,7 +286,7 @@ send(n.flush());
   reads the stream, and the SDK's text can hold paths on your machine. Write your
   own `code` and `message`, as above.
 - **Do not push for a cancel of your own.** The SDK throws then too. `flush()`
-  alone closes the open turn, as `turn.abort`.
+  alone closes a turn that is still open, as `turn.abort`.
 - The open turn closes as `turn.error` with your `code` and `message`, also when
   the SDK had already reported an API error on it. If no turn is open, a new one
   carries the error. A subagent that is still running closes first, as
@@ -402,6 +402,34 @@ or `hook_stopped`, takes this close. A host that turns the marking off
 result, which closes as `turn.done`. The marked
 `error_during_execution` result with `stopped_by_permission_check: true`
 closes as an interruption (see Interrupted turns).
+
+### Stopping a run
+
+`abortController.abort()` and `close()` end Claude Code, but not at once. It has
+up to about two seconds to finish, and it keeps working in that time:
+
+- It can complete the answer and call the model again. After `abort()`, the turn
+  can then close as `turn.done`, not as `turn.abort`.
+- It can start a tool that is already allowed, such as `Bash` or `Write`, or a
+  tool of an MCP server that runs outside your process.
+- A command that is running goes on.
+
+A call that must reach your process first does not start: one that a `PreToolUse`
+hook or `canUseTool` has to answer, or a tool made with `createSdkMcpServer`.
+
+To stop right away, call `interrupt()` on the query, and abort after that:
+
+```ts
+await run.interrupt(); // run = query({ prompt: messages, options })
+abort.abort();
+```
+
+The SDK supports `interrupt()` when `prompt` is a stream of messages, not a
+string. The running command stops, no new tool starts, and the turn closes as
+`turn.abort`. A command in the background goes on until Claude Code has ended.
+Nothing undoes what a tool has already done.
+
+We saw this with SDK 0.3.292, 0.3.348 and 0.3.358.
 
 ### Interrupted turns
 
