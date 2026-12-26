@@ -21,7 +21,10 @@ function joined(timeline: readonly TimelineItem[]): TimelineItem[] {
 }
 
 /** A run did what the script says: what a scenario expects of one view. */
-export interface Expected extends Omit<View, "models" | "tokens" | "timeline"> {
+export interface Expected extends Omit<View, "models" | "tokens" | "timeline" | "speakers"> {
+  /** Set when a second agent answers: its text, once, under its name. The rest of the conversation is then not compared,
+   *  because each framework has its own way back to the first agent. */
+  helper?: { name: string; text: string };
   /** `result: null`: the framework writes this text, so it is not compared. */
   timeline: Array<Exclude<TimelineItem, { kind: "tool" }> | (Omit<Extract<TimelineItem, { kind: "tool" }>, "result"> & { result: string | null })>;
   /** null: the model never reported them. */
@@ -38,6 +41,17 @@ export function compare(expected: readonly Expected[], views: readonly View[]): 
     const got = views[i];
     if (got === undefined) continue;
     const add = (what: string, e: unknown, a: unknown) => { if (!same(e, a)) found.push({ run: i + 1, what, expected: e, actual: a }); };
+
+    add("how the run ended", want.ended, got.ended);
+    add("told finished too early", want.finishedTooEarly, got.finishedTooEarly);
+    add("client needs a snapshot", want.needsResync, got.needsResync);
+    if (want.helper !== undefined) {
+      const { name, text } = want.helper;
+      const said = got.speakers.filter((s) => s.text.replace(/\n/g, "").includes(text));
+      add("how often the second agent's answer appears", 1, said.length);
+      if (said.length > 0) add("who the second agent's answer is from", name, said[0]?.name);
+      continue;
+    }
 
     const names = want.timeline.flatMap((t) => (t.kind === "tool" ? [t.name] : []));
     const texts = (t: readonly { kind: string; text?: string }[], kind = "text") => t.flatMap((x) => (x.kind === kind ? [x.text] : []));
@@ -61,9 +75,7 @@ export function compare(expected: readonly Expected[], views: readonly View[]): 
       add("tool status", card.status, c.status);
       if (card.result !== null) add("tool result", card.result, c.result);
     }
-    add("how the run ended", want.ended, got.ended);
     add("finish reason", want.finishReason, got.finishReason);
-    add("told finished too early", want.finishedTooEarly, got.finishedTooEarly);
     // The card's name is compared above; here only whether the request points to the right card.
     add("waiting for the user", want.waitingFor, got.waitingFor.map((w) => ({ ...w, card: names.find((n) => w.card === n || w.card?.endsWith(`__${n}`) === true) ?? w.card })));
     add("sources", want.sources, got.sources);
@@ -71,7 +83,6 @@ export function compare(expected: readonly Expected[], views: readonly View[]): 
     add("error message", want.error, want.error !== undefined && got.error?.includes(want.error) === true ? want.error : got.error);
     if (want.tokens !== null) add("tokens", want.tokens, got.tokens);
     if (want.models === "one") add("model named", want.models, got.models.length === 1 ? "one" : got.models.length === 0 ? "none" : "several");
-    add("client needs a snapshot", want.needsResync, got.needsResync);
   }
   return found;
 }

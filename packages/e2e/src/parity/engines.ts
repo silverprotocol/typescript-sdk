@@ -21,6 +21,7 @@ import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createVercelNormalizer, VERCEL_HOST_ERROR } from "@silverprotocol/vercel-ai";
 import { createPiNormalizer, PI_HOST_ASK, PI_HOST_DENIED } from "@silverprotocol/pi";
 import type { AgEvent } from "@silverprotocol/core";
+import { HELPER_INSTRUCTIONS } from "./model.js";
 
 /** What the user does: a message, then an answer to the approval that the run asked for, if it asked. */
 export interface Conversation {
@@ -31,6 +32,8 @@ export interface Conversation {
   approval?: "approve" | "deny";
   /** The model thinks, so the engine asks it to show that. */
   thinks?: true;
+  /** A second agent, "helper", has the tool, and the first one gives it the work. */
+  helper?: true;
   /** The user stops the run as soon as text appears. */
   cancels?: true;
 }
@@ -80,8 +83,9 @@ const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
           model: CLAUDE_MODEL,
           systemPrompt: INSTRUCTIONS,
           mcpServers: { app: server },
-          tools: [],
-          allowedTools: [`mcp__app__${TOOL}`],
+          tools: c.helper === true ? ["Agent"] : [],
+          ...(c.helper === true ? { agents: { helper: { description: "Looks up the weather.", prompt: HELPER_INSTRUCTIONS } }, forwardSubagentText: true } : {}),
+          allowedTools: [`mcp__app__${TOOL}`, ...(c.helper === true ? ["Agent"] : [])],
           settingSources: [],
           includePartialMessages: streaming,
           ...(c.thinks === true ? { thinking: { type: "adaptive" as const, display: "summarized" as const } } : {}),
@@ -117,11 +121,12 @@ const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
 const openai: Engine = async (modelUrl, c) => {
   setTracingDisabled(true);
   const runner = new Runner({ modelProvider: new OpenAIProvider({ apiKey: KEY, baseURL: modelUrl, useResponses: true }) });
+  const tools = [openAiTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })];
   const agent = new OpenAiAgent({
     name: "assistant",
     instructions: INSTRUCTIONS,
     model: "gpt-6.1-terra",
-    tools: [openAiTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), needsApproval: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })],
+    ...(c.helper === true ? { handoffs: [new OpenAiAgent({ name: "helper", instructions: HELPER_INSTRUCTIONS, model: "gpt-6.1-terra", tools })] } : { tools }),
   });
   const runs: AgEvent[][] = [];
   const read = async (stream: AsyncIterable<unknown> & { completed: Promise<unknown> }) => {
@@ -153,12 +158,13 @@ const openai: Engine = async (modelUrl, c) => {
 const adk = (streaming: boolean): Engine => async (modelUrl, c) => {
   process.env["GOOGLE_GEMINI_BASE_URL"] = modelUrl;
   process.env["GOOGLE_API_KEY"] = KEY;
+  const tools = [new FunctionTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), requireConfirmation: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })];
   const agent = new LlmAgent({
     name: "assistant",
     model: "gemini-3.8-flash",
     instruction: INSTRUCTIONS,
     ...(c.thinks === true ? { generateContentConfig: { thinkingConfig: { includeThoughts: true } } } : {}),
-    tools: [new FunctionTool({ name: TOOL, description: DESCRIPTION, parameters: z.object({ city: z.string() }), requireConfirmation: c.approval !== undefined, execute: async ({ city }) => c.weather(city) })],
+    ...(c.helper === true ? { subAgents: [new LlmAgent({ name: "helper", description: "Looks up the weather.", model: "gemini-3.8-flash", instruction: HELPER_INSTRUCTIONS, tools })] } : { tools }),
   });
   const runner = new InMemoryRunner({ agent, appName: "parity" });
   const session = await runner.sessionService.createSession({ appName: "parity", userId: "user" });

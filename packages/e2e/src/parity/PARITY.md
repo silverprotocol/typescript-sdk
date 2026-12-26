@@ -8,11 +8,13 @@ difference from the expected view it finds.
 **The expected view** is written by hand from the script: the tool's own name and result, the scripted text, the
 scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
 says `paused` as its finish reason, and a reply names its model. Text that only the framework writes, such as the
-result of a refused tool, is not compared.
+result of a refused tool, is not compared. With a second agent, only its answer is compared, and whose it is: each
+framework has its own way back to the first agent. For Claude that takes the SDK's forwardSubagentText option.
 
 **What this does not cover.** One setup for each framework. Runs without streaming are here only where the framework
 offers them in its event stream. The AI SDK and Pi run on the Anthropic format only. The client takes one user
-message for each run, and it shows text, not data. "same" means the same for what this client shows, not for every field.
+message for each run, and it shows text, not data. "not run": without streaming there is no middle to stop an answer
+in, and the AI SDK and Pi have no second agent of their own. "same" means the same for what this client shows, not for every field.
 
 | Scenario | claude-agent-sdk | claude-agent-sdk, not streaming | openai-agents | google-adk | google-adk, not streaming | vercel-ai | pi |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -26,6 +28,7 @@ message for each run, and it shows text, not data. "same" means the same for wha
 | The model's server refuses the request | 3 | 3 | same | same | same | same | same |
 | The user stops the answer in the middle | same | not run | 1 | 1 | not run | 1 | same |
 | An answer that names its source | same | same | same | 2 | 1 | 1 | 1 |
+| The agent gives the work to a second agent | same | same | 2 | 1 | 1 | not run | not run |
 
 ## The differences
 
@@ -45,6 +48,7 @@ gives us nothing to do it with.
 | openai-agents | finish reason | While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them. | specification | We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH). |
 | openai-agents | tool status | A tool the user refused looks like one that worked. An app that sent the answer itself knows better. | specification | The specification closes a refused function tool as ok (section 8.0, item 20). The SDK marks a tool that ran, so an app can see on the result's extra data that this one did not. It gives the same picture when a guardrail refused the tool, so it does not say that the user did. |
 | openai-agents | how the run ended | A run that the user stopped looks like one whose connection broke. Until this changes, an app that stops a run has to remember that it did. | our choice | The SDK ends its stream without a word about the stop. The app can see it on the SDK's result, but our package has no way to be told. |
+| openai-agents | who the second agent's answer is from | The app sees that the work went to a second agent, but the answer does not say that it is from that agent. | our choice | We put the second agent's name on the hand-over, not on the messages after it. The SDK names the agent on its events, and AgJSON has a field for it on the message. |
 | google-adk | one text in one block | Every piece of an answer is a block of its own. Markdown that spans two pieces breaks. Only when streaming. | our choice | We open and close a block for each chunk ADK sends. The chunks are pieces of one text, so one open block would do. |
 | google-adk | tool result | The card of a tool that returned plain text shows no text, because this client shows only text and not data. | our choice | ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it. |
 | google-adk | tool result | The error's text has a few words in front. | framework limit | ADK adds them. (@google/adk 2.7.0, dist/esm/tools/function_tool.js) |
@@ -55,5 +59,6 @@ gives us nothing to do it with.
 | google-adk | model named | The app cannot show which model answered, except from extra data. | our choice | ADK names the model on the first event of the answer, and we carry it as extra data only. AgJSON has a field for it on the message. |
 | google-adk | thinking | The thinking appears twice, the second time after the answer. Only when streaming. | defect | ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking. |
 | google-adk | order | The same: the second copy of the thinking comes after the answer. Only when streaming. | defect | See the row above. |
+| google-adk | who the second agent's answer is from | The app sees that the work went to a second agent, but the answer does not say that it is from that agent. | our choice | We put the second agent's name on the hand-over, and both agents' texts into one message. ADK names the author on every event, and AgJSON has a field for it on the message. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
 | pi | sources | The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent). | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |

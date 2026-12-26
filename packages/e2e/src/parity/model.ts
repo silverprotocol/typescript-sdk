@@ -24,6 +24,9 @@ export interface Reply {
   hangs?: true;
 }
 
+/** The second agent's instructions. The model knows by them that it speaks as that agent. */
+export const HELPER_INSTRUCTIONS = "You are the helper. You look up the weather with your tool.";
+
 export const INPUT_TOKENS = 100;
 export const OUTPUT_TOKENS = 20;
 
@@ -146,7 +149,14 @@ export interface ScriptedModel {
   close(): Promise<void>;
 }
 
-export async function serveModel(replies: readonly Reply[]): Promise<ScriptedModel> {
+/** The call that gives the work to the second agent, in the form each engine told the model. */
+function giveToHelper(told: readonly string[]): { name: string; args: { [k: string]: unknown } } {
+  if (told.includes("Agent")) return { name: "Agent", args: { subagent_type: "helper", description: "Weather", prompt: "Find the weather in Turin.", run_in_background: false } };
+  if (told.includes("transfer_to_agent")) return { name: "transfer_to_agent", args: { agent_name: "helper" } };
+  return { name: "transfer_to_helper", args: {} };
+}
+
+export async function serveModel(replies: readonly Reply[], helperReplies?: readonly [Reply, Reply]): Promise<ScriptedModel> {
   const answer = (req: IncomingMessage, res: ServerResponse, raw: string): void => {
     const path = req.url ?? "";
     const body = (raw === "" ? {} : JSON.parse(raw)) as Json;
@@ -159,11 +169,15 @@ export async function serveModel(replies: readonly Reply[]): Promise<ScriptedMod
       res.write(events.slice(0, events.findIndex((e) => e.includes(JSON.stringify(first))) + 1).join(""));
     };
     const round = rounds(path, body);
-    const scripted = replies[round];
+    // Each API has its own place for the instructions.
+    const instructions = JSON.stringify([body["system"], body["instructions"], body["systemInstruction"]]);
+    const isHelper = helperReplies !== undefined && instructions.includes(HELPER_INSTRUCTIONS);
+    const idRound = isHelper ? 10 + (raw.includes("21 degrees") ? 1 : 0) : round;
+    const scripted = isHelper ? helperReplies[raw.includes("21 degrees") ? 1 : 0] : replies[round];
     // The script says `weather`; an engine may have told the model a longer name for it (mcp__app__weather).
-    const told = list(body["tools"]).flatMap((t) => (typeof t["name"] === "string" ? [t["name"]] : []));
+    const told = [...list(body["tools"]), ...list(body["tools"]).flatMap((t) => list(t["functionDeclarations"]))].flatMap((t) => (typeof t["name"] === "string" ? [t["name"]] : []));
     const nameOf = (name: string) => told.find((t) => t === name || t.endsWith(`__${name}`)) ?? name;
-    const reply = scripted?.calls === undefined ? scripted : { ...scripted, calls: scripted.calls.map((c) => ({ ...c, name: nameOf(c.name) })) };
+    const reply = scripted?.calls === undefined ? scripted : { ...scripted, calls: scripted.calls.map((c) => (c.name === "GIVE_TO_HELPER" ? giveToHelper(told) : { ...c, name: nameOf(c.name) })) };
     if (req.method !== "POST" || reply === undefined) {
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: { type: "not_found_error", message: `the script has no reply for ${req.method} ${path}, round ${round}` } }));
@@ -171,11 +185,11 @@ export async function serveModel(replies: readonly Reply[]): Promise<ScriptedMod
       const error = { type: "invalid_request_error", code: path.includes("enerateContent") ? 400 : "invalid_request", status: "INVALID_ARGUMENT", message: reply.refuse, param: null };
       res.writeHead(400, { "content-type": "application/json" });
       res.end(JSON.stringify({ type: "error", error }));
-    } else if (path.includes("/messages")) send(anthropic(reply, round, String(body["model"])));
-    else if (path.includes("/responses")) send(openai(reply, round, String(body["model"])));
+    } else if (path.includes("/messages")) send(anthropic(reply, idRound, String(body["model"])));
+    else if (path.includes("/responses")) send(openai(reply, idRound, String(body["model"])));
     else if (path.includes(":generateContent")) {
       // Without streaming, Gemini answers with one body: the pieces in one candidate.
-      const chunks = gemini(reply, round, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown").split("\r\n\r\n").filter((x) => x !== "").map((x) => JSON.parse(x.slice("data: ".length)) as { candidates: Array<{ content: { parts: Json[] } }> });
+      const chunks = gemini(reply, idRound, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown").split("\r\n\r\n").filter((x) => x !== "").map((x) => JSON.parse(x.slice("data: ".length)) as { candidates: Array<{ content: { parts: Json[] } }> });
       const all = chunks.flatMap((x) => x.candidates[0]?.content.parts ?? []);
       const parts = all.reduce<Json[]>((out, part) => {
         const last = out.at(-1);
@@ -186,7 +200,7 @@ export async function serveModel(replies: readonly Reply[]): Promise<ScriptedMod
       const end = chunks.at(-1);
       res.writeHead(200, { "content-type": "application/json" });
       res.end(JSON.stringify({ ...end, candidates: [{ ...end?.candidates[0], content: { role: "model", parts } }] }));
-    } else send(gemini(reply, round, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown"));
+    } else send(gemini(reply, idRound, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown"));
   };
   const server = createServer((req, res) => {
     let raw = "";

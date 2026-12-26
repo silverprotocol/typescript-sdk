@@ -29,6 +29,8 @@ export interface View {
   sources: string[];
   /** Tokens of the whole conversation. */
   tokens: { input: number; output: number };
+  /** Who said what: the agent's name on each message with text, null when it has none. */
+  speakers: Array<{ name: string | null; text: string }>;
   /** The model named on the assistant's messages. */
   models: string[];
   /** The client lost its place and needs a snapshot. */
@@ -89,6 +91,7 @@ export class Client {
         input: top.reduce((n, t) => n + (t.usage?.inputTokens ?? 0), 0),
         output: top.reduce((n, t) => n + (t.usage?.outputTokens ?? 0), 0),
       },
+      speakers: messages.flatMap((m) => (m.role === "assistant" && textOf(m.content) !== "" ? [{ name: m.agentName ?? null, text: textOf(m.content) }] : [])),
       models: [...new Set(messages.flatMap((m) => (m.model !== undefined ? [m.model] : [])))],
       needsResync: this.#reducer.needsResync,
     };

@@ -28,8 +28,9 @@ const modeOf = (l: Listed): string => {
   return without === 0 ? " Only when streaming." : without === l.where.length ? " Only when not streaming." : "";
 };
 
-/** Nobody can stop an answer in the middle that arrives in one piece. */
-export const runsOn = (framework: string, scenario: string): boolean => !(framework.endsWith("not streaming") && scenario === "cancel");
+/** Nobody can stop an answer in the middle that arrives in one piece, and the AI SDK and Pi have no second agent of their own. */
+export const runsOn = (framework: string, scenario: string): boolean =>
+  !(framework.endsWith("not streaming") && scenario === "cancel") && !((framework === "vercel-ai" || framework === "pi") && scenario === "helper");
 
 export const readDifferences = (): Listed[] => JSON.parse(readFileSync(join(import.meta.dirname, "differences.json"), "utf8")) as Listed[];
 
@@ -47,11 +48,13 @@ difference from the expected view it finds.
 **The expected view** is written by hand from the script: the tool's own name and result, the scripted text, the
 scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
 says \`paused\` as its finish reason, and a reply names its model. Text that only the framework writes, such as the
-result of a refused tool, is not compared.
+result of a refused tool, is not compared. With a second agent, only its answer is compared, and whose it is: each
+framework has its own way back to the first agent. For Claude that takes the SDK's forwardSubagentText option.
 
 **What this does not cover.** One setup for each framework. Runs without streaming are here only where the framework
 offers them in its event stream. The AI SDK and Pi run on the Anthropic format only. The client takes one user
-message for each run, and it shows text, not data. "same" means the same for what this client shows, not for every field.
+message for each run, and it shows text, not data. "not run": without streaming there is no middle to stop an answer
+in, and the AI SDK and Pi have no second agent of their own. "same" means the same for what this client shows, not for every field.
 
 ${row(["Scenario", ...frameworks])}
 ${row(["---", ...frameworks.map(() => "---")])}

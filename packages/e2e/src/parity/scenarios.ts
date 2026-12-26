@@ -7,6 +7,8 @@ export interface Scenario {
   title: string;
   conversation: Conversation;
   replies: Reply[];
+  /** What the model answers when it speaks as the second agent: first a tool call, then the text. */
+  helperReplies?: [Reply, Reply];
   /** The view after each run. */
   expected: Expected[];
 }
@@ -84,5 +86,12 @@ export const SCENARIOS = {
     conversation: { message: "What is the weather in Turin?", weather: () => "unused" },
     replies: [{ text: ANSWER, source: { url: "https://example.org/turin", title: "Turin today" } }],
     expected: [{ ...base, timeline: [{ kind: "text", text: ANSWER }], ended: "finished", finishReason: "stop", sources: ["https://example.org/turin"], tokens: tokens(1) }],
+  },
+  helper: {
+    title: "The agent gives the work to a second agent",
+    conversation: { message: "What is the weather in Turin?", weather: () => "21 degrees, sunny", helper: true },
+    replies: [{ text: "I will ask the helper.", calls: [{ name: "GIVE_TO_HELPER", args: {} }] }, { text: "That is what the helper found." }],
+    helperReplies: [{ calls: [CALL] }, { text: ANSWER }],
+    expected: [{ ...base, timeline: [], ended: "finished", finishReason: "stop", tokens: null, helper: { name: "helper", text: ANSWER } }],
   },
 } as const satisfies Record<string, Scenario>;
