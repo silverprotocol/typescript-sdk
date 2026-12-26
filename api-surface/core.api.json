@@ -530,7 +530,7 @@
     "module": "atomic-push",
     "tag": "beta",
     "decl": [
-      "export interface AtomicPushOptions {\n    normalize?: boolean;\n}"
+      "export interface AtomicPushOptions {\n    normalize?: boolean;\n    remember?: (native: unknown) => unknown;\n}"
     ]
   },
   "IngestOptions": {
