@@ -3962,9 +3962,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     if (typeof args === "string") return parseJsonArguments(rawItem.id, args);
     const action = pd?.action;
     if (isJsonObject(action)) {
-      const input: { [k: string]: JsonValue } = {};
-      for (const [k, v] of Object.entries(action)) if (k !== "sources") input[k] = v;
-      return JsonValue.parse(input);
+      // `fromEntries` defines each member; an assignment could set the copy's prototype.
+      return JsonValue.parse(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__")));
     }
     if (rawItem.name === "file_search_call" && pd?.queries !== undefined) return JsonValue.parse({ queries: pd.queries });
     if (rawItem.name === "code_interpreter_call" && (pd?.code !== undefined || pd?.container_id !== undefined)) {

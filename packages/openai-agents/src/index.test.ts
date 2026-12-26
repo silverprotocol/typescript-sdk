@@ -6833,6 +6833,20 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
     expect(first(mcp, "tool.done")).toMatchObject({ outcome: "error", isError: true, providerMetadata: { status: "incomplete" } });
   });
 
+  it("a web_search call keeps its input whatever an own __proto__ key of its action holds, and the key is not carried", () => {
+    for (const value of ['["BAD"]', "[]", '{"BAD":1}', "null", "7"]) {
+      const action: JsonValue = JSON.parse(`{"type":"search","__proto__":${value},"query":"q"}`);
+      const n = createOpenaiNormalizer({ invokeId: "inv_p" });
+      const item = { type: "hosted_tool_call", id: "ws_p", name: "web_search_call", status: "completed", providerData: { type: "web_search_call", action } };
+      const evs = [...n.push(runItem("tool_called", { type: "tool_call_item", rawItem: item })), ...n.flush()];
+      const inputs = evs.flatMap((ev) => (ev.type === "tool.args.assembled" ? [ev.input] : []));
+      expect(inputs).toEqual([{ type: "search", query: "q" }]);
+      expect(Object.getPrototypeOf(inputs[0])).toBe(Object.prototype);
+      expect(evs.some((ev) => ev.type === "error")).toBe(false);
+      expect(JSON.stringify(evs)).not.toMatch(/BAD|__proto__/);
+    }
+  });
+
   it("a hosted call whose native status is failed closes with outcome error", () => {
     const evs = hostedRound(
       { type: "web_search_call", id: "ws_2", status: "failed", action: { type: "search", query: "x" } },
