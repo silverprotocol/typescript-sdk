@@ -148,6 +148,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 23, leg: "openai", title: "Unmapped native value (draft.4): an OpenAI incomplete_details.reason with no AgJSON target → finishReason unknown + finishReasonRaw verbatim; every event AgEvent-valid", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.23(openai) via createOpenaiNormalizer (the unmapped incomplete_details carry, ff358b6)" },
   { n: 23, leg: "claude", title: "Unmapped native value (draft.4): an unmapped Claude stop_reason → finishReason unknown + finishReasonRaw verbatim; mapped and null stop_reasons carry no finishReasonRaw", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.23(claude) via createClaudeNormalizer (fe87254)" },
   { n: 23, leg: "vercel", title: "Unmapped native value (draft.4): a vercel finish whose unified reason falls back (other/unknown) carries the native rawFinishReason as finishReasonRaw", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.23(vercel) via createVercelNormalizer (f2937f9)" },
+  { n: 23, leg: "pi", title: "Unmapped native value (draft.4): a Pi stopReason with no AgJSON target → finishReason unknown, and Pi's deferred → other, each with finishReasonRaw equal to the native value; mapped stop reasons carry no finishReasonRaw; every event AgEvent-valid", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.23(pi) via createPiNormalizer" },
   { n: 23, leg: "adk-continuation", title: "§10.23(adk) CONTINUATION with parts — the mapping published at 0.12.4: genai's CONTINUATION finish reason (2.26.0+) on an event with parts → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION byte for byte, no error event; every event AgEvent-valid", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): finishReason CONTINUATION with parts → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION byte for byte, no error event\" via createAdkNormalizer (synthetic; no recorded stream carries the value — a capture on an emitting model is queued)" },
   { n: 23, leg: "adk-continuation-partless", title: "§10.23(adk) CONTINUATION part-less, no finishMessage: the ADK 2.2.1 part-less shape {errorCode, finishReason, usageMetadata} with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded, no error event", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): part-less errorCode CONTINUATION with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded; with an errorMessage the same event follows §8.0 item 35 unchanged (one error, then turn.error at flush, no turn.done)\" via createAdkNormalizer (synthetic)" },
   { n: 35, leg: "adk-continuation-finishmessage", title: "§10.35(adk) CONTINUATION part-less with finishMessage — today's route: the same part-less event with an errorMessage → one in-band error {code CONTINUATION}, then turn.error {code CONTINUATION} at flush(), no turn.done", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): part-less errorCode CONTINUATION with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded; with an errorMessage the same event follows §8.0 item 35 unchanged (one error, then turn.error at flush, no turn.done)\" — the control half (synthetic)" },
@@ -218,13 +219,15 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 41, title: "MCP Apps view locator carry (draft.4): every native tool result's MCP Apps _meta.ui reaches its tool.done's _meta.ui deep-equal", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.41: every corpus native carrying _meta.ui, replayed through its reference normalizer (claude, openai, adk)" },
   { n: 42, leg: "vercel", title: "Kept-open results are snapshots (draft.4): yield/yield/return and yield/throw emit full snapshots; the error final carries E's message and no structuredContent", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"§10 item 42 — kept-open results are snapshots (yield/yield/return, yield/throw)\" (bec1308)" },
   { n: 42, leg: "single-delivery", title: "Kept-open results are snapshots (draft.4): claude, openai and adk never emit more than one tool.done per call, so they satisfy the item trivially", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.42(single-delivery), a scan of every corpus/*/{claude,openai,adk}.agjson.json" },
+  { n: 42, leg: "pi", title: "Kept-open results are snapshots (draft.4): a Pi tool that reports progress twice and then ends emits three tool.done for the call, each the full current result — a channel the current result populates is present and one it lacks is absent — the first two with more and the last without", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.42 \"(pi) a tool that reports progress V1, then V2 with structured content, then ends with V3: each tool.done is the full current result, and a channel the current result lacks is absent\"" },
   { n: 43, title: "Never-opened terminals (draft.4): a terminal for a turn not seen opened folds to no record without a resync; a snapshot carrying turns replaces what is seen, one omitting turns keeps it; a seen turn with no record takes its snapshot message's threadId or gets no record; no created record carries a threadId no event carried; on every replay golden each terminal follows its turn's opener in the invoke", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.43, reference reduce() + Reducer (f3d5256 + the snapshot rework) and a scan of every corpus/*/*.agjson.json" },
   { n: 44, leg: "adk", title: "MCP resource links (draft.5, §8.0 item 31): N resource_link parts → N resource-link blocks in native order, members verbatim and absent where absent; a residual provider-raw only for icons, a mistyped size or a member the schema would alter; a signed uri byte-equal; item 28 reductions inside the link; a uri-less part stays one reduced provider-raw", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"createAdkNormalizer — an MCP resource_link part becomes one resource-link block, with a residual-only provider-raw\" (the §10 item 44 case, the residual-verbatim case, the item-28 case, the uri-less case, the signed-uri case)" },
   { n: 44, leg: "golden", title: "MCP resource links (draft.5): resource-link-gemini38/adk's linking-call tool.done holds exactly one resource-link whose members equal the native resource_link part's, and no provider-raw for that link", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(golden)" },
-  { n: 44, leg: "not-bound", title: "MCP resource links (draft.5): no claude, openai or vercel golden emits a resource-link block into tool.done.content (§8 applicability: none of the three emits an MCP link part into content today)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(not-bound), a scan of every corpus/*/{claude,openai,vercel}.agjson.json" },
+  { n: 44, leg: "not-bound", title: "MCP resource links (draft.5): no claude, openai, vercel or pi golden emits a resource-link block into tool.done.content (§8 applicability: none of the four emits an MCP link part into content today)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(not-bound), a scan of every corpus/*/{claude,openai,vercel}.agjson.json" },
   { n: 44, leg: "claude", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: the claude-agent-sdk facet delivers an MCP link to the model as rendered text and carries the structured list as a host record (§2.1); it emits no link part into tool.done.content" },
   { n: 44, leg: "openai", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: the openai-agents facet receives MCP output stringified and emits no link part into tool.done.content" },
   { n: 44, leg: "vercel", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: the vercel-ai facet routes the whole CallToolResult to structuredContent and emits no link part into tool.done.content" },
+  { n: 44, leg: "pi", title: "MCP resource links (draft.5)", disposition: "N/A", evidence: "none", citation: "§8.0 item 31 applicability: a Pi tool result's content parts are text and image; the pi facet receives no MCP link part and emits none into tool.done.content" },
   { n: 45, leg: "scan", title: "Host records are side metadata (draft.5): on every claude-agent-sdk golden no event's providerMetadata has a top-level member named a host-record key (the wrapper keys, resourceLinks, the denial keys, the notice siblings)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.45(scan), a scan of every corpus/*/claude.agjson.json" },
   { n: 45, leg: "resourceLinks", title: "Host records are side metadata (draft.5): resource-link-sonnet5's adopted tool.done carries _meta[\"anthropic/resourceLinks\"] deep-equal to the native tool_use_result.resourceLinks and no providerMetadata member", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.45(resourceLinks)" },
   { n: 45, leg: "message-metadata", title: "Host records are side metadata (draft.5): multi-result-sonnet5's native user_message_uuid / user_message_uuids values each appear verbatim in the folded AgMessage.metadata of that frame's message (a tool-first frame lands them on a message.metadata event)", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.45(message-metadata)" },
@@ -284,6 +287,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 55, leg: "openai", title: "Host-supplied partition root (draft.5, §8.0 Partition root): createOpenaiNormalizer({ threadId: T }) fed every replay golden's natives stamps T on every threadId-bearing event and on no turnId/parentTurnId; reduce() roots every turn, message and artifact at T with no resync; without the option the output equals the committed golden", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.55(openai) over every replay golden of the facet" },
   { n: 55, leg: "adk", title: "Host-supplied partition root (draft.5, §8.0 Partition root): createAdkNormalizer({ threadId: T }) fed every replay golden's natives stamps T on every threadId-bearing event and on no turnId/parentTurnId; reduce() roots every turn, message and artifact at T with no resync; without the option the output equals the committed golden", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.55(adk) over every replay golden of the facet" },
   { n: 55, leg: "vercel", title: "Host-supplied partition root (draft.5, §8.0 Partition root): createVercelNormalizer({ threadId: T }) fed every replay golden's natives stamps T on every threadId-bearing event and on no turnId/parentTurnId; reduce() roots every turn, message and artifact at T with no resync; without the option the output equals the committed golden", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.55(vercel) over every replay golden of the facet" },
+  { n: 55, leg: "pi", title: "Host-supplied partition root (draft.5, §8.0 Partition root): createPiNormalizer({ threadId: T }) fed every replay golden's natives stamps T on every threadId-bearing event and on no turnId/parentTurnId; reduce() roots every turn, message and artifact at T with no resync; without the option the output equals the committed golden", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.55(pi) over every replay golden of the facet" },
   { n: 56, title: "Memory record metadata (draft.8): memory.write._meta lands on the AgMemoryRecord (value replaces whole, patch replaces _meta only when carried); an undeclared top-level member never reaches the record; incremental == batch; the persistable projection and the stored-record reader keep _meta", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.56, reference reduce() + Reducer + toPersistable + readStoredAgMemoryRecords (the core pair: AgMemoryRecord._meta + the memory.write SET/PATCH arms)" },
   { n: 57, title: "ADK prompt block → prompt.blocked (rc.1): each errorCode-only prompt-block event of an open turn records one prompt.blocked before the turn's terminal; response-level blocks, other error codes, events with content, relayed events record none; an event after a bare success close records on the turn it opens, never on the closed one; the reference, not configured for the host-completion event, closes the turn of a bare {errorCode, usageMetadata} event turn.done success from push() after its record — finishReason safety_blocked for SAFETY, other for OTHER, unknown with finishReasonRaw JAILBREAK for JAILBREAK (binding the reference only); reduce() lands promptBlocked per turn a record names", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.57 via createAdkNormalizer over synthetic non-streaming natives shaped as ADK 2.1.0's createLlmResponse builds them (a Gemini API attempt on 2026-09-27 reached only response-level blocks, StreamingMode NONE and SSE; Vertex AI not attempted; the ADK Live and Interactions paths do not carry the shape at 2.1.0); the reference-close legs \"(j) bare, {errorCode:SAFETY, usageMetadata} with no errorMessage, finishReason, content parts, branch or node info, no ask pending and no earlier invocation error → push() on that event closes its turn turn.done{success} after the record: finishReason safety_blocked, no finishReasonRaw\", \"(k) the same bare shape with errorCode OTHER → turn.done{success} from push() after the record: finishReason other, no finishReasonRaw\", \"(l) the same bare shape with errorCode JAILBREAK → turn.done{success} from push() after the record: finishReason unknown, finishReasonRaw JAILBREAK byte for byte\"; facet legs: google-adk/src/index.test.ts \"a prompt-block event records prompt.blocked before the turn's unchanged terminal, with no safety\", \"the same event with an errorMessage records prompt.blocked before its turn.error\", \"an unmapped treated value (OTHER, IMAGE_SAFETY, JAILBREAK, BLOCK_REASON_UNSPECIFIED) records reason …other… with reasonRaw verbatim\", \"a response-level block, a non-block errorCode or content parts is not a prompt block: no record\", \"one record per block event: three block events record three, in one turn with the host-completion event and in three turns without it, each before its turn's terminal\", \"a prompt block while an ask is pending is recorded, and the turn still closes paused\", \"an event carrying promptFeedback and a prompt-block errorCode is recorded once, from its promptFeedback\", \"a prompt block inside a Workflow node is recorded, and the host-fed error closes the turn\", \"two identical block events inside a Workflow node record two prompt.blocked while the turn is open, and the same event after the terminal records none\", \"ADK_PROMPT_BLOCK_REASONS holds genai's eight BlockedReason values and the Gemini API's BLOCK_REASON_UNSPECIFIED\"; the relay leg: spec-conformance.test.ts \"an event relayed from a remote agent (a2a:response in customMetadata) yields no prompt.blocked, and the same event unrelayed yields one\"" },
   { n: 58, leg: "openai-content-filter", title: "Block finish reason whatever the outcome (rc.1): an OpenAI Agents content_filter round, fed in the order the Responses model delivers it (ending at response.incomplete), closes with exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"recorded order: a content_filter round closes once, turn.done error with finishReason safety_blocked and the safety signal\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(openai-content-filter)" },
@@ -3788,6 +3792,30 @@ describe("§10.41 — MCP Apps view locator carry (draft.4; §2.1)", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("§10.42 — kept-open results are snapshots (draft.4)", () => {
+  it("(pi) a tool that reports progress V1, then V2 with structured content, then ends with V3: each tool.done is the full current result, and a channel the current result lacks is absent", () => {
+    const assistant = { role: "assistant", content: [{ type: "toolCall", id: "c1", name: "t", arguments: {} }], api: "anthropic-messages", provider: "anthropic", model: "m-1", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2 }, stopReason: "toolUse", thinkingLevel: "off", timestamp: 1 };
+    const text = (t: string) => ({ type: "text", text: t });
+    const natives = [
+      { type: "agent_start" }, { type: "turn_start" },
+      { type: "message_start", message: assistant }, { type: "message_end", message: assistant },
+      { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { content: [text("V1")] } },
+      { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { content: [text("V2")], structuredContent: { step: 2 } } },
+      { type: "tool_execution_end", toolCallId: "c1", toolName: "t", isError: false, durationMs: 4, result: { content: [text("V3")] } },
+      { type: "turn_end", message: assistant, toolResults: [] }, { type: "agent_end", messages: [] },
+    ];
+    const n = createPiNormalizer({ invokeId: "i", threadId: "T" });
+    const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()];
+    for (const e of out) expect(() => AgEvent.parse(e)).not.toThrow();
+    const dones = out.filter((e) => e.type === "tool.done");
+    expect(dones.map((e) => [Reflect.get(e, "more"), Reflect.get(e, "content"), Reflect.get(e, "structuredContent")])).toEqual([
+      [true, [text("V1")], undefined],
+      [true, [text("V2")], { step: 2 }],
+      [undefined, [text("V3")], undefined],
+    ]);
+    for (const d of dones) expect(Reflect.get(d, "toolCallId")).toBe(Reflect.get(dones[0]!, "toolCallId"));
+    expect("structuredContent" in dones[0]! || "structuredContent" in dones[2]!).toBe(false);
+    expect(reduce(out).needsResync).toBe(false);
+  });
   it("(single-delivery) claude, openai and adk goldens carry at most one tool.done per toolCallId, so the item holds trivially for them", () => {
     const corpus = new URL("../corpus/", import.meta.url);
     const bad: string[] = [];
@@ -4033,11 +4061,11 @@ describe("§10.44 — MCP resource links (draft.5; §8.0 item 31)", () => {
     expect(links[0]).toEqual({ type: "resource-link", ...members });
     expect(ev.content.filter((b) => b["type"] === "provider-raw").some((b) => JSON.stringify(b).includes("resource_link"))).toBe(false);
   });
-  it("(not-bound) no claude, openai or vercel golden emits a resource-link block into tool.done.content", () => {
+  it("(not-bound) no claude, openai, vercel or pi golden emits a resource-link block into tool.done.content", () => {
     const bad: string[] = [];
     let files = 0;
     for (const dir of readdirSync(corpus).sort()) {
-      for (const fw of ["claude", "openai", "vercel"]) {
+      for (const fw of ["claude", "openai", "vercel", "pi"]) {
         if (!existsSync(new URL(`${dir}/${fw}.agjson.json`, corpus))) continue;
         files++;
         for (const e of load(dir, fw)) {
@@ -4909,6 +4937,7 @@ describe("§10.55 — host-supplied partition root (draft.5; §8.0 Partition roo
     { fw: "openai", make: (t: string) => createOpenaiNormalizer({ invokeId: "openai", threadId: t }) },
     { fw: "adk", make: (t: string, hostCompleted: boolean) => createAdkNormalizer({ invokeId: "adk", threadId: t, ...(hostCompleted ? { hostCompletion: true } : {}) }) },
     { fw: "vercel", make: (t: string) => createVercelNormalizer({ invokeId: "vercel", threadId: t }) },
+    { fw: "pi", make: (t: string) => overPiRecords(createPiNormalizer({ invokeId: "pi", threadId: t })) }, // a Pi recording holds each event beside its abort-signal state
   ] as const;
   const goldensOf = (fw: string) => readdirSync(corpus).sort().filter((d) => existsSync(new URL(`${d}/${fw}.native.json`, corpus)) && existsSync(new URL(`${d}/${fw}.agjson.json`, corpus)));
   for (const f of FACETS) {
@@ -4933,7 +4962,7 @@ describe("§10.55 — host-supplied partition root (draft.5; §8.0 Partition roo
         expect(r.result.messages.every((m) => m.threadId === T), `${d}/${f.fw}: messages rooted`).toBe(true);
         expect(r.result.artifacts.every((a) => a.threadId === T), `${d}/${f.fw}: artifacts rooted`).toBe(true);
         const golden = JSON.parse(readFileSync(new URL(`${d}/${f.fw}.agjson.json`, corpus), "utf8")) as JsonValue[];
-        const absent = await replayNatives(recorded, f.fw as "claude" | "openai" | "adk" | "vercel");
+        const absent = await replayNatives(recorded, f.fw as "claude" | "openai" | "adk" | "vercel" | "pi");
         expect(absent.agjson, `${d}/${f.fw}: absent leg equals the golden`).toEqual(golden);
       }
     });
@@ -6885,6 +6914,28 @@ describe("§10.24(adk-pending-literal-engine) — ADK's confirmation-pending lit
 // and the four other packages record it N/A. Item 72 binds a host that dispatches answers to a framework;
 // the reference SDK ships none.
 // ─────────────────────────────────────────────────────────────────────────────
+
+describe("§10.23(pi) — a Pi stop reason with no AgJSON target (draft.4)", () => {
+  const run = (stopReason: string) => {
+    const m = { role: "assistant", content: [{ type: "text", text: "ok" }], api: "anthropic-messages", provider: "anthropic", model: "m-1", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2 }, stopReason, thinkingLevel: "off", timestamp: 1 };
+    const natives = [{ type: "agent_start" }, { type: "turn_start" }, { type: "message_start", message: m }, { type: "message_end", message: m }, { type: "turn_end", message: m, toolResults: [] }, { type: "agent_end", messages: [m] }];
+    const n = createPiNormalizer({ invokeId: "i", threadId: "T" });
+    const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()];
+    for (const e of out) expect(() => AgEvent.parse(e)).not.toThrow();
+    const done = out.filter((e) => e.type === "turn.done");
+    expect(done, stopReason).toHaveLength(1);
+    return done[0]!;
+  };
+  it("§10.23(pi): a stopReason Pi's mapping does not know → finishReason unknown + finishReasonRaw byte for byte; deferred → other + finishReasonRaw; stop, length and toolUse carry no finishReasonRaw", () => {
+    for (const raw of ["a_reason_of_the_future", "Weird Value", "other"]) expect(run(raw), raw).toMatchObject({ finishReason: "unknown", finishReasonRaw: raw });
+    expect(run("deferred")).toMatchObject({ finishReason: "other", finishReasonRaw: "deferred" });
+    for (const [native, mapped] of [["stop", "stop"], ["length", "token_limit"], ["toolUse", "tool_call"]] as const) {
+      const done = run(native);
+      expect(done, native).toMatchObject({ finishReason: mapped });
+      expect(done, native).not.toHaveProperty("finishReasonRaw");
+    }
+  });
+});
 
 describe("§10.71 — Pi system messages omitted (rc.8; §8.0 item 39)", () => {
   type Obj = { [k: string]: unknown };
