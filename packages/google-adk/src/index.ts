@@ -1737,6 +1737,15 @@ function functionResponseToToolDoneFields(
 // yields no second `source`, and a new one takes `grounding_<index>`, or the
 // next number no chunk of the turn uses.
 
+/** One turn's latest message: its id, its number in the turn, the agent it
+ *  names, and for a message agents on branches share, those agents. */
+interface TurnMessage {
+  readonly id: string;
+  readonly count: number;
+  readonly author: string | undefined;
+  readonly branchAuthors: Set<string> | undefined;
+}
+
 /** One turn's grounding sources. */
 interface GroundingSources {
   /** A chunk (as sorted-key JSON, with its count among equal chunks of its set) → its id. */
@@ -3554,6 +3563,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // instance (one invoke, per §8.0's lifetime rule).
   // Per-turn, per-kind block ordinals (INV-BLOCK); lives as long as the invoke.
   const blockIds: BlockIdMint = new Map();
+  // Each turn's latest message (ensureOpen).
+  const messageByTurn = new Map<string, TurnMessage>();
+  // The author whose streamed text a turn is in the middle of (ensureOpen).
+  const streamingAuthor = new Map<string, string>();
   // Each turn's grounding sources, so an id names one source (readGroundingChunks).
   const groundingByTurn = new Map<string, GroundingSources>();
   // Each withheld message of a failed relay call this invoke, with its statement.
@@ -3564,15 +3577,55 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     pendingIdsByName: new Map<string, string[]>(),
   };
 
-  function ensureOpen(turnId: string): string {
-    const messageId = `msg_${turnId}`;
-    if (!openTurns.has(turnId)) {
+  /** The turn's message an event's content lands in, opening the turn and the
+   *  message as needed. A message has one author: ADK puts the events of several
+   *  agents in one invocation, so when another agent's content arrives the
+   *  message closes and the turn's next one opens (`msg_<turn>`, then
+   *  `msg_<turn>_m2`), named by its agentName.
+   *  - An event with no content, or no agent as its author, stays in the open
+   *    message.
+   *  - Agents that run at once interleave, chunk by chunk, on branches
+   *    (ParallelAgent) or, run by a parent's own code, without one. A fold attaches a block to the message its turn opened
+   *    last (SPEC §5), so they share one message, which names no agent. ADK's
+   *    A2A relay repeats a branch's text without the branch: an author seen on a
+   *    branch stays in that message. */
+  function ensureOpen(turnId: string, event?: AdkEvent): string {
+    const author = typeof event?.author === "string" && event.author !== "" && event.author !== "user" ? event.author : undefined;
+    const onBranch = typeof event?.branch === "string" && event.branch !== "";
+    // A Live transcription of the agent's speech is content too.
+    const speaks = author !== undefined && ((event?.content?.parts ?? []).length > 0 || typeof event?.outputTranscription?.text === "string");
+    const interrupted = streamingAuthor.get(turnId);
+    // Its finished event ends an agent's stream, and so does a function call: the
+    // agent waits for the result, and an agent that the tool runs speaks next.
+    const streams = event?.partial === true && speaks && !(event.content?.parts ?? []).some((part) => part.functionCall !== undefined);
+    if (author !== undefined && streams) streamingAuthor.set(turnId, author);
+    else if (interrupted === author) streamingAuthor.delete(turnId);
+    const current = messageByTurn.get(turnId);
+    if (current === undefined) {
       openTurns.add(turnId);
       a.openTurn(turnId, threadId);
-      a.openMessage({ id: messageId, role: "assistant", turnId, threadId });
+    } else {
+      if (author === undefined || !speaks || closedTurns.has(turnId)) return current.id;
+      if (onBranch && current.branchAuthors !== undefined) {
+        current.branchAuthors.add(author);
+        return current.id;
+      }
+      if (current.branchAuthors !== undefined ? current.branchAuthors.has(author) : !onBranch && current.author === author) return current.id;
+      a.closeMessage(current.id);
     }
-    return messageId;
+    // An agent that speaks while another is still streaming runs beside it, also
+    // where ADK sets no branch.
+    const beside = current !== undefined && !onBranch && interrupted !== undefined && interrupted !== author;
+    const shared = onBranch || beside;
+    const count = (current?.count ?? 0) + 1;
+    const id = count === 1 ? `msg_${turnId}` : `msg_${turnId}_m${count}`;
+    messageByTurn.set(turnId, { id, count, author, branchAuthors: shared ? new Set([author, beside ? interrupted : undefined].filter((name) => name !== undefined)) : undefined });
+    a.openMessage({ id, role: "assistant", turnId, threadId, ...(author !== undefined && !shared ? { agentName: author } : {}) });
+    return id;
   }
+
+  /** The id of a turn's latest message. */
+  const messageOf = (turnId: string): string => messageByTurn.get(turnId)?.id ?? `msg_${turnId}`;
 
   function maybeCloseTurn(
     event: AdkEvent,
@@ -3674,7 +3727,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
     closedTurns.add(turnId);
     const usage = usageOf(turnId);
-    a.closeMessage(messageId);
+    a.closeMessage(messageOf(turnId));
     a.closeTurnDone(turnId, {
       outcome: { type: "paused", asks },
       finishReason: "paused",
@@ -3709,7 +3762,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         },
       });
     }
-    a.closeMessage(messageId);
+    a.closeMessage(messageOf(turnId));
     // The turn's accrued usage rides its terminal.
     const usage = usageOf(turnId, event.usageMetadata);
     // SPEC §4's safety_blocked conformance note: a safety_blocked close
@@ -3870,7 +3923,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  and the turn's accumulated usage. */
   function closeInvocationError(turnId: string, error: InBandError, usage: AgUsage | undefined): void {
     closedTurns.add(turnId);
-    a.closeMessage(`msg_${turnId}`);
+    a.closeMessage(messageOf(turnId));
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
@@ -3882,7 +3935,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const turnId = `${pausedTurnId}_error`;
     const messageId = ensureOpen(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(messageId);
+    a.closeMessage(messageOf(turnId));
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
@@ -3913,7 +3966,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         closeInterrupted(turnId);
         continue;
       }
-      const messageId = `msg_${turnId}`;
+      const messageId = messageOf(turnId);
       const asks = pendingAsks.get(turnId);
       // Spec §8.0 items 26 and 35: an invocation that met an in-band error
       // never closes as success. A signalled pause closes paused, and the
@@ -3940,7 +3993,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       }
       closedTurns.add(turnId);
       const usage = usageOf(turnId);
-      a.closeMessage(messageId);
+      a.closeMessage(messageOf(turnId));
       a.closeTurnDone(turnId, {
         outcome: { type: "success" },
         finishReason: "stop",
@@ -3965,7 +4018,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // obligation 1 and item 26).
       const asks = pendingAsks.get(turnId);
       if (asks !== undefined && pauseSignalled(turnId) && !interruptPending.has(turnId)) {
-        closePaused(turnId, `msg_${turnId}`, asks);
+        closePaused(turnId, messageOf(turnId), asks);
         closeErrorTurn(turnId, { code: err.code, message: err.message }, err.usage);
         closed++;
         continue;
@@ -3975,7 +4028,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // usage plus any usage the host reports, which covers only work the
       // stream did not report (spec §8.0 host obligation 1 and item 35).
       const usage = sumUsage(usageOf(turnId), err.usage);
-      a.closeMessage(`msg_${turnId}`);
+      a.closeMessage(messageOf(turnId));
       a.closeTurnError(turnId, { message: err.message, code: err.code, ...(usage !== undefined ? { usage } : {}) });
       closed++;
     }
@@ -3983,7 +4036,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const turnId = `turn_${invokeStem}_host_error_${hostErrorTurns++}`;
     const messageId = ensureOpen(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(messageId);
+    a.closeMessage(messageOf(turnId));
     a.closeTurnError(turnId, {
       message: err.message,
       code: err.code,
@@ -4209,7 +4262,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // generation as an event with content would.
     if (turnId === undefined) return;
     if (isLiveEvidence(event)) liveSession = true;
-    const messageId = ensureOpen(turnId);
+    const messageId = ensureOpen(turnId, event);
     // A relayed repeat of the forwarded request whose parts push() removed:
     // one content-free marker, after the opening of the turn the event maps
     // into.
@@ -4552,7 +4605,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  host-completion event nor flush() adds a terminal. */
   function closeCancelled(turnId: string): void {
     closedTurns.add(turnId);
-    a.closeMessage(`msg_${turnId}`, usageOf(turnId));
+    a.closeMessage(messageOf(turnId), usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
   }
 
@@ -4560,7 +4613,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     interruptPending.delete(turnId);
     interruptClosed.add(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(`msg_${turnId}`, usageOf(turnId));
+    a.closeMessage(messageOf(turnId), usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "interrupted" });
   }
 
@@ -4653,7 +4706,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         const asks = pendingAsks.get(turnId);
         const error = firstInBandError.get(turnId);
         if (asks !== undefined && pauseSignalled(turnId)) {
-          closePaused(turnId, `msg_${turnId}`, asks);
+          closePaused(turnId, messageOf(turnId), asks);
           if (error !== undefined) closeErrorTurn(turnId, error, undefined);
           continue;
         }
@@ -4662,7 +4715,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           continue;
         }
         closedTurns.add(turnId);
-        a.closeMessage(`msg_${turnId}`, usageOf(turnId));
+        a.closeMessage(messageOf(turnId), usageOf(turnId));
       }
       return a.flush();
     },
