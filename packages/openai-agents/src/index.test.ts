@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import { AgBlock, AgEvent, AgProviderMeta, AgReduceResult, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent } from "@silverprotocol/core";
 import { createOpenaiNormalizer, mapFinishReason } from "./index.js";
@@ -5020,6 +5021,48 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       }
     });
 
+    it("an MCP approval: the ask names the request, and the turn closes as paused, never before the end", () => {
+      const asked = (id: string): JsonValue => runItem("tool_approval_requested", { type: "tool_approval_item", rawItem: approval(id) });
+      const natives = reply("r1", [{ type: "mcp_approval_request", id: "mcpr_1" }, { type: "mcp_approval_request", id: "mcpr_2" }], [called(approval("mcpr_1")), called(approval("mcpr_2")), asked("mcpr_1"), asked("mcpr_2")]);
+      const asks = ["mcpr_1", "mcpr_2"].map((id) => ({ askId: `approval_${id}`, kind: "approval", toolCallId: id }));
+      const { evs, r } = run(natives);
+      expect(evs.filter((ev) => ev.type === "hitl.ask")).toMatchObject(asks);
+      expect(r.result().turns.map((t) => t.outcome)).toEqual([{ type: "success" }, { type: "paused", asks }]);
+      const n = createOpenaiNormalizer({ invokeId: "inv_u", threadId: "t_u" });
+      expect(natives.flatMap((e) => n.push(e)).filter((ev) => ev.type === "turn.done")).toHaveLength(1);
+      // A stop keeps it paused: the saved run can still be answered.
+      expect(n.push({ type: "__host_cancelled__" }).at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "paused", asks } });
+      // The run went on by itself: nothing waits any more.
+      expect(run([...natives, ...responses("r2", ["Answer"])]).r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success"]);
+      // Nor does it make a later search that was cut off look paused.
+      expect(ends([...natives, ...reply("r2", [search("ws_1"), search("ws_2")], [called(hosted("ws_1"))], [])]).at(-1)).toBe("stream-truncated");
+      // Without any id, the ask still has one of its own and names no call.
+      const bare: JsonValue = { type: "hosted_tool_call", name: "mcp_approval_request", status: "completed" };
+      const idless = runItem("tool_approval_requested", { type: "tool_approval_item", rawItem: bare });
+      const ids = run([idless, idless]).evs.flatMap((ev) => (ev.type === "hitl.ask" ? [[ev.askId, ev.toolCallId]] : []));
+      expect(ids).toEqual([["approval_inv_u_1", undefined], ["approval_inv_u_2", undefined]]);
+    });
+
+    it("an MCP approval in another reply or another run names its own request", () => {
+      const asks = ["1", "2"].map((n) => {
+        const item = approval(`mcpr_${n}`);
+        const natives = reply(`r${n}`, [{ type: "mcp_approval_request", id: `mcpr_${n}` }], [called(item), runItem("tool_approval_requested", { type: "tool_approval_item", rawItem: item })]);
+        return { natives, alone: run(natives, `inv_${n}`).evs };
+      });
+      const ids = (evs: AgEvent[]): unknown[] => evs.flatMap((ev) => (ev.type === "hitl.ask" ? [[ev.askId, ev.toolCallId]] : []));
+      const both = [["approval_mcpr_1", "mcpr_1"], ["approval_mcpr_2", "mcpr_2"]];
+      expect(asks.flatMap((a) => ids(a.alone))).toEqual(both);
+      expect(ids(run(asks.flatMap((a) => a.natives)).evs)).toEqual(both);
+    });
+
+    it("the answers to MCP approvals share the turn of the reply that follows, each as a call of its own", () => {
+      const answer = (id: string, approve: boolean): JsonValue => called({ type: "hosted_tool_call", name: "mcp_approval_response", status: "completed", providerData: { type: "mcp_approval_response", approval_request_id: id, approve } });
+      const { evs, r } = run([answer("mcpr_1", true), answer("mcpr_2", false), ...responses("r2", ["Done"])]);
+      expect(evs.flatMap((ev) => (ev.type === "tool.start" ? [ev.toolCallId] : []))).toEqual(["mcpr_1:response", "mcpr_2:response"]);
+      expect(r.needsResync).toBe(false);
+      expect(r.result().turns.map((t) => t.finishReason)).toEqual(["stop"]);
+    });
+
     it("a client-run call between two hosted ones: the turn waits for its result", () => {
       const shell = called({ type: "shell_call", id: "sh_1", callId: "c_sh", action: { commands: ["ls"] }, status: "completed" });
       const output = runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "shell_call_output", callId: "c_sh", output: [{ stdout: "x", stderr: "", outcome: { type: "exit", exitCode: 0 } }] }, output: "x" });
@@ -8987,5 +9030,23 @@ describe("createOpenaiNormalizer — a vendor JSON string's nesting depth", () =
     expect(innermost(Reflect.get(sc ?? {}, "v"))).toEqual(capped ? JSON_SAFE_MAX_DEPTH_MARK : []);
     // The output string rides the tool result whole either way.
     expect(JSON.stringify(Reflect.get(done ?? {}, "content"))).toContain(JSON.stringify(out).slice(1, 40));
+  });
+});
+
+describe("the ask id that the README tells hosts to use for an approval the stream does not show", () => {
+  it("is the package's own, for a function, a shell and a hosted MCP call", () => {
+    // Hosts have copied this code. If this test fails, their asks no longer match the package's.
+    expect(readFileSync(new URL("../README.md", import.meta.url), "utf8")).toContain("({ askId: `approval_${callId}`, kind: \"approval\" as const, toolCallId: callId })");
+    const items: { [k: string]: JsonValue }[] = [
+      { type: "function_call", callId: "call_1", id: "fc_1", name: "t", arguments: "{}", status: "completed" },
+      { type: "shell_call", callId: "call_2", id: "sh_1", action: { commands: ["ls"] }, status: "completed" },
+      { type: "hosted_tool_call", id: "mcpr_1", name: "mcp_approval_request", status: "completed", providerData: { type: "mcp_approval_request", id: "mcpr_1" } },
+    ];
+    for (const rawItem of items) {
+      const callId = "callId" in rawItem ? rawItem.callId : rawItem.id;
+      const n = createOpenaiNormalizer({ invokeId: "inv_r", threadId: "t_r" });
+      const asks = n.push({ type: "run_item_stream_event", name: "tool_approval_requested", item: { type: "tool_approval_item", rawItem } }).filter((ev) => ev.type === "hitl.ask");
+      expect(asks).toMatchObject([{ askId: `approval_${String(callId)}`, kind: "approval", toolCallId: callId }]);
+    }
   });
 });

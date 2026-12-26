@@ -280,7 +280,8 @@ that the calls are over, not that they worked: a call that failed says so itself
   each have a turn. Up to 0.12.22 they shared one.
 - **If a call never arrives,** its turn closes when the next reply starts, or as `aborted`
   with the reason `stream-truncated` at the end of the stream.
-- **An MCP call that waits for your approval** does not close the turn.
+- **If an MCP call waits for your approval,** the turn closes as `paused` and names the
+  request.
 - **To show how a run ended,** use the turn of the last reply, not this one.
 
 The call's input is what the model asked for: a web search's `action`, a file search's
@@ -411,7 +412,12 @@ if (asks.length > 0) {
 
 - **`agEvents` holds the events of this run only,** and yours continue its `seq`.
 - **Give the turn an id of its own.** Naming the turn that has closed stops the fold.
-- The earlier turn stays `aborted`. To show how the run ended, use the last turn.
+- **Keep the ask id as it is here:** `approval_` and the id of the call or request. The
+  package makes the same one for the approvals it shows, so a request never has two ids,
+  and you can match an answer to it.
+- **The earlier turn stays `aborted`.** A client that shows every aborted turn as a failure
+  still shows one here; this version can't avoid that. To show how the run ended, use the
+  last turn.
 - An inner agent's call is not in the stream either: only your code knows the tool's name
   and arguments (`interruption.name`, `interruption.arguments`). They can be private.
 

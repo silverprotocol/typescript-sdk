@@ -844,7 +844,8 @@ interface OpenAIHandoffOccurredEvent {
 interface OpenAIToolApprovalItem {
   type: "function_call";
   name: string;
-  callId: string;
+  /** A hosted MCP request has none, only its `id`. */
+  callId?: string;
   arguments: string;
   id?: string;
 }
@@ -2604,6 +2605,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       case "response.created": {
         if (!approvalWaits) closeHostedTurn(); // a call that never came does not hold the turn
         hostedTurn = undefined;
+        hostedAsks = [];
         // A new response: a refusal recorded by a late run-item belongs to the
         // response before it, never to this one; so does its refusal text.
         pendingRefusal = false;
@@ -3691,6 +3693,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   let hostedToCome = 0;
   let hostedTurn: string | undefined;
   let approvalWaits = false; // one of them asks for an approval
+  let hostedAsks: AgPausedAsk[] = []; // the requests that the open one waits for
+  let idlessAsks = 0;
 
   function closeHostedTurn(): void {
     if (hostedTurn === undefined || msgId === undefined) return;
@@ -3710,9 +3714,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   ): void {
     const late = turnId === undefined;
     ensureResponseOpen();
-    if (late && rawItem.type === "hosted_tool_call") hostedTurn = turnId;
+    // The answer to an MCP approval opens a resumed run. The next reply joins its turn.
+    const answer = rawItem.type === "hosted_tool_call" && rawItem.name === "mcp_approval_response";
+    if (late && rawItem.type === "hosted_tool_call" && !answer) hostedTurn = turnId;
     if (msgId === undefined) return; // unreachable post-ensure; satisfies narrowing
-    const toolCallId = rawItem.type === "hosted_tool_call" ? (rawItem.id ?? rawItem.name) : rawItem.callId;
+    const answered = answer ? rawItem.providerData?.approval_request_id : undefined;
+    const toolCallId =
+      rawItem.type === "hosted_tool_call" ? (rawItem.id ?? (typeof answered === "string" ? `${answered}:response` : rawItem.name)) : rawItem.callId;
     const name = builtinToolName(rawItem);
     // Caller provenance (0.14.0): typed only on the shapes the wire declares
     // it for — computer_call and program carry none (protocol.d.ts).
@@ -4255,13 +4263,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // (reduce.ts R9: no accumulator mutation), so emitting the ask alone is
           // complete; the host/turn-close owns any pause semantics.
           const item = event.item.rawItem;
-          a.emit({
-            type: "hitl.ask",
-            askId: `approval_${item.callId}`,
-            kind: "approval",
-            toolCallId: item.callId,
-          });
-          askedApprovals.set(item.callId, `approval_${item.callId}`);
+          // A hosted MCP approval request has no callId; its id is the one its tool.start uses.
+          const gatedId = item.callId ?? item.id;
+          const ask: AgPausedAsk = { askId: `approval_${gatedId ?? `${invokeStem}_${++idlessAsks}`}`, kind: "approval", ...(gatedId !== undefined ? { toolCallId: gatedId } : {}) };
+          a.emit({ type: "hitl.ask", ...ask });
+          if (gatedId !== undefined) askedApprovals.set(gatedId, ask.askId);
+          if (item.callId === undefined && hostedTurn !== undefined) hostedAsks.push(ask);
           return;
         }
         default:
@@ -4599,6 +4606,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     // Then close any dangling open response (a stream that ended before
     // response.completed): its message ends here and the engine's flush
     // aborts its turn as stream-truncated.
+    if (hostedAsks.length > 0 && turnId !== undefined && turnId === hostedTurn && msgId !== undefined) {
+      // A hosted MCP request waits for its approval: paused, as a function's.
+      a.closeMessage(msgId);
+      a.closeTurnDone(turnId, { outcome: { type: "paused", asks: hostedAsks }, finishReason: "paused" });
+      resetResponseState();
+    }
     if (turnId !== undefined) closeResponse();
     // Flush the engine's dangling open messages / turns (I7).
     return a.flush();
