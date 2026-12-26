@@ -24,6 +24,7 @@ same for what this client shows, not for every field.
 | The model thinks, then answers | same | same | 4 | 1 | same |
 | The model's server refuses the request | 3 | same | same | same | same |
 | The user stops the answer in the middle | same | 1 | 1 | 1 | same |
+| An answer that names its source | same | same | 2 | 1 | 1 |
 
 ## The differences
 
@@ -55,3 +56,4 @@ gives us nothing to do it with.
 | google-adk | order | The same: the second copy of the thinking comes after the answer. | our choice | See the row above. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
 | pi | tool status | A tool the user refused shows as failed, when the run had stopped to wait for the answer. | defect | Pi says nothing about a refusal, so the app has to. Our package takes that only for a call of the same run, not for one that an earlier run left waiting. |
+| pi | sources | The app cannot show where an answer comes from. | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |

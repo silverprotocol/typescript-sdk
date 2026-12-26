@@ -15,6 +15,8 @@ export interface Reply {
   /** What the model thinks before it answers, as the provider shows it. */
   thinking?: string;
   text?: string;
+  /** A web page the text is based on, as the provider's own search tool cites it. */
+  source?: { url: string; title: string };
   calls?: Array<{ name: string; args: { [k: string]: unknown } }>;
   /** The server refuses the request with this message (HTTP 400, which no engine retries). */
   refuse?: string;
@@ -47,6 +49,7 @@ function anthropic(reply: Reply, round: number, model: string): string {
   if (reply.text !== undefined) {
     ev("content_block_start", { index, content_block: { type: "text", text: "" } });
     for (const text of pieces(reply.text)) ev("content_block_delta", { index, delta: { type: "text_delta", text } });
+    if (reply.source !== undefined) ev("content_block_delta", { index, delta: { type: "citations_delta", citation: { type: "web_search_result_location", ...reply.source, encrypted_index: SIGNATURE, cited_text: "21 degrees, sunny" } } });
     ev("content_block_stop", { index: index++ });
   }
   for (const [i, call] of (reply.calls ?? []).entries()) {
@@ -78,13 +81,24 @@ function openai(reply: Reply, round: number, model: string): string {
     ev("response.output_item.done", { output_index: 0, item });
     output.push(item);
   }
+  if (reply.source !== undefined) {
+    // OpenAI cites only after a search of its own, and the SDK reports that search as a call.
+    const id = `ws_scripted_${round}`;
+    const output_index = output.length;
+    const item = { id, type: "web_search_call", status: "completed", action: { type: "search", query: "weather Turin" } };
+    ev("response.output_item.added", { output_index, item: { ...item, status: "in_progress" } });
+    ev("response.output_item.done", { output_index, item });
+    output.push(item);
+  }
   if (reply.text !== undefined) {
     const id = `msg_scripted_${round}`;
     const output_index = output.length;
     ev("response.output_item.added", { output_index, item: { id, type: "message", status: "in_progress", role: "assistant", content: [] } });
     ev("response.content_part.added", { output_index, item_id: id, content_index: 0, part: { type: "output_text", text: "", annotations: [] } });
     for (const delta of pieces(reply.text)) ev("response.output_text.delta", { output_index, item_id: id, content_index: 0, delta });
-    const part = { type: "output_text", text: reply.text, annotations: [] };
+    const annotations = reply.source === undefined ? [] : [{ type: "url_citation", ...reply.source, start_index: 0, end_index: reply.text.length }];
+    for (const [annotation_index, annotation] of annotations.entries()) ev("response.output_text.annotation.added", { output_index, item_id: id, content_index: 0, annotation_index, annotation });
+    const part = { type: "output_text", text: reply.text, annotations };
     ev("response.output_text.done", { output_index, item_id: id, content_index: 0, text: reply.text });
     ev("response.content_part.done", { output_index, item_id: id, content_index: 0, part });
     const item = { id, type: "message", status: "completed", role: "assistant", content: [part] };
@@ -112,7 +126,7 @@ function gemini(reply: Reply, round: number, model: string): string {
     .map((p, i) => {
       const last = i === parts.length - 1;
       const usageMetadata = { promptTokenCount: INPUT_TOKENS, candidatesTokenCount: OUTPUT_TOKENS, totalTokenCount: INPUT_TOKENS + OUTPUT_TOKENS };
-      return `data: ${JSON.stringify({ candidates: [{ index: 0, content: { role: "model", parts: p }, ...(last ? { finishReason: "STOP" } : {}) }], modelVersion: model, responseId: `scripted_${round}`, ...(last ? { usageMetadata } : {}) })}\r\n\r\n`;
+      return `data: ${JSON.stringify({ candidates: [{ index: 0, content: { role: "model", parts: p }, ...(last ? { finishReason: "STOP" } : {}), ...(last && reply.source !== undefined ? { groundingMetadata: { groundingChunks: [{ web: { uri: reply.source.url, title: reply.source.title } }], groundingSupports: [{ segment: { startIndex: 0, endIndex: (reply.text ?? "").length, text: reply.text }, groundingChunkIndices: [0] }] } } : {}) }], modelVersion: model, responseId: `scripted_${round}`, ...(last ? { usageMetadata } : {}) })}\r\n\r\n`;
     })
     .join("");
 }

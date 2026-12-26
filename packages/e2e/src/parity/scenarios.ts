@@ -16,7 +16,7 @@ const LOOKING = "Let me look that up.";
 const CALL = { name: "weather", args: { city: "Turin" } };
 const card = (status: string, result: string | null, city = "Turin") => ({ kind: "tool" as const, name: "weather", input: { city }, status, result });
 const tokens = (modelCalls: number) => ({ input: modelCalls * INPUT_TOKENS, output: modelCalls * OUTPUT_TOKENS });
-const base = { finishedTooEarly: 0, error: undefined, waitingFor: [], models: "one" as const, needsResync: false };
+const base = { finishedTooEarly: 0, error: undefined, sources: [], waitingFor: [], models: "one" as const, needsResync: false };
 
 export const SCENARIOS = {
   text: {
@@ -78,5 +78,11 @@ export const SCENARIOS = {
     conversation: { message: "What is the weather in Turin?", weather: () => "unused", cancels: true },
     replies: [{ text: ANSWER, hangs: true }],
     expected: [{ ...base, timeline: [{ kind: "text", text: "It is " }], ended: "cancelled", finishReason: undefined, tokens: null }],
+  },
+  sources: {
+    title: "An answer that names its source",
+    conversation: { message: "What is the weather in Turin?", weather: () => "unused" },
+    replies: [{ text: ANSWER, source: { url: "https://example.org/turin", title: "Turin today" } }],
+    expected: [{ ...base, timeline: [{ kind: "text", text: ANSWER }], ended: "finished", finishReason: "stop", sources: ["https://example.org/turin"], tokens: tokens(1) }],
   },
 } as const satisfies Record<string, Scenario>;

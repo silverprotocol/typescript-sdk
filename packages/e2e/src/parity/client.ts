@@ -25,6 +25,8 @@ export interface View {
   error: string | undefined;
   /** Open requests to the user, each with the card it belongs to (null when it names no card on screen). */
   waitingFor: Array<{ kind: string; card: string | null }>;
+  /** Links the answer gives as its sources. */
+  sources: string[];
   /** Tokens of the whole conversation. */
   tokens: { input: number; output: number };
   /** The model named on the assistant's messages. */
@@ -71,6 +73,8 @@ export class Client {
     const top = turns.filter((t) => t.parentTurnId === undefined);
     const last = top.at(-1);
     const asks = top.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : []));
+    const known = new Map(top.flatMap((t) => (t.sources ?? []).flatMap((s) => ("url" in s.source ? [[s.sourceId, s.source.url] as const] : []))));
+    const cited = blocks.flatMap((b) => (b.type === "text" ? (b.citations ?? []) : [])).flatMap((c) => (c.kind === "url" ? [c.url] : c.kind === "offset" ? c.sourceIds.flatMap((id) => known.get(id) ?? []) : c.source !== undefined ? [c.source] : []));
     return {
       timeline,
       ended: last?.outcome === undefined ? "open" : last.outcome.type === "aborted" && last.outcome.reason === "stream-truncated" ? "cut off" : (ENDED[last.outcome.type] ?? last.outcome.type),
@@ -80,6 +84,7 @@ export class Client {
       waitingFor: asks
         .filter((a) => a.toolCallId === undefined || !results.has(a.toolCallId))
         .map((a) => ({ kind: a.kind, card: (a.toolCallId !== undefined ? cards.get(a.toolCallId) : undefined) ?? null })),
+      sources: [...new Set([...cited, ...known.values()])],
       tokens: {
         input: top.reduce((n, t) => n + (t.usage?.inputTokens ?? 0), 0),
         output: top.reduce((n, t) => n + (t.usage?.outputTokens ?? 0), 0),

@@ -42,9 +42,11 @@ export function compare(expected: readonly Expected[], views: readonly View[]): 
     const names = want.timeline.flatMap((t) => (t.kind === "tool" ? [t.name] : []));
     const texts = (t: readonly { kind: string; text?: string }[], kind = "text") => t.flatMap((x) => (x.kind === kind ? [x.text] : []));
     const cards = <T extends { kind: string }>(t: readonly T[]) => t.flatMap((x) => (x.kind === "tool" ? [x as Extract<T, { kind: "tool" }>] : []));
+    // A provider's own web search may have a card; it belongs to an answer with sources.
+    const isSearch = (name: string) => want.sources.length > 0 && name === "web_search_call";
     // A tool the script never called has a card of the framework's own; the others are compared one by one.
     const isExpected = (name: string) => names.some((n) => n === name || name.endsWith(`__${n}`));
-    const extra = cards(got.timeline).filter((c) => !isExpected(c.name)).map((c) => c.name);
+    const extra = cards(got.timeline).filter((c) => !isExpected(c.name) && !isSearch(c.name)).map((c) => c.name);
     add("extra tool cards", [], extra);
     const shown = got.timeline.filter((t) => t.kind !== "tool" || isExpected(t.name));
     add("one text in one block", true, joined(shown).length === shown.length);
@@ -64,6 +66,7 @@ export function compare(expected: readonly Expected[], views: readonly View[]): 
     add("told finished too early", want.finishedTooEarly, got.finishedTooEarly);
     // The card's name is compared above; here only whether the request points to the right card.
     add("waiting for the user", want.waitingFor, got.waitingFor.map((w) => ({ ...w, card: names.find((n) => w.card === n || w.card?.endsWith(`__${n}`) === true) ?? w.card })));
+    add("sources", want.sources, got.sources);
     // The server's words are enough: a framework may write around them.
     add("error message", want.error, want.error !== undefined && got.error?.includes(want.error) === true ? want.error : got.error);
     if (want.tokens !== null) add("tokens", want.tokens, got.tokens);

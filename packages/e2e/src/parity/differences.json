@@ -253,6 +253,11 @@
         "scenario": "thinking",
         "run": 1,
         "actual": false
+      },
+      {
+        "scenario": "sources",
+        "run": 1,
+        "actual": false
       }
     ]
   },
@@ -519,6 +524,11 @@
         "scenario": "cancel",
         "run": 1,
         "actual": "none"
+      },
+      {
+        "scenario": "sources",
+        "run": 1,
+        "actual": "none"
       }
     ]
   },
@@ -613,6 +623,11 @@
         "scenario": "cancel",
         "run": 1,
         "actual": "none"
+      },
+      {
+        "scenario": "sources",
+        "run": 1,
+        "actual": "none"
       }
     ]
   },
@@ -627,6 +642,23 @@
         "scenario": "denied",
         "run": 2,
         "actual": "error"
+      }
+    ]
+  },
+  {
+    "framework": "pi",
+    "what": "sources",
+    "kind": "framework limit",
+    "effect": "The app cannot show where an answer comes from.",
+    "why": "Pi leaves out the model's citations. Its finished message holds only the text.",
+    "proof": {
+      "run": "In sources, the server cites a page, and no event of Pi names it."
+    },
+    "where": [
+      {
+        "scenario": "sources",
+        "run": 1,
+        "actual": []
       }
     ]
   }
