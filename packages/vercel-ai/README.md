@@ -134,19 +134,28 @@ cut-off reply as `other`, so with an ask open it closes paused as well.
 To answer, start a new run with your stored AI SDK messages and one tool message:
 
 ```ts
-const answers = { role: "tool", content: asks.map((ask) => ({
-  type: "tool-approval-response", approvalId: ask.askId, approved: decisions[ask.askId] === true,
+const reply = storedMessages.filter((m) => m.role === "assistant").at(-1)?.content ?? [];
+const ids = typeof reply === "string" ? [] : reply.flatMap((part) => (part.type === "tool-call" ? [part.toolCallId] : []));
+const refuseAll = new Set(ids).size < ids.length || ids.includes(""); // an id twice, or an empty one
+const answers = { role: "tool" as const, content: asks.map((ask) => ({
+  type: "tool-approval-response" as const, approvalId: ask.askId, approved: !refuseAll && decisions[ask.askId] === true,
 })) };
 streamText({ model, tools, messages: [...storedMessages, answers] }); // a new normalizer for this run
 ```
 
-- **Keep the AI SDK's own messages** (`responseMessages`, or `response.messages`).
+- **Keep the AI SDK's own messages after every run,** also without an approval:
+  `await result.responseMessages` with ai 7, `(await result.response).messages` with ai 6.
+  With ai 7, the second one holds only the run's last step. Earlier tool calls and results
+  are then missing, and the conversation breaks at a later message.
   The SDK looks the request up in them, and this package doesn't rebuild them from
   the AgJSON record.
+- **Store your answers, too:** first the tool message above, then the messages of the run that
+  it started.
 - **Answer every ask in one message.** If one is missing, the SDK runs the approved
-  tools and then fails.
-- **Take the decision on your server,** for the asks it stored. If your clients
-  send the messages back, set the SDK's `experimental_toolApprovalSecret` (ai 7).
+  tools and then fails; before ai 6.0.43 it goes on without the missing result.
+- **Take the decision on your server,** for the asks it stored. Set the
+  SDK's `experimental_toolApprovalSecret` (ai 7) too, see
+  [Answering an approval](#answering-an-approval).
   This package leaves the request's `signature` out of every event on purpose:
   whoever holds a signed request can approve that call. It is only in the SDK's
   messages. The signature proves that the request is yours, not that it is unanswered:
@@ -271,6 +280,50 @@ function repairBlockIds(events) {
 
 It needs the stored events: a folded result that lost the answer doesn't contain it.
 A repaired block gets a new id, such as `0:repeat-1`.
+
+## Answering an approval
+
+**An answer counts only for the pause it was given for, and only once.** A call id is not
+guaranteed to be new: a server, a gateway or a model may use one again. An ask id made from
+it is then the same, but the request is another one.
+
+- **Keep each answer with its pause:** under your own ids for the session and the run,
+  together with the `askId`. Never use an earlier answer for a new request, even if the
+  `askId` is the same.
+- **A copy of a session** (a fork, or a resumed or restored session) carries its open
+  requests with their ids. An answer given in one does not count in the other.
+- **Run the call that you saved when the run paused,** not one that you look up by its id
+  later.
+- **Before it runs, compare its tool and arguments with what the user was shown.** Take what
+  will run from the saved call, not from the card. If they differ, and the user did not edit
+  them, ask again.
+- **Remove the open request from your store before the call runs,** in one step that only
+  one server can win. Otherwise the same yes can run the call twice, for example after a
+  restart. If the server stops after that step, the yes is used up, and your app can't tell
+  whether the call ran: check that first, then ask again if it did not.
+- **An answer that finds no open request runs nothing.** When a pause is over, delete what
+  is left of it, its answers too.
+- **If two requests of one pause have the same `askId`,** refuse both.
+- **To remember a permission,** such as "always allow", store your own rule about the tool
+  and its input, never an old answer.
+- **Answers that you have stored so far:** delete those that are not tied to one pause, and
+  ask again for requests that are still open.
+
+**With the AI SDK:**
+
+- **Set `experimental_toolApprovalSecret` in every app that asks for approvals** (ai 7). It
+  makes the SDK sign each approval request and check the signature when the answer comes
+  back.
+- **The SDK accepts the same answer again,** also with the secret, and the tool then runs
+  again. "Only once" is your check: remove the ask from your store before you start the run
+  that answers it.
+- **Wait until every ask is decided.** The example above sends a no for each one that isn't.
+- **The `askId` is the SDK's `approvalId`.** For your own tools it is random and new for
+  each request. For a tool the provider runs, the provider makes it.
+- **What the user has to see** is on the SDK's approval request: `toolCall.toolName` and
+  `toolCall.input`.
+- **If two calls of one reply have the same `toolCallId`,** answer no to every request of
+  that reply.
 
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
