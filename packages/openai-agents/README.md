@@ -311,7 +311,8 @@ left out there too.
 
 **What a model puts in the summary field is sent as a summary.** This package can't tell
 whether it is one. If you write your own `Model` class, put full reasoning in
-`rawContent`, not only in `content`.
+`rawContent`, not only in `content`. An event that this package does not know yet is
+carried with its content in `ext.openai.unparsed`, whatever it holds.
 
 When text was left out of a block, with a summary or without one, the block's
 `providerMetadata.reasoningText` is `"omitted"`, on `reasoning.end` and in the stored
