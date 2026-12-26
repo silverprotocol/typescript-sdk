@@ -103,11 +103,11 @@ describe("createAdkNormalizer — ADK's Live usage report under either version's
     for (const own of [text("Hello"), repeat("Hello", { finishReason: "STOP" }), repeat("Hello", { usageMetadata }), repeat("Hello", { turnComplete: true })]) expect(deltas(drive([partial("Hel"), partial("lo"), from270, own], true)), JSON.stringify(own)).toEqual(["Hel", "lo", "Hello"]);
   });
 
-  it("citations that only the repeat carries are attached to nothing", () => {
+  it("citations that only the repeat carries are attached to the text that streamed", () => {
     const groundingMetadata: Obj = { groundingChunks: [{ web: { uri: "https://example.com/a", title: "A" } }], groundingSupports: [{ segment: { startIndex: 0, endIndex: 5, text: "Hello" }, groundingChunkIndices: [0] }] };
     const cited = (out: AgEvent[]): number => out.filter((e) => e.type === "text.end" && Reflect.get(e, "citations") !== undefined).length;
     expect(cited(drive([repeat("Hello", { groundingMetadata }), done]))).toBe(1);
-    for (const report of [until260, from270]) expect(cited(drive([partial("Hel"), partial("lo"), report, repeat("Hello", { groundingMetadata }), done]))).toBe(0);
+    for (const report of [until260, from270]) expect(cited(drive([partial("Hel"), partial("lo"), report, repeat("Hello", { groundingMetadata }), done]))).toBe(1);
   });
 
   it("a record that ends the message closes its text: the same text after it is new text", () => {

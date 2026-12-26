@@ -86,7 +86,7 @@ describe("createAdkNormalizer — a state record inside a streamed call (§8.0 i
       it(`${shape}, hostCompletion=${host}: the call's text renders once: its chunks, and no block for the repeat`, () => {
         const out = run(call(shape), host);
         expect(deltas(out)).toEqual(["Hel", "lo"]);
-        expect(foldedTexts(out)).toEqual(["Hel", "lo"]);
+        expect(foldedTexts(out)).toEqual(["Hello"]);
         expect(out.filter((e) => e.type === "turn.done")).toHaveLength(1);
       });
     }

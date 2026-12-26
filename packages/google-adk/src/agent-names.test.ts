@@ -100,7 +100,7 @@ describe("createAdkNormalizer — a message names the agent that wrote it", () =
       say("right", "R1 R2 ", { ...on("right"), partial: false }),
       say("summary", "Done."),
     ]);
-    expect(messages).toEqual([[undefined, "L1 R1 L2 R2 "], ["summary", "Done."]]);
+    expect(messages).toEqual([[undefined, "L1 L2 R1 R2 "], ["summary", "Done."]]);
   });
 
   it("an agent before a parallel section keeps its own message", () => {

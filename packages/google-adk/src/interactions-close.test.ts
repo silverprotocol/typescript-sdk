@@ -195,6 +195,6 @@ it("bare and host-completion runs of the repeated close fold to the same single 
     expect(res.turns).toHaveLength(1);
     expect(r.needsResync).toBe(false);
     const texts = res.messages.flatMap((m) => m.content).filter((b) => b.type === "text").map((b) => (b.type === "text" ? b.text : ""));
-    expect(texts).toEqual(["Hel", "lo"]);
+    expect(texts).toEqual(["Hello"]);
   }
 });

@@ -1065,6 +1065,15 @@ function continuesCall(previous: CallReport, next: Omit<CallReport, "slot">): bo
   return previous.unfinished && !(previous.kind === "text" && next.kind === "text");
 }
 
+/** Whether a relayed chunk starts a text of its own. Only an artifact comes in
+ *  pieces that say so: a chunk with `append: false` starts the artifact again. A
+ *  status update holds a message, whole as far as it tells, and so does a task. */
+function isRelayedWhole(event: AdkEvent): boolean {
+  const metadata: unknown = event.customMetadata;
+  const response = isJsonObject(metadata) ? metadata["a2a:response"] : undefined;
+  return isJsonObject(response) && (response["kind"] === "artifact-update" ? response["append"] === false : response["kind"] === "status-update" || response["kind"] === "task" || response["kind"] === "message");
+}
+
 /** Whether an event is one ADK's A2A relay forwards: it has a relay entry in its
  *  customMetadata. */
 function isRelayedEvent(event: AdkEvent): boolean {
@@ -2289,6 +2298,24 @@ function relayedProgress(event: AdkEvent): RelayedProgress | undefined {
   return { state, parts: marked };
 }
 
+/** Writes one chunk of streamed text or thinking to its source's open block. */
+type StreamedPart = (kind: "text" | "reasoning", text: string, signature: string | undefined, remoteTaskState: string | undefined, citations?: AgCitation[]) => void;
+
+/** A block a source is streaming: its chunks are deltas of one block. */
+interface StreamBlock {
+  readonly kind: "text" | "reasoning";
+  readonly id: string;
+  readonly messageId: string;
+  readonly remoteTaskState: string | undefined;
+  text: string;
+  signature: string | undefined;
+  /** The citations its chunks brought, once each, by their JSON: ADK sends a
+   *  call's grounding metadata again on later events. */
+  readonly citations: Map<string, AgCitation>;
+  /** A chunk with a finishReason came: the source's next chunk is another call's. */
+  finished: boolean;
+}
+
 function driveAdkPart(
   a: StreamAssembler,
   part: AdkPart,
@@ -2303,7 +2330,8 @@ function driveAdkPart(
   nullIdResponseIds: Map<number, string | undefined>,
   blockIds: BlockIdMint,
   progress: RelayedProgress | undefined,
-  citations?: AgCitation[]
+  citations?: AgCitation[],
+  stream?: StreamedPart
 ): string {
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
   // partMetadata/audioTranscription/mediaProcessing/speechMetadata) → provider-raw content.block
@@ -2361,6 +2389,10 @@ function driveAdkPart(
 
   // ── REASONING (thought:true) → reasoning.start/delta/end + opaque signature ──
   if (part.thought === true && !thoughtPayload) {
+    if (stream !== undefined) {
+      stream("reasoning", typeof part.text === "string" ? part.text : "", part.thoughtSignature, progress?.parts.has(nativeIndex) === true ? progress.state : undefined);
+      return "";
+    }
     const id = mintBlockId(blockIds, "reasoning");
     a.reasoningStart(id, messageId);
     // typeof, not `!== undefined`: a JSON-null text is absent (null guard).
@@ -2389,6 +2421,10 @@ function driveAdkPart(
   // falls through to the arms below (a functionCall beside it still maps), and
   // `null` never reaches textDelta or the streamed-text accumulator.
   if (typeof part.text === "string") {
+    if (stream !== undefined) {
+      stream("text", part.text, part.thoughtSignature, undefined, citations);
+      return part.text;
+    }
     const id = mintBlockId(blockIds, "text");
     const signed = part.thoughtSignature !== undefined && part.thoughtSignature.length > 0;
     // STREAMED-text citations carrier (audit M22): `citations` collects ALL of this
@@ -3563,6 +3599,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // instance (one invoke, per §8.0's lifetime rule).
   // Per-turn, per-kind block ordinals (INV-BLOCK); lives as long as the invoke.
   const blockIds: BlockIdMint = new Map();
+  // Per aggregate window (aggregateWindowKey): the block its source is streaming,
+  // and the thinking streamed since the window opened, for ADK's repeat of it.
+  const streamBlocks = new Map<string, StreamBlock>();
+  const streamedThoughts = new Map<string, string>();
+  // Per turn: the citations its text blocks hold, by their JSON.
+  const placedCitations = new Map<string, Set<string>>();
+  // Per window: its thinking blocks, for a signature only the repeat holds.
+  const thoughtBlocks = new Map<string, StreamBlock[]>();
+  const sealedMessages = new Set<string>();
   // Each turn's latest message (ensureOpen).
   const messageByTurn = new Map<string, TurnMessage>();
   // The author whose streamed text a turn is in the middle of (ensureOpen).
@@ -3576,6 +3621,108 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     openWindowCounts: new Map<string, Map<string, number>>(),
     pendingIdsByName: new Map<string, string[]>(),
   };
+
+  /** Write one streamed chunk to the source's open block. A chunk of the other
+   *  kind, of another message, or with a second signature ends that block and
+   *  opens the next one. So does the first chunk after one with a finishReason,
+   *  a further part of one event (`apart`), and a
+   *  remote agent's progress text, which ADK's A2A relay sends one whole message
+   *  at a time. */
+  function streamChunk(key: string, messageId: string, kind: "text" | "reasoning", text: string, signature: string | undefined, remoteTaskState: string | undefined, citations?: AgCitation[], apart = false): void {
+    const signed = typeof signature === "string" && signature.length > 0 ? signature : undefined;
+    let block = streamBlocks.get(key);
+    if (block !== undefined && (apart || block.finished || block.kind !== kind || block.messageId !== messageId || block.remoteTaskState !== remoteTaskState || (signed !== undefined && block.signature !== undefined && block.signature !== signed))) {
+      endStreamBlock(key);
+      block = undefined;
+    }
+    if (block === undefined) {
+      if (text === "" && signed === undefined && citations === undefined) return;
+      block = { kind, id: mintBlockId(blockIds, kind), messageId, remoteTaskState, text: "", signature: undefined, citations: new Map(), finished: false };
+      streamBlocks.set(key, block);
+      if (kind === "reasoning") thoughtBlocks.set(key, [...(thoughtBlocks.get(key) ?? []), block]);
+      if (kind === "text") a.textStart(block.id, messageId, signed !== undefined ? { providerMetadata: AgProviderMeta.parse({ google: { thoughtSignature: signed } }) } : undefined);
+      else a.reasoningStart(block.id, messageId);
+    }
+    if (signed !== undefined) block.signature = signed;
+    for (const citation of citations ?? []) block.citations.set(JSON.stringify(citation), citation);
+    if (text !== "") block.text += text;
+    if (text === "") {
+      // Nothing to append.
+    } else if (kind === "text") a.textDelta(block.id, messageId, text);
+    else {
+      streamedThoughts.set(key, (streamedThoughts.get(key) ?? "") + text);
+      a.reasoningDelta(block.id, messageId, text, remoteTaskState !== undefined ? { providerMetadata: AgProviderMeta.parse({ google: { remoteTaskState } }) } : undefined);
+    }
+    // Gemini signs a thought on its last chunk. The signature leaves with that
+    // chunk: a flush() after a cut must not emit it (INV-FLUSH).
+    if (kind === "reasoning" && signed !== undefined) endStreamBlock(key);
+  }
+
+  /** End the block a source is streaming, with its signature and, for text, the
+   *  citations of the text it holds. */
+  function endStreamBlock(key: string, citations?: AgCitation[]): void {
+    const block = streamBlocks.get(key);
+    if (block === undefined) return;
+    streamBlocks.delete(key);
+    for (const citation of citations ?? []) block.citations.set(JSON.stringify(citation), citation);
+    if (block.kind === "text") {
+      const opts = {
+        ...(block.signature !== undefined ? { providerMetadata: AgProviderMeta.parse({ google: { thoughtSignature: block.signature } }) } : {}),
+        ...(block.citations.size > 0 ? { citations: [...block.citations.values()] } : {}),
+      };
+      a.textEnd(block.id, block.messageId, Object.keys(opts).length > 0 ? opts : undefined);
+      return;
+    }
+    a.reasoningEnd(block.id, block.messageId, { provider: "google" });
+    if (block.signature !== undefined) a.reasoningOpaque(block.id, block.messageId, { kind: "signature", value: block.signature, provider: "google" });
+  }
+
+  /** Give streamed thinking the signature only its repeat holds: the unsigned
+   *  block with the repeat's text, else the latest one. The block has ended, and
+   *  the signature follows its end, as always. False when its message has ended
+   *  too: nothing can follow there. */
+  function signThought(key: string, text: string, signature: string | undefined): boolean {
+    if (typeof signature !== "string" || signature === "") return true;
+    const blocks = thoughtBlocks.get(key) ?? [];
+    if (blocks.some((block) => block.signature === signature)) return true;
+    const unsigned = blocks.filter((block) => block.signature === undefined);
+    const block = unsigned.find((each) => each.text === text) ?? unsigned.at(-1);
+    if (block === undefined || sealedMessages.has(block.messageId)) return false;
+    block.signature = signature;
+    a.reasoningOpaque(block.id, block.messageId, { kind: "signature", value: signature, provider: "google" });
+    return true;
+  }
+
+  /** End each block whose window closed. */
+  function endClosedStreams(): void {
+    for (const key of [...streamBlocks.keys()]) if (!streamedText.has(key)) endStreamBlock(key);
+    for (const key of [...thoughtBlocks.keys()]) {
+      if (streamedText.has(key)) continue;
+      streamedThoughts.delete(key);
+      thoughtBlocks.delete(key);
+    }
+  }
+
+  /** What an aggregate's thinking adds to the thinking its source streamed: ""
+   *  for ADK's repeat of it, the tail when it is longer, the whole text when it
+   *  is no repeat. */
+  function newThinking(key: string, text: string): string {
+    const streamed = streamedThoughts.get(key) ?? "";
+    if (streamed === "" || text === "") return text;
+    if (streamed.startsWith(text)) {
+      streamedThoughts.set(key, streamed.slice(text.length));
+      return "";
+    }
+    if (streamed.endsWith(text)) return "";
+    return text.startsWith(streamed) ? text.slice(streamed.length) : text;
+  }
+
+  /** Close a turn's message, after the blocks still streaming into it. */
+  function closeMessageOf(messageId: string, usage?: AgUsage): void {
+    for (const [key, block] of [...streamBlocks]) if (block.messageId === messageId) endStreamBlock(key);
+    a.closeMessage(messageId, usage);
+    sealedMessages.add(messageId);
+  }
 
   /** The turn's message an event's content lands in, opening the turn and the
    *  message as needed. A message has one author: ADK puts the events of several
@@ -3611,7 +3758,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         return current.id;
       }
       if (current.branchAuthors !== undefined ? current.branchAuthors.has(author) : !onBranch && current.author === author) return current.id;
-      a.closeMessage(current.id);
+      closeMessageOf(current.id);
     }
     // An agent that speaks while another is still streaming runs beside it, also
     // where ADK sets no branch.
@@ -3727,7 +3874,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
     closedTurns.add(turnId);
     const usage = usageOf(turnId);
-    a.closeMessage(messageOf(turnId));
+    closeMessageOf(messageOf(turnId));
     a.closeTurnDone(turnId, {
       outcome: { type: "paused", asks },
       finishReason: "paused",
@@ -3762,7 +3909,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         },
       });
     }
-    a.closeMessage(messageOf(turnId));
+    closeMessageOf(messageOf(turnId));
     // The turn's accrued usage rides its terminal.
     const usage = usageOf(turnId, event.usageMetadata);
     // SPEC §4's safety_blocked conformance note: a safety_blocked close
@@ -3924,7 +4071,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  and the turn's accumulated usage. */
   function closeInvocationError(turnId: string, error: InBandError, usage: AgUsage | undefined): void {
     closedTurns.add(turnId);
-    a.closeMessage(messageOf(turnId));
+    closeMessageOf(messageOf(turnId));
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
@@ -3936,7 +4083,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const turnId = `${pausedTurnId}_error`;
     const messageId = ensureOpen(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(messageOf(turnId));
+    closeMessageOf(messageOf(turnId));
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
@@ -3994,7 +4141,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       }
       closedTurns.add(turnId);
       const usage = usageOf(turnId);
-      a.closeMessage(messageOf(turnId));
+      closeMessageOf(messageOf(turnId));
       a.closeTurnDone(turnId, {
         outcome: { type: "success" },
         finishReason: "stop",
@@ -4029,7 +4176,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // usage plus any usage the host reports, which covers only work the
       // stream did not report (spec §8.0 host obligation 1 and item 35).
       const usage = sumUsage(usageOf(turnId), err.usage);
-      a.closeMessage(messageOf(turnId));
+      closeMessageOf(messageOf(turnId));
       a.closeTurnError(turnId, { message: err.message, code: err.code, ...(usage !== undefined ? { usage } : {}) });
       closed++;
     }
@@ -4037,7 +4184,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const turnId = `turn_${invokeStem}_host_error_${hostErrorTurns++}`;
     const messageId = ensureOpen(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(messageOf(turnId));
+    closeMessageOf(messageOf(turnId));
     a.closeTurnError(turnId, {
       message: err.message,
       code: err.code,
@@ -4313,6 +4460,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // guarantee instead of an accident of loop order. A lone response in its
     // own event is the degenerate one-element case of the same pass.
     const nullIdResponseIds = new Map<number, string | undefined>();
+    const streamedKinds = new Set<string>();
+    const wholeMessage = isRelayedWhole(event);
     parts.forEach((part, idx) => {
       const fr = part.functionResponse;
       // A JSON-null arm is carried by driveAdkPart; never dereference it here.
@@ -4377,6 +4526,27 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     } = readWindow(turnId, event, parts, skipped, isPartial);
     let residualTail =
       isAggregate && !suppressAggregateText ? aggregateText.slice(alreadyStreamed.length) : "";
+    // A window the settling above closed ends its block. So does a non-partial
+    // event with content: first what an aggregate adds to its text, and the
+    // aggregate's citations when the block holds the text they index.
+    endClosedStreams();
+    let citationsPlaced = citations === undefined;
+    if (!isPartial && parts.length > 0) {
+      const block = streamBlocks.get(readKey);
+      if (block?.kind === "text" && isAggregate && residualTail.length > 0 && block.text === alreadyStreamed) {
+        block.finished = false;
+        streamChunk(readKey, block.messageId, "text", residualTail, undefined, undefined);
+        residualTail = "";
+      }
+      // A signature that only the repeat of the streaming text holds.
+      const signature = parts.find((part) => part.thought !== true && typeof part.text === "string" && part.thoughtSignature)?.thoughtSignature;
+      if (block?.kind === "text" && isAggregate && block.signature === undefined && typeof signature === "string" && aggregateText === block.text) block.signature = signature;
+      const cited = citedPartIndex >= 0 ? parts[citedPartIndex]?.text : undefined;
+      const fits = block?.kind === "text" && isAggregate && cited === block.text;
+      endStreamBlock(readKey, fits ? citations : undefined);
+      if (fits) citationsPlaced = true;
+      endStreamBlock(ownKey);
+    }
     let accumulated = alreadyStreamed;
 
     parts.forEach((part, index) => {
@@ -4402,14 +4572,29 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           a.textStart(id, messageId);
           a.textDelta(id, messageId, residualTail);
           a.textEnd(id, messageId, index === citedPartIndex && citations !== undefined ? { citations } : undefined);
+          if (index === citedPartIndex) citationsPlaced = true;
           residualTail = "";
         }
         accumulated += part.text ?? "";
         return;
       }
+      const isText = typeof part.text === "string";
+      if (index === citedPartIndex) citationsPlaced = true;
+      if (isPartial && !isText) endStreamBlock(ownKey);
+      // ADK's repeat of thinking it streamed renders nothing, a longer one only
+      // its tail. A signature only the repeat has still rides.
+      let rendered = part;
+      if (!isPartial && isText && part.thought === true) {
+        const added = newThinking(readKey, part.text ?? "");
+        if (added === "" && part.text !== "") {
+          // With its message ended, the signature comes as a thought without text.
+          if (signThought(readKey, part.text ?? "", part.thoughtSignature)) return;
+        }
+        if (added !== part.text) rendered = { ...part, text: added };
+      }
       const contributed = driveAdkPart(
         a,
-        part,
+        rendered,
         index,
         nativeIndexOf[index] ?? index,
         event,
@@ -4421,10 +4606,31 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         nullIdResponseIds,
         blockIds,
         progress,
-        index === citedPartIndex ? citations : undefined
+        index === citedPartIndex ? citations : undefined,
+        isPartial
+          ? (kind, text, signature, state, cites) => {
+              streamChunk(ownKey, messageId, kind, text, signature, state, cites, wholeMessage || streamedKinds.has(kind));
+              if (text !== "") streamedKinds.add(kind);
+            }
+          : undefined
       );
       if (isPartial) accumulated += contributed;
     });
+    // Citations of a repeat that rendered no text and whose text is not the
+    // streamed block's: ADK's own list, so they are not lost. A chunk's come
+    // again with the repeat, and those a block already holds are placed.
+    const placed = placedCitations.get(turnId) ?? new Set<string>();
+    placedCitations.set(turnId, placed);
+    for (const citation of citations ?? []) {
+      if (citationsPlaced) placed.add(JSON.stringify(citation));
+    }
+    if (!isPartial && !citationsPlaced && citations?.some((citation) => !placed.has(JSON.stringify(citation)))) {
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(JsonValue.parse({ groundingSupports: event.groundingMetadata?.groundingSupports })) });
+    }
+    if (isPartial && event.finishReason !== undefined) {
+      const block = streamBlocks.get(ownKey);
+      if (block !== undefined) block.finished = true;
+    }
 
     const stateDelta: unknown = event.actions?.stateDelta;
     const artifactDelta: unknown = event.actions?.artifactDelta;
@@ -4461,6 +4667,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     } else if (!keepsWindowOpen) for (const key of [...candidates, ...relayWindowsEndedBy(streamedText, turnId, event, relay)]) streamedText.delete(key);
     if (bareReport && !isPartial) for (const key of candidates) if (streamedText.has(key)) heldByLiveRecord.set(key, { turnId, since: "", shapeOnly: true });
     for (const key of [...heldByLiveRecord.keys()]) if (!streamedText.has(key)) heldByLiveRecord.delete(key);
+    endClosedStreams();
     if (mirrorKey !== undefined) adkAggregation.delete(mirrorKey);
     trackAdkAggregation(event, parts, skipped);
 
@@ -4606,7 +4813,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  host-completion event nor flush() adds a terminal. */
   function closeCancelled(turnId: string): void {
     closedTurns.add(turnId);
-    a.closeMessage(messageOf(turnId), usageOf(turnId));
+    closeMessageOf(messageOf(turnId), usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
   }
 
@@ -4614,7 +4821,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     interruptPending.delete(turnId);
     interruptClosed.add(turnId);
     closedTurns.add(turnId);
-    a.closeMessage(messageOf(turnId), usageOf(turnId));
+    closeMessageOf(messageOf(turnId), usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "interrupted" });
   }
 
@@ -4716,7 +4923,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           continue;
         }
         closedTurns.add(turnId);
-        a.closeMessage(messageOf(turnId), usageOf(turnId));
+        closeMessageOf(messageOf(turnId), usageOf(turnId));
       }
       return a.flush();
     },
