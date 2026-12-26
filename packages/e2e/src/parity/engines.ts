@@ -290,7 +290,7 @@ const pi: Engine = async (modelUrl, c) => {
           beforeToolCall: async ({ toolCall, args }: { toolCall: { id: string }; args: unknown }) => {
             if (parked !== undefined) return undefined;
             parked = { id: toolCall.id, city: (args as { city: string }).city };
-            push({ type: PI_HOST_ASK, ask: { askId: `approve_${toolCall.id}`, kind: "approval", message: "Run this?", toolCallId: toolCall.id } });
+            push({ type: PI_HOST_ASK, ask: { askId: crypto.randomUUID(), kind: "approval", message: "Run this?", toolCallId: toolCall.id } });
             return { block: true, terminate: true, reason: "waiting for approval" };
           },
         }

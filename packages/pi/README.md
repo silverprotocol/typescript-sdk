@@ -60,31 +60,140 @@ Pi emits nothing when a run waits for a person, or when a person says no. Your
 waiting for approval closes as a success.**
 
 ```ts
-import { PI_HOST_ASK, PI_HOST_DENIED } from "@silverprotocol/pi";
+import { runToolCall, type AgentToolCall } from "@earendil-works/pi-agent-core";
+import type { AssistantMessage } from "@earendil-works/pi-ai";
+import { PI_HOST_ASK, type AgEvent } from "@silverprotocol/pi";
 
-const ask = { askId: `approve_${toolCall.id}`, kind: "approval", message: "Run this?", toolCallId: toolCall.id };
+// Calls by askId. `asked`: the run goes on, so it is too early to answer.
+// `open`: the run stopped for them, so an answer counts.
+type Call = { toolCall: AgentToolCall; assistantMessage: AssistantMessage };
+const asked = new Map<string, Call>();
+const open = new Map<string, Call>();
 
-// Before you wait, or before you park the run with { block: true, terminate: true }:
-push({ type: PI_HOST_ASK, ask });
+agent.beforeToolCall = async ({ toolCall, assistantMessage, args }) => {
+  const askId = crypto.randomUUID(); // new for every ask, never made from toolCall.id
+  asked.set(askId, { toolCall, assistantMessage });
+  const message = `Run ${toolCall.name} with ${JSON.stringify(args)}?`; // what the tool will get
+  push({ type: PI_HOST_ASK, ask: { askId, kind: "approval", message, toolCallId: toolCall.id } });
+  return { block: true, terminate: true, reason: "Waiting for approval" }; // parks the run
+};
 
-// When the person refused, before you return { block: true }:
-push({ type: PI_HOST_DENIED, toolCallId: toolCall.id });
+// Pass every event of pi.push() and pi.flush() to this, before you send it.
+function track(ev: AgEvent) {
+  if (ev.type !== "turn.done") return;
+  const { asks = [] } = ev.outcome as { asks?: { askId: string }[] }; // only a paused turn has them
+  for (const { askId } of asks) {
+    const call = asked.get(askId);
+    if (call !== undefined) open.set(askId, call);
+  }
+}
+
+// A new run ends every ask from before it: the model may ask for the same call again.
+agent.subscribe((event) => {
+  if (event.type !== "agent_start") return;
+  asked.clear();
+  open.clear();
+});
+
+// When the person said yes to this askId:
+async function approve(askId: string) {
+  const call = open.get(askId);
+  if (call === undefined) return; // too early, over, or answered before: run nothing
+  open.delete(askId); // if you save open asks, remove it there too, before the call runs
+  const { tools, messages } = agent.state;
+  return runToolCall(call.toolCall, { tools, assistantMessage: call.assistantMessage, context: { messages, tools } });
+}
 ```
 
-Here `push` is `pi.push` plus your own `send`.
+Here `push` is `pi.push`, then `track` and your own `send` for each event it returns. Do the
+same in the two loops of the first example.
 
-- **Push the ask before the hook blocks,** with that call's own `toolCallId`. An
-  ask that comes after the blocked result is too late to hold it back.
-- **Give each ask in a run its own `askId`.** A second ask with the same id
-  replaces the first.
+**Push the ask before the hook blocks,** with that call's own `toolCallId`. An ask that
+comes after the blocked result is too late to hold it back.
+
+**To wait inside the hook instead of parking,** keep the `resolve` of your promise in a map
+of its own, by `askId`. When the answer comes, remove the entry and call it. If the person
+refused, push `{ type: PI_HOST_DENIED, toolCallId: toolCall.id }` before you return
+`{ block: true }`.
+
+## Answering an approval
+
+**An answer counts only for the pause it was given for, and only once.** A call id is not
+guaranteed to be new: a server, a gateway or a model may use one again. An ask id made from
+it is then the same, but the request is another one.
+
+- **Keep each answer with its pause:** under your own ids for the session and the run,
+  together with the `askId`. Never use an earlier answer for a new request, even if the
+  `askId` is the same.
+- **A copy of a session** (a fork, or a resumed or restored session) carries its open
+  requests with their ids. An answer given in one does not count in the other.
+- **Run the call that you saved when the run paused,** not one that you look up by its id
+  later.
+- **Before it runs, compare its tool and arguments with what the user was shown.** Take what
+  will run from the saved call, not from the card. If they differ, and the user did not edit
+  them, ask again.
+- **Remove the open request from your store before the call runs,** in one step that only
+  one server can win. Otherwise the same yes can run the call twice, for example after a
+  restart. If the server stops after that step, the yes is used up, and your app can't tell
+  whether the call ran: check that first, then ask again if it did not.
+- **An answer that finds no open request runs nothing.** When a pause is over, delete what
+  is left of it, its answers too.
+- **If two requests of one pause have the same `askId`,** refuse both.
+- **To remember a permission,** such as "always allow", store your own rule about the tool
+  and its input, never an old answer.
+- **Answers that you have stored so far:** delete those that are not tied to one pause, and
+  ask again for requests that are still open.
+- **If your app makes the `askId`,** make a new random one for every request. Never build it
+  from a call id or a name.
+
+**On Pi,** the example above does this. Pi's call ids can repeat in one reply, in one run
+and across runs, and Pi doesn't check them.
+
+- **What will run** is the saved call: compare its `toolCall.name` and `toolCall.arguments`
+  with the card. But the tool can get other arguments than these. Pi first applies the
+  tool's `prepareArguments`, if it has one, and then converts values to the tool's schema,
+  for example `"5"` to `5`. If your hook waits instead of parking, its own `args` run, with
+  every change that the hook made to them.
+- **Show the person the hook's `args`** in the ask's `message`, as the example does. They are
+  the arguments after both steps; the card keeps the model's. For a parked call, Pi repeats
+  both steps after the yes, so `prepareArguments` must give the same result each time, and
+  a change that the hook made to `args` is lost: don't make one if you park.
+- **Match an answer on its `askId` only,** never on `toolCallId`.
+- **Forget an ask that is over,** as the example does. If another call of the same reply
+  fails, for example because its arguments are invalid, Pi goes on and the model may ask for
+  the parked call again. A yes to both asks would run it twice. So the ask of a parked call
+  counts only if the run's `turn.done` lists it in `outcome.asks`, and only until the next
+  run starts. Let the person answer from then on, not when the ask first arrives: the
+  example drops an earlier yes, and the person would have to give it again. If your hook
+  waits instead, the person answers during the run.
+- **Start no new run between a yes and passing its result to `prompt()`.** Keep what the
+  person writes until then. Without the result, the model may ask for the same call again,
+  and a second yes would run it twice.
+- **If an answer can come after your server restarted,** save the call itself with the open
+  ask, not only its id. Save only what is in `open`, never what is only in `asked`. Delete
+  the saved asks of a session when its next run starts, too.
+
+**If you copied the example of 1.0.0-rc.19 to 1.0.0-rc.22, change it.** It made the
+`askId` from Pi's call id. When a call id repeats, one yes could run a different call.
+
+- Use the example above, and look calls up by `askId` only.
+- Don't accept answers to asks that are still open under an old id. Treat those asks as
+  expired: resume with an error result that says so, and tell the person that the old
+  request no longer works. If the model calls the tool again, ask again, with a new id.
+- Delete saved answers that are stored under an old id, before your new code reads any
+  saved answer. A later ask can have the same id.
+- To look back, check the calls that ran under an `askId` that was used more than once.
 
 **A parked call has no result yet.** The run closes `paused` with the ask on it.
 Pi's placeholder is not sent as a result. Your block text is stored with the ask in
 the paused record, as its `reason`, or as `metadata.blockReason` if you gave a
 reason. It is not on the live ask, and an app may show it to a person.
 
-- **To resume,** remove Pi's placeholder from `agent.state.messages`, then call
-  `agent.prompt([toolResult])` with a new normalizer. A result written into
+- **If several calls are parked,** save each result until all of them are answered, then pass
+  them in one `prompt()`. Pi asks the model again at once, and it would read the placeholders
+  of the open calls as errors.
+- **To resume,** remove the placeholders of the parked calls from `agent.state.messages`, then
+  call `agent.prompt([toolResult])` with a new normalizer. A result written into
   `agent.state.messages` before `continue()` never reaches the stream.
 - **If the person edited the arguments, check them.** Pi checks arguments against the
   tool's schema before `beforeToolCall`, not after it, so a change made in the hook
@@ -121,6 +230,31 @@ reason. It is not on the live ask, and an app may show it to a person.
   The results of the other calls stay, and a queued message waits for the next run.
 - **If the run fails while your hook is still waiting,** the turn closes with the
   error. The ask was sent live but is not in the stored record.
+
+## A step limit needs your report
+
+Pi has no step limit: a model that keeps calling tools keeps running. If you end such a
+run with `finishTurn` alone, it closes as a success. If you abort it, it closes as
+cancelled. To close it as an error with a reason, push the error first, then **pass on
+nothing more from that run**:
+
+```ts
+import { PI_HOST_ERROR } from "@silverprotocol/pi";
+
+const LIMIT = 20;
+let steps = 0; // set both back before each run
+let stopped = false;
+
+agent.finishTurn = ({ toolResults }) => {
+  if (toolResults.length === 0 || ++steps < LIMIT) return undefined;
+  push({ type: PI_HOST_ERROR, code: "max_turns", message: "Step limit reached" });
+  stopped = true; // your listener must return at once when this is true
+  return { action: "end" };
+};
+```
+
+Without `stopped`, clients get a second turn that says success. If you also park calls,
+put the `finishTurn` check for parked calls first. A queued message waits for the next run.
 
 ## What is left out, and what is not
 
@@ -193,6 +327,10 @@ The client gets the link as text.
 - **Two calls with the same id at the same time** keep their own results. If their
   text is identical but their structured results differ, the structured results are
   left off and carried as ext events, because Pi doesn't say which is whose.
+- **A parked call whose id was used before in its run** gets its later result on the first
+  call with that id, because Pi's result message names only the id. The parked call stays
+  without one. If several results in one `prompt()` have the same id, only the first is
+  recorded; the others are sent as ext events.
 - **Usage of a message you inject** is left out, with one exception: an old model
   reply put back with Pi's own fields, followed by a callback of yours that throws
   before the model is called, is counted as a new reply.
@@ -200,6 +338,27 @@ The client gets the link as text.
   differs from what it streamed. The one case known in Pi's parsers is an
   OpenAI-compatible server that sends raw reasoning in several parts.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
+- **Tool calls that a tool makes itself don't appear,** live or in the record. Pi sends no
+  events for a call made with its `runToolCall`. Your `beforeToolCall` hook doesn't see it
+  either, unless you pass the hook on. So a person who approves the outer tool isn't shown
+  what it calls. To be asked about such a call, pass the hook on inside the tool:
+
+  ```ts
+  const { messages } = agent.state;
+  await runToolCall(call, {
+    tools, // the tools that this tool may call
+    assistantMessage: messages.at(-1) as AssistantMessage,
+    context: { messages, tools },
+    signal,
+    beforeToolCall: agent.beforeToolCall,
+  });
+  ```
+
+  The hook must then wait for the answer. **Don't park such a call.** The outer tool would get
+  the block as an error and go on, and the ask would stay open: a later yes could still run
+  the call, with nothing left to use its result. The run closes as `paused` once you pushed an ask for such
+  a call, even when it was answered and the run finished. If you can't do this, ask before
+  the outer tool runs and show what it may call, or don't give it tools that need a yes.
 - **Pushing after `flush()` is not supported.** It doesn't throw, but the events come
   back as ext events (a system message as its usual marker) and are not part of the
   record. Use a new normalizer for each run.
