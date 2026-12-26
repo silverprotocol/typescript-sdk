@@ -1,0 +1,12 @@
+{
+  "name": "sse-text-tool-gemini38",
+  "prompt": "Echo the message 'conformance-probe-sse-text-tool'.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "First write one short sentence saying what you are about to do. Then, in the same reply, call the echo tool with message='conformance-probe-sse-text-tool'. After the result, answer in one short sentence.",
+  "adkStreamingMode": "sse"
+}

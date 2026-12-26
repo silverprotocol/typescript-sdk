@@ -552,6 +552,12 @@ const ADK_SEEDS = [
   // ADK created, and the reports carry cacheMetadata.
   "structured-output-gemini38",
   "context-cache-gemini38",
+  // Gemini streams a sentence and then a tool call, taken with ADK 2.6.0 on
+  // purpose: up to that version ADK sends an empty STOP report after the tool's
+  // result, which 2.7.0 no longer does. The answer follows the report; with an
+  // `outputKey` on the agent ADK ends there and never asks for one.
+  "sse-text-tool-gemini38",
+  "sse-text-tool-outputkey-gemini38",
 ] as const;
 
 /**

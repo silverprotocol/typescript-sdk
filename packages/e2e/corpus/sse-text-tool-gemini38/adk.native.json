@@ -1,0 +1,248 @@
+[
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "id": "bqa6lDud",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272125356,
+    "content": {
+      "parts": [
+        {
+          "text": "I am going to echo the requested probe message using the echo tool."
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 14,
+      "totalTokenCount": 258,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 119,
+      "serviceTier": "standard"
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "id": "bqa6lDud",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272125417,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "I am going to echo the requested probe message using the echo tool."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 37,
+      "totalTokenCount": 281,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 119,
+      "serviceTier": "standard"
+    },
+    "partial": false
+  },
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "id": "fBDLQ7ka",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272125417,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "echo",
+            "args": {
+              "message": "conformance-probe-sse-text-tool"
+            },
+            "id": "call_2300741793855121584"
+          },
+          "thoughtSignature": "ErYFCrMFAVjVB3siXemz4l2lU6JKxsY0dy7WrUViAXbBw7STDRqpyygK98+4OvvKUfs0AwBm4PRXKa7g+ur3fZfOz+tf+IF6xhV0cX0oc5fzC6pR5VMqoamMY+qE8rL8/5LTaAsmidb+rNHXSRby/BA2Mgao8D0toD9uxUq7MzBTWFZKmtI4hicqsrVA7lZs78zFE1015X2VWLOw+710oGIGhSbmVZe+NSU8syZNrfTSqunuLIHDSgpu9LRzuDY1sUmUpmTKigxxkLlDg7cZRjFZLEFYoZI3/+d4vpSPnZaTMHUoFLRwhgvjlU5/ycknuMNlZaa+lRWwqx6o9l+CrOjARoLXPCxuTiH2W1BN7ecfVqol+uFiQbMc4HSNMRUP5tRiuJeeYcX4Xjfyjmymh/Qcd2YasTAe74GVYDjyQ1E58DQsrn57orKEmziezrrcV+yRp50l3GQdr+cVgxUBr5soALra5e24JD0BteBTly8qopag0sUTohv9ri81te9bXS3LKMmgse8DuAOknxhBqPoZU8wQDHlzD6gfi95Qh3fenzvY5wL4IuYBxF3CKrXStpwu229j37kqsmsoiop5yWjxN+QN+B7XaQXVPFS4BIyTZPsuUVO3YQ7Hq+i/CBlEmSOf579aZCAsxMlgrO1iUr6EH2ouBeGlqS9+YY6LMrDU9VTJr4ExWvzD2kb497hEJk3QvX4lTJ8VqVbDjc/s1eXVYscQlkLgntytjaMPqUhzWxljwr6hwdACa7/tsOWRwOqUsqtGF6BpLDEtzehnd9XoePUxy7Me35al3jSa2dXiwLLUDTX0lj2Yq+cjTYsWd92qSBPm9vDJ78Is7zrcyyYwh7yPPLDhnbUaY1r7zAkefzeuwaa0L9jWD8lT4Z68MDjnQgZXOcYLHHIrc5mhM0FoZcHNthm52A=="
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 37,
+      "totalTokenCount": 281,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 119,
+      "serviceTier": "standard"
+    },
+    "partial": false
+  },
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call_2300741793855121584",
+            "name": "echo",
+            "response": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "conformance-probe-sse-text-tool"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "WdH6wgzq",
+    "longRunningToolIds": [],
+    "timestamp": 1798272125424
+  },
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "id": "i8eNiqV8",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272125485,
+    "usageMetadata": {
+      "promptTokenCount": 125,
+      "candidatesTokenCount": 37,
+      "totalTokenCount": 281,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 125
+        }
+      ],
+      "thoughtsTokenCount": 119,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "id": "tBOXO9bG",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272127403,
+    "content": {
+      "parts": [
+        {
+          "text": "The message was successfully echoed."
+        }
+      ],
+      "role": "model"
+    },
+    "usageMetadata": {
+      "promptTokenCount": 193,
+      "candidatesTokenCount": 6,
+      "totalTokenCount": 206,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 193
+        }
+      ],
+      "thoughtsTokenCount": 7,
+      "serviceTier": "standard"
+    },
+    "partial": true
+  },
+  {
+    "invocationId": "e-e782d0e3-1692-4a10-856e-69326b92e7c6",
+    "author": "spike",
+    "id": "tBOXO9bG",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798272127454,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "The message was successfully echoed."
+        }
+      ]
+    },
+    "usageMetadata": {
+      "promptTokenCount": 312,
+      "candidatesTokenCount": 6,
+      "totalTokenCount": 325,
+      "promptTokensDetails": [
+        {
+          "modality": "TEXT",
+          "tokenCount": 312
+        }
+      ],
+      "thoughtsTokenCount": 7,
+      "serviceTier": "standard"
+    },
+    "finishReason": "STOP",
+    "partial": false
+  },
+  {
+    "type": "__host_complete__"
+  }
+]

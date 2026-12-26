@@ -311,7 +311,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -325,6 +325,7 @@ export const KNOB_SUPPORT: Readonly<
   adkStreamingMode: { frameworks: ["adk"], proof: "ADK_STREAMING_MODE" },
   adkOutputSchema: { frameworks: ["adk"], proof: "ADK_OUTPUT_SCHEMA" },
   adkContextCache: { frameworks: ["adk"], proof: "ADK_CONTEXT_CACHE" },
+  adkOutputKey: { frameworks: ["adk"], proof: "ADK_OUTPUT_KEY" },
   // The nested-turn capture ask (2026-09-24): each agent proves the knob by
   // exporting the named symbol; until it does, a capture fails loud.
   claudeSubagents: { frameworks: ["claude"], proof: "claudeSubagentOptions" },
@@ -366,6 +367,7 @@ export function assertLiveToolsHonored(scenario: Scenario, liveAgentModule: obje
  * builds its own model request and run config:
  *  - adkStreamingMode sets runAsync's runConfig.streamingMode in run.ts only;
  *    the workflow agent (workflow.ts) and the Live agent (live.ts) would drop it;
+ *  - adkOutputKey is set on run.ts's agent only;
  *  - adkSafetySettings reaches the model request in run.ts and workflow.ts
  *    (adkGenerateContentConfig), not in live.ts.
  * Exported for unit testing.
@@ -380,6 +382,10 @@ export function assertAdkShapeHonors(scenario: Scenario): void {
   if (scenario.adkStreamingMode !== undefined) {
     if (scenario.adkWorkflow !== undefined) refuse("adkStreamingMode", "adkWorkflow");
     if (scenario.adkLive !== undefined) refuse("adkStreamingMode", "adkLive");
+  }
+  if (scenario.adkOutputKey !== undefined) {
+    if (scenario.adkWorkflow !== undefined) refuse("adkOutputKey", "adkWorkflow");
+    if (scenario.adkLive !== undefined) refuse("adkOutputKey", "adkLive");
   }
   if (scenario.adkSafetySettings !== undefined && scenario.adkLive !== undefined) refuse("adkSafetySettings", "adkLive");
   for (const knob of ["adkOutputSchema", "adkContextCache"] as const) {

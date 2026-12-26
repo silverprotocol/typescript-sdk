@@ -102,6 +102,8 @@ export interface AdkCaptureInput extends CaptureRunInput {
    * no `streamingMode` key, so the run config is unchanged.
    */
   adkStreamingMode?: StreamingMode;
+  /** The agent's `outputKey`: the state key ADK saves its final text under. */
+  adkOutputKey?: string;
 }
 
 /** The config path the `adkOutputSchema` knob drives, and the harness's proof
@@ -118,6 +120,9 @@ export function adkOutputSchema(fields: Readonly<Record<string, "string" | "numb
 /** The config path the `adkContextCache` knob drives, and the harness's proof
  *  that this agent honors the knob (its knob guard, KNOB_SUPPORT). */
 export const ADK_CONTEXT_CACHE = "Runner.contextCacheConfig";
+/** The config path the `adkOutputKey` knob drives, and the harness's proof that
+ *  this agent honors the knob (its knob guard, KNOB_SUPPORT). */
+export const ADK_OUTPUT_KEY = "LlmAgent.outputKey";
 
 /** The config path the `adkStreamingMode` knob drives, and the harness's proof
  *  that this agent honors the knob (its knob guard, KNOB_SUPPORT). */
@@ -287,6 +292,7 @@ export async function* runAdkCapture(input: AdkCaptureInput): AsyncIterable<Json
       tools: input.adkStateScript !== undefined ? [...toolsets, adkStateTool(input.adkStateScript)] : toolsets,
       ...(generateContentConfig !== undefined ? { generateContentConfig } : {}),
       ...(input.adkOutputSchema !== undefined ? { outputSchema: adkOutputSchema(input.adkOutputSchema) } : {}),
+      ...(input.adkOutputKey !== undefined ? { outputKey: input.adkOutputKey } : {}),
     });
     const runner = new InMemoryRunner({ agent, ...(input.adkContextCache !== undefined ? { contextCacheConfig: { ...input.adkContextCache } } : {}) });
     const session = await runner.sessionService.createSession({
