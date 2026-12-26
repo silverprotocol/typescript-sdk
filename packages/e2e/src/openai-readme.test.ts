@@ -198,16 +198,17 @@ describe("the approval examples in the OpenAI README", () => {
 
   describe("a tool with defaults or conversions", () => {
     const NOTED = example("type Noted =");
+    const idOf = /function requestIdOf[\s\S]*?\n}\n/.exec(ANSWER)?.[0] ?? "missing"; // from the example above it
     type Paused = Stream & { runContext: { context: { values: Record<string, unknown> } } };
     /** The README's example, as printed: the values shown, and what `sendMoney` got after a yes. */
     async function pausedRuns(args: object[], code = NOTED): Promise<{ shown: unknown[]; sentMoney: unknown[] }> {
       const sentMoney: unknown[] = [];
-      const { transfer, start, toShow } = new Function("tool", "z", "run", "sendMoney", `${code}\nreturn { transfer, start, toShow };`)(
+      const { transfer, start, toShow } = new Function("tool", "z", "run", "sendMoney", `${idOf}\n${code}\nreturn { transfer, start, toShow };`)(
         tool,
         z,
         (agent: AnyAgent, input: string, options: object) => new Runner({ tracingDisabled: true }).run(agent, input, { stream: true, ...options }),
         (input: unknown) => (sentMoney.push(input), "sent"),
-      ) as { transfer: ReturnType<typeof tool>; start: (a: AnyAgent, i: string) => Promise<Paused>; toShow: (p: Paused) => Record<string, unknown> };
+      ) as { transfer: ReturnType<typeof tool>; start: (a: AnyAgent, i: string) => Promise<Paused>; toShow: (p: Paused) => Map<string, unknown> };
       const agent: AnyAgent = new Agent({ name: "A", model, tools: [transfer] });
       const { resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { resume };`)(agent, run, RunState, { state: "" }, "", "") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
       const pauses: { state: string }[] = [];
@@ -222,7 +223,9 @@ describe("the approval examples in the OpenAI README", () => {
       expect(sentMoney).toEqual([]);
       for (const pause of pauses) {
         // What a person sees comes from the pause itself, also after a restart.
-        shown.push(toShow({ runContext: { context: z.object({ context: z.object({ context: z.object({ values: z.record(z.string(), z.unknown()) }) }) }).parse(JSON.parse(pause.state)).context.context } } as Paused).approval_call_1);
+        const context = z.object({ context: z.object({ context: z.object({ values: z.record(z.string(), z.unknown()) }) }) }).parse(JSON.parse(pause.state)).context.context;
+        const interruptions = (await RunState.fromString(agent, pause.state)).getInterruptions();
+        shown.push(toShow({ runContext: { context }, interruptions } as unknown as Paused).get("approval_call_1"));
         script = [[done]];
         const resumed = await resume(pause, new Map([["approval_call_1", true]]));
         for await (const _ of resumed);
@@ -235,6 +238,36 @@ describe("the approval examples in the OpenAI README", () => {
       const { shown, sentMoney } = await pausedRuns([{ to: "alice", amount: "5" }, { to: "bob", amount: 900, account: "other" }]);
       expect(sentMoney).toEqual([{ to: "alice", amount: 5, account: "main" }, { to: "bob", amount: 900, account: "other" }]);
       expect(shown).toEqual(sentMoney);
+    });
+
+    it("a second pause shows only what is still open; a run without the context fails before it asks", async () => {
+      const { transfer, start, toShow } = new Function("tool", "z", "run", "sendMoney", `${idOf}\n${NOTED}\nreturn { transfer, start, toShow };`)(
+        tool,
+        z,
+        (agent: AnyAgent, input: string, options: object) => new Runner({ tracingDisabled: true }).run(agent, input, { stream: true, ...options }),
+        () => "sent",
+      ) as { transfer: ReturnType<typeof tool>; start: (a: AnyAgent, i: string) => Promise<Paused>; toShow: (p: Paused) => Map<string, unknown> };
+      const agent: AnyAgent = new Agent({ name: "A", model, tools: [transfer] });
+      const two = ["alice", "bob"].map((to, i) => ({ ...call(`c${i}`, "transfer"), arguments: JSON.stringify({ to, amount: 1 }) }));
+      script = [two, [done]];
+      const first = await start(agent, "x");
+      for await (const _ of first);
+      await first.completed;
+      expect([...toShow(first).keys()]).toEqual(["approval_c0", "approval_c1"]);
+      const state = await RunState.fromString(agent, first.state.toString());
+      state.approve(state.getInterruptions()[0]!);
+      const second = (await run(agent, state)) as Paused;
+      for await (const _ of second);
+      await second.completed;
+      expect([...toShow(second)]).toEqual([["approval_c1", { to: "bob", amount: 1, account: "main" }]]);
+      script = [two];
+      const bare = await run(agent, "x");
+      const failed = (async () => {
+        for await (const _ of bare);
+        await bare.completed;
+      })();
+      await expect(failed).rejects.toThrow();
+      expect(bare.interruptions).toEqual([]);
     });
 
     it("a default that changes: the tool refuses; control: without the check, it runs with a value nobody saw", async () => {

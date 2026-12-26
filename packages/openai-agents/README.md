@@ -486,13 +486,18 @@ const transfer = tool({
 // A new object for each run. The saved state keeps it.
 const start = (agent: Agent, input: string) => run(agent, input, { stream: true, context: { values: {} } });
 
-// The run paused. Show these, not `rawItem.arguments`.
-const toShow = (paused: Awaited<ReturnType<typeof start>>) => (paused.runContext.context as Noted).values;
+// The run paused. Show these, not `rawItem.arguments`: ask id → values, for the open requests only.
+const toShow = (paused: Awaited<ReturnType<typeof start>>) => {
+  const { values } = paused.runContext.context as Noted;
+  return new Map(paused.interruptions.map(requestIdOf).map((id) => [`approval_${id}`, values[`approval_${id}`]]));
+};
 ```
 
 - **Never share `values` between runs.** With one object for the whole app, a person can be
   shown the values of another conversation.
-- **Use a plain object, not a `Map`.** A `Map` doesn't survive in the saved state.
+- **Start every run of such an agent with this `context`,** beside your own members. Without
+  it, the run fails before it asks.
+- **Use a plain object for `values`, not a `Map`.** A `Map` doesn't survive in the saved state.
 - **Before `@openai/agents` 0.19.0,** the SDK gives `needsApproval` the values before the
   schema. The tool then refuses every call that the schema changes.
 - **A default that changes,** such as the current time, is computed again when the tool runs.
