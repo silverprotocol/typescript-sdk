@@ -4797,6 +4797,52 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
   });
 });
 
+describe("README — keeping a tool's images and files from clients", () => {
+  const forClient = (e: AgEvent): AgEvent => {
+    if (e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call") return { type: e.type, seq: e.seq };
+    if (e.type !== "tool.done") return e;
+    const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file");
+    return { ...e, content };
+  };
+  const call = (id: string, callId: string, name: string): JsonValue => ({ type: "function_call", id, call_id: callId, name, arguments: "" });
+  const output: JsonValue[] = [{ type: "input_text", text: "seen" }, { type: "input_image", image: "https://x.example/PRIVATE.png" }, { type: "input_file", file: { id: "file-PRIVATE" } }, { type: "input_image", image: "/srv/PRIVATE.png" }];
+  const result = (callId: string): JsonValue => runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "snap", callId, status: "completed", output }, output: "" });
+  const run = (): AgEvent[] => {
+    const n = createOpenaiNormalizer({ invokeId: "inv_c", threadId: "t_c" });
+    return [
+      rawModel({ type: "response.created", response: { id: "r" } }),
+      rawModel({ type: "response.output_item.added", output_index: 0, item: call("fc_1", "c1", "snap") }),
+      rawModel({ type: "response.output_item.added", output_index: 1, item: call("fc_h", "h1", "transfer_to_B") }),
+      rawModel({ type: "response.output_item.added", output_index: 2, item: call("fc_2", "c2", "snap") }),
+      rawModel({ type: "response.completed", response: { id: "r", status: "completed", output: [] } }),
+      result("c1"),
+      runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", id: "fc_h", callId: "h1", name: "transfer_to_B", arguments: "{}" } }),
+      runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "h1", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
+      result("c2"),
+    ].flatMap((e) => n.push(e)).concat(n.flush());
+  };
+  const fold = (evs: AgEvent[]): Reducer => {
+    const r = new Reducer();
+    for (const ev of evs) r.push(AgEvent.parse(ev));
+    return r;
+  };
+
+  it("the content is gone, the text stays, and the fold goes on", () => {
+    const evs = run();
+    expect(evs.map((ev) => ev.type)).toEqual(expect.arrayContaining(["ext.openai.unparsed", "ext.openai.dropped-call"]));
+    const sent = evs.map(forClient);
+    expect(JSON.stringify(sent)).not.toContain("PRIVATE");
+    const r = fold(sent);
+    expect(r.needsResync).toBe(false);
+    expect(JSON.stringify(r.result().messages)).toContain("seen");
+    expect(r.result().turns).toEqual(fold(evs).result().turns);
+  });
+
+  it("control: leaving the events out stops the fold", () => {
+    expect(fold(run().filter((ev) => ev.type !== "ext.openai.unparsed")).needsResync).toBe(true);
+  });
+});
+
 describe("createOpenaiNormalizer — a model stream the facet does not map says so", () => {
   const raw = (data: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data });
   const other = (event: JsonValue): JsonValue => raw({ type: "model", event });

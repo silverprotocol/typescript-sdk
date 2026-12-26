@@ -161,11 +161,32 @@ check two things for every tool that returns images or files:
   signed URL, or one with a user name, password or token in it, reaches every
   client that receives the event and anything that stores it. File contents,
   file names, `providerData` and server paths can be private too. Have the tool
-  return something safe to show, or remove the block, and the
-  `ext.openai.unparsed` event, before you send or store the stream.
+  return something safe to show, or take the content out before you send or store
+  the stream, as below.
 - **Your transport and storage can take the size.** One inline image can make a
   single event several megabytes, on either carrier. The folded message keeps
   the same bytes, so stored records and replays grow with it.
+
+To keep these parts from clients, take the blocks out of the `tool.done` event, and
+empty the two `ext` events that can hold a part. Do not leave an event out: a
+missing event leaves a gap in `seq`, and the client stops updating until it gets a
+snapshot.
+
+```ts
+import type { AgBlock, AgEvent } from "@silverprotocol/core";
+
+const forClient = (e: AgEvent): AgEvent => {
+  if (e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call") return { type: e.type, seq: e.seq };
+  if (e.type !== "tool.done") return e;
+  const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file");
+  return { ...e, content };
+};
+```
+
+`ext.openai.dropped-call` holds a tool result that arrived after a handoff had
+released its call, images and files included. This empties every
+`ext.openai.unparsed` event, not only those of tool results. It leaves text alone,
+so a URL or a file the SDK turned into text still arrives.
 
 ## Ids across invokes
 
