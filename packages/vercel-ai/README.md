@@ -131,8 +131,10 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
 - **Take the decision on your server,** for the asks it stored. If your clients
   send the messages back, set the SDK's `experimental_toolApprovalSecret` (ai 7).
   The `signature` it adds to a request is not on the ask, but it is in the raw frame
-  (below). Whoever holds a signed request can approve that call, so don't send
-  the frame to clients you wouldn't let approve.
+  (below). Whoever holds a signed request can approve that call, so don't send the
+  frame's content to clients you wouldn't let approve: send `{ type, seq }` in its
+  place. Do not leave the event out: a missing event leaves a gap in `seq`, and the
+  client stops updating until it gets a snapshot.
 - **The result lands in the new turn,** as a tool message with the same
   `toolCallId`. The earlier turn stays paused in the record.
 - **A tool the provider runs** (a hosted MCP server) has

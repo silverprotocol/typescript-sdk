@@ -2705,3 +2705,39 @@ describe("finish stoppedBy (ai>=7.0.181) rides ext.vercel.stopped-by on every cl
   });
 });
 
+describe("README: keeping a raw frame's content from a client", () => {
+  const all = (): AgEvent[] => {
+    const n = createVercelNormalizer({ invokeId: "vercel" });
+    const parts = [
+      { type: "start" },
+      { type: "start-step", request: {}, warnings: [] },
+      { type: "tool-call", toolCallId: "call_1", toolName: "send", input: { to: "x" } },
+      { type: "tool-approval-request", approvalId: "ap_1", toolCallId: "call_1", signature: "SIGNED_REQUEST" },
+      { type: "text-start", id: "t" },
+      { type: "text-delta", id: "t", text: "after the frame" },
+      { type: "text-end", id: "t" },
+    ];
+    return [...parts.flatMap((p) => n.push(p)), ...n.flush()];
+  };
+
+  it("sending { type, seq } in its place removes the signature and folds like the full stream", () => {
+    const events = all();
+    const sent = events.map((e) => (e.type === "ext.vercel.frame" ? ({ type: e.type, seq: e.seq } as AgEvent) : e));
+    expect(JSON.stringify(events)).toContain("SIGNED_REQUEST");
+    expect(JSON.stringify(sent)).not.toContain("SIGNED_REQUEST");
+    expectAllParse(sent);
+    const [a, b] = [new Reducer(), new Reducer()];
+    for (const e of events) a.push(e);
+    for (const e of sent) b.push(e);
+    expect(b.needsResync).toBe(false);
+    expect(b.result()).toEqual(a.result());
+    expect(JSON.stringify(b.result())).toContain("after the frame");
+  });
+
+  it("leaving the event out stops the fold for a resync, and the text after it is missing", () => {
+    const r = new Reducer();
+    for (const e of all().filter((x) => x.type !== "ext.vercel.frame")) r.push(e);
+    expect(r.needsResync).toBe(true);
+    expect(JSON.stringify(r.result())).not.toContain("after the frame");
+  });
+});
