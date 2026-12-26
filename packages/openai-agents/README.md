@@ -199,7 +199,8 @@ const pictureUrl = (source: { mediaType: string; data: string }): string =>
 When you turn on OpenAI's context compaction, a reply can hold a `compaction` item: a
 marker that stands for all context before it. It is a `compaction` block in that reply's
 message, ahead of the answer, with OpenAI's encrypted content in `opaque`. It is stored
-with the message. Clients can skip it: it has nothing to show.
+with the message and sent to clients. Only OpenAI can read that content, so a client has
+nothing to show and can skip the block.
 
 **If you build a new request from stored messages,** the block's `opaque.value` is the
 item's `encrypted_content`, and OpenAI lets you leave out what came before the most recent
