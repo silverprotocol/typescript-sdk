@@ -1,5 +1,5 @@
 {
-  "$comment": "Verified-version log for the pi facet. render-compat.mjs renders `verified` into the README's compat table. check-fixture-drift.mjs compares the newest entry with the @earendil-works/pi-agent-core that packages/e2e pins. No member inventory is ratcheted: src/index.ts reads Pi's events structurally and never imports Pi.",
+  "$comment": "Ratchet manifest for the fixture-drift gate (scripts/check-fixture-drift.mjs), pi facet. `sections.streamMember` lists every member of Pi's event stream with what src/index.ts does with it: a member Pi adds or removes fails the gate until it is triaged here. `verified` renders into the README's compat table; its newest entry must name the version packages/e2e pins.",
   "verifiedAt": "1.11.0",
   "verified": [
     {
@@ -10,5 +10,665 @@
       "evidence": "First version. Nine live runs at Pi 1.11.0 join the replay gate with exact events and no unreviewed field: an echo and a thinking run each on Claude Haiku 5.5, Gemini 3.8 Flash and OpenAI's Responses API, a failed tool, two tools at once, and a tool added after the first turn. 45 runs of the real Agent, recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs), replay to exact goldens and fold with no resync; the same runs made on 1.1.0 and 1.6.0 give the same events apart from timings. Rule tests cover the provider shapes the fake provider cannot make. A model refusal and a blocked Google prompt could not be triggered live. Chat Completions was run live twice, once with an invalid key; neither run is in the gate."
     }
   ],
-  "sections": {}
+  "sections": {
+    "streamMember": {
+      "$comment": "Names are `<event type>.<field>`, `<Type>.<field>`, `Usage.cost.<field>` and `StopReason=<value>`, from pi-agent-core's dist/types.d.ts and pi-ai's dist/types.d.ts and dist/utils/diagnostics.d.ts.",
+      "sdkPackage": "@earendil-works/pi-agent-core",
+      "verifiedAt": "1.11.0",
+      "members": {
+        "agent_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "agent_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "agent_end.messages": {
+          "disposition": "not-applicable",
+          "note": "Repeats what the stream already delivered; read from the event that delivers it first."
+        },
+        "turn_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "turn_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "turn_end.message": {
+          "disposition": "handled",
+          "note": "Its stop reason, usage and error decide the close, and count when the message events were hidden from the listener."
+        },
+        "turn_end.toolResults": {
+          "disposition": "not-applicable",
+          "note": "Repeats what the stream already delivered; read from the event that delivers it first."
+        },
+        "message_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "message_start.message": {
+          "disposition": "handled",
+          "note": "Projected to the members listed below; the live object is never kept."
+        },
+        "message_update.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "message_update.message": {
+          "disposition": "handled",
+          "note": "Projected to the members listed below; the live object is never kept."
+        },
+        "message_update.assistantMessageEvent": {
+          "disposition": "handled",
+          "note": "Projected to the members listed below; the live object is never kept."
+        },
+        "message_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "message_end.message": {
+          "disposition": "handled",
+          "note": "Projected to the members listed below; the live object is never kept."
+        },
+        "tool_execution_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "tool_execution_start.toolCallId": {
+          "disposition": "handled",
+          "note": "Paired with the call sent for it; a reused id is re-minted."
+        },
+        "tool_execution_start.toolName": {
+          "disposition": "not-applicable",
+          "note": "The name is on tool.start. It is carried only in the frame of an event that pairs with no call."
+        },
+        "tool_execution_start.args": {
+          "disposition": "not-applicable",
+          "note": "Repeat the call's arguments, which are on tool.args.assembled."
+        },
+        "tool_execution_update.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "tool_execution_update.toolCallId": {
+          "disposition": "handled",
+          "note": "Paired with the call sent for it; a reused id is re-minted."
+        },
+        "tool_execution_update.toolName": {
+          "disposition": "not-applicable",
+          "note": "The name is on tool.start. It is carried only in the frame of an event that pairs with no call."
+        },
+        "tool_execution_update.args": {
+          "disposition": "not-applicable",
+          "note": "Repeat the call's arguments, which are on tool.args.assembled."
+        },
+        "tool_execution_update.partialResult": {
+          "disposition": "handled",
+          "note": "-> tool.done {more: true, preliminary: true}, by the AgentToolResult members."
+        },
+        "tool_execution_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "tool_execution_end.toolCallId": {
+          "disposition": "handled",
+          "note": "Paired with the call sent for it; a reused id is re-minted."
+        },
+        "tool_execution_end.toolName": {
+          "disposition": "not-applicable",
+          "note": "The name is on tool.start. It is carried only in the frame of an event that pairs with no call."
+        },
+        "tool_execution_end.result": {
+          "disposition": "handled",
+          "note": "-> tool.done, by the AgentToolResult members."
+        },
+        "tool_execution_end.isError": {
+          "disposition": "handled",
+          "note": "-> tool.done.outcome and isError."
+        },
+        "tool_execution_end.durationMs": {
+          "disposition": "handled",
+          "note": "Its absence says the call never ran, which decides a denial and a parked call. Also carried in _meta[\"silverprotocol/piToolRun\"]."
+        },
+        "start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "start.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "text_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "text_start.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "text_start.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "text_delta.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "text_delta.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "text_delta.delta": {
+          "disposition": "handled",
+          "note": "-> text.delta."
+        },
+        "text_delta.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "text_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "text_end.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "text_end.content": {
+          "disposition": "handled",
+          "note": "Lands any text that no delta carried."
+        },
+        "text_end.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "thinking_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "thinking_start.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "thinking_start.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "thinking_delta.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "thinking_delta.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "thinking_delta.delta": {
+          "disposition": "handled",
+          "note": "-> reasoning.delta."
+        },
+        "thinking_delta.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "thinking_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "thinking_end.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "thinking_end.content": {
+          "disposition": "handled",
+          "note": "Lands any text that no delta carried."
+        },
+        "thinking_end.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "toolcall_start.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "toolcall_start.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "toolcall_start.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "toolcall_delta.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "toolcall_delta.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "toolcall_delta.delta": {
+          "disposition": "handled",
+          "note": "-> tool.args.delta; held until the call has an id and a name."
+        },
+        "toolcall_delta.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "toolcall_end.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "toolcall_end.contentIndex": {
+          "disposition": "handled",
+          "note": "Pairs the update with its block."
+        },
+        "toolcall_end.toolCall": {
+          "disposition": "handled",
+          "note": "-> tool.args.assembled, by the ToolCall members."
+        },
+        "toolcall_end.partial": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "done.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "done.reason": {
+          "disposition": "not-applicable",
+          "note": "Repeats stopReason on the message_end that follows. The Agent does not put this event on its stream."
+        },
+        "done.message": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "error.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "error.reason": {
+          "disposition": "not-applicable",
+          "note": "Repeats stopReason on the message_end that follows. The Agent does not put this event on its stream."
+        },
+        "error.error": {
+          "disposition": "not-applicable",
+          "note": "Repeats message_update.message, which holds the whole message so far."
+        },
+        "AgentToolResult.content": {
+          "disposition": "handled",
+          "note": "-> tool.done.content; an unknown part is carried whole as provider-raw."
+        },
+        "AgentToolResult.details": {
+          "disposition": "not-applicable",
+          "note": "Never emitted: the tool's own host-side record, which can hold local paths or file patches (SPEC §2.1 Host records). Marked by _meta[\"silverprotocol/piToolRun\"].detailsOmitted when there were any."
+        },
+        "AgentToolResult.structuredContent": {
+          "disposition": "handled",
+          "note": "-> tool.done.structuredContent."
+        },
+        "AgentToolResult.usage": {
+          "disposition": "carried",
+          "note": "Carried in _meta[\"silverprotocol/piToolRun\"].usage; it is the tool's own spend, so it never joins the turn's usage."
+        },
+        "AgentToolResult.isError": {
+          "disposition": "not-applicable",
+          "note": "Pi copies it to tool_execution_end.isError, which is read."
+        },
+        "AgentToolResult.terminate": {
+          "disposition": "handled",
+          "note": "Decides whether a blocked call parks the run. Also carried in _meta[\"silverprotocol/piToolRun\"]."
+        },
+        "AssistantMessage.role": {
+          "disposition": "handled",
+          "note": "Selects the message arm."
+        },
+        "AssistantMessage.content": {
+          "disposition": "handled",
+          "note": "By block type, below."
+        },
+        "AssistantMessage.api": {
+          "disposition": "handled",
+          "note": "Decides which reasoning signatures are opaque and how a stop reason maps. Also carried in message.metadata."
+        },
+        "AssistantMessage.provider": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "AssistantMessage.model": {
+          "disposition": "handled",
+          "note": "-> message.start.model."
+        },
+        "AssistantMessage.responseModel": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "AssistantMessage.responseId": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "AssistantMessage.providerThinkingLevel": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "AssistantMessage.thinkingLevel": {
+          "disposition": "handled",
+          "note": "Its presence tells a real reply from Pi's report that a hook threw. Also carried in message.metadata."
+        },
+        "AssistantMessage.diagnostics": {
+          "disposition": "handled",
+          "note": "Reduced to type and error code in message.metadata; see AssistantMessageDiagnostic."
+        },
+        "AssistantMessage.usage": {
+          "disposition": "handled",
+          "note": "-> AgUsage on message.end, step.done and the turn close, by the Usage members."
+        },
+        "AssistantMessage.stopReason": {
+          "disposition": "handled",
+          "note": "-> turn.done.finishReason and finishReasonRaw, or turn.error. Also carried in message.metadata."
+        },
+        "AssistantMessage.deferred": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata, without data; see DeferredHandle."
+        },
+        "AssistantMessage.errorMessage": {
+          "disposition": "handled",
+          "note": "-> turn.error.message, or turn.done.outcome.message on a refusal or safety stop."
+        },
+        "AssistantMessage.rawStopReason": {
+          "disposition": "handled",
+          "note": "-> turn.done.finishReason and finishReasonRaw, or turn.error. Also carried in message.metadata."
+        },
+        "AssistantMessage.endTurn": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "AssistantMessage.timestamp": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "AssistantMessage.durationMs": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata under its own name."
+        },
+        "ToolResultMessage.role": {
+          "disposition": "handled",
+          "note": "Selects the message arm."
+        },
+        "ToolResultMessage.toolCallId": {
+          "disposition": "handled",
+          "note": "Pairs a result with its call when no end event did."
+        },
+        "ToolResultMessage.toolName": {
+          "disposition": "handled",
+          "note": "Carried in _meta[\"silverprotocol/piToolRun\"].toolName when the message itself lands the result. Otherwise it repeats the call."
+        },
+        "ToolResultMessage.content": {
+          "disposition": "handled",
+          "note": "-> tool.done.content; an unknown part is carried whole as provider-raw."
+        },
+        "ToolResultMessage.details": {
+          "disposition": "not-applicable",
+          "note": "Never emitted: the tool's own host-side record, which can hold local paths or file patches (SPEC §2.1 Host records). Marked by _meta[\"silverprotocol/piToolRun\"].detailsOmitted when there were any."
+        },
+        "ToolResultMessage.usage": {
+          "disposition": "carried",
+          "note": "Carried in _meta[\"silverprotocol/piToolRun\"].usage; it is the tool's own spend, so it never joins the turn's usage."
+        },
+        "ToolResultMessage.nestedCalls": {
+          "disposition": "silently-dropped",
+          "note": "Calls a tool made to other tools. Set only by Pi's coding agent, which this facet does not support; the Agent class never sets it."
+        },
+        "ToolResultMessage.isError": {
+          "disposition": "handled",
+          "note": "-> tool.done.outcome when the message itself lands the result."
+        },
+        "ToolResultMessage.timestamp": {
+          "disposition": "silently-dropped",
+          "note": "When the result was created. No AgJSON home; an assistant message keeps its own in message.metadata."
+        },
+        "ToolResultMessage.durationMs": {
+          "disposition": "handled",
+          "note": "As tool_execution_end.durationMs, when the message itself lands the result; also helps match calls that share an id."
+        },
+        "UserMessage.role": {
+          "disposition": "handled",
+          "note": "Selects the message arm."
+        },
+        "UserMessage.content": {
+          "disposition": "not-applicable",
+          "note": "The host's own message, repeated by Pi. The host already holds it."
+        },
+        "UserMessage.timestamp": {
+          "disposition": "not-applicable",
+          "note": "The host's own message, repeated by Pi. The host already holds it."
+        },
+        "SystemMessage.role": {
+          "disposition": "handled",
+          "note": "Selects the message arm."
+        },
+        "SystemMessage.content": {
+          "disposition": "not-applicable",
+          "note": "Never emitted (SPEC §8.0, Pi system messages): the host's prompt. The message is marked by ext.silverprotocol.system-message-omitted."
+        },
+        "SystemMessage.sections": {
+          "disposition": "not-applicable",
+          "note": "Never emitted (SPEC §8.0, Pi system messages): the host's prompt. The message is marked by ext.silverprotocol.system-message-omitted."
+        },
+        "SystemMessage.toolsAdded": {
+          "disposition": "not-applicable",
+          "note": "Only their number is emitted, in ext.silverprotocol.system-message-omitted; names and schemas never are."
+        },
+        "SystemMessage.toolsRemoved": {
+          "disposition": "not-applicable",
+          "note": "Only their number is emitted, in ext.silverprotocol.system-message-omitted; names and schemas never are."
+        },
+        "SystemMessage.timestamp": {
+          "disposition": "not-applicable",
+          "note": "Never emitted (SPEC §8.0, Pi system messages): the host's prompt. The message is marked by ext.silverprotocol.system-message-omitted."
+        },
+        "TextContent.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "TextContent.text": {
+          "disposition": "handled",
+          "note": "-> text.delta, or a text block in a tool result."
+        },
+        "TextContent.textSignature": {
+          "disposition": "handled",
+          "note": "Kept verbatim for replay: providerMetadata, or reasoning opaque for an api whose signature is a blob. Never decoded, so an OpenAI phase inside it sets no phase (SPEC §8.0, interim narration)."
+        },
+        "ThinkingContent.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "ThinkingContent.thinking": {
+          "disposition": "handled",
+          "note": "-> reasoning.delta."
+        },
+        "ThinkingContent.thinkingSignature": {
+          "disposition": "handled",
+          "note": "Kept verbatim for replay: providerMetadata, or reasoning opaque for an api whose signature is a blob. Never decoded, so an OpenAI phase inside it sets no phase (SPEC §8.0, interim narration)."
+        },
+        "ThinkingContent.redacted": {
+          "disposition": "handled",
+          "note": "-> reasoning opaque of kind \"redacted\"."
+        },
+        "ImageContent.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "ImageContent.data": {
+          "disposition": "handled",
+          "note": "-> an image block with a base64 source, in a tool result."
+        },
+        "ImageContent.mimeType": {
+          "disposition": "handled",
+          "note": "-> an image block with a base64 source, in a tool result."
+        },
+        "ToolCall.type": {
+          "disposition": "handled",
+          "note": "The discriminant: selects the event or block arm."
+        },
+        "ToolCall.id": {
+          "disposition": "handled",
+          "note": "-> tool.start."
+        },
+        "ToolCall.name": {
+          "disposition": "handled",
+          "note": "-> tool.start."
+        },
+        "ToolCall.arguments": {
+          "disposition": "handled",
+          "note": "-> tool.args.assembled."
+        },
+        "ToolCall.thoughtSignature": {
+          "disposition": "handled",
+          "note": "-> tool.args.assembled.signature."
+        },
+        "ToolCall.namespace": {
+          "disposition": "carried",
+          "note": "Carried in providerMetadata."
+        },
+        "ToolCall.argumentsError": {
+          "disposition": "carried",
+          "note": "Carried in the call's toolMetadata: without it, a call whose arguments were broken reads as a valid empty one."
+        },
+        "Usage.input": {
+          "disposition": "handled",
+          "note": "-> AgUsage. Pi's input excludes cache tokens and AgJSON's includes them, so they are added back."
+        },
+        "Usage.output": {
+          "disposition": "handled",
+          "note": "-> AgUsage.outputTokens."
+        },
+        "Usage.cacheRead": {
+          "disposition": "handled",
+          "note": "-> AgUsage. Pi's input excludes cache tokens and AgJSON's includes them, so they are added back."
+        },
+        "Usage.cacheWrite": {
+          "disposition": "handled",
+          "note": "-> AgUsage. Pi's input excludes cache tokens and AgJSON's includes them, so they are added back."
+        },
+        "Usage.cacheWrite1h": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata."
+        },
+        "Usage.reasoning": {
+          "disposition": "handled",
+          "note": "-> AgUsage.reasoningTokens; already inside output."
+        },
+        "Usage.imageOutput": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata."
+        },
+        "Usage.totalTokens": {
+          "disposition": "handled",
+          "note": "-> AgUsage.totalTokens when it equals input plus output; otherwise carried as providerTotalTokens in message.metadata."
+        },
+        "Usage.cost": {
+          "disposition": "handled",
+          "note": "By its members, below; carried whole in message.metadata."
+        },
+        "Usage.cost.input": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.cost."
+        },
+        "Usage.cost.output": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.cost."
+        },
+        "Usage.cost.cacheRead": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.cost."
+        },
+        "Usage.cost.cacheWrite": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.cost."
+        },
+        "Usage.cost.total": {
+          "disposition": "handled",
+          "note": "-> AgUsage.costUsd."
+        },
+        "Usage.cost.totalFromProvider": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.cost."
+        },
+        "DeferredHandle.provider": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.deferred."
+        },
+        "DeferredHandle.modelId": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.deferred."
+        },
+        "DeferredHandle.api": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.deferred."
+        },
+        "DeferredHandle.id": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.deferred."
+        },
+        "DeferredHandle.expiresAt": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.deferred."
+        },
+        "DeferredHandle.pollAfterMs": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.deferred."
+        },
+        "DeferredHandle.data": {
+          "disposition": "silently-dropped",
+          "note": "Provider conversion state with no declared content. No mark is emitted."
+        },
+        "AssistantMessageDiagnostic.type": {
+          "disposition": "carried",
+          "note": "Carried in message.metadata.diagnostics."
+        },
+        "AssistantMessageDiagnostic.timestamp": {
+          "disposition": "silently-dropped",
+          "note": "Left out with the message and stack, which can hold a URL or a response body. No mark is emitted."
+        },
+        "AssistantMessageDiagnostic.error": {
+          "disposition": "handled",
+          "note": "Only its code is carried: the message and stack can hold a URL or a response body."
+        },
+        "AssistantMessageDiagnostic.details": {
+          "disposition": "silently-dropped",
+          "note": "Left out with the message and stack, which can hold a URL or a response body. No mark is emitted."
+        },
+        "StopReason=pending": {
+          "disposition": "handled",
+          "note": "On message_start: the reply is still streaming."
+        },
+        "StopReason=stop": {
+          "disposition": "handled",
+          "note": "-> turn.done, outcome success."
+        },
+        "StopReason=length": {
+          "disposition": "handled",
+          "note": "-> turn.done, outcome success."
+        },
+        "StopReason=toolUse": {
+          "disposition": "handled",
+          "note": "-> turn.done, outcome success."
+        },
+        "StopReason=error": {
+          "disposition": "handled",
+          "note": "-> turn.error, or turn.done with a refusal or safety finish when the raw reason says so."
+        },
+        "StopReason=aborted": {
+          "disposition": "handled",
+          "note": "-> turn.abort {reason: \"cancelled\"}."
+        },
+        "StopReason=deferred": {
+          "disposition": "handled",
+          "note": "-> turn.done, outcome success, finishReason other, finishReasonRaw \"deferred\"."
+        }
+      }
+    }
+  }
 }

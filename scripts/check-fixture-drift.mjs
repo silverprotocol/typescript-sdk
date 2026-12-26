@@ -59,6 +59,10 @@
  *      `Event.actions` (added 2026-12-16: 2.6.0's `setModelResponse` and
  *      `compaction` were invisible to `eventField`).
  *
+ * **pi** (`packages/pi/sdk-surface.json`): one inventory, `streamMember`, of
+ * every event, field and stop reason on Pi's event stream, from the `.d.ts` of
+ * `@earendil-works/pi-agent-core` and the `@earendil-works/pi-ai` it resolves.
+ *
  * # Resolution
  *
  * All three facets' SDKs are resolved via `packages/e2e`'s EXACT devDependency
@@ -421,6 +425,64 @@ function extractAdkEventActionsFields(eventActionsDtsText) {
   return extractFieldNames(body);
 }
 
+/** The Pi types this facet's input is made of, by the file that declares each. */
+const PI_TYPES = {
+  agent: ["AgentToolResult"],
+  ai: [
+    "AssistantMessage", "ToolResultMessage", "UserMessage", "SystemMessage", "TextContent", "ThinkingContent",
+    "ImageContent", "ToolCall", "Usage", "DeferredHandle",
+  ],
+  diagnostics: ["AssistantMessageDiagnostic"],
+};
+
+/**
+ * Every member of Pi's event stream, qualified so that equal names stay apart:
+ * `<event type>.<field>` for the arms of `AgentEvent` and `AssistantMessageEvent`
+ * (a new event type is new members), `<Type>.<field>` for the types they hold,
+ * `Usage.cost.<field>`, and `StopReason=<value>`. The type tests cannot see any
+ * of these change, because the facet reads events structurally.
+ */
+function extractPiMembers({ agent, ai, diagnostics }) {
+  const out = [];
+  const statement = (src, name) => {
+    const found = extractStatement(stripBlockComments(src), `export type ${name}`);
+    if (found === null) throw new Error(`Pi types: \`export type ${name}\` not found`);
+    return found;
+  };
+  /** The bodies of the top-level `{ … }` groups of a statement. */
+  const groups = (text) => {
+    const bodies = [];
+    let depth = 0;
+    let start = 0;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === "{" && depth++ === 0) start = i + 1;
+      else if (text[i] === "}" && --depth === 0) bodies.push(text.slice(start, i));
+    }
+    return bodies;
+  };
+  for (const [src, union] of [[agent, "AgentEvent"], [ai, "AssistantMessageEvent"]]) {
+    for (const arm of groups(statement(src, `${union} =`))) {
+      // One arm can name several types; a type literal is always double-quoted.
+      const types = [...(/(?:^|;|\s)type: ((?:"[a-z_]+"(?: \| )?)+)/.exec(arm)?.[1] ?? "").matchAll(/"([a-z_]+)"/g)].map((m) => m[1]);
+      if (types.length === 0) throw new Error(`Pi types: an arm of ${union} has no \`type\` literal`);
+      for (const t of types) for (const f of extractFieldNames(arm)) out.push(`${t}.${f}`);
+    }
+  }
+  for (const [src, names] of [[agent, PI_TYPES.agent], [ai, PI_TYPES.ai], [diagnostics, PI_TYPES.diagnostics]]) {
+    for (const name of names) {
+      const header = new RegExp(`export interface ${name}(?:<[^{]*>)? (?:extends [^{]+ )?\\{`).exec(src)?.[0];
+      const body = header !== undefined ? extractBraceBlockBody(src, header) : groups(statement(src, name))[0];
+      if (body == null) throw new Error(`Pi types: ${name} not found`);
+      for (const f of extractFieldNames(body)) {
+        out.push(`${name}.${f}`);
+        if (name === "Usage" && f === "cost") for (const c of extractFieldNames(extractBraceBlockBody(body, "cost: {") ?? "")) out.push(`Usage.cost.${c}`);
+      }
+    }
+  }
+  for (const m of statement(ai, "StopReason").matchAll(/"([^"]+)"/g)) out.push(`StopReason=${m[1]}`);
+  return [...new Set(out)];
+}
+
 // -----------------------------------------------------------------------------
 // SDK resolution (graceful skip when not installed)
 // -----------------------------------------------------------------------------
@@ -514,13 +576,25 @@ async function resolveVercelSdk() {
  *  throws even where it is installed. Its package.json is exported, and is read
  *  directly. */
 async function resolvePiSdk() {
+  let agentJson;
   try {
-    const requireFromE2e = createRequire(e2ePackageJson);
-    const pkg = JSON.parse(readFileSync(requireFromE2e.resolve("@earendil-works/pi-agent-core/package.json"), "utf8"));
-    return { version: pkg.version };
+    agentJson = createRequire(e2ePackageJson).resolve("@earendil-works/pi-agent-core/package.json");
   } catch (err) {
     throw new SdkNotInstalled(String(err instanceof Error ? err.message : err));
   }
+  // From here on Pi is installed, so anything missing is an error and never a skip.
+  // The pi-ai that pi-agent-core itself loads exports neither its package.json nor
+  // a `require` entry, so its directory is found the way Node would look for it.
+  const aiDir = (createRequire(agentJson).resolve.paths("@earendil-works/pi-ai") ?? [])
+    .map((dir) => resolve(dir, "@earendil-works", "pi-ai"))
+    .find((dir) => existsSync(resolve(dir, "package.json")));
+  if (aiDir === undefined) throw new Error("@earendil-works/pi-ai is not installed beside @earendil-works/pi-agent-core");
+  return {
+    version: JSON.parse(readFileSync(agentJson, "utf8")).version,
+    agent: readFileSync(resolve(dirname(agentJson), "dist", "types.d.ts"), "utf8"),
+    ai: readFileSync(resolve(aiDir, "dist", "types.d.ts"), "utf8"),
+    diagnostics: readFileSync(resolve(aiDir, "dist", "utils", "diagnostics.d.ts"), "utf8"),
+  };
 }
 
 async function resolveGoogleAdkSdks() {
@@ -718,6 +792,13 @@ async function gatherInventories() {
       installedVersion: sdk.version,
       manifestVerifiedAt: manifest.verifiedAt,
       verifiedLog: manifest.verified,
+    });
+    inventories.push({
+      facet: "pi",
+      label: `pi stream member (installed @earendil-works/pi-agent-core ${sdk.version}, manifest verifiedAt ${manifest.sections.streamMember.verifiedAt})`,
+      installed: extractPiMembers(sdk),
+      manifestMembers: manifest.sections.streamMember.members,
+      manifestValidationLabel: "pi sdk-surface.json (streamMember)",
     });
   } catch (err) {
     if (err instanceof SdkNotInstalled) {
