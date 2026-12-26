@@ -223,7 +223,8 @@ describe("ADK pause / completion closure (§10 item 25, step-1 scope)", () => {
       expect(outcomeOf(terms[0]!.ev).type).toBe("success");
       expect((terms[1]!.ev as { turnId?: string }).turnId).toBe(`${(terms[0]!.ev as { turnId?: string }).turnId}_g1`);
       // The next turn closes by its own final response, else as a truncation.
-      expect(terms[1]?.from === "push" ? outcomeOf(terms[1].ev).type : terms[1]?.ev.type).toBe(terms[1]?.from === "push" ? "success" : "turn.abort");
+      if (terms[1]?.from === "push") expect(outcomeOf(terms[1].ev).type).toBe("success");
+      else expect(terms[1]?.ev.type).toBe("turn.abort");
     });
 
     it(`${name}: success-close shape — with the sentinel fed it folds clean and closes success from push()`, () => {

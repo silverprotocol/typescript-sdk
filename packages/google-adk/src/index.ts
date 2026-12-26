@@ -982,6 +982,16 @@ function isErrorAlone(event: AdkEvent): boolean {
   return errorCode !== undefined && errorMessage !== undefined && onlyStateChange(rest) && (state === undefined || Object.keys(state).length === 0);
 }
 
+/** Whether an event is an image, a file or code that arrived while its call was
+ *  streaming text: from 2.4.0 ADK yields it at once and repeats the text only
+ *  after it, so the text's window stays open. */
+function isMediaInStream(event: AdkEvent): boolean {
+  const parts = event.content?.parts ?? [];
+  const media = (part: AdkPart): boolean =>
+    typeof part.text !== "string" && part.functionCall === undefined && part.functionResponse === undefined && [part.inlineData, part.fileData, part.executableCode, part.codeExecutionResult].some((arm) => isJsonObject(arm));
+  return event.partial === false && !isRelayedEvent(event) && parts.length > 0 && parts.every(media);
+}
+
 /** Whether an event is one ADK's A2A relay forwards: it has a relay entry in its
  *  customMetadata. */
 function isRelayedEvent(event: AdkEvent): boolean {
@@ -3462,7 +3472,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       heldByStateRecord.set(turnId, eventSource(event));
     } else if (isAggregate && isLiveRecord(event, parts)) {
       heldByLiveRecord.set(turnId, { turnId, since: "", shapeOnly: heldByLiveRecord.get(turnId)?.shapeOnly === true || isBareUsageReport(event) });
-    } else if (isAggregate) {
+    } else if (isAggregate && !(streamedSource.get(turnId) === eventSource(event) && isMediaInStream(event))) {
       streamedText.delete(turnId);
       heldByLiveRecord.delete(turnId);
     }
