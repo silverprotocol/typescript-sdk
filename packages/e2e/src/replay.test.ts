@@ -186,6 +186,9 @@ const CLAUDE_SEEDS = [
   // carries apiErrorStatus 401 + stopReason (c54eb7f). Enrolled
   // once the claude facet's six dispositions landed.
   "api-error-auth",
+  // A run that `maxTurns` or `maxBudgetUsd` stops: the result is an error with its usage, and the SDK throws after it.
+  "limit-turns-haiku55",
+  "limit-budget-haiku55",
   // 2026-09-23 (R&D candidate 20, leg 1 of 3): the first DEFERRED tool call.
   // The scenario knob preToolUseDecision "defer" installs a PreToolUse hook
   // (a22d669), claude-sonnet-5 @0.3.280. The model calls

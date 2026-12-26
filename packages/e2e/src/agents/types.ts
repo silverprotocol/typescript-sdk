@@ -40,6 +40,8 @@ export interface CaptureRunInput {
   model?: string;
   /** Maximum number of agent turns. Each agent picks its own default. */
   maxTurns?: number;
+  /** claude-agent-sdk only: the query's `maxBudgetUsd`. See scenario.ts `claudeLimits`. */
+  maxBudgetUsd?: number;
   /**
    * The provider API key. Falls back to the framework's own env var. Throws a
    * clear error at ITERATION time (not at import/call time — the boundary is

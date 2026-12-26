@@ -1,0 +1,7 @@
+{
+  "kind": "capture",
+  "capturedAt": "2026-12-26T11:28:31.290Z",
+  "sdkVersion": "0.3.348",
+  "model": "claude-haiku-5-5",
+  "note": "expectError seed: the run threw after its last native event: Claude Code returned an error result: Reached maximum number of turns (1)"
+}

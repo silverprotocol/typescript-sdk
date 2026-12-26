@@ -43,6 +43,8 @@ export interface CaptureRunInput {
   model?: string;
   /** Maximum number of agent turns. Defaults to 8. */
   maxTurns?: number;
+  /** The query's `maxBudgetUsd`; see scenario.ts `claudeLimits`. */
+  maxBudgetUsd?: number;
   /**
    * Anthropic API key. Falls back to `process.env.ANTHROPIC_API_KEY`.
    * Throws a clear error at iteration time (not at import time) when absent.
@@ -141,6 +143,10 @@ export interface CaptureRunInput {
     >
   >;
 }
+
+/** The options the `claudeLimits` knob drives, and the harness's proof that this
+ *  agent honors the knob (its knob guard, KNOB_SUPPORT). */
+export const CLAUDE_LIMITS = "options.maxTurns, options.maxBudgetUsd";
 
 /** The frame at which the Stop capture (`interruptOn`) calls interrupt(). */
 export type InterruptTrigger = "text_delta" | "thinking_delta" | "tool_use" | "subagent_frame";
@@ -556,6 +562,7 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
       settingSources: [],
       strictMcpConfig: true,
       maxTurns: input.maxTurns ?? 8,
+      ...(input.maxBudgetUsd !== undefined ? { maxBudgetUsd: input.maxBudgetUsd } : {}),
       env: { ANTHROPIC_API_KEY: apiKey, ...isolation.env },
       settings: isolation.settings,
       ...(input.systemPrompt !== undefined ? { systemPrompt: input.systemPrompt } : {}),

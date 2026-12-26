@@ -238,6 +238,10 @@ export const Scenario = z.object({
     )
     .refine((r) => Object.keys(r).length > 0, "claudeSubagents needs at least one agent")
     .optional(),
+  // Limits knob (claude-agent-sdk only, 2026-12-26): the query's `maxTurns` and
+  // `maxBudgetUsd`, set low to record a run that a limit stops. The SDK throws
+  // after such a result, so the scenario sets expectError too.
+  claudeLimits: z.object({ maxTurns: z.number().int().positive().optional(), maxBudgetUsd: z.number().positive().optional() }).optional(),
   // Handoff knob (openai-agents only; the same capture ask). The agent builds a
   // second Agent with these instructions (same model and MCP servers) and puts
   // it in the main agent's `handoffs`; the steer tells the main agent to hand

@@ -148,9 +148,11 @@ describe("the per-native guard over the committed corpus", () => {
       expect(all.length).toBeGreaterThan(0);
       let emittedBeforeThrow = 0;
       let emittingK = 0;
+      let long = 0; // natives with enough frames for a middle one
       let owned = 0; // cases whose error names an owner turn
       for (const [name, frames] of all) {
         if (frames.length < 3) continue;
+        long++;
         // bad = the first frame from the midpoint on that emits, so the throw discards real partial output.
         const probe = FACTORY[fw]();
         const emits = frames.map((x) => probe.push(x).length);
@@ -184,7 +186,7 @@ describe("the per-native guard over the committed corpus", () => {
       }
       expect(emittedBeforeThrow, fw).toBe(emittingK);
       expect(owned, `${fw}: errors with an owner turn`).toBeGreaterThan(emittingK / 2);
-      expect(emittingK, fw).toBeGreaterThanOrEqual(all.length - 2);
+      expect(emittingK, fw).toBe(long);
     });
   }
 

@@ -418,6 +418,7 @@
   "[*].effort",
   "[*].error",
   "[*].error_status",
+  "[*].errors[*]",
   "[*].estimated_tokens",
   "[*].estimated_tokens_delta",
   "[*].event.content_block.caller.type",

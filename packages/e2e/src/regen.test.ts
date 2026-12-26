@@ -186,6 +186,8 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "workflow-pause-gemini38", framework: "adk" },
   // 2026-09-23: the first error seed, enrolled at capture time.
   { scenario: "api-error-auth", framework: "claude" },
+  { scenario: "limit-turns-haiku55", framework: "claude" },
+  { scenario: "limit-budget-haiku55", framework: "claude" },
   // 2026-09-23 (R&D candidate 20): the deferred-tool legs, enrolled at capture time.
   { scenario: "defer-tool-sonnet5", framework: "claude" },
   { scenario: "defer-tool-sonnet5-resume-allow", framework: "claude" },

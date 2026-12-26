@@ -1,0 +1,159 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_msg_011CiQFwzjARwFMSy26pSM6c",
+    "threadId": "573831ae-011e-47ac-9361-15a533d405a4"
+  },
+  {
+    "type": "message.start",
+    "seq": 1,
+    "id": "msg_011CiQFwzjARwFMSy26pSM6c",
+    "turnId": "turn_msg_011CiQFwzjARwFMSy26pSM6c",
+    "threadId": "573831ae-011e-47ac-9361-15a533d405a4",
+    "role": "assistant",
+    "model": "claude-haiku-5-5"
+  },
+  {
+    "type": "tool.start",
+    "seq": 2,
+    "turnId": "turn_msg_011CiQFwzjARwFMSy26pSM6c",
+    "toolCallId": "toolu_01XgaBV9zLqHTHBWSoS1dnuS",
+    "name": "mcp__t__echo",
+    "index": 0,
+    "messageId": "msg_011CiQFwzjARwFMSy26pSM6c",
+    "providerExecuted": false
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 3,
+    "toolCallId": "toolu_01XgaBV9zLqHTHBWSoS1dnuS",
+    "delta": "{\"message\":\"conformance-probe-limit\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 4,
+    "toolCallId": "toolu_01XgaBV9zLqHTHBWSoS1dnuS",
+    "input": {
+      "message": "conformance-probe-limit"
+    }
+  },
+  {
+    "type": "message.end",
+    "seq": 5,
+    "id": "msg_011CiQFwzjARwFMSy26pSM6c",
+    "usage": {
+      "inputTokens": 1234,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 1232,
+      "cumulative": true
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 6,
+    "turnId": "turn_msg_011CiQFwzjARwFMSy26pSM6c",
+    "toolCallId": "toolu_01XgaBV9zLqHTHBWSoS1dnuS",
+    "content": [
+      {
+        "type": "text",
+        "text": "conformance-probe-limit"
+      }
+    ],
+    "outcome": "ok",
+    "isError": false,
+    "messageId": "toolu_01XgaBV9zLqHTHBWSoS1dnuS:result",
+    "_meta": {
+      "anthropic/toolResultMeta": {
+        "id": "toolu_01XgaBV9zLqHTHBWSoS1dnuS",
+        "permission_decision": {
+          "decision": "accept",
+          "source": "config",
+          "reason_type": "rule"
+        }
+      }
+    }
+  },
+  {
+    "seq": 7,
+    "type": "ext.anthropic.result-meta",
+    "fastModeDisabledReason": "sdk_opt_in_required",
+    "queuedTurnCount": 0,
+    "resultIndex": 0,
+    "subagentStats": {
+      "spawned": 0,
+      "requested": {
+        "background": 0,
+        "foreground": 0,
+        "unset": 0
+      },
+      "started_in_background": 0,
+      "max_depth": 0,
+      "spawned_by_subagents": 0,
+      "completed": 0,
+      "failed": 0,
+      "killed": {
+        "parent": 0,
+        "user": 0,
+        "system": 0
+      },
+      "refused": {
+        "depth_limit": 0,
+        "concurrency_limit": 0,
+        "budget": 0
+      },
+      "by_type": {}
+    },
+    "stopReason": "tool_use",
+    "modelUsage": {
+      "claude-haiku-5-5": {
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "modelUsageSinceLastResult": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1234,
+        "outputTokens": 60,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 1232,
+        "reasoningTokens": 0,
+        "costUsd": 0.0001842,
+        "serverToolRequests": 0,
+        "cumulative": false
+      }
+    }
+  },
+  {
+    "type": "turn.error",
+    "seq": 8,
+    "turnId": "turn_msg_011CiQFwzjARwFMSy26pSM6c",
+    "message": "Reached maximum number of turns (1)",
+    "code": "error_max_turns",
+    "retriable": false,
+    "usage": {
+      "inputTokens": 1234,
+      "outputTokens": 60,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 1232,
+      "reasoningTokens": 0,
+      "serverToolRequests": 0,
+      "costUsd": 0.0001842,
+      "costScope": "query",
+      "cumulative": false,
+      "byModel": {
+        "claude-haiku-5-5": {
+          "inputTokens": 1234,
+          "outputTokens": 60,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 1232,
+          "reasoningTokens": 0,
+          "costUsd": 0.0001842,
+          "serverToolRequests": 0,
+          "cumulative": true
+        }
+      }
+    }
+  }
+]
