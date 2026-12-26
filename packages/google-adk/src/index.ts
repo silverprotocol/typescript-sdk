@@ -1695,6 +1695,35 @@ function resourceLinkBlocks(part: { readonly [k: string]: JsonValue }): AgBlock[
   return Object.keys(residual).length > 0 ? [block, { type: "provider-raw", vendor: "google", raw: residual }] : [block];
 }
 
+/** Whether a mimeType is a well-formed one of the kind, with or without
+ *  parameters (`audio/L16;rate=24000`). */
+function isMediaType(kind: "image" | "audio", mimeType: string): boolean {
+  return mimeType.toLowerCase().startsWith(`${kind}/`) && /^[a-z]+\/[\w.+-]+(?: ?; ?[\w-]+=[\w.+-]+)*$/i.test(mimeType);
+}
+
+/** An MCP `image` or `audio` part of a tool result as a block a client can show,
+ *  with its `annotations` and `_meta`. Any other member rides one provider-raw block right
+ *  after it, as for a resource link. A part without string `data` and `mimeType`,
+ *  or whose `mimeType` is of another kind, gives undefined and stays one
+ *  provider-raw block: a client can build a data URL from the block's media type. */
+function mcpMediaBlocks(part: JsonValue): AgBlock[] | undefined {
+  if (!isJsonObject(part) || (part["type"] !== "image" && part["type"] !== "audio")) return undefined;
+  const { type, data, mimeType, annotations: native, _meta: nativeMeta, ...others } = part;
+  if (typeof data !== "string" || typeof mimeType !== "string" || !isMediaType(type, mimeType)) return undefined;
+  const annotations = fitMember(AgResourceLinkBlock.shape.annotations, native);
+  const meta = fitMember(AgResourceLinkBlock.shape._meta, nativeMeta === undefined ? undefined : reduceCarried(nativeMeta));
+  const rest = {
+    ...others,
+    ...(native !== undefined && annotations === undefined ? { annotations: native } : {}),
+    ...(nativeMeta !== undefined && meta === undefined ? { _meta: nativeMeta } : {}),
+  };
+  const source = { type: "base64" as const, mediaType: mimeType, data };
+  return [
+    { type: type === "image" ? "image" : "audio", source, ...(annotations !== undefined ? { annotations } : {}), ...(meta !== undefined ? { _meta: meta } : {}) },
+    ...(Object.keys(rest).length > 0 ? [{ type: "provider-raw" as const, vendor: "google", raw: reduceCarried(rest) }] : []),
+  ];
+}
+
 function functionResponseToToolDoneFields(
   name: string,
   response: { [k: string]: JsonValue } | undefined,
@@ -1719,9 +1748,14 @@ function functionResponseToToolDoneFields(
           }
         }
       }
+      const media = mcpMediaBlocks(part);
+      if (media !== undefined) {
+        out.push(...media);
+        continue;
+      }
       // Preserve any other non-text MCP content part losslessly as a provider-raw
-      // block (image, audio and embedded resource parts; a resource_link that
-      // is not MCP-schema-valid, see resourceLinkBlocks).
+      // block (an embedded resource; a resource_link, image or audio part that
+      // is not MCP-schema-valid, see resourceLinkBlocks and mcpMediaBlocks).
       out.push({ type: "provider-raw", vendor: "google", raw: reduceCarried(part) });
     }
     const meta = response["_meta"];
