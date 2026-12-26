@@ -1,13 +1,13 @@
 {
-  "$comment": "Verified-version log for the pi facet. render-compat.mjs renders `verified` into the README's compat table. check-fixture-drift.mjs compares the newest entry with the installed @earendil-works/pi-agent-core once packages/e2e pins it, and skips the facet until then. No member inventory is ratcheted: src/index.ts reads Pi's events structurally and never imports Pi.",
+  "$comment": "Verified-version log for the pi facet. render-compat.mjs renders `verified` into the README's compat table. check-fixture-drift.mjs compares the newest entry with the @earendil-works/pi-agent-core that packages/e2e pins. No member inventory is ratcheted: src/index.ts reads Pi's events structurally and never imports Pi.",
   "verifiedAt": "1.11.0",
   "verified": [
     {
       "sdkVersion": "1.11.0",
       "date": "2026-12-26",
-      "silverprotocol": "1.0.0-rc.17",
-      "tier": "fixture",
-      "evidence": "First version. 45 runs of the real Agent recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs) replay to exact goldens and fold with no resync; rule tests cover the provider shapes the fake provider cannot make. The same recordings made on 1.1.0 and 1.6.0 give the same events apart from timings. On 2026-12-26, 21 recordings of Pi 1.11.0 against the live Anthropic Messages, Google Generative AI, OpenAI Responses and OpenAI Chat Completions APIs gave only schema-valid events that fold with no resync; four of them use an invalid key. A model refusal and a blocked Google prompt could not be triggered live. The recordings are not committed, and no census has run."
+      "silverprotocol": "1.0.0-rc.19",
+      "tier": "live",
+      "evidence": "First version. Nine live runs at Pi 1.11.0 join the replay gate with exact events and no unreviewed field: an echo and a thinking run each on Claude Haiku 5.5, Gemini 3.8 Flash and OpenAI's Responses API, a failed tool, two tools at once, and a tool added after the first turn. 45 runs of the real Agent, recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs), replay to exact goldens and fold with no resync; the same runs made on 1.1.0 and 1.6.0 give the same events apart from timings. Rule tests cover the provider shapes the fake provider cannot make. A model refusal and a blocked Google prompt could not be triggered live. Chat Completions was run live twice, once with an invalid key; neither run is in the gate."
     }
   ],
   "sections": {}
