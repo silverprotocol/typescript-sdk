@@ -265,7 +265,8 @@ What differs from the Responses API:
   reject an empty one, and most ids repeated within a run.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
   arguments) shows as a call with no result, and its turn closes as `aborted`.
-- **`providerData` on these items is not carried,** apart from encrypted reasoning.
+- **`providerData` on these items is not carried,** apart from encrypted reasoning and the
+  annotations of a text.
   It can hold a signature the provider wants back on the next request, so continue a
   conversation from the SDK's `history`, not from these events.
 
@@ -473,9 +474,10 @@ is never released this way.
 
 ## Web citations
 
-A `url_citation` lands as `citations` on the message's text block. Any other annotation
-(such as a `file_citation`) rides `ext.openai.late-citations`. So does every annotation
-of a message whose id is not the one its text streamed under.
+On the Responses API, a `url_citation` lands as `citations` on the message's text block.
+Any other annotation (such as a `file_citation`) rides `ext.openai.late-citations`. So
+does every annotation of a message whose id is not the one its text streamed under, and a
+web citation from Chat Completions, whose fields are nested under `url_citation`.
 
 ## Refusals
 
