@@ -89,7 +89,7 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 > - A reply has no content and ends at `MAX_TOKENS` or a block, as when a model spends its budget on thinking.
 > - The last chunk holds an image beside text.
 > - Gemini reports another prompt count partway through a call and no `initialPromptTokenCount`.
-> - Without `hostCompletion`, a turn can close at a call's first finished event. A later report of the same call is then not joined: it is left out, or it counts in a turn of its own. The second happens when a streamed reply ends with code or a picture: ADK then sends the same count again, and the call is counted twice.
+> - Without `hostCompletion`, a turn can close at a call's first finished event. A later report of the same call is then not joined: it is left out, or it counts in a turn of its own.
 
 > **Pictures and sounds from MCP tools.** An `image` or `audio` part of an MCP tool result is an `image` or `audio` block with a base64 `source`, and keeps its `annotations` and `_meta`. An SVG picture (`image/svg+xml`) can hold scripts: show it in an `<img>`, where they do not run, or clean it before you put it into the page. A part whose `mimeType` is not an image or audio type, and a resource the tool embeds, stay `provider-raw` blocks.
 

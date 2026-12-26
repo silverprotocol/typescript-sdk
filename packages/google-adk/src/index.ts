@@ -3600,6 +3600,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // Per turn and source (author, branch, node path): the previous event, for
   // item 35's SSE repeat, and the in-band errors seen, for its relay repeat.
   const previousBySource = new Map<string, PreviousSourceEvent>();
+  // Per turn, the token count and the agent of its last event, when that event
+  // had a finish reason (repeatsClosedReport).
+  const lastReport = new Map<string, string>();
   const inBandErrorsBySource = new Map<string, InBandErrorRecord[]>();
   // Per-turn HITL asks emitted by the two `actions.requested*` arms (audit
   // M26) — populated in emission order by `trackPendingAsk` inside
@@ -4446,6 +4449,20 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     );
   }
 
+  /** Whether an event after a success close only repeats the token count of the
+   *  event before it: when a streamed reply ends with an image or code, ADK
+   *  yields that part as a finished event and then its aggregate, which holds no
+   *  content and the same count (partial: false). It is the same call. */
+  function repeatsClosedReport(turnId: string, event: AdkEvent): boolean {
+    const { usageMetadata, finishReason, ...rest } = event;
+    return event.partial === false && finishReason !== undefined && usageMetadata !== undefined && lastReport.get(turnId) === reportKey(event) && !needsTurn(rest);
+  }
+
+  /** An event's agent and its token count. */
+  function reportKey(event: AdkEvent): string {
+    return canonicalJson(JsonValue.parse([event.author ?? null, event.branch ?? null, event.usageMetadata ?? null]));
+  }
+
   /** A turn's usage, read as Live's when its reports are. */
   function usageOf(turnId: string, fallback?: AdkEvent["usageMetadata"]): AgUsage | undefined {
     return mapUsage(usageByTurn.get(turnId) ?? fallback, liveSession && liveReportsOnly.get(turnId) === true);
@@ -4782,6 +4799,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // A non-relayed event's own window key is its source key.
     recordErrorAndUsage(event, turnId, isPartial, relayStream === null ? ownKey : aggregateWindowKey(turnId, event, null));
     maybeCloseTurn(event, turnId, messageId, isPartial);
+    if (!isPartial && event.finishReason !== undefined && event.usageMetadata !== undefined) lastReport.set(turnId, reportKey(event));
+    else lastReport.delete(turnId);
     // Spec §8.0 item 35: the client-abort seal is the invocation's native
     // terminal. Its functionResponse parts closed their calls above (item 25);
     // it closes the turn now, from this push().
@@ -4852,7 +4871,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const afterSuccess =
       successClosed.has(current) &&
       (omittedParts || needsTurn(event)) &&
-      !repeatsClosedTurn(current, event);
+      !repeatsClosedTurn(current, event) &&
+      !repeatsClosedReport(current, event);
     if (!interruptClosed.has(current) && !afterSuccess) return current;
     if (!afterSuccess && reyield && event.interrupted === true && !hasLiveContent(event) && !omittedParts) return undefined;
     generationOf.set(base, g + 1);

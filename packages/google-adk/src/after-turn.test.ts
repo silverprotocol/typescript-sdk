@@ -157,3 +157,25 @@ describe("createAdkNormalizer — ADK's repeat of a finished turn, with the thin
     for (const last of [repeat(thought("Another thought.")), repeat(thought("Hm. ", { thoughtSignature: "bmV3" }))]) expect(run([...streamed(), last]).ends).toHaveLength(2);
   });
 });
+
+describe("createAdkNormalizer — ADK's repeat of a token count, after a reply that ended with an image or code", () => {
+  const counted = (tokens: number): Obj => ({ usageMetadata: { promptTokenCount: 100, candidatesTokenCount: tokens, totalTokenCount: 100 + tokens } });
+  const code: Obj = { executableCode: { language: "PYTHON", code: "1" } };
+  const image: Obj = { inlineData: { mimeType: "image/png", data: "AAAA" } };
+  // As @google/adk 2.0.0 to 2.7.0 yield it in StreamingMode.SSE.
+  const reply = (part: Obj): Obj => ({ invocationId: "inv-1", author: "writer", content: { role: "model", parts: [part] }, partial: false, finishReason: "STOP", actions: NONE, ...counted(1) });
+  const report = (extra: Obj = {}): Obj => ({ invocationId: "inv-1", author: "writer", partial: false, finishReason: "STOP", actions: NONE, ...counted(1), ...extra });
+  const tokens = (natives: Obj[], host = false): unknown[] => run(natives, host).events.flatMap((e) => (e.type === "turn.done" ? [Reflect.get(Object(Reflect.get(e, "usage")), "inputTokens")] : []));
+
+  it("opens no turn and is not counted again, with and without host completion", () => {
+    for (const part of [code, image]) for (const host of [false, true]) expect(tokens([reply(part), report()], host)).toEqual([100]);
+  });
+
+  it("another count, another agent's, one without a partial flag, and one after another event are reports of their own", () => {
+    for (const later of [[report(counted(2))], [report({ author: "b" })], [{ ...report(), partial: null }], [checker({ actions: { ...NONE, stateDelta: { k: 1 } } }), report()]] as Obj[][]) expect(tokens([reply(code), ...later]), JSON.stringify(later)).toEqual([100, 100]);
+  });
+
+  it("an answer with the same count is no repeat", () => {
+    expect(run([reply(code), { ...reply(code), content: { role: "model", parts: [{ text: "Hi." }] } }]).texts).toEqual(["Hi."]);
+  });
+});
