@@ -339,6 +339,82 @@ The open turn then closes with `turn.error`, and the text that had streamed stay
 closed as an error, with the API's code and message. Your error then gets a turn of its
 own. To avoid two, push yours only when no `turn.error` has gone out for this run.
 
+## Answering an approval
+
+**An answer counts only for the pause it was given for, and only once.** A call id is not
+guaranteed to be new: a server, a gateway or a model may use one again. An ask id made from
+it is then the same, but the request is another one.
+
+- **Keep each answer with its pause:** under your own ids for the session and the run,
+  together with the `askId`. Never use an earlier answer for a new request, even if the
+  `askId` is the same.
+- **A copy of a session** (a fork, or a resumed or restored session) carries its open
+  requests with their ids. An answer given in one does not count in the other.
+- **Run the call that you saved when the run paused,** not one that you look up by its id
+  later.
+- **Before it runs, compare its tool and arguments with what the user was shown.** Take what
+  will run from the saved call, not from the card. If they differ, and the user did not edit
+  them, ask again.
+- **Remove the open request from your store before the call runs,** in one step that only
+  one server can win. Otherwise the same yes can run the call twice, for example after a
+  restart. If the server stops after that step, the yes is used up, and your app can't tell
+  whether the call ran: check that first, then ask again if it did not.
+- **An answer that finds no open request runs nothing.** When a pause is over, delete what
+  is left of it, its answers too.
+- **If two requests of one pause have the same `askId`,** refuse both.
+- **To remember a permission,** such as "always allow", store your own rule about the tool
+  and its input, never an old answer.
+- **Answers that you have stored so far:** delete those that are not tied to one pause, and
+  ask again for requests that are still open.
+
+### With the OpenAI Agents SDK
+
+Save the run's state when it pauses, and answer that state. It holds the calls themselves:
+
+```ts
+// The run paused. `pause` stays on your server: the state holds your private context.
+const pause = { sessionId, runId, state: stream.state.toString() };
+
+// The id of an open request. A run that was saved, answered in part and saved again has the
+// id of a hosted MCP request only in `providerData`.
+function requestIdOf({ rawItem }: RunToolApprovalItem): string {
+  const id = ("callId" in rawItem ? rawItem.callId : undefined) ?? rawItem.id ?? rawItem.providerData?.id;
+  if (typeof id !== "string" || id === "") throw new Error("This request has no id: do not approve it.");
+  return id;
+}
+
+// The user answered. First remove the pause from your store; if it was gone, stop here.
+// `answers` holds only the answers to this pause: ask id → true or false.
+async function resume(pause: { state: string }, answers: Map<string, boolean>) {
+  const state = await RunState.fromString(agent, pause.state);
+  const open = state.getInterruptions();
+  if (new Set(open.map(requestIdOf)).size < open.length) throw new Error("Two requests have the same id.");
+  for (const item of open) {
+    const yes = answers.get(`approval_${requestIdOf(item)}`);
+    if (yes === true) state.approve(item);
+    else if (yes === false) state.reject(item);
+  }
+  return run(agent, state, { stream: true });
+}
+```
+
+- **If `resume` throws because of an id,** reject every request of that pause, and let the user
+  start again.
+- **What the model asked for** is in `state.getInterruptions()`: the item's `name`, and
+  `rawItem.arguments`, or `rawItem.providerData.arguments` for a hosted MCP request.
+- **A tool that needs an approval should run with exactly what the request shows.** The SDK
+  applies the tool's schema after the yes, so the person doesn't see a default or a
+  converted value. Make every value required, and use no default and no conversion, neither
+  in the schema nor in the tool's code. If a value is missing, let the tool refuse.
+- **Remove the pause before you call `run`:** the SDK runs the tools again if the same state is
+  resumed twice.
+- **A request without an answer keeps waiting.** The next section shows how to show it again.
+- **An edited input is not supported by the SDK.** Reject the call, or let your tool read the
+  edited input from the run's context.
+- **Before `@openai/agents` 0.15.0,** if a call id comes back in the same run, the SDK itself
+  runs that call on the first yes, without asking. Nothing in your app or in this package
+  can stop that. Update the SDK. From 0.15.0 on, the run fails instead.
+
 ## When an approval is not in the stream
 
 Two kinds of paused runs send no request in the SDK's stream, so this package can't show
@@ -352,9 +428,13 @@ paused turn of your own for the requests that were not shown:
 
 ```ts
 agEvents.push(...n.flush());
-const shown = new Set(agEvents.flatMap((ev) => (ev.type === "hitl.ask" ? [ev.askId] : [])));
+const reducer = new Reducer(); // from @silverprotocol/core
+agEvents.forEach((ev) => reducer.push(ev));
+const shown = new Set(
+  reducer.result().turns.flatMap(({ outcome }) => (outcome?.type === "paused" ? outcome.asks.map((ask) => ask.askId) : [])),
+);
 const asks = stream.interruptions
-  .map(({ rawItem }) => ("callId" in rawItem ? rawItem.callId : rawItem.id))
+  .map(requestIdOf) // see "Answering an approval"
   .map((callId) => ({ askId: `approval_${callId}`, kind: "approval" as const, toolCallId: callId }))
   .filter((ask) => !shown.has(ask.askId));
 if (asks.length > 0) {
@@ -369,10 +449,13 @@ if (asks.length > 0) {
 ```
 
 - **`agEvents` holds the events of this run only,** and yours continue its `seq`.
+- **`shown` counts only the requests that a paused turn names.** In some versions of this
+  package, a restored run asks again for a hosted MCP request under another id, without a
+  `toolCallId`, and that turn looks cut off. The requests in `stream.interruptions` count.
 - **Give the turn an id of its own.** Naming the turn that has closed stops the fold.
 - **Keep the ask id as it is here:** `approval_` and the id of the call or request. The
-  package makes the same one for the approvals it shows, so a request never has two ids,
-  and you can match an answer to it.
+  package makes the same one for the approvals it shows, and you can match an answer to
+  it within its pause.
 - **The earlier turn stays `aborted`.** A client that shows every aborted turn as a failure
   still shows one here; this version can't avoid that. To show how the run ended, use the
   last turn.
