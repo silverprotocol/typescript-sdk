@@ -109,10 +109,17 @@ reason. It is not on the live ask, and an app may show it to a person.
 | Event types this package doesn't know | sent without system messages or a tool's `details`, live only |
 
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
-patches there, and the model never sees them. The mark is `true` when there were any,
-and says nothing about them. To show them, for example as a diff, take them from Pi's
-event and set `uiData` on the `tool.done` yourself. `structuredContent` is always
-carried.
+patches there, and the model never sees them. To show them, for example as a diff,
+take them from Pi's event and set `uiData` on the `tool.done` yourself.
+`structuredContent` is always carried.
+
+**Two marks say that something was left out.** Each is `true` when there was
+something, says nothing about it, and is set only by this package:
+
+| Mark | Where it can appear |
+| --- | --- |
+| `detailsOmitted` | `_meta["silverprotocol/piToolRun"]` on a tool result; an entry of `metadata.diagnostics` on a message; an ext event that carries a tool result |
+| `nestedCallsOmitted` | `_meta["silverprotocol/piToolRun"]` on a tool result; an ext event that carries a tool result |
 
 **Custom messages reach your clients whole.** Keep private data out of your own
 message types, or filter the `ext` events before you send them on.
@@ -151,6 +158,9 @@ first failure is reported.
 - **Usage of a message you inject** is left out, with one exception: an old model
   reply put back with Pi's own fields, followed by a callback of yours that throws
   before the model is called, is counted as a new reply.
+- **A reply is withdrawn and sent again** (`message.remove`) when Pi's finished text
+  differs from what it streamed. The one case known in Pi's parsers is an
+  OpenAI-compatible server that sends raw reasoning in several parts.
 - **Child agents run inside a tool don't appear.** Give each one its own normalizer.
 - **Pushing after `flush()` is not supported.** It doesn't throw, but the events come
   back as ext events (a system message as its usual marker) and are not part of the

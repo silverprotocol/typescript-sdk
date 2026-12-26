@@ -621,6 +621,17 @@ describe("tools", () => {
     expect(JSON.stringify(none.out)).not.toContain("nestedCallsOmitted");
   });
 
+  it("lets no native set a mark of its own", () => {
+    const own = { detailsOmitted: true, nestedCallsOmitted: true };
+    const natives: Obj[][] = [
+      [...callReply(call("c1")), toolEnd("c1", {}, own), toolMsg("c1", own), CALL_END],
+      [toolMsg("old", own)],
+      [{ type: "batch_new", toolCallId: "c1", ...own, result: own }],
+      reply(msg([text("a")], { diagnostics: [{ type: "d", ...own }] })),
+    ];
+    for (const n of natives) expect(JSON.stringify(run([...OPEN, ...n, CLOSE]).out)).not.toContain("Omitted");
+  });
+
   it("reads a result whose content is a plain string", () => {
     const r = run([...OPEN, toolMsg("old", { content: "plain" }), ...textReply(), CLOSE]);
     expect(r.of("tool.done")).toMatchObject([{ content: [{ type: "text", text: "plain" }] }]);

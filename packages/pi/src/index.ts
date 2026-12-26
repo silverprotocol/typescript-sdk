@@ -226,8 +226,9 @@ const hasDetails = (v: unknown): boolean => v !== undefined && v !== null && !(i
 /** `o` without its `details` and `nestedCalls`, marked when there was something in
  *  them. Both are host-side records of the tool: they can hold local paths, file
  *  patches or another call's arguments, and the model never reads them. Dropped in
- *  the projection, so no path can emit them. */
-function withoutRecords({ details, nestedCalls, ...rest }: Rec): Rec {
+ *  the projection, so no path can emit them. A mark the native brings itself is
+ *  dropped too: only this package says what it left out. */
+function withoutRecords({ details, nestedCalls, [DETAILS_OMITTED]: _d, [NESTED_CALLS_OMITTED]: _n, ...rest }: Rec): Rec {
   return {
     ...rest,
     ...(hasDetails(details) ? { [DETAILS_OMITTED]: true } : {}),
