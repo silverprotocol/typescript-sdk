@@ -10,7 +10,7 @@ import { createAdkNormalizer } from "./index.js";
 type Obj = { [k: string]: JsonValue };
 const PENDING = "This tool call requires confirmation, please approve or reject.";
 // What a pending text without ADK's marker beside it reads as.
-const PENDING_RESULT: [string, string | undefined] = ["error", PENDING];
+const PENDING_RESULT: [string, string | undefined] = ["ok", undefined];
 const failed = (message: string): Obj => ({ invocationId: "inv-1", author: "remote", errorMessage: message });
 const result = (error: string): Obj => ({ invocationId: "inv-1", author: "a", content: { role: "user", parts: [{ functionResponse: { id: "c1", name: "pay", response: { error } } }] } });
 const call: Obj = { invocationId: "inv-1", author: "a", content: { role: "model", parts: [{ functionCall: { id: "c1", name: "pay", args: {} } }] } };

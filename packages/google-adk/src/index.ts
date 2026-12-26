@@ -1454,6 +1454,10 @@ function classifyFunctionResponse(
   ) {
     return { outcome: "denied" };
   }
+  // ADK's confirmation-pending text is the pause placeholder on whichever event
+  // it arrives: when a gated call is answered beside another one, ADK's event
+  // does not name it, and the confirmation request follows on a later event.
+  if (error === ADK_CONFIRMATION_PENDING_ERROR) return { outcome: "ok" };
   if (error !== undefined && error !== null && error !== false && error !== 0 && error !== "") {
     return {
       outcome: "error",
