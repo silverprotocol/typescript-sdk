@@ -132,7 +132,7 @@
     "analytics_disabled": false,
     "product_feedback_disabled": false,
     "uuid": "c2fd2ac6-edab-4661-8977-743bed7f94f4",
-    "messaging_socket_path": "/tmp/cc-socks/8100.sock",
+    "messaging_socket_path": "<redacted-path>",
     "fast_mode_state": "off",
     "fast_mode_disabled_reason": "sdk_opt_in_required"
   },
@@ -654,7 +654,7 @@
     "analytics_disabled": false,
     "product_feedback_disabled": false,
     "uuid": "5344293d-eac4-43d5-a443-8a1c9f1ab8d7",
-    "messaging_socket_path": "/tmp/cc-socks/8100.sock",
+    "messaging_socket_path": "<redacted-path>",
     "fast_mode_state": "off",
     "fast_mode_disabled_reason": "sdk_opt_in_required"
   },

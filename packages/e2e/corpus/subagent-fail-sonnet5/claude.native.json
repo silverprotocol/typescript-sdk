@@ -118,7 +118,7 @@
     "analytics_disabled": false,
     "product_feedback_disabled": false,
     "uuid": "6d8e3c8f-9649-43af-8c17-d0fc1e18accb",
-    "messaging_socket_path": "/tmp/cc-socks/16560.sock",
+    "messaging_socket_path": "<redacted-path>",
     "fast_mode_state": "off",
     "fast_mode_disabled_reason": "sdk_opt_in_required"
   },

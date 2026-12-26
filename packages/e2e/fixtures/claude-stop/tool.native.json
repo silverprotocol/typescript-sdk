@@ -157,7 +157,7 @@
     "uuid": "0be61d12-dda5-4015-ae55-f7ed8053ff7c",
     "original_cwd": "<redacted-path>",
     "additional_directories": [],
-    "messaging_socket_path": "/tmp/cc-socks/6860.sock",
+    "messaging_socket_path": "<redacted-path>",
     "fast_mode_state": "off",
     "fast_mode_disabled_reason": "sdk_opt_in_required",
     "per_turn_effort_active": true,

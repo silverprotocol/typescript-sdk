@@ -126,7 +126,7 @@
     "memory_paths": {
       "auto": "<redacted-path>"
     },
-    "messaging_socket_path": "/tmp/cc-socks/1985.sock",
+    "messaging_socket_path": "<redacted-path>",
     "fast_mode_state": "off",
     "fast_mode_disabled_reason": "sdk_opt_in_required"
   },

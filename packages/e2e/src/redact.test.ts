@@ -99,6 +99,9 @@ describe("redactNative", () => {
       expect(JSON.stringify(redactNative(text(path)))).not.toContain("someone");
     }
     for (const kept of ["https://example.com/Users/", "https://example.com/homepage/x", "a /tmp/other/file", "/usr/bin/node", "either/or", "GET /users/42"]) expect(redactNative(kept)).toBe(kept);
+    // Accepted: a web address with /home/ in its path looks like a home directory.
+    expect(redactNative("see https://example.com/home/news.html.")).toBe(`see https://example.com${REDACTED_PATH}.`);
+    expect(redactNative({ messaging_socket_path: "/tmp/cc-socks/1.sock" })).toEqual({ messaging_socket_path: REDACTED_PATH });
   });
   it("puts a fingerprint in place of the token of a Google Search redirect link, also in text around it", () => {
     const link = (token: string) => `https://vertexaisearch.cloud.google.com/grounding-api-redirect/${token}`;

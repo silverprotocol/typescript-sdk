@@ -48,8 +48,8 @@ export const REDACTED_PATH = "<redacted-path>";
  * filesystem paths of the capturing machine: the Claude CLI's system/init
  * `cwd`, `original_cwd` and `additional_directories` (both from 0.3.304; the
  * latter echoes the additionalDirectories option) and `memory_paths` (its
- * auto-memory directory), and a background
- * task's `output_file` / `outputFile`. They name the operator's home directory
+ * auto-memory directory), its `messaging_socket_path`, and a background
+ * task's `output_file` / `outputFile`. Most of them name the operator's home directory
  * and account, so they never reach the public corpus. Every STRING leaf under
  * such a key becomes REDACTED_PATH; keys, nesting and non-string values stay,
  * so the census sees exactly the same paths (`[*].memory_paths.auto` stays a
@@ -61,6 +61,7 @@ export const REDACTED_PATH_KEYS: ReadonlySet<string> = new Set([
   "additional_directories",
   "memory_paths",
   "output_file",
+  "messaging_socket_path",
   "outputfile",
 ]);
 
@@ -90,7 +91,8 @@ const redactRedirects = (s: string): string =>
  * A local path inside running text: a tool result of the Claude CLI names the output file of a
  * background command in a sentence, and that path holds the operator's account name. A home
  * directory (macOS, Linux, Windows) or the CLI's own temporary directory, up to the next space or
- * quote; the punctuation that ends the sentence stays.
+ * quote; the punctuation that ends the sentence stays. A web address with `/home/` in its path is
+ * replaced too: for a public corpus that is the better mistake.
  */
 const LOCAL_PATH = /(?:(?:\/private)?(?:\/var\/folders|\/tmp\/claude-\d+)|\/(?:Users|home)|\b[A-Za-z]:\\Users)[\\/][^\s"'`<>]*[^\s"'`<>.,;:!?)\]}]/g;
 const redactText = (s: string): string => redactRedirects(s).replace(LOCAL_PATH, REDACTED_PATH);

@@ -240,7 +240,8 @@ export const Scenario = z.object({
     .optional(),
   // Background-command knob (claude-agent-sdk only, 2026-12-26): the run gets the built-in
   // Bash tool, allowed for exactly this command, and stays open until the command has
-  // reported and the turn that its report starts has closed.
+  // reported and the turn that its report starts has closed. The command really runs on the
+  // capturing machine and people copy from here: it must be harmless.
   claudeBackgroundCommand: z.string().min(1).optional(),
   // Limits knob (claude-agent-sdk only, 2026-12-26): the query's `maxTurns` and
   // `maxBudgetUsd`, set low to record a run that a limit stops. The SDK throws
