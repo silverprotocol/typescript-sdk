@@ -293,6 +293,13 @@ package's ids, no deltas for tool arguments and the finish reason `"unknown"`. S
 every event, in order, from the start. An error inside an AI SDK stream is only named
 too (`{name: "ai-sdk-error"}`): the SDK throws it to you, and it can hold the request.
 
+**This departs from the specification.** Three kinds of events are reported in
+`ext.openai.unparsed` by name only, without their content: `late-response-event`,
+`native-after-stop` (see "When you stop a run") and `ai-sdk-error`. The first two can hold
+the model's full reasoning, which this version does not send, and the third your request.
+Specification 1.0.0-draft.8 (§8, graceful degradation) expects such an event with its
+content, or an `error` event in its place.
+
 ## Reasoning text
 
 A reasoning block holds the model's summary. **Reasoning text that OpenAI or the SDK
