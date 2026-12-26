@@ -94,8 +94,49 @@ type the SDK does not declare rides the same way, with `kind` set to that type.
 The CLI adds subtypes without a type entry, so such a frame can hold local
 paths, the git branch, hook command lines and free text. Only
 `fallback_credit_token` keys and the `token` of a `resumption` object are
-removed, at any depth. A host that relays ext events to another party should
-filter them by `kind`.
+removed, at any depth. See "Private data in ext events".
+
+### Private data in ext events
+
+`ext.anthropic.frame` events hold frames of your Claude Agent SDK run that have
+no other place in AgJSON. They can hold data that belongs on your host, not in a
+client:
+
+| `kind` | What it can hold |
+| --- | --- |
+| `auth_status` | the text of a sign-in, which can hold its URL and code |
+| `hook_progress`, `hook_response` | the output of your hook commands |
+| `local_command_output` | the output of a slash command |
+| `memory_recall` | paths and text of memory files |
+| `task_started`, `task_updated`, `task_progress`, `task_notification`, `background_tasks_changed` | task descriptions and prompts, errors, summaries, and the local path of an output file |
+| `files_persisted` | file names and errors |
+| `mirror_error` | an error text and the key of the stored session |
+
+Other kinds can hold text from the conversation, and a new Claude Code version
+can add kinds. So list the kinds your client needs, and empty every other one of
+these events. Do not drop them: a gap in `seq` stops the client's reducer until
+it gets a snapshot.
+
+```ts
+import type { AgEvent } from "@silverprotocol/core";
+
+const CLIENT_KINDS = new Set<unknown>(["thinking_tokens"]);
+
+const forClient = (e: AgEvent): AgEvent =>
+  (e.type === "ext.anthropic.frame" || e.type === "ext.anthropic.unparsed") &&
+  !("kind" in e && CLIENT_KINDS.has(e.kind))
+    ? { type: e.type, seq: e.seq }
+    : e;
+```
+
+This covers these two event types only. Text, tool calls, tool results and other
+`ext.anthropic.*` events pass through unchanged.
+
+Claude Code sends `auth_status` only if you start it with the CLI flag
+`enable-auth-status`, for example through the SDK's `extraArgs`; we checked this
+with claude-agent-sdk 0.3.282, 0.3.348 and 0.3.358. The package then carries the
+sign-in text, in `output` and `error`. Empty this event for everyone who must not
+complete the sign-in.
 
 ### Secrets for HTTP hooks
 
