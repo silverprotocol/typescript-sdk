@@ -237,7 +237,8 @@ What differs from the Responses API:
   reject an empty one, and most ids repeated within a run.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
   arguments) shows as a call with no result, and its turn closes as `aborted`.
-- **`providerData` on these items is not carried,** apart from encrypted reasoning.
+- **`providerData` on these items is not carried,** apart from encrypted reasoning and the
+  annotations of a text.
   It can hold a signature the provider wants back on the next request, so continue a
   conversation from the SDK's `history`, not from these events.
 
@@ -527,7 +528,9 @@ under the part's `providerData`. While its round's close is held, a
 `url_citation` lands as `citations` on the message's text block, and any
 other annotation (such as a `file_citation`) rides
 `ext.openai.late-citations`. A message that arrives after its round closed
-carries all its annotations on `ext.openai.late-citations`.
+carries all its annotations on `ext.openai.late-citations`. So does a web
+citation from Chat Completions in every case: its fields are nested under
+`url_citation`.
 
 A hosted MCP approval request is not resolved. Its `tool.start` (with
 `toolCallId` the request id and the request's `arguments` as
