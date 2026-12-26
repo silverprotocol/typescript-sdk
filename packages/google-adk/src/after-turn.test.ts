@@ -113,6 +113,20 @@ describe("createAdkNormalizer — an event without content after a finished turn
     expect(JSON.stringify(failed.events)).not.toContain("PLANTED");
   });
 
+  it("a transcription, a bare end and a relay's removed repeat of the request open their turn", () => {
+    const repeated = { kind: "status-update", taskId: "t", contextId: "c", status: { state: "submitted", message: { kind: "message", role: "user", messageId: "m", parts: [{ kind: "text", text: "hi" }] } } };
+    for (const extra of [
+      { outputTranscription: { text: "Hello", finished: true } },
+      { inputTranscription: { text: "Hi", finished: false } },
+      { turnComplete: true },
+      { content: { role: "user", parts: [{ text: "hi" }] }, customMetadata: { "a2a:response": repeated } },
+    ] as Obj[]) {
+      const { turns, events } = run([answer, checker(extra)]);
+      expect(turns, JSON.stringify(extra)).toHaveLength(2);
+      if (extra["customMetadata"] !== undefined) expect(events.some((e) => e.type === "ext.google.relay-echo-omitted")).toBe(true);
+    }
+  });
+
   it("with host completion the run is one turn, as before", () => {
     const { ends, turns } = run([answer, checker({ actions: { ...NONE, escalate: true } })], true);
     expect(ends).toEqual(["turn.done"]);
