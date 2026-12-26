@@ -374,6 +374,12 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
   and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none: it is only named, in an
   `ext.openai.unparsed` event (`{name: "native-after-stop", event}`).
 
+## Before you update the Agents SDK
+
+**Finish or drop open approvals before you update `@openai/agents` to 0.19.0 or later.** A
+run that was paused with an SDK before 0.19.0 can't be resumed with 0.19.0 or later: the SDK
+refuses it ("Cannot resume this checkpoint"), and the user's answer is lost.
+
 ## When a reply fails while it streams
 
 If the model or the connection fails, the SDK throws. Its stream does not say so in a
