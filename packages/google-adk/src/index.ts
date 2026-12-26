@@ -709,23 +709,25 @@ function nativeWithErrorStatement(native: JsonValue): JsonValue {
 // `error` member of a later response or output is left out too. A failure the
 // remote agent reported has an `a2a:task_id` entry, and its copies ride.
 
-/** The message of a failed call the relay reports in an event of its own, with
- *  the statement that stands in for it: a message statementFor leaves out, on
- *  an event with no content and no `a2a:task_id` entry. */
-function withheldFailure(native: JsonValue): { message: string; statement: string } | undefined {
-  if (!isJsonObject(native)) return undefined;
+/** The messages of a failed call the relay reports in an event of its own, in
+ *  either spelling, with the statement that stands in for each: a message
+ *  statementFor leaves out, on an event with no content and no `a2a:task_id`
+ *  entry. */
+function withheldFailures(native: JsonValue): Array<{ message: string; statement: string }> {
+  if (!isJsonObject(native)) return [];
   const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
-  const message = native["errorMessage"] ?? native["error_message"];
-  if (typeof message !== "string" || message === "") return undefined;
-  const statement = statementFor(code, message, native);
-  if (statement === undefined) return undefined;
   const content = native["content"];
-  if (isJsonObject(content) && Array.isArray(content["parts"]) && content["parts"].length > 0) return undefined;
+  if (isJsonObject(content) && Array.isArray(content["parts"]) && content["parts"].length > 0) return [];
   const ofRemoteTask = ["customMetadata", "custom_metadata"].some((key) => {
     const metadata = native[key];
     return isJsonObject(metadata) && Object.hasOwn(metadata, "a2a:task_id");
   });
-  return ofRemoteTask ? undefined : { message, statement };
+  if (ofRemoteTask) return [];
+  return [native["errorMessage"], native["error_message"]].flatMap((message) => {
+    if (typeof message !== "string" || message === "") return [];
+    const statement = statementFor(code, message, native);
+    return statement === undefined ? [] : [{ message, statement }];
+  });
 }
 
 /** What stands in for an `error` that is a copy of a withheld message. ADK's own
@@ -3647,10 +3649,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         return a.drain();
       }
       // A copy of a message withheld earlier in the invoke is replaced before
-      // any reader sees it (see withheldFailure).
+      // any reader sees it (see withheldFailures).
       const json = nativeWithoutWithheldErrors(read, withheldMessages);
-      const failure = withheldFailure(json);
-      if (failure !== undefined) withheldMessages.set(failure.message, failure.statement);
+      for (const { message, statement } of withheldFailures(json)) withheldMessages.set(message, statement);
       // A relayed repeat of the forwarded request: its parts are removed before
       // any reader sees the event, and drive() marks how many were removed.
       const keep = relayEchoKeep(json);
