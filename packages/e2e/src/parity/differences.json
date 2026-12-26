@@ -45,6 +45,54 @@
         "scenario": "denied",
         "run": 2,
         "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
       }
     ]
   },
@@ -59,6 +107,12 @@
         "scenario": "refused",
         "run": 1,
         "actual": "unknown"
+      },
+      {
+        "scenario": "refused",
+        "run": 1,
+        "actual": "unknown",
+        "notStreaming": true
       }
     ]
   },
@@ -75,6 +129,14 @@
         "actual": [
           "API Error: 400 The model is not available for this account."
         ]
+      },
+      {
+        "scenario": "refused",
+        "run": 1,
+        "actual": [
+          "API Error: 400 The model is not available for this account."
+        ],
+        "notStreaming": true
       }
     ]
   },
@@ -91,6 +153,14 @@
         "actual": [
           "text"
         ]
+      },
+      {
+        "scenario": "refused",
+        "run": 1,
+        "actual": [
+          "text"
+        ],
+        "notStreaming": true
       }
     ]
   },
@@ -206,7 +276,7 @@
     "framework": "google-adk",
     "what": "one text in one block",
     "kind": "our choice",
-    "effect": "With streaming on, every piece of an answer is a block of its own. Markdown that spans two pieces breaks.",
+    "effect": "Every piece of an answer is a block of its own. Markdown that spans two pieces breaks.",
     "why": "We open and close a block for each chunk ADK sends. The chunks are pieces of one text, so one open block would do.",
     "where": [
       {
@@ -287,6 +357,30 @@
         "scenario": "parallel",
         "run": 1,
         "actual": ""
+      },
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": "",
+        "notStreaming": true
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": "",
+        "notStreaming": true
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "",
+        "notStreaming": true
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "",
+        "notStreaming": true
       }
     ]
   },
@@ -307,6 +401,12 @@
         "scenario": "tool-error",
         "run": 1,
         "actual": "Error in tool 'weather': The weather service is down."
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "Error in tool 'weather': The weather service is down.",
+        "notStreaming": true
       }
     ]
   },
@@ -314,7 +414,7 @@
     "framework": "google-adk",
     "what": "tokens",
     "kind": "defect",
-    "effect": "With streaming on, the tokens of a step with text and a tool call are counted twice.",
+    "effect": "The tokens of a step with text and a tool call are counted twice.",
     "why": "ADK reports the same model call's tokens on two events, and we add them. A fix is on its way.",
     "where": [
       {
@@ -393,6 +493,28 @@
             "card": "adk_request_confirmation"
           }
         ]
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ],
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ],
+        "notStreaming": true
       }
     ]
   },
@@ -428,6 +550,28 @@
             "card": "adk_request_confirmation"
           }
         ]
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ],
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": [
+          {
+            "kind": "approval",
+            "card": "adk_request_confirmation"
+          }
+        ],
+        "notStreaming": true
       }
     ]
   },
@@ -465,6 +609,38 @@
         "actual": [
           "adk_request_confirmation"
         ]
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": [
+          "adk_request_confirmation"
+        ],
+        "notStreaming": true
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": [
+          "adk_request_confirmation"
+        ],
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": [
+          "adk_request_confirmation"
+        ],
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": [
+          "adk_request_confirmation"
+        ],
+        "notStreaming": true
       }
     ]
   },
@@ -529,6 +705,66 @@
         "scenario": "sources",
         "run": 1,
         "actual": "none"
+      },
+      {
+        "scenario": "text",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "tool",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "tool-error",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "approval",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "approval",
+        "run": 2,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "parallel",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "denied",
+        "run": 2,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "thinking",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
+      },
+      {
+        "scenario": "sources",
+        "run": 1,
+        "actual": "none",
+        "notStreaming": true
       }
     ]
   },
@@ -536,7 +772,7 @@
     "framework": "google-adk",
     "what": "thinking",
     "kind": "defect",
-    "effect": "With streaming on, the thinking appears twice, the second time after the answer.",
+    "effect": "The thinking appears twice, the second time after the answer.",
     "why": "ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking.",
     "where": [
       {
@@ -635,7 +871,7 @@
     "framework": "pi",
     "what": "sources",
     "kind": "framework limit",
-    "effect": "The app cannot show where an answer comes from.",
+    "effect": "The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent).",
     "why": "Pi leaves out the model's citations. Its finished message holds only the text.",
     "proof": {
       "run": "In sources, the server cites a page, and no event of Pi names it."

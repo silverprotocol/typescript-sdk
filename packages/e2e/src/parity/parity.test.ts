@@ -18,7 +18,7 @@ import { compare, type Difference } from "./compare.js";
 import { ENGINES, type EngineName } from "./engines.js";
 import { serveModel } from "./model.js";
 import { SCENARIOS } from "./scenarios.js";
-import { parityTable, readDifferences, type Listed } from "./table.js";
+import { columnOf, parityTable, readDifferences, runsOn, type Listed } from "./table.js";
 
 const DIR = import.meta.dirname;
 const listed = readDifferences();
@@ -28,6 +28,7 @@ const found: Array<{ framework: EngineName; scenario: string } & Difference> = [
 describe("one client on every framework", () => {
   for (const [framework, engine] of Object.entries(ENGINES) as Array<[EngineName, (typeof ENGINES)[EngineName]]>) {
     for (const [scenario, s] of Object.entries(SCENARIOS)) {
+      if (!runsOn(framework, scenario)) continue;
       it(`${framework}: ${s.title}`, async () => {
         const model = await serveModel(s.replies);
         try {
@@ -36,7 +37,7 @@ describe("one client on every framework", () => {
           const client = new Client();
           const differences = compare(s.expected, runs.map((run) => client.receive(run)));
           found.push(...differences.map((d) => ({ framework, scenario, ...d })));
-          const known = listed.filter((l) => l.framework === framework).flatMap((l) => l.where.filter((w) => w.scenario === scenario).map((w) => key(framework, scenario, { run: w.run, what: l.what, actual: w.actual })));
+          const known = listed.flatMap((l) => l.where.filter((w) => w.scenario === scenario && columnOf(l, w) === framework).map((w) => key(framework, scenario, { run: w.run, what: l.what, actual: w.actual })));
           expect(differences.map((d) => key(framework, scenario, d)).sort()).toEqual(known.sort());
         } finally {
           await model.close();
@@ -47,7 +48,7 @@ describe("one client on every framework", () => {
 
   it("the table in PARITY.md is up to date", () => {
     if (process.env["PARITY_OUT"] !== undefined) {
-      const inList = listed.flatMap((l) => l.where.map((w) => ({ framework: l.framework, scenario: w.scenario, run: w.run, what: l.what, actual: w.actual })));
+      const inList = listed.flatMap((l) => l.where.map((w) => ({ framework: columnOf(l, w), scenario: w.scenario, run: w.run, what: l.what, actual: w.actual })));
       const keyOf = (d: Pick<Difference, "run" | "what" | "actual"> & { framework: string; scenario: string }) => key(d.framework, d.scenario, d);
       const [known, now] = [new Set(inList.map(keyOf)), new Set(found.map(keyOf))];
       writeFileSync(process.env["PARITY_OUT"], JSON.stringify({ added: found.filter((d) => !known.has(keyOf(d))), gone: inList.filter((d) => !now.has(keyOf(d))), all: found }, null, 1));

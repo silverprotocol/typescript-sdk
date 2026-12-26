@@ -168,12 +168,25 @@ export async function serveModel(replies: readonly Reply[]): Promise<ScriptedMod
       res.writeHead(404, { "content-type": "application/json" });
       res.end(JSON.stringify({ error: { type: "not_found_error", message: `the script has no reply for ${req.method} ${path}, round ${round}` } }));
     } else if (reply.refuse !== undefined) {
-      const error = { type: "invalid_request_error", code: path.includes(":streamGenerateContent") ? 400 : "invalid_request", status: "INVALID_ARGUMENT", message: reply.refuse, param: null };
+      const error = { type: "invalid_request_error", code: path.includes("enerateContent") ? 400 : "invalid_request", status: "INVALID_ARGUMENT", message: reply.refuse, param: null };
       res.writeHead(400, { "content-type": "application/json" });
       res.end(JSON.stringify({ type: "error", error }));
     } else if (path.includes("/messages")) send(anthropic(reply, round, String(body["model"])));
     else if (path.includes("/responses")) send(openai(reply, round, String(body["model"])));
-    else send(gemini(reply, round, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown"));
+    else if (path.includes(":generateContent")) {
+      // Without streaming, Gemini answers with one body: the pieces in one candidate.
+      const chunks = gemini(reply, round, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown").split("\r\n\r\n").filter((x) => x !== "").map((x) => JSON.parse(x.slice("data: ".length)) as { candidates: Array<{ content: { parts: Json[] } }> });
+      const all = chunks.flatMap((x) => x.candidates[0]?.content.parts ?? []);
+      const parts = all.reduce<Json[]>((out, part) => {
+        const last = out.at(-1);
+        if (typeof part["text"] === "string" && typeof last?.["text"] === "string" && last["thought"] === part["thought"]) last["text"] += part["text"];
+        else out.push({ ...part });
+        return out;
+      }, []);
+      const end = chunks.at(-1);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ...end, candidates: [{ ...end?.candidates[0], content: { role: "model", parts } }] }));
+    } else send(gemini(reply, round, /models\/([^:]+):/.exec(path)?.[1] ?? "unknown"));
   };
   const server = createServer((req, res) => {
     let raw = "";

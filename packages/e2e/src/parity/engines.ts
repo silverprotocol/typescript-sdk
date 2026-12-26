@@ -54,7 +54,7 @@ const INSTRUCTIONS = "You answer questions about the weather.";
 const KEY = "scripted";
 const CLAUDE_MODEL = "claude-haiku-5-5";
 
-const claude: Engine = async (modelUrl, c) => {
+const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
   const home = mkdtempSync(join(tmpdir(), "sp-parity-"));
   try {
     const runs: AgEvent[][] = [];
@@ -83,7 +83,7 @@ const claude: Engine = async (modelUrl, c) => {
           tools: [],
           allowedTools: [`mcp__app__${TOOL}`],
           settingSources: [],
-          includePartialMessages: true,
+          includePartialMessages: streaming,
           ...(c.thinks === true ? { thinking: { type: "adaptive" as const, display: "summarized" as const } } : {}),
           maxTurns: 6,
           ...(decision !== undefined ? { hooks: { PreToolUse: [{ hooks: [decide] }] } } : {}),
@@ -150,7 +150,7 @@ const openai: Engine = async (modelUrl, c) => {
   return runs;
 };
 
-const adk: Engine = async (modelUrl, c) => {
+const adk = (streaming: boolean): Engine => async (modelUrl, c) => {
   process.env["GOOGLE_GEMINI_BASE_URL"] = modelUrl;
   process.env["GOOGLE_API_KEY"] = KEY;
   const agent = new LlmAgent({
@@ -170,7 +170,7 @@ const adk: Engine = async (modelUrl, c) => {
     const controller = new AbortController();
     const watch = onFirstText(c, () => controller.abort());
     try {
-      for await (const e of runner.runAsync({ userId: "user", sessionId: session.id, newMessage: { role: "user", parts }, runConfig: { streamingMode: StreamingMode.SSE }, abortSignal: controller.signal })) {
+      for await (const e of runner.runAsync({ userId: "user", sessionId: session.id, newMessage: { role: "user", parts }, runConfig: { streamingMode: streaming ? StreamingMode.SSE : StreamingMode.NONE }, abortSignal: controller.signal })) {
         asked = (e as AdkEvent).content?.parts?.find((p) => p.functionCall?.name === "adk_request_confirmation")?.functionCall?.id ?? asked;
         const out = n.push(e as never);
         events.push(...out);
@@ -278,5 +278,13 @@ const pi: Engine = async (modelUrl, c) => {
   return runs;
 };
 
-export const ENGINES = { "claude-agent-sdk": claude, "openai-agents": openai, "google-adk": adk, "vercel-ai": vercel, pi } as const satisfies Record<string, Engine>;
+export const ENGINES = {
+  "claude-agent-sdk": claude(true),
+  "claude-agent-sdk, not streaming": claude(false),
+  "openai-agents": openai,
+  "google-adk": adk(true),
+  "google-adk, not streaming": adk(false),
+  "vercel-ai": vercel,
+  pi,
+} as const satisfies Record<string, Engine>;
 export type EngineName = keyof typeof ENGINES;
