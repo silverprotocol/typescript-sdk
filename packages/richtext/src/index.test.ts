@@ -622,3 +622,106 @@ describe("lists: an indented line under an item continues that item (workspace#3
     expect(blockTypes(doc)).toEqual(["list"]);
   });
 });
+
+describe("limits: the work grows with the text's length, whatever the text", () => {
+  /** The deepest nesting of `children` in an AST. */
+  const depth = (v: unknown): number => {
+    let deepest = 0;
+    const stack: Array<[unknown, number]> = [[v, 0]];
+    for (let top = stack.pop(); top !== undefined; top = stack.pop()) {
+      const [x, d] = top;
+      deepest = Math.max(deepest, d);
+      if (Array.isArray(x)) for (const y of x) stack.push([y, d]);
+      else if (x !== null && typeof x === "object" && "children" in x) stack.push([x.children, d + 1]);
+    }
+    return deepest;
+  };
+  const SIZE = 60_000;
+  const fill = (unit: string, share = 1): string => unit.repeat(Math.ceil((SIZE * share) / unit.length));
+  const INPUTS: Array<[string, string]> = [
+    ["brackets closed as literals", `${fill("[", 0.4)}x${fill("] ", 0.6)}`],
+    ["balanced brackets", `${fill("[", 0.5)}${fill("]", 0.5)}`],
+    ["unclosed brackets", fill("[")],
+    ["emphasis inside brackets", `${fill("[*a ", 0.6)}${fill("*] ", 0.4)}`],
+    ["nested links", `${fill("[", 0.2)}x${fill("](b)", 0.8)}`],
+    ["links without a target end", fill("[a](")],
+    ["escaped brackets", `${fill("\\[", 0.5)}x](${fill("a", 0.4)})`],
+    ["unclosed em", fill("*a ")],
+    ["unclosed strong", fill("**a ")],
+    ["mixed emphasis", fill("*a _b __c ")],
+    ["one long delimiter run", fill("*")],
+    ["a long run that opens nothing", `${fill("*")} x`],
+    ["a long closing run", `${fill("*a ", 0.5)}b${fill("*", 0.5)}`],
+    ["underscores in words", `a${fill("_")}b`],
+    ["underscores that never close", fill(")__a|")],
+    ["backticks", fill("``a`")],
+    ["a fence line that is prose", `${fill("`")} a b`],
+    ["a fence line of spaces", `\`\`\`${fill(" ")}a b`],
+    ["a heading line of spaces", `# ${fill(" ", 4)}a\rb`],
+    ["a bullet line of spaces", `- ${fill(" ", 4)}a\rb`],
+    ["an ordered line of spaces", `1. ${fill(" ", 4)}a\rb`],
+    ["a wide table with short rows", `|${fill("a|", 0.25)}\n|${fill("-|", 0.25)}\n${fill("|\n", 0.5)}`],
+  ];
+
+  for (const [name, text] of INPUTS) {
+    it(`${name}: both parsers finish quickly, without throwing, at most 100 levels deep`, () => {
+      const start = performance.now();
+      const inline = parseInlineRichText(text);
+      const blocks = parseRichText(text);
+      expect(performance.now() - start).toBeLessThan(5_000);
+      expect(depth(inline)).toBeLessThanOrEqual(100);
+      expect(depth(blocks)).toBeLessThanOrEqual(101);
+    });
+  }
+
+  it("a `]` that is escaped, inside a code span or part of an inner link does not end the link text", () => {
+    for (const inner of ["a \\] b", "a `]` b", "a `](x)` b", "a [b](c) d", "a [b] c", "a \\[ b"]) {
+      const [link, ...rest] = parseInlineRichText(`[${inner}](https://x.y)`);
+      if (inner === "a [b] c") {
+        // The first unescaped `]` ends it: `[a [b]` is not followed by a target.
+        expect(link).toEqual({ type: "text", text: "[a [b] c](https://x.y)" });
+      } else {
+        expect(link).toMatchObject({ type: "link", href: "https://x.y", closed: true, children: parseInlineRichText(inner) });
+      }
+      expect(rest).toEqual([]);
+    }
+  });
+
+  it("the 100th level still nests; a deeper marker is literal text, and a deeper link is shown as written", () => {
+    const at = (n: number, inner: string) => parseInlineRichText("*a ".repeat(n) + inner);
+    let node = at(99, "**b** [t](https://x.y)");
+    for (let i = 0; i < 99; i++) node = (node[node.length - 1] as { children: typeof node }).children;
+    expect(node.map((n) => n.type)).toEqual(["text", "strong", "text", "link"]);
+    node = at(100, "**b [*t*\nu](https://x.y) `c`");
+    for (let i = 0; i < 100; i++) node = (node[node.length - 1] as { children: typeof node }).children;
+    expect(node).toEqual([
+      { type: "text", text: "a **b [*t*" },
+      { type: "break" },
+      { type: "text", text: "u](https://x.y) " },
+      { type: "code", code: "c", closed: true },
+    ]);
+  });
+
+  it("a link nested too deep ends where it would have ended, so the links around it keep their targets", () => {
+    const n = 150;
+    const text = `${"[".repeat(n)}x${"](https://x.y)".repeat(n)}`;
+    let node = parseInlineRichText(text);
+    for (let i = 0; i < 100; i++) {
+      expect(node).toHaveLength(1);
+      expect(node[0]).toMatchObject({ type: "link", href: "https://x.y", closed: true });
+      node = (node[0] as { children: typeof node }).children;
+    }
+    expect(node).toEqual([{ type: "text", text: `${"[".repeat(50)}x${"](https://x.y)".repeat(50)}` }]);
+  });
+
+  it("short rows are padded up to 10,000 cells per call; the row that would pass that ends the table and stays text", () => {
+    const wide = 1_001;
+    const head = `|${"a|".repeat(wide)}\n|${"-|".repeat(wide)}\n`;
+    const [table, rest, ...more] = parseRichText(`${head}${"|x|\n".repeat(11)}`);
+    if (table?.type !== "table") throw new Error("no table");
+    expect(table.rows).toHaveLength(10);
+    expect(table.rows.every((row) => row.cells.length === wide)).toBe(true);
+    expect(rest).toEqual({ type: "paragraph", children: [{ type: "text", text: "|x|" }] });
+    expect(more).toEqual([]);
+  });
+});
