@@ -687,6 +687,31 @@ describe("vercelWebSearch: the knob guard", () => {
   });
 });
 
+describe("vercelProvider: the knob guard and the run", () => {
+  const scenario = Scenario.parse({ name: "claude-run", prompt: "x", vercelProvider: "anthropic" });
+
+  it("passes on a vercel agent that exports VERCEL_PROVIDERS, fails without it or off vercel; an unknown provider is refused", () => {
+    expect(() => assertKnobsHonored(scenario, "vercel", { VERCEL_PROVIDERS: {} })).not.toThrow();
+    expect(() => assertKnobsHonored(scenario, "vercel", {})).toThrow(/does not export VERCEL_PROVIDERS/);
+    expect(() => assertKnobsHonored(scenario, "claude", { VERCEL_PROVIDERS: {} })).toThrow(/only the vercel capture agent honors/);
+    expect(() => Scenario.parse({ name: "s", prompt: "x", vercelProvider: "mistral" })).toThrow();
+  });
+
+  it("needs an explicit CAPTURE_MODEL and the provider's own key, before any call", async () => {
+    const saved = { ...process.env };
+    try {
+      Object.assign(process.env, { OPENAI_API_KEY: "fake" });
+      delete process.env["CAPTURE_MODEL"];
+      await expect(runCaptureCli("think-tool-haiku55", "vercel")).rejects.toThrow(/needs an explicit CAPTURE_MODEL/);
+      process.env["CAPTURE_MODEL"] = "m";
+      delete process.env["ANTHROPIC_API_KEY"];
+      await expect(runCaptureCli("think-tool-haiku55", "vercel")).rejects.toThrow(/ANTHROPIC_API_KEY is required/);
+    } finally {
+      process.env = saved;
+    }
+  });
+});
+
 describe("adkStreamingMode: the knob guard", () => {
   const scenario = Scenario.parse({ name: "sse-run", prompt: "x", adkStreamingMode: "sse" });
 

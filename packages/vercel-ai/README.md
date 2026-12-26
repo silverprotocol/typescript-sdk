@@ -107,6 +107,14 @@ Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
 
+### Providers
+
+This package reads the AI SDK's own stream, so it doesn't depend on the provider.
+Providers fill that stream differently, though. These are tested against live runs:
+OpenAI (the Responses and Chat Completions APIs), Anthropic and Google Gemini, the
+last two with thinking on. Others, such as Amazon Bedrock, Google Vertex AI, Mistral
+or an OpenAI-compatible endpoint, go through the same code but are not tested.
+
 ### When a run waits for approval
 
 A tool that needs a person's approval ends the `streamText` run. The normalizer
@@ -170,7 +178,7 @@ The events and the folded messages carry those values. They are found by member 
 | From | Where |
 | --- | --- |
 | Anthropic thinking | the `reasoning` block's `opaque`, kind `signature`, or `redacted` for redacted thinking |
-| Gemini thinking | the `reasoning` block's `opaque`, kind `signature` |
+| Gemini thinking | the `reasoning` block's `opaque`, kind `signature` (from the provider's code; no live run has shown one) |
 | Gemini tool call | the `tool-call` block's `signature` |
 | Gemini tool result or text | that block's `providerMetadata`, as `thoughtSignature`; a server tool's result also has `serverToolCallId` and `serverToolType` |
 

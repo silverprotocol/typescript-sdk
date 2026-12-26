@@ -141,6 +141,9 @@ export interface CaptureRunInput {
   /** vercel-ai only: add OpenAI's provider-executed web search tool. See
    *  scenario.ts `vercelWebSearch`. */
   webSearch?: boolean;
+  /** vercel-ai only: the AI SDK provider to run through instead of OpenAI's
+   *  Responses API. See scenario.ts `vercelProvider`. */
+  aiProvider?: "anthropic" | "google" | "openai-chat";
 }
 
 /** The LLM/process boundary contract every capture agent implements. */

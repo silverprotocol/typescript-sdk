@@ -193,6 +193,7 @@ export async function runCapture(
       ...(scenario.openaiHandoff !== undefined ? { handoff: scenario.openaiHandoff } : {}),
       ...(scenario.openaiHandoffs !== undefined ? { handoffs: scenario.openaiHandoffs } : {}),
       ...(scenario.vercelWebSearch !== undefined ? { webSearch: true } : {}),
+      ...(scenario.vercelProvider !== undefined ? { aiProvider: scenario.vercelProvider } : {}),
     };
 
     let runError: string | undefined;

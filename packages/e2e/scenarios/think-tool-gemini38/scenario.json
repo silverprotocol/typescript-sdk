@@ -1,0 +1,12 @@
+{
+  "name": "think-tool-gemini38",
+  "prompt": "First say in one short sentence what you are about to do. Then echo the message 'provider-probe-gemini38' back to me using the available tool. Then tell me in one sentence whether the word 'probe' comes before or after the word 'provider' in the alphabet, and why.",
+  "mcpServers": [
+    {
+      "key": "t",
+      "kind": "text"
+    }
+  ],
+  "steer": "You MUST call the echo tool with message='provider-probe-gemini38'. Do not answer from memory.",
+  "vercelProvider": "google"
+}

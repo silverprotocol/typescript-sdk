@@ -27,6 +27,7 @@ export const REDACTED_KEYS: ReadonlySet<string> = new Set([
   "openai-organization",
   "openai-project",
   "anthropic-organization-id",
+  "anthropic-workspace-id",
   "set-cookie",
   "cookie",
   "authorization",

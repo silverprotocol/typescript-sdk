@@ -72,8 +72,15 @@ const KEY_ENV_VAR: Record<Framework, string> = {
   claude: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
   adk: "GOOGLE_API_KEY",
-  // The vercel capture runs the @ai-sdk/openai provider — same key as "openai".
+  // The vercel capture runs the @ai-sdk/openai provider — same key as "openai" — unless the scenario names another.
   vercel: "OPENAI_API_KEY",
+};
+
+/** The key a scenario's `vercelProvider` needs. */
+const PROVIDER_KEY_ENV_VAR: Record<NonNullable<Scenario["vercelProvider"]>, string> = {
+  anthropic: "ANTHROPIC_API_KEY",
+  google: "GOOGLE_API_KEY",
+  "openai-chat": "OPENAI_API_KEY",
 };
 
 /** The npm package whose installed `package.json#version` is this
@@ -292,7 +299,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -313,6 +320,7 @@ export const KNOB_SUPPORT: Readonly<
   openaiHandoffs: { frameworks: ["openai"], proof: "openaiHandoffAgents" },
   adkLive: { frameworks: ["adk"], proof: "runAdkLiveCapture" },
   vercelWebSearch: { frameworks: ["vercel"], proof: "VERCEL_WEB_SEARCH_TOOL" },
+  vercelProvider: { frameworks: ["vercel"], proof: "VERCEL_PROVIDERS" },
 };
 
 /**
@@ -576,6 +584,15 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
     throw new Error(`e2e:capture: scenario not found: ${scenarioFile}`);
   }
   const scenario = Scenario.parse(JSON.parse(raw));
+  let runKey = apiKey;
+  if (scenario.vercelProvider !== undefined) {
+    if (!process.env["CAPTURE_MODEL"]) {
+      throw new Error(`e2e:capture: scenario "${scenario.name}" sets vercelProvider, so it needs an explicit CAPTURE_MODEL. No capture attempted.`);
+    }
+    const providerKey = PROVIDER_KEY_ENV_VAR[scenario.vercelProvider];
+    runKey = process.env[providerKey] ?? "";
+    if (runKey === "") throw new Error(`e2e:capture: ${providerKey} is required for vercelProvider "${scenario.vercelProvider}". No capture attempted.`);
+  }
 
   const ports = await Promise.all(scenario.mcpServers.map(() => freePort()));
   const { runAgentCapture, createNormalizer, hostCompletion } = await loadFrameworkDeps(framework, scenario);
@@ -608,7 +625,7 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
     {
       ports,
       framework,
-      apiKey,
+      apiKey: runKey,
       model,
       ...(resumeSessionId !== undefined ? { resumeSessionId } : {}),
       ...(resumeRunState !== undefined ? { resumeRunState } : {}),

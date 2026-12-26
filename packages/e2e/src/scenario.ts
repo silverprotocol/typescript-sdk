@@ -249,6 +249,13 @@ export const Scenario = z.object({
   // beside the MCP tools, so the stream carries the provider's `source` parts
   // and text-end `citations` (ai>=7.0.138, @ai-sdk/openai>=4.0.92).
   vercelWebSearch: z.literal(true).optional(),
+  // Provider knob (vercel-ai only, 2026-12-26): the AI SDK provider the run
+  // goes through, where the default is OpenAI's Responses API. Providers
+  // number their blocks and sign their parts differently, and the facet sees
+  // that: `anthropic` and `google` run with thinking on, `openai-chat` is
+  // OpenAI's Chat Completions API. The key follows the provider. MUST be
+  // captured with an explicit CAPTURE_MODEL: the default is an OpenAI model.
+  vercelProvider: z.enum(["anthropic", "google", "openai-chat"]).optional(),
   // Live (bidi) knob (google-adk only, 2026-09-25): the capture runs
   // runner.runLive with a LiveRequestQueue (agents/google-adk/live.ts).
   // `prompt` is the first user content. `bargeIn` is one barge-in or a list:

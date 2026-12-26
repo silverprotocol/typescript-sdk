@@ -136,6 +136,34 @@ Precedent: `corpus/text-tool-turn/adk.native.json` shipped hand-authored
 to capture from — this tier formalizes that practice instead of leaving it
 exceptional.
 
+## Provider coverage
+
+A framework can run on several model providers and APIs, and their streams differ
+in ways that reach the facet: how blocks are numbered, what is signed, which events
+exist at all. A facet that has only seen one provider is only known to work with
+that one. This table says what the corpus holds. A row without a live seed needs a
+sentence in the package's README.
+
+| Package | Provider or API | Live seeds |
+| --- | --- | --- |
+| `claude-agent-sdk` | Anthropic API | yes |
+| | Amazon Bedrock, Google Vertex AI | none |
+| `openai-agents` | OpenAI Responses API | yes |
+| | OpenAI Chat Completions, the AI SDK adapter (`aisdk()`), a custom `Model` | none: not supported yet, the README says so |
+| `google-adk` | Gemini API | yes |
+| | Gemini Live API | yes |
+| | Gemini through ADK's Interactions route (`useInteractionsApi`) | none; scripted runs in `adk-error` |
+| | A remote A2A agent | none; engine-built fixtures (`adk-a2a-relay`, `adk-oracle`) |
+| | Vertex AI, and ADK's other model classes | none |
+| `vercel-ai` | OpenAI Responses API | yes |
+| | OpenAI Chat Completions | yes (`chat-tool-gpt61terra`) |
+| | Anthropic, with thinking | yes (`think-tool-haiku55`) |
+| | Google Gemini API, with thinking | yes (`think-tool-gemini38`) |
+| | Any other AI SDK provider | none |
+
+A seed for a provider makes the model think, call a tool and answer where the
+provider allows it, because ids and signatures repeat or differ across those steps.
+
 ## Host-completion marker (optional last line)
 
 Some frameworks write no in-band "the run finished" event (adk-js: "the

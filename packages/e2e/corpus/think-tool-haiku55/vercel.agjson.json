@@ -1,0 +1,588 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_vercel_1",
+    "threadId": "vercel"
+  },
+  {
+    "type": "step.start",
+    "id": "step_1",
+    "turnId": "turn_vercel_1",
+    "seq": 1
+  },
+  {
+    "type": "message.start",
+    "seq": 2,
+    "id": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1",
+    "threadId": "vercel",
+    "role": "assistant",
+    "stepId": "step_1"
+  },
+  {
+    "seq": 3,
+    "type": "ext.vercel.frame",
+    "kind": "custom",
+    "frame": {
+      "type": "custom",
+      "kind": "anthropic.message_start",
+      "providerMetadata": {
+        "anthropic": {
+          "id": "msg_011CiPVGmHZw4My6Z71xuPHi",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "service_tier": "standard",
+            "input_tokens": 520,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 2,
+            "inference_geo": "global",
+            "speed": "standard"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "reasoning.start",
+    "seq": 4,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 5,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "I'm going to say one",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 6,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " short sentence about what I'",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 7,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "m doing, then call echo",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 8,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " with ",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 9,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "'provider-probe-ha",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 10,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "iku55', and",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 11,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " then answer the alphabet",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 12,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " question. \"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 13,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "Probe\" com",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 14,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "es before \"provider\" because ",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 15,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "'b' prec",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 16,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "edes 'v' at",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 17,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " the f",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 18,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "ourth letter.",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 19,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "\n\n",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.delta",
+    "seq": 20,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.end",
+    "seq": 21,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "reasoning.opaque",
+    "seq": 22,
+    "id": "0",
+    "messageId": "msg_turn_vercel_1_s1",
+    "kind": "signature",
+    "value": "CAQSugcKEAgkGAI4AUIIdGhpbmtpbmcSDBMX/9VSpFqGX/18dhoMJ98Yc3APhUOulgW/IjBYsuHyWZoRhZREBmjhBUY5UG0KmksCGDd9B2kwsJ13d+xAES+oFF95Ii6RXsCGLasq1waUy0hSBKOXa2hdsZyg83SOsS9OhULsDBxXEfAHPjtQ/MPMiqwhJvoSiT3EzLsXyDmB2LS7s4fZlJJhDnbJnGiD+hsHBENMVrMlp61lDkPkGqAgeYaGaqEJ0CcIV4D/QbCUjzmHhf8EAI0+8kkErWRCi+DDDAu/Wf2pmqPK8R+7b/UUEiXKaBX59fzcNVb6paqBL5pncBRn7669QKtYTDo8snbBsttyLSyx3Ef1HzwJf5GbzLw5mejFJ2ApXJvc19slEfXbqTZloFTWx+HXGlQBxRIyKv9o/3I2aXEasR1jDkDWbfz/Dj1K3qg2r/s7MpPKCE20uWv4V6rGfrfTHjWJjXBI5slHwmM1kZITjynjLzTIZKE/iCrcR61/xm1lc7vVD2kR0nCS6egBKFm8ZRxJQFl76KbLnCYyEPQ+9LFaku2X+SDL4yRaxCl9xm7eC3Gt1g6lXArN532+fuPXseZ4aZTB4PhhvyvidJmshjVhzLBZTpKmZMFd7fvS8NUSEjO5W4zp53wltscXp/iMSjeFNOfOOy76A+jkp65bjbtzvZSO97E641SookK02kN1NU37FnIeWg3K0lWbTHPXM0Iuzb6dM80VyZ2QQx9X5eD1s/stUgeM8EF9Pl+VzLJLdqMTMIRZVJ69mlHWcqaaT7nnZXRGcp/C6oFKZYuOi7tBXtjPcxMdEoCO4CsfG6+YYExz4/lmkHzbRgZ3YrFK7PhABsmItx7E76yymQkffobpSLcJtiEw1K+UaiLUo477oUgH8UR5UpKjpSbNKcBg6lQ4GTtPDwDzc2x/POh9PF90ug/syzIhd4uiRBkesDaNSiuMG1sxI9CxD5BwpMUm3ozai3UULHbl3ucyBkXA+yFGiLZjN+YPvFHw+NksJDr1sD4TranAZlfp2JnM63USLmzheoA7bwFl6xbmgshfMZJf2Efilfne36aaMNMrgQC5W6UCGSCg0+MXjPd7LkuJ60dkn0uIvehkmWaR5xCxWoZ2K0RXoKVb5FNfzLxtZpzQTTeJTFXEYJO8e+boTrhQ1sm8gsmPiVBQJpr/q8ZaPzHlc3P+/f70Kiuh9uCNvZlK0wajAZD78KidQheEvj9B3ttW1X2Uos5ix+OKmnuYFeIbFyO9lm6yoVAYAQ==",
+    "turnId": "turn_vercel_1",
+    "provider": "anthropic"
+  },
+  {
+    "type": "text.start",
+    "seq": 23,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 24,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "I'm going",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 25,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " to echo the message 'prov",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 26,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "ider-probe-haiku",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 27,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "55' back to you using",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 28,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": " the ech",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 29,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "delta": "o tool.",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 30,
+    "id": "1",
+    "messageId": "msg_turn_vercel_1_s1",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "tool.start",
+    "seq": 31,
+    "turnId": "turn_vercel_1",
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "name": "echo",
+    "messageId": "msg_turn_vercel_1_s1",
+    "dynamic": true
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 32,
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "delta": "{\"message\": \"prov"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 33,
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "delta": "ider-probe-haiku"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 34,
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "delta": "55"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 35,
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "delta": "\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 36,
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "input": {
+      "message": "provider-probe-haiku55"
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 37,
+    "turnId": "turn_vercel_1",
+    "toolCallId": "toolu_01RGGGPJcjYja1GTogvzYxkt",
+    "outcome": "ok",
+    "structuredContent": {
+      "content": [
+        {
+          "type": "text",
+          "text": "provider-probe-haiku55"
+        }
+      ],
+      "isError": false
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"content\":[{\"type\":\"text\",\"text\":\"provider-probe-haiku55\"}],\"isError\":false}"
+      }
+    ],
+    "dynamic": true
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_vercel_1_s1",
+    "metadata": {
+      "responseId": "msg_011CiPVGmHZw4My6Z71xuPHi",
+      "model": "claude-haiku-5-5",
+      "rawFinishReason": "tool_use"
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 38
+  },
+  {
+    "type": "message.end",
+    "seq": 39,
+    "id": "msg_turn_vercel_1_s1",
+    "usage": {
+      "inputTokens": 520,
+      "outputTokens": 213,
+      "totalTokens": 733,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 125
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_1",
+    "turnId": "turn_vercel_1",
+    "seq": 40
+  },
+  {
+    "type": "step.start",
+    "id": "step_2",
+    "turnId": "turn_vercel_1",
+    "seq": 41
+  },
+  {
+    "type": "message.start",
+    "seq": 42,
+    "id": "msg_turn_vercel_1_s2",
+    "turnId": "turn_vercel_1",
+    "threadId": "vercel",
+    "role": "assistant",
+    "stepId": "step_2"
+  },
+  {
+    "seq": 43,
+    "type": "ext.vercel.frame",
+    "kind": "custom",
+    "frame": {
+      "type": "custom",
+      "kind": "anthropic.message_start",
+      "providerMetadata": {
+        "anthropic": {
+          "id": "msg_011CiPVGunYLhbSiN3vU5bcN",
+          "model": "claude-haiku-5-5",
+          "usage": {
+            "service_tier": "standard",
+            "input_tokens": 748,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 0
+            },
+            "output_tokens": 6,
+            "inference_geo": "global",
+            "speed": "standard"
+          }
+        }
+      }
+    }
+  },
+  {
+    "type": "text.start",
+    "seq": 44,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 45,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "The echo returned \"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 46,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "provider-probe-hai",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 47,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "ku55.\"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 48,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " In",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 49,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " the",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 50,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " alphabet, \"probe",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 51,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "\" comes before \"provider,\"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 52,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " because the two",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 53,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " words share \"pro\" and then",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 54,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " \"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 55,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "prob",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 56,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "e\" has \"b\" where",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 57,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " \"provider\" has \"v,\"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 58,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": " and \"b\" comes before \"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 59,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "delta": "v.\"",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "text.end",
+    "seq": 60,
+    "id": "msg_turn_vercel_1_s2:0",
+    "messageId": "msg_turn_vercel_1_s2",
+    "turnId": "turn_vercel_1"
+  },
+  {
+    "type": "message.metadata",
+    "messageId": "msg_turn_vercel_1_s2",
+    "metadata": {
+      "responseId": "msg_011CiPVGunYLhbSiN3vU5bcN",
+      "model": "claude-haiku-5-5",
+      "rawFinishReason": "end_turn"
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 61
+  },
+  {
+    "type": "message.end",
+    "seq": 62,
+    "id": "msg_turn_vercel_1_s2",
+    "usage": {
+      "inputTokens": 748,
+      "outputTokens": 75,
+      "totalTokens": 823,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
+  },
+  {
+    "type": "step.done",
+    "id": "step_2",
+    "turnId": "turn_vercel_1",
+    "seq": 63
+  },
+  {
+    "seq": 64,
+    "type": "ext.vercel.stopped-by",
+    "stoppedBy": "model"
+  },
+  {
+    "type": "turn.done",
+    "seq": 65,
+    "turnId": "turn_vercel_1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "inputTokens": 1268,
+      "outputTokens": 288,
+      "totalTokens": 1556,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 125
+    }
+  }
+]

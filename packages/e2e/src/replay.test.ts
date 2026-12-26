@@ -623,6 +623,14 @@ const VERCEL_SEEDS = [
   // the defects live (outcome "ok"; no _meta).
   "tool-error-gpt6sol",
   "app-spec-gpt6sol",
+  // 2026-12-26: the first seeds that are not OpenAI's Responses API, at ai
+  // 7.1.7: Claude Haiku 5.5 and Gemini 3.8 Flash with thinking on, and OpenAI
+  // over Chat Completions. In the first two the model thinks, calls a tool and
+  // answers, and the provider gives the thinking and the answer the same block
+  // id: the shape whose answer the fold once lost.
+  "think-tool-haiku55",
+  "think-tool-gemini38",
+  "chat-tool-gpt61terra",
 ] as const;
 
 /**

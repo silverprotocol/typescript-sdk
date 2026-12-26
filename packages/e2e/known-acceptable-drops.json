@@ -4073,5 +4073,501 @@
     "frameworks": [
       "adk"
     ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.usage.cache_creation_input_tokens",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.usage.cache_read_input_tokens",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.usage.cache_creation.ephemeral_5m_input_tokens",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.usage.cache_creation.ephemeral_1h_input_tokens",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.caller.type",
+    "reason": "vercel: who called the tool; \"direct\", the model itself, in every run so far. A call made from Anthropic's code execution would name it here, and the facet does not carry that (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.cache_creation_input_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.cache_read_input_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.cache_creation.ephemeral_5m_input_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.cache_creation.ephemeral_1h_input_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.stopSequence",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.iterations",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.container",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.contextManagement",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.accept-encoding",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-organization-id",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-input-tokens-limit",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-input-tokens-remaining",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-input-tokens-reset",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-output-tokens-limit",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-output-tokens-remaining",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-output-tokens-reset",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-requests-limit",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-requests-remaining",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-requests-reset",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-tokens-limit",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-tokens-remaining",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-ratelimit-tokens-reset",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.anthropic-workspace-id",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.content-encoding",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.content-security-policy",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.request-id",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.server-timing",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.traceresponse",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.vary",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.x-robots-tag",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.output_tokens_details.thinking_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.anthropic.usage.output_tokens_details.thinking_tokens",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.candidatesTokenCount",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.serviceTier",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.promptTokensDetails[*].modality",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.promptFeedback",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.groundingMetadata",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.urlContextMetadata",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.safetyRatings",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.usageMetadata.candidatesTokenCount",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.usageMetadata.serviceTier",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.usageMetadata.promptTokensDetails[*].modality",
+    "reason": "vercel: the provider's own usage object, repeated on providerMetadata; the facet maps the AI SDK's typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.finishMessage",
+    "reason": "vercel: a provider detail on finish-step's providerMetadata, null in this run; the facet does not read it, so a populated value needs its own review (first live run through this provider, 2026-12-26)",
+    "reviewed": "null-only",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.google.serviceTier",
+    "reason": "vercel: the provider's service tier, response metadata with no AgJSON home (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.content-disposition",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.x-frame-options",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].request.url",
+    "reason": "vercel: the endpoint the AI SDK called, request metadata with no AgJSON home (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.prompt_tokens_details.cached_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.prompt_tokens_details.cache_write_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.completion_tokens_details.reasoning_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.completion_tokens_details.accepted_prediction_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].usage.raw.completion_tokens_details.rejected_prediction_tokens",
+    "reason": "vercel: the provider's own usage object, which the AI SDK repeats beside its typed counters; the facet maps the typed ones (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.openai.acceptedPredictionTokens",
+    "reason": "vercel: a Chat Completions usage detail repeated on providerMetadata (tokens of a predicted output); the facet maps the typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].providerMetadata.openai.rejectedPredictionTokens",
+    "reason": "vercel: a Chat Completions usage detail repeated on providerMetadata (tokens of a predicted output); the facet maps the typed counters (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.x-openai-proxy-wasm",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.x-sd-route-type",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
+  },
+  {
+    "path": "[*].response.headers.x-sd-routed-to",
+    "reason": "vercel: raw HTTP response-header echo on finish-step.response.headers, transport telemetry; the facet reads only response.id and response.modelId (first live run through this provider, 2026-12-26)",
+    "reviewed": "any",
+    "frameworks": [
+      "vercel"
+    ]
   }
 ]

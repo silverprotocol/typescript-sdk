@@ -289,6 +289,10 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "echo-gpt63astra", framework: "vercel" },
   { scenario: "structured-output-gemini38", framework: "adk" },
   { scenario: "context-cache-gemini38", framework: "adk" },
+  // 2026-12-26: the vercel seeds of other providers, enrolled at capture time.
+  { scenario: "think-tool-haiku55", framework: "vercel" },
+  { scenario: "think-tool-gemini38", framework: "vercel" },
+  { scenario: "chat-tool-gpt61terra", framework: "vercel" },
 ];
 
 describe.runIf(process.env["REGEN"] === "1")("snapshot regeneration", () => {

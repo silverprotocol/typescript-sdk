@@ -3,8 +3,9 @@
  * (4th facet — mirrors ../google-adk/run.ts's contract exactly).
  *
  * Runs a real `streamText` tool loop (`ai` + `@ai-sdk/openai` — the capture
- * exercises the OpenAI provider, so the operator gate is OPENAI_API_KEY, the
- * SAME key as framework "openai") and yields the RAW native `TextStreamPart`
+ * exercises the OpenAI provider unless the scenario's `vercelProvider` names
+ * another, so the operator gate is OPENAI_API_KEY, the SAME key as framework
+ * "openai", or the named provider's key, passed in by the capture CLI) and yields the RAW native `TextStreamPart`
  * union from `result.fullStream` as `JsonValue` items — unnormalized. This is
  * the exact surface `@silverprotocol/vercel-ai`'s normalizer reads (on v7
  * `fullStream` is aliased to `result.stream`; we iterate the name that exists
@@ -32,6 +33,8 @@
  */
 
 import { stepCountIs, streamText, type TextStreamPart, type ToolSet } from "ai";
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
 import type { JsonValue } from "@silverprotocol/core";
@@ -89,6 +92,23 @@ function projectError(e: Error): { [k: string]: unknown } {
  *  the scenario sets `vercelWebSearch` (also the knob guard's proof export). */
 export const VERCEL_WEB_SEARCH_TOOL = "web_search";
 
+/** The providers a scenario's `vercelProvider` can name, each with the request options that turn its thinking on (also
+ *  the knob guard's proof export). `openai-chat` is @ai-sdk/openai over Chat Completions, which streams no thinking. */
+export const VERCEL_PROVIDERS = {
+  anthropic: { anthropic: { thinking: { type: "adaptive", display: "summarized" }, effort: "high" } },
+  google: { google: { thinkingConfig: { includeThoughts: true, thinkingLevel: "high" } } },
+  "openai-chat": undefined,
+} as const satisfies Record<NonNullable<CaptureRunInput["aiProvider"]>, unknown>;
+
+/** The model to run: the named provider's, or by default OpenAI's over the Responses API. */
+function modelFor(input: CaptureRunInput, apiKey: string) {
+  if (input.aiProvider === undefined) return createOpenAI({ apiKey })(input.model ?? "gpt-4o-mini");
+  if (input.model === undefined) throw new Error("aiProvider needs an explicit model");
+  if (input.aiProvider === "anthropic") return createAnthropic({ apiKey })(input.model);
+  if (input.aiProvider === "google") return createGoogleGenerativeAI({ apiKey })(input.model);
+  return createOpenAI({ apiKey }).chat(input.model);
+}
+
 export async function* runVercelCapture(input: CaptureRunInput): AsyncIterable<JsonValue> {
   const apiKey = input.apiKey ?? process.env["OPENAI_API_KEY"];
   if (!apiKey) {
@@ -119,7 +139,8 @@ export async function* runVercelCapture(input: CaptureRunInput): AsyncIterable<J
     if (input.webSearch === true) tools = { ...tools, [VERCEL_WEB_SEARCH_TOOL]: openai.tools.webSearch({}) };
 
     const result = streamText({
-      model: openai(input.model ?? "gpt-4o-mini"),
+      model: modelFor(input, apiKey),
+      ...(input.aiProvider !== undefined && VERCEL_PROVIDERS[input.aiProvider] !== undefined ? { providerOptions: VERCEL_PROVIDERS[input.aiProvider] } : {}),
       system: input.systemPrompt ?? "You are a helpful assistant.",
       prompt: input.prompt,
       tools,
