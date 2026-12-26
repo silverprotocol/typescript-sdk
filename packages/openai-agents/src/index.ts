@@ -3537,8 +3537,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       return;
     }
     // An item with no id gets one of its own: two that share an id lose the second.
-    const id = item.id ?? `reasoning_${invokeStem}_${++idlessReasoning}`;
-    const itemId = item.id;
+    // So does an item of a translated reply: its id is not one the provider issued.
+    const providerId = item.id !== undefined && item.id.length > 0 && item.id !== "FAKE_ID" ? item.id : undefined;
+    const itemId = translated === undefined ? providerId : undefined;
+    const id = itemId ?? `reasoning_${invokeStem}_${++idlessReasoning}`;
     const text = joinedText(summary.length > 0 ? summary : full);
     const hasFull = joinedText(full).length > 0;
     const mark = hasFull ? openaiProviderMeta({ reasoningText: joinedText(summary).length > 0 ? "omitted" : "full" }) : undefined;
@@ -3556,7 +3558,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         kind: "ciphertext",
         value: encrypted,
         provider: "openai",
-        ...(itemId !== undefined ? { itemId } : {}),
+        ...(providerId !== undefined ? { itemId: providerId } : {}),
       });
     }
     // A terminal output naming this rs_ later must not open a second block.
@@ -4793,7 +4795,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
   let runItemIds: { message: string[]; reasoning: string[] } = { message: [], reasoning: [] };
   // The function calls of translated replies, for the run-items that name them.
   const usedCallIds = new Set<string>();
-  const translatedCalls: { native: string; id: string; name: string; args: string; seen: Set<string> }[] = [];
+  const translatedCalls: { native: string; id: string; name: string; args: string; reply: number; seen: Set<string> }[] = [];
+  let resumedCalls = 0; // results with no call id that no call of this run matches
 
   function resetRound(): void {
     roundIsResponses = false;
@@ -4857,8 +4860,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
         const args = typeof item.arguments === "string" ? item.arguments : "";
         // A provider can send no call id (the SDK then has "") or repeat one. Two
         // calls with one id break the fold, so the second gets an id of its own.
-        const callId = item.callId.length === 0 || usedCallIds.has(item.callId) ? id : item.callId;
-        translatedCalls.push({ native: item.callId, id: callId, name: item.name, args, seen: new Set() });
+        const callId = item.callId.length === 0 || usedCallIds.has(item.callId) ? unusedCallId(id) : item.callId;
+        translatedCalls.push({ native: item.callId, id: callId, name: item.name, args, reply: translatedReplies, seen: new Set() });
         driveRawResponsesEvent({ type: "response.output_item.added", item: { id, type: "function_call", call_id: callId, name: item.name } });
         driveRawResponsesEvent({ type: "response.function_call_arguments.done", item_id: id, arguments: args });
       } else {
@@ -4906,6 +4909,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     fillReasoningBlock(id, summary, typeof encrypted === "string" && encrypted.length > 0 ? encrypted : undefined, full, nativeId);
   }
 
+  function unusedCallId(id: string): string {
+    return usedCallIds.has(id) ? unusedCallId(`${id}_`) : id;
+  }
+
   /** The run-item of a translated reply, with the id its block or its call was given. */
   function withMintedId(native: { readonly [k: string]: JsonValue }): JsonValue {
     const { item, name: kind } = native;
@@ -4914,15 +4921,29 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     const ids = kind === "message_output_created" ? runItemIds.message : kind === "reasoning_item_created" ? runItemIds.reasoning : [];
     const id = ids.shift();
     if (id !== undefined) return { ...native, item: { ...item, rawItem: { ...rawItem, id } } };
-    // The calls that share this native id are told apart by the tool's name, the
-    // arguments when the run-item has them, and their order. A result is never that
-    // of a call still waiting for approval.
-    const open = translatedCalls.filter((call) => call.native === rawItem.callId && call.name === rawItem.name && !call.seen.has(kind));
+    if (typeof rawItem.callId !== "string") return { ...native };
+    // The SDK streams a reply's run-items before the next reply, so a call of the
+    // latest reply is tried first, and a call that has its result never: an approval
+    // must not name a call that already ran. Calls of one reply that share this id
+    // are told apart by the tool's name, the arguments when the run-item has them,
+    // and their order. A result is never that of a call still waiting for approval.
+    const done = (call: { seen: Set<string> }): boolean => call.seen.has("tool_output") || call.seen.has("handoff_occurred");
+    const open = translatedCalls
+      .filter((call) => call.native === rawItem.callId && call.name === rawItem.name && !call.seen.has(kind) && !done(call))
+      .sort((x, y) => y.reply - x.reply);
     const call =
       typeof rawItem.arguments === "string"
         ? (open.find((c) => c.args === rawItem.arguments) ?? open[0])
         : (open.find((c) => !c.seen.has("tool_approval_requested")) ?? open[0]);
-    if (call === undefined) return { ...native };
+    if (call === undefined) {
+      // A result of an earlier invoke's call. With no id of its own, it gets one of
+      // this invoke's: the resume turn and message take theirs from it, and two with
+      // the same would break the fold.
+      const resumed = rawItem.callId.length === 0 && (kind === "tool_output" || kind === "handoff_occurred");
+      const callId = resumed ? unusedCallId(`${invokeStem}_resumed_fc${++resumedCalls}`) : rawItem.callId;
+      usedCallIds.add(callId);
+      return resumed ? { ...native, item: { ...item, rawItem: { ...rawItem, callId } } } : { ...native };
+    }
     call.seen.add(kind);
     return { ...native, item: { ...item, rawItem: { ...rawItem, callId: call.id } } };
   }
@@ -4963,6 +4984,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       if (roundIsResponses) return native;
       noteProviderChunk(data.event);
       if (type === "stream-start") aiSdkRound = true;
+      if (type === "error" && aiSdkRound) {
+        // The adapter throws this error to the host next. It can hold the request and
+        // its headers, so it is only named here.
+        a.emitExt("openai", "unparsed", { name: "ai-sdk-error" });
+        return undefined;
+      }
       // A chat chunk has no `type`; one with no choice (usage, a content-filter
       // preface) shows no reply yet. Nor do the AI SDK parts named here.
       const shows =
@@ -4978,6 +5005,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
     }
     if (native.type === "run_item_stream_event") return withMintedId(native);
     if (data?.type === "response_started") {
+      lateResponses = false;
       responsesCut = roundIsResponses;
       if (translated !== undefined) {
         closeResponse(); // cut: its turn is aborted at flush, as a cut Responses one is
@@ -4985,7 +5013,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       }
       resetRound();
     }
-    if (data?.type === "output_text_delta" && !roundIsResponses && typeof data.delta === "string") {
+    // Among the late Responses events of a reply that is already closed, this is a copy.
+    const lateCopy = lateResponses && translated === undefined;
+    if (data?.type === "output_text_delta" && !roundIsResponses && !lateCopy && typeof data.delta === "string") {
       const reply = openTranslated();
       reply.text += data.delta;
       translateText(`${reply.id}_m1`, data.delta);
@@ -4998,7 +5028,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string): Norm
       const copy = roundIsResponses || afterTerminal || (typeof done.id === "string" && (done.id === responseId || closedResponses.has(done.id)));
       if (copy) resetRound();
       else {
-        if (doneBefore !== key) settleTranslated(done); // else the same event twice
+        if (doneBefore !== key) settleTranslated(done);
+        else a.emitExt("openai", "unparsed", { native: carriedToolConfig(native) }); // the same event twice
         lastDone = key;
       }
     }

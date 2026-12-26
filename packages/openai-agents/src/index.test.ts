@@ -5253,6 +5253,69 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       expect(calls(second.r)).toEqual([["t", { x: 1 }, ["R1"]], ["t", { x: 2 }, []]]);
     });
 
+    it("an approval never names an earlier call that is the same in all but its reply", () => {
+      const same = call("c1", "t", '{"city":"Turin"}');
+      const first = [started, done([same]), called(same), out("c1", "t", "R1")];
+      for (const between of [[], [...chat(["to B"])]]) {
+        const { evs, r } = run([...first, ...between, started, done([same]), called(same), asked(same)]);
+        const minted = between.length > 0 ? "inv_u_r3_fc1" : "inv_u_r2_fc1";
+        expect(evs.flatMap((ev) => (ev.type === "hitl.ask" ? [ev.toolCallId] : []))).toEqual([minted]);
+        expect(r.result().turns.at(-1)?.outcome).toMatchObject({ type: "paused", asks: [{ toolCallId: minted }] });
+        expect(calls(r)).toEqual([["t", { city: "Turin" }, ["R1"]], ["t", { city: "Turin" }, []]]);
+      }
+    });
+
+    it("identical calls in one reply: each approval has its own, and never one that has its result", () => {
+      const same = call("", "t");
+      const start = [started, done([same, same]), called(same), called(same)];
+      const asks = (natives: JsonValue[]): unknown[] => run([...start, ...natives]).evs.flatMap((ev) => (ev.type === "hitl.ask" ? [ev.toolCallId] : []));
+      expect(asks([asked(same), asked(same)])).toEqual(["inv_u_r1_fc1", "inv_u_r1_fc2"]);
+      expect(asks([out("", "t", "R1"), asked(same)])).toEqual(["inv_u_r1_fc2"]);
+      const results = run([...start, out("", "t", "R1"), out("", "t", "R2")]).r;
+      expect(calls(results)).toEqual([["t", {}, ["R1"]], ["t", {}, ["R2"]]]);
+      // A second transfer in one reply gets the SDK's own result, after the first one's.
+      const transfer = call("", "transfer_to_B");
+      const two = run([
+        started,
+        done([transfer, transfer]),
+        runItem("handoff_requested", { type: "handoff_call_item", rawItem: transfer }),
+        runItem("handoff_occurred", { type: "handoff_output_item", rawItem: { type: "function_call_result", name: "transfer_to_B", callId: "", status: "completed", output: "{}" }, sourceAgent: { name: "A" }, targetAgent: { name: "B" } }),
+        out("", "transfer_to_B", "ignored"),
+      ]).evs;
+      expect(JSON.stringify(two.filter((ev) => JSON.stringify(ev).includes("ignored")))).toContain("inv_u_r1_fc2");
+      expect(JSON.stringify(two.filter((ev) => JSON.stringify(ev).includes("ignored")))).not.toContain("inv_u_r1_fc1");
+    });
+
+    it("a result goes to the latest reply's call, not to one the SDK skipped before it", () => {
+      const same = call("c1", "t");
+      const { r } = run([started, done([same]), called(same), out("c1", "t", "R1"), started, done([same]), started, done([same]), called(same), out("c1", "t", "R3"), ...chat(["end"])]);
+      expect(calls(r)).toEqual([["t", {}, ["R1"]], ["t", {}, []], ["t", {}, ["R3"]]]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "aborted", "success", "success"]);
+    });
+
+    it("an own id is never one that was used, by a call or by a result of an earlier run", () => {
+      const taken = run([started, done([call("inv_u_r2_fc1", "t")]), called(call("inv_u_r2_fc1", "t")), out("inv_u_r2_fc1", "t", "R1"), started, done([call("", "t")]), called(call("", "t")), out("", "t", "R2")]);
+      expect(calls(taken.r)).toEqual([["t", {}, ["R1"]], ["t", {}, ["R2"]]]);
+      const { r } = run([out("c1", "t", "OLD"), started, done([call("c1", "t")]), called(call("c1", "t")), out("c1", "t", "NEW"), ...chat(["end"])]);
+      expect(calls(r)).toEqual([["t", {}, ["NEW"]]]);
+      expect(texts(r)).toEqual(["end"]);
+    });
+
+    it("the limit: an approval of such a call is not completed by the next run, and the conversation goes on", () => {
+      const r = new Reducer();
+      const [first, second] = [call("", "t", '{"n":1}'), call("", "t", '{"n":2}')];
+      run([started, done([first]), called(first), asked(first)], "inv_1", r);
+      const resumed = run([out("", "t", "R1"), started, done([second]), called(second), asked(second)], "inv_2", r).evs;
+      run([out("", "t", "R2"), ...chat(["end"])], "inv_3", r);
+      expect(resumed.flatMap((ev) => (ev.type === "tool.done" ? [[ev.toolCallId, ev.turnId, ev.messageId]] : []))).toEqual([["inv_2_resumed_fc1", "turn_resume_inv_2_resumed_fc1", "inv_2_resumed_fc1:result"]]);
+      expect(calls(r)).toEqual([["t", { n: 1 }, []], ["t", { n: 2 }, []]]);
+      expect(texts(r)).toEqual(["end"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["paused", "paused", "success"]);
+      // Two results in one resumed run each have their own.
+      const two = run([out("", "t", "A"), out("", "u", "B"), ...chat(["end"])]).evs;
+      expect(two.flatMap((ev) => (ev.type === "tool.done" ? [ev.toolCallId] : []))).toEqual(["inv_u_resumed_fc1", "inv_u_resumed_fc2"]);
+    });
+
     it("a handoff", () => {
       const transfer = call("", "transfer_to_B");
       const { r } = run([
@@ -5297,13 +5360,18 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(texts(last.r)).toEqual(["hi"]);
     expect(last.r.result().turns).toHaveLength(1);
     // First of all: the reply is the SDK's, and every late Responses event is carried.
-    const first = run([...list(s0, copy, created, d2, completed, item), ...responses("r2", ["yo"])]);
+    const first = run([...list(s0, copy, created, d1, d2, completed, item), ...responses("r2", ["yo"])]);
     expect(texts(first.r)).toEqual(["hi", "yo"]);
     expect(first.r.result().turns).toHaveLength(2);
     expect(first.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toHaveLength(3);
     const twice = run([...chat(["x"], "c1").slice(0, 5), done([messageItem([text("x")]), callItem("c1")]), callRun("c1"), result("c1")]);
     expect(texts(twice.r)).toEqual(["x"]);
     expect(twice.evs.filter((ev) => ev.type === "tool.start")).toHaveLength(1);
+    expect(twice.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ native: { data: { type: "response_done" } } }]);
+    // A reply that starts after such late events, with no Responses event of its own.
+    expect(texts(run([...list(s0, copy, created), started, delta("new")]).r)).toEqual(["hi", "new"]);
+    // Late events inside an open reply don't stop its own deltas.
+    expect(texts(run([delta("A"), rawModel({ type: "response.output_text.delta", item_id: "m_r1", delta: "A" }), delta("B")]).r)).toEqual(["AB"]);
     // Two different ones in a row are two replies.
     expect(texts(run([done([messageItem([text("one")])]), done([messageItem([text("two")])])]).r)).toEqual(["one", "two"]);
     // Late Responses events end with their terminal, or with the next reply's first event.
@@ -5326,6 +5394,24 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const block = (i: JsonValue): unknown => run([started, delta("A"), reasoningRun(i)]).r.result().messages.flatMap((m) => m.content).find((b) => b.type === "reasoning");
     for (const i of [item(["RAW"]), item([])]) expect(block(i)).toMatchObject({ text: "RAW", providerMetadata: { reasoningText: "full" } });
     expect(block(item(["sum"]))).toMatchObject({ text: "sum", providerMetadata: { reasoningText: "omitted" } });
+    // Its id is not one a provider issued, unless it comes with encrypted reasoning.
+    expect(block(item(["RAW"]))).not.toHaveProperty("itemId");
+    const sealed = (id: string): unknown => block({ type: "reasoning", id, content: [], providerData: { encrypted_content: "enc" } });
+    expect(sealed("rs_1")).toMatchObject({ opaque: { value: "enc" }, itemId: "rs_1" });
+    expect(sealed("FAKE_ID")).not.toHaveProperty("itemId");
+  });
+
+  it("an error inside an AI SDK stream is named, with nothing of it", () => {
+    const { evs, r } = run([started, other({ type: "stream-start" }), delta("Hi"), other({ type: "error", error: { name: "AI_APICallError", message: "PRIVATE", requestBodyValues: { key: "PRIVATE" } } })]);
+    expect(evs.filter((ev) => ev.type.startsWith("ext."))).toMatchObject([{ type: "ext.openai.unparsed", name: "ai-sdk-error" }]);
+    expect(JSON.stringify(evs)).not.toContain("PRIVATE");
+    expect(r.result().turns).toMatchObject([{ outcome: { type: "aborted" } }]);
+  });
+
+  it("a reply with a call that never ran shows the call, on a turn that closes as aborted", () => {
+    const { r } = run([started, done([callItem("c1")])]);
+    expect(r.result().turns).toMatchObject([{ outcome: { type: "aborted" } }]);
+    expect(r.result().messages.flatMap((m) => m.content.map((b) => b.type))).toEqual(["tool-call"]);
   });
 
   it("a handoff in either direction keeps both agents' text", () => {

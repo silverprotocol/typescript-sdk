@@ -201,9 +201,13 @@ the SDK's own `output_text_delta` and `response_done` events.
 **If you upgrade from a version that did not map them** and show the reply from the
 SDK's own result (`stream.finalOutput` or `stream.history`), remove that: your users
 would see each answer twice. Full reasoning reaches clients too: see "Reasoning text".
+The `error` event with the code `unsupported_model_stream`, which 1.0.0-rc.17, 1.0.0-rc.18
+and 0.12 versions from 0.12.18 send for such a reply, is no longer sent: remove code that
+waits for it. A reply that is cut closes its turn as `aborted`; one cut before anything of it
+arrived leaves no event.
 
 What differs from the Responses API:
-- **Reasoning comes after the text,** as one block, because the SDK sends it when the
+- **Reasoning comes after text that streamed,** as one block, because the SDK sends it when the
   reply is complete. It is usually the full reasoning: see "Reasoning text".
 - **Tool arguments arrive whole,** in `tool.args.assembled`, with no deltas.
 - **The finish reason** is read from the Chat Completions chunk or the adapter's
@@ -217,16 +221,23 @@ What differs from the Responses API:
 - **Ids are this package's own.** The SDK can give a message and a tool call the same
   id, and every reply the id `FAKE_ID`. Tool calls keep their `callId`, but for one that
   is empty or already used in this run: that call gets an id of its own, and its result
-  has the same one. After a pause for approval, the next run knows only the provider's
-  id, so the result of such a call is not matched to it.
+  has the same one.
+- **An approval of a call that got its own id is not completed by the next run.** That run
+  knows only the provider's id. The paused call keeps its ask and gets no result. The
+  result arrives as a tool message of its own, or, when the provider's id was used by an
+  earlier call, under that call. Call ids must be unique in a conversation for approvals
+  to work; current SDK versions reject an empty one, and most repeated ones.
+- **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
+  arguments) shows as a call with no result, and its turn closes as `aborted`.
 - **`providerData` on these items is not carried,** apart from encrypted reasoning.
   It can hold a signature the provider wants back on the next request, so continue a
   conversation from the SDK's `history`, not from these events.
 
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
-SDK's events, it rides `ext.openai.unparsed`. A stream that is cut in the middle of a
-reply closes the turn as `aborted`.
+SDK's events, it rides `ext.openai.unparsed`. An error inside an AI SDK stream is only
+named there (`{name: "ai-sdk-error"}`): the SDK throws it to you, and it can hold the
+request.
 
 ## Reasoning text
 
@@ -237,6 +248,9 @@ A reasoning block holds the model's summary when there is one. A model that send
 no summary but its full reasoning (`reasoning.content`) has that as the block's
 text, and it is marked: each `reasoning.delta` and the stored block have
 `providerMetadata.reasoningText` set to `"full"`.
+
+On the Responses API, a finished reply's reasoning item with no id, or with the id of an
+earlier one, gives no block. The API sends an id with each.
 
 **To keep full reasoning from your clients,** empty those deltas on your server,
 before the events go out:
@@ -327,7 +341,11 @@ one reducer:
 - a response with no `response.created`, or a host error with no turn open,
   gets a fallback turn `turn_<stem>_<n>`;
 - a reply that is not on the Responses API gets `turn_<stem>_r<n>`, and its text,
-  reasoning and calls `<stem>_r<n>_m<n>`, `_rs<n>` and `_fc<n>`;
+  reasoning and calls `<stem>_r<n>_m<n>`, `_rs<n>` and `_fc<n>` (a call only when the
+  provider's id is empty or repeated). The `itemId` of an `ext.openai.late-*` event can be
+  one of these;
+- a reasoning item with no id gets `reasoning_<stem>_<n>`, and a result with no call id
+  from an earlier run `<stem>_resumed_fc<n>`;
 - a handoff gets a subagent turn `turn_<stem>_handoff_<n>`.
 
 A resumed invoke can stream a handoff before any turn of the invoke has
