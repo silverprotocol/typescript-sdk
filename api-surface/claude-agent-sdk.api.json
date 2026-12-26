@@ -25,6 +25,17 @@
     "tag": "public",
     "decl": [
       "declare function mapStopReason(stop: BetaStopReason | string | null): AgFinishReason;"
-    ]
+    ],
+    "uses": {
+      "BetaMessageT": [
+        "type BetaMessageT = SDKAssistant[\"message\"];"
+      ],
+      "BetaStopReason": [
+        "type BetaStopReason = NonNullable<BetaMessageT[\"stop_reason\"]>;"
+      ],
+      "SDKAssistant": [
+        "type SDKAssistant = Extract<SDKMessage, {\n    type: \"assistant\";\n}>;"
+      ]
+    }
   }
 }
