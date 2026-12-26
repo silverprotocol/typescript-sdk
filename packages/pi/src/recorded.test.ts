@@ -38,6 +38,7 @@ const EXPECTED: Record<string, string> = {
   "refused once, then blocked by policy under the same id": "success:stop | assistant[call c1] tool[c1=denied] assistant[call c1~2] tool[c1~2=error] assistant[text]",
   // The parked call has no result until the second run brings one.
   "parked, then resumed with the result": "paused:paused, success:stop | assistant[call c1] tool[c1=ok] assistant[text]",
+  "parked, approved, then run by the host": "paused:paused, success:stop | assistant[call c1] tool[c1=ok] assistant[text]",
   "parked, but a queued message goes on": "success:stop | assistant[call c1] tool[c1=error] assistant[text]",
   "parked, then a hook throws": "paused:paused, error | assistant[call c1] assistant[]",
   "parked, then cancelled": "aborted | assistant[call c1] tool[c1=error]",
@@ -112,6 +113,13 @@ describe("recorded runs of the real Agent", () => {
     const injected = of("an injected message, then a host callback throws");
     expect(injected.messages[0]).not.toHaveProperty("usage");
     expect(injected.turns[0]).not.toHaveProperty("usage");
+  });
+
+  it("carry what an approved tool returned for the app, and none of its own record", () => {
+    const { messages } = of("parked, approved, then run by the host");
+    const [result] = messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
+    expect(result).toMatchObject({ content: [{ text: "ran after the yes" }], structuredContent: { n: 7 }, _meta: { "silverprotocol/piToolRun": { detailsOmitted: true } } });
+    expect(JSON.stringify(messages)).not.toContain('"/p"');
   });
 
   it("never attach a structured result to a call it may not belong to", () => {

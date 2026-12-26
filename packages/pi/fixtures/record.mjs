@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 const installed = (path) => import(pathToFileURL(`${process.cwd()}/node_modules/@earendil-works/${path}`).href);
-const { Agent } = await installed("pi-agent-core/dist/index.js");
+const { Agent, runToolCall } = await installed("pi-agent-core/dist/index.js");
 const faux = await installed("pi-ai/dist/providers/faux.js");
 const { createAssistantMessageEventStream } = await installed("pi-ai/dist/utils/event-stream.js");
 const { version } = JSON.parse(readFileSync("node_modules/@earendil-works/pi-agent-core/package.json", "utf8"));
@@ -70,6 +70,16 @@ await scene("parked, then resumed with the result", { replies: [one(), am("thank
   host.nextRun();
   a.state.messages = a.state.messages.filter((m) => m.role !== "toolResult");
   await a.prompt([{ role: "toolResult", toolCallId: "c1", toolName: "t", content: [{ type: "text", text: "approved and run" }], isError: false, timestamp: 1 }]);
+} });
+const typed = t(async () => ok("ran after the yes", { structuredContent: { n: 7 } }));
+await scene("parked, approved, then run by the host", { replies: [one(), am("thanks")], tools: typed, hooks: park, drive: async (a, host) => {
+  await a.prompt("hi");
+  host.nextRun();
+  const assistantMessage = a.state.messages.find((m) => m.role === "assistant");
+  a.state.messages = a.state.messages.filter((m) => m.role !== "toolResult");
+  const [toolCall] = assistantMessage.content;
+  const { result, isError } = await runToolCall(toolCall, { tools: typed, assistantMessage, context: { messages: a.state.messages, tools: typed } });
+  await a.prompt([{ ...result, role: "toolResult", toolCallId: toolCall.id, toolName: toolCall.name, isError, timestamp: 1 }]);
 } });
 await scene("parked, but a queued message goes on", { replies: [one(), am("going on")], tools: t(), hooks: park, drive: async (a) => { a.followUp(user("and?")); await a.prompt("hi"); } });
 await scene("parked, then a hook throws", { replies: [one()], tools: t(), hooks: (host) => ({ ...park(host), finishTurn: () => { throw new Error("hook"); } }) });

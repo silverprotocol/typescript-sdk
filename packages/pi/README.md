@@ -272,9 +272,11 @@ put the `finishTurn` check for parked calls first. A queued message waits for th
 **Tool `details` are the tool's own record.** Any tool can put local paths or file
 patches there, and the model never sees them. To show them, for example as a diff,
 take them from Pi's event and set `uiData` on the `tool.done` yourself.
-`structuredContent` is carried when the tool runs inside the run. For a parked call
-that you ran yourself, it is left out, with no mark: set `structuredContent` on that
-call's `tool.done` yourself.
+`structuredContent` is always carried. For a parked call that you ran yourself, put it on
+the `toolResult` message, next to `content`: Pi's `runToolCall` returns it in `result`.
+Build the message in a variable first. Pi's message type doesn't list
+`structuredContent`, so TypeScript rejects it in an object written inside `prompt()`.
+Versions 1.0.0-rc.19 to 1.0.0-rc.23 dropped it there.
 
 **Two marks say that something was left out.** Each is `true` when there was
 something, says nothing about it, and is set only by this package:

@@ -16,11 +16,13 @@
  *  - `message_update.message` and `.partial` are live objects that hold the
  *    whole message so far. {@link project} copies the few members needed, so a
  *    long reply never costs a copy of itself per delta.
- *  - `structuredContent` is on `tool_execution_end` only. The toolResult
+ *  - Pi puts `structuredContent` on `tool_execution_end` only. The toolResult
  *    message that follows repeats the rest, so the result lands at the end
- *    event and the message emits nothing. One case waits for the messages:
- *    calls that share an id and run at once. Their end events do not say which
- *    call ended, and the messages come in the order of the calls.
+ *    event and the message emits nothing. A call the host ran after an approval
+ *    has no end event: its message lands the result, with the
+ *    `structuredContent` the host put there. Calls that share an id and run at
+ *    once wait for the messages too: their end events do not say which call
+ *    ended, and the messages come in the order of the calls.
  *  - A listener that throws before this one can hide any event from it, so the
  *    turn opens on the first run event seen, whatever it is.
  *  - A tool event can arrive after `agent_end`. A result cannot land on a
@@ -832,7 +834,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return;
     }
     const running = active.get(native) ?? [];
-    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "usage", DETAILS_OMITTED, NESTED_CALLS_OMITTED]) };
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "structuredContent", "usage", DETAILS_OMITTED, NESTED_CALLS_OMITTED]) };
     const events = ended.get(native) ?? [];
     if (events.length > 0 && running[0] !== undefined) {
       // Messages come in call order. Take the end event with this message's

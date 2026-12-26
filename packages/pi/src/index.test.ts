@@ -800,6 +800,26 @@ describe("approvals", () => {
     expect(result.turns.map((t) => t.outcome?.type)).toEqual(["paused", "success"]);
   });
 
+  it("lands an approved call's result as it would have landed without the approval", () => {
+    const own = { content: [text("real")], structuredContent: { n: 1 }, details: { path: "/secret" }, usage: { input: 10 } };
+    const ran = (result: Obj, isError: boolean) => run([...OPEN, ...callReply(call("c1")), toolEnd("c1", { isError }, result), toolMsg("c1", { ...result, structuredContent: undefined, isError }), CALL_END, { type: "turn_start" }, ...textReply(), CLOSE]).of("tool.done")[0]!;
+    const approved = (result: Obj, isError: boolean) => run([...OPEN, toolMsg("c1", { ...result, isError, durationMs: 4 }), ...textReply(), CLOSE]).of("tool.done")[0]!;
+    // Only the place in the stream differs, and the tool name that no call in this run gives.
+    const same = ({ seq, _meta, ...e }: Ev): Obj => { const { toolName, ...tool } = _meta["silverprotocol/piToolRun"]; return { ...e, tool }; };
+    for (const isError of [false, true]) {
+      expect(same(approved(own, isError))).toEqual(same(ran(own, isError)));
+      expect(approved(own, isError)).toMatchObject({ structuredContent: { n: 1 }, _meta: { "silverprotocol/piToolRun": { detailsOmitted: true } } });
+      expect(JSON.stringify(approved(own, isError))).not.toContain("/secret");
+    }
+    // Nothing is made up when the host leaves it off, and null is a value.
+    expect(approved({ ...own, structuredContent: undefined }, false)).not.toHaveProperty("structuredContent");
+    expect(approved({ ...own, structuredContent: null }, false)).toHaveProperty("structuredContent", null);
+    // A message that repeats a result already landed adds none.
+    const repeated = run([...OPEN, ...callReply(call("c1")), toolEnd("c1"), toolMsg("c1", { structuredContent: { n: 2 } }), CALL_END, CLOSE]);
+    expect(repeated.of("tool.done")).toHaveLength(1);
+    expect(repeated.of("tool.done")[0]).not.toHaveProperty("structuredContent");
+  });
+
   it("keeps the hook's own reason on the ask", () => {
     const close = (a: Obj) => (run([...OPEN, ...callReply(call("c1")), { type: PI_HOST_ASK, ask: { askId: "a1", kind: "approval", toolCallId: "c1", ...a } }, blocked(true), toolMsg("c1"), CALL_END, CLOSE]).turn.outcome as Ev)["asks"][0];
     expect(close({})).toMatchObject({ reason: "no" });
