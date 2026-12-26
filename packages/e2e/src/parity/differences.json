@@ -633,20 +633,6 @@
   },
   {
     "framework": "pi",
-    "what": "tool status",
-    "kind": "defect",
-    "effect": "A tool the user refused shows as failed, when the run had stopped to wait for the answer.",
-    "why": "Pi says nothing about a refusal, so the app has to. Our package takes that only for a call of the same run, not for one that an earlier run left waiting.",
-    "where": [
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": "error"
-      }
-    ]
-  },
-  {
-    "framework": "pi",
     "what": "sources",
     "kind": "framework limit",
     "effect": "The app cannot show where an answer comes from.",

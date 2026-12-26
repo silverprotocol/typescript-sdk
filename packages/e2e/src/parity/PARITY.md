@@ -20,7 +20,7 @@ same for what this client shows, not for every field.
 | A tool that fails, then the answer | 1 | 3 | 4 | 1 | same |
 | A tool that needs a yes: the run waits, the user approves, the run goes on | 1 | 1 | 7 | 1 | same |
 | Two tools at once, then the answer | 1 | 1 | 3 | 1 | same |
-| A tool that needs a yes: the user says no, the run goes on | 1 | 2 | 6 | 1 | 1 |
+| A tool that needs a yes: the user says no, the run goes on | 1 | 2 | 6 | 1 | same |
 | The model thinks, then answers | same | same | 4 | 1 | same |
 | The model's server refuses the request | 3 | same | same | same | same |
 | The user stops the answer in the middle | same | 1 | 1 | 1 | same |
@@ -55,5 +55,4 @@ gives us nothing to do it with.
 | google-adk | thinking | With streaming on, the thinking appears twice, the second time after the answer. | our choice | ADK repeats the whole thinking at the end of the reply. We leave out the repeated answer, but not the repeated thinking. |
 | google-adk | order | The same: the second copy of the thinking comes after the answer. | our choice | See the row above. |
 | vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
-| pi | tool status | A tool the user refused shows as failed, when the run had stopped to wait for the answer. | defect | Pi says nothing about a refusal, so the app has to. Our package takes that only for a call of the same run, not for one that an earlier run left waiting. |
 | pi | sources | The app cannot show where an answer comes from. | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |
