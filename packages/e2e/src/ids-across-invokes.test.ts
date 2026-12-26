@@ -1,12 +1,12 @@
 /**
  * Ids a facet mints across two invokes folded into one Reducer (SPEC §8.0, "Ids across invokes"). A turn or message
  * id derived from an invoke's own native ids differs between invokes whose native ids differ; an id derived from a
- * `toolCallId` (`<toolCallId>:result`, `turn_resume_<toolCallId>`) is fold-unique only while the framework keeps
- * `toolCallId`s unique across the thread.
+ * `toolCallId` alone (`<toolCallId>:result`, `turn_resume_<toolCallId>`) is fold-unique only while the framework keeps
+ * `toolCallId`s unique across the thread. The vercel-ai package puts the turn's id in front, so it needs no such promise.
  *
  * Each case folds one native stream as two invokes. The second invoke's native ids are rewritten (every id token gets
  * a suffix), except the tool call ids when a case keeps them: with every id rewritten, the two invokes share no turn
- * or message id; with the tool call ids kept, they share exactly the ids derived from them. A planted control mints
+ * or message id; with the tool call ids kept, they share exactly the ids derived from those alone. A planted control mints
  * every turn and message id from a per-instance counter: the two invokes share ids though no native id repeats.
  */
 import { readFileSync } from "node:fs";
@@ -55,10 +55,10 @@ const vercelPriorResult = (callId: string): JsonValue[] => [
   { type: "finish", finishReason: "stop", totalUsage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 } },
 ];
 
-const CASES: Array<{ name: string; natives: JsonValue[]; callIds: string[]; make: (invokeId: string) => Push }> = [
+const CASES: Array<{ name: string; natives: JsonValue[]; callIds: string[]; byTurn?: true; make: (invokeId: string) => Push }> = [
   { name: "claude-agent-sdk, a tool result (echo-opus55)", natives: corpus("echo-opus55/claude.native.json"), callIds: ["toolu_01MBrN8cZ6uBvsWWG8XJ16Yt"], make: (i) => createClaudeNormalizer({ invokeId: i }) as unknown as Push },
   { name: "openai-agents, a resumed approval's leading result (approval-tool-gpt6sol-resume-approve)", natives: corpus("approval-tool-gpt6sol-resume-approve/openai.native.json"), callIds: ["call_xqZZcXHOAmS73QrOGrXeJfON"], make: (i) => createOpenaiNormalizer({ invokeId: i }) as unknown as Push },
-  { name: "vercel-ai, a prior call's result", natives: vercelPriorResult("call_prior1"), callIds: ["call_prior1"], make: (i) => createVercelNormalizer({ invokeId: i }) as unknown as Push },
+  { name: "vercel-ai, a prior call's result", natives: vercelPriorResult("call_prior1"), callIds: ["call_prior1"], byTurn: true, make: (i) => createVercelNormalizer({ invokeId: i }) as unknown as Push },
 ];
 
 describe("ids a facet mints across two invokes of one fold", () => {
@@ -69,9 +69,16 @@ describe("ids a facet mints across two invokes of one fold", () => {
       expect(shared(a, b)).toEqual([]);
       expect(fold(a, b).needsResync).toBe(false);
     });
-    it(`${c.name}: with only the tool call id repeated, the two invokes share exactly the ids derived from it`, () => {
+    it(`${c.name}: with only the tool call id repeated, the two invokes share ${c.byTurn ? "no id, and both results fold" : "exactly the ids derived from it"}`, () => {
       const a = run(c.make("inv-a"), c.natives), b = run(c.make("inv-b"), rewriteIds(c.natives, new Set(c.callIds)));
       const s = shared(a, b);
+      if (c.byTurn) {
+        expect(s).toEqual([]);
+        const r = fold(a, b);
+        expect(r.needsResync).toBe(false);
+        expect(r.result().messages.filter((m) => m.role === "tool").map((m) => m.id)).toEqual(["inv-a", "inv-b"].map((i) => `turn_${i}_1:${c.callIds[0]}:result`));
+        return;
+      }
       expect(s.length).toBeGreaterThan(0);
       expect(s.filter((id) => !c.callIds.some((k) => id.includes(k)))).toEqual([]);
       expect(s.some((id) => c.callIds.some((k) => id === `${k}:result`))).toBe(true);

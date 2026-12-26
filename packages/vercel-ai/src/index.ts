@@ -92,9 +92,9 @@
  * settles as a bare tool.done exactly like the initial pass's prior-call
  * `tool-result` / `tool-error`. All three settle a PRIOR-CALL id (one with no
  * tool.start in this invoke) the same way (draft.5, the c20 leg, §10 item 47): the
- * tool.done names its own message, `messageId: "<toolCallId>:result"`, and the
- * invoke's own turn, so the result folds into a role:"tool" message of this
- * turn even though it arrives before the first start-step. Through 0.7.x it
+ * tool.done names its own message, `messageId: "<turnId>:<toolCallId>:result"`
+ * (a server can use a call id again in a later reply), and the invoke's own turn,
+ * so the result folds into a role:"tool" message of this turn even though it arrives before the first start-step. Through 0.7.x it
  * had no messageId and the Reducer parked it. Fixture-only: the capture agent
  * sets no `toolApproval`.
  *
@@ -692,7 +692,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
    *  pass) names its own role:"tool" message and this invoke's turn (c20). A
    *  call opened in this invoke gets nothing extra: it rides the open message. */
   function priorCall(toolCallId: string): { messageId: string; turnId: string } | Record<string, never> {
-    return startedToolIds.has(toolCallId) ? {} : { messageId: `${toolCallId}:result`, turnId: ensureTurn() };
+    if (startedToolIds.has(toolCallId)) return {};
+    const turn = ensureTurn();
+    return { messageId: `${turn}:${toolCallId}:result`, turnId: turn };
   }
 
   /** The turn has its terminal: its asks don't reach a later turn. */
