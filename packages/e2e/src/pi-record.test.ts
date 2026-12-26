@@ -67,12 +67,12 @@ describe("a Pi cassette line", () => {
     const apart = { ...abortedReply, abortText: errorMessage };
     expect(piCensusEvents(events)).toEqual([
       { type: "message_end", systemMessage: system },
-      { type: "message_end", message: user },
+      { type: "message_end", userMessage: user },
       { type: "message_end", message: apart },
       { type: "message_end", message: cut },
       { type: "message_update", message: reply, assistantMessageEvent: { type: "text_delta" } },
       { type: "message_update", message: reply, assistantMessageEvent: { type: "text_delta", delta: "x" } },
-      { type: "agent_end", messages: [user, cut, apart], systemMessages: [system] },
+      { type: "agent_end", messages: [cut, apart], userMessages: [user], systemMessages: [system] },
     ]);
   });
 

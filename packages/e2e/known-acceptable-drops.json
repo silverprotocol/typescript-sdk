@@ -4783,7 +4783,71 @@
   },
   {
     "path": "[*].message.timestamp",
-    "reason": "pi: when the user message or tool result was created; the assistant's own is in message.metadata",
+    "reason": "pi: when the tool result was created; the assistant's own is in message.metadata",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessage.content[*].text",
+    "reason": "pi: what the user said. Pi repeats the app's own user message on its stream; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessage.content[*].type",
+    "reason": "pi: what the user said. Pi repeats the app's own user message on its stream; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessage.role",
+    "reason": "pi: that it is the user's. Pi repeats the app's own user message on its stream; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessage.timestamp",
+    "reason": "pi: when the user sent it. Pi repeats the app's own user message on its stream; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessages[*].content[*].text",
+    "reason": "pi: what the user said. Pi repeats the app's own user message on its stream and again in agent_end; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessages[*].content[*].type",
+    "reason": "pi: what the user said. Pi repeats the app's own user message on its stream and again in agent_end; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessages[*].role",
+    "reason": "pi: that it is the user's. Pi repeats the app's own user message on its stream and again in agent_end; the facet does not emit it, and its README says so.",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].userMessages[*].timestamp",
+    "reason": "pi: when the user sent it. Pi repeats the app's own user message on its stream and again in agent_end; the facet does not emit it, and its README says so.",
     "reviewed": "any",
     "frameworks": [
       "pi"

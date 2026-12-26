@@ -26,6 +26,9 @@ export function piEvents(lines: readonly JsonValue[]): JsonValue[] {
 
 const isSystem = (m: JsonValue | undefined): boolean => isObject(m) && m["role"] === "system";
 
+/** What the user said, under its own name: a reason to leave out a field of the model's message is no reason for the user's. */
+const isUser = (m: JsonValue | undefined): boolean => isObject(m) && m["role"] === "user";
+
 /** A cancelled message's `errorMessage`, under its own name: the turn closes as an abort, which has no place for it. */
 function abortTextApart(m: JsonValue): JsonValue {
   if (!isObject(m) || m["stopReason"] !== "aborted" || m["errorMessage"] === undefined) return m;
@@ -37,7 +40,7 @@ function abortTextApart(m: JsonValue): JsonValue {
  * The events as the census reads them: what the facet leaves out on purpose
  * gets a path of its own here, so excusing it excuses nothing else. A system
  * message moves from `message` to `systemMessage` (and from `messages` to
- * `systemMessages`), a cancelled message's error text to `abortText`, and the
+ * `systemMessages`), a user message likewise to `userMessage` and `userMessages`, a cancelled message's error text to `abortText`, and the
  * empty `delta` of an update that adds no text is left out. So is the last
  * reasoning delta of a block when it is only line breaks and Pi's finished text
  * of that block lacks them: Pi took them back, so nothing is missing.
@@ -65,9 +68,13 @@ export function piCensusEvents(lines: readonly JsonValue[]): JsonValue[] {
     if (message !== undefined && isSystem(message)) {
       delete out["message"];
       out["systemMessage"] = message;
+    } else if (message !== undefined && isUser(message)) {
+      delete out["message"];
+      out["userMessage"] = message;
     } else if (message !== undefined) out["message"] = abortTextApart(message);
     if (Array.isArray(messages)) {
-      out["messages"] = messages.filter((m) => !isSystem(m)).map(abortTextApart);
+      out["messages"] = messages.filter((m) => !isSystem(m) && !isUser(m)).map(abortTextApart);
+      if (messages.some(isUser)) out["userMessages"] = messages.filter(isUser);
       if (messages.some(isSystem)) out["systemMessages"] = messages.filter(isSystem);
     }
     if (isObject(update) && (update["delta"] === "" || takenBack.has(i))) {
