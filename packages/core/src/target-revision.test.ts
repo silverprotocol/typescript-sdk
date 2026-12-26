@@ -17,5 +17,9 @@ describe("checkTargetRevision", () => {
     expect((e as UnsupportedRevisionError).accepted).toBe(LIST);
     expect((e as Error).message).toContain("It accepts: 1.0.0-rc.9, 1.0.0-draft.8");
   });
-  it("a long value does not fill the message", () => expect(() => checkTargetRevision("x".repeat(10_000), LIST)).toThrow(/^.{0,250}$/));
+  it("of a long value the error keeps the beginning only, in the message and in the field", () => {
+    const long = `${"x".repeat(80)}SECRET${"x".repeat(10_000)}`;
+    expect(() => checkTargetRevision(long, LIST)).toThrow(/^(?!.*SECRET).{0,250}$/);
+    expect(() => checkTargetRevision(long, LIST)).toThrow(expect.objectContaining({ requested: `${"x".repeat(80)}…` }) as Error);
+  });
 });

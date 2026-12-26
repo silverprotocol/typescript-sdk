@@ -206,6 +206,39 @@ for await (const native of query({ prompt: "call the echo tool" }))
 agEvents.push(...n.flush());        // seal anything still open
 ```
 
+### For a client on an older schema
+
+A server can be newer than its clients. Every normalizer takes the schema revision to
+write as the option `target`, and each package exports the revisions it accepts as
+`ACCEPTED_REVISIONS`. **Today every package accepts only its own revision, so an older
+schema isn't served yet.**
+
+- For the package's own schema, leave `target` out. Don't write a revision into your
+  code: after an upgrade the package accepts its new one, and yours would be refused.
+- A revision that is not on the list throws an `UnsupportedRevisionError` when the
+  normalizer is created.
+- **Look at the list before you ask for a revision.** A package from before this release
+  ignores `target` without an error. An app that moves back to such a version would send
+  the wrong schema, and nothing would say so. A server that picks the package's version
+  itself does this check when it is deployed.
+
+```ts
+import * as openai from "@silverprotocol/openai-agents";
+
+function canEmitFor(pkg: object, revision: string): boolean {
+  // Absent in a package from before this release.
+  const accepted = (pkg as { ACCEPTED_REVISIONS?: readonly string[] }).ACCEPTED_REVISIONS;
+  return accepted?.includes(revision) ?? false;
+}
+
+function normalizerFor(revision: string) { // the client's
+  if (!canEmitFor(openai, revision)) throw new Error("This server cannot write that schema.");
+  return openai.createOpenaiNormalizer({ target: revision });
+}
+```
+
+The name, the values and the error can still change before 1.0.0.
+
 ## API stability
 
 Symbols tagged `@beta` in the type declarations are outside the 1.x promise:

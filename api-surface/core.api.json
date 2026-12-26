@@ -691,7 +691,7 @@
     "module": "target-revision",
     "tag": "beta",
     "decl": [
-      "export declare class UnsupportedRevisionError extends RangeError {\n    readonly requested: unknown;\n    readonly accepted: readonly string[];\n    readonly name = \"UnsupportedRevisionError\";\n    constructor(requested: unknown, accepted: readonly string[]);\n}"
+      "export declare class UnsupportedRevisionError extends RangeError {\n    readonly accepted: readonly string[];\n    readonly name = \"UnsupportedRevisionError\";\n    readonly requested: unknown;\n    constructor(requested: unknown, accepted: readonly string[]);\n}"
     ]
   },
   "checkAgInput": {

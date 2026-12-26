@@ -1,16 +1,17 @@
 /**
  * older-schema.test.ts — what a client on an older schema can read, and the option `target`.
  *
- * Every recording is replayed, and its events go to the PUBLISHED core of the older line
- * (0.12.x, schema 1.0.0-draft.8). Its reader skips an event it does not know without a word, so
- * the proof is its schema: each event has to pass, and no member may be one it does not know.
+ * Every recording is replayed, and its events go to two PUBLISHED cores of the older line
+ * (schema 1.0.0-draft.8): 0.12.16, an older patch of the line, and the newest, 0.12.24.
+ * Their reader skips an event it does not know without a word, so the proof is their schema: each event has to pass, and no member may be one it does not know.
  * That says "readable", not "reads the same": a package accepts an older revision only when
  * the folded result means the same as well.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AgEvent as OlderEvent, ingestAgEvents, Reducer } from "@silverprotocol/core-draft8";
+import * as oldest from "@silverprotocol/core-draft8";
+import * as newest from "@silverprotocol/core-draft8-newest";
 import { AGJSON_VERSION, toWire, type JsonValue, type Normalizer } from "@silverprotocol/core";
 import * as claude from "@silverprotocol/claude-agent-sdk";
 import * as openai from "@silverprotocol/openai-agents";
@@ -31,15 +32,16 @@ function dropped(sent: JsonValue | undefined, read: JsonValue | undefined, path 
   const got = typeof read === "object" && read !== null && !Array.isArray(read) ? read : {};
   return Object.keys(sent).flatMap((k) => (Object.hasOwn(got, k) ? dropped(sent[k], got[k], `${path}.${k}`) : [`${path}.${k}`]));
 }
-/** What the older line cannot read of these events. */
-function unread(events: JsonValue[]): string[] {
+/** What these cores of the older line cannot read of these events. */
+const unread = (events: JsonValue[]): string[] => [...new Set([oldest, newest].flatMap((core) => unreadBy(core as typeof oldest, events)))];
+function unreadBy(core: typeof oldest, events: JsonValue[]): string[] {
   const out = events.flatMap((e) => {
     const type = (e as { type: string }).type;
-    const r = OlderEvent.safeParse(e);
+    const r = core.AgEvent.safeParse(e);
     return r.success ? dropped(e, JSON.parse(JSON.stringify(r.data)) as JsonValue).map((m) => `${type}${m}`) : [`${type}: refused`];
   });
-  const reader = new Reducer();
-  for (const e of ingestAgEvents(events as never)) reader.push(e);
+  const reader = new core.Reducer();
+  for (const e of core.ingestAgEvents(events as never)) reader.push(e);
   if (reader.needsResync) out.push("the reader asks for a reload");
   return out;
 }
@@ -72,7 +74,7 @@ describe("the option target", () => {
     ["vercel", vercel.ACCEPTED_REVISIONS, vercel.createVercelNormalizer],
     ["pi", pi.ACCEPTED_REVISIONS, (o) => overPiRecords(pi.createPiNormalizer(o))],
   ];
-  it.each(PACKAGES)("%s: today it accepts its own revision only, and asking for that gives the same bytes as asking for nothing", (fw, accepted, create) => {
+  it.each(PACKAGES)("%s: today it accepts its own revision only (that both give the same bytes says little until a second revision is on the list)", (fw, accepted, create) => {
     expect(accepted).toEqual([AGJSON_VERSION]);
     for (const f of cassettes(fw)) {
       const { native } = splitHostCompleteMarker(JSON.parse(readFileSync(f, "utf8")) as JsonValue[]);
@@ -83,5 +85,14 @@ describe("the option target", () => {
     for (const target of ["1.0.0-draft.8", "1.0", "", ` ${AGJSON_VERSION}`, AGJSON_VERSION.toUpperCase(), null, 1, {}, [AGJSON_VERSION]]) {
       expect(() => create({ invokeId: "x", target: target as string })).toThrow(expect.objectContaining({ name: "UnsupportedRevisionError", requested: target, accepted }) as Error);
     }
+  });
+
+  it("the check in core's README, as printed: no to a package from before the option, and to a revision that is not on the list", () => {
+    const readme = readFileSync(join(import.meta.dirname, "..", "..", "core", "README.md"), "utf8");
+    const code = /function canEmitFor[\s\S]*?\n\}/.exec(readme)![0].replace("(pkg: object, revision: string): boolean", "(pkg, revision)").replace(/\(pkg as \{[^}]*\}\)/, "pkg");
+    const canEmitFor = new Function(`${code}\nreturn canEmitFor;`)() as (pkg: object, revision: string) => boolean;
+    expect(canEmitFor({ createOpenaiNormalizer: openai.createOpenaiNormalizer }, AGJSON_VERSION)).toBe(false);
+    expect(canEmitFor(openai, "1.0.0-draft.8")).toBe(false);
+    expect(canEmitFor(openai, AGJSON_VERSION)).toBe(true);
   });
 });

@@ -53,6 +53,20 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 | `1.11.0` | 2026-12-26 | 1.0.0-rc.19 | First version. Ten live runs at Pi 1.11.0 join the replay gate with exact events and no unreviewed field: an echo and a thinking run each on Claude Haiku 5.5, Gemini 3.8 Flash and OpenAI's Responses API, a failed tool, two tools at once, a tool added after the first turn, and a cancelled run. 45 runs of the real Agent, recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs), replay to exact goldens and fold with no resync; the same runs made on 1.1.0, 1.6.0 and 1.12.0 give the same events apart from timings. Rule tests cover the provider shapes the fake provider cannot make. A model refusal and a blocked Google prompt could not be triggered live. Chat Completions was run live twice, once with an invalid key; neither run is in the gate. |
 <!-- compat:end -->
 
+## For a client on an older schema
+
+`createPiNormalizer({ target })` names the schema revision to write. **Today it accepts only this
+package's own revision, so an older schema isn't served yet.**
+
+- **Pass a value only if it is in the exported `ACCEPTED_REVISIONS`.** Any other value throws
+  an `UnsupportedRevisionError`.
+- **Don't write a revision into your code.** After an upgrade the package accepts its new
+  revision, and yours would be refused. For the package's own schema, leave `target` out.
+- **Check that the export exists.** A package from before this release ignores `target` without
+  an error. [Core's README](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#for-a-client-on-an-older-schema)
+  has a function for both checks.
+- The name, the values and the error can still change before 1.0.0.
+
 ## Approvals need your help
 
 Pi emits nothing when a run waits for a person, or when a person says no. Your

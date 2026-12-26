@@ -97,4 +97,4 @@ packageExtensions:
 # lockfile it fails ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION. NOTE (pnpm 11.25): a non-frozen
 # install APPENDS any too-young version NO older release can satisfy (an exact pin,
 # or a caret whose floor is the new release) to this list and reflows the comments; always `git diff` both yaml files after installing.
-minimumReleaseAgeExclude: []
+minimumReleaseAgeExclude: [ '@silverprotocol/core@0.12.24' ]

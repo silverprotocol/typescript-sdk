@@ -200,6 +200,20 @@ secret: it can appear in conversation text. Send the secret in the hook's
 
 If a hook URL already holds a secret, move it to a header and replace it.
 
+### For a client on an older schema
+
+`createClaudeNormalizer({ target })` names the schema revision to write. **Today it accepts only this
+package's own revision, so an older schema isn't served yet.**
+
+- **Pass a value only if it is in the exported `ACCEPTED_REVISIONS`.** Any other value throws
+  an `UnsupportedRevisionError`.
+- **Don't write a revision into your code.** After an upgrade the package accepts its new
+  revision, and yours would be refused. For the package's own schema, leave `target` out.
+- **Check that the export exists.** A package from before this release ignores `target` without
+  an error. [Core's README](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#for-a-client-on-an-older-schema)
+  has a function for both checks.
+- The name, the values and the error can still change before 1.0.0.
+
 ### Thread id
 
 Pass the host's own thread id as `createClaudeNormalizer({ threadId })`. The

@@ -285,6 +285,9 @@ importers:
       '@silverprotocol/core-draft8':
         specifier: npm:@silverprotocol/core@0.12.16
         version: '@silverprotocol/core@0.12.16'
+      '@silverprotocol/core-draft8-newest':
+        specifier: npm:@silverprotocol/core@0.12.24
+        version: '@silverprotocol/core@0.12.24'
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.12
@@ -931,6 +934,10 @@ packages:
 
   '@silverprotocol/core@0.12.16':
     resolution: {integrity: sha512-20FTS03QH8ZgCJq2QnnHHtAnnDBK45y/eCr34c9vdBLUylnDeWLiDXyCLpSSC8KEehtm018Ru9DXR2+oNNw17w==}
+    engines: {node: '>=22.12.0'}
+
+  '@silverprotocol/core@0.12.24':
+    resolution: {integrity: sha512-tTMvT9ZpI+WrBS5ElwN2/4MVdIJXBm4Kbmb0GS/oDVC0hp+GPsHbaG2wzz9Hoi8rSX3I27x7ot6/dKxulK84aA==}
     engines: {node: '>=22.12.0'}
 
   '@smithy/core@3.43.3':
@@ -2871,6 +2878,10 @@ snapshots:
   '@rolldown/pluginutils@1.1.1': {}
 
   '@silverprotocol/core@0.12.16':
+    dependencies:
+      zod: 4.6.7
+
+  '@silverprotocol/core@0.12.24':
     dependencies:
       zod: 4.6.7
 
