@@ -11,7 +11,8 @@
     "id": "msg_turn_adk_e-echo",
     "turnId": "turn_adk_e-echo",
     "threadId": "google",
-    "role": "assistant"
+    "role": "assistant",
+    "agentName": "spike"
   },
   {
     "type": "tool.start",

@@ -11,7 +11,8 @@
     "id": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
     "threadId": "google",
-    "role": "assistant"
+    "role": "assistant",
+    "agentName": "spike"
   },
   {
     "type": "state.delta",
@@ -261,7 +262,8 @@
     "id": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
     "threadId": "google",
-    "role": "assistant"
+    "role": "assistant",
+    "agentName": "spike"
   },
   {
     "type": "content.block",

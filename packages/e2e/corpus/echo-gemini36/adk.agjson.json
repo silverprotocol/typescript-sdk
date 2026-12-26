@@ -11,7 +11,8 @@
     "id": "msg_turn_adk_e-4fbfc8bb-31aa-43f9-a7e0-c6f31c612286",
     "turnId": "turn_adk_e-4fbfc8bb-31aa-43f9-a7e0-c6f31c612286",
     "threadId": "google",
-    "role": "assistant"
+    "role": "assistant",
+    "agentName": "spike"
   },
   {
     "type": "tool.start",

@@ -11,7 +11,8 @@
     "id": "msg_turn_adk_e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "turnId": "turn_adk_e-8b8afeeb-cc35-4daa-bd93-a94dc8821e8f",
     "threadId": "google",
-    "role": "assistant"
+    "role": "assistant",
+    "agentName": "spike"
   },
   {
     "type": "state.delta",
