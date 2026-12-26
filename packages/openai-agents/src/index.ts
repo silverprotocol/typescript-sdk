@@ -22,6 +22,11 @@
  * the raw Responses deltas (in the `model` carrier) carry the streamed text + the
  * per-fragment tool-call argument accumulation the spec mandates (§8.1).
  *
+ * A model that is not on the Responses API (Chat Completions, the AI SDK adapter, a
+ * host's own Model) sends no Responses event. Its reply is translated from the
+ * Agents SDK literals `output_text_delta` and `response_done` into the Responses
+ * events it would have been (`routeModelRound`).
+ *
  * The sole entry point is the STATEFUL {@link createOpenaiNormalizer} factory:
  * one fresh `StreamAssembler` per factory call holds the per-invoke closure state
  * (turn anchoring, fc_→call_id correlation, arg buffers, refusal flag) and drives
@@ -974,6 +979,8 @@ interface OpenAIResponsesCompleted {
 interface TerminalReasoningItem {
   id: string;
   summary: ReadonlyArray<{ partIndex: number; text: string }>;
+  /** The model's full reasoning (`content[]`, `reasoning_text` parts). */
+  full: ReadonlyArray<{ partIndex: number; text: string }>;
   encryptedContent?: string;
 }
 
@@ -1006,10 +1013,18 @@ function terminalReasoningItems(output: JsonValue | undefined): TerminalReasonin
         if (isJsonObject(part) && typeof part.text === "string") summary.push({ partIndex, text: part.text });
       });
     }
+    const full: { partIndex: number; text: string }[] = [];
+    const rawContent = member.content;
+    if (Array.isArray(rawContent)) {
+      rawContent.forEach((part, partIndex) => {
+        if (isJsonObject(part) && part.type === "reasoning_text" && typeof part.text === "string") full.push({ partIndex, text: part.text });
+      });
+    }
     const enc = member.encrypted_content;
     items.push({
       id,
       summary,
+      full,
       ...(typeof enc === "string" && enc.length > 0 ? { encryptedContent: enc } : {}),
     });
   }
@@ -1217,6 +1232,73 @@ function finishReasonFields(
   const finishReason = mapFinishReason(reason);
   const isFallback = finishReason === "other" || finishReason === "unknown";
   return isFallback && typeof reason === "string" ? { finishReason, finishReasonRaw: reason } : { finishReason };
+}
+
+/** A Chat Completions or AI SDK finish reason as the Responses reason
+ *  `mapFinishReason` reads; `undefined` for a normal finish. */
+function translatedFinishReason(native: string | undefined): string | undefined {
+  switch (native) {
+    case "stop":
+    case "tool_calls":
+    case "tool-calls":
+    case "function_call":
+      return undefined;
+    case "length":
+      return "max_output_tokens";
+    case "content-filter":
+      return "content_filter";
+    default:
+      return native;
+  }
+}
+
+/** Usage details as one object. The SDK can also hold a list, one per request:
+ *  counts add up. */
+function usageDetails(details: JsonValue | undefined): { [k: string]: JsonValue } | undefined {
+  if (isJsonObject(details)) return details;
+  if (!Array.isArray(details)) return undefined;
+  const out: { [k: string]: JsonValue } = {};
+  for (const entry of details) {
+    if (!isJsonObject(entry)) continue;
+    for (const [k, v] of Object.entries(JsonValue.parse(entry) ?? {})) {
+      const sum = out[k];
+      out[k] = typeof v === "number" && typeof sum === "number" ? sum + v : v;
+    }
+  }
+  return out;
+}
+
+type ReasoningPart = { partIndex: number; text: string };
+
+function joinedText(parts: readonly ReasoningPart[]): string {
+  return parts.map((part) => part.text).join("");
+}
+
+/** An SDK reasoning item's text: `rawContent` is the full reasoning, `content` a
+ *  summary, unless it is the same text again (the AI SDK adapter fills both). */
+function splitReasoning(content: unknown, rawContent: unknown): { summary: ReasoningPart[]; full: ReasoningPart[] } {
+  const parts = (v: unknown): ReasoningPart[] =>
+    (Array.isArray(v) ? v : []).flatMap((part: unknown, partIndex) => (isJsonObject(part) && typeof part.text === "string" ? [{ partIndex, text: part.text }] : []));
+  const [summary, full] = [parts(content), parts(rawContent)];
+  return { summary: joinedText(full).length > 0 && joinedText(summary) === joinedText(full) ? [] : summary, full };
+}
+
+/** The SDK's own usage as the Responses one. All zeros is what the SDK reports
+ *  when the provider sent none, so it is no usage: zero would claim a count. */
+function translatedUsage(usage: JsonValue | undefined): OpenAIResponseUsage | undefined {
+  if (!isJsonObject(usage)) return undefined;
+  const count = (v: JsonValue | undefined): number | undefined => (typeof v === "number" ? v : undefined);
+  const [input, output, total] = [count(usage.inputTokens), count(usage.outputTokens), count(usage.totalTokens)];
+  if (!input && !output && !total) return undefined;
+  const inputDetails = usageDetails(usage.inputTokensDetails);
+  const outputDetails = usageDetails(usage.outputTokensDetails);
+  return {
+    ...(input !== undefined ? { input_tokens: input } : {}),
+    ...(output !== undefined ? { output_tokens: output } : {}),
+    ...(total !== undefined ? { total_tokens: total } : {}),
+    ...(inputDetails !== undefined ? { input_tokens_details: inputDetails } : {}),
+    ...(outputDetails !== undefined ? { output_tokens_details: outputDetails } : {}),
+  };
 }
 
 // ─── tool-output content → AgBlock[] (spec §2) ────────────────────────────────
@@ -1901,10 +1983,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   let turnId: string | undefined; // current open response's turn id
   let msgId: string | undefined; // current open message id
   let responseId: string | undefined; // real response.id once known
-  // The turn of the last model reply, open or closed: the one a guardrail error
-  // is about. Undefined when that reply was one the facet could not map.
+  // One normalizer reads one run (README "Ids across invokes"), so both live as
+  // long as it does. The turn of the last model reply, open or closed: the one a
+  // guardrail error is about.
   let lastReplyTurnId: string | undefined;
   const recordedGuardrails = new Set<string>();
+  let idlessReasoning = 0; // reasoning run-items with no id, for a minted one
   // Open text streams keyed by Responses item_id (textStart once per id).
   const openTextStreams = new Set<string>();
   // OA-11 reasoning-block state. `openReasoning`: rs_ id → the message id its
@@ -2373,6 +2457,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // Record the fc_→call_id correlation (the raw argument events carry only
           // the fc_ item id, not the call_id; this mapping allows recovery).
           instanceCallIdByItemId.set(fcId, callId);
+          usedCallIds.add(callId);
           // Caller provenance (0.14.0 carry): the raw wire's snake_case
           // `caller_id` is normalized to the protocol layer's camelCase form
           // before the verbatim providerMetadata carry (see the item doc).
@@ -2388,7 +2473,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           a.toolStart({
             toolCallId: callId,
             name: ev.item.name,
-            itemId: fcId,
+            ...(translated === undefined ? { itemId: fcId } : {}),
             ...(startMeta !== undefined ? { providerMetadata: startMeta } : {}),
             messageId: msgId,
           });
@@ -2488,7 +2573,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // ENTIRE close (message + turn) instead of emitting (INV-MSG).
         // closeTurnError does NOT defer (an errored round's pending results are
         // moot, by design) — it still closes the message immediately here.
-        if (pendingRefusal) {
+        // A translated reply the provider's filter withheld whole: its refusal text is
+        // the SDK's own, so the filter's reason is the one that holds.
+        const filtered = translated !== undefined && reason === "content_filter";
+        if (!filtered && pendingRefusal) {
           finishOrDeferRound(currentTurnId, currentMsgId, textStreamIds, {
             outcome: { type: "success" },
             finishReason: "refusal",
@@ -2544,8 +2632,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         } else {
           finishOrDeferRound(currentTurnId, currentMsgId, textStreamIds, {
             outcome: { type: "success" },
-            // OA-15: an unmapped native reason also carries finishReasonRaw.
-            ...finishReasonFields(reason),
+            // An unmapped native reason also carries finishReasonRaw.
+            ...(finishUnknown ? { finishReason: "unknown" as const } : finishReasonFields(reason)),
             ...(usage !== undefined ? { usage } : {}),
           });
         }
@@ -2808,7 +2896,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   function openReasoningBlock(rsId: string): void {
     if (msgId === undefined || rsId.length === 0) return;
     if (openReasoning.has(rsId) || filledReasoning.has(rsId)) return;
-    a.emit({ type: "reasoning.start", id: rsId, messageId: msgId, itemId: rsId });
+    // A minted id is no `itemId`.
+    if (translated !== undefined) a.reasoningStart(rsId, msgId);
+    else a.emit({ type: "reasoning.start", id: rsId, messageId: msgId, itemId: rsId });
     openReasoning.set(rsId, msgId);
   }
 
@@ -2820,11 +2910,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * the Claude signature-before-stop order). The facet never consumes
    * `response.reasoning_summary_text.delta` (the raw default arm drops it), so
    * this is the ONLY place summary text is emitted — no double under INV-DELTA.
+   *
+   * Full reasoning text is not sent: the end event says that it was left out
+   * (`providerMetadata.reasoningText: "omitted"`), with a summary or without one.
    */
   function fillReasoningBlock(
     rsId: string,
     summary: ReadonlyArray<{ partIndex: number; text: string }>,
     encryptedContent: string | undefined,
+    full: ReadonlyArray<{ partIndex: number; text: string }> = [],
+    replayId: string | undefined = translated === undefined ? rsId : undefined,
   ): void {
     const mId = openReasoning.get(rsId);
     if (mId === undefined) return;
@@ -2833,6 +2928,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         a.emit({ type: "reasoning.delta", id: rsId, messageId: mId, delta: part.text, partIndex: part.partIndex });
       }
     }
+    const omitted = full.some((part) => part.text.length > 0);
     if (encryptedContent !== undefined) {
       a.emit({
         type: "reasoning.opaque",
@@ -2841,10 +2937,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         kind: "ciphertext",
         value: encryptedContent,
         provider: "openai",
-        itemId: rsId,
+        ...(replayId !== undefined ? { itemId: replayId } : {}),
       });
     }
-    a.reasoningEnd(rsId, mId);
+    const omittedMark = omitted ? openaiProviderMeta({ reasoningText: "omitted" }) : undefined;
+    if (omittedMark !== undefined) a.emit({ type: "reasoning.end", id: rsId, messageId: mId, providerMetadata: omittedMark });
+    else a.reasoningEnd(rsId, mId);
     openReasoning.delete(rsId);
     filledReasoning.add(rsId);
   }
@@ -2857,7 +2955,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     for (const item of terminalReasoningItems(output)) {
       if (filledReasoning.has(item.id)) continue;
       openReasoningBlock(item.id);
-      fillReasoningBlock(item.id, item.summary, item.encryptedContent);
+      fillReasoningBlock(item.id, item.summary, item.encryptedContent, item.full);
     }
   }
 
@@ -2883,9 +2981,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    *    LOAD-BEARING — `reduce()`'s `reasoning.opaque` handler sets `block.itemId`
    *    from it, spec §4 row for `reasoning.opaque`).
    *
-   * `id`/`itemId` reuse the `rs_…` item id (falling back to a fixed placeholder
-   * only in the defensive case the id is absent — mirrors the original T5 port,
-   * commit c1f6f71, since deleted unported until this task).
+   * `id`/`itemId` reuse the `rs_…` item id. An item with no id gets a minted `id`
+   * of its own and no `itemId`.
    *
    * `reasoningStart`/`reasoningOpaque` carry `itemId`, which the StreamAssembler
    * sugar methods do not expose a parameter for (only `reasoningDelta`/
@@ -2910,15 +3007,17 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   function driveReasoningItemCreated(item: OpenAIReasoningItem): void {
     // OA-11 dedupe: already filled from the terminal output (or an earlier run-item).
     if (item.id !== undefined && filledReasoning.has(item.id)) return;
-    // OA-11: raw `output_item.added` opened this block; no terminal output has
+    const { summary, full } = splitReasoning(item.content, "rawContent" in item ? item.rawContent : undefined);
+    // Raw `output_item.added` opened this block; no terminal output has
     // filled it yet (synthetic ordering) — fill it in place from the run-item,
     // whose `content[]` IS the raw `summary[]` (one part per index).
     if (msgId !== undefined && item.id !== undefined && openReasoning.has(item.id)) {
       const enc = item.providerData?.encrypted_content;
       fillReasoningBlock(
         item.id,
-        item.content.map((p, partIndex) => ({ partIndex, text: p.text })),
+        summary,
         typeof enc === "string" && enc.length > 0 ? enc : undefined,
+        full,
       );
       return;
     }
@@ -2933,12 +3032,17 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       }
       return;
     }
-    const id = item.id ?? "reasoning";
-    const itemId = item.id;
-    const text = item.content.map((p) => p.text).join("");
+    // An item with no id gets one of its own: two that share an id lose the second.
+    // So does an item of a translated reply: its id is not one the provider issued.
+    const providerId = item.id !== undefined && item.id.length > 0 && item.id !== "FAKE_ID" ? item.id : undefined;
+    const itemId = translated === undefined ? providerId : undefined;
+    const id = itemId ?? `reasoning_${invokeStem}_${++idlessReasoning}`;
+    const text = joinedText(summary);
+    const mark = joinedText(full).length > 0 ? openaiProviderMeta({ reasoningText: "omitted" }) : undefined;
     a.emit({ type: "reasoning.start", id, messageId: msgId, ...(itemId !== undefined ? { itemId } : {}) });
     if (text.length > 0) a.reasoningDelta(id, msgId, text);
-    a.reasoningEnd(id, msgId);
+    if (mark !== undefined) a.emit({ type: "reasoning.end", id, messageId: msgId, providerMetadata: mark });
+    else a.reasoningEnd(id, msgId);
     const encrypted = item.providerData?.encrypted_content;
     if (typeof encrypted === "string" && encrypted.length > 0) {
       a.emit({
@@ -2948,7 +3052,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         kind: "ciphertext",
         value: encrypted,
         provider: "openai",
-        ...(itemId !== undefined ? { itemId } : {}),
+        ...(providerId !== undefined ? { itemId: providerId } : {}),
       });
     }
     // OA-11: a terminal output naming this rs_ later must not open a second block.
@@ -3815,7 +3919,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         return;
       }
       // IGNORE the SDK-flattened duplicates (canonical model). On a model that is
-      // not on the Responses API they are the only copy: see `trackModelRound`.
+      // not on the Responses API they are the only copy: `routeModelRound` maps them.
       //   response_started   — duplicate of model:response.created
       //   output_text_delta  — flattened duplicate of model:response.output_text.delta
       //   response_done      — duplicate of model:response.completed
@@ -3827,73 +3931,290 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     }
   }
 
-  // ── Model streams this facet does not map ──
-  // Only the Responses API's own events (`response.*`, on the `model` carrier)
-  // are mapped. A Chat Completions model, the AI SDK adapter and a host's own
-  // Model stream their reply in other shapes, so its text, reasoning and tool
-  // calls reach no event. §8.0 "Graceful degradation" wants that visible: one
-  // non-terminal `error` for each such model round, with nothing of that reply
-  // in it. A Responses stream whose `response.*` events a host filters out or
-  // reorders reads the same. Core stamps the last turn opened on the error; after
-  // a handoff that is the source agent's closed turn, whose id holds the response
-  // id of that agent's reply.
+  // ── Replies from a model that is not on the Responses API ──
+  // A Chat Completions model, the AI SDK adapter and a host's own Model send no
+  // `response.*` event. Their reply is in the SDK's own events: the text in
+  // `output_text_delta`, and everything in `response_done`. On the Responses path
+  // both are copies. So each reply is one or the other, decided once by whether a
+  // `response.*` event came first, and never mapped from both.
+  //
+  // Such a reply is TRANSLATED into the Responses events it would have been and
+  // driven through `driveRawResponsesEvent`, so its turn, tool calls, approvals and
+  // handoffs take the same path. Its turn opens at the first event that shows a
+  // reply (a chat chunk, an AI SDK content part, a text delta, `response_done`), so
+  // a cut one closes as `turn.abort`, and `response_done` is mapped in its own push:
+  // nothing is held for `flush()`, which lands no content (INV-FLUSH).
+  //
+  // Its ids are minted: the SDK gives a message and a function call of one reply the
+  // same id, and "FAKE_ID" to every reply when the provider sends none. A minted id
+  // is never put in an `itemId`, which a host sends back to the provider.
   let roundIsResponses = false; // a `response.*` event was seen this round
-  let roundHasOther = false; // something of a reply was seen in another shape
-  let roundDone = false; // `response_done` came with no `response.*` event yet
+  let responsesCut = false; // that round had no terminal when the next one started
+  let aiSdkRound = false; // `stream-start` was seen this round
+  let lateResponses = false; // inside the late `response.*` events of a translated reply
   let justClosed = false; // the native before this one was a Responses terminal
+  let lastDone: string | undefined; // the `response_done` just mapped, if the native before this one
+  let translated: { id: string; text: string } | undefined; // the open translated reply
+  let translatedReplies = 0;
+  const translatedNativeIds = new Set<string>(); // the provider's ids of translated replies
+  // From the provider's own chunks, where the shape is known (`noteProviderChunk`).
+  let nativeFinish: string | undefined;
+  let nativeModel: string | undefined;
+  // Set while a translated reply with no known finish reason closes: the SDK's
+  // `response_done` says "completed" also for a reply cut at the token limit, so
+  // "stop" would be a guess.
+  let finishUnknown = false;
+  // The minted ids of the last translated reply, for the run-items that follow it.
+  let runItemIds: { message: string[]; reasoning: string[] } = { message: [], reasoning: [] };
+  // The function calls of translated replies, for the run-items that name them.
+  const usedCallIds = new Set<string>();
+  const translatedCalls: { native: string; id: string; name: string; args: string; reply: number; seen: Set<string> }[] = [];
+  let resumedCalls = 0; // results with no call id that no call of this run matches
 
-  function signalUnmappedRound(): void {
-    if (!roundIsResponses && (roundHasOther || roundDone)) {
-      a.emit({
-        type: "error",
-        code: "unsupported_model_stream",
-        message:
-          "A model reply arrived without the OpenAI Responses API events this package reads, so its text, reasoning and tool calls are not mapped. Likely causes: the model does not use the Responses API (Chat Completions, an AI SDK model or a custom Model class), or those events were filtered out or reordered before they reached this package.",
-        retriable: false,
-      });
-    }
+  function resetRound(): void {
     roundIsResponses = false;
-    roundHasOther = false;
-    roundDone = false;
+    aiSdkRound = false;
+    nativeFinish = undefined;
+    nativeModel = undefined;
   }
 
-  /** Follows the model rounds of the stream. Runs before `drive`, so a signal
-   *  precedes the run items of its round. */
-  function trackModelRound(native: JsonValue): void {
+  /** The finish reason and model id, from a Chat Completions chunk or an AI SDK part. */
+  function noteProviderChunk(event: { readonly [k: string]: JsonValue }): void {
+    if (event.type === undefined) {
+      if (typeof event.model === "string" && event.model.length > 0) nativeModel = event.model;
+      const choice: unknown = Array.isArray(event.choices) ? event.choices[0] : undefined;
+      if (isJsonObject(choice) && typeof choice.finish_reason === "string") nativeFinish = choice.finish_reason;
+    } else if (event.type === "response-metadata") {
+      if (typeof event.modelId === "string" && event.modelId.length > 0) nativeModel = event.modelId;
+    } else if (event.type === "finish") {
+      const reason: unknown = isJsonObject(event.finishReason) ? event.finishReason.unified : event.finishReason;
+      if (typeof reason === "string") nativeFinish = reason;
+    }
+  }
+
+  function openTranslated(): { id: string; text: string } {
+    if (translated !== undefined) return translated;
+    // A Responses reply that was cut before this one keeps a turn of its own.
+    if (responsesCut && msgId !== undefined) closeResponse();
+    responsesCut = false;
+    pendingRefusal = false; // one the last reply's run-item set
+    translated = { id: `${invokeStem}_r${++translatedReplies}`, text: "" };
+    runItemIds = { message: [], reasoning: [] };
+    driveRawResponsesEvent({ type: "response.created", response: { id: translated.id, ...(nativeModel !== undefined ? { model: nativeModel } : {}) } });
+    return translated;
+  }
+
+  function translateText(itemId: string, delta: string): void {
+    if (delta.length > 0) driveRawResponsesEvent({ type: "response.output_text.delta", item_id: itemId, delta });
+  }
+
+  /** Map a `response_done`: what did not stream, then the close. */
+  function settleTranslated(done: { readonly [k: string]: JsonValue }): void {
+    const reply = openTranslated();
+    let streamed = reply.text; // streamed text not yet found in a message
+    let other = 0;
+    for (const item of Array.isArray(done.output) ? done.output : []) {
+      if (!isJsonObject(item)) continue;
+      if (item.type === "reasoning") {
+        const id = `${reply.id}_rs${++other}`;
+        runItemIds.reasoning.push(id);
+        translateReasoning(id, item);
+      } else if (item.type === "message") {
+        const id = `${reply.id}_m${runItemIds.message.length + 1}`;
+        runItemIds.message.push(id);
+        const parts = Array.isArray(item.content) ? item.content : [];
+        for (const part of parts) {
+          if (isJsonObject(part) && part.type === "output_text" && typeof part.text === "string") streamed = translateRestOfText(id, part.text, streamed);
+          else if (isJsonObject(part) && part.type === "refusal" && typeof part.refusal === "string") {
+            // The SDK sends no delta for it. It is the reply the user should see.
+            pendingRefusal = true;
+            translateText(`${id}_refusal`, part.refusal);
+          } else a.emitExt("openai", "unparsed", { name: "response_done", part: carriedToolConfig(part) });
+        }
+      } else if (item.type === "function_call" && typeof item.callId === "string" && typeof item.name === "string") {
+        const id = `${reply.id}_fc${++other}`;
+        const args = typeof item.arguments === "string" ? item.arguments : "";
+        // A provider can send no call id (the SDK then has "") or repeat one. Two
+        // calls with one id break the fold, so the second gets an id of its own.
+        const callId = item.callId.length === 0 || usedCallIds.has(item.callId) ? unusedCallId(id) : item.callId;
+        translatedCalls.push({ native: item.callId, id: callId, name: item.name, args, reply: translatedReplies, seen: new Set() });
+        driveRawResponsesEvent({ type: "response.output_item.added", item: { id, type: "function_call", call_id: callId, name: item.name } });
+        driveRawResponsesEvent({ type: "response.function_call_arguments.done", item_id: id, arguments: args });
+      }
+      // Any other item (a hosted tool call) is mapped from its run-item.
+    }
+    const reason = translatedFinishReason(nativeFinish);
+    const usage = translatedUsage(done.usage);
+    finishUnknown = nativeFinish === undefined;
+    driveRawResponsesEvent({
+      type: "response.completed",
+      response: {
+        id: reply.id,
+        ...(usage !== undefined ? { usage } : {}),
+        ...(reason !== undefined ? { incomplete_details: { reason } } : {}),
+      },
+    });
+    finishUnknown = false;
+    translated = undefined;
+    if (typeof done.id === "string") translatedNativeIds.add(done.id);
+    resetRound();
+  }
+
+  /** Emit what of `text` has not streamed; returns the streamed text still to place. */
+  function translateRestOfText(itemId: string, text: string, streamed: string): string {
+    if (streamed.startsWith(text)) return streamed.slice(text.length);
+    if (text.startsWith(streamed)) translateText(itemId, text.slice(streamed.length));
+    // The final text is not the one that streamed: keep what clients have, and say so.
+    else a.emitExt("openai", "unparsed", { name: "response_done", text });
+    return "";
+  }
+
+  function translateReasoning(id: string, item: { readonly [k: string]: JsonValue }): void {
+    const { summary, full } = splitReasoning(item.content, item.rawContent);
+    openReasoningBlock(id);
+    const encrypted = isJsonObject(item.providerData) ? item.providerData.encrypted_content : undefined;
+    const nativeId = typeof item.id === "string" && item.id.length > 0 && item.id !== "FAKE_ID" ? item.id : undefined;
+    fillReasoningBlock(id, summary, typeof encrypted === "string" && encrypted.length > 0 ? encrypted : undefined, full, nativeId);
+  }
+
+  function unusedCallId(id: string): string {
+    return usedCallIds.has(id) ? unusedCallId(`${id}_`) : id;
+  }
+
+  /** The run-item of a translated reply, with the id its block or its call was given. */
+  function withMintedId(native: { readonly [k: string]: JsonValue }): JsonValue {
+    const { item, name: kind } = native;
+    if (!isJsonObject(item) || !isJsonObject(item.rawItem) || typeof kind !== "string") return { ...native };
+    const { rawItem } = item;
+    const ids = kind === "message_output_created" ? runItemIds.message : kind === "reasoning_item_created" ? runItemIds.reasoning : [];
+    const id = ids.shift();
+    if (id !== undefined) return { ...native, item: { ...item, rawItem: { ...rawItem, id } } };
+    if (typeof rawItem.callId !== "string") return { ...native };
+    // The SDK streams a reply's run-items before the next reply, so a call of the
+    // latest reply is tried first, and a call that has its result never: an approval
+    // must not name a call that already ran. Calls of one reply that share this id
+    // are told apart by the tool's name, the arguments when the run-item has them,
+    // and their order. A result is never that of a call still waiting for approval.
+    const done = (call: { seen: Set<string> }): boolean => call.seen.has("tool_output") || call.seen.has("handoff_occurred");
+    const open = translatedCalls
+      .filter((call) => call.native === rawItem.callId && call.name === rawItem.name && !call.seen.has(kind) && !done(call))
+      .sort((x, y) => y.reply - x.reply);
+    // Of several transfers in one reply the SDK takes the first. Older versions send
+    // the others' result ("ignoring this one") before it, as a plain `tool_output`; a
+    // transfer that failed has a `tool_output` marked as executed.
+    const free = open.filter((c) => !c.seen.has("tool_approval_requested"));
+    const ignored = kind === "tool_output" && item.executionStatus !== "executed" && free[0]?.seen.has("handoff_requested") === true;
+    const call =
+      typeof rawItem.arguments === "string"
+        ? (open.find((c) => c.args === rawItem.arguments) ?? open[0])
+        : ((ignored ? free[1] : undefined) ?? free[0] ?? open[0]);
+    if (call === undefined) {
+      // A result of an earlier invoke's call. With no id of its own, it gets one of
+      // this invoke's: the resume turn and message take theirs from it, and two with
+      // the same would break the fold.
+      // An empty id that a Responses call of this run has is that call's.
+      const resumed = rawItem.callId.length === 0 && !usedCallIds.has("") && (kind === "tool_output" || kind === "handoff_occurred");
+      const callId = resumed ? unusedCallId(`${invokeStem}_resumed_fc${++resumedCalls}`) : rawItem.callId;
+      usedCallIds.add(callId);
+      return resumed ? { ...native, item: { ...item, rawItem: { ...rawItem, callId } } } : { ...native };
+    }
+    call.seen.add(kind);
+    return { ...native, item: { ...item, rawItem: { ...rawItem, callId: call.id } } };
+  }
+
+  /**
+   * Follows the model rounds of the stream and translates a reply that is not on
+   * the Responses API. Returns the native to drive, or `undefined` when it is used
+   * up here. Runs before `drive`, so a reply's events precede its run-items.
+   */
+  function routeModelRound(native: JsonValue): JsonValue | undefined {
     const afterTerminal = justClosed;
+    const doneBefore = lastDone;
     justClosed = false;
-    const data = isJsonObject(native) && native.type === "raw_model_stream_event" && isJsonObject(native.data) ? native.data : undefined;
+    lastDone = undefined;
+    if (!isJsonObject(native)) return native;
+    const data = native.type === "raw_model_stream_event" && isJsonObject(native.data) ? native.data : undefined;
     if (data?.type === "model" && isJsonObject(data.event)) {
-      const { type } = data.event;
+      const { type, response } = data.event;
       if (typeof type === "string" && type.startsWith("response.")) {
-        // `response_done` copies the Responses terminal beside it. The SDK sends
-        // it just before; a stream that has it just after reads the same.
         const terminal = type === "response.completed" || type === "response.incomplete" || type === "response.failed";
+        const id = isJsonObject(response) && typeof response.id === "string" ? response.id : undefined;
+        const ofTranslated = id !== undefined && translatedNativeIds.has(id);
+        if (type === "response.created" && translated === undefined && !ofTranslated) lateResponses = false;
+        // The first decision holds: a reply already mapped from the SDK's events is
+        // not mapped again from its late Responses events. They are only named: one can
+        // hold the full reasoning, which this version does not send.
+        if (translated !== undefined || ofTranslated || lateResponses || (terminal && !roundIsResponses && doneBefore !== undefined)) {
+          lateResponses = !terminal;
+          a.emitExt("openai", "unparsed", { name: "late-response-event", event: type });
+          return undefined;
+        }
+        resetRound();
+        runItemIds = { message: [], reasoning: [] };
+        responsesCut = false;
         roundIsResponses = !terminal;
         justClosed = terminal;
-        roundHasOther = false;
-        roundDone = false;
-        return;
+        return native;
       }
-      if (roundDone) signalUnmappedRound();
-      // A chat chunk has no `type`; `stream-start` opens every AI SDK stream.
-      if (type === undefined || type === "stream-start") roundHasOther = true;
-      return;
+      if (roundIsResponses) return native;
+      noteProviderChunk(data.event);
+      if (type === "stream-start") aiSdkRound = true;
+      if (type === "error" && aiSdkRound) {
+        // The adapter throws this error to the host next. It can hold the request and
+        // its headers, so it is only named here.
+        a.emitExt("openai", "unparsed", { name: "ai-sdk-error" });
+        return undefined;
+      }
+      // A chat chunk has no `type`; one with no choice (usage, a content-filter
+      // preface) shows no reply yet. Nor do the AI SDK parts named here.
+      const shows =
+        type === undefined
+          ? Array.isArray(data.event.choices) && data.event.choices.length > 0
+          : aiSdkRound && !["stream-start", "response-metadata", "raw", "finish", "error"].includes(String(type));
+      if (shows) openTranslated();
+      return native;
     }
-    if (roundDone || data?.type === "response_started") signalUnmappedRound();
-    if (data?.type === "output_text_delta") roundHasOther = true;
+    if (native.type === "__host_error__") {
+      translated = undefined; // the error closes the open turn
+      resetRound();
+    }
+    if (native.type === "run_item_stream_event") return withMintedId(native);
+    if (data?.type === "response_started") {
+      lateResponses = false;
+      responsesCut = roundIsResponses;
+      if (translated !== undefined) {
+        closeResponse(); // cut: its turn is aborted at flush, as a cut Responses one is
+        translated = undefined;
+      }
+      resetRound();
+    }
+    // Among the late Responses events of a reply that is already closed, this is a copy.
+    const lateCopy = lateResponses && translated === undefined;
+    if (data?.type === "output_text_delta" && !roundIsResponses && !lateCopy && typeof data.delta === "string") {
+      const reply = openTranslated();
+      reply.text += data.delta;
+      translateText(`${reply.id}_m1`, data.delta);
+    }
     if (data?.type === "response_done") {
-      if (roundIsResponses || afterTerminal) {
-        roundIsResponses = false;
-        roundHasOther = false;
-      } else roundDone = true;
+      const done = isJsonObject(data.response) ? data.response : {};
+      const key = JSON.stringify(done);
+      // On the Responses path this is a copy: the SDK sends it just before the
+      // terminal, and a reordered stream anywhere after it.
+      const copy = roundIsResponses || afterTerminal || (typeof done.id === "string" && (done.id === responseId || closedResponses.has(done.id)));
+      if (copy) resetRound();
+      else {
+        if (doneBefore !== key) settleTranslated(done);
+        else a.emitExt("openai", "unparsed", { name: "late-response-event", event: "response_done" }); // the same event twice
+        lastDone = key;
+      }
     }
+    return native;
   }
 
   return {
-    push(native: JsonValue): AgEvent[] {
-      trackModelRound(native);
-      if (!roundIsResponses && (roundHasOther || roundDone)) lastReplyTurnId = undefined;
+    push(pushed: JsonValue): AgEvent[] {
+      const native = routeModelRound(pushed);
+      if (native === undefined) return a.drain();
       // LV: a host may push the SDK's LIVE stream objects (undefined members,
       // Dates, class instances, cycles), not the JSON round-tripped shape the
       // corpus records, and the carried-member `JsonValue.parse` sites threw a
@@ -3919,7 +4240,6 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       return a.drain();
     },
     flush(): AgEvent[] {
-      signalUnmappedRound();
       // O1 (INV-FLUSH as amended; fold/flush option 1): release the deferred
       // closes FIRST — they are older rounds, so their message.end precedes the
       // live response's (insertion order, CB-16) — as paused / verbatim /
