@@ -36,6 +36,7 @@ import {
   RunState,
   setTracingDisabled,
   type Tool,
+  webSearchTool,
 } from "@openai/agents";
 import { aisdk } from "@openai/agents-extensions/ai-sdk";
 import { createAnthropic } from "@ai-sdk/anthropic";
@@ -103,6 +104,10 @@ export interface OpenaiCaptureRunInput extends CaptureRunInput {
   /** Leg 1's output: receives the serialized RunState when the run stops on an interruption. */
   onRunState?: (serializedRunState: string) => void;
 }
+
+/** The tool the `openaiWebSearch` knob adds, and the harness's proof that this
+ *  agent honors the knob (its knob guard, KNOB_SUPPORT). */
+export const OPENAI_WEB_SEARCH_TOOL = "web_search";
 
 export type OpenaiApprovalPlan =
   | { mode: "interrupt"; onRunState: (serializedRunState: string) => void }
@@ -184,7 +189,7 @@ export function serializeInterruptedRun(result: {
 
 /** Where an agent's tools come from: the MCP servers (default), or the
  *  approval knob's approval-gated copies of their tools. */
-export type OpenaiToolSource = { mcpServers: MCPServer[] } | { tools: Tool[] };
+export type OpenaiToolSource = { mcpServers: MCPServer[]; tools?: Tool[] } | { tools: Tool[] };
 
 /**
  * The handoff knob (the nested-turn capture, 2026-09-24: a live
@@ -368,7 +373,7 @@ export async function* runOpenaiCapture(input: OpenaiCaptureRunInput): AsyncIter
     // approval-gated `tools`; otherwise the agent is built exactly as before.
     const model = await openaiCaptureModel(input.model ?? FALLBACK_MODEL, input.modelApi, apiKey);
     const toolSource: OpenaiToolSource =
-      approval === undefined ? { mcpServers } : { tools: withRequiredApproval(await getAllMcpTools(mcpServers)) };
+      approval === undefined ? { mcpServers, ...(input.webSearch === true ? { tools: [webSearchTool()] } : {}) } : { tools: withRequiredApproval(await getAllMcpTools(mcpServers)) };
     // The main agent, handing off to the handoff knob's targets (if any).
     const agent = openaiMainAgent(input, {
       model,

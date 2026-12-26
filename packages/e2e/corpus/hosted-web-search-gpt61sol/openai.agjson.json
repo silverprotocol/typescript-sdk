@@ -1,0 +1,323 @@
+[
+  {
+    "type": "turn.start",
+    "seq": 0,
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "threadId": "openai"
+  },
+  {
+    "type": "message.start",
+    "seq": 1,
+    "id": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "threadId": "openai",
+    "role": "assistant",
+    "model": "gpt-6.1-sol"
+  },
+  {
+    "type": "reasoning.start",
+    "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "itemId": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "seq": 2
+  },
+  {
+    "type": "text.start",
+    "seq": 3,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "role": "assistant",
+    "providerMetadata": {
+      "phase": "final_answer"
+    }
+  },
+  {
+    "type": "text.delta",
+    "seq": 4,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": "As of December 26, 2026",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 5,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": ", **Node.js ",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 6,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": "26 (Lithium)**",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 7,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": " is the current Active L",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 8,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": "TS line, according",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 9,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": " to the official Node",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 10,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": ".js release schedule.",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 11,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": " ",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 12,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": "([github.com](https://github.com/nodejs/Release))",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 13,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": " It entered Active LTS",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 14,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": " on October 28",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 15,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": ", 2026",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 16,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": ", and is scheduled to enter",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 17,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": " Maintenance on October ",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 18,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": "20, 2027",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 19,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": ". ",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "text.delta",
+    "seq": 20,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "delta": "([github.com](https://github.com/nodejs/Release))",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "reasoning.opaque",
+    "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "kind": "ciphertext",
+    "value": "gAAAAABrL3U8c3p6lJVMnRbpaNUA4AtYVNty_sn33ee3iromz757R6q-mhEQm70t3_Febt4ZVAby3CURRn1DAgCOaapY-tSaNijlbs6QgCE_J-U6P9492rhqEc3U-CrGp4684fl989SJse3eJ7_mFuA2E3SB2pMQ531fcyDToTBoi0yboKiHLkzuhjNp3hrn_icypPEX1Dcr3kdTSZGxHb0Rc9FF2liuICZxn4R1Um_GnfbrTaFfWa4teYxPhFqZRxr3yhLdTKJMaeOmi884Fc5_nMm88AxFbOiRsVnpX5fDkR6-G7vv5Bv8_twEO9m82QpACDs0uRDIAMvlK43YH0wh6c8nSKH-U4NZCCcnqTz2Tr4Ua-xs0ceznEkCMMFAY0hJyA6NVmHNS7ISepxYo7fwLUyhyfPxFVrvG5IS-k1QANwzSg4ifLPI03Bul3NmEb1-boyeCxY3isghHpKmtp6fxZAL3Ac0h10toUQdlk3LRKuM6I6zwbG-uMe_Q_oEF7Ez6U9WezJdSpxv9-VnmYKYlQqGwPkK8RL88Qwzq3taFkNu6hrSYhf3l9I_FGAxI-BDJ61aAzDc-2fIcquQtTUbPRDKjb-GESkcin97hbGP2gtnaAl4Ze4QM7j5SLNCSRUJpHc0UUsIrkdGq6-4OGQs0bz8LqzqI_rP-CUBtL3uEMVF_6hGvV6jnSQcwt4GxEk87quha19eylQinSBcOMUJPQa3z0di9qvg-9k9dKwiyCE3Rwg2U9han05uLSiljfjRaHUZxl9xgyebWwsG00pMNHD63vWjlSd_Gfc6J1F_JcBUEQ1GH16JhbqAWsC9s-FxydqAHXPVml_867ECkTmjGsGTVFFON99s3hRTepRKEiOtsZdz3AsqP67ZTPiUAAnGU4FXwQPXgu5kwpA3rsfBEeKuULxi0vyBxmCaVrEIWOAKRjTXjcQEn59vK5gafYb6s2pHpoZfyHnNjKRqPo-4ict87yGG2rfnKIEqQeSt7UlFm0htP5UqlyPzh9ENlmcmzid9RMcVOuKoqHxZSc1dT_tmpQN_8YoEcL9rHz0lp_P0ShFnh8GYo9hy5xgtXSlV1cOfsMGKy8l8TO9dDKWezzOeCSQVhNd43vMnrh8YDhHlcXGoKu8nJkChyY3X8NJGcei_SYOw72Cco3CeDVg4TEFeXESrvlLIs8HccvQN2_P6a5_3Z6HQB7n1tVDBMa2glIy1gYX9vzMMJ7WEsJ5Rx6Bc8F9X-YEf33HG9R1u8WrEVaAo43bRZOFC0ZsEvk4KOTca-cbWpmkITqsJdmlGjkJuu7Lla9m4b8JILHh0S3susXnf1fozQM9Zvp3VQIYK_76ZMyHPv_Qcun09corqN6Rk0ogn8zbrHH0vbzGLPxsNUG4kaQ0aSWKEH3ODWcbENVj1d40wlHdlnwQneUiCAG-4Zmt15OR5R4azzB_aypBfE8_gNnJo1a-ZxepdXaBXHsi3oCE7fUssMUDJiYaOGF1vfIjtdjzToGuqo-z4Kg36Wm9q1keJP6YmtT993EdXRGaQhFSCfsKgT8Ibp8mVVLK0U75gAyO0LqQ4Bce8qluPTkmGFNal4i9nSIBQIcHjdd16GLUMlGI8fBbocCl-t1XEk0VeN60B9sDaZsVBKTiDSbEYnQ_Ll0Ke_zJHYgiQAoSTJNE6acb72lFi8Uxj3hG-DZGqeU4MMJwAHN3yNTiALkToDEK1FYWyKf6DW9o_fs3jNM4zWhs1fOwEzaYARZvg00qWbLwmE0SRAHn9uqFAHbQDSKxBjiOrr8HTRDF81FS5pzl8Xbp334V8VZYwF5N4IyXaI31Tr5Z-lwDQbEr2i0hice3PieZhbu0_HFjhUOrHMs_Vhdz6p64nSnm6i3SE8WlpNsiwC_XUnD5GBx4TNYX-wTG7KQqBSyKe1JsTUXc6Z0XY5iSB3U7lOACumFLqx6X63VfX0J0ZlRJUW4yBsmp2ntsZmq1q0f7Cf-P5LhwvdQSFY84k588auLsfncHarLtr7SDnCnAUd19wgy4E_K-CG2IEbeQaw5n-lEahuZmOanlBRs2tatbgMp880e2IOHo9V0-fW52FjwAjnmwStDPvz9CM7BKvmJvYovtgrUCqJUP38qZAdBSYmcEaz9vGEz_yYeIaH1y7dT_eUVn3alkS2TTO9AFAfbXu1qZYrnmAgnVif6M3Vvsu2W6IJ6Uq-TM-oz4uxfJHfxca-68fvPnqTiLGDQ2-BXnPFsfrqB_3KIz4q_aqew5HJxaDKcMw-wuKHrpzcUOLfGPQYHSSCs3SjMVhsEEXvpbyujtXoPB_3AKGt27CFhvPmWhUfJmRBwiNrph0hGwzQMBQdAuGK-Agwyml8fTaKHmNDHXRFkR825IDYmM_FdVmDdSVkoIVSyW4rH_Qi7p_pSu1NXZef-u3EF4a0bLnZY4v3CjoGg-hSePsRk5gCtlMve4iubCiFYfxfmogu7oOK9wVGPZmi4lP9ngLoEfq2sh7A5lj5LLVAUl2SYPmCJSh41qD-kNFnlfBUU--JUbKUXsl6UElSy0QiwEhyjd7QGQsDaoTCN2llhyCg2E2bvcRw7YKG-rUintsuT7bn1ffCEmVMV_opFQgR0F1Nh1yV4z0l-trSkljfv6xuG3wqM8ol6nLkiWCjoTv4kdNVTMyLndiq2Zi-DcjstaS7srRw8e-CGpd0SCMc6vEL5MeKUKkTvrijye0U0LXfQ==",
+    "provider": "openai",
+    "itemId": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "seq": 21
+  },
+  {
+    "type": "reasoning.end",
+    "seq": 22,
+    "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "seq": 23,
+    "type": "ext.openai.unparsed",
+    "name": "usage-details",
+    "raw": {
+      "input_tokens_details": {
+        "cache_write_tokens_details": {
+          "ttl_12h_tokens": 0,
+          "ttl_30m_tokens": 4500
+        }
+      }
+    }
+  },
+  {
+    "type": "tool.start",
+    "seq": 24,
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "toolCallId": "ws_03b409dd1de31f92006b2f753618c887d0af3e2bdfd6677854",
+    "name": "web_search_call",
+    "itemId": "ws_03b409dd1de31f92006b2f753618c887d0af3e2bdfd6677854",
+    "providerExecuted": true,
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 25,
+    "toolCallId": "ws_03b409dd1de31f92006b2f753618c887d0af3e2bdfd6677854",
+    "delta": "{\"type\":\"search\",\"queries\":[\"site.nodejs.org release schedule 2026 active LTS Node.js\",\"site:github.com/nodejs/Release schedule 2026 24 26\"],\"query\":\"site.nodejs.org release schedule 2026 active LTS Node.js\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 26,
+    "toolCallId": "ws_03b409dd1de31f92006b2f753618c887d0af3e2bdfd6677854",
+    "input": {
+      "type": "search",
+      "queries": [
+        "site.nodejs.org release schedule 2026 active LTS Node.js",
+        "site:github.com/nodejs/Release schedule 2026 24 26"
+      ],
+      "query": "site.nodejs.org release schedule 2026 active LTS Node.js"
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 27,
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "toolCallId": "ws_03b409dd1de31f92006b2f753618c887d0af3e2bdfd6677854",
+    "content": [],
+    "outcome": "ok"
+  },
+  {
+    "type": "tool.start",
+    "seq": 28,
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "toolCallId": "ws_03b409dd1de31f92006b2f7538cbc087d0b9b4cbc8c864cc9e",
+    "name": "web_search_call",
+    "itemId": "ws_03b409dd1de31f92006b2f7538cbc087d0b9b4cbc8c864cc9e",
+    "providerExecuted": true,
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "tool.args.delta",
+    "seq": 29,
+    "toolCallId": "ws_03b409dd1de31f92006b2f7538cbc087d0b9b4cbc8c864cc9e",
+    "delta": "{\"type\":\"open_page\",\"url\":\"https://github.com/nodejs/Release\"}"
+  },
+  {
+    "type": "tool.args.assembled",
+    "seq": 30,
+    "toolCallId": "ws_03b409dd1de31f92006b2f7538cbc087d0b9b4cbc8c864cc9e",
+    "input": {
+      "type": "open_page",
+      "url": "https://github.com/nodejs/Release"
+    }
+  },
+  {
+    "type": "tool.done",
+    "seq": 31,
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "toolCallId": "ws_03b409dd1de31f92006b2f7538cbc087d0b9b4cbc8c864cc9e",
+    "content": [],
+    "outcome": "ok"
+  },
+  {
+    "type": "text.end",
+    "seq": 32,
+    "id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
+    "messageId": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "citations": [
+      {
+        "kind": "url",
+        "url": "https://github.com/nodejs/Release",
+        "citedText": "([github.com](https://github.com/nodejs/Release))",
+        "indexFrame": "response",
+        "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
+        "startIndex": 134,
+        "endIndex": 183
+      },
+      {
+        "kind": "url",
+        "url": "https://github.com/nodejs/Release",
+        "citedText": "([github.com](https://github.com/nodejs/Release))",
+        "indexFrame": "response",
+        "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
+        "startIndex": 286,
+        "endIndex": 335
+      }
+    ]
+  },
+  {
+    "type": "message.end",
+    "seq": 33,
+    "id": "msg_turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097"
+  },
+  {
+    "type": "turn.done",
+    "seq": 34,
+    "turnId": "turn_resp_03b409dd1de31f92006b2f7533ff8887d0a84903c84dee9097",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 12512,
+      "outputTokens": 201,
+      "totalTokens": 12713,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 4500,
+      "reasoningTokens": 102
+    }
+  }
+]

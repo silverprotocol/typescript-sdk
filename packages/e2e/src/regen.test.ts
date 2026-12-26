@@ -99,6 +99,7 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   { scenario: "single-tool-call", framework: "adk" },
   { scenario: "text-only", framework: "adk" },
   { scenario: "tool-error", framework: "adk" },
+  { scenario: "hosted-web-search-gpt61sol", framework: "openai" },
   { scenario: "sse-text-tool-gemini38", framework: "adk" },
   { scenario: "sse-text-tool-outputkey-gemini38", framework: "adk" },
   // 2026-07-25 (workspace#2 + seed-enrollment repair): the two new live

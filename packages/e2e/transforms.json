@@ -299,5 +299,12 @@
     "[*]._meta.silverprotocol/piToolRun.durationMs"
   ],
   "[*].durationMs": "[*]._meta.silverprotocol/piToolRun.durationMs",
-  "[*].isError": "[*].outcome"
+  "[*].isError": "[*].outcome",
+  "[*].data.event.annotation.type": "[*].citations[*].kind",
+  "[*].data.event.annotation_index": "[*].citations[*].kind",
+  "[*].data.event.item.content[*].annotations[*].type": "[*].citations[*].kind",
+  "[*].data.event.part.annotations[*].type": "[*].citations[*].kind",
+  "[*].data.event.response.output[*].content[*].annotations[*].type": "[*].citations[*].kind",
+  "[*].data.response.output[*].content[*].providerData.annotations[*].type": "[*].citations[*].kind",
+  "[*].item.rawItem.content[*].providerData.annotations[*].type": "[*].citations[*].kind"
 }

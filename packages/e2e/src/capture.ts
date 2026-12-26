@@ -200,6 +200,7 @@ export async function runCapture(
       ...(scenario.openaiModelApi !== undefined ? { modelApi: scenario.openaiModelApi } : {}),
       ...(scenario.piLateTool !== undefined ? { lateTool: scenario.piLateTool } : {}),
       ...(scenario.piCancel !== undefined ? { cancelAtText: true } : {}),
+      ...(scenario.openaiWebSearch !== undefined ? { webSearch: true as const } : {}),
     };
 
     let runError: string | undefined;

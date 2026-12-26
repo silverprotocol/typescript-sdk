@@ -138,8 +138,8 @@ export interface CaptureRunInput {
    *  one response can carry more than one transfer. See scenario.ts
    *  `openaiHandoffs`. */
   handoffs?: ReadonlyArray<{ name: string; instructions: string; handoffDescription?: string }>;
-  /** vercel-ai only: add OpenAI's provider-executed web search tool. See
-   *  scenario.ts `vercelWebSearch`. */
+  /** vercel-ai and openai-agents: add OpenAI's hosted web search tool. See
+   *  scenario.ts `vercelWebSearch` and `openaiWebSearch`. */
   webSearch?: boolean;
   /** vercel-ai only: the AI SDK provider to run through instead of OpenAI's
    *  Responses API. See scenario.ts `vercelProvider`. */

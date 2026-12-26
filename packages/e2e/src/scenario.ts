@@ -275,6 +275,9 @@ export const Scenario = z.object({
   // Cancel knob (pi only, 2026-12-26): the run is aborted at the first text the
   // model streams, so the recording holds events with the abort signal set.
   piCancel: z.literal(true).optional(),
+  // Hosted web search knob (openai-agents only, 2026-12-26): the agent gets
+  // OpenAI's own web search tool, so the reply cites pages it found.
+  openaiWebSearch: z.literal(true).optional(),
   // Live (bidi) knob (google-adk only, 2026-09-25): the capture runs
   // runner.runLive with a LiveRequestQueue (agents/google-adk/live.ts).
   // `prompt` is the first user content. `bargeIn` is one barge-in or a list:

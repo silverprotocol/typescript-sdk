@@ -398,6 +398,8 @@ const OPENAI_SEEDS = [
   "chat-handoff-gpt61terra",
   "adapter-think-haiku55",
   "adapter-think-gemini38",
+  // The model uses OpenAI's hosted web search and cites a page it found.
+  "hosted-web-search-gpt61sol",
 ] as const;
 
 /**

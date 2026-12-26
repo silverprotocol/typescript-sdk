@@ -311,7 +311,7 @@ async function freePort(): Promise<number> {
  */
 export const KNOB_SUPPORT: Readonly<
   Record<
-    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey",
+    "preToolUseDecision" | "resumeFrom" | "toolApproval" | "adkWorkflow" | "adkStateScript" | "adkCrossSessionState" | "adkSafetySettings" | "adkStreamingMode" | "adkOutputSchema" | "adkContextCache" | "claudeSubagents" | "openaiHandoff" | "openaiHandoffs" | "adkLive" | "vercelWebSearch" | "vercelProvider" | "openaiModelApi" | "piLateTool" | "piCancel" | "adkOutputKey" | "openaiWebSearch",
     { frameworks: readonly Framework[]; proof?: string | Partial<Record<Framework, string>> }
   >
 > = {
@@ -331,6 +331,7 @@ export const KNOB_SUPPORT: Readonly<
   claudeSubagents: { frameworks: ["claude"], proof: "claudeSubagentOptions" },
   openaiHandoff: { frameworks: ["openai"], proof: "openaiHandoffAgent" },
   openaiHandoffs: { frameworks: ["openai"], proof: "openaiHandoffAgents" },
+  openaiWebSearch: { frameworks: ["openai"], proof: "OPENAI_WEB_SEARCH_TOOL" },
   adkLive: { frameworks: ["adk"], proof: "runAdkLiveCapture" },
   vercelWebSearch: { frameworks: ["vercel"], proof: "VERCEL_WEB_SEARCH_TOOL" },
   vercelProvider: { frameworks: ["vercel"], proof: "VERCEL_PROVIDERS" },
@@ -396,6 +397,9 @@ export function assertAdkShapeHonors(scenario: Scenario): void {
 }
 
 export function assertKnobsHonored(scenario: Scenario, framework: Framework, agentModule: object): void {
+  if (scenario.openaiWebSearch !== undefined && (scenario.toolApproval ?? scenario.openaiHandoff ?? scenario.openaiHandoffs) !== undefined) {
+    throw new Error(`e2e:capture: scenario "${scenario.name}" sets openaiWebSearch with an approval or a handoff, which the openai capture agent does not combine. No capture attempted.`);
+  }
   for (const [knob, support] of Object.entries(KNOB_SUPPORT)) {
     if ((scenario as Record<string, unknown>)[knob] === undefined) continue;
     if (!support.frameworks.includes(framework)) {
