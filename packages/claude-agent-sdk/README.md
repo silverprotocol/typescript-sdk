@@ -267,15 +267,14 @@ Before you resume a session with a parked call:
   still ends as a success. Keep the message until no call is parked.
 - **Resume with `answer`** from the example in "Answering an approval". It sends a message
   only where Claude Code needs one. With a message, even an empty string, Claude Code drops
-  the next parked call if the resumed run pauses again, and a yes for that one runs nothing
-  (seen from SDK 0.3.319 on). Without one, a tool made with `createSdkMcpServer` does not run.
+  the next parked call if the resumed run pauses again, and a yes for that one runs nothing.
+  Without one, a tool made with `createSdkMcpServer` does not run.
 - **Only one call of a response stays parked.** If your hook defers two, SDK
   0.3.358 keeps the first; 0.3.348 and 0.3.292 keep the last. The other call gets
   no ask.
 - **A tool made with `createSdkMcpServer`:** the resume first closes a turn as
   `turn.error` (`tool_deferred_unavailable`), then runs the tool and answers in a
-  second turn, so read on to the end. On SDK versions before
-  0.3.319 an approved call often did not run in our tests.
+  second turn, so read on to the end.
 
 ### Answering an approval
 
@@ -337,8 +336,6 @@ With the Claude Agent SDK:
   in the versions and the ways we tested.
   What counts is the Claude Code that runs: if your app starts its own
   (`pathToClaudeCodeExecutable`), it needs version 2.1.339 or newer.
-- **Before SDK 0.2.89 there is no pause:** Claude Code ignores `defer`. A call that only reads
-  runs at once, and other calls go on as if you had no hook.
 - **With every version, do not allow a tool in advance if its calls need approval:** not in
   `allowedTools`, not by an allow rule in the settings, not by `bypassPermissions`, and for
   file changes not by `acceptEdits`. On the older versions this is not enough, because Claude
@@ -654,9 +651,8 @@ abort.abort();
 Claude Code was busy waits in its queue. One `interrupt()` stops only the current
 answer; the waiting message then runs, also after `abort()`, and can start tools.
 The loop goes on until `still_queued` is empty, but a message without a `uuid`
-waits and is not in that list. SDK 0.3.199 and older do not send the list. So
-without `uuid`s, or on such a version, keep waiting messages in your own queue
-and send the next one only when the current answer has ended.
+waits and is not in that list. So without `uuid`s, keep waiting messages in your
+own queue and send the next one only when the current answer has ended.
 
 **Send nothing new while you stop a run.** A message sent during the loop can
 still run and start tools. The number of waiting messages does not matter: with
