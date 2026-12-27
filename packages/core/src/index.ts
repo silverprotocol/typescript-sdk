@@ -9,4 +9,4 @@ export * from "./input-check.js";
 export * from "./persist.js";
 export * from "./target-revision.js";
 export { copyJson } from "./copy-json.js";
-export { INVALID_REQUEST_TEXT, publicErrorObject, publicErrorText } from "./error-text.js";
+export { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";

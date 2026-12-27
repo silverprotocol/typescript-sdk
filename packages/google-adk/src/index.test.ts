@@ -4300,7 +4300,7 @@ describe("createAdkNormalizer — push() reads a live native as plain JSON (SPEC
     expect(raw(out, "route")).toBe("r");
   });
 
-  it("an Error becomes {name, message, ...its own enumerable members}; its stack never rides", () => {
+  it("an Error becomes its name, message and code; its stack never rides", () => {
     class QuotaError extends Error {
       override name = "QuotaError";
     }
@@ -4310,7 +4310,7 @@ describe("createAdkNormalizer — push() reads a live native as plain JSON (SPEC
     const out = pushAll(live({ output: { plain: new Error("returned as a value"), withFields, custom: new QuotaError("over"), enumerableStack } }));
     expect(raw(out, "output")).toEqual({
       plain: { name: "Error", message: "returned as a value" },
-      withFields: { name: "TypeError", message: "bad input", code: "E1", detail: { retry: false } },
+      withFields: { name: "TypeError", message: "bad input", code: "E1" },
       custom: { name: "QuotaError", message: "over" },
       enumerableStack: { name: "Error", message: "s" },
     });
