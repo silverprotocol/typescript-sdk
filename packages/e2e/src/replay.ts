@@ -302,7 +302,7 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
         : fw === "vercel"
           ? createVercelNormalizer({ invokeId: "vercel" })
           : fw === "pi"
-            ? overPiRecords(createPiNormalizer({ invokeId: "pi" }))
+            ? overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true })) // the census counts what can be carried
           : // `opts.threadId` pins one thread across the invokes of a pair (c20:
             // a deferred call and its forked resume carry different session
             // ids, so without it each invoke folds on its own thread).

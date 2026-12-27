@@ -480,7 +480,7 @@ export async function loadFrameworkDeps(
     assertKnobsHonored(scenario, framework, agent);
     // The same fixed id stem replay uses (replay.ts); each line carries the
     // run's abort signal beside the event (pi-record.ts).
-    return { runAgentCapture: agent.runPiCapture, createNormalizer: () => overPiRecords(createPiNormalizer({ invokeId: "pi" })) };
+    return { runAgentCapture: agent.runPiCapture, createNormalizer: () => overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true })) };
   }
   const [adkAgent, workflowAgent, liveAgent, { createAdkNormalizer }] = await Promise.all([
     import("./agents/google-adk/run.js"),

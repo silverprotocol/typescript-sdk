@@ -46,8 +46,15 @@ import {
   AgPausedAsk,
   AgProviderMeta,
   AgUsage,
+  REQUEST_FAILED,
   StreamAssembler,
+  TOOL_FAILED,
+  checkCarryErrorText,
   copyJson,
+  failureOf,
+  publicErrorCode,
+  publicErrorObject,
+  publicErrorText,
   toJsonValueSafe,
   withAtomicPush,
   AGJSON_VERSION,
@@ -58,7 +65,8 @@ import {
 
 /** `type` of the event a host pushes when the run itself threw and Pi emitted
  *  no terminal (the low-level `agentLoop()`): `{type, message, code?, usage?}`.
- *  `usage` is an AgJSON usage for work no Pi event reported. */
+ *  `usage` is an AgJSON usage for work no Pi event reported. Write `message` for
+ *  your users: it always goes out, so never pass on the text of a caught error. */
 export const PI_HOST_ERROR = "__host_error__";
 
 /**
@@ -102,6 +110,12 @@ export interface PiNormalizerOptions {
   /** The thread the host persists this run under. Pi reports none, so without
    *  it the placeholder `"pi"` is stamped, which is not a thread identity. */
   threadId?: string;
+  /** Whether clients get the reason of a failure that Pi or the provider worded:
+   *  a failed run, a refusal, a tool that threw, arguments Pi could not read.
+   *  Default `false`: a fixed text stands in its place. With `true` the reason is
+   *  carried with known credential forms removed. That is no guarantee: a secret
+   *  in another form passes. */
+  carryErrorText?: boolean;
   /**
    * The schema revision to emit for, when a client reads an older one: a value of
    * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
@@ -165,17 +179,23 @@ function systemCounts(m: { [k: string]: unknown }): Rec {
   return { role: "system", toolsAdded: count(m["toolsAdded"]), toolsRemoved: count(m["toolsRemoved"]) };
 }
 
-function projectMessage(m: unknown): Rec {
+function projectMessage(m: unknown, carry: boolean): Rec {
   if (!isObj(m)) return {};
   if (m["role"] === "system") return systemCounts(m);
-  if (m["role"] === "toolResult") return withoutRecords(rec(json(m)) ?? {});
+  if (m["role"] === "toolResult") return withoutRecords(m["isError"] === true ? failedResult(rec(json(m)) ?? {}, false, carry) : (rec(json(m)) ?? {}));
   if (m["role"] !== "assistant") return rec(json(m)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
+  const why = str(out["errorMessage"]) ?? "";
+  if (out["errorMessage"] !== undefined) out["errorMessage"] = why === "" ? "" : failureOf("request", { text: why }, carry).message;
+  // The provider's word for why it stopped: a reason, not an error text, so it stays.
+  if (typeof out["rawStopReason"] === "string") out["rawStopReason"] = publicErrorText(out["rawStopReason"]);
+  if (Array.isArray(out["content"])) out["content"] = out["content"].map((c) => withArgumentsError(c, carry));
   if (Array.isArray(m["diagnostics"])) {
     // Type and code only: the rest can hold a URL, a response body or a stack.
     out["diagnostics"] = m["diagnostics"].filter(isObj).map((d) => {
-      const code = isObj(d["error"]) ? d["error"]["code"] : undefined;
-      return { ...pick(d, ["type"]), ...(typeof code === "string" || typeof code === "number" ? { code } : {}), ...(hasDetails(d["details"]) ? { [DETAILS_OMITTED]: true } : {}) };
+      const own = isObj(d["error"]) ? d["error"]["code"] : undefined;
+      const code = typeof own === "number" ? own : publicErrorCode(own);
+      return { ...pick(d, ["type"]), ...(code !== undefined ? { code } : {}), ...(hasDetails(d["details"]) ? { [DETAILS_OMITTED]: true } : {}) };
     });
   }
   // `data` is provider conversion state with no declared content.
@@ -184,7 +204,7 @@ function projectMessage(m: unknown): Rec {
 }
 
 /** The members of one streamed update. Never the message, never `partial`. */
-function projectUpdate(e: { [k: string]: unknown }): Rec {
+function projectUpdate(e: { [k: string]: unknown }, carry: boolean): Rec {
   const a = isObj(e["assistantMessageEvent"]) ? e["assistantMessageEvent"] : {};
   const m = isObj(e["message"]) ? e["message"] : {};
   const out: Rec = {
@@ -193,6 +213,7 @@ function projectUpdate(e: { [k: string]: unknown }): Rec {
     kind: str(a["type"]) ?? "",
     message: pick(m, ["role", "model", "api", "provider", "usage"]),
   };
+  if (out["toolCall"] !== undefined) out["toolCall"] = withArgumentsError(out["toolCall"], carry);
   const i = num(a["contentIndex"]);
   const block: unknown = i !== undefined && Array.isArray(m["content"]) ? m["content"][i] : undefined;
   // What the update itself does not carry: a call's identity, a block's signature.
@@ -205,8 +226,8 @@ const KNOWN = new Set([
   "tool_execution_start", "tool_execution_update", "tool_execution_end", PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_DENIED,
 ]);
 
-function project(e: unknown, signal: { readonly aborted: boolean } | undefined): Rec {
-  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withoutPrivate(json(e)) };
+function project(e: unknown, signal: { readonly aborted: boolean } | undefined, carry: boolean): Rec {
+  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withPublicErrors(withoutPrivate(json(e)), carry) };
   const type = e["type"];
   switch (type) {
     case "agent_start":
@@ -217,19 +238,20 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined):
     case "turn_end": // its `toolResults` repeat the run
     case "message_start":
     case "message_end":
-      return { type, message: projectMessage(e["message"]) };
+      return { type, message: projectMessage(e["message"], carry) };
     case "message_update":
-      return projectUpdate(e);
+      return projectUpdate(e, carry);
     case "tool_execution_start":
       return { type, ...pick(e, ["toolCallId", "toolName"]) };
     case "tool_execution_update":
     case "tool_execution_end": {
       const result = rec(json(type === "tool_execution_end" ? e["result"] : e["partialResult"])) ?? {};
-      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutRecords(result) };
+      return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutRecords(e["isError"] === true ? failedResult(result, ownFailure(e, result), carry) : result) };
     }
     default: {
       const native = rec(withoutPrivate(json(e))) ?? {};
-      return KNOWN.has(type) ? native : { type: "", kind: type, native };
+      if (type === PI_HOST_ERROR && typeof native["message"] === "string") native["message"] = publicErrorText(native["message"]);
+      return KNOWN.has(type) ? native : { type: "", kind: type, native: withPublicErrors(native, carry) };
     }
   }
 }
@@ -240,6 +262,85 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
   } catch {
     return false; // never lose the run's end to an unreadable signal
   }
+}
+
+// ─── error texts ─────────────────────────────────────────────────────────────
+// Decided here, in the projection, so no path can emit the original. A text that
+// Pi or the provider wrote becomes a fixed one unless the app asked for it; a
+// text of the app or of its tool stays. Whatever stays has known credential
+// forms removed.
+
+/** The member of a projected failure that keeps a text whose author Pi does not
+ *  name. The normalizer uses it only when the app says that it refused the call,
+ *  and never emits it otherwise. */
+const UNSURE_CONTENT = "__unsure_content__";
+
+/** A call's `argumentsError` is Pi's text about arguments it could not read. */
+function withArgumentsError(c: JsonValue, carry: boolean): JsonValue {
+  const call = rec(c);
+  return call?.["type"] === "toolCall" && call["argumentsError"] !== undefined
+    ? { ...call, argumentsError: failureOf("tool", { text: call["argumentsError"] }, carry).message }
+    : c;
+}
+
+function cleanContent(content: JsonValue | undefined): JsonValue {
+  if (typeof content === "string") return publicErrorText(content);
+  return arr(content).map((c): JsonValue => {
+    const b = rec(c);
+    return b?.["type"] === "text" && typeof b["text"] === "string" ? { ...b, text: publicErrorText(b["text"]) } : c;
+  });
+}
+
+/** Every text in `v`, at any depth. */
+function cleanTexts(v: JsonValue): JsonValue {
+  if (typeof v === "string") return publicErrorText(v);
+  if (Array.isArray(v)) return v.map(cleanTexts);
+  return isObj(v) ? Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, cleanTexts(x)])) : v;
+}
+
+/** What Pi says in the same words each time, so it names nothing. */
+const SAME_WORDS: ReadonlySet<unknown> = new Set(["Operation aborted", "Tool execution was blocked"]);
+
+/** Whether an end event's failure text is surely the tool's or the app's. Pi leaves
+ *  the tool's own `isError` in the result and writes none when it threw. On a call
+ *  that did not run, only the app's block sets `terminate`. Any other text can be
+ *  what a tool or a hook threw. */
+function ownFailure(e: { [k: string]: unknown }, result: Rec): boolean {
+  const said = arr(result["content"]).map((c) => rec(c)?.["text"]);
+  if (said.length === 1 && SAME_WORDS.has(said[0])) return true;
+  return result["isError"] === true || (e["durationMs"] === undefined && result["terminate"] === true);
+}
+
+/** The result of a failed call. `known`: the text is the tool's or the app's own. */
+function failedResult({ ...result }: Rec, known: boolean, carry: boolean): Rec {
+  const content = cleanContent(result["content"]);
+  // Only the tool or the app writes this one, and it can repeat the text.
+  if (result["structuredContent"] !== undefined) result["structuredContent"] = cleanTexts(result["structuredContent"]);
+  return known || carry ? { ...result, content } : { ...result, content: [{ type: "text", text: TOOL_FAILED }], [UNSURE_CONTENT]: content };
+}
+
+/** An event this package does not know, with each error in it treated as any other:
+ *  Pi's names for one are `errorMessage`, `error` and a failed result. */
+function withPublicErrors(v: JsonValue, carry: boolean): JsonValue {
+  if (Array.isArray(v)) return v.map((x) => withPublicErrors(x, carry));
+  if (!isObj(v)) return v;
+  const o: Rec = {};
+  for (const [k, x] of Object.entries(v as Rec)) {
+    if (typeof x === "string" && (k === "errorMessage" || k === "error")) o[k] = failureOf("request", { text: x }, carry).message;
+    else if (k === "error" && isObj(x)) o[k] = carry ? publicErrorObject(x) : failureOf("request", { code: x["code"] }, false);
+    else o[k] = withPublicErrors(x, carry);
+  }
+  if (v["isError"] !== true) return o;
+  const failed = (r: Rec): Rec => rec(withoutUnsure(failedResult(r, false, carry))) ?? {};
+  const result = rec(o["result"]);
+  return { ...(o["content"] !== undefined ? failed(o) : o), ...(result !== undefined ? { result: failed(result) } : {}) };
+}
+
+/** `v` without any {@link UNSURE_CONTENT}, at any depth. */
+function withoutUnsure(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(withoutUnsure);
+  if (!isObj(v)) return v;
+  return Object.fromEntries(Object.entries(v as Rec).filter(([k]) => k !== UNSURE_CONTENT).map(([k, x]) => [k, withoutUnsure(x)]));
 }
 
 /** Whether a `details` member holds anything worth a mark. */
@@ -489,7 +590,7 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     }
   }
 
-  const frame = (kind: string, native: JsonValue): void => a.emitExt(EXT_VENDOR, "frame", { kind, frame: native });
+  const frame = (kind: string, native: JsonValue): void => a.emitExt(EXT_VENDOR, "frame", { kind, frame: withoutUnsure(native) });
 
   // ── assistant message ──
 
@@ -783,9 +884,10 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
   }
 
   function land(turn: string, { native, wire, event }: Held): void {
-    const result = rec(event["result"]) ?? {};
-    const ran = event["durationMs"] !== undefined;
-    toolResult(wire, turn, result, event["isError"] === true, { denied: denied.has(native) && !ran, run: { ...pick(event, ["durationMs"]), ...(event["hostToolName"] !== undefined ? { toolName: event["hostToolName"] } : {}) } });
+    const refused = denied.has(native) && event["durationMs"] === undefined;
+    const result: Rec = { ...rec(event["result"]) };
+    if (refused && result[UNSURE_CONTENT] !== undefined) result["content"] = result[UNSURE_CONTENT]; // the app refused it: its own words
+    toolResult(wire, turn, result, event["isError"] === true, { denied: refused, run: { ...pick(event, ["durationMs"]), ...(event["hostToolName"] !== undefined ? { toolName: event["hostToolName"] } : {}) } });
     denied.delete(native); // one refusal, one call
     for (const [id, ask] of asks) if (ask.toolCallId === wire) asks.delete(id);
   }
@@ -852,14 +954,15 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
       return;
     }
     const running = active.get(native) ?? [];
-    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", "structuredContent", "usage", DETAILS_OMITTED, NESTED_CALLS_OMITTED]) };
+    const own: Rec = { ...pick(m, ["isError", "durationMs"]), result: pick(m, ["content", UNSURE_CONTENT, "structuredContent", "usage", DETAILS_OMITTED, NESTED_CALLS_OMITTED]) };
     const events = ended.get(native) ?? [];
     if (events.length > 0 && running[0] !== undefined) {
       // Messages come in call order. Take the end event with this message's
       // content, for the parts only the end event has.
+      const said = (r: Rec | undefined): JsonValue => r?.[UNSURE_CONTENT] ?? r?.["content"] ?? [];
       const same = (e: Rec): boolean =>
         e["durationMs"] === own["durationMs"] &&
-        JSON.stringify(rec(e["result"])?.["content"] ?? []) === JSON.stringify(m["content"]);
+        JSON.stringify(said(rec(e["result"]))) === JSON.stringify(said(m));
       const matches = events.filter(same);
       const structured = new Set(matches.map((e) => JSON.stringify(rec(e["result"])?.["structuredContent"])));
       active.set(native, running.slice(1));
@@ -953,11 +1056,13 @@ function createInner(options: PiNormalizerOptions, stem: string): Normalizer {
     // An error after a park: the paused turn keeps its asks, and the error gets a turn of its own.
     if (turnId !== undefined) settleParked(turnId);
     const turn = ensureTurn();
-    const code = str(e["code"]);
+    const code = publicErrorCode(e["code"]);
     const reported = AgUsage.safeParse(e["usage"]);
     const usage = sumUsage(reported.success ? [...calls, reported.data] : calls);
     endStep();
-    a.closeTurnError(turn, { message: str(e["message"]) || RUN_FAILED, ...(code !== undefined ? { code } : {}), ...(usage !== undefined ? { usage } : {}) });
+    // An error object is not a text the app wrote for its users.
+    const message = isObj(e["message"]) ? REQUEST_FAILED : str(e["message"]) || RUN_FAILED;
+    a.closeTurnError(turn, { message, ...(code !== undefined ? { code } : {}), ...(usage !== undefined ? { usage } : {}) });
     endTurn();
   }
 
@@ -1121,6 +1226,7 @@ function mintInvokeNonce(): string {
  */
 export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormalizer {
   checkTargetRevision(options?.target, ACCEPTED_REVISIONS);
+  const carry = checkCarryErrorText(options?.carryErrorText);
   const { invokeId, threadId } = options ?? {};
   // A caller without types can pass anything here, and these two reach every event.
   const opts: PiNormalizerOptions = typeof threadId === "string" ? { threadId } : {};
@@ -1130,7 +1236,7 @@ export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormali
     push(native, signal) {
       let e: Rec;
       try {
-        e = project(native, signal);
+        e = project(native, signal, carry);
       } catch {
         e = { type: UNREADABLE }; // a getter threw; the guard reports it as an error event
       }

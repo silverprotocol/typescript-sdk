@@ -5018,7 +5018,7 @@ describe("§10.55 — host-supplied partition root (draft.5; §8.0 Partition roo
     { fw: "openai", make: (t: string) => createOpenaiNormalizer({ invokeId: "openai", threadId: t }) },
     { fw: "adk", make: (t: string, hostCompleted: boolean) => createAdkNormalizer({ invokeId: "adk", threadId: t, ...(hostCompleted ? { hostCompletion: true } : {}) }) },
     { fw: "vercel", make: (t: string) => createVercelNormalizer({ invokeId: "vercel", threadId: t }) },
-    { fw: "pi", make: (t: string) => overPiRecords(createPiNormalizer({ invokeId: "pi", threadId: t })) }, // a Pi recording holds each event beside its abort-signal state
+    { fw: "pi", make: (t: string) => overPiRecords(createPiNormalizer({ invokeId: "pi", threadId: t, carryErrorText: true })) }, // a Pi recording holds each event beside its abort-signal state
   ] as const;
   const goldensOf = (fw: string) => readdirSync(corpus).sort().filter((d) => existsSync(new URL(`${d}/${fw}.native.json`, corpus)) && existsSync(new URL(`${d}/${fw}.agjson.json`, corpus)));
   for (const f of FACETS) {

@@ -52,7 +52,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface PiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n}"
+      "export interface PiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    carryErrorText?: boolean;\n    target?: string;\n}"
     ]
   },
   "createPiNormalizer": {

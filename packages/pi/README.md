@@ -271,7 +271,7 @@ reason. It is not on the live ask, and an app may show it to a person.
   reaches the tool unchecked. For a parked call, Pi's `runToolCall` checks the edited
   arguments and then runs the tool. It calls only the hooks you pass to it.
   If the check fails, the tool doesn't run, and the error text repeats the edited
-  arguments to the model and to clients.
+  arguments to the model, and to clients if you set `carryErrorText: true`.
 - **To let the person stop a parked call after the yes,** pass your own `signal` to
   `runToolCall`: `agent.abort()` doesn't reach a tool that runs before `prompt()`. A
   tool that ignores the signal still finishes. If the person stopped, don't call
@@ -336,6 +336,7 @@ put the `finishTurn` check for parked calls first. A queued message waits for th
 | User messages Pi repeats | not emitted; a steered message leaves no mark in the record |
 | Tool `details` | left out; the result says so in `_meta["silverprotocol/piToolRun"].detailsOmitted` |
 | Diagnostics | type and error code only, with `detailsOmitted: true` when there were details |
+| The reason of a failure that Pi or your provider worded | a fixed text, unless you set `carryErrorText: true` |
 | `nestedCalls`, which the `Agent` class never sets | left out, with `nestedCallsOmitted: true` on the result or in an ext event |
 | A deferred reply's `data` (Pi's own state), and the `timestamp` of a tool result or a diagnostic | left out, with no mark |
 | Custom messages | **sent whole**, live only |
@@ -366,12 +367,46 @@ message types, or filter the `ext` events before you send them on.
 removed from a tool-result message, and from an object that names a `toolCallId`, its
 `result` and its `partialResult`. Anything else in them is sent as it came.
 
-**Error text is passed on as Pi wrote it.** It is in `turn.error.message`, or in
-`turn.done.outcome.message` when the model refused or was stopped for safety. If
-your provider or gateway can put secrets in error messages, filter both before
-showing them to users. OpenAI's invalid-key error, for one, shows the start and the
-last four characters of the key. When a hook throws after a failed model call, only the
-first failure is reported.
+**Clients don't get the reason of a failure unless you turn it on.** An error text can
+repeat what a request held, so a text that Pi or your provider wrote is replaced by a fixed
+one. **Pi gives no code for an ordinary provider error,** so nothing else tells a client why
+the run failed. The outcome never changes: a failed call reads as failed, a refused one as
+refused. The model sees every text as before.
+
+| What failed | What clients get |
+| --- | --- |
+| The run, or the model refused or was stopped for safety | "The request failed. Details are not shown." |
+| A tool or a hook threw, or Pi couldn't run the call: an unknown tool, bad arguments, a reply cut short | "The tool call failed. Details are not shown." |
+| Your hook blocked a call and gave a reason, without `terminate: true` | the same fixed text |
+| Your `afterToolCall` hook marked a call as failed or changed the text of one that threw | the same fixed text |
+| A failed result that you bring after an approval, for example "This approval has expired" | the same fixed text |
+| Your hook blocked a call and you pushed `PI_HOST_DENIED` for it | **your words** |
+| Your hook blocked a call with `terminate: true` | **your words** |
+| A tool returned its failure itself, with `isError: true` in its result | **the tool's words** |
+| You reported the failure with `PI_HOST_ERROR` and a text | **your words** |
+
+In rows 3 to 5 the text could also be what a tool or a hook threw: Pi doesn't say which.
+
+**To show your users a reason:**
+
+- **When a person refused a call,** push `PI_HOST_DENIED` before the hook returns its block.
+- **For an expired approval, or a call your own rules blocked,** put your text into the
+  `content` of that call's `tool.done` before you send and store the event.
+- **When a run fails,** log the reason on your server: it is the `errorMessage` of Pi's last
+  assistant message. Put a text of your own into the `message` of the `turn.error`, or of
+  the `outcome` of a `turn.done`, before you send and store the event.
+- **To pass every reason on,** create the normalizer with `carryErrorText: true`.
+
+**Where a text does go out, known forms of keys, tokens and passwords are removed.** That is a
+safety net, not a guarantee: a key in another form can still get out, for example when your
+gateway repeats it in its error.
+
+**Only error texts are covered.** What a tool that worked returns, and what you put into a
+question or a custom message, is sent as it is. Never put an error object into
+`structuredContent`, a question or a custom message: it can hold more than its message says.
+When you report an error that your code caught, send your own text, not the error's message.
+
+When a hook throws after a failed model call, only the first failure is reported.
 
 ## Files on your server
 
@@ -384,7 +419,7 @@ The client gets the link as text.
 - **Only the `Agent` class.** The Pi coding agent wraps the same events, but it
   retries and ends turns differently, and is not supported.
 - **`agentLoop()` never ends its stream when a callback throws.** Use `Agent`, or
-  push `{ type: PI_HOST_ERROR, message }` yourself.
+  push `{ type: PI_HOST_ERROR, message: "The run stopped" }` yourself, with a text of your own.
 - **OpenAI refusals look like normal answers.** Pi turns the refusal into plain
   text (Responses) or drops it (Chat Completions).
 - **OpenAI's interim text is not marked as interim.** Pi keeps that label only inside

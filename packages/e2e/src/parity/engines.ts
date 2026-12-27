@@ -298,7 +298,7 @@ const pi: Engine = async (modelUrl, c) => {
   });
   agent.subscribe((event, signal) => push(event, signal));
   const run = async (start: () => Promise<void>) => {
-    const n = createPiNormalizer({ invokeId: `run${runs.length + 1}` });
+    const n = createPiNormalizer({ invokeId: `run${runs.length + 1}`, carryErrorText: true });
     const events: AgEvent[] = [];
     const watch = onFirstText(c, () => agent.abort());
     push = (e, signal) => {

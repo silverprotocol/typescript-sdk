@@ -4,7 +4,7 @@
  * provider cannot produce are covered too. recorded.test.ts replays real runs.
  */
 import { describe, expect, it } from "vitest";
-import { AgEvent, reduce } from "@silverprotocol/core";
+import { AgEvent, INVALID_REQUEST_TEXT, REQUEST_FAILED, TOOL_FAILED, UnsupportedOptionError, reduce } from "@silverprotocol/core";
 import { PI_HOST_ASK, PI_HOST_DENIED, PI_HOST_ERROR, createPiNormalizer } from "./index.js";
 import type { PiNormalizerOptions } from "./index.js";
 
@@ -29,6 +29,8 @@ const end = (m: Obj): Obj => ({ type: "message_end", message: m });
 const turnEnd = (m: Obj): Obj => ({ type: "turn_end", message: m, toolResults: [] });
 const OPEN: Obj[] = [{ type: "agent_start" }, { type: "turn_start" }];
 const CLOSE: Obj = { type: "agent_end", messages: [] };
+/** For the tests that tell failures apart by their reason, which is off by default. */
+const REASON: PiNormalizerOptions = { carryErrorText: true };
 /** One model reply that streamed nothing but its start. */
 const reply = (m: Obj): Obj[] => [start(), end(m), turnEnd(m)];
 const textReply = (t = "ok"): Obj[] => [start(), upd("text_start", 0, [text("")]), upd("text_delta", 0, [text(t)], { delta: t }), upd("text_end", 0, [text(t)], { content: t }), end(msg([text(t)])), turnEnd(msg([text(t)]))];
@@ -88,7 +90,7 @@ describe("frame", () => {
 
   it("opens the turn on the first event when an earlier listener hid agent_start", () => {
     const m = msg([text("")], { stopReason: "error", errorMessage: "L1", usage: ZERO });
-    const r = run([{ type: "message_start", message: m }, end(m), turnEnd(m), CLOSE]);
+    const r = run([{ type: "message_start", message: m }, end(m), turnEnd(m), CLOSE], REASON);
     expect(r.out[0]!.type).toBe("turn.start");
     expect(r.turn.outcome).toEqual({ type: "error", message: "L1" });
     expect(r.turn.usage).toBeUndefined();
@@ -150,7 +152,7 @@ describe("frame", () => {
     }
     const empty = run([...OPEN, ...failure, { type: "agent_start" }, CLOSE]);
     expect(empty.turns[1]).toMatchObject({ outcome: { type: "success" }, finishReason: "unknown" });
-    const again = run([...OPEN, ...failure, ...OPEN, ...reply(msg([], { stopReason: "error", errorMessage: "second run" })), CLOSE]);
+    const again = run([...OPEN, ...failure, ...OPEN, ...reply(msg([], { stopReason: "error", errorMessage: "second run" })), CLOSE], REASON);
     expect(again.of("turn.error").map((e) => e["message"])).toEqual(["first run", "second run"]);
   });
 
@@ -305,10 +307,10 @@ describe("streaming", () => {
 
   it("says so when the model's arguments were not valid JSON", () => {
     const c = [call("c1", {}, { argumentsError: "bad json: {x" })];
-    const r = run([...OPEN, start(), upd("toolcall_start", 0, c), upd("toolcall_end", 0, c, { toolCall: c[0] }), end(msg(c)), turnEnd(msg(c)), CLOSE]);
+    const r = run([...OPEN, start(), upd("toolcall_start", 0, c), upd("toolcall_end", 0, c, { toolCall: c[0] }), end(msg(c)), turnEnd(msg(c)), CLOSE], REASON);
     expect(blocks(r)[0]).toMatchObject({ input: {}, toolMetadata: { argumentsError: "bad json: {x" } });
     expect(blocks(r)[0]!["toolMetadata"]).not.toHaveProperty("piToolCallId");
-    const twice = run([...OPEN, ...callReply(call("c1"), c[0]!)]);
+    const twice = run([...OPEN, ...callReply(call("c1"), c[0]!)], REASON);
     expect(blocks(twice)[1]).toMatchObject({ toolMetadata: { argumentsError: "bad json: {x", piToolCallId: "c1" } });
   });
 
@@ -655,7 +657,7 @@ describe("tools", () => {
 });
 
 describe("how a run ends", () => {
-  const ended = (m: Obj, aborted = false) => run([...OPEN, ...reply(m), CLOSE], {}, aborted).turn;
+  const ended = (m: Obj, aborted = false) => run([...OPEN, ...reply(m), CLOSE], REASON, aborted).turn;
 
   it.each([
     ["stop", undefined, "stop"],
@@ -692,7 +694,7 @@ describe("how a run ends", () => {
   });
 
   it("closes a plain failure as an error, whatever the raw stop reason says", () => {
-    const r = run([...OPEN, ...reply(msg([], { stopReason: "error", errorMessage: "socket", rawStopReason: "end_turn" })), CLOSE]);
+    const r = run([...OPEN, ...reply(msg([], { stopReason: "error", errorMessage: "socket", rawStopReason: "end_turn" })), CLOSE], REASON);
     expect(r.of("turn.error")).toMatchObject([{ message: "socket" }]);
     expect(r.of("turn.error")[0]).not.toHaveProperty("code");
     expect(r.messages[0]!.metadata).toMatchObject({ rawStopReason: "end_turn" });
@@ -715,22 +717,238 @@ describe("how a run ends", () => {
   it("reports the first failure when a hook throws after it", () => {
     const first = msg([text("p")], { stopReason: "error", errorMessage: "529" });
     const second = msg([text("")], { stopReason: "error", errorMessage: "hook" });
-    const r = run([...OPEN, start(), end(first), { type: "message_start", message: second }, end(second), turnEnd(second), CLOSE]);
+    const r = run([...OPEN, start(), end(first), { type: "message_start", message: second }, end(second), turnEnd(second), CLOSE], REASON);
     expect(r.turn.outcome).toMatchObject({ message: "529" });
   });
 
   it("reports the first failure for a request that was rejected before it streamed, too", () => {
     const first = msg([], { stopReason: "error", errorMessage: "401" });
     const second = report("hook");
-    const r = run([...OPEN, ...whole(first), ...whole(second), turnEnd(second), CLOSE]);
+    const r = run([...OPEN, ...whole(first), ...whole(second), turnEnd(second), CLOSE], REASON);
     expect(r.of("turn.error")).toMatchObject([{ message: "401" }]);
   });
 
-  it("puts the provider's error text on the close and nowhere else", () => {
+  it("puts the provider's error text on the close and nowhere else, and only when asked to", () => {
     for (const more of [{}, { rawStopReason: "refusal" }]) {
       const m = msg([text("x")], { stopReason: "error", errorMessage: "KEY-123", ...more });
-      expect(JSON.stringify(run([...OPEN, ...reply(m), CLOSE]).out).match(/KEY-123/g)).toHaveLength(1);
+      expect(JSON.stringify(run([...OPEN, ...reply(m), CLOSE], REASON).out).match(/KEY-123/g)).toHaveLength(1);
+      expect(JSON.stringify(run([...OPEN, ...reply(m), CLOSE]).out)).not.toContain("KEY-123");
     }
+  });
+
+  describe("removes known credential forms from an error text", () => {
+    const KEY = "sk-FAKEKEY7731abcdef0123";
+    const PLAIN = "Zq7FAKEPLAIN7739xW";
+    const failed = (errorMessage: string, more: Obj = {}) => run([...OPEN, ...reply(msg([], { stopReason: "error", errorMessage, ...more })), CLOSE], REASON);
+    const shown = (t: string) => failed(t).of("turn.error")[0]!["message"] as string;
+
+    it.each([
+      '429: {"message":"Rate limit reached for gpt-x in organization org-abc on tokens per min (TPM): Limit 30000, Used 29000, Requested 2000. Please try again in 2s.","type":"tokens","code":"rate_limit_exceeded"}',
+      '429: {"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}',
+      '400: {"message":"This model\'s maximum context length is 128000 tokens. However, your messages resulted in 130500 tokens.","type":"invalid_request_error","code":"context_length_exceeded"}',
+      '404: {"message":"The model `gpt-zz` does not exist or you do not have access to it.","type":"invalid_request_error","code":"model_not_found"}',
+      '529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}',
+      '400 {"type":"error","error":{"type":"invalid_request_error","message":"prompt is too long: 210000 tokens > 200000 maximum"}}',
+      '400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."}}',
+      '400 {"type":"error","error":{"type":"invalid_request_error","message":"tools.0.custom.input_schema: JSON schema is invalid. It must match JSON Schema draft 2020-12 (https://json-schema.org/draft/2020-12)."}}',
+      "Connection error.: other side closed (UND_ERR_SOCKET)",
+      '401: {"message":"Incorrect API key provided. You can find your API key at https://platform.openai.com/account/api-keys.","code":"invalid_api_key"}',
+    ])("keeps an ordinary reason word for word: %.40s", (t) => {
+      expect(shown(t)).toBe(t);
+    });
+
+    it.each([
+      ["a header value, first form", `Headers.append: "Bearer ${KEY}\nx" is an invalid header value.`, INVALID_REQUEST_TEXT, "FAKEKEY"],
+      ["a header value, second form", `Headers.append: "${PLAIN}\nx" is an invalid header value.`, INVALID_REQUEST_TEXT, "FAKEPLAIN"],
+      ["an address", `Connection error.: Request cannot be constructed from a URL that includes credentials: http://u:${PLAIN}@127.0.0.1:1/v1/chat/completions`, INVALID_REQUEST_TEXT, "FAKEPLAIN"],
+      ["a quoted request", `403: {"message":"denied: {\\"accept\\":\\"application/json\\",\\"authorization\\":\\"Bearer ${KEY}\\"}"}`, "application/json", "FAKEKEY"],
+    ])("%s", (_label, t, kept, gone) => {
+      expect(t).toContain(gone); // the control: it was there
+      expect(shown(t)).toContain(kept);
+      for (const r of [failed(t), failed(t, { rawStopReason: "refusal" })]) expect(JSON.stringify([r.out, r.turns, r.messages])).not.toContain(gone);
+    });
+
+    it("removes the whole value, whatever characters it holds", () => {
+      const first = "FAKEFIRST7741", last = "FAKELAST7742";
+      const t = `Headers.append: "${first}"\n${last}" is an invalid header value.`;
+      expect(shown(t)).not.toMatch(/FAKEFIRST|FAKELAST/);
+      // The control: cutting at the first quote leaves the rest of the value.
+      expect(t.replace(/(Headers\.append: ")[^"]*/, "$1")).toContain(last);
+    });
+
+    it.each([`403 {"error":{"message":"denied: x-api-key ${PLAIN}"}}`, `403 {"error":{"message":"unknown key ${PLAIN.slice(0, 12)}..."}}`])("passes on a value that has no known form: %#", (t) => {
+      expect(shown(t)).toBe(t); // the limit the README states
+    });
+
+    const LEAK = `request to http://u:${PLAIN}@h.test/a failed`;
+    const denied = { content: [text(LEAK)] };
+    it.each<[string, Obj[]]>([
+      ["a failed tool", [...OPEN, ...callReply(call("c1")), toolEnd("c1", { isError: true }, denied), toolMsg("c1", { isError: true, ...denied }), CALL_END, CLOSE]],
+      ["a failed result that is one string", [...OPEN, toolMsg("c1", { isError: true, content: LEAK }), ...textReply(), CLOSE]],
+      ["a failed result the app brings", [...OPEN, toolMsg("c1", { isError: true, ...denied }), ...textReply(), CLOSE]],
+      ["a parked call", [...OPEN, ...callReply(call("c1")), { type: PI_HOST_ASK, ask: { askId: "a", kind: "approval", toolCallId: "c1", message: "ok?" } }, toolEnd("c1", { isError: true, durationMs: undefined }, { ...denied, terminate: true }), CALL_END, CLOSE]],
+      ["the app's own report", [...OPEN, { type: PI_HOST_ERROR, message: LEAK }]],
+      ["arguments Pi could not read", [...OPEN, ...callReply(call("c1", {}, { argumentsError: LEAK })), CLOSE]],
+      ["a call's last update", [...OPEN, start(), upd("toolcall_start", 0, [call("c1")]), upd("toolcall_end", 0, [call("c1")], { toolCall: call("c1", {}, { argumentsError: LEAK }) }), CLOSE]],
+      ["a message after the run", [...OPEN, CLOSE, "flush", end(msg([], { stopReason: "error", errorMessage: LEAK }))] as Obj[]],
+    ])("in every place an error text goes: %s", (_label, natives) => {
+      const all = (options: PiNormalizerOptions): string => {
+        const n = createPiNormalizer({ invokeId: "i", ...options });
+        return JSON.stringify([...natives.flatMap((e) => ((e as unknown) === "flush" ? n.flush() : n.push(e))), ...n.flush()]);
+      };
+      expect(all(REASON)).toContain("h.test/a failed"); // the reason is there
+      for (const options of [REASON, {}]) {
+        expect(all(options)).not.toContain("FAKEPLAIN");
+        expect(all(options)).not.toContain("__unsure_content__");
+      }
+    });
+
+    it("cleans the structured part of a failed result too, and of no other", () => {
+      const structuredContent = { list: [{ why: LEAK, n: 1 }] };
+      const done = (isError: boolean) => JSON.stringify(run([...OPEN, ...callReply(call("c1")), toolEnd("c1", { isError }, { structuredContent, isError }), CALL_END, CLOSE]).of("tool.done")[0]!["structuredContent"]);
+      expect(done(true)).toContain('"n":1');
+      expect(done(true)).toContain("h.test/a failed");
+      expect(done(true)).not.toContain("FAKEPLAIN");
+      expect(done(false)).toBe(JSON.stringify(structuredContent));
+    });
+
+    it("cleans a raw stop reason and changes nothing else in it", () => {
+      const raw = (rawStopReason: string) => run([...OPEN, ...reply(msg([text("a")], { rawStopReason })), CLOSE]).messages[0]!.metadata!["rawStopReason"];
+      expect(raw("incomplete.content_filter: a, b")).toBe("incomplete.content_filter: a, b");
+      expect(raw(`stopped ${KEY}`)).toBe("stopped [removed]");
+    });
+
+    it("leaves the result of a tool that worked as it is", () => {
+      const r = run([...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, denied), CALL_END, CLOSE]);
+      expect(r.of("tool.done")[0]!["content"]).toEqual([text(LEAK)]);
+    });
+  });
+
+  describe("without the option, a failure that Pi or the provider worded has a fixed text", () => {
+    const TOOL = TOOL_FAILED;
+    const REQUEST = REQUEST_FAILED;
+    const WORDS = "the reason";
+    const failure = { content: [text(WORDS)] };
+    const FIXED = [text(TOOL)];
+    const ask = { type: PI_HOST_ASK, ask: { askId: "a", kind: "approval", toolCallId: "c1", message: "ok?" } };
+    const denied = { type: PI_HOST_DENIED, toolCallId: "c1" };
+    const notRun = { isError: true, durationMs: undefined };
+    const results = (natives: Obj[], options: PiNormalizerOptions = {}) => run([...OPEN, ...natives, CLOSE], options).of("tool.done").map((e) => ({ content: e["content"], outcome: e["outcome"] }));
+    const oneCall = (...natives: Obj[]): Obj[] => [...callReply(call("c1")), ...natives, CALL_END];
+
+    it("a failed run and a refusal", () => {
+      for (const more of [{}, { rawStopReason: "refusal" }]) {
+        const r = run([...OPEN, ...reply(msg([], { stopReason: "error", errorMessage: WORDS, ...more })), CLOSE]);
+        expect(r.turn.outcome).toEqual({ type: "error", message: REQUEST });
+        expect(JSON.stringify(r.out)).not.toContain(WORDS);
+      }
+    });
+
+    it("arguments Pi could not read", () => {
+      const r = run([...OPEN, ...callReply(call("c1", {}, { argumentsError: WORDS })), CLOSE]);
+      expect(blocks(r)[0]).toMatchObject({ toolMetadata: { argumentsError: TOOL } });
+    });
+
+    // Each sign that the words are the tool's or the app's, and the same call without it.
+    it("a tool that threw; a failure the tool returned itself keeps its words", () => {
+      expect(results(oneCall(toolEnd("c1", { isError: true }, { ...failure, isError: true })))).toEqual([{ content: [text(WORDS)], outcome: "error" }]);
+      expect(results(oneCall(toolEnd("c1", { isError: true }, failure)))).toEqual([{ content: FIXED, outcome: "error" }]);
+    });
+
+    it("a blocked call; one the app says it refused keeps its words", () => {
+      expect(results(oneCall(denied, toolEnd("c1", notRun, failure)))).toEqual([{ content: [text(WORDS)], outcome: "denied" }]);
+      expect(results(oneCall(toolEnd("c1", notRun, failure)))).toEqual([{ content: FIXED, outcome: "error" }]);
+    });
+
+    it("a blocked call; a block that stops the run keeps its words", () => {
+      expect(results(oneCall(toolEnd("c1", notRun, { ...failure, terminate: true })))).toEqual([{ content: [text(WORDS)], outcome: "error" }]);
+      expect(results(oneCall(toolEnd("c1", { isError: true }, { ...failure, terminate: true })))).toEqual([{ content: FIXED, outcome: "error" }]); // it ran
+      const parked = run([...OPEN, ...callReply(call("c1")), ask, toolEnd("c1", notRun, { ...failure, terminate: true }), CALL_END, CLOSE]);
+      expect(parked.turn.outcome).toMatchObject({ type: "paused", asks: [{ reason: WORDS }] });
+    });
+
+    it("a failed result the app brings; one it says it refused keeps its words", () => {
+      const brought = toolMsg("c1", { isError: true, ...failure });
+      expect(run([denied, ...OPEN, brought, ...textReply(), CLOSE]).of("tool.done")).toMatchObject([{ content: [text(WORDS)], outcome: "denied" }]);
+      expect(results([brought, ...textReply()])).toEqual([{ content: FIXED, outcome: "error" }]);
+    });
+
+    it("tells two failed calls with one id apart as before", () => {
+      const calls = [call("c"), call("c")];
+      const begin = { type: "tool_execution_start", toolCallId: "c", toolName: "t", args: {} };
+      const ends = [toolEnd("c", { isError: true }, { content: [text("second")] }), toolEnd("c", { isError: true }, { content: [text("first")], isError: true })];
+      const said = [toolMsg("c", { isError: true, durationMs: 4, content: [text("first")] }), toolMsg("c", { isError: true, durationMs: 4, content: [text("second")] })];
+      expect(results([...callReply(...calls), begin, begin, ...ends, ...said])).toEqual([{ content: [text("first")], outcome: "error" }, { content: FIXED, outcome: "error" }]);
+    });
+
+    it("the app's own report keeps its words", () => {
+      expect(run([...OPEN, { type: PI_HOST_ERROR, message: WORDS }]).of("turn.error")).toMatchObject([{ message: WORDS }]);
+    });
+
+    it("an error object in the app's own report is not its words", () => {
+      expect(run([...OPEN, { type: PI_HOST_ERROR, message: new Error(WORDS) }]).of("turn.error")).toMatchObject([{ message: REQUEST }]);
+    });
+
+    it("an error inside an event this package does not know, and nothing else of it", () => {
+      const event = { type: "later", a: 1, error: { message: WORDS, code: "e_1", other: WORDS }, list: [{ errorMessage: WORDS, note: "kept" }, { error: WORDS }], call: { toolCallId: "z", isError: true, result: { ...failure, n: 1 } } };
+      const frame = (options: PiNormalizerOptions) => run([{ type: "agent_start" }, event, CLOSE], options).of("ext.silverprotocol.frame")[0]!["frame"];
+      expect(frame({})).toEqual({ type: "later", a: 1, error: { message: REQUEST, code: "e_1" }, list: [{ errorMessage: REQUEST, note: "kept" }, { error: REQUEST }], call: { toolCallId: "z", isError: true, result: { content: FIXED, n: 1 } } });
+      expect(frame(REASON)).toMatchObject({ error: { message: WORDS, code: "e_1" }, list: [{ errorMessage: WORDS, note: "kept" }, { error: WORDS }], call: { result: failure } });
+    });
+
+    it("a failure that no call can take, in the event that carries it", () => {
+      const late = (...natives: Obj[]) => {
+        const n = createPiNormalizer({ invokeId: "i" });
+        return [...[...OPEN, CLOSE].flatMap((e) => n.push(e)), ...n.flush(), ...natives.flatMap((e) => n.push(e))] as Ev[];
+      };
+      const begin = { type: "tool_execution_start", toolCallId: "c", toolName: "t", args: {} };
+      const failed = toolEnd("c", { isError: true }, failure);
+      for (const out of [
+        late(failed),
+        late(toolMsg("c", { isError: true, ...failure })),
+        run([...OPEN, failed, CLOSE]).out, // no such call
+        run([...OPEN, ...callReply(call("c"), call("c")), begin, begin, failed, CLOSE]).out, // which of two is not known
+      ]) {
+        const carried = JSON.stringify(out.filter((e) => e.type === "ext.silverprotocol.frame"));
+        expect(carried).toContain(TOOL);
+        expect(JSON.stringify(out)).not.toMatch(/the reason|__unsure_content__/);
+      }
+    });
+
+    it("an error in something that is no event at all", () => {
+      const native = (options: PiNormalizerOptions) => run([{ error: { message: WORDS } }], options).of("ext.silverprotocol.unparsed")[0]!["native"];
+      expect(native({})).toEqual({ error: { message: REQUEST } });
+      expect(native(REASON)).toEqual({ error: { message: WORDS } });
+    });
+
+    it("a custom message is the app's own and stays whole", () => {
+      const note = { role: "note", error: WORDS, errorMessage: WORDS };
+      expect(run([...OPEN, end(note), ...textReply(), CLOSE]).of("ext.silverprotocol.frame")).toMatchObject([{ frame: note }]);
+    });
+
+    it("what Pi says in the same words each time stays", () => {
+      for (const words of ["Operation aborted", "Tool execution was blocked"]) {
+        expect(results(oneCall(toolEnd("c1", notRun, { content: [text(words)] })))).toEqual([{ content: [text(words)], outcome: "error" }]);
+      }
+    });
+
+    it("a code goes out only when it is one", () => {
+      const code = (c: unknown) => run([...OPEN, { type: PI_HOST_ERROR, message: WORDS, code: c }]).of("turn.error")[0]!["code"];
+      expect(["max_turns", "E1", "a:b.c-d"].map(code)).toEqual(["max_turns", "E1", "a:b.c-d"]);
+      expect(["not a code", "", "x".repeat(65), "sk-FAKEKEY7731abcdef0123", 7].map(code)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+      const listed = (c: unknown) => run([...OPEN, ...reply(msg([text("a")], { diagnostics: [{ type: "d", error: { code: c } }] })), CLOSE]).messages[0]!.metadata!["diagnostics"];
+      expect([listed("e_1"), listed(7), listed("not a code")]).toEqual([[{ type: "d", code: "e_1" }], [{ type: "d", code: 7 }], [{ type: "d" }]]);
+    });
+
+    it("the option takes `true` and `false`, and refuses anything else", () => {
+      for (const carryErrorText of [undefined, false]) {
+        expect(results(oneCall(toolEnd("c1", { isError: true }, failure)), { carryErrorText })).toMatchObject([{ content: FIXED }]);
+      }
+      expect(results(oneCall(toolEnd("c1", { isError: true }, failure)), REASON)).toMatchObject([{ content: [text(WORDS)] }]);
+      for (const carryErrorText of ["false", "true", 0, 1, null, {}]) {
+        expect(() => createPiNormalizer({ carryErrorText } as unknown as PiNormalizerOptions), JSON.stringify(carryErrorText)).toThrow(UnsupportedOptionError);
+      }
+    });
   });
 
   it("closes with the host's error when the run itself threw", () => {
@@ -851,7 +1069,7 @@ describe("approvals", () => {
     const reported = [{ type: "message_start", message: fail }, end(fail), turnEnd(fail), CLOSE];
     // The last two: another listener hid the failure's first events.
     for (const tail of [[{ type: PI_HOST_ERROR, message: "hook" }], reported, reported.slice(1), reported.slice(2)]) {
-      const r = run([...parked, ...tail]);
+      const r = run([...parked, ...tail], REASON);
       expect(r.turns).toMatchObject([{ outcome: { type: "paused", asks: [{ askId: "a1" }] }, usage: { inputTokens: 15 } }, { outcome: { type: "error", message: "hook" } }]);
       expect(r.turns[1]!.usage).toBeUndefined();
     }

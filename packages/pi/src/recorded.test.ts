@@ -7,16 +7,17 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AgEvent, reduce } from "@silverprotocol/core";
+import { AgEvent, REQUEST_FAILED, TOOL_FAILED, reduce } from "@silverprotocol/core";
 import { createPiNormalizer } from "./index.js";
+import type { PiNormalizerOptions } from "./index.js";
 
 interface Push { event: unknown; aborted?: boolean }
 const file = (name: string): URL => new URL(`../fixtures/${name}`, import.meta.url);
 const { scenes } = JSON.parse(readFileSync(file("agent.json"), "utf8")) as { scenes: { name: string; runs: Push[][] }[] };
 
-function replay(runs: Push[][]): AgEvent[][] {
+function replay(runs: Push[][], options: PiNormalizerOptions = {}): AgEvent[][] {
   return runs.map((pushes, i) => {
-    const n = createPiNormalizer({ invokeId: `run${i + 1}`, threadId: "T" });
+    const n = createPiNormalizer({ invokeId: `run${i + 1}`, threadId: "T", ...options });
     return [...pushes.flatMap(({ event, aborted }) => n.push(event, { aborted: aborted === true })), ...n.flush()];
   });
 }
@@ -130,6 +131,20 @@ describe("recorded runs of the real Agent", () => {
     expect(carried).toHaveLength(2);
     const matched = of("the same id twice in one message, the second ends first").messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
     expect(matched).toMatchObject([{ toolCallId: "c", structuredContent: { x: 1 } }, { toolCallId: "c~2", structuredContent: { x: 2 } }]);
+  });
+
+  it("say the same with and without the reasons, except for the texts", () => {
+    const FIXED = new Set<string>([REQUEST_FAILED, TOOL_FAILED]);
+    /** Two outputs side by side: every difference is a fixed text in the first. */
+    const differences = (a: unknown, b: unknown, at = ""): string[] => {
+      if (a !== null && b !== null && typeof a === "object" && typeof b === "object") {
+        return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap((k) => differences((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], `${at}.${k}`));
+      }
+      return a === b ? [] : [FIXED.has(a as string) && typeof b === "string" ? "text" : at];
+    };
+    const found = scenes.flatMap(({ name, runs }) => differences(replay(runs), replay(runs, { carryErrorText: true }), name));
+    expect(found.filter((d) => d !== "text")).toEqual([]);
+    expect(found.length).toBeGreaterThan(10); // the control: the option does change texts
   });
 
   it("cut off after any event, close what is open and add nothing (SPEC INV-FLUSH)", () => {
