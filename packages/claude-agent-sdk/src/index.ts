@@ -54,7 +54,7 @@ import {
   NORMALIZER_ERROR_MESSAGE,
   publicNative,
 } from "@silverprotocol/core";
-import { cleanFailureWords } from "./failure-words.js";
+import { createFailureCleaner } from "./failure-words.js";
 
 // ─── types DERIVED from SDKMessage (version-correct) ──────────────────────────
 // The platform's `@anthropic-ai/sdk` (the bundled copy the Claude Agent SDK pins)
@@ -1753,6 +1753,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // core `error` event a frame says so, with the message and code core's guard
   // uses for a frame it cannot read at all; it ends no turn.
   let unread = 0;
+  const cleanFailureWords = createFailureCleaner();
   /** A frame of a kind this package does not know, whole but for what its names say is an error's or a credential. */
   const carryUnread = (frame: unknown): JsonValue => carryVerbatim(publicNative(frame));
   const unreadable = (): void => {

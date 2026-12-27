@@ -118,13 +118,6 @@ describe("the words of a failure", () => {
     });
   }
 
-  it("a payment that is due has the code of a billing failure, from the message or from the result alone", () => {
-    const due: Json = { is_error: true, result: WORDS, api_error_status: 402 };
-    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 402 }), result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
-    expect(run([result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
-    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 400 }), result({ ...due, api_error_status: 400 })]).evs.at(-1)).toMatchObject({ code: "unknown" });
-  });
-
   it("a code that holds a key is left out", () => {
     expect(run([result({ is_error: true, result: WORDS, api_error_code: KEY })]).evs.at(-1)).toMatchObject({ type: "turn.error", code: "api_error" });
     expect(run([assistant("m1", [text("x")], { error: KEY }), result({ is_error: true })]).evs.at(-1)).toMatchObject({ type: "turn.error", code: "unknown" });
@@ -165,6 +158,63 @@ describe("the words of a failure", () => {
 
   it("a task that ended well keeps its summary", () => {
     expect(run([assistant("m1", [call("t1", "Agent")]), task("task_notification", "t1", { status: "completed", summary: WORDS, output_file: "" }), result()]).wire).toContain(KEY);
+  });
+
+  it.each([
+    ["a mark", { local_command_source: `<local-command-stderr>${WORDS}</local-command-stderr>`, local_command_outcome: { kind: "failed" } }, WORDS],
+    ["no mark", {}, `Error during compaction: ${WORDS}`],
+  ] as const)("a slash command fails, in a message with %s", (_, more, words) => {
+    const said = frame("assistant", { message: { id: "m1", type: "message", role: "assistant", model: "<synthetic>", content: [text(words)], stop_reason: null, usage }, ...more });
+    const frames = [said, result({ result: words, local_command: "compact" }), result({ result: "fine" })];
+    {
+      const { wire, stored } = run(frames);
+      expect(wire + stored).not.toContain(KEY);
+      expect(wire).toContain("fine");
+    }
+  });
+
+  it("a slash command that worked keeps its text", () => {
+    const frames = [assistant("m1", [text(WORDS)], { local_command_source: `<local-command-stdout>${WORDS}</local-command-stdout>`, local_command_outcome: { kind: "ok" } }), result({ result: WORDS, local_command: "context" })];
+    expect(run(frames).wire).toContain(KEY);
+  });
+
+  it("a member that no type declares is cleaned wherever it stands", () => {
+    const x: Json = { failure: { message: WORDS, details: WORDS }, note: KEY, error_details: WORDS, api_error: WORDS, api_error_params: { why: KEY }, tool_result_meta: KEY, local_command_source: KEY };
+    const frames = [
+      assistant("m1", [call("t1", "Agent"), text("hi")], x),
+      frame("assistant", { message: { id: "m9", type: "message", role: "assistant", model: "m", content: [{ type: "thinking", thinking: "t", signature: "s" }], stop_reason: null, usage, diagnostics: { cache_miss_reason: { type: "k", ...x } } } }),
+      ...["thinking_tokens", "status", "notification", "memory_recall", "hook_response", "local_command_output", "mirror_error", "session_writes_lost", "files_persisted"].map((subtype) => frame("system", { subtype, ...x })),
+      task("task_started", "t1", { ...x, prompt: "p" }),
+      task("task_progress", "t1", { ...x, usage: x }),
+      task("task_updated", "t1", { ...x, patch: { status: "failed", ...x } }),
+      frame("system", { subtype: "background_tasks_changed", tasks: [{ task_id: "k1", ...x }], ...x }),
+      task("task_notification", "t1", { status: "failed", summary: WORDS, output_file: "", usage: x, ...x }),
+      frame("auth_status", { isAuthenticating: false, output: [], ...x }),
+      frame("tool_use_summary", { summary: "s", preceding_tool_use_ids: [], ...x }),
+      returned("t1", "x", { tool_use_result: { status: "failed", ...x }, tool_result_meta: [{ id: "t1", remedy: { kind: "k", message: "m", ...x }, ...x }] }),
+      assistant("m2", [call("t2", "Agent"), call("t3", "Read")]),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t2", content: "fine" }] }, tool_use_result: { status: "completed", agentId: "a", content: [], usage: x, ...x } }),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t3", content: "fine" }] }, tool_result_meta: [{ id: "t3", permission_decision: { decision: "allow", ...x }, ...x }] }),
+      frame("user", { message: { role: "user", content: [{ type: "text", text: "more", ...x }] }, ...x }),
+      result({ origin: { kind: "k", ...x }, subagent_stats: { spawned: 1, refused: x }, deferred_tool_use: { id: "d", name: "n", input: {}, ...x }, ...x }),
+    ];
+    {
+      const { wire, stored } = run(frames);
+      expect(wire + stored).not.toContain(KEY);
+      expect(wire).toContain('"spawned":1');
+    }
+  });
+
+  it("a declared member of a message that tells of no failure is not touched", () => {
+    const frames = [assistant("m1", [call("t1", "Agent")]), task("task_started", "t1", { prompt: WORDS, description: WORDS }), result({ deferred_tool_use: { id: "d", name: "n", input: { text: WORDS } } })];
+    expect(run(frames).wire.split(KEY).length).toBeGreaterThan(3);
+  });
+
+  it("a payment that is due has the code of a billing failure, from the message or from the result alone", () => {
+    const due: Json = { is_error: true, result: WORDS, api_error_status: 402 };
+    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 402 }), result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
+    expect(run([result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
+    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 400 }), result({ ...due, api_error_status: 400 })]).evs.at(-1)).toMatchObject({ code: "unknown" });
   });
 
   it("the frames the app pushed are not changed", () => {

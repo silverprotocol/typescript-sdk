@@ -141,7 +141,7 @@ complete the sign-in.
 
 ### The words of a failure
 
-When a request or a tool call fails, clients read why, in the words of Claude
+When a request, a slash command or a tool call fails, clients read why, in the words of Claude
 Code, the provider or the tool. Those words can repeat what a request held. The
 package takes known forms of keys, tokens and passwords out of them, also out of
 a hook's output and the reason for a refusal.
