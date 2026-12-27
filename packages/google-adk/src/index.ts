@@ -2318,6 +2318,18 @@ function driveAdkPart(
 }
 
 
+/** Whether an event holds one of ADK's own requests to the user without a call
+ *  id. No ask can be shown for it, since nothing could answer it, while the run
+ *  waits: so the stream says that something was left out. */
+function asksWithoutId(event: AdkEvent): boolean {
+  if (event.partial === true) return false;
+  return (event.content?.parts ?? []).some((part) => {
+    const name = stringMember(part.functionCall, "name");
+    if (name !== ADK_REQUEST_INPUT && name !== ADK_REQUEST_CREDENTIAL && name !== ADK_REQUEST_CONFIRMATION) return false;
+    return (stringMember(part.functionCall, "id") ?? "") === "";
+  });
+}
+
 /** Append `ask` to the turn's pending-asks list (creating it on first use).
  *  Preserves emission order — asks accumulate in the order their originating
  *  hitl.ask events were emitted, which `maybeCloseTurn` folds verbatim into
@@ -3798,7 +3810,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (close !== undefined && lastInteractionsEvent.get(close.interactionId) === close.mapped) return a.drain();
       if (close !== undefined) lastInteractionsEvent.set(close.interactionId, close.mapped);
       else if (typeof event.interactionId === "string") lastInteractionsEvent.delete(event.interactionId);
-      drive(event, omitted, leftOut);
+      drive(event, omitted, leftOut || asksWithoutId(event));
       return a.drain();
     },
     flush(): AgEvent[] {

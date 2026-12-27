@@ -160,6 +160,30 @@ describe("a member of a type the package does not read is left out", () => {
   });
 });
 
+describe("a request to the user that has no call id", () => {
+  const request = (name: string, id: Obj): Obj => ({ functionCall: { name, args: { originalFunctionCall: { id: "c1", name: "look", args: {} }, functionCallId: "c1", message: "m" }, ...id } });
+  it.each(["adk_request_confirmation", "adk_request_credential", "adk_request_input"])("%s: no question can be shown, and one sign says so", (name) => {
+    for (const id of [{}, { id: null }, { id: "" }, { id: 5 }] as Obj[]) {
+      const out = run([ev([request(name, id)])]);
+      expect(out.some((e) => e.type === "hitl.ask"), JSON.stringify(id)).toBe(false);
+      expect(signs(out), JSON.stringify(id)).toHaveLength(1);
+    }
+    const asked = run([ev([request(name, { id: "k1" })])]);
+    expect(asked.filter((e) => e.type === "hitl.ask")).toHaveLength(1);
+    expect(signs(asked)).toEqual([]);
+    // Beside one that has an id, that one is still asked.
+    const both = run([ev([request(name, { id: null }), request(name, { id: "k1" })])]);
+    expect(both.filter((e) => e.type === "hitl.ask")).toHaveLength(1);
+    expect(signs(both)).toHaveLength(1);
+  });
+
+  it("any other call without an id raises none: the package gives it one", () => {
+    const out = run([ev([{ functionCall: { id: null, name: "look", args: {} } }])]);
+    expect(out.some((e) => e.type === "tool.start")).toBe(true);
+    expect(signs(out)).toEqual([]);
+  });
+});
+
 describe("a part the package does not know", () => {
   it("still goes out as it came, a null inside it included; only its empty known members go", () => {
     const inner: Obj = { aFuturePart: { deep: null, list: [null, 1] } };
