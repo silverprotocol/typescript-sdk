@@ -115,8 +115,8 @@
  *  - For a tool the provider runs, the ask's `metadata` says so
  *    (`vercel/providerExecuted`). Its approved result comes back under a NEW call
  *    id, because that is how the SDK reports it.
- *  - The request's `signature` is not on the ask or in the stored record: whoever
- *    holds it can replay the approval. The host has it in its native history.
+ *  - The request's `signature` is in no event: it is a credential, and the host
+ *    has it in the AI SDK's own messages.
  *    `ext.vercel.frame` still carries every request beside its ask. That copy is
  *    DEPRECATED on this line and gone in 1.0: read the ask.
  *  - No ask, only the frame: an automatic request; one whose `approvalId` is not a
@@ -963,7 +963,12 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       }
       case "tool-approval-request": {
         const askId = str(part["approvalId"]);
-        if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId)) break; // → frame carry
+        const { signature: _signature, ...rest } = part; // in no event (header)
+        const frame = () => a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(rest) });
+        if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId)) {
+          frame();
+          return;
+        }
         const call = rec(part["toolCall"]);
         const toolCallId = str(call?.["toolCallId"]);
         const reason = str(part["reason"]);
@@ -977,8 +982,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const turn = ensureTurn();
         askedIds.add(askId);
         pendingAsks.set(askId, ask);
-        // The deprecated copy: unchanged, and before the ask.
-        a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(part) });
+        // The deprecated copy, before the ask.
+        frame();
         a.emit({ type: "hitl.ask", turnId: turn, ...ask });
         return;
       }

@@ -149,7 +149,7 @@ describe("the request's signature", () => {
     expect(signature.length).toBeGreaterThan(20);
     const evs = run(parts);
     expect(JSON.stringify([asksOf(evs), close(evs), fold(evs).result])).not.toContain(signature);
-    expect(evs.filter((e) => JSON.stringify(e).includes(signature)).map((e) => e.type)).toEqual(["ext.vercel.frame"]);
+    expect(JSON.stringify(evs)).not.toContain(signature);
   });
 });
 
@@ -237,19 +237,22 @@ describe("a request that is answered, repeated or malformed", () => {
 });
 
 describe("the raw frame, deprecated in favour of the ask", () => {
-  it("every approval stream's frames are byte-identical to what 0.12.16 emitted, sequence numbers aside", () => {
+  it("every approval stream's frames are byte-identical to what 0.12.16 emitted, sequence numbers and the signature aside", () => {
     const published = load("frames-0.12.16") as { [name: string]: string[] };
     let compared = 0;
+    let signed = 0;
     for (const v of VERSIONS)
       for (const [name, parts] of Object.entries(STREAMS[v]!)) {
         const now = frames(run(parts)).map((e) => {
           const { seq: _seq, ...rest } = e;
           return JSON.stringify(rest);
         });
-        expect(now, `${v} ${name}`).toEqual(published[`ai-${v}/${name}`] ?? []);
+        const then = (published[`ai-${v}/${name}`] ?? []).map((e) => e.replace(/,"signature":"[^"]*"/, () => (signed++, "")));
+        expect(now, `${v} ${name}`).toEqual(then);
         compared += now.length;
       }
     expect(compared).toBe(Object.values(published).flat().length);
     expect(compared).toBeGreaterThan(40);
+    expect(signed).toBeGreaterThan(0);
   });
 });

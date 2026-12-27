@@ -143,11 +143,9 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
 - **Take the decision on your server,** for the asks it stored. Set the
   SDK's `experimental_toolApprovalSecret` (ai 6.0.202 and later) too, see
   [Answering an approval](#answering-an-approval).
-  The `signature` it adds to a request is not on the ask, but it is in the raw frame
-  (below). Whoever holds a signed request can approve that call, so don't send the
-  frame's content to clients you wouldn't let approve: send `{ type, seq }` in its
-  place. Do not leave the event out: a missing event leaves a gap in `seq`, and the
-  client stops updating until it gets a snapshot.
+  The `signature` it adds to a request is a credential, so this package leaves it out
+  of every event. It is only in the SDK's own messages: keep them on your server, as
+  above, and answer from there.
 - **The result lands in the new turn,** as a tool message with the same
   `toolCallId`. The earlier turn stays paused in the record.
 - **A tool the provider runs** (a hosted MCP server) has
@@ -156,10 +154,10 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
   6.0.0 doesn't report these requests at all.
 
 **Reading `ext.vercel.frame` for a request that became an ask is deprecated.** On
-this line that event still comes, unchanged, just before the ask. In 1.0 such a
-request has no frame: read the ask instead, and don't handle both. A request your
-`toolApproval` policy (ai 7) answered by itself makes no ask, and keeps its frame
-on both lines.
+this line that event still comes, without the `signature`, just before the ask. In
+1.0 such a request has no frame: read the ask instead, and don't handle both. A
+request your `toolApproval` policy (ai 7) answered by itself makes no ask, and keeps
+its frame on both lines.
 
 ### If you turn on `streamRetries`
 
@@ -236,6 +234,12 @@ function repairBlockIds(events) {
 
 It needs the stored events: a folded result that lost the answer doesn't contain it.
 A repaired block gets a new id, such as `0:repeat-1`.
+
+Versions up to 0.12.25 put the `signature` of an approval request, a credential,
+into `ext.vercel.frame`. If you stored such events, don't send that content to a
+client: where the frame's `kind` is `tool-approval-request`, send `{ type, seq }` in
+its place. Do not leave the event out: a missing event leaves a gap in `seq`, and the
+client stops updating until it gets a snapshot.
 
 ## Answering an approval
 

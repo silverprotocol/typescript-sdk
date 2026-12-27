@@ -2723,7 +2723,8 @@ describe("finish stoppedBy (ai>=7.0.181) rides ext.vercel.stopped-by on every cl
   });
 });
 
-describe("README: keeping a raw frame's content from a client", () => {
+describe("README: a raw frame that an earlier version stored", () => {
+  /** A run as versions up to 0.12.25 stored it: the frame still has the signature. */
   const all = (): AgEvent[] => {
     const n = createVercelNormalizer({ invokeId: "vercel" });
     const parts = [
@@ -2735,12 +2736,14 @@ describe("README: keeping a raw frame's content from a client", () => {
       { type: "text-delta", id: "t", text: "after the frame" },
       { type: "text-end", id: "t" },
     ];
-    return [...parts.flatMap((p) => n.push(p)), ...n.flush()];
+    return [...parts.flatMap((p) => n.push(p)), ...n.flush()].map((e) =>
+      e.type === "ext.vercel.frame" && e["kind"] === "tool-approval-request" ? ({ ...e, frame: { ...(e["frame"] as object), signature: "SIGNED_REQUEST" } } as AgEvent) : e,
+    );
   };
 
   it("sending { type, seq } in its place removes the signature and folds like the full stream", () => {
     const events = all();
-    const sent = events.map((e) => (e.type === "ext.vercel.frame" ? ({ type: e.type, seq: e.seq } as AgEvent) : e));
+    const sent = events.map((e) => (e.type === "ext.vercel.frame" && e["kind"] === "tool-approval-request" ? ({ type: e.type, seq: e.seq } as AgEvent) : e));
     expect(JSON.stringify(events)).toContain("SIGNED_REQUEST");
     expect(JSON.stringify(sent)).not.toContain("SIGNED_REQUEST");
     expectAllParse(sent);
