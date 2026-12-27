@@ -132,7 +132,7 @@ import {
 } from "./auth-objects.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
-import { emitUnknownNative, holdsUnknownNative, isUnknownPart } from "./unknown-native.js";
+import { emitUnknownNative, holdsUnknownNative, isUnknownPart, readableEvent } from "./unknown-native.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AdkEvent — the HAND-DEFINED fixture contract (a faithful PROJECTION of the
@@ -1779,7 +1779,7 @@ function mcpMediaBlocks(part: JsonValue): AgBlock[] | undefined {
 }
 
 function functionResponseToToolDoneFields(
-  name: string,
+  name: string | undefined,
   response: { [k: string]: JsonValue } | undefined,
 ): FunctionResponseToolDoneFields {
   if (response === undefined) return { content: [] };
@@ -1823,8 +1823,9 @@ function functionResponseToToolDoneFields(
         : {}),
     };
   }
-  // Non-MCP plain object result → a typed `data` block keyed by the tool name.
-  return { content: [{ type: "data", name, data: response }] };
+  // Non-MCP plain object result → a typed `data` block keyed by the tool name,
+  // which the block needs; a response without one leaves it empty.
+  return { content: [{ type: "data", name: name ?? "", data: response }] };
 }
 
 // ─── groundingMetadata.groundingChunks → source ids and payloads ──────────────
@@ -2542,7 +2543,8 @@ function driveAdkPart(
 
   // ── FUNCTION CALL → tool.start + tool.args.delta + tool.args.assembled ──
   if (part.functionCall !== undefined) {
-    if (!isJsonObject(part.functionCall)) {
+    // A call without a name is no call the wire can hold.
+    if (!isJsonObject(part.functionCall) || typeof part.functionCall.name !== "string") {
       carryUnmappableArm(a, messageId, "functionCall", part.functionCall);
       return "";
     }
@@ -4010,13 +4012,13 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     unknownSignalled.delete(turnId);
   }
 
-  /** Say on the wire that something of an event was left out, because the package
-   *  does not know it:
+  /** Say on the wire that something of an event was left out, for its type or
+   *  because the package does not know it:
    *  once per turn, and for an event that opens none, once until the next turn. */
-  function noteUnknown(event: AdkEvent, turnId: string | undefined): void {
+  function noteUnknown(event: AdkEvent, turnId: string | undefined, leftOut: boolean): void {
     const open = turnId !== undefined && !closedTurns.has(turnId);
     if (open ? unknownSignalled.has(turnId) : unknownSignalledOutside) return;
-    if (!holdsUnknownNative(event)) return;
+    if (!leftOut && !holdsUnknownNative(event)) return;
     unknownSignalledOutside = true;
     if (open) unknownSignalled.add(turnId);
     emitUnknownNative(a, turnId);
@@ -4563,7 +4565,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
   }
 
-  function drive(event: AdkEvent, relayEchoOmitted = 0): void {
+  function drive(event: AdkEvent, relayEchoOmitted: number, leftOut: boolean): void {
     const turnId = liveTurnFor(event, relayEchoOmitted > 0);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
     // turnComplete and interrupted (utils/live_connection_utils.js, @google/adk
@@ -4573,7 +4575,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // nothing is left of it: its marker needs a turn, so it opens the next
     // generation as an event with content would.
     if (turnId === undefined) {
-      noteUnknown(event, undefined);
+      noteUnknown(event, undefined, leftOut);
       return;
     }
     if (isLiveEvidence(event)) liveSession = true;
@@ -4647,6 +4649,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         ? { ...received, content: { ...received.content, parts: parts.map((p, idx) => (unmatched(idx) ? { ...p, functionResponse: undefined } : p)) } }
         : received,
       turnId,
+      leftOut,
     );
 
     // §8.3 — the aggregate suppression (§8.0 item 3). ADK re-yields a model
@@ -5035,7 +5038,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       }
       // A copy of a message withheld earlier in the invoke is replaced before
       // any reader sees it (see withheldFailures).
-      const json = nativeWithoutWithheldErrors(read, withheldMessages);
+      // An ADK event is read without its empty members and those of a type the
+      // facet does not read (readableEvent).
+      const { event: readable, leftOut } = isAdkEvent(read) ? readableEvent(read) : { event: read, leftOut: false };
+      const json = nativeWithoutWithheldErrors(readable, withheldMessages);
       for (const { message, statement } of withheldFailures(json)) withheldMessages.set(message, statement);
       // A relayed repeat of the forwarded request: its parts are removed before
       // any reader sees the event, and drive() marks how many were removed.
@@ -5062,7 +5068,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (close !== undefined && lastInteractionsEvent.get(close.interactionId) === close.mapped) return a.drain();
       if (close !== undefined) lastInteractionsEvent.set(close.interactionId, close.mapped);
       else if (typeof event.interactionId === "string") lastInteractionsEvent.delete(event.interactionId);
-      drive(event, omitted);
+      drive(event, omitted, leftOut);
       return a.drain();
     },
     flush(): AgEvent[] {

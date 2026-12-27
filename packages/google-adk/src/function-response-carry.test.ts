@@ -88,11 +88,11 @@ describe("FunctionResponse parts / scheduling / willContinue on the resolved arm
     ]);
   });
 
-  it("a null-id response carries id null and its block precedes the minted id's tool.done", () => {
+  it("a response whose id is null carries no id, and its block precedes the minted id's tool.done", () => {
     const natives = [call([{ name: "lookup", args: { q: "x" } }]), responses([{ name: "lookup", id: null, response: { ok: true }, willContinue: true }]), final];
     const out = run(natives);
     expect(rawBlocks(out)).toEqual([
-      { type: "provider-raw", vendor: "google", raw: { functionResponse: { id: null, name: "lookup", willContinue: true } } },
+      { type: "provider-raw", vendor: "google", raw: { functionResponse: { name: "lookup", willContinue: true } } },
     ]);
     const start = out.find((e) => e.type === "tool.start");
     const i = out.findIndex((e) => e.type === "content.block" && (e["block"] as Obj)["type"] === "provider-raw");

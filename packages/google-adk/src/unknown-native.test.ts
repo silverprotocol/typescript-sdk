@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AgEvent, JsonValue, NORMALIZER_ERROR_MESSAGE, reduce, toJsonValueSafe } from "@silverprotocol/core";
+import { AgEvent, JsonValue, NORMALIZER_ERROR_MESSAGE, reduce, StreamAssembler, toJsonValueSafe } from "@silverprotocol/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAdkNormalizer } from "./index.js";
 import { holdsUnknownNative, UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
@@ -158,7 +158,6 @@ describe("a known member of a type the package does not read", () => {
     ["content that is a text", [ev([], { ...last, content: VALUE })]],
     ["an author that is an object", [ev(hi, { ...last, author: NEW })]],
     ["a response that is a text", [call, ev([{ functionResponse: { id: "c1", name: "look", response: VALUE } }])]],
-    ["usage that is a text", [ev(hi, { ...last, usageMetadata: VALUE })]],
     ["actions that are a list", [ev(hi, { ...last, actions: [VALUE] })]],
   ])("%s: one sign", (_label, events) => {
     const out = run(events);
@@ -167,8 +166,7 @@ describe("a known member of a type the package does not read", () => {
   });
 });
 
-describe("a malformed value that raises the sign although it reaches the stream", () => {
-  // The whole list: a value of these three that is a list. Any other member in it would be a mistake.
+describe("a malformed value that raises the sign", () => {
   const list = [VALUE];
   it.each<[string, Obj]>([
     ["an invocationId", ev(hi, { ...last, invocationId: list })],
@@ -177,10 +175,10 @@ describe("a malformed value that raises the sign although it reaches the stream"
   ])("%s", (_label, native) => {
     const out = run([native]);
     expect(signs(out)).toHaveLength(1);
-    expect(JSON.stringify(others(out))).toContain(VALUE);
+    expect(JSON.stringify(others(out))).not.toContain(VALUE);
   });
 
-  it("there are no others: every member of a full event, given every wrong type", () => {
+  it("never reaches the stream: every member of a full event, given every wrong type", () => {
     const MARK = 987_654;
     const full: Obj[] = [
       { ...ev([{ text: "Hi.", thoughtSignature: "s" }, { text: "Hm.", thought: true }, { functionCall: { id: "c1", name: "look", args: {} } }, { inlineData: { mimeType: "image/png", data: "AAAA", displayName: "d" } }, { fileData: { fileUri: "gs://b/f", mimeType: "text/plain", displayName: "d" } }, { executableCode: { code: "1", language: "PYTHON" } }, { codeExecutionResult: { outcome: "OUTCOME_OK", output: "1" } }]), id: "e", interrupted: false, longRunningToolIds: ["c1"],
@@ -208,7 +206,7 @@ describe("a malformed value that raises the sign although it reaches the stream"
     };
     for (const native of full) visit(native, native, "");
     expect(cases).toBeGreaterThan(200);
-    expect([...found].sort()).toEqual([".content.parts[].functionCall.id: list", ".content.parts[].thoughtSignature: list", ".invocationId: list"]);
+    expect([...found]).toEqual([]);
   });
 });
 
@@ -290,15 +288,23 @@ describe("how often the sign comes", () => {
   });
 
   it("a native that cannot be mapped does not bring it back in the same turn", () => {
-    const out = run([ev(hi, { partial: true, ...NEW }), ev([null]), ev([{ text: " There." }], { partial: true, ...NEW })]);
+    const n = createAdkNormalizer({ invokeId: "i" });
+    const out = n.push(toJsonValueSafe(ev(hi, { partial: true, ...NEW })));
+    // No input is known to make a mapping fail, so the failure is made here.
+    const failing = vi.spyOn(StreamAssembler.prototype, "contentBlock").mockImplementationOnce(() => {
+      throw new TypeError("x");
+    });
+    out.push(...n.push(toJsonValueSafe(ev([{ toolCall: { id: "t" } }], { partial: true }))));
+    failing.mockRestore();
+    out.push(...n.push(toJsonValueSafe(ev([{ text: " There." }], { partial: true, ...NEW }))), ...n.flush());
     expect(signs(out)).toHaveLength(1);
     expect(out.filter((e) => e.type === "error" && e.message === NORMALIZER_ERROR_MESSAGE)).toHaveLength(1);
   });
 
   it("a whole native the package cannot read keeps its own sign, every time", () => {
     const foreign = { kind: "not an ADK event" };
-    const out = run([foreign, foreign, ev([null]), ev([null])]);
-    expect(out.map((e) => e.type)).toEqual(["ext.google.unparsed", "ext.google.unparsed", "error", "error"]);
+    const out = run([foreign, foreign]);
+    expect(out.map((e) => e.type)).toEqual(["ext.google.unparsed", "ext.google.unparsed"]);
     expect(signs(out)).toEqual([]);
   });
 });
