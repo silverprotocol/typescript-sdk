@@ -80,6 +80,94 @@ nothing and goes to the optional `onReject` callback. `Reducer` folds the
 validated stream into the normative snapshot; `AGJSON_VERSION` is the wire
 version this build implements (`1.0.0-rc.9`).
 
+### When a client has lost events
+
+`reducer.needsResync` is `true` when an event is missing or could not be applied. The reader
+then ignores every event until it gets a snapshot, so the client asks your server for one.
+
+**Send two snapshots, one directly after the other: the messages, then the shared state.** The
+reader goes on after either of them. With the messages alone, its shared state can stay old,
+and nothing says so. Without shared state the messages are enough.
+
+**Send them on every reconnect, too.** When the last events of a run are lost, nothing shows
+the gap, not even the next run, which counts from 0 again. So the client doesn't ask.
+
+```ts
+import { type AgEvent, Reducer } from "@silverprotocol/core";
+
+/** One conversation. Make it before its first run, and keep it for all runs and clients. */
+function createConversation() {
+  const fold = new Reducer();
+  const open = new Map<string, string | undefined>(); // unfinished message or tool result → its turn
+  const clients = new Set<(event: AgEvent) => void>();
+
+  return {
+    /** Every event of every run, in order. */
+    live(event: AgEvent) {
+      fold.push(event);
+      const e = event as { type: string; seq: number; id?: string; turnId?: string; toolCallId?: string; more?: boolean };
+      if (e.seq === 0) open.clear(); // a new run
+      if (e.type === "message.start") open.set(`message ${e.id}`, e.turnId);
+      if (e.type === "message.end" || e.type === "message.remove") open.delete(`message ${e.id}`);
+      if (e.type === "tool.done" && e.more) open.set(`result ${e.toolCallId}`, e.turnId);
+      if (e.type === "tool.done" && !e.more) open.delete(`result ${e.toolCallId}`);
+      const turnIsOver = ["turn.done", "turn.error", "turn.abort"].includes(e.type) || (e.type === "message.remove" && e.id === "*");
+      if (turnIsOver) for (const [what, turnId] of open) if (!e.turnId || turnId === e.turnId) open.delete(what);
+      for (const client of clients) client(event);
+    },
+
+    /** Call it for a client that is new, and again for one that comes back. */
+    connect(send: (event: AgEvent) => void) {
+      let next = 0; // each client has numbers of its own, from 0 in each run
+      let waits = true; // for its snapshots; until then it gets nothing
+      let reloads = 0; // sent in this run
+
+      function sendSnapshots() {
+        if (!waits || open.size > 0) return; // in the middle of a message: wait for its end
+        waits = false;
+        const { state, ...rest } = fold.result();
+        send({ type: "messages.snapshot", seq: next++, ...rest });
+        if (state !== undefined) send({ type: "state.snapshot", seq: next++, snapshot: state });
+      }
+      function client(event: AgEvent) {
+        if (event.seq === 0) next = reloads = 0;
+        if (waits) sendSnapshots(); // they hold this event already
+        else send({ ...event, seq: next++ });
+      }
+
+      clients.add(client);
+      sendSnapshots();
+      return {
+        /** The client asked for a reload. `false`: another one would not help it. */
+        reload() {
+          if (!waits && ++reloads > 5) return false;
+          waits = true;
+          sendSnapshots();
+          return true;
+        },
+        close() { clients.delete(client); },
+      };
+    },
+  };
+}
+```
+
+- **Wait until no message is open.** After a snapshot in the middle of a text, the rest of
+  that text has no place in the record. It is lost, and nothing says so. A client that joins
+  then sees nothing until the message has ended.
+- **Give each snapshot a number of its own in the client's stream,** never that of a lost
+  event: it would hide the gap.
+- **A snapshot can be lost, too.** The client asks again when the first thing on a new
+  connection is not a `messages.snapshot`, when a `state.snapshot` comes without one directly
+  before it, and when `needsResync` is still `true` after a few seconds.
+- **A snapshot must hold only blocks that the client's version knows.** Otherwise the client
+  ignores all of it and stays stopped, however often it asks. So `reload()` gives up after
+  five in one run. Tell the client then, so that it can say that the app needs an update.
+- **Memory:** a snapshot replaces only records of scope `thread`. Send a record of another
+  scope again as a `memory.write`.
+- **A `display.required` that comes before its turn starts** is in no snapshot until then.
+  Reload once more after that turn.
+
 ### Stored records and inputs
 
 Messages and memory records you read back from storage, and inputs a client
