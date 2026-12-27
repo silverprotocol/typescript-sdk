@@ -112,6 +112,7 @@ import {
   type Normalizer,
   StreamAssembler,
   NORMALIZER_ERROR_MESSAGE,
+  REQUEST_FAILED,
   checkCarryErrorText,
   publicErrorCode,
   publicErrorText,
@@ -1837,10 +1838,11 @@ const MCP_CONNECTION_MEMBERS: ReadonlySet<string> = new Set([
   "tunnelId",
 ]);
 
-/** Members that hold a credential wherever they stand, by their name without case, `-` and `_`. */
+/** Members that hold a credential wherever they stand, by their name without case, `-` and `_`:
+ *  the names that core's `publicNative` has. */
 const CREDENTIAL_MEMBERS: ReadonlySet<string> = new Set([
-  "authorization", "proxyauthorization", "apikey", "xapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "bearertoken",
-  "sessiontoken", "clientsecret", "secretkey", "privatekey", "password", "passwd", "cookie", "setcookie",
+  "authorization", "proxyauthorization", "apikey", "xapikey", "xgoogapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "xauthtoken", "bearertoken",
+  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "password", "passwd", "passphrase", "cookie", "setcookie",
 ]);
 
 /** A text, or a list of texts, under such a name. A property of a schema with that name is an object, and stays. */
@@ -2200,12 +2202,32 @@ function mintInvokeNonce(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * An `Error` that the app made a host error of (`Object.assign(error, { type: "__host_error__", … })`),
+ * as the plain object it stands for. Of any `Error` only its short facts are read, so its usage
+ * and its guardrail are taken here. Its message can be the one that was
+ * thrown, so it goes out only on request.
+ */
+function plainHostError(native: unknown, carryErrorText: boolean): unknown {
+  try {
+    if (!(native instanceof Error) || Reflect.get(native, "type") !== "__host_error__") return native;
+    const read = (member: string): object => {
+      const value: unknown = Reflect.get(native, member);
+      return value === undefined ? {} : { [member]: value };
+    };
+    return { type: "__host_error__", ...read("code"), message: carryErrorText ? native.message : REQUEST_FAILED, ...read("usage"), ...read("guardrail") };
+  } catch {
+    return native;
+  }
+}
+
 export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): Normalizer {
   checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   const carryErrorText = checkCarryErrorText(options.carryErrorText);
   const invokeStem = options.invokeId ?? `openai_${mintInvokeNonce()}`;
   const threadId = options.threadId ?? "openai";
-  return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryErrorText));
+  const inner = withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryErrorText), { errorMessages: carryErrorText });
+  return { push: (native) => inner.push(plainHostError(native, carryErrorText)), flush: () => inner.flush() };
 }
 
 /**
@@ -4599,7 +4621,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               toolCallId: rawItem.callId,
               forTurnId: releasedFrom,
               reason: "result-after-release",
-              result: failures.carried(carriedToolConfig(rawItem)),
+              result: failures.lateResult(carriedToolConfig(rawItem)),
             });
             return;
           }

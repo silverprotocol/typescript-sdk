@@ -152,6 +152,35 @@ describe("a failure inside an event that is carried whole", () => {
     for (const carryErrorText of [false, true]) expect(carriedText(natives, carryErrorText)).toContain("K1");
   });
 
+  /** An event of an unknown kind says why something failed under a name of its own. */
+  const named = (name: string): Json => ({ type: "later", keep: "K1", [name]: REASON });
+  const NAMED: [string, Json][] = [
+    ...["last_error", "lastError", "error_message", "errorMessage", "failure_reason", "error"].map((name): [string, Json] => [name, named(name)]),
+    ["details beside a failed status", { type: "later", keep: "K1", step: { status: "failed", details: REASON } }],
+    ["the reason a reply is incomplete", { type: "later", keep: "K1", incomplete_details: { reason: REASON } }],
+    ["an object with an error's name", { type: "later", keep: "K1", last: { name: "APIError", message: REASON, headers: { "x-any-name": KEY } } }],
+  ];
+  it.each(NAMED)("%s: its words are replaced, or go out on request", (_, native) => {
+    for (const carryErrorText of [false, true]) expect(carriedText([native], carryErrorText)).toContain("K1");
+  });
+
+  it("any other text in it loses known forms of keys, whatever its name says", () => {
+    const native = (value: string): Json => ({ type: "later", note: value, list: [{ remark: value }] });
+    expect(one(run([native(`Bearer ${KEY}`)]).events, "ext.openai.unparsed")).toMatchObject({ native: native("Bearer [removed]") });
+    for (const text of ["heavy rain today", "Hello", ""]) expect(one(run([native(text)]).events, "ext.openai.unparsed")).toMatchObject({ native: native(text) });
+    const plain = { type: "later", weather: { cause: "heavy rain today" }, incomplete_details: { reason: "max_output_tokens" } };
+    expect(one(run([plain]).events, "ext.openai.unparsed")).toMatchObject({ native: plain });
+  });
+
+  it("an Error that the app made a host error of: its code, its usage, its guardrail, and its message on request", () => {
+    const error = Object.assign(new Error(REASON), { type: "__host_error__", code: "model_error", usage: { inputTokens: 3 }, guardrail: { type: "output", name: "g" }, headers: { "x-any-name": KEY } });
+    for (const carryErrorText of [false, true]) {
+      const { events } = run([created, error], carryErrorText);
+      expect(one(events, "turn.error")).toMatchObject({ code: "model_error", message: carryErrorText ? CLEAN : REQUEST_FAILED, usage: { inputTokens: 3 } });
+      expect(one(events, "guardrail.result")).toMatchObject({ guardrailName: "g", passed: false });
+    }
+  });
+
   it("an exception that was handed over as an event", () => {
     expect(carriedText([live], false)).toContain('"native":{"name":"Error","code":"ECONNRESET"}');
     expect(carriedText([live], true)).toContain(CLEAN);
@@ -165,6 +194,15 @@ describe("a failure inside an event that is carried whole", () => {
     ];
     expect(carriedText([...natives, answered(SDK_SAID)], false)).toContain(`"output":"${TOOL_FAILED}"`);
     expect(carriedText([...natives, answered(SDK_SAID)], true)).toContain(CLEAN);
+    // The same sentence as a text part, and in a list beside an ordinary part.
+    for (const output of [{ type: "text", text: SDK_SAID }, [{ type: "input_text", text: "ok 1" }, { type: "input_text", text: SDK_SAID }]]) {
+      expect(carriedText([...natives, answered(output)], false)).toContain(TOOL_FAILED);
+    }
+  });
+
+  it("the notice beside an error stays with it", () => {
+    const misalignment = { detailed_explanation: "Held back.", steer: { message: "Go on." } };
+    expect(one(run([{ type: "later", error: { message: REASON, code: "c0", misalignment } }]).events, "ext.openai.unparsed")).toMatchObject({ native: { error: { code: "c0", misalignment } } });
   });
 
   it("a member called error in a tool's schema, and a null error, stay", () => {

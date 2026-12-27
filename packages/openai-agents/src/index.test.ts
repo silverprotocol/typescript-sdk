@@ -9784,10 +9784,10 @@ describe("createOpenaiNormalizer — LV live (non-JSON-round-tripped) natives ne
     }
   });
 
-  it("an Error-based __host_error__ sentinel (Object.assign(new Error(msg), {type, code})) keeps its message through the entry conversion ⇒ turn.error", () => {
+  it("an Error-based __host_error__ sentinel (Object.assign(new Error(msg), {type, code})) ends the turn with its code and the fixed text ⇒ turn.error", () => {
     const sentinel = Object.assign(new Error("Max turns (8) exceeded"), { type: "__host_error__", code: "max_turns" });
     const evs = run([created, liveNative(sentinel)]);
-    expect(evs.find((e) => e.type === "turn.error")).toMatchObject({ code: "max_turns", message: "Max turns (8) exceeded" });
+    expect(evs.find((e) => e.type === "turn.error")).toMatchObject({ code: "max_turns", message: REQUEST_FAILED });
     expect(evs.some((e) => e.type === "ext.openai.unparsed")).toBe(false);
   });
 

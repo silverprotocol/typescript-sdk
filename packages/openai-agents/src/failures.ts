@@ -6,7 +6,7 @@
  * Not for what the app wrote, nor for what a tool answered: those go out, only without known
  * forms of keys.
  */
-import { failureOf, type JsonValue, publicErrorCode, publicErrorObject, publicErrorText } from "@silverprotocol/core";
+import { failureOf, type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative } from "@silverprotocol/core";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -15,10 +15,6 @@ const isText = (v: unknown): v is string => typeof v === "string" && v.length > 
 /** The SDK's sentence for a function tool that threw, with what it threw. An app's own error
  *  function or tool can write the same sentence: it can't be told apart. */
 const SDK_SENTENCE = /^An error occurred while (?:running the tool|parsing tool arguments)\. Please try again[^:]{0,40}\. Error: /;
-
-/** The members of a tool's definition whose names are the tool's own, an `error` too. */
-const SCHEMAS: ReadonlySet<string> = new Set(["parameters", "input_schema", "inputSchema", "output_schema", "outputSchema"]);
-const ERROR_MEMBERS: ReadonlySet<string> = new Set(["error", "errors", "cause"]);
 
 /** `value` with every text in it without known forms of keys. */
 export function cleanTexts(value: JsonValue): JsonValue {
@@ -72,32 +68,20 @@ export function failureTexts(carry: boolean) {
     return { text, ...(code !== undefined ? { code } : {}), ...(Object.keys(object).length > 0 ? { object } : {}) };
   }
 
-  /** An error in a carried value: core's list. A notice for the user stays with it. */
-  function carriedError(error: JsonValue): JsonValue {
-    if (Array.isArray(error)) return error.map(carriedError);
-    if (typeof error === "string") return error === "" ? error : failureOf("request", { text: error, code: error }, carry).message;
-    if (!isObject(error)) return error;
-    const { misalignment } = error;
-    return { ...publicErrorObject(error, { message: carry }), ...(isObject(misalignment) ? { misalignment: cleanTexts(misalignment) } : {}) };
-  }
-
-  /** A native event or item that is carried whole: only the errors in it are replaced. */
+  /** A native event or item that this package can't read, as core carries one. A notice for the
+   *  user stays with its error. */
   function carried(value: JsonValue): JsonValue {
-    if (typeof value === "string") return functionText(value);
-    if (Array.isArray(value)) return value.map(carried);
-    if (!isObject(value)) return value;
-    const { type, name } = value;
-    // An event that is itself an error, and an exception that was handed over as an event.
-    if (typeof value["message"] === "string" && (type === "error" || (typeof name === "string" && /(?:Error|Exception)$/.test(name)))) return carriedError(value);
-    if (type === "shell_call_output" && value["output"] !== undefined) return { ...value, output: shellOutput(value["output"]) };
-    if (type === "apply_patch_call_output" && typeof value["output"] === "string") return { ...value, output: patchText(value["status"], value["output"]) };
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([k]) => k !== "__proto__")
-        .map(([k, v]) => [k, SCHEMAS.has(k) ? v : ERROR_MEMBERS.has(k) ? carriedError(v) : carried(v)]),
-    );
+    return publicNative(value, { carryErrorText: carry, keepInErrors: ["misalignment"] });
   }
 
-  return { functionText, shellOutput, patchText, hostedError, carried, request: (text: unknown, code: unknown) => failureOf("request", { text, code }, carry) };
+  /** A function's result that is carried whole because its call was given up. */
+  function lateResult(item: JsonValue): JsonValue {
+    if (!isObject(item)) return item;
+    const said = (part: JsonValue): JsonValue => (typeof part === "string" ? functionText(part) : isObject(part) && typeof part["text"] === "string" ? { ...part, text: functionText(part["text"]) } : part);
+    const { output } = item;
+    return output === undefined ? item : { ...item, output: Array.isArray(output) ? output.map(said) : said(output) };
+  }
+
+  return { functionText, shellOutput, patchText, hostedError, carried, lateResult, request: (text: unknown, code: unknown) => failureOf("request", { text, code }, carry) };
 }
 

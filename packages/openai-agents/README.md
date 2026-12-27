@@ -377,6 +377,13 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
 - **`providerMetadata.error` of a hosted call** holds only short facts, such as `type` and `code`.
 - **A code** goes out only when it is a short name without spaces, also your own in a
   `__host_error__`.
+- **An event or item that this package does not know** goes through core's `publicNative`: an error in it
+  keeps its name and its codes, and members such as `authorization`, `apiKey` or `password` are left out.
+  They are left out of everything else that is carried as it came, too: annotations, the
+  details of a usage, the input of a hosted, shell, patch or computer call.
+- **An `Error` that you push as a `__host_error__`** (`Object.assign(error, { type, code })`) counts as
+  the error that was thrown: clients get its code and the fixed text. Push a plain object with
+  your own text instead.
 - **What your own code returns for a failed tool goes out as it is,** for example from a tool's
   `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
   tool failed. Write that text for your clients too.
