@@ -139,6 +139,21 @@ with claude-agent-sdk 0.3.282, 0.3.348 and 0.3.358. The package then carries the
 sign-in text, in `output` and `error`. Empty this event for everyone who must not
 complete the sign-in.
 
+### The words of a failure
+
+When a request or a tool call fails, clients read why, in the words of Claude
+Code, the provider or the tool. Those words can repeat what a request held. The
+package takes known forms of keys, tokens and passwords out of them, also out of
+a hook's output and the reason for a refusal.
+
+- **A value without a known form is not found,** such as that of a custom header.
+- **If your app reports an error it caught, write a text of your own.** Never
+  push the error or its message.
+- **A tool call that did not fail is not looked at.** A shell command that prints
+  its environment prints your API key too, because Claude Code hands its own
+  environment to the shell. Give Claude Code only the variables it needs (`env`),
+  and do not allow such commands without approval.
+
 ### Files that Claude Code saves on your server
 
 When a tool returns a picture, a PDF, audio or a very long text, Claude Code can
