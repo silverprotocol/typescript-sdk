@@ -153,7 +153,8 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
       }
     }
     if (isTop) [modelSpoke, failureSaid] = [false, words];
-    else noteFailure(frame["parent_tool_use_id"], ...blocks.map((b) => (isObject(b) ? b["text"] : undefined)));
+    const params = frame["api_error_params"];
+    noteFailure(isTop ? "" : frame["parent_tool_use_id"], ...blocks.map((b) => (isObject(b) ? b["text"] : undefined)), isObject(params) ? params["server_message"] : undefined);
     const content = blocks.map((b) => (isObject(b) && b["type"] === "text" ? changed(b, { text: said }) : b));
     return changed(frame, {
       message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? content : c), stop_details: cleaned }) : m),

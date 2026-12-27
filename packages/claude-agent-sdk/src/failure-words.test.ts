@@ -239,7 +239,8 @@ describe("the words of a failure", () => {
   ] as const)("%s reads a file that Claude Code wrote about its own work: %j", (name, input) => {
     const go = (more: Json): Json[] => [
       assistant("m0", [call("t0", "Agent")]),
-      task("task_notification", "t0", { status: "failed", summary: WORDS, output_file: "/tmp/x/tasks/a1b2c3.output" }),
+      task("task_notification", "t0", { status: "failed", summary: `It failed: ${WORDS}`, output_file: "/tmp/x/tasks/a1b2c3.output" }),
+      frame("assistant", { error: "server_error", api_error_params: { server_message: WORDS }, message: { id: "m9", type: "message", role: "assistant", model: "<synthetic>", content: [text("Later.")], stop_reason: null, usage } }),
       assistant("m1", [{ type: "tool_use", id: "t1", name, input: more }]),
       frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: `1 ${WORDS} 2` }] }, tool_use_result: { file: { content: WORDS } } }),
       result(),
