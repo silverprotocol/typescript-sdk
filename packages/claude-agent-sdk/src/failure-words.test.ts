@@ -163,6 +163,7 @@ describe("the words of a failure", () => {
   it.each([
     ["a mark", { local_command_source: `<local-command-stderr>${WORDS}</local-command-stderr>`, local_command_outcome: { kind: "failed" } }, WORDS],
     ["no mark", {}, `Error during compaction: ${WORDS}`],
+    ["no mark and more before it", {}, `Error: Error during compaction: Error: API Error: 400 ${WORDS}`],
   ] as const)("a slash command fails, in a message with %s", (_, more, words) => {
     const said = frame("assistant", { message: { id: "m1", type: "message", role: "assistant", model: "<synthetic>", content: [text(words)], stop_reason: null, usage }, ...more });
     const frames = [said, result({ result: words, local_command: "compact" }), result({ result: "fine" })];

@@ -38,8 +38,8 @@ function unread(name: string, v: JsonValue): JsonValue | undefined {
   return isObject(read) ? read[name] : undefined;
 }
 
-/** What older versions write when `/compact` fails, in a message without any mark. */
-const COMPACT_FAILED = /^\s*Error during compaction: /;
+/** What older versions write when `/compact` fails, in a message without any mark but that the model did not write it. */
+const COMPACT_FAILED = /^\s*(?:Error: )*(?:Error during compaction|API Error): /;
 /** A slash command that failed: Claude Code answers with its words in an ordinary message, and the run counts as successful. */
 function isFailedCommand(frame: Json, words: string): boolean {
   const outcome = frame["local_command_outcome"];
