@@ -1,0 +1,16 @@
+{
+  "recordings": [
+    {
+      "files": ["resource-and-link.native.json", "resource-text.native.json"],
+      "filesHash": "281d9dd4ec99bf9a",
+      "kind": "scripted",
+      "framework": "@anthropic-ai/claude-agent-sdk",
+      "frameworkVersion": "0.3.348",
+      "model": null,
+      "date": "2026-12-27",
+      "script": null,
+      "note": "The Claude Code of this version ran against a scripted model and an MCP server in the process. The script is not in the repository.",
+      "knownFaults": ["local paths, and the lists of the machine in system/init, are removed"]
+    }
+  ]
+}
