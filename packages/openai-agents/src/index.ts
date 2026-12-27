@@ -111,11 +111,13 @@ import {
   JsonValue,
   type Normalizer,
   StreamAssembler,
+  NORMALIZER_ERROR_MESSAGE,
   withAtomicPush,
   toJsonValueSafeWithIssues,
   type ToolOutcome,
   type TurnDoneFields,
 } from "@silverprotocol/core";
+import { readable } from "./readable.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OpenAIStreamEvent — the HAND-DEFINED fixture contract (verified shapes above).
@@ -1565,9 +1567,11 @@ function withOmittedParts(meta: AgMeta | undefined, omitted: OmittedToolPart[]):
 function mapUsage(usage: OpenAIResponseUsage | undefined): AgUsage | undefined {
   if (usage === undefined) return undefined;
   const u: AgUsage = { cumulative: false };
-  if (usage.input_tokens !== undefined) u.inputTokens = usage.input_tokens;
-  if (usage.output_tokens !== undefined) u.outputTokens = usage.output_tokens;
-  if (usage.total_tokens !== undefined) u.totalTokens = usage.total_tokens;
+  // Any other value is left out: a client refuses an event with one, and this event ends
+  // the turn. (NaN and Infinity have no form in JSON and are null here.)
+  if (typeof usage.input_tokens === "number") u.inputTokens = usage.input_tokens;
+  if (typeof usage.output_tokens === "number") u.outputTokens = usage.output_tokens;
+  if (typeof usage.total_tokens === "number") u.totalTokens = usage.total_tokens;
   // A detail counter maps only when it is a number; any other value (a
   // compatible provider's null) rides the usage-details carry instead
   // (`unmappedUsageDetails`), never an AgUsage counter.
@@ -1578,7 +1582,7 @@ function mapUsage(usage: OpenAIResponseUsage | undefined): AgUsage | undefined {
   const reasoning: unknown = usage.output_tokens_details?.reasoning_tokens;
   if (typeof reasoning === "number") u.reasoningTokens = reasoning;
   // Provider-reported cost (e.g. OpenRouter `cost`) maps verbatim to costUsd.
-  if (usage.cost !== undefined) u.costUsd = usage.cost;
+  if (typeof usage.cost === "number") u.costUsd = usage.cost;
   return u;
 }
 
@@ -3597,20 +3601,15 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // data, not text — land it as an AgBlock `file` block (AgSource's
       // `base64` arm) rather than dropping it via the text-only path. The SDK
       // sends a `data:` URL, and that arm holds the base64 text alone.
-      content = [
-        {
-          type: "file",
-          source: screenshotSource(rawItem.output.data),
-          filename: "screenshot.png",
-        },
-      ];
+      const data: unknown = rawItem.output?.data;
+      content = typeof data === "string" ? [{ type: "file", source: screenshotSource(data), filename: "screenshot.png" }] : [];
       // No status/error discriminant exists on this wire arm (unlike shell/apply-patch).
       outcome = "ok";
     } else if (rawItem.type === "program_output") {
       // 0.14.0 programmatic tool calling: bare-string output (mirrors the
       // apply_patch arm); the CLOSED status enum's `incomplete` -> error
       // (same rule as function_call_result — never success).
-      content = rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
+      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
       outcome = rawItem.status === "incomplete" ? "error" : "ok";
     } else {
       content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
@@ -3843,13 +3842,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             : rawItem.type === "program"
               ? // The call's whole wire payload, verbatim (the shell/apply-patch
                 // precedent): `code` is the model-authored program source.
-                { code: rawItem.code, fingerprint: rawItem.fingerprint }
+                {
+                  ...(rawItem.code !== undefined ? { code: rawItem.code } : {}),
+                  ...(rawItem.fingerprint !== undefined ? { fingerprint: rawItem.fingerprint } : {}),
+                }
               : hostedInput(rawItem);
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
     if (rawItem.type === "hosted_tool_call") {
       const content: AgBlock[] =
-        rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
+        typeof rawItem.output === "string" && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
       a.toolDone({ toolCallId, content, ...hostedOutcome(rawItem) });
       // A request for an approval is not over: its turn must not read as finished.
       if (rawItem.name === "mcp_approval_request") approvalWaits = true;
@@ -4743,7 +4745,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // undefined dropped, Date → ISO string), and it owns the no-throw
       // guarantee too. This inner push MUST NOT catch; a throw here is the
       // wrapper's signal to discard the batch and rebuild.
-      if (!isOpenAIStreamEvent(native)) {
+      if (!isJsonObject(native) || !isOpenAIStreamEvent(native)) {
         // Graceful guard (Tenet 6): route a genuinely unrecognisable payload through
         // the vendor channel, less what `carriedToolConfig` omits, rather than
         // throwing. Nest under `native` so a
@@ -4755,7 +4757,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         a.emitExt("openai", "unparsed", { native: carriedToolConfig(native) });
         return a.drain();
       }
-      drive(native);
+      const checked = readable(native);
+      // Said even when the rest is mapped, so nothing is left out without a sign.
+      if (!checked.whole) a.emit({ type: "error", message: NORMALIZER_ERROR_MESSAGE, code: "TypeError" });
+      if (checked.native !== undefined && isOpenAIStreamEvent(checked.native)) drive(checked.native);
       return a.drain();
     },
     flush(): AgEvent[] {
