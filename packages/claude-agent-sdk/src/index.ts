@@ -1312,6 +1312,9 @@ function apiErrorStatusRetriable(status: unknown): boolean {
   return typeof status === "number" && (status === 429 || status >= 500);
 }
 
+// Claude Code has no name of its own for this status; it is about billing, as its `billing_error` is.
+const PAYMENT_REQUIRED = 402;
+
 // The error fields an is_error success result carries by itself, when no
 // assistant error frame decided its close first: code = the server's
 // api_error_code when the CLI copied one through; else the CLI's own
@@ -1320,7 +1323,7 @@ function apiErrorStatusRetriable(status: unknown): boolean {
 // text), or the code when that text is empty. retriable = the HTTP status says
 // rate limit or server failure (see `apiErrorStatusRetriable`).
 function resultErrorFields(msg: SDKResultSuccessMsg): { readonly message: string; readonly code: string; readonly retriable: boolean } {
-  const code = readApiErrorCode(msg) ?? closeCauseTerminalReason(msg.terminal_reason) ?? "api_error";
+  const code = readApiErrorCode(msg) ?? closeCauseTerminalReason(msg.terminal_reason) ?? (msg.api_error_status === PAYMENT_REQUIRED ? "billing_error" : "api_error");
   return {
     message: typeof msg.result === "string" && msg.result !== "" ? msg.result : code,
     code,
@@ -3570,6 +3573,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // the turn closes with the SDK's own value for a failure it cannot name.
       // Null names no failure.
       const rawError: unknown = msg.error;
+      const rawFrame: unknown = msg;
       if (rawError !== undefined && typeof rawError !== "string") unreadable();
       if (msg.error !== undefined && rawError !== null) {
         // A reported fix is never silently dropped (SPEC §8.0 item 33). An
@@ -3591,7 +3595,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // message. Seal it now, so `message.end` still precedes the (deferred)
         // close.
         closePendingMessage(source);
-        const errCode: NonNullable<SDKAssistantError> = typeof rawError === "string" ? msg.error : "unknown";
+        const named: NonNullable<SDKAssistantError> = typeof rawError === "string" ? msg.error : "unknown";
+        const errCode = named === "unknown" && isJsonObject(rawFrame) && rawFrame["api_error_status"] === PAYMENT_REQUIRED ? "billing_error" : named;
         const retriable = assistantErrorRetriable(errCode);
         if (msg.parent_tool_use_id !== null) {
           // A NESTED error frame (ruled 2026-09-23): the error is

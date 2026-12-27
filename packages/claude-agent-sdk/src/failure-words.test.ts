@@ -163,6 +163,13 @@ describe("the words of a failure", () => {
     expect(done.map((e) => e.content)).toEqual([[text(CLEANED)], [text(TOOL_FAILED)]]);
   });
 
+  it("a payment that is due has the code of a billing failure, from the message or from the result alone", () => {
+    const due: Json = { is_error: true, result: WORDS, api_error_status: 402 };
+    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 402 }), result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
+    expect(run([result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
+    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 400 }), result({ ...due, api_error_status: 400 })]).evs.at(-1)).toMatchObject({ code: "unknown" });
+  });
+
   it("a code that holds a key is left out", () => {
     const evs = run([result({ is_error: true, result: WORDS, api_error_code: KEY })], true).evs;
     expect(evs.at(-1)).toMatchObject({ type: "turn.error", code: "api_error" });
