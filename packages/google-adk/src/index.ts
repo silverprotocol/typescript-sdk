@@ -17,8 +17,9 @@
  * null on the Developer API (§8.2), and preserves the Gemini `thoughtSignature`
  * on EVERY signed part (§8.8) — on the reasoning block's `opaque` for a thought
  * part, on the text event's `providerMetadata.google` for a signed NON-thought
- * (Google-Search-grounded) text part, and on `tool.args.assembled.signature` for
- * a functionCall part. Echo-or-400: a dropped signature breaks turn N+1.
+ * (Google-Search-grounded) text part, on `tool.args.assembled.signature` for
+ * a functionCall part, and for any other part in the `provider-raw` block of the
+ * part's fields that have no event of their own. Echo-or-400: a dropped signature breaks turn N+1.
  *
  * ── PRIMARY-SOURCE VERIFICATION (June 2026; the ADK SDK is NOT installed —
  * `@google/adk` is an OPTIONAL peerDependency, NOT imported). The `AdkEvent` type
@@ -2064,6 +2065,13 @@ function driveAdkPart(
   // silently).
   const thoughtPayload = part.thought === true && typeof part.text !== "string" && carriesPayload(part);
   if (thoughtPayload) unmappedPartFields["thought"] = true;
+  // A signature that no event of the arms below holds (they take the one of a
+  // text, a thought and a function call): media, code, a server-side tool's call
+  // or result, a function response, or a part that is a signature alone. It rides
+  // this carry, beside the arm's own block, as it came (SPEC.md §8 item 8).
+  const signatureHasHome = typeof part.text === "string" || (part.thought === true && !thoughtPayload) || stringMember(part.functionCall, "name") !== undefined;
+  if (!signatureHasHome && typeof part.thoughtSignature === "string" && part.thoughtSignature !== "")
+    unmappedPartFields["thoughtSignature"] = part.thoughtSignature;
   if (Object.keys(unmappedPartFields).length > 0) {
     a.contentBlock(messageId, {
       type: "provider-raw",
