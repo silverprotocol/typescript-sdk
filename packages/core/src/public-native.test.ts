@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { type JsonValue } from "./agjson.js";
+import { REQUEST_FAILED, TOOL_FAILED } from "./failure.js";
+import { publicNative } from "./public-native.js";
+
+const KEY = "Fake7739";
+const WHY = "the lantern is out";
+const closed = (v: unknown): JsonValue => publicNative(v, { carryErrorText: false });
+const open = (v: unknown): JsonValue => publicNative(v, { carryErrorText: true });
+const failure = (more: object = {}) => ({ message: `${WHY}: Bearer ${KEY}abcdefgh1`, code: "e_1", type: "server", status: 500, headers: { a: KEY }, detail: KEY, ...more });
+
+describe("publicNative: an error in it, whatever its place", () => {
+  const FORMS: [string, unknown][] = [
+    ["error, an object", { error: failure() }],
+    ["error, a text", { error: WHY }],
+    ["errors, a list", { errors: [WHY, failure()] }],
+    ["err, an Error", { err: Object.assign(new Error(WHY), { headers: { a: KEY } }) }],
+    ["an Error by itself", Object.assign(new Error(WHY), { body: KEY })],
+    ["an Error without a message", { name: "APIError", body: { detail: WHY } }],
+    ["an exception, deep", { a: [{ x: { name: "BadError", message: WHY, cause: { message: WHY } } }] }],
+    ["type error", { type: "error", message: WHY }],
+    ["lastError", { lastError: failure() }],
+    ["last_error", { last_error: failure() }],
+    ["final_error", { final_error: WHY }],
+    ["error_code that is a sentence", { error_code: WHY }],
+    ["error_message", { error_message: WHY }],
+    ["errorMessage", { errorMessage: WHY }],
+    ["errorText", { errorText: WHY }],
+    ["error_description", { error_description: WHY }],
+    ["failure_reason", { failure_reason: WHY }],
+    ["failureReason", { failureReason: WHY }],
+    ["exception", { exception: WHY }],
+    ["details beside a failed status", { status: "failed", details: WHY }],
+    ["status_message beside a failed state", { state: "error", status_message: WHY }],
+    ["message beside is_error", { is_error: true, message: WHY }],
+    ["status_details", { status_details: { type: "failed", error: failure() } }],
+    ["incomplete_details", { incomplete_details: { reason: WHY } }],
+    ["an error in an error", { error: { error: failure() } }],
+  ];
+  it.each(FORMS)("%s", (_, native) => {
+    const without = JSON.stringify(closed({ type: "later", keep: "K", native }));
+    expect(without).not.toMatch(/lantern|Fake7739/);
+    expect(without).toContain('"keep":"K"');
+    const withWords = JSON.stringify(open({ type: "later", native }));
+    expect(withWords).not.toContain(KEY);
+  });
+  it("its words are the fixed text, or its own", () => {
+    expect(closed({ error: failure() })).toEqual({ error: { message: REQUEST_FAILED, code: "e_1", type: "server", status: 500 } });
+    expect(open({ error: failure() })).toEqual({ error: { message: `${WHY}: Bearer [removed]`, code: "e_1", type: "server", status: 500 } });
+    expect(open({ lastError: WHY, status: "failed", details: WHY })).toEqual({ lastError: WHY, status: "failed", details: WHY });
+  });
+  it("what is only a code stays", () => {
+    const native = { error: "rate_limit_exceeded", errors: 3, errorCount: 2, error_name: "BadError", stop: { error: null }, incomplete_details: { reason: "max_output_tokens" }, error_code: "E12", onError: "continue", isError: false };
+    expect(closed(native)).toEqual(native);
+  });
+  it("the package can say an error its own way", () => {
+    const ownError = (e: JsonValue): JsonValue | undefined => (typeof e === "object" && e !== null && "status" in e ? `not found (${JSON.stringify(e["status"])})` : undefined);
+    expect(publicNative({ error: { message: WHY, status: 404 }, errors: ["x y", null] }, { carryErrorText: false, ownError })).toEqual({ error: "not found (404)", errors: [REQUEST_FAILED, null] });
+  });
+  it("a fixed text that stands there already stays, and an error without words gets one", () => {
+    expect(closed({ error: { message: TOOL_FAILED }, errorText: TOOL_FAILED })).toEqual({ error: { message: TOOL_FAILED }, errorText: TOOL_FAILED });
+    expect(closed({ error: { detail: WHY, code: "E9" } })).toEqual({ error: { code: "E9", message: REQUEST_FAILED } });
+  });
+  it("a member the package names stays with the error, cleaned", () => {
+    const native = { error: { message: WHY, notice: { why: `see Bearer ${KEY}abcdefgh1`, n: 1 } } };
+    expect(publicNative(native, { carryErrorText: false, keepInErrors: ["notice"] })).toEqual({ error: { message: REQUEST_FAILED, notice: { why: "see Bearer [removed]", n: 1 } } });
+  });
+});
+
+describe("publicNative: a member named for a credential", () => {
+  const MEMBERS: object[] = [
+    ...["authorization", "Authorization", "Proxy-Authorization", "api_key", "apiKey", "x-api-key", "x-goog-api-key", "access_token", "accessToken", "refresh_token", "idToken", "auth_token", "bearerToken", "session_token",
+      "client_secret", "secretKey", "secret_access_key", "private_key", "password", "passwd", "Cookie"].map((name) => ({ [name]: KEY })),
+    { "set-cookie": [KEY] }, { nested: [{ headers: { authorization: KEY } }] }, { headers: [["accept", "x"], ["x-api-key", KEY]] }, { rawHeaders: ["accept", "x", "x-api-key", KEY] },
+    { headers: [{ name: "authorization", value: KEY }] }, { headers: [{ key: "x-api-key", value: [KEY] }] }, { url: `https://bob:${KEY}@h.example/x` }, { url: `https://h.example/x?a=1&api_key=${KEY}&b=2` },
+    { data: `authorization: ${KEY}abcdefgh1` }, { signature: `not one: Bearer ${KEY}abcdefgh1` },
+    { note: `sent authorization: ${KEY}abcdefgh1` }, { body: JSON.stringify({ apiKey: KEY }) },
+  ];
+  it.each(MEMBERS.map((m) => [JSON.stringify(m).replaceAll(KEY, "…"), m]))("%s", (_, member) => {
+    for (const f of [open, closed]) {
+      const out = JSON.stringify(f({ type: "later", keep: "K", ...member }));
+      expect(out).not.toContain(KEY);
+      expect(out).toContain('"keep":"K"');
+    }
+  });
+});
+
+describe("publicNative: what stays as it is", () => {
+  const schema = { type: "object", properties: { password: { type: "string" }, api_key: "string", error: { type: "string", description: "What went wrong, in words" }, errorMessage: "a text" }, required: ["password", "api_key"] };
+  it.each<[string, unknown]>([
+    ["a schema that defines such names", { tools: [{ type: "function", name: "f", parameters: schema }, { name: "ReportError", description: "Tells us about it", input_schema: schema }] }],
+    ["a call of a tool named like an error", { name: "LogError", args: { text: "all good" } }],
+    ["names that only look like it", { tokens: 3, max_tokens: 9, token_count: 1, key: "k", token: "hello", secret_santa: "Ann", passwordless: "yes", cookies_accepted: "all of them" }],
+    ["a cause of something else", { weather: { cause: "heavy rain today" } }],
+    ["no value", { password: null, authorization: { mode: "none" }, error: null }],
+    ["words beside a status that is fine", { status: "completed", details: WHY, message: WHY }],
+    ["a signed link", { url: "https://h.example/x?X-Amz-Credential=AKIAFAKEFAKEFAKEFAKE&X-Amz-Security-Token=a1b2&X-Amz-Signature=ab12&token=t1&sig=a%2Bb" }],
+    ["data of a picture", { image: `data:image/png;base64,${"iVBORw0KGgo/token+Bearer".repeat(40)}` }],
+    ["a signature and sealed text", { thoughtSignature: "AIza/sk-ant-api03-abcdefghijklmnopqrstu+AKIAFAKEFAKEFAKEFAKE=", part: { thought_signature: "eyJhbGciOiJ/sk-abcdefghijklmnopqrstuvwxyz0123", signature: "a+sk-abcdefghijklmnopqrstuvwxyz0123", encrypted_content: "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123" } }],
+    ["the bytes of a file", { inlineData: { mimeType: "image/png", data: `${"iVBORw0KGgo".repeat(8)}/AKIAFAKEFAKEFAKEFAKE/${"A".repeat(20)}` } }],
+    ["a plain list", { names: ["password", "api_key", "token", "oauth"], pairs: [["a", "b"], ["c", "d"]] }],
+    ["values of every kind", { a: [1, null, true, "", {}, []], b: { c: 0.5 } }],
+  ])("%s", (_, native) => {
+    expect(closed(native)).toEqual(native);
+    expect(open(native)).toEqual(native);
+  });
+});
+
+describe("publicNative: whatever comes in", () => {
+  it("never throws, changes nothing of the host's, and gives the same again", () => {
+    const loop: Record<string, unknown> = { error: failure() };
+    loop["self"] = loop;
+    let deep: unknown = { error: WHY };
+    for (let i = 0; i < 20_000; i++) deep = [deep];
+    const revoked = Proxy.revocable({}, {});
+    revoked.revoke();
+    for (const native of [undefined, null, 0, "x", Symbol("s"), () => 1, loop, deep, revoked.proxy, { get error() { throw new Error(WHY); } }, new Map([["a", 1]])]) {
+      expect(JSON.stringify(closed(native))).not.toContain(WHY);
+      expect(closed(closed(native))).toEqual(closed(native));
+    }
+    const mine = { error: failure(), password: KEY };
+    const before = structuredClone(mine);
+    closed(mine);
+    expect(mine).toEqual(before);
+  });
+  it("a __proto__ member is left out", () => {
+    expect(closed(JSON.parse('{"a":1,"__proto__":{"b":2},"error":{"message":"m m","__proto__":{"c":3}}}'))).toEqual({ a: 1, error: { message: REQUEST_FAILED } });
+  });
+});

@@ -11,3 +11,4 @@ export * from "./target-revision.js";
 export { copyJson } from "./copy-json.js";
 export { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
 export * from "./failure.js";
+export { publicNative, type PublicNativeOptions } from "./public-native.js";
