@@ -21,7 +21,8 @@ type Kind = "string" | "boolean" | "list" | "object" | "scalar" | "flat";
 
 /** The members an object of an ADK event is known to have, and the objects
  *  inside it that the facet reads member by member. A member whose object the
- *  facet carries whole, or reduces by a rule of its own, is not looked into. */
+ *  facet carries whole, leaves out whole, or reduces by a rule of its own, is
+ *  not looked into. */
 interface Shape {
   /** Each known member, with its type where the facet reads that type alone and
    *  would leave out any other. Absent: every member is known. */
@@ -52,7 +53,6 @@ const leaf = (list: string): Shape => ({ known: names(list) });
 // `@google/genai` versions they install declare, and those this package reads
 // besides. A declared member that the facet leaves out is known here too, and
 // raises no sign.
-const MODALITY_COUNTS: Inner = { shape: leaf("modality tokenCount"), many: true };
 const SAFETY = "category overwrittenThreshold probability probabilityScore score severity severityScore";
 const TRANSCRIPTION: Inner = {
   shape: leaf("endOffset finished=b languageCode speakerLabel startOffset text=s words"),
@@ -97,13 +97,6 @@ const EVENT: Shape = {
         known: names(
           "cacheTokensDetails cachedContentTokenCount=f candidatesTokenCount=f candidatesTokensDetails initialPromptTokenCount promptTokenCount=f promptTokensDetails responseTokenCount=f responseTokensDetails serviceTier thoughtsTokenCount=f toolUsePromptTokenCount=f toolUsePromptTokensDetails totalTokenCount=f trafficType",
         ),
-        inside: {
-          cacheTokensDetails: MODALITY_COUNTS,
-          candidatesTokensDetails: MODALITY_COUNTS,
-          promptTokensDetails: MODALITY_COUNTS,
-          responseTokensDetails: MODALITY_COUNTS,
-          toolUsePromptTokensDetails: MODALITY_COUNTS,
-        },
       },
     },
     groundingMetadata: {
