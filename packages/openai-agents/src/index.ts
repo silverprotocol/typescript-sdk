@@ -118,7 +118,7 @@ import {
   type ToolOutcome,
   type TurnDoneFields,
 } from "@silverprotocol/core";
-import { carried, cleanTexts, codeOf, functionText, hostedErrorText, patchText, shellOutput } from "./failures.js";
+import { carried, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
 import { readable } from "./readable.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1749,10 +1749,11 @@ const MCP_CONNECTION_MEMBERS: ReadonlySet<string> = new Set([
   "tunnelId",
 ]);
 
-/** Members that hold a credential wherever they stand, by their name without case, `-` and `_`. */
+/** Members that hold a credential wherever they stand, by their name without case, `-` and `_`:
+ *  the names that core's `publicNative` has. */
 const CREDENTIAL_MEMBERS: ReadonlySet<string> = new Set([
-  "authorization", "proxyauthorization", "apikey", "xapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "bearertoken",
-  "sessiontoken", "clientsecret", "secretkey", "privatekey", "password", "passwd", "cookie", "setcookie",
+  "authorization", "proxyauthorization", "apikey", "xapikey", "xgoogapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "xauthtoken", "bearertoken",
+  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "password", "passwd", "passphrase", "cookie", "setcookie",
 ]);
 
 /** A text, or a list of texts, under such a name. A property of a schema with that name is an object, and stays. */
@@ -2104,11 +2105,30 @@ function mintInvokeNonce(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * An `Error` that the app made a host error of (`Object.assign(error, { type: "__host_error__", … })`),
+ * as the plain object it stands for. Of any `Error` only its short facts are read, so its usage
+ * and its guardrail are taken here.
+ */
+function plainHostError(native: unknown): unknown {
+  try {
+    if (!(native instanceof Error) || Reflect.get(native, "type") !== "__host_error__") return native;
+    const read = (member: string): object => {
+      const value: unknown = Reflect.get(native, member);
+      return value === undefined ? {} : { [member]: value };
+    };
+    return { type: "__host_error__", ...read("code"), message: native.message, ...read("usage"), ...read("guardrail") };
+  } catch {
+    return native;
+  }
+}
+
 export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): Normalizer {
   const invokeStem = options.invokeId ?? `openai_${mintInvokeNonce()}`;
   const threadId = options.threadId ?? "openai";
   const carryMedia = options.carryToolImagesAndFiles === true;
-  return withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryMedia));
+  const inner = withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryMedia));
+  return { push: (native) => inner.push(plainHostError(native)), flush: () => inner.flush() };
 }
 
 /** The output items that the SDK's converter turns into a `hosted_tool_call`. */
@@ -4126,7 +4146,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               toolCallId: rawItem.callId,
               forTurnId: releasedFrom,
               reason: "result-after-release",
-              result: carried(carriedToolConfig(rawItem)),
+              result: lateResult(carriedToolConfig(rawItem)),
             });
             return;
           }

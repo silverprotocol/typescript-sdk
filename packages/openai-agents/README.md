@@ -392,6 +392,10 @@ out without one (see "Usage").
 known forms of keys, tokens and passwords.** Such a text is written for a developer. It is in
 `turn.error` and `ext.openai.error` for a failed reply, and in `tool.done` for a failed tool.
 
+- **An event or item that this package does not know** goes through core's `publicNative`: an error in it
+  keeps its name, its message and its codes, and members such as `authorization`, `apiKey` or `password` are left out.
+  They are left out of everything else that is carried as it came, too: annotations, the
+  details of a usage, the input of a hosted, shell, patch or computer call.
 - **What your own code returns for a failed tool goes out as it is,** for example from a tool's
   `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
   tool failed. Write that text for your clients too.
