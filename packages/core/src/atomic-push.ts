@@ -57,6 +57,10 @@ export interface AtomicPushOptions {
    *  BY REFERENCE, so the caller must pass values it owns and never mutate one
    *  after pushing it. */
   normalize?: boolean;
+  /** `false`: what the inner gets of an `Error` instance has no message (see
+   *  {@link toJsonValueSafe}). Default true: the message without known forms of
+   *  keys. */
+  errorMessages?: boolean;
   /** What a rebuild has to know of a native that went through (default: all of
    *  it). The journal keeps what this returns, for the life of the instance.
    *  A rebuild drops its output, so large content that no later event is
@@ -221,7 +225,7 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
   return {
     push(native: unknown): AgEvent[] {
       try {
-        const n: unknown = normalize ? toJsonValueSafe(native) : native;
+        const n: unknown = normalize ? toJsonValueSafe(native, opts.errorMessages === false ? { errorMessages: false } : {}) : native;
         const evs = inner.push(n);
         journal.push(remember(normalize || isJsonValue(n) ? toJsonValue(n as JsonValue) : n));
         return deliver(evs);

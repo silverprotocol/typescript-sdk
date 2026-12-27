@@ -218,7 +218,8 @@ repeats a header or an address, `INVALID_REQUEST_TEXT` takes the place of the wh
 For an error that you carry as an object, use `publicErrorObject`. It keeps `name`, `message`,
 `code`, `type`, `param` and the request id, each run through `publicErrorText`, and a `status`
 that is a number. Everything else stays behind, headers and bodies included. With
-`{ message: false }` the message stays behind too.
+`{ message: false }` the message stays behind too. `toJsonValueSafe` treats every `Error` in a
+value this way. `publicErrorCode` lets a code through only when it is a short name.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
@@ -238,7 +239,8 @@ they may change in a minor release. Two kinds are tagged:
   `StreamAssembler` and its types (`AssemblerCheckpoint`, `SeqlessEvent`, the
   `*Fields` types), `withAtomicPush` with its options and its error pair
   (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), the error-text helpers
-  (`publicErrorText`, `publicErrorObject`, `INVALID_REQUEST_TEXT`), and the JSON-safety
+  (`publicErrorText`, `publicErrorObject`, `publicErrorCode`,
+  `INVALID_REQUEST_TEXT`), and the JSON-safety
   helpers with their issue types and markers (`toJsonValue*`, `isJsonValue`,
   `JsonSafeIssue*`, `JSON_SAFE_*`).
 - **In the framework packages, an exported type that restates the upstream

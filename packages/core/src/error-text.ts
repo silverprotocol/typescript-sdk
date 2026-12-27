@@ -29,12 +29,11 @@ const REPEATS_A_VALUE: readonly RegExp[] = [
   /Failed to parse URL from/,
   /\bReferrer \\*"/,
   /' is not a valid HTTP method/,
-  /\bERR_INVALID_URL\b[\s\S]{0,200}?\binput\b|\binput\b[\s\S]{0,4000}?\bERR_INVALID_URL\b/,
 ];
 
 /** Names whose value is never for a reader, as a header, a setting or a member. */
 const NAMES =
-  "(?:proxy-)?authorization|(?:x-)?(?:[a-z]{1,20}-){0,3}api[-_]?key|x-[a-z-]{0,30}token|(?:set-)?cookie|(?:access|refresh|id|auth|bearer|session|security)[-_]?token|token|(?:client|app|consumer|shared)[-_]?secret|secret(?:[-_]?access)?(?:[-_]?key)?|private[-_]?key|pass(?:word|wd)|credentials?";
+  "(?:proxy-)?authorization|(?:x-)?(?:[a-z]{1,20}-){0,3}api[-_]?key|x-[a-z-]{0,30}token|[a-z]{1,20}(?:-[a-z]{1,20}){0,3}-auth|(?:set-)?cookie|(?:access|refresh|id|auth|bearer|session|security)[-_]?token|token|(?:client|app|consumer|shared)[-_]?secret|secret(?:[-_]?access)?(?:[-_]?key)?|private[-_]?key|pass(?:word|wd)|credentials?";
 /** Names that say it only in a link. */
 const LINK_NAMES = `${NAMES}|key|sig|signature|code|auth|jwt|x-(?:amz|goog)-(?:signature|credential|security-token)`;
 
@@ -47,7 +46,8 @@ const RUN = "[\\w.~+/=%$!*@^|-]+";
 const BROKEN = `(?:\\s{0,5}(?:\\\\+[nr]|[\\r\\n])(?:\\\\+[nr]|\\s){0,5}(?![A-Za-z-]{1,60}["'\\\\]{0,4}\\s{0,3}(?::|=[^=\\s,;"']))${RUN}){0,20}`;
 
 /** Looks made by a machine: long enough, with a digit, a capital inside the word, or a sign no word has. */
-const isMade = (s: string): boolean => s.split(/\\+[nr]|\s/).some((part) => part.length >= 8 && /\d|.[A-Z]|[_=+/]/.test(part));
+const partsOf = (s: string): string[] => s.split(/\\+[nr]|\s/);
+const isMade = (s: string): boolean => partsOf(s).some((part) => part.length >= 8 && /\d|.[A-Z]|[_=+/]/.test(part));
 
 const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // A private key in its usual frame; without an end, all that follows.
@@ -67,7 +67,10 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   // Without quotes: after "Bearer" and "Basic", and after a name, when it doesn't look like a word.
   [new RegExp(`${START}(authorization["']?\\s{0,5}[:=]\\s{0,5})(?!(?:(?:Bearer|Basic|Digest|Token)\\s{1,5})?\\[removed\\])(?:(Bearer|Basic|Digest|Token)\\s{1,5})?[^\\s,;"'\\\\]+${BROKEN}`, "gi"), (_all, name, scheme) => `${name}${scheme === undefined ? "" : `${scheme} `}${REMOVED}`],
   [new RegExp(`${START}(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
-  [new RegExp(`${START}(Bearer|Basic)(\\s{1,5}|%20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isMade(value!) ? `${scheme}${space}${REMOVED}` : all!)],
+  // After "Bearer" and "Basic" a long word is a value as well: "authentication" has 14 letters.
+  [new RegExp(`${START}(Bearer|Basic)(\\s{1,5}|%20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isMade(value!) || partsOf(value!).some((part) => part.length >= 16) ? `${scheme}${space}${REMOVED}` : all!)],
+  // A long value right after the word: "unknown key 7f3a…".
+  [new RegExp(`${START}((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:='"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
   // Keys that say what they are.
   [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g, REMOVED],
   [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\w-]{16,}/g, (all) => (/\d/.test(all!) ? REMOVED : all!)],
@@ -89,6 +92,7 @@ export function publicErrorText(text: string): string {
   if (typeof text !== "string") return "";
   try {
     if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
+    if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
     let out = text;
     for (const [shape, by] of RULES) out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
     return out;
@@ -98,8 +102,20 @@ export function publicErrorText(text: string): string {
   }
 }
 
-/** What an error object may say besides its message: short facts for a program. */
-const FACTS = ["name", "code", "type", "param", "request_id", "requestId"] as const;
+const CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/**
+ * The code of a failure as it may go into an event: `code` itself when it is a
+ * short name without spaces and holds no known form of a key, else undefined.
+ *
+ * @beta
+ */
+export function publicErrorCode(code: unknown): string | undefined {
+  return typeof code === "string" && CODE.test(code) && publicErrorText(code) === code ? code : undefined;
+}
+
+/** What an error object may say: its message, and short facts for a program. */
+const FACTS = ["name", "message", "code", "type", "param", "request_id", "requestId"] as const;
 const FACT_LENGTH = 200;
 const MESSAGE_LENGTH = 10_000;
 
@@ -126,9 +142,12 @@ export function publicErrorObject(error: unknown, options: { message?: boolean }
       return undefined;
     }
   };
-  const message = withMessage ? read("message") : undefined;
-  if (typeof message === "string") out["message"] = publicErrorText(message).slice(0, MESSAGE_LENGTH);
   for (const member of FACTS) {
+    if (member === "message") {
+      const message = withMessage ? read(member) : undefined;
+      if (typeof message === "string") out[member] = publicErrorText(message).slice(0, MESSAGE_LENGTH);
+      continue;
+    }
     const fact = read(member);
     if (typeof fact === "number" && Number.isFinite(fact)) out[member] = fact;
     if (typeof fact === "string" && fact.length <= FACT_LENGTH) out[member] = publicErrorText(fact);

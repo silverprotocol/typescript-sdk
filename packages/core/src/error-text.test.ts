@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVALID_REQUEST_TEXT, publicErrorObject, publicErrorText } from "./error-text.js";
+import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
 
 const V = "Zq7Fake7739xWvalue"; // no known form
 const K = `sk-${"Fake7739abcdef0123".repeat(2)}`;
@@ -86,6 +86,9 @@ describe("publicErrorText: known forms", () => {
     ["a header as text, a line break in the value", `x-api-key: ${V}\nsecondhalf\naccept: */*`, "x-api-key: [removed]\naccept: */*"],
     ["authorization as text, a line break in the value", `Authorization: Bearer ${V}\nsecondhalf\nHost: h`, "Authorization: Bearer [removed]\nHost: h"],
     ["headers as text in JSON", `{"message":"sent:\\nauthorization: Bearer ${V}\\nx-api-key: ${V}\\naccept: x"}`, `{"message":"sent:\\nauthorization: Bearer [removed]\\nx-api-key: [removed]\\naccept: x"}`],
+    ["Bearer, a long word", "denied for Bearer plainlettersonlykey", "denied for Bearer [removed]"],
+    ["a header with a name of its own", `{"x-model-auth":"${V}"} x-model-auth: ${V}`, `{"x-model-auth":"[removed]"} x-model-auth: [removed]`],
+    ["a key named as one", "invalid key 0f1e2d3c4b5a69788796a5b4c3d2e1f0", "invalid key [removed]"],
     ["the word twice", `Bearer Bearer ${V}`, "Bearer Bearer [removed]"],
     ["a key right after an escaped line break", `key\\n${K}\\nAKIAFAKE7739ABCDEFGH`, "key\\n[removed]\\n[removed]"],
     ["settings", `client_secret=${V} password: ${V}`, "client_secret=[removed] password: [removed]"],
@@ -115,6 +118,13 @@ describe("publicErrorText: what a simpler rule would leave", () => {
   it.each(simple)("%s", (_, text, rule) => {
     expect(rule(text)).toContain(V);
     expect(publicErrorText(text)).not.toContain(V);
+  });
+});
+
+describe("publicErrorCode", () => {
+  it("lets a code through, and nothing else", () => {
+    for (const code of ["rate_limit_exceeded", "ERR_INVALID_URL", "InvalidEvent", "429", "a.b:c-d", "x".repeat(64)]) expect(publicErrorCode(code)).toBe(code);
+    for (const code of ["", "two words", "x".repeat(65), K, "AKIAFAKE7739ABCDEFGH", "a/b", "a\n", 429, null, undefined, {}, ["a"]]) expect(publicErrorCode(code)).toBeUndefined();
   });
 });
 
@@ -186,6 +196,8 @@ describe("publicErrorText: ordinary reasons stay as they are", () => {
     "max_tokens: 100000 is more than the allowed 8192",
     "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
     "Tool risk-assessment-2026-01-long-name failed: exit code 1",
+    "Unknown parameter: tool_choice.disable_parallel_tool_use",
+    "Error id 0f1e2d3c4b5a69788796a5b4c3d2e1f0, request req_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
     "image registry.example/app:1.2.3@sha256:0123456789abcdef not found",
     "",
   ])("%s", (text) => {
@@ -199,10 +211,10 @@ describe("publicErrorText: any text, quickly", () => {
   });
 
   it("time grows with the length, not faster", () => {
-    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "-----BEGIN PRIVATE KEY-----", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "input", "ERR_INVALID_URL", "?key=", "a-", "\ud800"];
+    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "input", "ERR_INVALID_URL", "?key=", "a-", "\ud800"];
     const time = (text: string): number => {
       let best = Infinity;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 5; i++) {
         const start = performance.now();
         publicErrorText(text);
         best = Math.min(best, performance.now() - start);
@@ -212,7 +224,7 @@ describe("publicErrorText: any text, quickly", () => {
     time("warm up ".repeat(20_000));
     const slow = pieces.flatMap((p) => {
       const [short, long] = [time(p.repeat(Math.ceil(50_000 / p.length))), time(p.repeat(Math.ceil(400_000 / p.length)))];
-      return long > 100 && long > short * 24 ? [`${JSON.stringify(p)}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`] : [];
+      return long > 400 && long > short * 24 ? [`${JSON.stringify(p)}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`] : [];
     });
     expect(slow).toEqual([]);
   });

@@ -177,16 +177,13 @@ describe("toJsonValueSafe: Error instances (a deliberate extension beyond JSON)"
     expect(toJsonValueSafe(new TypeError("t"))).toEqual({ name: "TypeError", message: "t" });
   });
 
-  it("a provider error keeps name, message and its own enumerable fields (converted), and never stack", () => {
-    const out = toJsonValueSafe(new ProviderError("Rate limit reached")) as Record<string, unknown>;
-    expect(out).toEqual({
-      name: "AI_StreamProviderError",
-      message: "Rate limit reached",
-      code: "rate_limit_exceeded",
-      isRetryable: true,
-      data: { status: 429, when: "1970-01-01T00:00:00.000Z" },
-    });
-    expect("stack" in out).toBe(false);
+  it("a provider error keeps its name, message and code, and nothing else it holds", () => {
+    expect(toJsonValueSafe(new ProviderError("Rate limit reached"))).toEqual({ name: "AI_StreamProviderError", message: "Rate limit reached", code: "rate_limit_exceeded" });
+    const v = "Zq7Fake7739xWvalue";
+    const error = Object.assign(new Error(`denied: Bearer ${v}`, { cause: new Error(v) }), { status: 401, headers: { authorization: v }, request: { body: v }, errors: [v], toJSON: () => ({ config: v }) });
+    expect(toJsonValueSafe([{ deep: { error } }])).toEqual([{ deep: { error: { name: "Error", message: "denied: Bearer [removed]", status: 401 } } }]);
+    expect(toJsonValueSafe([{ deep: { error } }], { errorMessages: false })).toEqual([{ deep: { error: { name: "Error", status: 401 } } }]);
+    expect(JSON.stringify({ error })).toContain(v); // control: JSON alone lets it out
   });
 
   it("stack is dropped even when a host made it enumerable", () => {
@@ -205,36 +202,23 @@ describe("toJsonValueSafe: Error instances (a deliberate extension beyond JSON)"
     });
   });
 
-  it("a throwing message getter omits just that member, reported as an issue", () => {
+  it("a throwing message getter omits just that member", () => {
     const e = new Error("x");
     Object.defineProperty(e, "message", { get: () => { throw new Error("no"); } });
-    const r = toJsonValueSafeWithIssues(e);
-    expect(r.value).toEqual({ name: "Error" });
-    expect(r.issues).toEqual([{ path: "$.message", kind: "throwing-getter" }]);
+    expect(toJsonValueSafe(e)).toEqual({ name: "Error" });
   });
 
-  it("key order: name, message, then own enumerable keys; an own name/message keeps its first position", () => {
+  it("key order: name, message, then the others; each is read once", () => {
     const e = Object.assign(new TypeError("bad"), { code: "E1" });
     expect(Object.keys(toJsonValueSafe(e) as object)).toEqual(["name", "message", "code"]);
-    const q = new Error("m") as Error & { extra?: number };
-    q.extra = 1;
-    q.name = "QuotaError"; // own, enumerable, assigned AFTER extra
-    expect(Object.keys(q)).toEqual(["extra", "name"]);
-    expect(toJsonValueSafe(q)).toEqual({ name: "QuotaError", message: "m", extra: 1 });
-    expect(Object.keys(toJsonValueSafe(q) as object)).toEqual(["name", "message", "extra"]);
-  });
-
-  it("as c6ecc1c: an own enumerable name/message is read again by the own-keys pass; that read wins, first position kept", () => {
     let reads = 0;
-    const e = new Error("x");
-    Object.defineProperty(e, "message", { get: () => `read ${++reads}`, enumerable: true });
-    const out = toJsonValueSafe(e);
-    expect(out).toEqual({ name: "Error", message: "read 2" });
-    expect(Object.keys(out as object)).toEqual(["name", "message"]);
-    expect(reads).toBe(2);
+    const g = new Error("x");
+    Object.defineProperty(g, "message", { get: () => `read ${++reads}`, enumerable: true });
+    expect(toJsonValueSafe(g)).toEqual({ name: "Error", message: "read 1" });
+    expect(reads).toBe(1);
   });
 
-  it("parity with sp-google's c6ecc1c facet vectors (0.6.7 and 0.7.0 map the same values)", () => {
+  it("errors as values beside each other", () => {
     class QuotaError extends Error {
       override name = "QuotaError";
     }
@@ -244,7 +228,7 @@ describe("toJsonValueSafe: Error instances (a deliberate extension beyond JSON)"
     const out = toJsonValueSafe({ plain: new Error("returned as a value"), withFields, custom: new QuotaError("over"), enumerableStack });
     expect(out).toEqual({
       plain: { name: "Error", message: "returned as a value" },
-      withFields: { name: "TypeError", message: "bad input", code: "E1", detail: { retry: false } },
+      withFields: { name: "TypeError", message: "bad input", code: "E1" },
       custom: { name: "QuotaError", message: "over" },
       enumerableStack: { name: "Error", message: "s" },
     });
@@ -252,34 +236,16 @@ describe("toJsonValueSafe: Error instances (a deliberate extension beyond JSON)"
     expect(JSON.stringify(out)).not.toContain("/Users/");
   });
 
-  it("cause and AggregateError.errors are non-enumerable own data: not carried unless a host made them enumerable", () => {
+  it("cause and AggregateError.errors stay behind, enumerable or not", () => {
     expect(toJsonValueSafe(new Error("outer", { cause: new Error("inner") }))).toEqual({ name: "Error", message: "outer" });
     expect(toJsonValueSafe(new AggregateError([new Error("a")], "agg"))).toEqual({ name: "AggregateError", message: "agg" });
-    const withCause = Object.assign(new Error("outer"), { cause: new RangeError("inner") });
-    expect(toJsonValueSafe(withCause)).toEqual({ name: "Error", message: "outer", cause: { name: "RangeError", message: "inner" } });
+    expect(toJsonValueSafe(Object.assign(new Error("outer"), { cause: new RangeError("inner") }))).toEqual({ name: "Error", message: "outer" });
   });
 
-  it("an Error's own toJSON wins (the JSON rule runs first); a cycle through an Error is [Circular]", () => {
-    const j = Object.assign(new Error("x"), { toJSON: () => ({ custom: true }) });
-    expect(toJsonValueSafe(j)).toEqual({ custom: true });
-    const c = new Error("loop") as Error & { self?: unknown };
-    c.self = c;
-    expect(toJsonValueSafe(c)).toEqual({ name: "Error", message: "loop", self: JSON_SAFE_CIRCULAR });
-  });
-
-  it("detection is instanceof Error (as c6ecc1c): an Error from another realm converts as a plain object", () => {
-    const foreign = runInNewContext("Object.assign(new RangeError('r'), { code: 7 })") as unknown;
+  it("an Error from another realm is one too", () => {
+    const foreign = runInNewContext("Object.assign(new RangeError('r'), { code: 7, body: 'b' })") as unknown;
     expect(foreign instanceof Error).toBe(false);
-    expect(toJsonValueSafe(foreign)).toEqual({ code: 7 });
-  });
-
-  it("a chain of Errors deeper than the depth cap stays total: [MaxDepth], never a stack overflow", () => {
-    let e: Error & { inner?: unknown } = new Error("leaf");
-    for (let i = 0; i < 5000; i++) e = Object.assign(new Error(`e${i}`), { inner: e });
-    let r: ReturnType<typeof toJsonValueSafeWithIssues> | undefined;
-    expect(() => (r = toJsonValueSafeWithIssues(e))).not.toThrow();
-    expect(JSON.stringify(r!.value)).toContain(JSON_SAFE_MAX_DEPTH_MARK);
-    expect(r!.issues.some((i) => i.kind === "max-depth")).toBe(true);
+    expect(toJsonValueSafe(foreign)).toEqual({ name: "RangeError", message: "r", code: 7 });
   });
 
   it("an Error is never plain JSON, so corpus identity is unaffected", () => {

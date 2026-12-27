@@ -530,7 +530,7 @@
     "module": "atomic-push",
     "tag": "beta",
     "decl": [
-      "export interface AtomicPushOptions {\n    normalize?: boolean;\n    remember?: (native: unknown) => unknown;\n}"
+      "export interface AtomicPushOptions {\n    normalize?: boolean;\n    errorMessages?: boolean;\n    remember?: (native: unknown) => unknown;\n}"
     ]
   },
   "INVALID_REQUEST_TEXT": {
@@ -580,6 +580,13 @@
     "tag": "beta",
     "decl": [
       "export type JsonSafeIssueKind = \"bigint\" | \"circular\" | \"throwing-toJSON\" | \"throwing-getter\" | \"throwing-keys\" | \"max-depth\";"
+    ]
+  },
+  "JsonSafeOptions": {
+    "module": "wire",
+    "tag": "beta",
+    "decl": [
+      "export interface JsonSafeOptions {\n    errorMessages?: boolean;\n}"
     ]
   },
   "JsonValue": {
@@ -710,6 +717,13 @@
       "export declare function normalizerErrorCode(err: unknown): string;"
     ]
   },
+  "publicErrorCode": {
+    "module": "error-text",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicErrorCode(code: unknown): string | undefined;"
+    ]
+  },
   "publicErrorObject": {
     "module": "error-text",
     "tag": "beta",
@@ -763,14 +777,14 @@
     "module": "wire",
     "tag": "beta",
     "decl": [
-      "export declare function toJsonValueSafe(v: unknown): JsonValue;"
+      "export declare function toJsonValueSafe(v: unknown, options?: JsonSafeOptions): JsonValue;"
     ]
   },
   "toJsonValueSafeWithIssues": {
     "module": "wire",
     "tag": "beta",
     "decl": [
-      "export declare function toJsonValueSafeWithIssues(v: unknown): {\n    value: JsonValue;\n    issues: readonly JsonSafeIssue[];\n};"
+      "export declare function toJsonValueSafeWithIssues(v: unknown, options?: JsonSafeOptions): {\n    value: JsonValue;\n    issues: readonly JsonSafeIssue[];\n};"
     ]
   },
   "toPersistable": {
