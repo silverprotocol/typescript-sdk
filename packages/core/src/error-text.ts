@@ -31,11 +31,13 @@ const REPEATS_A_VALUE: readonly RegExp[] = [
   /' is not a valid HTTP method/,
 ];
 
-/** Names whose value is never for a reader, as a header, a setting or a member. */
+/** Names whose value is never for a reader, as a header, a setting or a member. Anything may stand before one of them
+ *  without a space: `x-api-key`, `OPENAI_API_KEY`, `openaiApiKey`. */
 const NAMES =
-  "(?:proxy-)?authorization|(?:x-)?(?:[a-z]{1,20}-){0,3}api[-_]?key|x-[a-z-]{0,30}token|[a-z]{1,20}(?:-[a-z]{1,20}){0,3}-auth|(?:set-)?cookie|(?:access|refresh|id|auth|bearer|session|security)[-_]?token|token|(?:client|app|consumer|shared)[-_]?secret|secret(?:[-_]?access)?(?:[-_]?key)?|private[-_]?key|pass(?:word|wd)|credentials?";
+  "authorization|cookie|token|api[-_ ]?key|secret(?:[-_]?access)?(?:[-_]?key)?|(?:private|account|subscription|access|encryption|signing|master)[-_]?key|pass(?:word|wd|phrase)|pwd|credentials?|-auth";
 /** Names that say it only in a link. */
-const LINK_NAMES = `${NAMES}|key|sig|signature|code|auth|jwt|x-(?:amz|goog)-(?:signature|credential|security-token)`;
+const IN_LINK = "key|sig|signature|code|auth|jwt|x-(?:amz|goog)-(?:signature|credential|security-token)";
+const QUOTED = `"(?:[^"\\\\]|\\\\[\\s\\S])*(?:"|$)|'(?:[^'\\\\]|\\\\[\\s\\S])*(?:'|$)`;
 
 /** Where a word begins: also right after a line break that is written as "\\n". */
 const START = "(?<=^|[^A-Za-z0-9_]|\\\\[nrt])";
@@ -48,6 +50,28 @@ const BROKEN = `(?:\\s{0,5}(?:\\\\+[nr]|[\\r\\n])(?:\\\\+[nr]|\\s){0,5}(?![A-Za-
 /** Looks made by a machine: long enough, with a digit, a capital inside the word, or a sign no word has. */
 const partsOf = (s: string): string[] => s.split(/\\+[nr]|\s/);
 const isMade = (s: string): boolean => partsOf(s).some((part) => part.length >= 8 && /\d|.[A-Z]|[_=+/]/.test(part));
+/** The same, or longer than a word: "authentication" has 14 letters. */
+const isValue = (s: string): boolean => isMade(s) || partsOf(s).some((part) => part.length >= 16);
+/** Not one of the names that a message can list: "password", "client_secret_basic". */
+const isListed = (quoted: string): boolean => /\d/.test(quoted) ? quoted.length >= 10 : quoted.length >= 18 && /[A-Z+/=]/.test(quoted);
+const quoteOf = (quoted: string): string => quoted.charAt(0);
+
+const SCHEME = /^(?:bearer|basic|digest|token|api-?key|key|bot|oauth|shared(?:access)?key|negotiate|ntlm|aws4-hmac-sha256)$/i;
+
+/**
+ * What follows `authorization:` without quotes. The first word goes whatever it
+ * is, a known scheme aside, then all up to the last that can be a value, then the
+ * `name=value` pairs of a signature.
+ */
+function authorization(all: string, name: string, words: string, broken: string, pairs: string): string {
+  const found = words.split(/(\s+)/);
+  const hasScheme = SCHEME.test(found[0]!) && found.length > 1;
+  if (found[hasScheme ? 2 : 0]!.startsWith(REMOVED)) return all;
+  let end = hasScheme ? 3 : 1;
+  for (let i = end + 1; i < found.length; i += 2) if (isValue(found[i]!)) end = i + 1;
+  const rest = found.slice(end).join("");
+  return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
+}
 
 const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // A private key in its usual frame; without an end, all that follows.
@@ -58,19 +82,26 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   [/(:(?:\\?\/){2})[^\s/?#"'<>\\@:]{0,200}:(?!\d{1,5}(?:[/?#\s"'<>\\]|$))[^\s"'<>]{1,400}@/g, `$1${REMOVED}@`],
   [/(%3A%2F%2F)(?:(?!%2F|%3F|%23)[^\s&"'<>]){1,1000}%40/gi, `$1${REMOVED}%40`],
   [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"'/@]{1,400}@(?=[\w.-]{1,200}:\d{2,5}\b)/g, `$1${REMOVED}@`],
-  // A member or setting with its value in quotes, the quotes escaped or not: the whole value, whatever is in it.
-  [new RegExp(`${START}(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5})"(?:[^"\\\\]|\\\\[\\s\\S])*(?:"|$)`, "gi"), `$1$2"${REMOVED}"`],
-  [new RegExp(`${START}(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5})'(?:[^'\\\\]|\\\\[\\s\\S])*(?:'|$)`, "gi"), `$1$2'${REMOVED}'`],
-  [new RegExp(`${START}(${NAMES})((\\\\+["'])\\s{0,5}[:=]\\s{0,5}\\3)[\\s\\S]*?(?:(?<!\\\\)\\3|$)`, "gi"), `$1$2${REMOVED}$3`],
-  // In a link: any value.
-  [new RegExp(`([?&#;](?:${LINK_NAMES})=)[^&#\\s"'<>\\\\]+`, "gi"), `$1${REMOVED}`],
-  // Without quotes: after "Bearer" and "Basic", and after a name, when it doesn't look like a word.
-  [new RegExp(`${START}(authorization["']?\\s{0,5}[:=]\\s{0,5})(?!(?:(?:Bearer|Basic|Digest|Token)\\s{1,5})?\\[removed\\])(?:(Bearer|Basic|Digest|Token)\\s{1,5})?[^\\s,;"'\\\\]+${BROKEN}`, "gi"), (_all, name, scheme) => `${name}${scheme === undefined ? "" : `${scheme} `}${REMOVED}`],
-  [new RegExp(`${START}(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
-  // After "Bearer" and "Basic" a long word is a value as well: "authentication" has 14 letters.
-  [new RegExp(`${START}(Bearer|Basic)(\\s{1,5}|%20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isMade(value!) || partsOf(value!).some((part) => part.length >= 16) ? `${scheme}${space}${REMOVED}` : all!)],
+  // A member or setting with its value in quotes, or a list of them: the whole value, whatever is in it. The quotes can
+  // be escaped, any number of times.
+  [new RegExp(`(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5}\\[\\s{0,20})(${QUOTED})(?:\\s{0,20},\\s{0,20}(?:${QUOTED}))*`, "gi"), (_all, name, sign, first) => `${name}${sign}${quoteOf(first!)}${REMOVED}${quoteOf(first!)}`],
+  [new RegExp(`(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5}b?)(${QUOTED})`, "gi"), (_all, name, sign, value) => `${name}${sign}${quoteOf(value!)}${REMOVED}${quoteOf(value!)}`],
+  [new RegExp(`(${NAMES})((\\\\+["'])\\s{0,5}[:=]\\s{0,5}\\[\\s{0,20}\\3)[\\s\\S]*?(?:(?<!\\\\)\\3(?=\\s{0,20}\\])|$)`, "gi"), `$1$2${REMOVED}$3`],
+  [new RegExp(`(${NAMES})((\\\\+["'])\\s{0,5}[:=]\\s{0,5}\\3)[\\s\\S]*?(?:(?<!\\\\)\\3|$)`, "gi"), `$1$2${REMOVED}$3`],
+  // Name and value beside each other, as in a list of headers. A list of names has the same form, so only a value goes.
+  [new RegExp(`(${NAMES})(["']\\s{0,20},\\s{0,20}b?)(${QUOTED})`, "gi"), (all, name, sign, value) => (isListed(value!) ? `${name}${sign}${quoteOf(value!)}${REMOVED}${quoteOf(value!)}` : all!)],
+  [new RegExp(`(${NAMES})((\\\\+["'])\\s{0,20},\\s{0,20}\\3)([\\s\\S]*?)(?:(?<!\\\\)\\3|$)`, "gi"), (all, name, sign, quote, value) => (isListed(value!) ? `${name}${sign}${REMOVED}${quote}` : all!)],
+  [new RegExp(`(<[\\w:.-]{0,40}(?:${NAMES})(?:\\s[^<>]{0,200})?>)[^<]+`, "gi"), `$1${REMOVED}`],
+  // In a link: any value, but for a short "code", which is mostly an error's.
+  [new RegExp(`([?&#;](?:[\\w.-]{0,40}(?:${NAMES})|${IN_LINK})=)([^&#\\s"'<>\\\\]+)`, "gi"), (all, name, value) => (/[?&#;]code=$/i.test(name!) && value!.length < 8 ? all! : `${name}${REMOVED}`)],
+  // Without quotes.
+  [new RegExp(`(authorization["']?\\s{0,5}[:=]\\s{0,5})([^\\s,;"'\\\\]+(?:[^\\S\\r\\n]{1,5}(?![\\w-]{1,40}=")[^\\s,;"'\\\\]+){0,3})(${BROKEN})((?:(?:[^\\S\\r\\n]|,){1,5}[\\w-]{1,40}=(?:"[^"\\\\]{0,500}"|[^\\s,;"'\\\\]+)){0,10})`, "gi"), authorization as (...found: string[]) => string],
+  [/(cookie\s{0,5}[:=]\s{0,5})(?!\[removed\])([^\s"'\\=]{1,200}=[^\r\n"'\\]*)/gi, `$1${REMOVED}`],
+  [new RegExp(`(pass(?:word|wd|phrase)|pwd)(=)(?!\\[removed\\])[^\\s,;"'<>\\\\]+${BROKEN}`, "gi"), `$1$2${REMOVED}`],
+  [new RegExp(`(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
+  [new RegExp(`${START}(Bearer|Basic)(\\s{1,5}|%20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
   // A long value right after the word: "unknown key 7f3a…".
-  [new RegExp(`${START}((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:='"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
+  [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
   // Keys that say what they are.
   [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g, REMOVED],
   [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\w-]{16,}/g, (all) => (/\d/.test(all!) ? REMOVED : all!)],

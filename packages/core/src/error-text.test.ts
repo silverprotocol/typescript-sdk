@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
 
@@ -107,6 +108,36 @@ describe("publicErrorText: known forms", () => {
   });
 });
 
+describe("publicErrorText: many forms, with other values on each run", () => {
+  const letters = (n: number) => randomBytes(n * 4).toString("base64").replace(/[^A-Za-z0-9]/g, "").slice(0, n);
+  const H = randomBytes(16).toString("hex");
+  const U = `a7${letters(38)}`;
+  const B = `a7+/${randomBytes(30).toString("base64")}`;
+  const P = "Tr0ub4dor&3";
+  const names: string[] = [
+    `Authorization: ApiKey ${H}`, `Authorization: Key ${H}`, `Authorization: Bot ${H}`, `authorization: SharedKey acct:${H}`, `Authorization: OAuth ${H}`, `Authorization: Token ${H}`, `Authorization: Unheard ${H}`,
+    `Authorization: ${H}`, `authorization : ${H}`, `authorization:\n ${H}`, `"authorization":"ApiKey ${H}"`, `authorization=ApiKey%20${H}`, `authorization: “Bearer ${H}”`, `denied (Authorization: Custom a1 ${H})`,
+    `Authorization: AWS4-HMAC-SHA256 Credential=AK/20261227/r/s/aws4_request, SignedHeaders=host, Signature=${H}`, `Authorization: Digest username="u", response="${H}"`,
+    `{ authorization: [ 'Bearer ${H}' ] }`, `"authorization":["Bearer ${H}"]`, `"x-api-key":["${H}"]`, `{ 'x-api-key': [ '${H}' ] }`, `"x-api-key":["a","${H}"]`, JSON.stringify(`{"x-api-key":["a", "${H}"],"b":1}`),
+    `["authorization","${H}"]`, `rawHeaders: [ 'accept', 'x', 'x-api-key', '${H}', 'host', 'h' ]`, `[('Authorization', 'Bearer ${H}')]`, `(b'authorization', b'Bearer ${H}')`, JSON.stringify(JSON.stringify(["x-api-key", H])),
+    `x-api-key,${H}`, `x-api-key ${H}`, `curl -H "x-api-key: ${H}" https://a`, `Ocp-Apim-Subscription-Key: ${H}`, `x-auth-token: ${H}`,
+    `X_API_KEY: ${H}`, `OPENAI_API_KEY=${H}`, `ANTHROPIC_AUTH_TOKEN=${H}`, `MY_SECRET="${H}"`, `openaiApiKey: ${H}`, `googleApiKey: "${H}"`, `azure_api_key="${H}"`, `authToken: "${H}"`, `bearer_token=${H}`, `oauth_token=${H}`, `user_password: "x y ${H}"`,
+    `aws_secret_access_key = ${B}`, `secretAccessKey: '${B}'`, `AccountKey=${B};EndpointSuffix=x`, `API Key: ${H}`, `passphrase=${H}`, `Server=db;Uid=bob;Pwd=${P};`, `DB_PASSWORD=${P} not accepted`, `<apiKey>${H}</apiKey>`, `<s:Password Type="x">${P}</s:Password>`,
+    `Cookie: theme=dark; session=${H}`, `set-cookie: sid=${H}; Path=/`, `https://h.example/x?api-key=${H}&v=1`, `https://h.example/x?my_token=${H}`, `Bearer ${U.slice(0, 20)}\n${U.slice(20)}`,
+  ];
+  it.each(names.map((text) => [text.replaceAll(H, "<hex>").replaceAll(B, "<base64>").replaceAll(U.slice(0, 20), "<a>").replaceAll(U.slice(20), "<b>"), text]))("%s", (_, text) => {
+    const secrets = [H, B, P, U.slice(20)].filter((secret) => text.includes(secret));
+    expect(secrets).not.toEqual([]); // control: it is there before
+    const out = publicErrorText(text);
+    expect(secrets.filter((secret) => out.includes(secret))).toEqual([]);
+    expect(publicErrorText(out)).toBe(out);
+  });
+
+  it("what stays, because nothing says what it is", () => {
+    for (const text of [`https://hooks.example/services/T0/${U}`, `https://bot.example/bot123456:${U}/send`, encodeURIComponent(`{"apiKey":"${H}"}`), `unknown caller ${H}`]) expect(publicErrorText(text)).toBe(text);
+  });
+});
+
 describe("publicErrorText: what a simpler rule would leave", () => {
   const simple: Array<[string, string, (text: string) => string]> = [
     ["the end of a value is the last closing phrase, not the first quote", `Headers.append: "a"\n${V}" is an invalid header value.`, (t) => t.replace(/Headers\.append: "[^"]*"/, "")],
@@ -197,6 +228,20 @@ describe("publicErrorText: ordinary reasons stay as they are", () => {
     "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
     "Tool risk-assessment-2026-01-long-name failed: exit code 1",
     "Unknown parameter: tool_choice.disable_parallel_tool_use",
+    "The token count (130512) exceeds the limit",
+    "invalid_request_error: max_tokens: 9999999 > 64000",
+    "getaddrinfo ENOTFOUND api.example.com",
+    "Bearer authentication required",
+    "The key 'location' is required",
+    "missing key: user_id",
+    "password: must be at least 8 characters",
+    "secret: field is required",
+    "https://docs.example.com/errors#rate-limit?code=429",
+    "cookie: disabled",
+    "credentials: none",
+    "expected one of \"password\", \"api_key\", \"token\", \"oauth\"",
+    "at 12:30:45 by bob@host.example",
+    "session token expired after 3600s",
     "Error id 0f1e2d3c4b5a69788796a5b4c3d2e1f0, request req_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
     "image registry.example/app:1.2.3@sha256:0123456789abcdef not found",
     "",
@@ -210,22 +255,18 @@ describe("publicErrorText: any text, quickly", () => {
     for (const v of [undefined, null, 1, {}, Symbol("s"), 10n]) expect(publicErrorText(v as unknown as string)).toBe("");
   });
 
-  it("time grows with the length, not faster", () => {
-    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "input", "ERR_INVALID_URL", "?key=", "a-", "\ud800"];
-    const time = (text: string): number => {
+  it("a million characters take less than a second, whatever they are", () => {
+    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "authorization: a ", "authorization: a1b2c3d4e, b=c1d2e3f4", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "cookie: a=b;", "pwd=", "'token','", "\"token\":[\"a\",", '\\"token\\":[\\"a\\",', "<token>", "<token ", "?key=", "a-", "\ud800"];
+    const slow = pieces.flatMap((piece) => {
+      const text = piece.repeat(Math.ceil(1_000_000 / piece.length));
       let best = Infinity;
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 5 && best >= 1000; i++) {
         const start = performance.now();
         publicErrorText(text);
         best = Math.min(best, performance.now() - start);
       }
-      return best;
-    };
-    time("warm up ".repeat(20_000));
-    const slow = pieces.flatMap((p) => {
-      const [short, long] = [time(p.repeat(Math.ceil(50_000 / p.length))), time(p.repeat(Math.ceil(400_000 / p.length)))];
-      return long > 400 && long > short * 24 ? [`${JSON.stringify(p)}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`] : [];
+      return best >= 1000 ? [`${JSON.stringify(piece)}: ${best.toFixed(0)} ms`] : [];
     });
     expect(slow).toEqual([]);
-  });
+  }, 240_000);
 });
