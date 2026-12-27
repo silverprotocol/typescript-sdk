@@ -700,7 +700,7 @@ describe("StreamAssembler.checkpoint / rollback (option A, used by vercel-ai)", 
     // test failing. Methods (`#name(`) are not state.
     const src = readFileSync(join(import.meta.dirname, "stream-assembler.ts"), "utf8");
     const fields = [...src.matchAll(/^  #(\w+)\s*[:=]/gm)].map((m) => m[1]!);
-    expect(fields).toEqual(["seq", "seenTurns", "openTurns", "closedTurns", "openMessages", "msgTurn", "lastTurn", "turnStack", "cumulative", "buffer"]);
+    expect(fields).toEqual(["seq", "seenTurns", "openTurns", "closedTurns", "openMessages", "msgTurn", "lastTurn", "turnStack", "cumulative", "unsent", "buffer"]);
     const body = (signature: string): string => {
       const i = src.indexOf(signature);
       expect(i, signature).toBeGreaterThan(0);

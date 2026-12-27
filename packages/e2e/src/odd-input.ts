@@ -4,7 +4,7 @@
  * all of them are held to the same rule: push() and flush() never throw
  * (SPEC §8.0), whatever comes in.
  */
-import { NORMALIZER_ERROR_MESSAGE, type AgEvent, type JsonValue, type Normalizer } from "@silverprotocol/core";
+import { ingestAgEvent, ingestAgEvents, NORMALIZER_ERROR_MESSAGE, Reducer, type AgEvent, type JsonValue, type Normalizer } from "@silverprotocol/core";
 
 /** Text in the errors the odd values throw. It must never reach an event. */
 const PRIVATE_TEXT = "ODD_INPUT_PRIVATE_TEXT";
@@ -48,6 +48,7 @@ export const ODD_VALUES: Readonly<Record<string, unknown>> = {
   null: null,
   number: 1,
   NaN: Number.NaN,
+  Infinity: Number.POSITIVE_INFINITY,
   string: "x",
   "empty string": "",
   "lone surrogate": "\ud800",
@@ -179,6 +180,14 @@ export function oddInputReport({ create, streams, later }: OddInputOptions): Odd
       }
       if (wire.includes(PRIVATE_TEXT) || events.some(tellsOfError)) say("an error's text is in an event");
       if (!wire.includes(text)) say("a later reply is lost");
+      // As the client gets them: a value JSON has no form for (NaN) is null there.
+      const unfit = (JSON.parse(wire) as JsonValue[]).find((e) => ingestAgEvent(e)?.type !== (e as { type?: JsonValue }).type);
+      if (events.some((e) => e.type === "error" && e.code === "InvalidEvent")) {
+        const client = new Reducer();
+        for (const e of ingestAgEvents(JSON.parse(wire) as JsonValue[])) client.push(e);
+        if (client.needsResync) say("what follows an event that was not sent stops a client");
+      }
+      if (unfit !== undefined) say(`${String((unfit as { type?: JsonValue }).type)} is not valid AgJSON`);
     }
   }
   return { places: places.length, cases, problems };

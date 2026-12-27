@@ -523,7 +523,7 @@
     "module": "stream-assembler",
     "tag": "beta",
     "decl": [
-      "export interface AssemblerCheckpoint {\n    readonly seq: number;\n    readonly seenTurns: ReadonlySet<string>;\n    readonly openTurns: ReadonlySet<string>;\n    readonly closedTurns: ReadonlySet<string>;\n    readonly openMessages: ReadonlyMap<string, {\n        turnId: string;\n    }>;\n    readonly msgTurn: ReadonlyMap<string, string>;\n    readonly lastTurn: string | undefined;\n    readonly turnStack: readonly (string | undefined)[];\n    readonly cumulative: ReadonlyMap<string, string>;\n    readonly bufferLength: number;\n}"
+      "export interface AssemblerCheckpoint {\n    readonly seq: number;\n    readonly seenTurns: ReadonlySet<string>;\n    readonly openTurns: ReadonlySet<string>;\n    readonly closedTurns: ReadonlySet<string>;\n    readonly openMessages: ReadonlyMap<string, {\n        turnId: string;\n    }>;\n    readonly msgTurn: ReadonlyMap<string, string>;\n    readonly lastTurn: string | undefined;\n    readonly turnStack: readonly (string | undefined)[];\n    readonly cumulative: ReadonlyMap<string, string>;\n    readonly unsent: ReadonlySet<string>;\n    readonly bufferLength: number;\n}"
     ]
   },
   "AtomicPushOptions": {
