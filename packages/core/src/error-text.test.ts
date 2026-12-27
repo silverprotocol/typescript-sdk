@@ -1,0 +1,219 @@
+import { describe, expect, it } from "vitest";
+import { INVALID_REQUEST_TEXT, publicErrorObject, publicErrorText } from "./error-text.js";
+
+const V = "Zq7Fake7739xWvalue"; // no known form
+const K = `sk-${"Fake7739abcdef0123".repeat(2)}`;
+
+/** What Node says, produced here: another wording on another version turns the test red. */
+async function said(f: () => unknown): Promise<string> {
+  try {
+    await f();
+  } catch (e) {
+    return (e as Error).message;
+  }
+  return "nothing";
+}
+const url = "http://127.0.0.1:1/v1";
+const NODE: Array<[string, () => unknown, string]> = [
+  ["Headers.append, line break", () => new Headers().append("authorization", `Bearer ${V}\nx`), `Headers.append: "Bearer ${V}\nx" is an invalid header value.`],
+  ["Headers.append, carriage return", () => new Headers().append("a", `${V}\rx`), `Headers.append: "${V}\rx" is an invalid header value.`],
+  ["Headers.append, NUL", () => new Headers().append("a", `${V}\0x`), `Headers.append: "${V}\0x" is an invalid header value.`],
+  ["Headers.append, quote and line break", () => new Headers().append("a", `x"\n${V}`), `Headers.append: "x"\n${V}" is an invalid header value.`],
+  ["Headers.append, as the name", () => new Headers().append(`${V} x`, "v"), `Headers.append: "${V} x" is an invalid header name.`],
+  ["Headers.set", () => new Headers().set("authorization", `Bearer ${V}\nx`), `Headers.set: "Bearer ${V}\nx" is an invalid header value.`],
+  ["new Headers", () => new Headers({ a: `${V}\nx` }), `Headers.append: "${V}\nx" is an invalid header value.`],
+  ["new Request with headers", () => new Request(url, { headers: { a: `${V}\nx` } }), `Headers.append: "${V}\nx" is an invalid header value.`],
+  ["fetch with headers", () => fetch(url, { headers: { a: `${V}\nx` } }), `Headers.append: "${V}\nx" is an invalid header value.`],
+  ["fetch, user and password", () => fetch(`http://user:${V}@127.0.0.1:1/v1`), `Request cannot be constructed from a URL that includes credentials: http://user:${V}@127.0.0.1:1/v1`],
+  ["fetch, only a user", () => fetch(`http://${V}@127.0.0.1:1/v1`), `Request cannot be constructed from a URL that includes credentials: http://${V}@127.0.0.1:1/v1`],
+  ["fetch, no URL", () => fetch(`127.0.0.1 1/v1?a=${V}`), `Failed to parse URL from 127.0.0.1 1/v1?a=${V}`],
+  ["Response.redirect, no URL", () => Response.redirect(`h ttp://${V}`), `Failed to parse URL from h ttp://${V}`],
+  ["fetch, referrer", () => fetch(url, { referrer: `h ttp://${V}` }), `Referrer "h ttp://${V}" is not a valid URL.`],
+  ["fetch, method", () => fetch(url, { method: `${V} x` }), `'${V} x' is not a valid HTTP method.`],
+];
+
+describe("publicErrorText: Node's own messages", () => {
+  it.each(NODE)("%s", async (_, f, wording) => {
+    const text = await said(f);
+    expect(text).toBe(wording);
+    for (const whole of [text, `Connection error.: ${text}`, `400 ${JSON.stringify({ error: { message: text } })}`, JSON.stringify(JSON.stringify({ message: text }))]) {
+      expect(publicErrorText(whole)).toBe(INVALID_REQUEST_TEXT);
+    }
+    // Cut short, it is still known by its beginning. Only the text about a method has none.
+    if (!text.startsWith("'")) expect(publicErrorText(`x: ${text.slice(0, text.indexOf(V) + 9)}…`)).not.toContain(V.slice(0, 9));
+  });
+
+  it("new URL keeps the address in the error object", async () => {
+    let error: unknown;
+    try {
+      new URL(`127.0.0.1 1/v1?a=${V}`);
+    } catch (e) {
+      error = e;
+    }
+    const carried = { name: "TypeError", message: (error as Error).message, ...(error as object) };
+    expect(carried).toEqual({ name: "TypeError", message: "Invalid URL", code: "ERR_INVALID_URL", input: `127.0.0.1 1/v1?a=${V}` });
+    expect(publicErrorObject(error)).toEqual({ name: "TypeError", message: "Invalid URL", code: "ERR_INVALID_URL" });
+    expect(publicErrorText(`failed: ${JSON.stringify(carried)}`)).toBe(INVALID_REQUEST_TEXT);
+    expect(publicErrorText(`TypeError: Invalid URL { code: 'ERR_INVALID_URL', input: '${V}' }`)).toBe(INVALID_REQUEST_TEXT);
+  });
+});
+
+describe("publicErrorText: known forms", () => {
+  const cases: Array<[string, string, string]> = [
+    ["an address", `connect to https://user:${V}@host.example/v1 failed`, "connect to https://[removed]@host.example/v1 failed"],
+    ["an address, only a password", `https://:${V}@host.example`, "https://[removed]@host.example"],
+    ["an address, only a user", `https://${V}@host.example/v1`, "https://[removed]@host.example/v1"],
+    ["an address, an @ in the password", `https://user:a@${V}@host.example/v1`, "https://[removed]@host.example/v1"],
+    ["an address, a slash in the password", `https://user:a/${V}@host.example/v1`, "https://[removed]@host.example/v1"],
+    ["another scheme", `postgres://user:${V}@db:5432/x`, "postgres://[removed]@db:5432/x"],
+    ["escaped slashes", `{"url":"https:\\/\\/user:${V}@host.example\\/v1"}`, `{"url":"https:\\/\\/[removed]@host.example\\/v1"}`],
+    ["an encoded address", `?proxy=http%3A%2F%2Fuser%3A${V}%40host`, "?proxy=http%3A%2F%2F[removed]%40host"],
+    ["no scheme", `proxy user:${V}@proxy.example:8080 refused`, "proxy [removed]@proxy.example:8080 refused"],
+    ["a token in a link", `GET https://host.example/v1?a=1&access_token=${V}&b=2 failed`, "GET https://host.example/v1?a=1&access_token=[removed]&b=2 failed"],
+    ["a key in a link", `https://host.example/v1?key=${V}`, "https://host.example/v1?key=[removed]"],
+    ["a signed link", `https://s3.example/f?X-Amz-Credential=${V}&X-Amz-Signature=${V}`, "https://s3.example/f?X-Amz-Credential=[removed]&X-Amz-Signature=[removed]"],
+    ["Bearer", `denied: Bearer ${V}, sorry`, "denied: Bearer [removed], sorry"],
+    ["Basic", "401 bad key | Basic dXNlcjpwYXNz", "401 bad key | Basic [removed]"],
+    ["headers as JSON", `denied: {"host":"h","authorization":"Bearer ${V}","x-api-key":"${V}","accept":"*/*"}`, `denied: {"host":"h","authorization":"[removed]","x-api-key":"[removed]","accept":"*/*"}`],
+    ["headers as JSON in JSON", JSON.stringify({ message: JSON.stringify({ authorization: `Bearer ${V}"\nx${V}`, a: 1 }) }), JSON.stringify({ message: JSON.stringify({ authorization: "[removed]", a: 1 }) })],
+    ["a value with a quote and a line break", JSON.stringify({ "x-api-key": `a"\n${V}`, a: 1 }), `{"x-api-key":"[removed]","a":1}`],
+    ["headers as an object", `{ authorization: 'Bearer ${V}', 'x-goog-api-key': '${V}' }`, "{ authorization: '[removed]', 'x-goog-api-key': '[removed]' }"],
+    ["headers as text", `authorization: Bearer ${V}\nx-api-key: ${V}\naccept: */*`, "authorization: Bearer [removed]\nx-api-key: [removed]\naccept: */*"],
+    ["Bearer, a line break in the value", `denied: Bearer ${V}\nq7secondhalf. Sorry`, "denied: Bearer [removed] Sorry"],
+    ["Bearer, a line break near its start", `denied: Bearer a\n${V} sorry`, "denied: Bearer [removed] sorry"],
+    ["Bearer, an escaped line break", `denied: Bearer ${V}\\r\\nsecond\\nthird sorry`, "denied: Bearer [removed] sorry"],
+    ["Basic, a line break in the value", `Basic dXNlcjpwYXNz\nd29yZA==, sorry`, "Basic [removed], sorry"],
+    ["a header as text, a line break in the value", `x-api-key: ${V}\nsecondhalf\naccept: */*`, "x-api-key: [removed]\naccept: */*"],
+    ["authorization as text, a line break in the value", `Authorization: Bearer ${V}\nsecondhalf\nHost: h`, "Authorization: Bearer [removed]\nHost: h"],
+    ["headers as text in JSON", `{"message":"sent:\\nauthorization: Bearer ${V}\\nx-api-key: ${V}\\naccept: x"}`, `{"message":"sent:\\nauthorization: Bearer [removed]\\nx-api-key: [removed]\\naccept: x"}`],
+    ["the word twice", `Bearer Bearer ${V}`, "Bearer Bearer [removed]"],
+    ["a key right after an escaped line break", `key\\n${K}\\nAKIAFAKE7739ABCDEFGH`, "key\\n[removed]\\n[removed]"],
+    ["settings", `client_secret=${V} password: ${V}`, "client_secret=[removed] password: [removed]"],
+    ["a value cut short", `{"api_key":"${V}`, `{"api_key":"[removed]"`],
+    ["an OpenAI key", `Incorrect API key provided: ${K}. See`, "Incorrect API key provided: [removed]. See"],
+    ["a Google key", `key AIza${"Fake7739abc".repeat(3)} not valid`, "key [removed] not valid"],
+    ["an AWS key id", "The key AKIAFAKE7739ABCDEFGH is not valid", "The key [removed] is not valid"],
+    ["a GitHub token", `bad ghp_${"Fake7739abc".repeat(3)}`, "bad [removed]"],
+    ["a JWT", "got eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0.c2lnbmF0dXJl here", "got [removed] here"],
+    ["a private key", `bad key -----BEGIN RSA PRIVATE KEY-----\n${V}\n-----END RSA PRIVATE KEY----- end`, "bad key [removed] end"],
+  ];
+  it.each(cases)("%s", (_, text, expected) => {
+    expect(publicErrorText(text)).toBe(expected);
+    expect(publicErrorText(expected)).toBe(expected); // twice is once
+    expect(expected).not.toContain(V);
+  });
+});
+
+describe("publicErrorText: what a simpler rule would leave", () => {
+  const simple: Array<[string, string, (text: string) => string]> = [
+    ["the end of a value is the last closing phrase, not the first quote", `Headers.append: "a"\n${V}" is an invalid header value.`, (t) => t.replace(/Headers\.append: "[^"]*"/, "")],
+    ["Node's text can stand anywhere", `Connection error.: Failed to parse URL from x ${V}`, (t) => (t.startsWith("Failed to parse URL from") ? "" : t)],
+    ["Node has more than two such texts", `Referrer "h ttp://${V}" is not a valid URL.`, (t) => (/invalid header value|includes credentials/.test(t) ? "" : t)],
+    ["a value goes on after a line break", `Bearer abc123def456\n${V}`, (t) => t.replace(/Bearer \S+/, "Bearer [removed]")],
+    ["a value in quotes can hold a quote", JSON.stringify({ "x-api-key": `a"\n${V}` }), (t) => t.replace(/"x-api-key":"[^"]*"/, "")],
+  ];
+  it.each(simple)("%s", (_, text, rule) => {
+    expect(rule(text)).toContain(V);
+    expect(publicErrorText(text)).not.toContain(V);
+  });
+});
+
+describe("publicErrorObject", () => {
+  it("keeps the message and the short facts, and nothing else", () => {
+    const error = Object.assign(new Error(`denied: Bearer ${V}`, { cause: new Error(V) }), {
+      code: "invalid_api_key", type: "auth", status: 401, param: null, request_id: "req_1", headers: { authorization: V }, body: V, input: V, url: V, error: { message: V }, errors: [V], later: V,
+    });
+    const facts = { name: "Error", code: "invalid_api_key", type: "auth", status: 401, request_id: "req_1" };
+    expect(publicErrorObject(error)).toEqual({ ...facts, message: "denied: Bearer [removed]" });
+    expect(publicErrorObject(error, { message: false })).toEqual(facts);
+    expect(publicErrorObject("text", { message: false })).toEqual({});
+  });
+
+  it("a value planted in any member stays behind, unless it is a fact without a known form", () => {
+    const members = ["stack", "cause", "headers", "body", "data", "url", "input", "error", "errors", "response", "request", "config", "details", "metadata", "__proto__", "toString", "Message", "code2"];
+    const shapes: unknown[] = [V, [V], { a: V }, { a: { b: [V] } }, { message: V }];
+    for (const member of members) for (const shape of shapes) {
+      const error = Object.defineProperty({ message: "m", code: 1 }, member, { value: shape, enumerable: true });
+      expect(publicErrorObject(error), member).toEqual({ message: "m", code: 1 });
+    }
+    for (const member of ["name", "message", "code", "type", "param", "request_id", "requestId"]) {
+      for (const shape of shapes.slice(1)) expect(publicErrorObject({ [member]: shape }), member).toEqual({});
+      expect(publicErrorObject({ [member]: `Bearer ${V}` })).toEqual({ [member]: "Bearer [removed]" });
+      expect(JSON.stringify(publicErrorObject({ [member]: V }))).toContain(V); // control: the search finds what goes out
+    }
+    for (const status of ["401", `Bearer ${V}`, V, [401], { a: V }]) expect(publicErrorObject({ status })).toEqual({});
+    expect(publicErrorObject({ code: "x".repeat(201), status: Number.NaN, type: true, message: "y".repeat(20_000) })).toEqual({ message: "y".repeat(10_000) });
+  });
+
+  it("reads each member once, and never throws", () => {
+    let reads = 0;
+    const counted = Object.defineProperty({}, "message", { get: () => (reads++ === 0 ? "first" : V) });
+    expect(publicErrorObject(counted)).toEqual({ message: "first" });
+    expect(reads).toBe(1);
+    const { proxy, revoke } = Proxy.revocable({}, {});
+    revoke();
+    expect(publicErrorObject(proxy)).toEqual({});
+    expect(publicErrorObject(Object.defineProperty({ code: "c" }, "message", { get: () => { throw new Error(V); } }))).toEqual({ code: "c" });
+    for (const v of [undefined, null, 1, Symbol("s"), []]) expect(publicErrorObject(v)).toEqual({});
+    expect(publicErrorObject(`Bearer ${V}`)).toEqual({ message: "Bearer [removed]" });
+  });
+});
+
+describe("publicErrorText: ordinary reasons stay as they are", () => {
+  it.each([
+    'Rate limit reached for gpt-x in organization org-abc on tokens per min (TPM): Limit 30000, Used 29000, Requested 2000. Please try again in 2s.',
+    "You exceeded your current quota, please check your plan and billing details.",
+    "This model's maximum context length is 128000 tokens. However, your messages resulted in 130500 tokens.",
+    "The model `gpt-zz` does not exist or you do not have access to it.",
+    "Incorrect API key provided: sk-FAKE*********0123. You can find your API key at https://platform.openai.com/account/api-keys.",
+    "Overloaded",
+    "prompt is too long: 210000 tokens > 200000 maximum",
+    "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.",
+    "tools.0.custom.input_schema: JSON schema is invalid. It must match JSON Schema draft 2020-12 (https://json-schema.org/draft/2020-12).",
+    "Connection error.",
+    '429: {"message":"You exceeded your current quota","type":"insufficient_quota","param":null,"code":"insufficient_quota"}',
+    '401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"},"request_id":"req_011CSHoEeqs5C35K2UUqR7Fy"}',
+    "Invalid URL",
+    "fetch failed",
+    "connect ECONNREFUSED 127.0.0.1:8080",
+    "Invalid token: expected a string",
+    "Missing bearer authentication in header. Basic authentication is not supported.",
+    "Use Bearer authentication\nPlease try again",
+    "The password is wrong. Contact bob@example.com or see https://example.com/help?topic=keys#tokens",
+    "https://example.com/users/bob@example.com not found",
+    "Cannot convert argument to a ByteString because the character at index 12 has a value of 8221 which is greater than 255.",
+    "Invalid character in header content [\"authorization\"]",
+    "max_tokens: 100000 is more than the allowed 8192",
+    "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON",
+    "Tool risk-assessment-2026-01-long-name failed: exit code 1",
+    "image registry.example/app:1.2.3@sha256:0123456789abcdef not found",
+    "",
+  ])("%s", (text) => {
+    expect(publicErrorText(text)).toBe(text);
+  });
+});
+
+describe("publicErrorText: any text, quickly", () => {
+  it("never throws, on what is no text either", () => {
+    for (const v of [undefined, null, 1, {}, Symbol("s"), 10n]) expect(publicErrorText(v as unknown as string)).toBe("");
+  });
+
+  it("time grows with the length, not faster", () => {
+    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "-----BEGIN PRIVATE KEY-----", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "input", "ERR_INVALID_URL", "?key=", "a-", "\ud800"];
+    const time = (text: string): number => {
+      let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const start = performance.now();
+        publicErrorText(text);
+        best = Math.min(best, performance.now() - start);
+      }
+      return best;
+    };
+    time("warm up ".repeat(20_000));
+    const slow = pieces.flatMap((p) => {
+      const [short, long] = [time(p.repeat(Math.ceil(50_000 / p.length))), time(p.repeat(Math.ceil(400_000 / p.length)))];
+      return long > 100 && long > short * 24 ? [`${JSON.stringify(p)}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`] : [];
+    });
+    expect(slow).toEqual([]);
+  });
+});

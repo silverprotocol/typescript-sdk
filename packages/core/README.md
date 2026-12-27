@@ -239,6 +239,37 @@ function normalizerFor(revision: string) { // the client's
 
 The name, the values and the error can still change before 1.0.0.
 
+### The text of an error
+
+An error's text can repeat what a request held. If you write a normalizer, or put the text of
+an error into an event yourself, run it through `publicErrorText` first:
+
+```ts
+import { publicErrorText } from "@silverprotocol/core";
+
+publicErrorText("Rate limit reached. Please try again in 2s."); // stays as it is
+publicErrorText("denied: Authorization: Bearer abc123def456"); // "denied: Authorization: Bearer [removed]"
+```
+
+It removes **known shapes** only: the user and password of an address, the value of a header or
+setting with a known name (`authorization`, `x-api-key`, `password`, …), what follows `Bearer`
+or `Basic`, tokens in a link, and keys in the form of a few large providers. When Node itself
+repeats a header or an address, `INVALID_REQUEST_TEXT` takes the place of the whole text.
+
+For an error that you carry as an object, use `publicErrorObject`. It keeps `name`, `message`,
+`code`, `type`, `param` and the request id, each run through `publicErrorText`, and a `status`
+that is a number. Everything else stays behind, headers and bodies included. With
+`{ message: false }` the message stays behind too.
+
+What it can't know stays in the text:
+- a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
+- a value in an encoding it doesn't read, base64 for example, except after `Basic`;
+- the messages of another runtime than Node (Bun, Deno, Workers);
+- the few characters of a text that `JSON.parse` repeats when it fails.
+
+If a text must not reach your clients at all, replace it whole. Don't use it for what a tool or
+a model wrote: that is content, and a word in it could be removed by mistake.
+
 ## API stability
 
 Symbols tagged `@beta` in the type declarations are outside the 1.x promise:
@@ -247,7 +278,8 @@ they may change in a minor release. Two kinds are tagged:
 - **In `core`, the producer helpers** for writing a normalizer:
   `StreamAssembler` and its types (`AssemblerCheckpoint`, `SeqlessEvent`, the
   `*Fields` types), `withAtomicPush` with its options and its error pair
-  (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), and the JSON-safety
+  (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), the error-text helpers
+  (`publicErrorText`, `publicErrorObject`, `INVALID_REQUEST_TEXT`), and the JSON-safety
   helpers with their issue types and markers (`toJsonValue*`, `isJsonValue`,
   `JsonSafeIssue*`, `JSON_SAFE_*`).
 - **In the framework packages, an exported type or value that restates the
