@@ -6024,7 +6024,7 @@ describe("createOpenaiNormalizer — a hosted tool call", () => {
     expect(done(hosted("mcp_call", { error: "down" }))).toEqual([["error", true, "down"]]);
     // An empty error is one too, with no text to give.
     expect(done(hosted("mcp_call", { error: "" }))).toEqual([["error", true, undefined]]);
-    expect(done(hosted("mcp_call", { error: { type: "tool_error", content: [] } }))).toEqual([["error", true, '{"type":"tool_error","content":[]}']]);
+    expect(done(hosted("mcp_call", { error: { type: "tool_error", content: [] } }))).toEqual([["error", true, '{"type":"tool_error"}']]);
     expect(done(hosted("web_search_call", { status: "failed" }))).toEqual([["ok", undefined, undefined]]);
     for (const status of ["completed", "in_progress"]) expect(done(hosted("mcp_call", { status, error: null }))).toEqual([["ok", undefined, undefined]]);
   });

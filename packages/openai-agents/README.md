@@ -386,6 +386,22 @@ out without one (see "Usage").
   could name another call. The turn doesn't end as paused. So after an `error`, look at
   `stream.interruptions` on your server: it lists every request that still waits.
 
+## What a client reads about a failure
+
+**When something fails, clients get the reason as the SDK, OpenAI or a provider wrote it, without
+known forms of keys, tokens and passwords.** Such a text is written for a developer. It is in
+`turn.error` and `ext.openai.error` for a failed reply, and in `tool.done` for a failed tool.
+
+- **What your own code returns for a failed tool goes out as it is,** for example from a tool's
+  `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
+  tool failed. Write that text for your clients too.
+- **What this can't catch:** a secret with no known form.
+- **To keep the reason from your clients,** replace the text on your server before the events go
+  out. A function tool that threw has the outcome `ok`: its text begins with "An error occurred
+  while running the tool".
+- **A code** goes out only when it is a short name without spaces, also your own in a
+  `__host_error__`.
+
 ## When you stop a run
 
 If you abort a run (`signal`), the SDK's stream just ends, as it does when a connection
@@ -448,6 +464,9 @@ agEvents.push(...n.flush());
 ```
 
 The open turn then closes with `turn.error`, and the text that had streamed stays.
+
+**Write the message yourself, never pass on the message of the error that was thrown.** It goes to
+your clients, and the SDK's can quote the request.
 
 **When the API itself reports the failure** (`response.failed`), the turn has already
 closed as an error, with the API's code and message. Your error then gets a turn of its
