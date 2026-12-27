@@ -38,25 +38,17 @@ function unread(name: string, v: JsonValue): JsonValue | undefined {
   return isObject(read) ? read[name] : undefined;
 }
 
-/** What older versions write when `/compact` fails, in a message without any mark but that the model did not write it. */
-const COMPACT_FAILED = /^\s*(?:Error: )*(?:Error during compaction|API Error): /;
-/** A slash command that failed: Claude Code answers with its words in an ordinary message, and the run counts as successful. */
-function isFailedCommand(frame: Json, words: string): boolean {
+/**
+ * Whether Claude Code wrote this message itself: it says so by the model it names. It answers so when a request or a
+ * slash command failed, in words that differ from version to version and often without any mark of a failure. So all it
+ * writes itself is cleaned, whatever it says.
+ */
+function isOwnWords(frame: Json): boolean {
   const outcome = frame["local_command_outcome"];
   const source = frame["local_command_source"];
-  if (isObject(outcome) && outcome["kind"] === "failed") return true;
-  if (typeof source === "string") return source.startsWith("<local-command-stderr>");
   const message = frame["message"];
-  return isObject(message) && message["model"] === "<synthetic>" && COMPACT_FAILED.test(words);
-}
-
-/** What older versions report as the answer of a subagent whose request failed, in a result that counts as successful. */
-const REQUEST_FAILED_TEXT = /^\s*API Error: /;
-
-/** The plain text of a message. */
-function textOf(message: JsonValue | undefined): string {
-  const content = isObject(message) ? message["content"] : undefined;
-  return Array.isArray(content) ? content.map((p) => (isObject(p) && typeof p["text"] === "string" ? p["text"] : "")).join("\n") : "";
+  if (typeof frame["error"] === "string" || (isObject(outcome) && outcome["kind"] === "failed")) return true;
+  return (typeof source === "string" && source.startsWith("<local-command-stderr>")) || (isObject(message) && message["model"] === "<synthetic>");
 }
 
 /** The API's account of an error beside a message. */
@@ -64,7 +56,7 @@ const codes = { api_error: code, api_error_code: code, api_error_params: cleaned
 
 function assistant(frame: Json): Json {
   const error = frame["error"];
-  if ((error === undefined || error === null) && !isFailedCommand(frame, textOf(frame["message"]))) return changed(frame, codes);
+  if ((error === undefined || error === null) && !isOwnWords(frame)) return changed(frame, codes);
   const texts = (c: JsonValue): JsonValue => (Array.isArray(c) ? c.map((b) => (isObject(b) && b["type"] === "text" ? cleanedIn(b, "text") : b)) : c);
   return changed(frame, {
     message: (m) => (isObject(m) ? changed(m, { content: texts }) : m),
@@ -73,33 +65,40 @@ function assistant(frame: Json): Json {
   });
 }
 
-function toolResults(frame: Json): Json {
+/** The tools that hand on what a subagent answered. */
+const ASKS_A_SUBAGENT: ReadonlySet<string> = new Set(["Agent", "Task", "TaskOutput", "AgentOutputTool"]);
+
+function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>): Json {
   const message = frame["message"];
   const content = isObject(message) ? message["content"] : undefined;
-  if (!isObject(message) || !Array.isArray(content)) return frame;
+  if (!isObject(message)) return frame;
   const isResult = (b: JsonValue): b is Json => isObject(b) && b["type"] === "tool_result";
-  if (content.some((b) => isResult(b) && b["is_error"] === true)) {
-    return changed(frame, {
-      message: () => ({ ...message, content: content.map((b) => (isResult(b) && b["is_error"] === true ? cleanedIn(b, "content", "structuredContent") : b)) }),
-      // It repeats the one result of the frame.
-      tool_use_result: cleaned,
-      tool_result_meta: cleaned,
-    });
-  }
+  const results = Array.isArray(content) ? content.filter(isResult) : [];
+  // No tool's result: Claude Code tells the model something, such as the summary of what was said before.
+  if (results.length === 0) return changed(frame, { message: (m) => (isObject(m) ? cleanedIn(m, "content") : m) });
   const report = frame["tool_use_result"];
-  if (!isObject(report) || report["totalTokens"] !== 0) return frame;
-  const answer = (v: JsonValue): JsonValue =>
-    Array.isArray(v) ? v.map((p) => (isObject(p) && typeof p["text"] === "string" && REQUEST_FAILED_TEXT.test(p["text"]) ? cleanedIn(p, "text") : p)) : v;
+  // The last request of a subagent that failed used no tokens. Older versions report its error as an ordinary answer.
+  const answered = isObject(report) && typeof report["totalTokens"] === "number" && report["totalTokens"] > 0;
+  const isCleaned = (b: Json): boolean => {
+    const callId = b["tool_use_id"];
+    return b["is_error"] === true || (!answered && typeof callId === "string" && ASKS_A_SUBAGENT.has(toolByCall.get(callId) ?? ""));
+  };
+  const neverAnswered = isObject(report) && report["totalTokens"] === 0;
+  if (!neverAnswered && !results.some(isCleaned)) return frame;
   return changed(frame, {
-    message: () => ({ ...message, content: content.map((b) => (isResult(b) ? changed(b, { content: answer }) : b)) }),
-    tool_use_result: () => changed(report, { content: answer }),
+    message: () => ({ ...message, content: Array.isArray(content) ? content.map((b) => (isResult(b) && (neverAnswered || isCleaned(b)) ? cleanedIn(b, "content", "structuredContent") : b)) : null }),
+    // It repeats the one result of the frame.
+    tool_use_result: cleaned,
+    tool_result_meta: cleaned,
   });
 }
 
 function system(frame: Json): Json {
   switch (frame["subtype"]) {
+    // Older versions report a subagent whose request failed as a task that ended well.
+    case "task_progress":
     case "task_notification":
-      return frame["status"] === "failed" ? cleanedIn(frame, "summary", "failure") : cleanedIn(frame, "failure");
+      return cleanedIn(frame, "summary", "failure");
     case "local_command_output":
       return changed(frame, { content: (v) => (typeof v === "string" && v.startsWith("<local-command-stderr>") ? cleaned(v) : v) });
     case "task_updated":
@@ -132,12 +131,20 @@ function system(frame: Json): Json {
  * nothing of a failure comes back as it is.
  */
 export function createFailureCleaner(): (frame: JsonValue) => JsonValue {
-  /** What the last slash command that failed said: the result of its run repeats it, and counts as successful. */
-  let commandSaid: string | undefined;
+  /** Whether the last message of this run was the model's. If not, the result repeats words of Claude Code, also where it
+   *  counts as successful. */
+  let modelSpoke = false;
+  /** The tool each call names. */
+  const toolByCall = new Map<string, string>();
+  const noteCalls = (blocks: JsonValue | undefined): void => {
+    for (const b of Array.isArray(blocks) ? blocks : []) {
+      if (isObject(b) && b["type"] === "tool_use" && typeof b["id"] === "string" && typeof b["name"] === "string") toolByCall.set(b["id"], b["name"]);
+    }
+  };
 
   function result(frame: Json): Json {
-    const repeated = commandSaid !== undefined && frame["result"] === commandSaid;
-    commandSaid = undefined;
+    const repeated = !modelSpoke;
+    modelSpoke = false;
     // Why the model stopped is no failure's text, and stays.
     if (frame["subtype"] === "success" && frame["is_error"] !== true) return repeated ? cleanedIn(frame, "stop_reason", "result") : cleanedIn(frame, "stop_reason");
     return changed(frame, { stop_reason: cleaned, result: cleaned, errors: cleaned, api_error_code: code, startup_failure_reason: code });
@@ -148,12 +155,18 @@ export function createFailureCleaner(): (frame: JsonValue) => JsonValue {
     const frame = readPassedOn(readUndeclaredMembers(native, unread), unread);
     switch (frame["type"]) {
       case "assistant": {
-        const words = textOf(frame["message"]);
-        if (isFailedCommand(frame, words)) commandSaid = words;
+        const message = frame["message"];
+        noteCalls(isObject(message) ? message["content"] : undefined);
+        if (typeof frame["parent_tool_use_id"] !== "string") modelSpoke = !isOwnWords(frame);
         return assistant(frame);
       }
+      case "stream_event": {
+        const event = frame["event"];
+        noteCalls(isObject(event) ? [event["content_block"] ?? null] : undefined);
+        return frame;
+      }
       case "user":
-        return toolResults(frame);
+        return toolResults(frame, toolByCall);
       case "result":
         return result(frame);
       case "system":
