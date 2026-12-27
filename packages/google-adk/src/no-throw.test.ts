@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createAdkNormalizer } from "./index.js";
+import { UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
 import type { AgEvent } from "@silverprotocol/core";
 type J = unknown;
 const inv = "inv_fz";
@@ -59,6 +60,8 @@ function setAt(root: J, path: (string | number)[], val: J | typeof DEL): J {
 
 describe("createAdkNormalizer never throws on a malformed event with a valid envelope", () => {
   it("every wrong-typed or deleted member of every base event: no throw from push() or flush(); an unmappable failure is only a core error event", () => {
+    const isLeftOut = (x: AgEvent) => x.type === "error" && x.message === UNKNOWN_NATIVE_MESSAGE;
+    const isGuardError = (x: AgEvent) => x.type === "error" && !isLeftOut(x);
     let cases = 0;
     let reported = 0;
     let differential = 0;
@@ -82,7 +85,7 @@ describe("createAdkNormalizer never throws on a malformed event with a valid env
             // Atomic: a native reported as an error left no other trace, so the
             // run equals the same stream without it, byte for byte, once the
             // error is removed and seq renumbered.
-            if (per[ei]!.some((x) => x.type === "error")) {
+            if (per[ei]!.some(isGuardError)) {
               differential++;
               expect(per[ei]!.map((x) => x.type)).toEqual(["error"]);
               const n2 = createAdkNormalizer({ invokeId: "adk" });
@@ -91,11 +94,13 @@ describe("createAdkNormalizer never throws on a malformed event with a valid env
                 if (j !== ei) without.push(...n2.push(m as never));
               });
               without.push(...n2.flush());
-              const stripped = out.filter((x) => x.type !== "error").map((x, i) => ({ ...x, seq: i }));
+              const stripped = out.filter((x) => !isGuardError(x)).map((x, i) => ({ ...x, seq: i }));
               expect(JSON.stringify(stripped), `${name}[${ei}].${p.join(".")}`).toBe(JSON.stringify(without));
             }
             expect(out.map((x) => x.seq)).toEqual(out.map((_, i) => i));
-            for (const e of out.filter((x) => x.type === "error")) {
+            // A value the facet cannot read is reported with one fixed text.
+            for (const e of out.filter(isLeftOut)) expect(Object.keys(e).sort()).toEqual(["message", "seq", "turnId", "type"]);
+            for (const e of out.filter((x) => x.type === "error" && !isLeftOut(x))) {
               reported++;
               // Only the fixed message, the constructor name and the owner
               // references the assembler backfills; nothing from the native.

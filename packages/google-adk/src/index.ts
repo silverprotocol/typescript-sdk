@@ -133,6 +133,7 @@ import {
 } from "./auth-objects.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
+import { emitUnknownNative, holdsUnknownNative } from "./unknown-native.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AdkEvent — the HAND-DEFINED fixture contract (a faithful PROJECTION of the
@@ -2945,6 +2946,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // host-completion event only). An interruption that follows such a close
   // interrupts the next generation, not the closed one (SPEC §8.0 item 17).
   const successClosed = new Set<string>();
+  // The turns that have had the `error` event about something the package does
+  // not know in an ADK event (see unknown-native.ts), which each turn has at
+  // most once, and whether one was emitted since the last turn opened, for an
+  // event that opens no turn.
+  const unknownSignalled = new Set<string>();
+  let unknownSignalledOutside = false;
   // Per turn, the text its last streamed call gave, and that call's source.
   const lastStreamed = new Map<string, { source: string; text: string }>();
   // Per turn, the thoughts it streamed.
@@ -2980,6 +2987,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const messageId = `msg_${turnId}`;
     if (!openTurns.has(turnId)) {
       openTurns.add(turnId);
+      unknownSignalledOutside = false;
       a.openTurn(turnId, threadId);
       a.openMessage({ id: messageId, role: "assistant", turnId, threadId });
     }
@@ -3140,6 +3148,16 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       finishReason: "paused",
       ...(usage !== undefined ? { usage } : {}),
     });
+  }
+
+  /** Say on the wire that an event holds something the package does not know:
+   *  once per turn, and for an event that opens none, once until the next turn. */
+  function noteUnknown(event: AdkEvent, turnId: string | undefined): void {
+    if (turnId === undefined ? unknownSignalledOutside : unknownSignalled.has(turnId)) return;
+    if (!holdsUnknownNative(event)) return;
+    unknownSignalledOutside = true;
+    if (turnId !== undefined) unknownSignalled.add(turnId);
+    emitUnknownNative(a, turnId);
   }
 
   /** The close on a final response: lossy-finish metadata, message.end, then
@@ -3355,8 +3373,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // 2.1.0). For a generation the barge-in already closed, it adds nothing:
     // no new turn and no second terminal, so the facet emits nothing for it
     // (liveTurnFor returns undefined).
-    if (turnId === undefined) return;
+    if (turnId === undefined) {
+      noteUnknown(event, undefined);
+      return;
+    }
     if (isLiveEvidence(event)) liveSession = true;
+    const received = event;
     // What follows a finished turn without opening the next one adds no block
     // to it: its metadata is carried beside the turn (driveAdkTopLevel).
     if (successClosed.has(turnId)) event = withoutContent(event);
@@ -3366,6 +3388,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       openTurns.add(turnId);
       closedTurns.add(turnId);
       a.openTurn(turnId, threadId);
+      noteUnknown(received, turnId);
       a.closeTurnError(turnId, errorCloseOf(event) ?? { message: UNCODED_ERROR_STATEMENT });
       return;
     }
@@ -3421,6 +3444,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (fr.id != null && fr.id.length > 0) return; // real id — resolved directly, not via this map
       nullIdResponseIds.set(idx, consumeMintedCallId(toolCallMint, turnId, fr.name));
     });
+    // A response that matches no call is carried whole (driveAdkPart), so
+    // nothing in it is left out.
+    const unmatched = (idx: number) => nullIdResponseIds.has(idx) && nullIdResponseIds.get(idx) === undefined;
+    noteUnknown(
+      parts.some((_, idx) => unmatched(idx))
+        ? { ...received, content: { ...received.content, parts: parts.map((p, idx) => (unmatched(idx) ? { ...p, functionResponse: undefined } : p)) } }
+        : received,
+      turnId,
+    );
 
     // A state record and nothing else (no content, no partial flag): it holds
     // the window it follows. The event after a record settles that hold first.
