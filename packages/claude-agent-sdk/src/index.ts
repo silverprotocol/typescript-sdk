@@ -4594,3 +4594,5 @@ export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): N
 
 export default createClaudeNormalizer;
 export { mapStopReason };
+
+export { PACKAGE } from "./version.js";

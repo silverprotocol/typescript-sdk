@@ -1421,3 +1421,5 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
 
 export default createVercelNormalizer;
 export type { AgEvent, JsonValue };
+
+export { PACKAGE } from "./version.js";

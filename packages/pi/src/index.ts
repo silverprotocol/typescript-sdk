@@ -1273,3 +1273,5 @@ export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormali
 
 export default createPiNormalizer;
 export type { AgEvent, JsonValue };
+
+export { PACKAGE } from "./version.js";

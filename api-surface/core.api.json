@@ -637,6 +637,13 @@
       "export interface OpenMessageFields {\n    id: string;\n    role: AgRole;\n    turnId: string;\n    threadId: string;\n    stepId?: string;\n    agentId?: string;\n    agentName?: string;\n    agentRole?: string;\n    noticeSource?: AgNoticeSource;\n    model?: string;\n}"
     ]
   },
+  "PACKAGE": {
+    "module": "version",
+    "tag": "public",
+    "decl": [
+      "export declare const PACKAGE: {\n    readonly name: string;\n    readonly version: string;\n};"
+    ]
+  },
   "PersistOptions": {
     "module": "persist",
     "tag": "public",

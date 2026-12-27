@@ -244,6 +244,13 @@
       "export interface OpenaiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n}"
     ]
   },
+  "PACKAGE": {
+    "module": "version",
+    "tag": "public",
+    "decl": [
+      "export declare const PACKAGE: {\n    readonly name: string;\n    readonly version: string;\n};"
+    ]
+  },
   "createOpenaiNormalizer": {
     "module": "index",
     "tag": "public",

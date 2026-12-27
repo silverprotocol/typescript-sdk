@@ -5196,3 +5196,5 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     },
   };
 }
+
+export { PACKAGE } from "./version.js";

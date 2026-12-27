@@ -195,6 +195,10 @@ if (!checked.ok) return reply(400, { code: checked.code, path: checked.path }); 
   a `messages.snapshot` with one unknown block is ignored whole, so it cannot
   resync a parked live fold, while the same message read from storage keeps its
   readable blocks.
+- Nothing in a stored message says which package wrote it. Each framework
+  package exports `PACKAGE`, its `{ name, version }`, and so does core, for
+  messages your app writes itself. Store that beside the messages of a run if
+  you may want to know it later.
 - `checkAgInput` rejects the whole input, before you act on any of it, when it
   fails the schema in any way other than an unknown field, and names one path
   and one class. `unknown-value`: a string outside a closed set this version

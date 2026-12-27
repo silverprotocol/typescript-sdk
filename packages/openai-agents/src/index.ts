@@ -5313,3 +5313,5 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     },
   };
 }
+
+export { PACKAGE } from "./version.js";

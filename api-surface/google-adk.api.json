@@ -55,6 +55,13 @@
       "export interface AdkPart {\n    text?: string;\n    thought?: boolean;\n    thoughtSignature?: string;\n    functionCall?: {\n        name: string;\n        args?: {\n            [k: string]: JsonValue;\n        };\n        id?: string | null;\n    };\n    functionResponse?: {\n        name: string;\n        response?: {\n            [k: string]: JsonValue;\n        };\n        id?: string | null;\n        thoughtSignature?: string;\n        parts?: JsonValue[];\n        scheduling?: string;\n        willContinue?: boolean;\n    };\n    inlineData?: {\n        mimeType?: string;\n        data?: string;\n        displayName?: string;\n    };\n    executableCode?: {\n        language?: string;\n        code?: string;\n    };\n    codeExecutionResult?: {\n        outcome?: string;\n        output?: string;\n    };\n    fileData?: {\n        mimeType?: string;\n        fileUri?: string;\n        displayName?: string;\n    };\n    mediaResolution?: JsonValue;\n    videoMetadata?: JsonValue;\n    toolCall?: JsonValue;\n    toolResponse?: JsonValue;\n    partMetadata?: JsonValue;\n    audioTranscription?: JsonValue;\n    mediaProcessing?: JsonValue;\n    speechMetadata?: JsonValue;\n}"
     ]
   },
+  "PACKAGE": {
+    "module": "version",
+    "tag": "public",
+    "decl": [
+      "export declare const PACKAGE: {\n    readonly name: string;\n    readonly version: string;\n};"
+    ]
+  },
   "createAdkNormalizer": {
     "module": "index",
     "tag": "public",

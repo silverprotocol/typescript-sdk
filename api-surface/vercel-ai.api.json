@@ -20,6 +20,13 @@
       "export { JsonValue } from \"@silverprotocol/core\""
     ]
   },
+  "PACKAGE": {
+    "module": "version",
+    "tag": "public",
+    "decl": [
+      "export declare const PACKAGE: {\n    readonly name: string;\n    readonly version: string;\n};"
+    ]
+  },
   "VERCEL_HOST_ERROR": {
     "module": "index",
     "tag": "public",
