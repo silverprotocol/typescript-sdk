@@ -174,7 +174,7 @@ agEvents.push(...n.flush());        // seal anything still open
 >
 > - a failure that your tool, or a tool of ADK, reports in words and members of its own, as an ordinary result
 > - a failure's text inside a longer text, or repeated by the model in its answer
-> - a copy of a single word outside a member named for an error
+> - a copy shorter than 40 characters outside a member named for an error: such a text can be an ordinary value of your app
 > - a thrown failure that a callback of yours turned into an ordinary result
 
 > **Errors the runtime throws (spec §8.0 host obligation 1).** When ADK throws instead of ending the stream (for example a graph `Workflow` node's unrecovered error), catch it and push `{ type: "__host_error__", code, message, usage? }` (exported as `ADK_HOST_ERROR_TYPE`) before `flush()`: the open turn closes `turn.error` with that code and message and the turn's usage plus the sentinel's `usage`: the sentinel's usage covers only work the stream did not report, and is added to what the stream reported, so pass the usage of unreported work only, never a total, and with no turn open a fresh terminal turn, `turn_<invokeId>_host_error_<n>`, carries it. A turn whose pause was signalled closes `paused` first, with its asks and its usage, and the error then closes on a new top-level turn, `<turn id>_error`, with one message and no content, carrying only the sentinel's usage. Write the `message` yourself, and never pass on the caught error's own: such a text can hold an address, a key or a header of your server, and the message goes to everybody who reads the stream and into the stored turn. The caught Error itself also works as the sentinel, with `type` and `code` assigned: its message is then left out, and the fixed text goes out.

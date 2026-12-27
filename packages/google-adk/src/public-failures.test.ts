@@ -70,7 +70,7 @@ describe("the words of ADK, the runtime or a provider", () => {
       { output: { reason: TEXT } },
       { output: TEXT },
       { output: { error: TEXT }, content: { role: "model", parts: [{ text: JSON.stringify({ error: TEXT }) }] } },
-      { customMetadata: { note: TEXT } },
+      { customMetadata: { note: TEXT } }, { nodeInfo: { path: "p", note: TEXT } }, { actions: { setModelResponse: { why: TEXT } } }, { actions: { compaction: { startTimestamp: 1, endTimestamp: 2, compactedContent: { role: "model", parts: [{ text: TEXT }] } } } },
     ];
     for (const copy of copies) {
       expect(all(run([failed, ev(copy)])), JSON.stringify(copy)).not.toContain(WORD);
@@ -214,5 +214,32 @@ describe("an event or a part that the package can't read", () => {
     expect(run([{ author: "x", errorCode: "E", errorMessage: limit }])[0]).toMatchObject({ native: { errorCode: "E", errorMessage: limit } });
     const refused = "This tool call is rejected by policy engine. Reason: too large";
     expect(run([{ author: "x", content: undefined as unknown as JsonValue, parts: [{ functionResponse: { name: "f", response: { error: refused } } }] }])[0]).toMatchObject({ native: { parts: [{ functionResponse: { response: { error: refused } } }] } });
+  });
+});
+
+describe("the rest of a failed result", () => {
+  it("goes out without a key in it, and a result that didn't fail goes out as it is", () => {
+    const rest: Obj = { detail: TEXT, stack: `Error: ${TEXT}`, nested: { list: [TEXT] }, data: TEXT, count: 3 };
+    const result = JSON.stringify(done(run([call, answer({ error: "m", ...rest })])));
+    expect(result).toContain(WORD);
+    expect(result).not.toContain(KEY);
+    for (const none of [null, false, 0, ""]) expect(done(run([call, answer({ error: none, ...rest })]))["content"]).toEqual([{ type: "data", name: "look", data: { error: none, ...rest } }]);
+  });
+
+  it("keeps a link that is signed, without a user and password, and a file's bytes", () => {
+    const bytes = "AAECAwQF".repeat(20);
+    const result = done(run([call, answer({ error: "m", uri: "https://u:pw@files.example/a?signature=abc", data: bytes })]));
+    expect(result["content"]).toMatchObject([{ data: { uri: "https://[removed]@files.example/a?signature=abc", data: bytes } }]);
+  });
+});
+
+describe("an ordinary value that a failure repeats", () => {
+  it("never changes, unless it is long or stands as an error", () => {
+    const failed = [call, answer({ error: "No results" })];
+    const state = { label: "No results", rows: ["No results"] };
+    expect(run([...failed, ev({ actions: { stateDelta: state } })]).find((e) => e.type === "state.delta")).toMatchObject({ patch: state });
+    expect(JSON.stringify(run([...failed, ev({ output: state })]).filter((e) => e.type === "content.block"))).toContain(JSON.stringify(state));
+    const short = "key AIzaSyD-MADEUP0123456789012345";
+    expect(all(run([ev({ errorCode: "E", errorMessage: short }), ev({ actions: { stateDelta: { label: short } } })]))).not.toContain("AIzaSyD");
   });
 });
