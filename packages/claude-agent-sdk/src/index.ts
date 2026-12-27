@@ -503,6 +503,9 @@ function isDenialKind(kind: string | undefined): boolean {
   return kind === "user-rejected" || kind === "permission-rule" || (kind !== undefined && kind.startsWith("automode-"));
 }
 
+// Claude Code has no name of its own for this status; it is about billing, as its `billing_error` is.
+const PAYMENT_REQUIRED = 402;
+
 // Which assistant `error` codes are transient (retriable). An API-error turn's
 // stashed top-level close and a nested frame's non-terminal `error` share it.
 // Finding #2 (minor): `overloaded` (transient capacity error, a first
@@ -3356,13 +3359,15 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // the turn closes with the SDK's own value for a failure it cannot name.
       // Null names no failure.
       const rawError: unknown = msg.error;
+      const rawFrame: unknown = msg;
       if (rawError !== undefined && typeof rawError !== "string") unreadable();
       if (msg.error !== undefined && rawError !== null) {
         // The API error ended the model's output — nothing can continue this
         // message. Seal it now, so `message.end` still precedes the (deferred)
         // close.
         closePendingMessage(source);
-        const errCode: NonNullable<SDKAssistantError> = typeof rawError === "string" ? msg.error : "unknown";
+        const named: NonNullable<SDKAssistantError> = typeof rawError === "string" ? msg.error : "unknown";
+        const errCode = named === "unknown" && isJsonObject(rawFrame) && rawFrame["api_error_status"] === PAYMENT_REQUIRED ? "billing_error" : named;
         const retriable = assistantErrorRetriable(errCode);
         if (msg.parent_tool_use_id !== null) {
           // A NESTED error frame (ruling 1, 2026-09-23): the error is
@@ -3851,7 +3856,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           });
           return;
         }
-        const code = readApiErrorCode(msg) ?? closeCauseTerminalReason(msg.terminal_reason) ?? "api_error";
+        const code = readApiErrorCode(msg) ?? closeCauseTerminalReason(msg.terminal_reason) ?? (msg.api_error_status === PAYMENT_REQUIRED ? "billing_error" : "api_error");
         a.closeTurnError(turnId, {
           message: typeof msg.result === "string" && msg.result !== "" ? msg.result : code,
           code,
