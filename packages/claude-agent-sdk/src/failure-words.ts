@@ -65,8 +65,19 @@ function assistant(frame: Json): Json {
   });
 }
 
-/** The tools that hand on what a subagent answered. */
-const ASKS_A_SUBAGENT: ReadonlySet<string> = new Set(["Agent", "Task", "TaskOutput", "AgentOutputTool"]);
+/**
+ * The built-in tools that work on the server itself: what one of them says is its own. Any other can ask a provider or
+ * another server, a search on the web or a subagent for example, and can hand on that one's reason, also in a result
+ * that counts as successful. A tool that a later version adds is one of those until it is listed here.
+ */
+const LOCAL_TOOLS: ReadonlySet<string> = new Set([
+  ...["Bash", "BashOutput", "PowerShell", "KillShell", "KillBash", "Monitor", "TaskStop"],
+  ...["Read", "Write", "Edit", "MultiEdit", "NotebookRead", "NotebookEdit", "Glob", "Grep", "LS", "LSP"],
+  ...["TodoRead", "TodoWrite", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "ReportFindings"],
+  ...["AskUserQuestion", "EnterPlanMode", "ExitPlanMode", "EnterWorktree", "ExitWorktree"],
+]);
+/** Whether a built-in tool asks others. A tool of an app or an MCP server is not built in: its result is content. */
+const asksOthers = (name: string): boolean => !LOCAL_TOOLS.has(name) && !name.startsWith("mcp__");
 
 function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>): Json {
   const message = frame["message"];
@@ -74,14 +85,15 @@ function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>): Json
   if (!isObject(message)) return frame;
   const isResult = (b: JsonValue): b is Json => isObject(b) && b["type"] === "tool_result";
   const results = Array.isArray(content) ? content.filter(isResult) : [];
-  // No tool's result: Claude Code tells the model something, such as the summary of what was said before.
+  // No tool's result: Claude Code tells the model something, such as the summary of what was said before. A person's own
+    // message comes back only as a replay, which has no event.
   if (results.length === 0) return changed(frame, { message: (m) => (isObject(m) ? cleanedIn(m, "content") : m) });
   const report = frame["tool_use_result"];
   // A subagent's answer can hold the reason why it stopped, also beside work it did, in a result that counts as successful.
   const isReport = isObject(report) && (typeof report["agentId"] === "string" || typeof report["totalTokens"] === "number");
   const isCleaned = (b: Json): boolean => {
-    const callId = b["tool_use_id"];
-    return b["is_error"] === true || isReport || (typeof callId === "string" && ASKS_A_SUBAGENT.has(toolByCall.get(callId) ?? ""));
+    const name = typeof b["tool_use_id"] === "string" ? toolByCall.get(b["tool_use_id"]) : undefined;
+    return b["is_error"] === true || (name === undefined ? isReport : asksOthers(name));
   };
   if (!results.some(isCleaned)) return frame;
   return changed(frame, {
