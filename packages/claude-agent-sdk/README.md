@@ -571,10 +571,7 @@ and keeps the error the CLI reports as its outcome
 (`{ type: "error", code: "invalid_request", … }`). The refusal's
 `stop_details`, with any provider credit token removed, rides
 `message.metadata` on the refused message and the `turn.done`'s
-`messageMetadata`. The marker is that message's `stop_reason: "refusal"`:
-claude-agent-sdk sets it from 0.3.199 or earlier (the first version is not
-pinned) through at least 0.3.283. The oldest supported peers, such as 0.2.76,
-do not set it, so a refusal there still closes as `turn.error`.
+`messageMetadata`. The marker is that message's `stop_reason: "refusal"`.
 
 - A result that reports the refusal by itself (`is_error: true`,
   `stop_reason: "refusal"`, no error message before it) closes the same way,
