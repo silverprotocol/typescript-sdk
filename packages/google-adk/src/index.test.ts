@@ -1434,7 +1434,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
     expectNoSecretAnywhere(out);
   });
 
-  it("negative control: a state delta with no ADK credential is carried byte-identical (app objects that merely name an authType, a null entry, malformed maps included)", () => {
+  it("negative control: a state delta with no ADK credential is carried byte-identical (app objects that merely name an authType, and a null entry, included)", () => {
     const maps: JsonValue[] = [
       { cart: 3 },
       { step: 1 },
@@ -1443,8 +1443,6 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       { x: { authType: "bearer", http: {} } },
       { my_tool_tokens: null },
       { cred: { authType: "oauth2", oauth2: null } },
-      [],
-      "x",
     ];
     for (const stateDelta of maps) {
       const n = createAdkNormalizer({ invokeId: "adk" });

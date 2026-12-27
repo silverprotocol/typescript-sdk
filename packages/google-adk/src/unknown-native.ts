@@ -100,7 +100,7 @@ const EVENT: Shape = {
     actions: {
       shape: {
         known: names(
-          "agentState artifactDelta compaction endOfAgent escalate=b renderUiWidgets requestedAuthConfigs requestedToolConfirmations rewindBeforeInvocationId setModelResponse skipSummarization stateDelta transferToAgent=s",
+          "agentState artifactDelta compaction endOfAgent escalate=b renderUiWidgets requestedAuthConfigs requestedToolConfirmations rewindBeforeInvocationId setModelResponse skipSummarization stateDelta=o transferToAgent=s",
         ),
         inside: {
           requestedAuthConfigs: { shape: {}, many: "map" },
