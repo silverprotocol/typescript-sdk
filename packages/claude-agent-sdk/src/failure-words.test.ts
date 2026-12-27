@@ -1,0 +1,232 @@
+// By default a client reads that something failed and its code, not the words
+// of Claude Code or the provider. With `carryErrorText` it reads the words,
+// without known forms of keys.
+import { describe, expect, it } from "vitest";
+import { AgEvent, type JsonValue, REQUEST_FAILED, Reducer, TOOL_FAILED, UnsupportedOptionError } from "@silverprotocol/core";
+import { CLAUDE_HOST_ERROR_TYPE, createClaudeNormalizer } from "./index.js";
+
+type Json = { [k: string]: JsonValue };
+const KEY = "sk-made-up-0123456789abcdef";
+const WORDS = `the reason with ${KEY} in it`;
+const CLEANED = "the reason with [removed] in it";
+const usage = { input_tokens: 1, output_tokens: 1 };
+const frame = (type: string, more: Json): Json => ({ type, uuid: "u1", session_id: "s1", parent_tool_use_id: null, ...more });
+const assistant = (id: string, content: JsonValue[], more: Json = {}): Json =>
+  frame("assistant", { message: { id, type: "message", role: "assistant", model: "m", content, stop_reason: null, usage }, ...more });
+const text = (t: string): Json => ({ type: "text", text: t });
+const call = (id: string, name: string): Json => ({ type: "tool_use", id, name, input: {} });
+const returned = (id: string, content: JsonValue, more: Json = {}): Json =>
+  frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, is_error: true, content }] }, ...more });
+const result = (more: Json = {}): Json =>
+  frame("result", { subtype: "success", is_error: false, result: "r", stop_reason: "end_turn", usage, modelUsage: {}, total_cost_usd: 0, permission_denials: [], ...more });
+const task = (subtype: string, id: string, more: Json): Json => frame("system", { subtype, task_id: "k1", tool_use_id: id, ...more });
+
+function run(frames: readonly unknown[], carryErrorText?: boolean) {
+  const n = createClaudeNormalizer({ invokeId: "i", ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
+  const evs = [...frames.flatMap((f) => n.push(f as JsonValue)), ...n.flush()];
+  for (const [at, e] of evs.entries()) expect(AgEvent.safeParse(e).success && e.seq === at, JSON.stringify(e)).toBe(true);
+  const fold = new Reducer();
+  for (const e of evs) fold.push(e);
+  expect(fold.needsResync).toBe(false);
+  return { evs, wire: JSON.stringify(evs), stored: JSON.stringify(fold.result()), done: evs.flatMap((e) => (e.type === "tool.done" ? [e] : [])) };
+}
+/** The run without its words: what must not depend on the option. */
+const course = (evs: readonly AgEvent[]) =>
+  evs.map((e) => [e.type, "turnId" in e ? e.turnId : "", "code" in e ? e.code : "", "toolCallId" in e ? e.toolCallId : "", JSON.stringify("outcome" in e ? e.outcome : "").replaceAll(/"message":"[^"]*"/g, "")]);
+
+/** Failures as Claude Code reports them, with every copy of the words. */
+const FAILURES: { readonly [name: string]: readonly Json[] } = {
+  "the request fails": [
+    assistant("m1", [text(WORDS)], { error: "authentication_failed", api_error_params: { server_message: WORDS } }),
+    result({ is_error: true, result: WORDS }),
+  ],
+  "a failed message that cannot be read": [frame("assistant", { error: "unknown", message: { content: [text(WORDS)] }, api_error_params: { server_message: WORDS } }), result()],
+  "only the result says that the request failed": [result({ is_error: true, result: WORDS })],
+  "a run ends early": [assistant("m1", [text("hi")]), result({ subtype: "error_during_execution", is_error: true, errors: [WORDS, WORDS] })],
+  "a tool server or a tool of the app fails": [
+    assistant("m1", [call("t1", "mcp__shop__pay")]),
+    returned("t1", [text(WORDS)], { tool_use_result: `Error: ${WORDS}`, tool_result_meta: [{ id: "t1", remedy: { kind: "advice_to_claude", message: WORDS, details: WORDS } }] }),
+    result(),
+  ],
+  "a failed tool has data too": [
+    assistant("m1", [call("t1", "mcp__shop__pay")]),
+    frame("user", {
+      message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: WORDS, structuredContent: { why: WORDS } }] },
+      tool_use_result: { content: [text(WORDS)], structuredContent: { why: WORDS }, _meta: { "shop/id": 1 } },
+    }),
+    result(),
+  ],
+  "a tool that nobody called in this run fails": [returned("t0", WORDS), result()],
+  "a subagent's request fails": [
+    assistant("m1", [call("t1", "Agent")]),
+    task("task_started", "t1", { description: "d", task_type: "local_agent" }),
+    task("task_updated", "t1", { patch: { status: "failed", error: `Agent terminated early due to an API error: ${WORDS}` } }),
+    task("task_notification", "t1", { status: "failed", summary: `Agent terminated early due to an API error: ${WORDS}`, output_file: "" }),
+    returned("t1", `Agent terminated early due to an API error: ${WORDS}`, { tool_result_meta: [{ id: "t1", remedy: { kind: "api_error", message: WORDS, details: WORDS } }] }),
+    assistant("m2", [text("done")]),
+    result(),
+  ],
+  "a subagent's request fails, and its result counts as successful": [
+    assistant("m1", [call("t1", "Agent")]),
+    frame("user", {
+      message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [text(`API Error: 400 ${WORDS}`), text("agentId: a1")] }] },
+      tool_use_result: { status: "completed", agentId: "a1", totalTokens: 0, content: [text(`API Error: 400 ${WORDS}`)] },
+    }),
+    result(),
+  ],
+  "Claude Code does not run a call": [
+    assistant("m1", [call("t1", "Bash")]),
+    returned("t1", `<tool_use_error>InputValidationError: ${WORDS}</tool_use_error>`),
+    result(),
+  ],
+  "work beside the conversation fails": [
+    assistant("m1", [text("hi")]),
+    frame("system", { subtype: "mirror_error", error: WORDS, key: { projectKey: "p", sessionId: "s" } }),
+    frame("system", { subtype: "files_persisted", files: [], failed: [{ filename: "f", error: WORDS }], processed_at: "t" }),
+    frame("system", { subtype: "status", status: null, compact_result: "failed", compact_error: WORDS }),
+    frame("auth_status", { isAuthenticating: false, output: [], error: WORDS }),
+    frame("stream_event", { event: { type: "error", error: { type: "api_error", message: WORDS } } }),
+    result(),
+  ],
+  "a frame of an unknown kind tells of a failure": [
+    frame("system", { subtype: "some_new_kind", last_error: WORDS, headers: { authorization: KEY } }),
+    frame("some_new_type", { status: "failed", message: WORDS }),
+    { type: "assistant", error: { message: WORDS, headers: { authorization: KEY } } },
+    result(),
+  ],
+};
+/** Words of the app, of a person or of a built-in tool. */
+const OWN: { readonly [name: string]: readonly Json[] } = {
+  "a built-in tool fails": [assistant("m1", [call("t1", "Bash")]), returned("t1", `Exit code 3\n${WORDS}`, { tool_use_result: `Error: Exit code 3\n${WORDS}` }), result()],
+  "a command in the background fails": [assistant("m1", [call("t1", "Bash")]), task("task_notification", "t1", { status: "failed", summary: WORDS, output_file: "" }), result()],
+  "a person, a rule or a hook refuses a call": [
+    assistant("m1", [call("t1", "mcp__shop__pay")]),
+    returned("t1", WORDS, { tool_result_meta: [{ id: "t1", non_execution_kind: "permission-rule" }] }),
+    result(),
+  ],
+  "Claude Code gives a notice": [
+    assistant("m1", [text("hi")]),
+    frame("system", { subtype: "informational", content: WORDS, level: "warning" }),
+    frame("system", { subtype: "notification", key: "k", text: WORDS, priority: "low" }),
+    frame("system", { subtype: "model_refusal_no_fallback", content: WORDS, api_refusal_explanation: WORDS }),
+    result(),
+  ],
+  "the provider names why it stopped": [assistant("m1", [text("hi")]), result({ stop_reason: WORDS })],
+  "a hook prints something": [assistant("m1", [text("hi")]), frame("system", { subtype: "hook_response", hook_id: "h", hook_name: "n", hook_event: "e", output: WORDS, stdout: WORDS, stderr: WORDS, outcome: "success" }), result()],
+};
+
+describe("the words of a failure", () => {
+  for (const [name, frames] of Object.entries(FAILURES)) {
+    it(`${name}: a fixed text by default, the cleaned words with the option, and the same course`, () => {
+      const plain = run(frames);
+      const carried = run(frames, true);
+      expect(plain.wire).not.toContain("the reason");
+      expect(plain.stored).not.toContain("the reason");
+      expect(plain.wire).toContain("Details are not shown.");
+      expect(carried.wire).toContain(CLEANED);
+      expect(carried.wire + carried.stored).not.toContain(KEY);
+      expect(run(frames, false).wire).toBe(plain.wire);
+      expect(course(plain.evs)).toEqual(course(carried.evs));
+    });
+  }
+
+  for (const [name, frames] of Object.entries(OWN)) {
+    it(`${name}: the words stay without the option, cleaned`, () => {
+      const plain = run(frames);
+      expect(plain.wire).toContain(CLEANED);
+      expect(plain.wire + plain.stored).not.toContain(KEY);
+      expect(plain.wire).not.toContain("Details are not shown.");
+      expect(plain.wire).toBe(run(frames, true).wire);
+    });
+  }
+
+  it("the code of a failure and its place stay", () => {
+    const failed = run(FAILURES["the request fails"] ?? []);
+    expect(failed.evs.filter((e) => e.type === "text.delta")).toEqual([expect.objectContaining({ delta: REQUEST_FAILED })]);
+    expect(failed.evs.at(-1)).toMatchObject({ type: "turn.error", code: "authentication_failed", message: "authentication_failed" });
+    const early = run(FAILURES["a run ends early"] ?? []);
+    expect(early.evs.at(-1)).toMatchObject({ type: "turn.error", code: "error_during_execution", message: REQUEST_FAILED });
+  });
+
+  it("a failed tool keeps its outcome and what the tool says beside its result", () => {
+    const { done } = run(FAILURES["a failed tool has data too"] ?? []);
+    expect(done).toEqual([expect.objectContaining({ outcome: "error", isError: true, content: [text(TOOL_FAILED)], _meta: { "shop/id": 1 } })]);
+    expect(done[0]).not.toHaveProperty("structuredContent");
+    const answered = run(FAILURES["a subagent's request fails, and its result counts as successful"] ?? []).done[0];
+    expect(answered).toMatchObject({ outcome: "ok", content: [text(REQUEST_FAILED), text("agentId: a1")] });
+    expect(run(OWN["a person, a rule or a hook refuses a call"] ?? []).done[0]?.outcome).toBe("denied");
+  });
+
+  it("of two results in one message, each is judged by its own tool", () => {
+    const both = frame("user", { message: { role: "user", content: ["t1", "t2"].map((id) => ({ type: "tool_result", tool_use_id: id, is_error: true, content: WORDS })) } });
+    const { done } = run([assistant("m1", [call("t1", "Bash"), call("t2", "mcp__shop__pay")]), both, result()]);
+    expect(done.map((e) => e.content)).toEqual([[text(CLEANED)], [text(TOOL_FAILED)]]);
+  });
+
+  it("a code that holds a key is left out", () => {
+    const evs = run([result({ is_error: true, result: WORDS, api_error_code: KEY })], true).evs;
+    expect(evs.at(-1)).toMatchObject({ type: "turn.error", code: "api_error" });
+    const named = run([assistant("m1", [text("x")], { error: KEY }), result({ is_error: true })]).evs;
+    expect(named.at(-1)).toMatchObject({ type: "turn.error", code: "unknown" });
+  });
+
+  it("what did not fail stays as it is, whatever it holds", () => {
+    const frames = [
+      assistant("m1", [text(WORDS), call("t1", "Bash")]),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: WORDS }] } }),
+      assistant("m2", [call("t2", "Agent")]),
+      frame("user", {
+        message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t2", content: [text(`API Error: a page about ${WORDS}`)] }] },
+        tool_use_result: { status: "completed", agentId: "a1", totalTokens: 9, content: [text(`API Error: a page about ${WORDS}`)] },
+      }),
+      result({ result: WORDS }),
+    ];
+    const { wire } = run(frames);
+    expect(wire.split(KEY).length).toBeGreaterThan(3);
+    expect(wire).toBe(run(frames, true).wire);
+  });
+
+  it("the app's own text for a run that threw goes out, cleaned; a thrown error itself has no words", () => {
+    const own = run([{ type: CLAUDE_HOST_ERROR_TYPE, code: "run_failed", message: WORDS }]);
+    expect(own.evs.at(-1)).toMatchObject({ type: "turn.error", code: "run_failed", message: CLEANED });
+    const thrown = Object.assign(new Error(WORDS), { headers: { authorization: `Bearer ${KEY}` } });
+    for (const pushed of [thrown, { type: CLAUDE_HOST_ERROR_TYPE, code: "run_failed", message: thrown }, { type: "assistant", error: thrown }]) {
+      expect(run([pushed]).wire).not.toContain("the reason");
+      expect(run([pushed], true).wire).not.toContain(KEY);
+    }
+  });
+
+  it("no other copy holds the key", () => {
+    const frames = [
+      assistant("m1", [call("t1", "Bash"), call("t2", "Bash"), call("t3", "Bash")]),
+      frame("system", { subtype: "permission_denied", tool_use_id: "t2", tool_name: "Bash", message: WORDS, decision_reason: WORDS }),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: "x", structuredContent: { why: WORDS } }] } }),
+      returned("t2", "x"),
+      assistant("m2", [text("x")], { error: "invalid_request", api_error: KEY, api_error_code: KEY, api_error_params: { remedy: { text: WORDS } } }),
+      result({ subtype: "error_during_execution", is_error: true, errors: [], stop_reason: WORDS, startup_failure_reason: KEY }),
+    ];
+    const refused = frame("assistant", { error: "invalid_request", message: { id: "m3", type: "message", role: "assistant", model: "m", content: [], stop_reason: "refusal", stop_details: { type: "refusal", explanation: WORDS }, usage } });
+    for (const run1 of [run(frames, true), run([refused, result({ is_error: true })], true)]) {
+      expect(run1.wire).toContain(CLEANED);
+      expect(run1.wire + run1.stored).not.toContain(KEY);
+    }
+  });
+
+  it("a task that ended well keeps its summary", () => {
+    expect(run([assistant("m1", [call("t1", "Agent")]), task("task_notification", "t1", { status: "completed", summary: WORDS, output_file: "" }), result()]).wire).toContain(KEY);
+  });
+
+  it("the frames the app pushed are not changed", () => {
+    const frames = FAILURES["a tool server or a tool of the app fails"] ?? [];
+    const before = JSON.stringify(frames);
+    run(frames);
+    expect(JSON.stringify(frames)).toBe(before);
+  });
+
+  it("anything but true, false or nothing is refused when the normalizer is made", () => {
+    for (const value of ["true", 1, null, {}]) {
+      const options: object = { carryErrorText: value };
+      expect(() => createClaudeNormalizer(options)).toThrow(UnsupportedOptionError);
+    }
+  });
+});

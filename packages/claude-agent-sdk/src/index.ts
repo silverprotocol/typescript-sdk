@@ -52,9 +52,14 @@ import {
   withAtomicPush,
   type ToolOutcome,
   AGJSON_VERSION,
+  checkCarryErrorText,
   checkTargetRevision,
+  publicErrorCode,
+  publicErrorText,
   NORMALIZER_ERROR_MESSAGE,
+  publicNative,
 } from "@silverprotocol/core";
+import { createFailureWords } from "./failure-words.js";
 
 // ─── types DERIVED from SDKMessage (version-correct) ──────────────────────────
 // The platform's `@anthropic-ai/sdk` (the bundled copy the Claude Agent SDK pins)
@@ -913,6 +918,8 @@ const STUDIED_UNCARRIED_SYSTEM_SUBTYPES: ReadonlySet<string> = new Set([
   "commands_changed",
   "elicitation_complete",
 ]);
+/** The stream events this package reads; any other is carried as one it does not know. */
+const STREAM_EVENTS: ReadonlySet<string> = new Set(["message_start", "message_delta", "message_stop", "content_block_start", "content_block_delta", "content_block_stop"]);
 const CARRIED_STANDALONE_TYPES = new Set<string>([
   "auth_status",
   "tool_use_summary",
@@ -1793,6 +1800,15 @@ export interface ClaudeNormalizerOptions {
    * @beta
    */
   target?: string;
+  /**
+   * `true` lets clients read why a request or a tool call failed, in the words of Claude Code,
+   * the provider or the tool. Known forms of keys, tokens and passwords are taken out; a value
+   * without a known form is not found. Left out, a fixed text stands for those words and the
+   * code stays. Any other value throws an `UnsupportedOptionError` here.
+   *
+   * @beta
+   */
+  carryErrorText?: boolean;
 }
 
 /**
@@ -1910,6 +1926,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // core `error` event a frame says so, with the message and code core's guard
   // uses for a frame it cannot read at all; it ends no turn.
   let unread = 0;
+  /** A frame of a kind this package does not know, whole but for what its names say is an error's or a credential. */
+  const carryUnread = (frame: unknown): JsonValue => carryVerbatim(publicNative(frame, { carryErrorText: options.carryErrorText === true }));
+  const failureWords = createFailureWords(options.carryErrorText === true);
   const unreadable = (): void => {
     unread++;
   };
@@ -2514,8 +2533,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // sealed its message, a future event/delta type, a kind-mismatched delta —
   // ride the uniform lossless carry (`kind` is the frame's own discriminant,
   // per the ext.anthropic.frame convention). Nothing is silently dropped.
-  function carryStreamFrame(msg: SDKPartial): void {
-    a.emitExt("anthropic", "frame", { kind: "stream_event", frame: carryVerbatim(msg) });
+  function carryStreamFrame(msg: SDKPartial, unknown = !STREAM_EVENTS.has(msg.event.type)): void {
+    a.emitExt("anthropic", "frame", { kind: "stream_event", frame: unknown ? carryUnread(msg) : carryVerbatim(msg) });
   }
 
   // `ttft_ms` (time to first token, on the partial envelope) has no core home —
@@ -2959,7 +2978,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         return;
       }
       // Unknown delta type / kind-mismatched delta — lossless carry.
-      carryStreamFrame(msg);
+      carryStreamFrame(msg, true);
       return;
     }
 
@@ -4367,7 +4386,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     // literals, but the frame is only discriminant-validated at runtime.
     const topLevelType: string = msg.type;
     if (!KNOWN_TOP_LEVEL_TYPES.has(topLevelType)) {
-      a.emitExt("anthropic", "frame", { kind: topLevelType, frame: carryVerbatim(msg) });
+      a.emitExt("anthropic", "frame", { kind: topLevelType, frame: carryUnread(msg) });
       return;
     }
 
@@ -4383,7 +4402,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       const subtype = isJsonObject(raw) ? raw["subtype"] : undefined;
       const kind = typeof subtype === "string" ? subtype : "system";
       if (!STUDIED_UNCARRIED_SYSTEM_SUBTYPES.has(kind)) {
-        a.emitExt("anthropic", "frame", { kind, frame: carryVerbatim(msg) });
+        a.emitExt("anthropic", "frame", { kind, frame: carryUnread(msg) });
         return;
       }
     }
@@ -4433,13 +4452,14 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     if (openTopTurnId === undefined && errorReported) {
       // Only the members the other branch reads, so nothing else the host attached goes out.
       const frame: { [k: string]: JsonValue } = { type: CLAUDE_HOST_ERROR_TYPE };
-      for (const k of ["code", "message"]) if (typeof event[k] === "string") frame[k] = event[k];
+      for (const k of ["code", "message"]) if (typeof event[k] === "string") frame[k] = publicErrorText(event[k]);
       a.emitExt("anthropic", "frame", { kind: CLAUDE_HOST_ERROR_TYPE, frame });
       return;
     }
     endOpenWork();
-    const code = typeof event["code"] === "string" && event["code"] !== "" ? event["code"] : undefined;
-    const message = typeof event["message"] === "string" && event["message"] !== "" ? event["message"] : (code ?? "the run threw an error");
+    // The app wrote this text for its users, so it goes out, without known forms of keys.
+    const code = publicErrorCode(event["code"]);
+    const message = typeof event["message"] === "string" && event["message"] !== "" ? publicErrorText(event["message"]) : (code ?? "the run threw an error");
     const turnId = closingTopTurnId(undefined, lastSessionId);
     stashedTurnErrors.delete(turnId);
     refusedTurns.delete(turnId);
@@ -4448,8 +4468,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   }
 
   return {
-    push(native: JsonValue): AgEvent[] {
+    push(original: JsonValue): AgEvent[] {
       framesSeen++;
+      // The words of a failure first, so that no copy of them is mapped below.
+      const native = failureWords(original);
       // `native` is already plain JSON: withAtomicPush (createClaudeNormalizer)
       // ran core's toJsonValueSafe on it before this push (SPEC:933; a JSON
       // frame is the same reference, anything else its JSON form).
@@ -4479,7 +4501,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // copies and, like every other carry here, drops an own "__proto__"
         // (2026-09-24, matching the openai facet's ddde89d and the 0.6.6
         // reserved-key rule a76277c: an emitted map carries no own __proto__).
-        a.emitExt("anthropic", "unparsed", { native: carryVerbatim(frame) });
+        a.emitExt("anthropic", "unparsed", { native: carryUnread(frame) });
         return a.drain();
       }
       drive(frame);
@@ -4559,9 +4581,10 @@ function rememberFrame(frame: unknown): unknown {
  */
 export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): Normalizer {
   checkTargetRevision(options.target, ACCEPTED_REVISIONS);
+  checkCarryErrorText(options.carryErrorText);
   let stem = options.invokeId;
   const invokeStem = (): string => (stem ??= `claude_${mintInvokeNonce()}`);
-  return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame });
+  return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame, errorMessages: options.carryErrorText === true });
 }
 
 export default createClaudeNormalizer;

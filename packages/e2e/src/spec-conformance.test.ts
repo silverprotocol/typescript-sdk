@@ -3673,7 +3673,7 @@ describe("§10.40 — flush honesty (draft.4; §5.0 INV-FLUSH)", () => {
     : fw === "adk" ? createAdkNormalizer({ invokeId: "adk" })
     : fw === "vercel" ? createVercelNormalizer({ invokeId: "vercel" })
     : fw === "pi" ? overPiRecords(createPiNormalizer({ invokeId: "pi" })) // a Pi recording holds each event beside its abort-signal state
-    : createClaudeNormalizer({ invokeId: "claude" });
+    : createClaudeNormalizer({ carryErrorText: true, invokeId: "claude" });
 
   it("(sweep) every prefix of every corpus native, flushed: only lifecycle closes, message.end, non-success terminals and ext carries (before the terminals); never a success turn.done or content; every opened turn folds to an outcome", () => {
     const corpus = new URL("../corpus/", import.meta.url);
@@ -5015,7 +5015,7 @@ describe("§10.54 — error-outcome retriable (draft.5; §4 AgOutcome, §5 turn.
 describe("§10.55 — host-supplied partition root (draft.5; §8.0 Partition root)", () => {
   const corpus = new URL("../corpus/", import.meta.url);
   const FACETS = [
-    { fw: "claude", make: (t: string) => createClaudeNormalizer({ invokeId: "claude", threadId: t }) },
+    { fw: "claude", make: (t: string) => createClaudeNormalizer({ carryErrorText: true, invokeId: "claude", threadId: t }) },
     { fw: "openai", make: (t: string) => createOpenaiNormalizer({ invokeId: "openai", threadId: t }) },
     { fw: "adk", make: (t: string, hostCompleted: boolean) => createAdkNormalizer({ invokeId: "adk", threadId: t, ...(hostCompleted ? { hostCompletion: true } : {}) }) },
     { fw: "vercel", make: (t: string) => createVercelNormalizer({ invokeId: "vercel", threadId: t }) },
@@ -6556,7 +6556,7 @@ describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interr
   /** Drives the real facet one frame at a time; every event producer-strict,
    *  a clean fold; `flushed` is what flush() added. */
   const drive = (frames: JsonValue[], tag: string): { evs: AgEvent[]; flushed: AgEvent[]; fold: ReturnType<typeof reduce> } => {
-    const n = createClaudeNormalizer({ invokeId: "claude" });
+    const n = createClaudeNormalizer({ carryErrorText: true, invokeId: "claude" });
     const pushed = frames.flatMap((f) => n.push(f));
     const flushed = n.flush();
     const evs = [...pushed, ...flushed];

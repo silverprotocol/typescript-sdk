@@ -79,7 +79,7 @@ const claude = (streaming: boolean): Engine => async (modelUrl, c) => {
         tools: [claudeTool(TOOL, DESCRIPTION, { city: z.string() }, async ({ city }) => ({ content: mcpContent(c, city) }))],
       });
       const decide: HookCallback = async () => ({ hookSpecificOutput: { hookEventName: "PreToolUse", ...(decision !== undefined ? { permissionDecision: decision } : {}) } });
-      const n = createClaudeNormalizer({ invokeId: `run${runs.length + 1}` });
+      const n = createClaudeNormalizer({ carryErrorText: true, invokeId: `run${runs.length + 1}` });
       const events: AgEvent[] = [];
       // A stop is a control request, and those need streaming input that is still open.
       let end: () => void = () => {};

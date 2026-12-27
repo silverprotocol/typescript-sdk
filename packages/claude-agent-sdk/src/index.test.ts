@@ -4,7 +4,11 @@ import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { type AgClosedEventType, AG_EVENT_MAX_DEPTH, AgEvent, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler } from "@silverprotocol/core";
-import createClaudeNormalizer, { CLAUDE_HOST_ERROR_TYPE, mapStopReason } from "./index.js";
+import createNormalizer, { type ClaudeNormalizerOptions, CLAUDE_HOST_ERROR_TYPE, mapStopReason } from "./index.js";
+
+// These tests look at where each frame's content goes, the words of a failure
+// among it, so they ask for those words. failure-words.test.ts has the default.
+const createClaudeNormalizer = (options: ClaudeNormalizerOptions = {}) => createNormalizer({ carryErrorText: true, ...options });
 
 // Types DERIVED from SDKMessage so the fixtures track the EXACT Anthropic SDK the
 // Claude Agent SDK bundles (a root-level @anthropic-ai/sdk copy may differ).

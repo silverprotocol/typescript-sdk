@@ -451,7 +451,7 @@ export async function loadFrameworkDeps(
     // The same fixed id stem replay uses (replay.ts), so a capture that hits the
     // claude facet's fallback id path (a frame with no uuid)
     // replays identically; the facet's default stem is random.
-    return { runAgentCapture: agent.runClaudeCapture, createNormalizer: () => createClaudeNormalizer({ invokeId: "claude" }) };
+    return { runAgentCapture: agent.runClaudeCapture, createNormalizer: () => createClaudeNormalizer({ carryErrorText: true, invokeId: "claude" }) };
   }
   if (framework === "openai") {
     const [agent, { createOpenaiNormalizer }] = await Promise.all([

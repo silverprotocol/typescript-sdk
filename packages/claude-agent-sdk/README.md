@@ -512,9 +512,9 @@ try {
 send(n.flush());
 ```
 
-- **Never push the error you caught.** Its `message` would go to everyone who
-  reads the stream, and the SDK's text can hold paths on your machine. Write your
-  own `code` and `message`, as above.
+- **Never push the error you caught, nor its `message`.** What you write there
+  goes to everyone who reads the stream, and the SDK's text can hold paths on
+  your machine or a key. Write your own `code` and `message`, as above.
 - **Do not push for a cancel of your own.** The SDK throws then too. `flush()`
   alone closes a turn that is still open, as `turn.abort`.
 - The open turn closes as `turn.error` with your `code` and `message`, also when
@@ -527,6 +527,44 @@ send(n.flush());
   `code` and `message` ride `ext.anthropic.frame` with `kind: "__host_error__"`.
 
 The type is also exported, as `CLAUDE_HOST_ERROR_TYPE`.
+
+### What a client reads about a failure
+
+A failure's own words can repeat what a request held, a key among it, and they go
+to everyone who reads the stream. So a client reads that something failed and the
+code, not the words:
+
+| What failed | What the client reads |
+| --- | --- |
+| A request to the model, a run, a subagent | `The request failed. Details are not shown.` |
+| A tool of your app or of an MCP server; a call that Claude Code did not run | `The tool call failed. Details are not shown.` |
+| A built-in tool, such as a command that ends with an error or a missing file | the tool's own words |
+| A call that a person, a rule or a hook refused | the reason they gave |
+| `query()`, when you report it as above | your own `code` and `message` |
+
+- **This changes only what clients read.** Claude still gets the real text of a
+  failed tool call, and your server has it in the SDK's messages: log it there.
+- **Your own tool fails with a reason for the user,** such as "Card declined"?
+  The SDK reports it in the same form as its own failures, so the package can't
+  tell them apart. Return the reason as an ordinary result, or show the words of
+  failures:
+
+```ts
+const n = createClaudeNormalizer({ carryErrorText: true });
+```
+
+- **Known forms of keys, tokens and passwords are taken out** in both cases,
+  also from your own `message`, a hook's output and a refusal's reason. A value
+  without a known form, such as that of a custom header, is not found.
+- **A tool call that did not fail is not looked at.** A shell command that prints
+  its environment prints your API key too, because Claude Code hands its own
+  environment to the shell. Give Claude Code only the variables it needs (`env`),
+  and do not allow such commands without approval.
+- **Act on the code,** for example `authentication_failed` (not logged in, or a
+  key that was refused), `billing_error`, `rate_limit`, `model_not_found`,
+  `invalid_request` or `server_error`. The HTTP status is `apiErrorStatus` on
+  `ext.anthropic.result-meta`. The time at which a usage limit ends is only in
+  the words.
 
 ### Usage
 
@@ -607,9 +645,10 @@ stream that holds only the result, this close does not carry it. If Claude
 Code then exits with an error, the SDK's `query()` rejects with "Claude Code
 returned an error result: " and the same text, as after any `is_error` result.
 
-- `message` is the `errors` text: its string entries trimmed, empty ones
-  dropped, joined with `"; "`, as the SDK builds its own error text. When
-  nothing is left, it is the code.
+- With `carryErrorText`, `message` is the `errors` text: its string entries
+  trimmed, empty ones dropped, joined with `"; "`, as the SDK builds its own
+  error text. When nothing is left, it is the code. Without the option it is
+  the fixed text.
 - `retriable` is read from the `auto_mode_unchecked` values on the result's
   `permission_denials`, never from the text. It is `false` when any value is
   `"no_check_in_session"` (the check does not run in that session) or
