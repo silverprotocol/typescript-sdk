@@ -3674,10 +3674,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // than landing after its terminal (spec §8.0: framework content that
   // arrives after a terminal opens a new turn).
   const successClosed = new Set<string>();
-  // The turns that have had the `error` event about something the package does
+  // The open turns that have had the `error` event about something the package does
   // not know in an ADK event (see unknown-native.ts), which each turn has at
   // most once, and whether one was emitted since the last turn opened, for an
-  // event that opens no turn.
+  // event outside an open turn. A turn leaves the set when it closes, however it
+  // closes, so the set does not grow with the session.
   const unknownSignalled = new Set<string>();
   let unknownSignalledOutside = false;
   // Turns whose last function response has no model output after it yet. On
@@ -3970,7 +3971,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       closeOnFinalResponse(stashed, turnId, messageId);
       return;
     }
-    closedTurns.add(turnId);
+    markClosed(turnId);
     const usage = usageOf(turnId);
     closeMessageOf(messageOf(turnId));
     a.closeTurnDone(turnId, {
@@ -3980,13 +3981,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     });
   }
 
+  function markClosed(turnId: string): void {
+    closedTurns.add(turnId);
+    unknownSignalled.delete(turnId);
+  }
+
   /** Say on the wire that an event holds something the package does not know:
    *  once per turn, and for an event that opens none, once until the next turn. */
   function noteUnknown(event: AdkEvent, turnId: string | undefined): void {
-    if (turnId === undefined ? unknownSignalledOutside : unknownSignalled.has(turnId)) return;
+    const open = turnId !== undefined && !closedTurns.has(turnId);
+    if (open ? unknownSignalled.has(turnId) : unknownSignalledOutside) return;
     if (!holdsUnknownNative(event)) return;
     unknownSignalledOutside = true;
-    if (turnId !== undefined) unknownSignalled.add(turnId);
+    if (open) unknownSignalled.add(turnId);
     emitUnknownNative(a, turnId);
   }
 
@@ -3994,7 +4001,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  turn.done (paused when asks are pending, else success). An in-band
    *  invocation error never reaches it (spec §8.0 item 35). */
   function closeOnFinalResponse(event: AdkEvent, turnId: string, messageId: string): void {
-    closedTurns.add(turnId);
+    markClosed(turnId);
     const nativeFinish = event.finishReason ?? event.errorCode;
     const finish = resolveFinishReason(nativeFinish);
     const rawFinish = wireText(nativeFinish);
@@ -4178,7 +4185,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  whose invocation met an invocation error, with the given code and message
    *  and the turn's accumulated usage. */
   function closeInvocationError(turnId: string, error: InBandError, usage: AgUsage | undefined): void {
-    closedTurns.add(turnId);
+    markClosed(turnId);
     closeMessageOf(messageOf(turnId));
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
@@ -4190,7 +4197,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   function closeErrorTurn(pausedTurnId: string, error: InBandError, usage: AgUsage | undefined): void {
     const turnId = `${pausedTurnId}_error`;
     const messageId = ensureOpen(turnId);
-    closedTurns.add(turnId);
+    markClosed(turnId);
     closeMessageOf(messageOf(turnId));
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
@@ -4247,7 +4254,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         closeOnFinalResponse(stashed, turnId, messageId);
         continue;
       }
-      closedTurns.add(turnId);
+      markClosed(turnId);
       const usage = usageOf(turnId);
       closeMessageOf(messageOf(turnId));
       a.closeTurnDone(turnId, {
@@ -4279,7 +4286,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         closed++;
         continue;
       }
-      closedTurns.add(turnId);
+      markClosed(turnId);
       // The turn closes with the host's code and message and its accumulated
       // usage plus any usage the host reports, which covers only work the
       // stream did not report (spec §8.0 host obligation 1 and item 35).
@@ -4291,7 +4298,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (closed > 0) return;
     const turnId = `turn_${invokeStem}_host_error_${hostErrorTurns++}`;
     const messageId = ensureOpen(turnId);
-    closedTurns.add(turnId);
+    markClosed(turnId);
     closeMessageOf(messageOf(turnId));
     a.closeTurnError(turnId, {
       message: err.message,
@@ -4962,7 +4969,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  accumulated usage, and the turn is marked closed, so neither the
    *  host-completion event nor flush() adds a terminal. */
   function closeCancelled(turnId: string): void {
-    closedTurns.add(turnId);
+    markClosed(turnId);
     closeMessageOf(messageOf(turnId), usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
   }
@@ -4970,7 +4977,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   function closeInterrupted(turnId: string): void {
     interruptPending.delete(turnId);
     interruptClosed.add(turnId);
-    closedTurns.add(turnId);
+    markClosed(turnId);
     closeMessageOf(messageOf(turnId), usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "interrupted" });
   }
@@ -5071,7 +5078,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           closeInvocationError(turnId, error, usageOf(turnId));
           continue;
         }
-        closedTurns.add(turnId);
+        markClosed(turnId);
         closeMessageOf(messageOf(turnId), usageOf(turnId));
       }
       return a.flush();
