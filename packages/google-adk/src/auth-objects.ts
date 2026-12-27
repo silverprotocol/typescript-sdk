@@ -197,6 +197,12 @@ export function isAdkReservedStateKey(key: string): boolean {
   const scope = ADK_STATE_SCOPE_PREFIXES.find((p) => key.startsWith(p));
   return (scope === undefined ? key : key.slice(scope.length)).startsWith(ADK_RESERVED_STATE_PREFIX);
 }
+
+/** Whether `key` is one of ADK's OAuth-flow state keys. An entry under one is
+ *  omitted whatever its value, from shared state and from every carry. */
+function isAdkOauthStateKey(key: string): boolean {
+  return ADK_OAUTH_STATE_PREFIXES.some((p) => key.startsWith(p));
+}
 const AUTH_CREDENTIAL_TYPES: ReadonlySet<string> = new Set(["apiKey", "http", "oauth2", "openIdConnect", "serviceAccount"]);
 // resourceRef (auth_credential.d.ts:244) names a stored credential: ADK's
 // presence readers treat an object holding it as a held credential.
@@ -272,7 +278,7 @@ export function scrubStateMap(raw: unknown): JsonValue {
   const omitted = keys.map(
     (k) =>
       k.startsWith(ADK_TEMP_STATE_PREFIX) ||
-      ADK_OAUTH_STATE_PREFIXES.some((p) => k.startsWith(p)) ||
+      isAdkOauthStateKey(k) ||
       isAdkReservedStateKey(k) ||
       holdsAuthCredential(raw[k]),
   );
@@ -310,10 +316,11 @@ export function scrubbedResponse(response: unknown): { readonly [k: string]: Jso
 // that cannot be walked or reduced is omitted, never thrown on.
 
 /** Whether `v` is, or holds at any depth, what reduceCarried reduces: an ADK
- *  AuthCredential (spec §8.0 item 28's framework credential object) or a
- *  response named adk_request_credential. Never throws. */
+ *  AuthCredential (spec §8.0 item 28's framework credential object), a
+ *  response named adk_request_credential, or an entry under an OAuth-flow state
+ *  key. Never throws. */
 export function holdsCredentialMaterial(v: unknown): boolean {
-  return holdsAuthCredential(v) || holdsObject(v, isCredentialRequestResponse);
+  return holdsAuthCredential(v) || holdsObject(v, (o) => isCredentialRequestResponse(o) || Object.keys(o).some(isAdkOauthStateKey));
 }
 
 /** A response named adk_request_credential (a functionResponse object). */
@@ -322,7 +329,8 @@ function isCredentialRequestResponse(v: { readonly [k: string]: unknown }): bool
 }
 
 /** One JSON value with every credential object and credential-request
- *  response reduced (see above); recursion stops at a reduced unit. */
+ *  response reduced (see above) and without its OAuth-flow state entries;
+ *  recursion stops at a reduced unit. */
 function reduceCredentialCarry(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(reduceCredentialCarry);
   if (!isJsonObject(v)) return v;
@@ -331,14 +339,15 @@ function reduceCredentialCarry(v: JsonValue): JsonValue {
     return pickAllowed(v, { id: true, name: true, response: (r) => scrubbedResponse(r) }) ?? {};
   return Object.fromEntries(
     Object.entries(v)
-      .filter(([k]) => !isReservedMapKey(k))
+      .filter(([k]) => !isReservedMapKey(k) && !isAdkOauthStateKey(k))
       .map(([k, x]): [string, JsonValue] => [k, reduceCredentialCarry(x)]),
   );
 }
 
 /** Any value the facet carries in a provider-raw block, with every ADK
  *  AuthCredential and every response named adk_request_credential reduced as
- *  for node data (see above). A value holding neither is returned unchanged;
+ *  for node data (see above), and without its OAuth-flow state entries. A value
+ *  holding none of them is returned unchanged;
  *  one that cannot be reduced is carried as {}. Never throws. */
 export function reduceCarried(v: JsonValue): JsonValue {
   if (!holdsCredentialMaterial(v)) return v;
