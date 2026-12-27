@@ -203,7 +203,7 @@ const str = (v: unknown): string | undefined => (typeof v === "string" ? v : und
 function mcpToolResult(part: { [k: string]: unknown }, output: JsonValue): McpResult | undefined {
   return typeof rec(part["toolMetadata"])?.["clientName"] === "string" ? readMcpResult(output) : undefined;
 }
-const num = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
+const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 /** The provider credit-token keys (either spelling) a verbatim carry deletes. */
 const CREDIT_TOKEN_KEYS = new Set(["fallback_credit_token", "fallbackCreditToken"]);
 

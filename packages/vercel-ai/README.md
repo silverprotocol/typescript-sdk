@@ -89,6 +89,9 @@ agEvents.push(...n.flush());        // seal anything still open
 async/sync iterable of `TextStreamPart`s works — a live `streamText` run, or
 parts you captured earlier.
 
+A usage number that isn't a real number (`NaN` or `Infinity`) is left out of the
+events. The other counts still arrive.
+
 Use one normalizer per `streamText` run. Turn and message ids must stay unique
 across every run you fold into one reducer, and the fullStream carries no id
 until the step finishes, so each normalizer draws a random id stem by default.
