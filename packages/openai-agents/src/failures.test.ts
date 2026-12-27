@@ -26,7 +26,6 @@ const hosted = (name: string, error: JsonValue): Json[] => [created, completed, 
 const shell = (entries: Json[]): Json[] => [created, completed, item("tool_output", { type: "shell_call_output", callId: "c1", output: entries })];
 const entry = (stdout: string, stderr: string, exitCode: number | null): Json => ({ stdout, stderr, outcome: { type: "exit", exitCode } });
 const patch = (status: string, output: string): Json[] => [created, completed, item("tool_output", { type: "apply_patch_call_output", callId: "c1", status, output })];
-const stopped: Json = { type: "__host_cancelled__" };
 
 function run(natives: unknown[], carryErrorText?: boolean): { events: AgEvent[]; all: string } {
   const n = createOpenaiNormalizer({ invokeId: "i", ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
@@ -148,11 +147,6 @@ describe("a failure inside an event that is carried whole", () => {
     ["an exception in it", [{ type: "later", keep: "K1", nested: [{ error: live }] }]],
     ["a run item of an unknown name", [created, item("later", { type: "x", keep: "K1" }, { error: REASON })]],
     ["a part of a tool's result", [created, added("c1", "look_up"), args("c1"), completed, answered([{ type: "odd", keep: "K1", error: { message: REASON } }])]],
-    ["a failed reply after a stop", [created, stopped, end("response.failed", { keep: "K1", error: { message: REASON, code: "c0" } })]],
-    ["an error event after a stop", [created, stopped, { ...raw({ type: "error", message: REASON, code: "c0" }), keep: "K1" }]],
-    ["a tool's result after a stop", [created, stopped, { ...answered(SDK_SAID), keep: "K1" }]],
-    ["a shell result after a stop", [created, stopped, item("tool_output", { type: "shell_call_output", callId: "c1", keep: "K1", output: [entry("", REASON, null)] })]],
-    ["a patch result after a stop", [created, stopped, item("tool_output", { type: "apply_patch_call_output", callId: "c1", keep: "K1", status: "failed", output: REASON })]],
   ];
   it.each(cases)("%s: only the failure is replaced", (_, natives) => {
     for (const carryErrorText of [false, true]) expect(carriedText(natives, carryErrorText)).toContain("K1");

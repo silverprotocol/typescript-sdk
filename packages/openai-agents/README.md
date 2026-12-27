@@ -270,7 +270,8 @@ What differs from the Responses API:
 
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
-SDK's events, it rides `ext.openai.unparsed`. The same happens to a Responses reply when
+SDK's events, it is only named, in an `ext.openai.unparsed` event
+(`{name: "late-response-event", event}`). The same happens to a Responses reply when
 the first event of it that you push is one of the SDK's own. The reply then has this
 package's ids, no deltas for tool arguments and the finish reason `"unknown"`. So push
 every event, in order, from the start. An error inside an AI SDK stream is only
@@ -321,6 +322,10 @@ a `custom_tool_call`. Such an item is named in an `ext.openai.unparsed` event wi
 `name: "output-item"` and its `itemType`, or `name: "content-part"` and its `partType` for
 a part of a message. For these, the content is not sent, since it can be private. If your
 app needs it, read it from the SDK's own events on your server.
+
+An event that comes too late is only named as well: `late-response-event` (see "Models that are
+not on the Responses API") and `native-after-stop` (see "When you stop a run"). OpenAI repeats
+your request's settings in its events, your instructions and tools too.
 
 **With models that are not on the Responses API, a message part of another kind is sent with
 its content,** for example audio and its transcript: `name: "response_done"` and the `part`.
@@ -399,7 +404,8 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
 - **If every turn has already closed,** a stop changes nothing.
 - **Push it once, last.** With a `__host_error__` too, the first of the two decides. But an error
   after a stop that found every turn closed still gets its turn, as a run can be stopped
-  and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none.
+  and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none: it is only named, in an
+  `ext.openai.unparsed` event (`{name: "native-after-stop", event}`).
 
 ## Before you update the Agents SDK
 

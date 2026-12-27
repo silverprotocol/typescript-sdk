@@ -5510,7 +5510,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const last = run(list(s0, created, d1, d2, completed, item, copy));
     expect(texts(last.r)).toEqual(["hi"]);
     expect(last.r.result().turns).toHaveLength(1);
-    // First of all: the reply is the SDK's, and every late Responses event is carried.
+    // First of all: the reply is the SDK's, and every late Responses event is only named.
     const first = run([...list(s0, copy, created, d1, d2, completed, item), ...responses("r2", ["yo"])]);
     expect(texts(first.r)).toEqual(["hi", "yo"]);
     expect(first.r.result().turns).toHaveLength(2);
@@ -5518,7 +5518,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const twice = run([...chat(["x"], "c1").slice(0, 5), done([messageItem([text("x")]), callItem("c1")]), callRun("c1"), result("c1")]);
     expect(texts(twice.r)).toEqual(["x"]);
     expect(twice.evs.filter((ev) => ev.type === "tool.start")).toHaveLength(1);
-    expect(twice.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ native: { data: { type: "response_done" } } }]);
+    expect(twice.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "late-response-event", event: "response_done" }]);
     // A reply that starts after such late events, with no Responses event of its own.
     expect(texts(run([...list(s0, copy, created), started, delta("new")]).r)).toEqual(["hi", "new"]);
     // Late events inside an open reply don't stop its own deltas.

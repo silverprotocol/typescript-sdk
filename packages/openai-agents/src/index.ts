@@ -5142,10 +5142,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const ofTranslated = id !== undefined && translatedNativeIds.has(id);
         if (type === "response.created" && translated === undefined && !ofTranslated) lateResponses = false;
         // The first decision holds: a reply already mapped from the SDK's events is
-        // not mapped again from its late Responses events. They are carried.
+        // not mapped again from its late Responses events. They are only named: such an
+        // event repeats what the request held (instructions, tools, settings).
         if (translated !== undefined || ofTranslated || lateResponses || (terminal && !roundIsResponses && doneBefore !== undefined)) {
           lateResponses = !terminal;
-          a.emitExt("openai", "unparsed", { native: failures.carried(carriedToolConfig(native)) });
+          a.emitExt("openai", "unparsed", { name: "late-response-event", event: type });
           return undefined;
         }
         resetRound();
@@ -5203,7 +5204,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       if (copy) resetRound();
       else {
         if (doneBefore !== key) settleTranslated(done);
-        else a.emitExt("openai", "unparsed", { native: failures.carried(carriedToolConfig(native)) }); // the same event twice
+        else a.emitExt("openai", "unparsed", { name: "late-response-event", event: "response_done" }); // the same event twice
         lastDone = key;
       }
     }
@@ -5243,7 +5244,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           drive(pushed);
           return a.drain();
         }
-        a.emitExt("openai", "unparsed", { native: failures.carried(carriedToolConfig(pushed)) });
+        // Named only: an event of the API repeats what the request held (instructions, tools, settings).
+        a.emitExt("openai", "unparsed", { name: "native-after-stop", ...(isJsonObject(pushed) && typeof pushed.type === "string" ? { event: pushed.type } : {}) });
         return a.drain();
       }
       if (hostEvent && pushed.type === "__host_cancelled__") {
