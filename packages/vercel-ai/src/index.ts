@@ -133,7 +133,8 @@
  */
 
 import type { AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
-import { AgProviderMeta, StreamAssembler, toJsonValueSafe } from "@silverprotocol/core";
+import { AgProviderMeta, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, toJsonValueSafe } from "@silverprotocol/core";
+import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure } from "./failure-text.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
 
@@ -141,7 +142,7 @@ import { AgProviderMeta, StreamAssembler, toJsonValueSafe } from "@silverprotoco
  *  (transport failure — bypasses even streamText's `onError`). Wrap iteration:
  *  `try { for await (const p of stream) out.push(...n.push(p)) } catch (e) {
  *     out.push(...n.push({ type: VERCEL_HOST_ERROR, message: "stream failed" })) }`
- *  `message` is emitted as the host writes it: write a text of your own, not the
+ *  `message` is emitted as the host writes it, without known keys: write a text of your own, not the
  *  thrown error's, which can quote a URL or a remote answer whole. */
 export const VERCEL_HOST_ERROR = "__host_error__";
 
@@ -231,6 +232,9 @@ function withoutCreditTokens(v: JsonValue): JsonValue {
     for (const [k, x] of Object.entries(v)) {
       if (CREDIT_TOKEN_KEYS.has(k) || k === "__proto__") continue;
       const kept = withoutCreditTokens(x);
+      // The signature of an approval request, as a part or on a tool part of a UI message: a credential.
+      if (k === "signature" && v["type"] === "tool-approval-request") continue;
+      if (k === "approval" && typeof kept === "object" && kept !== null && !Array.isArray(kept)) delete kept["signature"];
       if (k === "resumption") {
         for (const o of Array.isArray(kept) ? kept : [kept]) if (typeof o === "object" && o !== null && !Array.isArray(o)) delete o["token"];
       }
@@ -252,7 +256,7 @@ const rec = (v: unknown): { [k: string]: unknown } | undefined =>
  */
 function partProviderMeta(part: VercelStreamPart): AgProviderMeta | undefined {
   if (part["providerMetadata"] === undefined) return undefined;
-  const meta = rec(safeJson(part["providerMetadata"]));
+  const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"])));
   if (meta === undefined) return undefined;
   const parsed = AgProviderMeta.safeParse(meta);
   return parsed.success ? parsed.data : undefined;
@@ -318,7 +322,7 @@ function downloadErrorsIn(...roots: unknown[]): { found: Bag[]; whole: boolean }
  * as any other. "Repeats" is exact: a value that quotes the URL in another
  * spelling keeps its text.
  */
-function errText(v: unknown): string {
+function reasonOf(v: unknown): string {
   try {
     if (typeof v === "string") return v;
     const bag = rec(v);
@@ -334,8 +338,7 @@ function errText(v: unknown): string {
         if ((budget -= text.length) < 0) return UNKNOWN_ERROR_TEXT;
         if (![d["url"], d["message"]].some((t) => typeof t === "string" && t !== "" && text.includes(t))) continue;
       }
-      const status = num(d["statusCode"]);
-      return status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`;
+      return downloadFailed(num(d["statusCode"]));
     }
     return whole && text !== undefined ? text : UNKNOWN_ERROR_TEXT;
   } catch {
@@ -343,22 +346,29 @@ function errText(v: unknown): string {
   }
 }
 
+/** The AI SDK's parts that this package sends whole and that hold content. */
+const KNOWN_CONTENT = new Set(["source", "file", "reasoning-file", "steering-message", "raw", "tool-approval-request", "tool-approval-response"]);
+
 /** A native for a raw carry: as is, less the provider tokens withoutCreditTokens deletes, and except that a part's `error`, or else the whole value, is reduced to its name and
  *  the text errText gives it when it is or holds a download error, or cannot be read to the end. LIMIT: one held under
- *  another member (not `error`, `cause`, `lastError` or `errors`) rides with it. */
+ *  another member (not `error`, `cause`, `lastError` or `errors`) rides with it. Known forms of keys are taken out of an error. */
 function carried(v: unknown): JsonValue {
   const plain = (e: unknown) => {
     const { found, whole } = downloadErrorsIn(e);
     return whole && found.length === 0;
   };
-  const brief = (e: unknown) => ({ name: errName(e), message: errText(e) });
-  if (plain(v)) return withoutCreditTokens(safeJson(v));
+  // A download error gives this package's own text; any other one what core lets out of it.
+  const brief = (e: unknown): JsonValue => (plain(e) ? publicErrorObject(e) : { name: publicErrorCode(errName(e)) ?? "Error", message: errText(e) });
   try {
     const bag = rec(v);
-    if (bag !== undefined && !(v instanceof Error) && !plain(bag["error"])) {
-      const { error, ...rest } = bag;
-      if (plain(rest)) return withoutCreditTokens(safeJson({ ...rest, error: brief(error) }));
-    }
+    if (v instanceof Error) return brief(v);
+    if (bag === undefined) return plain(v) ? withoutCreditTokens(unreadable(safeJson(v))) : brief(v);
+    // Live download errors first: as JSON they no longer say what they are. Each member is read once.
+    const members = Object.entries(bag);
+    if (!plain(Object.fromEntries(members.filter(([k]) => !saysError(k))))) return brief(v);
+    const reduced = (x: unknown): unknown => (Array.isArray(x) ? x.map(reduced) : plain(x) ? x : brief(x));
+    const json = safeJson(Object.fromEntries(members.map(([k, x]) => [k, saysError(k) ? reduced(x) : x])));
+    return withoutCreditTokens(KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? json : unreadable(json));
   } catch {
     // Not readable: reduced whole, below.
   }
@@ -373,6 +383,9 @@ function errName(v: unknown): string {
     return "Error";
   }
 }
+
+/** The reason of an error as clients get it: without known forms of keys and passwords. */
+const errText = (v: unknown): string => publicErrorText(reasonOf(v));
 
 /** The AgJSON `error` / `turn.error` payload fields this facet populates. */
 interface ErrorFields {
@@ -390,8 +403,8 @@ interface ErrorFields {
  * mid-stream `error` payload in (own enumerable `type`, `code`, `statusCode`,
  * `isRetryable`, `data`; @ai-sdk/openai emits them for Responses `error` SSE
  * events and `response.failed`):
- *  - `code` = `String(code)` — the provider-defined code (string or number,
- *    stringified). `type` is deliberately NOT a fallback: on the real wire it
+ *  - `code` = `codeOf(code)` — the provider-defined code (string or number,
+ *    stringified), if it is one. `type` is deliberately NOT a fallback: on the real wire it
  *    is the SSE envelope name (`'error'` for an OpenAI Responses error frame),
  *    not an error classification, and would masquerade as a code;
  *  - `retriable` = `isRetryable`. NOTE: the AI SDK INFERS `isRetryable` from
@@ -407,8 +420,9 @@ function errFields(v: unknown): ErrorFields {
   try {
     const bag = rec(v); // an Error instance is an object too — own props read as-is
     if (bag === undefined) return out;
-    const { code, isRetryable } = bag;
-    if (typeof code === "string" || typeof code === "number") out.code = String(code);
+    const { isRetryable } = bag;
+    const code = codeOf(bag["code"]);
+    if (code !== undefined) out.code = code;
     if (typeof isRetryable === "boolean") out.retriable = isRetryable;
   } catch {
     // A member that throws when read is left out; the message stands.
@@ -484,8 +498,9 @@ function fallbackFinishReasonRaw(
 ): string | undefined {
   if (mapped !== "other" && mapped !== "unknown") return undefined;
   const raw = str(part["rawFinishReason"]);
-  if (raw !== undefined) return raw;
-  return mapped === "unknown" ? str(part["finishReason"]) : undefined;
+  if (raw !== undefined) return publicErrorText(raw);
+  const unified = mapped === "unknown" ? str(part["finishReason"]) : undefined;
+  return unified === undefined ? undefined : publicErrorText(unified);
 }
 
 // ─── factory ──────────────────────────────────────────────────────────────────
@@ -740,7 +755,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         a.openMessage({ id: msgId, role: "assistant", turnId: t, threadId, stepId });
         const warnings = part["warnings"];
         if (Array.isArray(warnings) && warnings.length > 0) {
-          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: safeJson(warnings) });
+          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: cleanedResult(withoutCreditTokens(safeJson(warnings))) });
         }
         return;
       }
@@ -796,7 +811,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           return;
         }
         if (text.length === 0 && part["providerMetadata"] !== undefined) {
-          const meta = rec(safeJson(part["providerMetadata"]));
+          const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"])));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
@@ -920,7 +935,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
-        const output = safeJson(part["output"]);
+        const given = safeJson(part["output"]);
+        // What an MCP server returned as its failure is an error's text, too.
+        const output = mcpToolResult(part, given)?.isError === true ? cleanedResult(given) : withoutKeysInFailure(part, given);
         const preliminary = part["preliminary"] === true;
         // An MCP tool's result (@ai-sdk/mcp returns an isError CallToolResult
         // as the output instead of throwing): draft.4 §2.2 derives the outcome
@@ -1041,7 +1058,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
             const rawFinish = str(part["rawFinishReason"]);
             if (responseId !== undefined) metadata["responseId"] = responseId;
             if (modelId !== undefined) metadata["model"] = modelId;
-            if (rawFinish !== undefined) metadata["rawFinishReason"] = rawFinish;
+            if (rawFinish !== undefined) metadata["rawFinishReason"] = publicErrorText(rawFinish);
           }
           // Anthropic's stop details (@ai-sdk/anthropic: a refusal's {type,
           // category?, explanation?, recommendedModel?} on the finish-step's
@@ -1128,7 +1145,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // Arm C: transport failure thrown out of the iterator; host sentinel
         // (message-only — the host renders the throw to a string).
         const t = ensureTurn();
-        stashedError = { message: str(part["message"]) ?? "host iteration error" };
+        // A text is the app's own. A thrown error in its place gives its reason.
+        const message = part["message"];
+        stashedError = typeof message === "object" && message !== null ? errFields(message) : { message: publicErrorText(str(message) ?? "host iteration error") };
         a.emit({ type: "error", ...stashedError });
         closeOpenMessage();
         a.closeTurnError(t, stashedError);
@@ -1141,8 +1160,13 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const t = ensureTurn();
         closeOpenMessage(); // messageEnd BEFORE turn.abort (R5 ordering rule)
         const reason = str(part["reason"]);
-        a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason } : {}) });
+        a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason: publicErrorText(reason) } : {}) });
         endTurn();
+        return;
+      }
+
+      case "raw": {
+        a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: cleanedRaw(carried(part)) });
         return;
       }
 

@@ -1,0 +1,74 @@
+/** What this package adds to core's rules for known forms of keys (publicErrorText). Clients get the reason of a failure without them. */
+import { publicErrorCode, publicErrorObject, publicErrorText, publicNative, type JsonValue } from "@silverprotocol/core";
+
+/** This package's own words for a file that could not be loaded. */
+export const downloadFailed = (status: number | undefined): string => (status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`);
+const DOWNLOAD_FAILED = /^Failed to download a file(?:: HTTP \d+)?$/;
+
+/** An error's code, if it is one. It may be a number. */
+export const codeOf = (code: unknown): string | undefined => publicErrorCode(typeof code === "number" && Number.isFinite(code) ? String(code) : code);
+
+type Obj = { [k: string]: JsonValue };
+const isObj = (v: JsonValue | undefined): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * A call to a tool server that OpenAI runs comes as a result that counts as successful, also when the call failed: the words
+ * of the failure stand in its `error`. Only those are cleaned. The rest of the result is the tool's own.
+ */
+export function withoutKeysInFailure(part: { [k: string]: unknown }, output: JsonValue): JsonValue {
+  if (part["providerExecuted"] !== true || !isObj(output) || output["type"] !== "call" || typeof output["serverLabel"] !== "string") return output;
+  const { error } = output;
+  return error === undefined ? output : { ...output, error: isObj(error) ? publicErrorObject(error) : cleanedResult(error) };
+}
+
+/** What a tool server returned as its failure is its own answer: it stays, with known forms of keys taken out of every text. */
+export function cleanedResult(v: JsonValue): JsonValue {
+  if (typeof v === "string") return publicErrorText(v);
+  if (Array.isArray(v)) return v.map(cleanedResult);
+  if (typeof v !== "object" || v === null) return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleanedResult(x)]));
+}
+
+const REMOVED = "[removed]";
+
+/**
+ * The provider's own answer, which the app turned on (`includeRawChunks`), cleaned only where it can repeat the request: known
+ * forms of keys in an error, and a tool server's address, authorization and headers. All else is the provider's content, the
+ * model's own words among it, and stays byte for byte.
+ */
+export function cleanedRaw(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(cleanedRaw);
+  if (!isObj(v)) return v;
+  if (v["type"] === "error") return cleanedResult(v);
+  const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, saysError(k) ? cleanedResult(x) : cleanedRaw(x)]));
+  if (v["type"] !== "mcp") return out;
+  // In any other form than the usual one they go whole.
+  const { authorization, headers, server_url: address } = v;
+  if (typeof address === "string") out["server_url"] = publicErrorText(address);
+  if (authorization !== undefined && authorization !== null) out["authorization"] = REMOVED;
+  if (headers !== undefined && headers !== null) out["headers"] = isObj(headers) ? Object.fromEntries(Object.keys(headers).map((k) => [k, REMOVED])) : REMOVED;
+  return out;
+}
+
+/** A member whose name says that it holds an error: `error`, `lastError`, `errors`, `errorText`. */
+export const saysError = (name: string): boolean => /error/i.test(name);
+
+/** What a tool got and gave is content, whatever its members are called. */
+const TOOL_MEMBERS = new Set(["input", "output", "toolCall", "delta", "inputTextDelta"]);
+
+/**
+ * What this package can't read, by core's rules for such a native: errors, credentials by name, known forms of keys. Of a tool
+ * part that is not complete, what the tool got and gave is content and stays.
+ */
+export function unreadable(native: JsonValue): JsonValue {
+  const ownError = (e: JsonValue): JsonValue | undefined => {
+    if (!isObj(e) || e["name"] !== "AI_DownloadError") return undefined;
+    const said = e["message"];
+    return { name: "AI_DownloadError", message: typeof said === "string" && DOWNLOAD_FAILED.test(said) ? said : downloadFailed(undefined) };
+  };
+  const clean = (v: JsonValue): JsonValue => publicNative(v, { ownError });
+  if (!isObj(native) || typeof native["type"] !== "string" || !native["type"].startsWith("tool-")) return clean(native);
+  const members = Object.entries(native);
+  const cleaned = clean(Object.fromEntries(members.filter(([k]) => !TOOL_MEMBERS.has(k)))) as Obj;
+  return { ...cleaned, ...Object.fromEntries(members.filter(([k]) => TOOL_MEMBERS.has(k))) };
+}

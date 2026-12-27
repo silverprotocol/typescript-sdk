@@ -147,7 +147,7 @@ describe("error text: the AI SDK's download error is built from its status", () 
     const frame = (part: object) => run([part]).find((x) => x.type === "ext.vercel.frame");
     const brief = { name: "AI_DownloadError", message: "Failed to download a file: HTTP 403" };
     expect(frame({ type: "some-new-part", id: 7, meta: { a: [1] }, error: e })).toMatchObject({ frame: { type: "some-new-part", id: 7, meta: { a: [1] }, error: brief } });
-    expect(frame({ type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } })).toMatchObject({ frame: { type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } } });
+    expect(frame({ type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } })).toMatchObject({ frame: { type: "some-new-part", id: 7, error: { message: "m" } } });
     expect(run([e]).find((x) => x.type === "ext.vercel.unparsed")).toMatchObject({ native: brief });
   });
 

@@ -159,6 +159,48 @@ this line that event still comes, without the `signature`, just before the ask. 
 request your `toolApproval` policy (ai 7) answered by itself makes no ask, and keeps
 its frame on both lines.
 
+### If a run fails
+
+The SDK reports most failures in the stream, and this package turns them into `error` and
+`turn.error`, and a failed tool into a `tool.done` with its error text. **Clients get the
+reason as the SDK or the provider wrote it,** without known forms of keys and passwords. A
+key that has no known form stays. In 1.0, clients get a fixed text instead, unless you turn
+the reasons on.
+
+A broken connection can make the SDK's loop itself throw. Then close the turn with a text of
+your own:
+
+```ts
+import { VERCEL_HOST_ERROR, createVercelNormalizer } from "@silverprotocol/vercel-ai";
+
+const result = streamText({ model, tools, messages: storedMessages });
+const n = createVercelNormalizer();
+const agEvents = [];
+try {
+  for await (const native of result.fullStream) agEvents.push(...n.push(native));
+} catch (error) {
+  console.error(error); // for your server's log, not for clients
+  agEvents.push(...n.push({ type: VERCEL_HOST_ERROR, message: "The answer failed." }));
+}
+agEvents.push(...n.flush());
+```
+
+- **Never send the thrown error's own message.** It can quote an address, a key or a whole
+  answer.
+
+### If you turn on `includeRawChunks`
+
+**Don't forward these parts to your users.** The SDK then adds the provider's own answer to
+the stream, and this package sends each piece as `ext.vercel.frame` of the kind `raw`. It can
+hold your system prompt, your tool descriptions, the model's settings and the cost: OpenAI,
+for one, repeats its `instructions` and your tools.
+
+- **Send `{ type, seq }` in the place of such an event.** Do not leave it out: a missing
+  event leaves a gap in `seq`, and the client stops updating until it gets a snapshot.
+- **Only what can repeat your request is cleaned:** known forms of keys in an error, and the
+  authorization and headers of an MCP server's settings. The rest is as the provider sent
+  it, so a key that the model or a tool writes stays in.
+
 ### If you turn on `streamRetries`
 
 **The user then sees the broken piece and the new answer, one after the other.** With
