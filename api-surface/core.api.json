@@ -651,6 +651,13 @@
       "export declare const REMOVE_ALL: \"*\";"
     ]
   },
+  "REQUEST_FAILED": {
+    "module": "failure",
+    "tag": "beta",
+    "decl": [
+      "export declare const REQUEST_FAILED = \"The request failed. Details are not shown.\";"
+    ]
+  },
   "Reducer": {
     "module": "reduce",
     "tag": "public",
@@ -670,6 +677,13 @@
     "tag": "beta",
     "decl": [
       "export declare class StreamAssembler {\n    #private;\n    openTurn(turnId: string, threadId: string, opts?: {\n        trigger?: AgTrigger;\n    }): void;\n    closeTurnDone(turnId: string, fields: TurnDoneFields): void;\n    closeTurnError(turnId: string, fields: {\n        message: string;\n        code?: string;\n        retriable?: boolean;\n        usage?: AgUsage;\n    }): void;\n    openMessage(fields: OpenMessageFields): void;\n    closeMessage(id: string, usage?: AgUsage): void;\n    subagentStart(turnId: string, parentTurnId: string): void;\n    subagentDone(turnId: string, parentTurnId: string): void;\n    textStart(id: string, messageId: string, fields?: {\n        role?: \"assistant\";\n        providerMetadata?: AgProviderMeta;\n        phase?: string;\n    }): void;\n    textDelta(id: string, messageId: string, delta: string, opts?: {\n        cumulative?: boolean;\n    }): void;\n    textEnd(id: string, messageId: string, fields?: {\n        providerMetadata?: AgProviderMeta;\n        citations?: AgCitation[];\n        phase?: string;\n    }): void;\n    reasoningStart(id: string, messageId: string, opts?: {\n        mode?: \"summarized\" | \"full\";\n        phase?: string;\n    }): void;\n    reasoningDelta(id: string, messageId: string, delta: string, opts?: {\n        cumulative?: boolean;\n        providerMetadata?: AgProviderMeta;\n    }): void;\n    reasoningEnd(id: string, messageId: string, opts?: {\n        provider?: string;\n        phase?: string;\n    }): void;\n    reasoningOpaque(id: string, messageId: string, fields: {\n        kind: AgOpaqueKind;\n        value: string;\n        provider?: string;\n    }): void;\n    toolStart(fields: ToolStartFields): void;\n    toolArgsDelta(toolCallId: string, delta: string, opts?: {\n        cumulative?: boolean;\n    }): void;\n    toolArgsAssembled(toolCallId: string, input: JsonValue, fields?: {\n        signature?: string;\n        providerMetadata?: AgProviderMeta;\n    }): void;\n    toolDone(fields: ToolDoneFields): void;\n    contentBlock(messageId: string | undefined, block: AgBlock, opts?: {\n        transient?: boolean;\n    }): void;\n    providerRaw(messageId: string | undefined, vendor: string, raw: JsonValue): void;\n    emitExt(vendor: string, key: string, payload: JsonValue): void;\n    emit(ev: SeqlessEvent): void;\n    checkpoint(): AssemblerCheckpoint;\n    rollback(cp: AssemblerCheckpoint): void;\n    drain(): AgEvent[];\n    flush(): AgEvent[];\n}"
+    ]
+  },
+  "TOOL_FAILED": {
+    "module": "failure",
+    "tag": "beta",
+    "decl": [
+      "export declare const TOOL_FAILED = \"The tool call failed. Details are not shown.\";"
     ]
   },
   "ToolDoneFields": {
@@ -701,6 +715,13 @@
       "export type TurnDoneFields = Omit<TurnDoneEvent, \"type\" | \"seq\" | \"turnId\">;"
     ]
   },
+  "UnsupportedOptionError": {
+    "module": "failure",
+    "tag": "beta",
+    "decl": [
+      "export declare class UnsupportedOptionError extends RangeError {\n    readonly option: string;\n    readonly accepted: string;\n    readonly name = \"UnsupportedOptionError\";\n    constructor(option: string, accepted: string);\n}"
+    ]
+  },
   "UnsupportedRevisionError": {
     "module": "target-revision",
     "tag": "beta",
@@ -715,6 +736,13 @@
       "export declare function checkAgInput(raw: unknown): AgInputCheck;"
     ]
   },
+  "checkCarryErrorText": {
+    "module": "failure",
+    "tag": "beta",
+    "decl": [
+      "export declare function checkCarryErrorText(value: unknown): boolean;"
+    ]
+  },
   "checkTargetRevision": {
     "module": "target-revision",
     "tag": "beta",
@@ -727,6 +755,13 @@
     "tag": "beta",
     "decl": [
       "export declare function copyJson(v: JsonValue): JsonValue;"
+    ]
+  },
+  "failureOf": {
+    "module": "failure",
+    "tag": "beta",
+    "decl": [
+      "export declare function failureOf(what: \"request\" | \"tool\", failure: {\n    readonly text?: unknown;\n    readonly code?: unknown;\n}, carry: boolean): {\n    message: string;\n    code?: string;\n};"
     ]
   },
   "ingestAgEvent": {

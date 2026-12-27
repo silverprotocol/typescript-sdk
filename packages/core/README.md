@@ -268,6 +268,19 @@ What it can't know stays in the text:
 - the messages of another runtime than Node (Bun, Deno, Workers);
 - the few characters of a text that `JSON.parse` repeats when it fails.
 
+**The words of a framework or a provider can stay on the server altogether.** `failureOf` gives
+a fixed text for them, `REQUEST_FAILED` or `TOOL_FAILED`, and the code beside it. With `true` as
+its last argument it gives the real text, run through `publicErrorText`. `checkCarryErrorText`
+reads the option `carryErrorText` for it and refuses anything but `true`, `false` or nothing.
+Log the real reason on your server.
+
+```ts
+import { failureOf } from "@silverprotocol/core";
+
+const failure = { text: "Rate limit reached for org-abc", code: "rate_limit_exceeded" };
+failureOf("request", failure, false); // { message: "The request failed. Details are not shown.", code: "rate_limit_exceeded" }
+```
+
 If a text must not reach your clients at all, replace it whole. Don't use it for what a tool or
 a model wrote: that is content, and a word in it could be removed by mistake.
 
@@ -281,7 +294,8 @@ they may change in a minor release. Two kinds are tagged:
   `*Fields` types), `withAtomicPush` with its options and its error pair
   (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), the error-text helpers
   (`publicErrorText`, `publicErrorObject`, `publicErrorCode`,
-  `INVALID_REQUEST_TEXT`), and the JSON-safety
+  `INVALID_REQUEST_TEXT`), the fixed texts of a failure (`REQUEST_FAILED`, `TOOL_FAILED`,
+  `failureOf`, `checkCarryErrorText`, `UnsupportedOptionError`), and the JSON-safety
   helpers with their issue types and markers (`toJsonValue*`, `isJsonValue`,
   `JsonSafeIssue*`, `JSON_SAFE_*`).
 - **In the framework packages, an exported type or value that restates the

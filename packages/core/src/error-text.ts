@@ -29,7 +29,6 @@ const REPEATS_A_VALUE: readonly RegExp[] = [
   /Failed to parse URL from/,
   /\bReferrer \\*"/,
   /' is not a valid HTTP method/,
-  /\bERR_INVALID_URL\b[\s\S]{0,200}?\binput\b|\binput\b[\s\S]{0,4000}?\bERR_INVALID_URL\b/,
 ];
 
 /** Names whose value is never for a reader, as a header, a setting or a member. */
@@ -93,6 +92,7 @@ export function publicErrorText(text: string): string {
   if (typeof text !== "string") return "";
   try {
     if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
+    if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
     let out = text;
     for (const [shape, by] of RULES) out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
     return out;

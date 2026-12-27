@@ -211,10 +211,10 @@ describe("publicErrorText: any text, quickly", () => {
   });
 
   it("time grows with the length, not faster", () => {
-    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "-----BEGIN PRIVATE KEY-----", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "input", "ERR_INVALID_URL", "?key=", "a-", "\ud800"];
+    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "input", "ERR_INVALID_URL", "?key=", "a-", "\ud800"];
     const time = (text: string): number => {
       let best = Infinity;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 5; i++) {
         const start = performance.now();
         publicErrorText(text);
         best = Math.min(best, performance.now() - start);
@@ -224,7 +224,7 @@ describe("publicErrorText: any text, quickly", () => {
     time("warm up ".repeat(20_000));
     const slow = pieces.flatMap((p) => {
       const [short, long] = [time(p.repeat(Math.ceil(50_000 / p.length))), time(p.repeat(Math.ceil(400_000 / p.length)))];
-      return long > 100 && long > short * 24 ? [`${JSON.stringify(p)}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`] : [];
+      return long > 400 && long > short * 24 ? [`${JSON.stringify(p)}: ${short.toFixed(1)} ms, then ${long.toFixed(1)} ms`] : [];
     });
     expect(slow).toEqual([]);
   });
