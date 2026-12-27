@@ -889,6 +889,17 @@ describe("how a run ends", () => {
       expect(run([...OPEN, { type: PI_HOST_ERROR, message: new Error(WORDS) }]).of("turn.error")).toMatchObject([{ message: REQUEST }]);
     });
 
+    it("a report made of the error itself keeps its code and usage, and a call's id or ask", () => {
+      const usage = { inputTokens: 1, outputTokens: 2, totalTokens: 3 };
+      const made = (more: Obj) => Object.assign(new Error(WORDS), { code: "E1", headers: { authorization: WORDS }, ...more });
+      const report = made({ type: PI_HOST_ERROR, usage });
+      expect(run([...OPEN, report]).of("turn.error")).toMatchObject([{ message: REQUEST, code: "E1", usage }]);
+      expect(run([...OPEN, report], REASON).of("turn.error")).toMatchObject([{ message: WORDS, code: "E1", usage }]);
+      expect(JSON.stringify(run([...OPEN, report]).out)).not.toContain(WORDS);
+      expect(run([...OPEN, made({ type: PI_HOST_ASK, ask: ask.ask })]).of("hitl.ask")).toHaveLength(1);
+      expect(results(oneCall(made({ type: PI_HOST_DENIED, toolCallId: "c1" }) as unknown as Obj, toolEnd("c1", notRun, failure)))).toMatchObject([{ outcome: "denied" }]);
+    });
+
     it("an error inside an event this package does not know, and nothing else of it", () => {
       const event = { type: "later", a: 1, error: { message: WORDS, code: "e_1", other: WORDS }, list: [{ errorMessage: WORDS, note: "kept" }, { error: WORDS }], call: { toolCallId: "z", isError: true, result: { ...failure, n: 1 } } };
       const frame = (options: PiNormalizerOptions) => run([{ type: "agent_start" }, event, CLOSE], options).of("ext.silverprotocol.frame")[0]!["frame"];

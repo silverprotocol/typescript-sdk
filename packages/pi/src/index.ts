@@ -250,11 +250,23 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
       return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutRecords(e["isError"] === true ? failedResult(result, ownFailure(e, result), carry) : result) };
     }
     default: {
-      const native = rec(withoutPrivate(json(e, carry))) ?? {};
+      const native = rec(withoutPrivate(json(KNOWN.has(type) && isError(e) ? hostMembers(e, carry) : e, carry))) ?? {};
       if (type === PI_HOST_ERROR && typeof native["message"] === "string") native["message"] = publicErrorText(native["message"]);
       return KNOWN.has(type) ? native : { type: "", kind: type, native: withPublicErrors(native, carry) };
     }
   }
+}
+
+function isError(e: object): boolean {
+  return e instanceof Error || Object.prototype.toString.call(e) === "[object Error]";
+}
+
+/** A host event that the app made of an error it caught. The conversion to JSON
+ *  keeps only a few facts of an error object, so take what a host event can hold
+ *  first. Its message is the error's, not one the app wrote for its users. */
+function hostMembers(e: { [k: string]: unknown }, carry: boolean): { [k: string]: unknown } {
+  const { type, code, usage, ask, toolCallId } = e;
+  return { type, code, usage, ask, toolCallId, ...(type === PI_HOST_ERROR ? { message: failureOf("request", { text: e["message"] }, carry).message } : {}) };
 }
 
 function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
