@@ -73,6 +73,13 @@ function authorization(all: string, name: string, words: string, broken: string,
   return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
 }
 
+/** Keys that say what they are. */
+const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
+  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g, REMOVED],
+  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\w-]{16,}/g, (all) => (/\d/.test(all!) ? REMOVED : all!)],
+  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:AIza[\w-]{20,}|ya29\.[\w-]{10,}|1\/\/0[\w-]{20,}|SG\.[\w-]{10,}\.[\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})/g, REMOVED],
+];
+
 const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
   // user:password@ of an address, its slashes escaped or not. A password with a slash in it ends the address early for
   // a reader of URLs: "http://user:pa" has no port that is a number, so the rest up to the "@" belongs to it.
@@ -106,10 +113,7 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   [new RegExp(`${START}(Bearer|Basic)(\\s{1,5}|%20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
   // A long value right after the word: "unknown key 7f3a…".
   [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
-  // Keys that say what they are.
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g, REMOVED],
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\w-]{16,}/g, (all) => (/\d/.test(all!) ? REMOVED : all!)],
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:AIza[\w-]{20,}|ya29\.[\w-]{10,}|1\/\/0[\w-]{20,}|SG\.[\w-]{10,}\.[\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})/g, REMOVED],
+  ...KEYS,
 ];
 
 /**
@@ -139,6 +143,9 @@ export function publicErrorText(text: string): string {
 
 /** An address without its user and password, the rest as it is. */
 export const withoutUserinfo = (address: string): string => USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), address);
+
+/** A text without the keys that say what they are, the rest as it is. */
+export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => out.replace(shape, by as string), text);
 
 const CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
 

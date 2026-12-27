@@ -226,7 +226,7 @@ value this way. `publicErrorCode` lets a code through only when it is a short na
 by. `publicNative` returns a copy in which an error is reduced to its message and codes,
 a member named for a credential (`authorization`, `apiKey`, `password`, …) is gone, and every
 other text went through `publicErrorText`. A secret under any other name, in a form of its own,
-stays in it.
+stays in it. A link that is signed stays signed, also by a parameter named `token`.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
