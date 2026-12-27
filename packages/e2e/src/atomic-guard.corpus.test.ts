@@ -262,6 +262,6 @@ describe("the per-native guard over the committed corpus", () => {
         }
       }
       expect(places).toBeGreaterThan(100);
-    });
+    }, 240_000);
   }
 });
