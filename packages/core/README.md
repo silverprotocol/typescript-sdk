@@ -252,7 +252,8 @@ publicErrorText("denied: Authorization: Bearer abc123def456"); // "denied: Autho
 ```
 
 It removes **known shapes** only: the user and password of an address, the value of a header or
-setting with a known name (`authorization`, `x-api-key`, `password`, …), what follows `Bearer`
+setting with a known name, also at the end of a longer one (`authorization`, `x-api-key`,
+`OPENAI_API_KEY`, `password`, …), what follows `Bearer`
 or `Basic`, tokens in a link, and keys in the form of a few large providers. When Node itself
 repeats a header or an address, `INVALID_REQUEST_TEXT` takes the place of the whole text.
 
