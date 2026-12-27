@@ -174,3 +174,45 @@ describe("the option carryErrorText", () => {
     for (const value of ["false", "true", 0, 1, null, {}]) expect(() => createAdkNormalizer({ carryErrorText: value as unknown as boolean }), String(value)).toThrow(UnsupportedOptionError);
   });
 });
+
+describe("an event or a part that the package can't read", () => {
+  /** What Google signs: long, and with every sign base64 has. */
+  const SIGNATURE = `sk-${"Q0FFU0lnPT0rL2FiYw".repeat(12)}/+==`;
+  const carried = (natives: Obj[], carry = false): string => JSON.stringify(run(natives, carry));
+  const unread = (inner: Obj): Obj[][] => [[{ author: "x", content: undefined as unknown as JsonValue, later: inner }], [ev({ content: { role: "model", parts: [{ aFuturePart: inner }] } })]];
+
+  it("has no key in any text, whatever its members are named, and no failure's words unless the app asks", () => {
+    for (const inner of [{ last_error: TEXT }, { failure: { message: TEXT, code: "E" } }, { status: "failed", reason: TEXT }] as Obj[])
+      for (const natives of unread(inner)) {
+        expect(carried(natives), JSON.stringify(inner)).not.toContain(WORD);
+        expect(carried(natives, true), JSON.stringify(inner)).not.toContain(KEY);
+      }
+    for (const natives of unread({ note: TEXT })) {
+      expect(carried(natives)).toContain(WORD);
+      expect(carried(natives)).not.toContain(KEY);
+    }
+  });
+
+  it("a signature and a file's bytes in it stay byte for byte, in both spellings", () => {
+    const bytes = "AAECAwQF".repeat(20);
+    for (const [name, part] of [
+      ["thoughtSignature", { aFuturePart: { a: 1 }, thoughtSignature: SIGNATURE }],
+      ["thought_signature", { a_future_part: { a: 1 }, thought_signature: SIGNATURE }],
+      ["thought_signature", { function_call: { id: "c", name: "f", args: {} }, thought_signature: SIGNATURE }],
+    ] as Array<[string, Obj]>) {
+      const out = run([ev({ content: { role: "model", parts: [part] } })]);
+      const block = out.find((e) => e.type === "content.block" && Reflect.get(Object(Reflect.get(e, "block")), "type") === "provider-raw");
+      expect(Reflect.get(Object(block), "block"), name).toMatchObject({ raw: { [name]: SIGNATURE } });
+    }
+    const native = { author: "x", parts: [{ inline_data: { data: bytes }, thought_signature: SIGNATURE }] };
+    expect(run([native])[0]).toMatchObject({ native });
+  });
+
+  it("what the package has said already stays", () => {
+    const [uncoded, limit] = ["ADK reported an error message without an error code. The message is left out.", "Max number of llm calls limit of 8 exceeded"];
+    expect(run([{ author: "x", errorMessage: "m" }])[0]).toMatchObject({ native: { errorMessage: uncoded } });
+    expect(run([{ author: "x", errorCode: "E", errorMessage: limit }])[0]).toMatchObject({ native: { errorCode: "E", errorMessage: limit } });
+    const refused = "This tool call is rejected by policy engine. Reason: too large";
+    expect(run([{ author: "x", content: undefined as unknown as JsonValue, parts: [{ functionResponse: { name: "f", response: { error: refused } } }] }])[0]).toMatchObject({ native: { parts: [{ functionResponse: { response: { error: refused } } }] } });
+  });
+});

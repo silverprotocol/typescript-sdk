@@ -145,6 +145,7 @@ import {
   RELAY_FAILURE_STATEMENT,
   rememberReplaced,
   UNCODED_ERROR_STATEMENT,
+  unreadNative,
   withoutCopies,
   withPublicResponses,
 } from "./failure-text.js";
@@ -1258,7 +1259,7 @@ function carryUnmappableArm(
  *  block (SPEC.md §8.0, graceful degradation), less what no carry of the facet
  *  sends: credentials, as in every other carry (reduceCarried), and the entries
  *  under ADK's reserved names and of the relay's bookkeeping, at any depth. */
-function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue): void {
+function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue, carry: boolean): void {
   const kept = (v: JsonValue): JsonValue => {
     if (Array.isArray(v)) return v.map(kept);
     if (!isJsonObject(v)) return v;
@@ -1268,7 +1269,7 @@ function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue
         .map(([k, x]): [string, JsonValue] => [k, kept(x)]),
     );
   };
-  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(kept(part)) });
+  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part)), carry) });
 }
 
 // genai `FunctionResponse` members a `tool.done` has no slot for: `parts` (the
@@ -2433,6 +2434,7 @@ function driveAdkPart(
   messageId: string,
   turnId: string,
   isPartial: boolean,
+  carryErrorText: boolean,
   _assembledToolCalls: Set<string>,
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
@@ -2442,7 +2444,7 @@ function driveAdkPart(
   stream?: StreamedPart
 ): string {
   if (isUnknownPart(part)) {
-    carryUnknownPart(a, messageId, JsonValue.parse(part));
+    carryUnknownPart(a, messageId, JsonValue.parse(part), carryErrorText);
     return "";
   }
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
@@ -4861,6 +4863,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         messageId,
         turnId,
         isPartial,
+        failures.carry,
         assembledToolCalls,
         toolCallMint,
         nullIdResponseIds,
@@ -5137,7 +5140,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         // (c), which reaches the unparsed payload): a native ADK did not
         // shape, such as one serialized from Python, can hold a state entry with
         // an exchanged token.
-        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(nativeWithErrorStatement(event, failures.carry)))) });
+        a.emitExt("google", "unparsed", { native: unreadNative(reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(nativeWithErrorStatement(event, failures.carry)))), failures.carry) });
         return a.drain();
       }
       // An Interactions response's repeated close (see lastInteractionsEvent).
