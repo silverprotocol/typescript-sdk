@@ -93,7 +93,7 @@ const PART: Shape = {
 
 const EVENT: Shape = {
   known: names(
-    "actions author=s avgLogprobs branch cacheCreationTokenCount cacheMetadata candidateIndex citationMetadata compactedContent content customMetadata custom_metadata endTime errorCode errorMessage error_message finishReason=v goAway groundingMetadata id inputTranscription interactionId interrupted=b invocationId=s isCompacted isScratchpad isolationScope liveSessionId liveSessionResumptionUpdate logprobsResult longRunningToolIds=l modelVersion nodeInfo output outputTranscription partial=b promptFeedback route safetyRatings startTime timestamp turnComplete=b usageMetadata",
+    "actions attemptCount author=s avgLogprobs branch cacheCreationTokenCount cacheMetadata candidateIndex citationMetadata compactedContent content customMetadata custom_metadata endTime errorCode errorMessage errorType error_message finishReason=v goAway groundingMetadata id inputTranscription interactionId interrupted=b invocationId=s isCompacted isNodeError isScratchpad isolationScope liveSessionId liveSessionResumptionUpdate logprobsResult longRunningToolIds=l modelVersion nodeInfo output outputTranscription partial=b promptFeedback route safetyRatings startTime timestamp turnComplete=b usageMetadata",
   ),
   inside: {
     content: { shape: { known: names("parts role"), inside: { parts: { shape: PART, many: "list", parts: true } } } },
