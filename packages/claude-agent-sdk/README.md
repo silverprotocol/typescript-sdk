@@ -537,8 +537,8 @@ code, not the words:
 | What failed | What the client reads |
 | --- | --- |
 | A request to the model, a run, a subagent, a slash command such as `/compact` | `The request failed. Details are not shown.` |
-| A tool of your app or of an MCP server; a call that Claude Code did not run | `The tool call failed. Details are not shown.` |
-| A built-in tool, such as a command that ends with an error or a missing file | the tool's own words |
+| A tool of your app or of an MCP server; a built-in tool that asks a service, such as a web search; a call that Claude Code did not run | `The tool call failed. Details are not shown.` |
+| A built-in tool that works on your server, such as a command that ends with an error or a missing file | the tool's own words |
 | A call that a person, a rule or a hook refused | the reason they gave |
 | `query()`, when you report it as above | your own `code` and `message` |
 
@@ -558,8 +558,10 @@ const n = createClaudeNormalizer({ carryErrorText: true });
 - **Known forms of keys, tokens and passwords are taken out** in both cases,
   also from your own `message`, a hook's output and a refusal's reason. A value
   without a known form, such as that of a custom header, is not found.
-- **A tool call that did not fail is not looked at,** except the answer of a
-  subagent, which can also say why the subagent stopped. A shell command that prints
+- **The answer of a subagent and of a built-in tool that asks a service** can hold
+  the reason of a failure without a sign of it. Known forms of keys are taken out
+  of every such answer, also out of an example in it that is no real key.
+- **Any other tool call that did not fail is not looked at.** A shell command that prints
   its environment prints your API key too, because Claude Code hands its own
   environment to the shell. Give Claude Code only the variables it needs (`env`),
   and do not allow such commands without approval.

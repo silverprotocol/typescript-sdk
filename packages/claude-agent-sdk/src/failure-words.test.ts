@@ -213,6 +213,23 @@ describe("the words of a failure", () => {
     expect(carried.wire).toContain(CLEANED);
   });
 
+  it("only a tool that works on the server itself keeps its words; any other can hand on those of a provider", () => {
+    const names = ["WebSearch", "WebFetch", "Skill", "ReadMcpResourceTool", "SomeLaterTool", "Bash", "mcp__shop__pay"];
+    const all = (isError: boolean): Json[] => [
+      assistant("m1", names.map((name) => call(name, name))),
+      ...names.map((id) => frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, ...(isError ? { is_error: true } : {}), content: `Results: ${WORDS}` }] }, tool_use_result: { totalTokens: 3 } })),
+      result(),
+    ];
+    const kept = (isError: boolean, words: string): string[] => run(all(isError)).done.filter((e) => JSON.stringify(e.content).includes(words)).map((e) => String(e.toolCallId));
+    expect(kept(false, KEY)).toEqual(["Bash", "mcp__shop__pay"]);
+    expect(kept(true, KEY)).toEqual([]);
+    expect(kept(true, "the reason")).toEqual(["Bash"]);
+  });
+
+  it("a person's own message that the SDK hands back has no event", () => {
+    expect(run([frame("user", { isReplay: true, message: { role: "user", content: `Is this right? ${KEY}` } }), result()]).wire).not.toContain("Is this right?");
+  });
+
   it("no other copy holds the key", () => {
     const frames = [
       assistant("m1", [call("t1", "Bash"), call("t2", "Bash"), call("t3", "Bash")]),

@@ -30,14 +30,23 @@ function changed(o: Json, by: { readonly [k: string]: (v: JsonValue) => JsonValu
 
 /** What Claude Code writes itself when it does not run a tool: the call names no tool, or its arguments don't fit. */
 const NOT_A_CALL = /^\s*<tool_use_error>\s*(?:Error: No such tool available|InputValidationError)/;
-/** What Claude Code writes for a subagent whose request failed. */
-const SUBAGENT_REQUEST_FAILED = /^\s*Agent terminated early due to an API error/;
-/** The same as a note before the work the subagent did until then, in a result that counts as successful. */
+/** What Claude Code writes before the work of a subagent whose request failed, in a result that counts as successful. */
 const NOTE_OF_A_FAILURE = /(^|\n)[^\S\n]*Agent terminated early due to an API error[\s\S]*?(?=Everything below is PARTIAL output|$)/;
 /** The same as the whole answer in older versions, where the subagent used no tokens. */
 const REQUEST_FAILED_TEXT = /^\s*(?:Failed to authenticate\. )?API Error: /;
-/** The tools that hand on what a subagent answered. */
-const ASKS_A_SUBAGENT: ReadonlySet<string> = new Set(["Agent", "Task", "TaskOutput", "AgentOutputTool"]);
+/**
+ * The built-in tools that work on the server itself: what one of them says is its own. Any other can ask a provider or
+ * another server, a search on the web or a subagent for example, and can hand on that one's reason, also in a result
+ * that counts as successful. A tool that a later version adds is one of those until it is listed here.
+ */
+const LOCAL_TOOLS: ReadonlySet<string> = new Set([
+  ...["Bash", "BashOutput", "PowerShell", "KillShell", "KillBash", "Monitor", "TaskStop"],
+  ...["Read", "Write", "Edit", "MultiEdit", "NotebookRead", "NotebookEdit", "Glob", "Grep", "LS", "LSP"],
+  ...["TodoRead", "TodoWrite", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "ReportFindings"],
+  ...["AskUserQuestion", "EnterPlanMode", "ExitPlanMode", "EnterWorktree", "ExitWorktree"],
+]);
+/** Whether a built-in tool asks others. A tool of an app or an MCP server is not built in: its result is content. */
+const asksOthers = (name: string): boolean => !LOCAL_TOOLS.has(name) && !name.startsWith("mcp__");
 
 /** The plain text of a list of parts. */
 function textOf(content: JsonValue | undefined): string {
@@ -98,12 +107,8 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     const read = publicNative({ [name]: v }, { carryErrorText: carry });
     return isObject(read) ? read[name] : undefined;
   };
-  const builtIn = (callId: JsonValue | undefined): boolean => {
-    const name = typeof callId === "string" ? toolByCall.get(callId) : undefined;
-    return name !== undefined && !name.startsWith("mcp__");
-  };
-
-  const isSubagent = (callId: JsonValue | undefined): boolean => typeof callId === "string" && ASKS_A_SUBAGENT.has(toolByCall.get(callId) ?? "");
+  const nameOf = (callId: JsonValue | undefined): string | undefined => (typeof callId === "string" ? toolByCall.get(callId) : undefined);
+  const isLocal = (callId: JsonValue | undefined): boolean => LOCAL_TOOLS.has(nameOf(callId) ?? "");
 
   const noteCall = (block: JsonValue | undefined): void => {
     if (isObject(block) && block["type"] === "tool_use" && typeof block["id"] === "string" && typeof block["name"] === "string") {
@@ -161,18 +166,19 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     const message = frame["message"];
     const content = isObject(message) ? message["content"] : undefined;
     if (!isObject(message)) return frame;
-    // No tool's result: Claude Code tells the model something, such as the summary of what was said before.
+    // No tool's result: Claude Code tells the model something, such as the summary of what was said before. A person's own
+    // message comes back only as a replay, which has no event.
     if (!Array.isArray(content) || !content.some((b) => isObject(b) && b["type"] === "tool_result")) {
       return changed(frame, { message: () => changed(message, { content: cleaned }) });
     }
     const failed = content.filter((b): b is Json => isObject(b) && b["type"] === "tool_result" && b["is_error"] === true);
-    if (failed.length === 0) return subagentAnswer(frame, message, content);
+    if (failed.length === 0) return handedOn(frame, message, content);
     const notes = Array.isArray(frame["tool_result_meta"]) ? frame["tool_result_meta"].filter(isObject) : [];
     /** Whether a result's words are the tool's own, or a reason for a refusal. */
     const own = (b: Json): boolean => {
       const words = textOf(b["content"]);
       if (notes.some((n) => n["id"] === b["tool_use_id"] && typeof n["non_execution_kind"] === "string")) return true;
-      return builtIn(b["tool_use_id"]) && !NOT_A_CALL.test(words) && !SUBAGENT_REQUEST_FAILED.test(words);
+      return isLocal(b["tool_use_id"]) && !NOT_A_CALL.test(words);
     };
     const kept = new Set(failed.filter(own));
     const block = (b: JsonValue): JsonValue => {
@@ -200,11 +206,11 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
   }
 
   /**
-   * A subagent's answer in a result that counts as successful. Claude Code can put a note before it that tells why the
-   * subagent stopped: the note's words are a failure's, the work beside it is the subagent's and stays, without known
-   * forms of keys.
+   * What a tool that asks others handed on, in a result that counts as successful. For a subagent, Claude Code can put a
+   * note before its answer that tells why it stopped: the note's words are a failure's, the work beside it is the
+   * subagent's and stays, without known forms of keys.
    */
-  function subagentAnswer(frame: Json, message: Json, content: readonly JsonValue[]): Json {
+  function handedOn(frame: Json, message: Json, content: readonly JsonValue[]): Json {
     const report = frame["tool_use_result"];
     const isReport = isObject(report) && (typeof report["agentId"] === "string" || typeof report["totalTokens"] === "number");
     const neverAnswered = isObject(report) && report["totalTokens"] === 0;
@@ -217,7 +223,11 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
       return publicErrorText(told.replace(NOTE_OF_A_FAILURE, (_, before: string) => `${before}${REQUEST_FAILED}\n\n`));
     };
     const answer = (v: JsonValue, known: ReadonlySet<string>): JsonValue => (Array.isArray(v) ? v.map((p) => (isObject(p) ? cleaned(changed(p, { text: (t) => words(t, known) })) : cleaned(p))) : words(v, known));
-    const isAnswer = (b: JsonValue): b is Json => isObject(b) && b["type"] === "tool_result" && (isReport || isSubagent(b["tool_use_id"]));
+    const isAnswer = (b: JsonValue): b is Json => {
+      if (!isObject(b) || b["type"] !== "tool_result") return false;
+      const name = nameOf(b["tool_use_id"]);
+      return name === undefined ? isReport : asksOthers(name);
+    };
     const answers = content.filter(isAnswer);
     if (answers.length === 0) return frame;
     const knownOf = (b: Json): ReadonlySet<string> => (typeof b["tool_use_id"] === "string" ? failuresByCall.get(b["tool_use_id"]) : undefined) ?? new Set();
@@ -230,7 +240,7 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
 
   function system(frame: Json): Json {
     // A failed task repeats the words of the call that started it. Those of a command are the command's own.
-    const taskSaid = builtIn(frame["tool_use_id"]) && !isSubagent(frame["tool_use_id"]) ? text : said;
+    const taskSaid = isLocal(frame["tool_use_id"]) ? text : said;
     switch (frame["subtype"]) {
       case "task_notification": {
         const failure = frame["failure"];
