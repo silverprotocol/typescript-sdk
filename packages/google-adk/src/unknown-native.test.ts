@@ -336,6 +336,9 @@ describe("what raises no sign", () => {
     const usage = { promptTokenCount: 1, trafficType: "ON_DEMAND", cacheTokensDetails: [{ modality: "TEXT", tokenCount: 1, ...NEW }] };
     const groundingMetadata = { webSearchQueries: ["q"], groundingChunks: [{ web: { uri: "https://a.example", title: "A", domain: "a.example" } }] };
     expect(signs(run([ev(hi, { ...last, ...declared, usageMetadata: usage, groundingMetadata })]))).toEqual([]);
+    // What ADK adds to the event of a workflow node that failed (its NodeErrorEvent).
+    const failed = { invocationId: "inv", author: "node", nodeInfo: { path: "w@1/node@1" }, errorCode: "UNKNOWN_ERROR", errorMessage: "m", isNodeError: true, errorType: "TypeError", attemptCount: 1 };
+    expect(signs(run([failed]))).toEqual([]);
     // A Live session's counts per kind are carried as they came.
     const live = run([ev(hi, { turnComplete: true, usageMetadata: { promptTokenCount: 1, responseTokenCount: 1, totalTokenCount: 2, responseTokensDetails: [{ modality: "AUDIO", tokenCount: 1, ...NEW }] } })]);
     expect(JSON.stringify(live)).toContain(VALUE);
