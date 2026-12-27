@@ -45,6 +45,13 @@ const LOCAL_TOOLS: ReadonlySet<string> = new Set([
   ...["TodoRead", "TodoWrite", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "ReportFindings"],
   ...["AskUserQuestion", "EnterPlanMode", "ExitPlanMode", "EnterWorktree", "ExitWorktree"],
 ]);
+/**
+ * The files Claude Code writes about its own work: the output of a task and the record of a session or a subagent. They
+ * hold the reason of a failed request, and Claude Code tells the model where the first of them are.
+ */
+const OWN_FILE = /[\\/]tasks[\\/]+[\w-]+\.output\b|(?:\bagent-[\w-]+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl\b/;
+/** Whether a call names such a file, in any of its arguments. */
+const readsOwnFile = (input: JsonValue | undefined): boolean => input !== undefined && OWN_FILE.test(JSON.stringify(input));
 /** Whether a built-in tool asks others. A tool of an app or an MCP server is not built in: its result is content. */
 const asksOthers = (name: string): boolean => !LOCAL_TOOLS.has(name) && !name.startsWith("mcp__");
 
@@ -110,9 +117,13 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
   const nameOf = (callId: JsonValue | undefined): string | undefined => (typeof callId === "string" ? toolByCall.get(callId) : undefined);
   const isLocal = (callId: JsonValue | undefined): boolean => LOCAL_TOOLS.has(nameOf(callId) ?? "");
 
+  /** The calls that name a file of Claude Code's own. */
+  const ownFileCalls = new Set<string>();
+  const readsOwn = (b: Json): boolean => typeof b["tool_use_id"] === "string" && ownFileCalls.has(b["tool_use_id"]);
   const noteCall = (block: JsonValue | undefined): void => {
     if (isObject(block) && block["type"] === "tool_use" && typeof block["id"] === "string" && typeof block["name"] === "string") {
       toolByCall.set(block["id"], block["name"]);
+      if (readsOwnFile(block["input"])) ownFileCalls.add(block["id"]);
     }
   };
 
@@ -226,11 +237,13 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     const isAnswer = (b: JsonValue): b is Json => {
       if (!isObject(b) || b["type"] !== "tool_result") return false;
       const name = nameOf(b["tool_use_id"]);
-      return name === undefined ? isReport : asksOthers(name);
+      return readsOwn(b) || (name === undefined ? isReport : asksOthers(name));
     };
     const answers = content.filter(isAnswer);
     if (answers.length === 0) return frame;
-    const knownOf = (b: Json): ReadonlySet<string> => (typeof b["tool_use_id"] === "string" ? failuresByCall.get(b["tool_use_id"]) : undefined) ?? new Set();
+    // A file of Claude Code's own can tell of any failure of the run.
+    const knownOf = (b: Json): ReadonlySet<string> =>
+      readsOwn(b) ? new Set([...failuresByCall.values()].flatMap((said) => [...said])) : (typeof b["tool_use_id"] === "string" ? failuresByCall.get(b["tool_use_id"]) : undefined) ?? new Set();
     const all = new Set(answers.flatMap((b) => [...knownOf(b)]));
     return changed(frame, {
       message: () => ({ ...message, content: content.map((b) => (isAnswer(b) ? changed(b, { content: (v) => answer(v, knownOf(b)), structuredContent: cleaned }) : b)) }),

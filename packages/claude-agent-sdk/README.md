@@ -560,7 +560,8 @@ const n = createClaudeNormalizer({ carryErrorText: true });
   without a known form, such as that of a custom header, is not found.
 - **The answer of a subagent and of a built-in tool that asks a service** can hold
   the reason of a failure without a sign of it. Known forms of keys are taken out
-  of every such answer, also out of an example in it that is no real key.
+  of every such answer, also out of an example in it that is no real key. The same
+  is done when a tool reads a log that Claude Code wrote of its own work.
 - **Any other tool call that did not fail is not looked at.** A shell command that prints
   its environment prints your API key too, because Claude Code hands its own
   environment to the shell. Give Claude Code only the variables it needs (`env`),

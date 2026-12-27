@@ -230,6 +230,27 @@ describe("the words of a failure", () => {
     expect(run([frame("user", { isReplay: true, message: { role: "user", content: `Is this right? ${KEY}` } }), result()]).wire).not.toContain("Is this right?");
   });
 
+  it.each([
+    ["Read", { file_path: "/tmp/x/tasks/a1b2c3.output" }],
+    ["Bash", { command: "tail -n 5 /tmp/x/tasks/a1b2c3.output" }],
+    ["Read", { file_path: "C:\\x\\tasks\\a1b2c3.output" }],
+    ["Grep", { pattern: "x", path: "/home/app/.claude/projects/p/0f8fad5b-d9cb-469f-a165-70867728950e.jsonl" }],
+    ["Read", { file_path: "/home/app/.claude/projects/p/subagents/agent-a1b2.jsonl" }],
+  ] as const)("%s reads a file that Claude Code wrote about its own work: %j", (name, input) => {
+    const go = (more: Json): Json[] => [
+      assistant("m0", [call("t0", "Agent")]),
+      task("task_notification", "t0", { status: "failed", summary: WORDS, output_file: "/tmp/x/tasks/a1b2c3.output" }),
+      assistant("m1", [{ type: "tool_use", id: "t1", name, input: more }]),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: `1 ${WORDS} 2` }] }, tool_use_result: { file: { content: WORDS } } }),
+      result(),
+    ];
+    const { wire, stored, done } = run(go({ ...input }));
+    expect(wire + stored).not.toContain(KEY);
+    expect(wire + stored).not.toContain("the reason");
+    expect(done.at(-1)?.outcome).toBe("ok");
+    expect(JSON.stringify(run(go({ file_path: "/srv/tasks.output" })).done.at(-1))).toContain(KEY);
+  });
+
   it("no other copy holds the key", () => {
     const frames = [
       assistant("m1", [call("t1", "Bash"), call("t2", "Bash"), call("t3", "Bash")]),
