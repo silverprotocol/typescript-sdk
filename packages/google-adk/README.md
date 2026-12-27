@@ -166,6 +166,7 @@ agEvents.push(...n.flush());        // seal anything still open
 >
 > - **Log the reason on your server.** It is in the ADK event, or in the error you caught.
 > - **To tell your users more,** write the text yourself: the `message` of `__host_error__` goes out as you wrote it. So does what an MCP server returns as its own error, a policy's reason for refusing a call, and ADK's fixed sentences such as `"Invocation was aborted by client."`.
+> - **An `Error` object** that a tool returns, or that stands in a node's output, goes out as its name and code only.
 > - **A tool of yours that returns `{ error: "…" }`** looks exactly like one that threw, so its text is left out too. Report the reason in another member, or turn the option on.
 > - **`createAdkNormalizer({ carryErrorText: true })`** sends the real texts. Known forms of keys, tokens and passwords are then removed. A secret without a known form can't be recognised, in these texts and in the ones that always go out.
 >

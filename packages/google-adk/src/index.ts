@@ -130,6 +130,7 @@ import {
   scrubbedResponse,
   carryNodeValue,
   changedOutputRendering,
+  withoutOauthEntries,
   reduceCarried,
   reduceCarriedOrThrow,
   scrubCredentialCallArgs,
@@ -5095,7 +5096,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // {name, message, ...own enumerable}. A member named __proto__ is
       // dropped first, at every depth (SPEC §13.7), so no reader below sees
       // one.
-      const read = withoutProtoMembers(native);
+      const read = withoutOauthEntries(withoutProtoMembers(native));
       const hostErr = hostErrorOf(read);
       if (hostErr !== undefined) {
         // Like the completion sentinel below, a host<->facet contract input

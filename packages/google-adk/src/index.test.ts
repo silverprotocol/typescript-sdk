@@ -4313,14 +4313,17 @@ describe("createAdkNormalizer — push() reads a live native as plain JSON (SPEC
     expect(raw(out, "route")).toBe("r");
   });
 
-  it("an Error becomes its name, message and code; its stack never rides", () => {
+  it("an Error becomes its name and code, with its message only when the app asks for the words of a failure; its stack never rides", () => {
     class QuotaError extends Error {
       override name = "QuotaError";
     }
     const withFields = Object.assign(new TypeError("bad input"), { code: "E1", detail: { retry: false } });
     const enumerableStack = new Error("s");
     Object.defineProperty(enumerableStack, "stack", { value: "at /Users/someone/app.ts:1:1", enumerable: true });
-    const out = pushAll(live({ output: { plain: new Error("returned as a value"), withFields, custom: new QuotaError("over"), enumerableStack } }));
+    const native = live({ output: { plain: new Error("returned as a value"), withFields, custom: new QuotaError("over"), enumerableStack } });
+    expect(raw(pushAll(native), "output")).toEqual({ plain: { name: "Error" }, withFields: { name: "TypeError", code: "E1" }, custom: { name: "QuotaError" }, enumerableStack: { name: "Error" } });
+    const n = createAdkNormalizer({ invokeId: "adk", carryErrorText: true });
+    const out = [...n.push(native), ...n.flush()];
     expect(raw(out, "output")).toEqual({
       plain: { name: "Error", message: "returned as a value" },
       withFields: { name: "TypeError", message: "bad input", code: "E1" },
@@ -4331,18 +4334,21 @@ describe("createAdkNormalizer — push() reads a live native as plain JSON (SPEC
     expect(JSON.stringify(out)).not.toContain("/Users/");
   });
 
-  it("a tool that returns an Error as its value: the response rides as {name, message}, not {}", () => {
+  it("a tool that returns an Error as its value: the response rides as its name, and its message with carryErrorText", () => {
     const native = live({
       content: { role: "user", parts: [{ functionResponse: { name: "t", id: "c1", response: new Error("returned as a value") } }] },
     });
-    const n = createAdkNormalizer({ invokeId: "adk" });
-    const out = [
-      ...n.push(live({ content: { role: "model", parts: [{ functionCall: { name: "t", id: "c1", args: {} } }] } })),
-      ...n.push(native),
-      ...n.flush(),
-    ];
-    expect(JSON.stringify(out.find((e) => e.type === "tool.done"))).toContain('"message":"returned as a value"');
-    expect(JSON.stringify(out)).not.toContain("stack");
+    for (const carryErrorText of [false, true]) {
+      const n = createAdkNormalizer({ invokeId: "adk", carryErrorText });
+      const out = [
+        ...n.push(live({ content: { role: "model", parts: [{ functionCall: { name: "t", id: "c1", args: {} } }] } })),
+        ...n.push(native),
+        ...n.flush(),
+      ];
+      expect(out.find((e) => e.type === "tool.done")).toMatchObject({ content: [{ data: { name: "Error" } }] });
+      expect(JSON.stringify(out).includes("returned as a value")).toBe(carryErrorText);
+      expect(JSON.stringify(out)).not.toContain("stack");
+    }
   });
 
   it("a native with nothing serializable (undefined, a function) is carried as ext.google.unparsed with a null native: no content", () => {
