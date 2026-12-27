@@ -4867,7 +4867,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         }
         case "compaction_item_created": {
           // Its raw events have sent it already. A stream without them brings it only here:
-          // it belongs to the open reply, and after that has closed it is only named.
+          // it belongs to the open reply, and after that has closed an event carries it whole.
           const item: unknown = event.item.rawItem;
           if (turnId !== undefined) emitCompaction(item);
           else if (isJsonObject(item) && !sentCompactions.has(compactionKey(item))) a.emitExt("openai", "unparsed", { name: "late-compaction", item: carriedToolConfig(item) });
