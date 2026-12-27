@@ -55,9 +55,8 @@
  * credential in either spelling. Every other snake_case member (`invocation_id`,
  * `actions.state_delta`, `long_running_tool_ids`, `turn_complete`, …) is not
  * read. A native that is not an ADK event rides `ext.google.unparsed` whole,
- * less the same omissions from `custom_metadata` and `actions.state_delta` as
- * from their camelCase spellings. This fixture contract is the camelCase wire
- * projection.
+ * less the metadata entries and the state entries under ADK's reserved names,
+ * each in both spellings. This fixture contract is the camelCase wire projection.
  *
  * NOTE on turn ids across invokes: a turn id is `turn_<invokeId>_<invocationId>`,
  * and its message id `msg_<turnId>`. ADK's `invocationId` alone is not unique
