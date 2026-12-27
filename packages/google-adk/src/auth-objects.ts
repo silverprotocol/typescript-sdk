@@ -323,6 +323,35 @@ export function holdsCredentialMaterial(v: unknown): boolean {
   return holdsAuthCredential(v) || holdsObject(v, (o) => isCredentialRequestResponse(o) || Object.keys(o).some(isAdkOauthStateKey));
 }
 
+function copyWithoutOauthEntries(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(copyWithoutOauthEntries);
+  if (!isJsonObject(v)) return v;
+  return Object.fromEntries(
+    Object.entries(v)
+      .filter(([k]) => !isAdkOauthStateKey(k))
+      .map(([k, x]): [string, JsonValue] => [k, copyWithoutOauthEntries(x)]),
+  );
+}
+
+/** A native without the entries under an OAuth-flow state key, at every depth.
+ *  push() reads every native through this one, so no reader and no carry has to
+ *  know of them. A node's `output` stays: ADK can write it as a text as well, and
+ *  only the whole output tells that text (changedOutputRendering); its own carry
+ *  leaves the entries out. So does shared state, where spec §8.0 item 28 (b) reaches
+ *  an entry by its own name and not inside another entry's value (scrubStateMap). */
+export function withoutOauthEntries(native: JsonValue): JsonValue {
+  if (!holdsObject(native, (o) => Object.keys(o).some(isAdkOauthStateKey))) return native;
+  const out = copyWithoutOauthEntries(native);
+  if (!isJsonObject(native) || !isJsonObject(out)) return out;
+  const { output, actions } = native;
+  const state = isJsonObject(actions) ? actions["stateDelta"] : undefined;
+  return {
+    ...out,
+    ...(output !== undefined ? { output } : {}),
+    ...(state !== undefined && isJsonObject(out["actions"]) ? { actions: { ...out["actions"], stateDelta: state } } : {}),
+  };
+}
+
 /** A response named adk_request_credential (a functionResponse object). */
 function isCredentialRequestResponse(v: { readonly [k: string]: unknown }): boolean {
   return v["name"] === ADK_REQUEST_CREDENTIAL && Object.hasOwn(v, "name") && Object.hasOwn(v, "response");
@@ -380,7 +409,7 @@ function canonicalJson(v: JsonValue): string {
 /** A node-data value for a provider-raw carry. `changed` says whether the
  *  reduction altered it; `undefined` omits the unit. */
 export function carryNodeValue(raw: unknown): { value: JsonValue; changed: boolean } | undefined {
-  if (!holdsAuthCredential(raw) && !holdsObject(raw, isCredentialRequestResponse))
+  if (!holdsCredentialMaterial(raw))
     return { value: JsonValue.parse(raw), changed: false };
   try {
     const before = JsonValue.parse(JSON.parse(JSON.stringify(raw)));
@@ -397,7 +426,7 @@ export function carryNodeValue(raw: unknown): { value: JsonValue; changed: boole
 export function changedOutputRendering(output: unknown): string | undefined {
   if (output === undefined || output === null || typeof output !== "object") return undefined;
   // Detection first, so an output holding neither is never parsed here.
-  if (!holdsAuthCredential(output) && !holdsObject(output, isCredentialRequestResponse)) return undefined;
+  if (!holdsCredentialMaterial(output)) return undefined;
   const carried = carryNodeValue(output);
   if (carried !== undefined && !carried.changed) return undefined;
   try {
