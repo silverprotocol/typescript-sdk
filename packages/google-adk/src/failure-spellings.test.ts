@@ -39,7 +39,7 @@ describe("createAdkNormalizer — copies of a failure's message, in either spell
     }
   });
 
-  it("a text no failure reported is carried as it is", () => {
-    expect(wire({ errorMessage: ONE }, TWO)).toContain("key=second");
+  it("a text no failure reported is carried, without its key", () => {
+    expect(wire({ errorMessage: ONE }, TWO)).toContain("key=[removed]");
   });
 });

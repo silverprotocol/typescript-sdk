@@ -114,6 +114,7 @@ import {
   type Normalizer,
   StreamAssembler,
   type ToolOutcome,
+  publicErrorText,
   toJsonValueSafe,
   withAtomicPush,
 } from "@silverprotocol/core";
@@ -132,6 +133,18 @@ import {
   scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
+import {
+  ADK_CONFIRMATION_PENDING_ERROR,
+  ADK_POLICY_REJECTION_PREFIX,
+  ADK_REJECTION_ERRORS,
+  type FailureRules,
+  failureText,
+  RELAY_FAILURE_STATEMENT,
+  rememberReplaced,
+  UNCODED_ERROR_STATEMENT,
+  withoutCopies,
+  withPublicResponses,
+} from "./failure-text.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
 import { emitUnknownNative, holdsUnknownNative, isUnknownPart, readableEvent } from "./unknown-native.js";
@@ -655,14 +668,12 @@ function nativeWithoutReservedState(native: JsonValue): JsonValue {
 // without a code. So the facet leaves the text of all of them out and emits one
 // fixed statement in its place, which says nothing that depends on it. The text
 // stays in the ADK event.
-const UNCODED_ERROR_STATEMENT = "ADK reported an error message without an error code. The message is left out.";
 
 // ADK-Python's relay reports the same failures with a code, A2A_CLIENT_ERROR,
 // and records each message in an `a2a:error` entry too. The text is as it is
 // above (it can hold the address the host reads the agent card from), so it is
 // left out as well, and the code is kept. A failure the remote agent reported
 // itself has another code (A2A_TASK_FAILED) and no such entry: its message rides.
-const RELAY_FAILURE_STATEMENT = "ADK reported that a call to a remote agent failed. The message is left out.";
 const ADK_RELAY_FAILURE_CODE = "A2A_CLIENT_ERROR";
 
 /** Whether a native event reports a failure of the relay's own call to a
@@ -689,12 +700,14 @@ function hasUncodedError(code: unknown, message: unknown): boolean {
   return !isErrorCode(code) && message !== undefined && message !== null;
 }
 
-/** The fixed statement that stands in for a native event's error message, or
- *  undefined when there is no message or it may be emitted. */
+/** What goes out in place of a native event's error message: a fixed statement,
+ *  or its own words without known forms of keys (failureText). Undefined when
+ *  there is no message, or one that is no text. */
 function statementFor(code: unknown, message: unknown, native: object): string | undefined {
   if (message === undefined || message === null) return undefined;
   if (!isErrorCode(code)) return UNCODED_ERROR_STATEMENT;
-  return isRelayFailure(code, native) ? RELAY_FAILURE_STATEMENT : undefined;
+  if (isRelayFailure(code, native)) return RELAY_FAILURE_STATEMENT;
+  return typeof message === "string" ? failureText(message) : undefined;
 }
 
 /** A native finish reason or error code as a string, for the members that hold
@@ -704,103 +717,103 @@ function wireText(value: unknown): string | undefined {
   return typeof value === "number" || typeof value === "boolean" ? String(value) : undefined;
 }
 
-/** A native carried as `ext.google.unparsed` with an error message that may not
- *  be emitted (statementFor) replaced by its statement, in either spelling, as
- *  a new value. A code in one spelling is the native's code, whatever the other
- *  holds. */
+/** The error code that decides about a native's message: a code in one spelling
+ *  is the native's code, whatever the other holds. */
+function codeOfNative(native: { readonly [k: string]: JsonValue }): JsonValue | undefined {
+  return isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
+}
+
+/** A native the facet carries unparsed, with every error message in it, in either
+ *  spelling and at any depth, replaced by its statement (statementFor), as a new
+ *  value. The content of a function response is not read here. */
 function nativeWithErrorStatement(native: JsonValue): JsonValue {
+  if (Array.isArray(native)) return native.map((v) => nativeWithErrorStatement(v));
   if (!isJsonObject(native)) return native;
-  const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
-  const statement = statementFor(code, native["errorMessage"] ?? native["error_message"], native);
-  if (statement === undefined) return native;
-  const out = Object.entries(native)
-    .filter(([k]) => k !== "__proto__")
-    .map(([k, v]): [string, JsonValue] => ((k === "errorMessage" || k === "error_message") && v !== null ? [k, statement] : [k, v]));
-  return Object.fromEntries(out);
+  const statement = statementFor(codeOfNative(native), native["errorMessage"] ?? native["error_message"], native);
+  return Object.fromEntries(
+    Object.entries(native).flatMap(([k, v]): Array<[string, JsonValue]> => {
+      if ((k === "errorMessage" || k === "error_message") && v !== null && statement !== undefined) return [[k, statement]];
+      if (k === "errorCode" || k === "error_code") {
+        return [[k, typeof v === "string" ? publicErrorText(v) : v]];
+      }
+      return [[k, k === "functionResponse" || k === "function_response" ? v : nativeWithErrorStatement(v)]];
+    }),
+  );
 }
 
-// A relay in ADK-Python's task mode repeats the message of its failed call: as
-// the `error` of the node's output, then as the `error` of the function response
-// its caller gets. Neither has a mark, but the failure event comes first. So the
-// message of such an event is kept for the invoke, and an exact copy of it in an
-// `error` member of a later response or output is left out too. A failure the
-// remote agent reported has an `a2a:task_id` entry, and its copies ride.
-
-/** The messages of a failed call the relay reports in an event of its own, in
- *  either spelling, with the statement that stands in for each: a message
- *  statementFor leaves out, on an event with no content and no `a2a:task_id`
- *  entry. */
-function withheldFailures(native: JsonValue): Array<{ message: string; statement: string }> {
-  if (!isJsonObject(native)) return [];
-  const code = isErrorCode(native["errorCode"]) ? native["errorCode"] : native["error_code"];
+/** Every error message of a native, at any depth, with what stands in for it. */
+function rememberMessages(native: JsonValue, rules: FailureRules): void {
+  if (Array.isArray(native)) return native.forEach((v) => rememberMessages(v, rules));
+  if (!isJsonObject(native)) return;
+  // What a remote agent reported itself has a task id, or stands beside content:
+  // copies of it ride, less known forms of keys.
   const content = native["content"];
-  if (isJsonObject(content) && Array.isArray(content["parts"]) && content["parts"].length > 0) return [];
-  const ofRemoteTask = ["customMetadata", "custom_metadata"].some((key) => {
-    const metadata = native[key];
-    return isJsonObject(metadata) && Object.hasOwn(metadata, "a2a:task_id");
-  });
-  if (ofRemoteTask) return [];
-  return [native["errorMessage"], native["error_message"]].flatMap((message) => {
-    if (typeof message !== "string" || message === "") return [];
-    const statement = statementFor(code, message, native);
-    return statement === undefined ? [] : [{ message, statement }];
+  const reported =
+    (isJsonObject(content) && Array.isArray(content["parts"]) && content["parts"].length > 0) ||
+    ["customMetadata", "custom_metadata"].some((key) => {
+      const metadata = native[key];
+      return isJsonObject(metadata) && Object.hasOwn(metadata, "a2a:task_id");
+    });
+  for (const message of [native["errorMessage"], native["error_message"]]) {
+    const statement = reported && typeof message === "string" ? publicErrorText(message) : statementFor(codeOfNative(native), message, native);
+    if (typeof message === "string" && statement !== undefined) rememberReplaced(rules.known, message, statement);
+  }
+}
+
+// ADK and an app repeat a failure's text: a relay in ADK-Python's task mode as the
+// `error` of the node's output and of the response its caller gets, a callback in
+// the shared state. The failure comes first or in the same event. So the texts that
+// were replaced are kept for the invoke, and an exact copy of one is replaced too.
+
+/** A native without the words of a failed tool (withPublicResponses) and without
+ *  exact copies of the texts replaced so far, its own included. Its own error
+ *  message stays, for the readers that compare it. */
+function nativeWithPublicFailures(native: JsonValue, rules: FailureRules): JsonValue {
+  if (!isJsonObject(native)) return native;
+  const mapped = isAdkEvent(native);
+  rememberMessages(native, rules);
+  // The copies first: in a response, one of a withheld message has a statement of its own.
+  const copied = (value: JsonValue, inResult = false): JsonValue => withoutCopies(value, rules.known, inResult);
+  const holders: ReadonlySet<string> = new Set(["output", "customMetadata", "custom_metadata"]);
+  const states: ReadonlySet<string> = new Set(["stateDelta", "state_delta", "agentState", "agent_state"]);
+  const members = (holder: { readonly [k: string]: JsonValue }, f: (k: string, v: JsonValue) => JsonValue): JsonValue => {
+    const entries = Object.entries(holder);
+    const out = entries.map(([k, v]): [string, JsonValue] => [k, f(k, v)]);
+    return out.some(([, v], i) => v !== entries[i]?.[1]) ? Object.fromEntries(out) : holder;
+  };
+  const content = (value: JsonValue): JsonValue => withPublicResponses(withResponses(value, (response) => copied(response, true)), rules);
+  // The responses first, so that the event's own copies of their texts are known.
+  const answered = members(native, (k, v) => (mapped && k !== "content" && k !== "actions" ? v : content(v)));
+  if (!isJsonObject(answered) || rules.known.size === 0) return answered;
+  // ADK can write a node's output as a text as well: that text follows the output.
+  const output = answered["output"];
+  const after = output === undefined ? undefined : copied(output);
+  const rendered = typeof output === "object" && after !== output ? new Map([[JSON.stringify(output), JSON.stringify(after)]]) : undefined;
+  return members(answered, (k, v) => {
+    if (holders.has(k)) return copied(v);
+    if (k === "actions" && isJsonObject(v)) return members(v, (m, state) => (states.has(m) ? copied(state) : state));
+    if (k === "content" && isJsonObject(v) && rendered !== undefined && Array.isArray(v["parts"]))
+      return { ...v, parts: v["parts"].map((part) => (isJsonObject(part) && typeof part["text"] === "string" ? { ...part, text: rendered.get(part["text"]) ?? part["text"] } : part)) };
+    return v;
   });
 }
 
-/** What stands in for an `error` that is a copy of a withheld message. ADK's own
- *  approval texts hold nothing of a failure, and classifyFunctionResponse reads
- *  them, so they stay; of a policy rejection, ADK's opening sentence does. */
-function copyStandIn(text: string, withheld: ReadonlyMap<string, string>): string | undefined {
-  const statement = withheld.get(text);
-  if (statement === undefined || text === ADK_CONFIRMATION_PENDING_ERROR || ADK_REJECTION_ERRORS.has(text)) return undefined;
-  return text.startsWith(ADK_POLICY_REJECTION_PREFIX) ? ADK_POLICY_REJECTION_PREFIX : statement;
-}
-
-/** A value with each `error` member, at every depth, that is exactly a withheld
- *  message replaced by its statement: the value itself when it holds none. */
-function withoutWithheldErrors(value: JsonValue, withheld: ReadonlyMap<string, string>): JsonValue {
+/** A value with f applied to the `response` of every function response in it. */
+function withResponses(value: JsonValue, f: (response: JsonValue) => JsonValue): JsonValue {
+  const each = (v: JsonValue, k: string | undefined): JsonValue => {
+    if (typeof v !== "object" || v === null || k === "args") return v;
+    if ((k === "functionResponse" || k === "function_response") && isJsonObject(v))
+      return v["response"] === undefined ? v : { ...v, response: f(v["response"]) };
+    return withResponses(v, f);
+  };
   if (Array.isArray(value)) {
-    const out = value.map((v) => withoutWithheldErrors(v, withheld));
+    const out = value.map((v) => each(v, undefined));
     return out.some((v, i) => v !== value[i]) ? out : value;
   }
   if (!isJsonObject(value)) return value;
-  let changed = false;
-  const out = Object.entries(value).map(([k, v]): [string, JsonValue] => {
-    const next = (k === "error" && typeof v === "string" ? copyStandIn(v, withheld) : undefined) ?? withoutWithheldErrors(v, withheld);
-    if (next !== v) changed = true;
-    return [k, next];
-  });
-  return changed ? Object.fromEntries(out) : value;
-}
-
-/** A native with withoutWithheldErrors applied to its `output` and to each
- *  `functionResponse`'s `response`, and to each part the facet carries as it came
- *  (one with a `function_response` is such a part).
- *  Nothing else is read, and the argument is not changed. */
-function nativeWithoutWithheldErrors(native: JsonValue, withheld: ReadonlyMap<string, string>): JsonValue {
-  if (withheld.size === 0 || !isJsonObject(native)) return native;
-  const mapped = (holder: { readonly [k: string]: JsonValue }, key: string, f: (v: JsonValue) => JsonValue): { readonly [k: string]: JsonValue } => {
-    const value = holder[key];
-    if (value === undefined) return holder;
-    const next = f(value);
-    return next === value ? holder : Object.fromEntries(Object.entries(holder).map(([k, v]): [string, JsonValue] => [k, k === key ? next : v]));
-  };
-  const response = (part: JsonValue): JsonValue =>
-    isUnknownPart(part)
-      ? withoutWithheldErrors(part, withheld)
-      : isJsonObject(part)
-      ? mapped(part, "functionResponse", (fr) => (isJsonObject(fr) ? mapped(fr, "response", (v) => withoutWithheldErrors(v, withheld)) : fr))
-      : part;
-  const parts = (v: JsonValue): JsonValue => {
-    if (!Array.isArray(v)) return v;
-    const out = v.map(response);
-    return out.some((part, i) => part !== v[i]) ? out : v;
-  };
-  return mapped(
-    mapped(native, "output", (v) => withoutWithheldErrors(v, withheld)),
-    "content",
-    (content) => (isJsonObject(content) ? mapped(content, "parts", parts) : content),
-  );
+  const entries = Object.entries(value);
+  const out = entries.map(([k, v]): [string, JsonValue] => [k, each(v, k)]);
+  return out.some(([, v], i) => v !== entries[i]?.[1]) ? Object.fromEntries(out) : value;
 }
 
 /** The number of leading content parts a relayed event keeps (the parts of
@@ -993,7 +1006,7 @@ function continuesCall(previous: CallReport, next: Omit<CallReport, "slot">): bo
  *  undefined (see maybeCloseTurn). */
 function errorCloseOf(event: AdkEvent): { code?: string; message: string } | undefined {
   if (event.errorCode === undefined || event.errorMessage === undefined) return undefined;
-  return { ...(isErrorCode(event.errorCode) ? { code: event.errorCode } : {}), message: statementFor(event.errorCode, event.errorMessage, event) ?? event.errorMessage };
+  return { ...(isErrorCode(event.errorCode) ? { code: publicErrorText(event.errorCode) } : {}), message: statementFor(event.errorCode, event.errorMessage, event) ?? event.errorMessage };
 }
 
 /** Whether an event holds an error, with its code and message, and nothing else
@@ -1502,13 +1515,7 @@ function turnKey(ev: AdkEvent): string | undefined {
 // `content` always carries the response verbatim (functionResponseToToolDoneFields).
 // Literals pinned at @google/adk 2.1.0: function_tool.js:144,
 // security_plugin.js:75 and :113, run_skill_inline_script_tool.js:160-163.
-const ADK_REJECTION_ERRORS: ReadonlySet<string> = new Set([
-  "This tool call is rejected.",
-  "Tool call rejected from confirmation flow.",
-]);
-const ADK_POLICY_REJECTION_PREFIX = "This tool call is rejected by policy engine.";
 const ADK_REJECTION_ERROR_CODE = "CONFIRMATION_REJECTED";
-const ADK_CONFIRMATION_PENDING_ERROR = "This tool call requires confirmation, please approve or reject.";
 
 type ToolResultClassification = {
   outcome: ToolOutcome;
@@ -1552,7 +1559,7 @@ function classifyFunctionResponse(
       outcome: "error",
       isError: true,
       ...(typeof error === "string" ? { errorText: error } : {}),
-      ...(code !== undefined ? { errorCode: code } : {}),
+      ...(code !== undefined ? { errorCode: publicErrorText(code) } : {}),
     };
   }
   return { outcome: "ok" };
@@ -2800,7 +2807,23 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // The per-invoke id stem, drawn ONCE here, OUTSIDE the inner, so a rebuild
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
-  return withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent });
+  const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent });
+  return { push: (native) => inner.push(hostErrorAsNative(native)), flush: () => inner.flush() };
+}
+
+/** A caught Error that is the host-error sentinel, as a plain native with its
+ *  usage: core keeps only the short facts of an Error. Any other value comes back
+ *  as it is. */
+function hostErrorAsNative(native: unknown): unknown {
+  const raw = native;
+  try {
+    if (!(raw instanceof Error) || Reflect.get(raw, "type") !== ADK_HOST_ERROR_TYPE) return native;
+    const code: unknown = Reflect.get(raw, "code");
+    const usage = toJsonValueSafe(Reflect.get(raw, "usage") ?? null);
+    return { type: ADK_HOST_ERROR_TYPE, code: typeof code === "string" ? code : "", message: raw.message, ...(usage !== null ? { usage } : {}) };
+  } catch {
+    return native;
+  }
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem (as the
@@ -3037,8 +3060,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // instance (one invoke, per §8.0's lifetime rule).
   // Per-turn, per-kind block ordinals (INV-BLOCK); lives as long as the invoke.
   const blockIds: BlockIdMint = new Map();
-  // Each withheld message of a failed relay call this invoke, with its statement.
-  const withheldMessages = new Map<string, string>();
+  // The last texts that were replaced, with what stands in for each.
+  const failures: FailureRules = { known: new Map() };
   const toolCallMint: ToolCallMintState = {
     nextOrdinal: 0,
     openWindowCounts: new Map<string, Map<string, number>>(),
@@ -3240,7 +3263,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     markClosed(turnId);
     const nativeFinish = event.finishReason ?? event.errorCode;
     const finish = resolveFinishReason(nativeFinish);
-    const rawFinish = wireText(nativeFinish);
+    const nativeText = wireText(nativeFinish);
+    const rawFinish = nativeText === undefined ? undefined : publicErrorText(nativeText);
     // Lossy finish mappings (resolveFinishReason's lossy arms) land the wire
     // string as `message.metadata` before the message seals — the SAME
     // channel + key the vercel-ai facet uses for this datum
@@ -3355,7 +3379,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  complete. With no turn open, a fresh terminal turn carries the error, so
    *  it is never start-less. */
   let hostErrorTurns = 0;
-  function hostError(err: AdkHostError): void {
+  function hostError(hostErr: AdkHostError): void {
+    const err: AdkHostError = { ...hostErr, code: publicErrorText(hostErr.code), message: failures.known.get(hostErr.message) ?? publicErrorText(hostErr.message) };
     let closed = 0;
     for (const turnId of [...openTurns].reverse()) {
       if (closedTurns.has(turnId)) continue;
@@ -3799,15 +3824,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         if (hostCompletion) hostComplete();
         return a.drain();
       }
-      // A copy of a message withheld earlier in the invoke is replaced before
-      // any reader sees it (see withheldFailures).
+      // The words of a failed tool, and copies of a text that was replaced, are
+      // replaced before any reader sees them (see nativeWithPublicFailures).
       // An ADK event is read without its empty members and those of a type the
       // facet does not read (readableEvent).
       const { event: readable, leftOut } = isAdkEvent(read) ? readableEvent(read) : { event: read, leftOut: false };
       // A failure whose code is null is a failure with a code that is no text.
       const failure = isJsonObject(read) && read["errorCode"] === null && read["errorMessage"] !== null && read["errorMessage"] !== undefined;
-      const json = nativeWithoutWithheldErrors(failure && isJsonObject(readable) ? { ...readable, errorCode: null } : readable, withheldMessages);
-      for (const { message, statement } of withheldFailures(json)) withheldMessages.set(message, statement);
+      const json = nativeWithPublicFailures(failure && isJsonObject(readable) ? { ...readable, errorCode: null } : readable, failures);
       // A relayed repeat of the forwarded request: its parts are removed before
       // any reader sees the event, and drive() marks how many were removed.
       const keep = relayEchoKeep(json);
