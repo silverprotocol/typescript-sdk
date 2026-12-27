@@ -231,6 +231,7 @@ const PACKAGES: Record<string, OddInputOptions> = {
     create: () => createOpenaiNormalizer({ invokeId: "i" }),
     streams: recorded("openai"),
     later: (text) => [
+      { type: "raw_model_stream_event", data: { type: "response_started" } }, // the SDK sends it before each reply
       response({ type: "response.created", response: { id: "late", model: "m" } }),
       response({ type: "response.output_item.added", output_index: 0, item: { type: "message", id: "late_m", role: "assistant", status: "in_progress", content: [] } }),
       response({ type: "response.output_text.delta", item_id: "late_m", output_index: 0, content_index: 0, delta: text }),
