@@ -536,7 +536,7 @@ code, not the words:
 
 | What failed | What the client reads |
 | --- | --- |
-| A request to the model, a run, a subagent | `The request failed. Details are not shown.` |
+| A request to the model, a run, a subagent, a slash command such as `/compact` | `The request failed. Details are not shown.` |
 | A tool of your app or of an MCP server; a call that Claude Code did not run | `The tool call failed. Details are not shown.` |
 | A built-in tool, such as a command that ends with an error or a missing file | the tool's own words |
 | A call that a person, a rule or a hook refused | the reason they gave |

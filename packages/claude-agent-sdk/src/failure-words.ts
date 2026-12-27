@@ -3,7 +3,8 @@
  * of them. Claude Code repeats the text of one failure in several members and
  * in several frames, so a frame is read here once, before anything is mapped.
  */
-import { failureOf, type JsonValue, publicErrorCode, publicErrorText } from "@silverprotocol/core";
+import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNative } from "@silverprotocol/core";
+import { readPassedOn, readUndeclared, readUndeclaredMembers } from "./declared-members.js";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -34,10 +35,22 @@ const SUBAGENT_REQUEST_FAILED = /^\s*Agent terminated early due to an API error/
 /** The same in older versions, in a result that counts as successful. */
 const REQUEST_FAILED_TEXT = /^\s*API Error: /;
 
-/** The plain text of a tool result's content. */
+/** The plain text of a list of parts. */
 function textOf(content: JsonValue | undefined): string {
   if (typeof content === "string") return content;
   return Array.isArray(content) ? content.map((p) => (isObject(p) && typeof p["text"] === "string" ? p["text"] : "")).join("\n") : "";
+}
+
+/** What older versions write when `/compact` fails, in a message without any mark. */
+const COMPACT_FAILED = /^\s*Error during compaction: /;
+/** A slash command that failed: Claude Code answers with its words in an ordinary message, and the run counts as successful. */
+function isFailedCommand(frame: Json, words: string): boolean {
+  const outcome = frame["local_command_outcome"];
+  const source = frame["local_command_source"];
+  if (isObject(outcome) && outcome["kind"] === "failed") return true;
+  if (typeof source === "string") return source.startsWith("<local-command-stderr>");
+  const message = frame["message"];
+  return isObject(message) && message["model"] === "<synthetic>" && COMPACT_FAILED.test(words);
 }
 
 /**
@@ -51,6 +64,8 @@ function textOf(content: JsonValue | undefined): string {
 export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonValue {
   /** The tool each call names, from the calls seen so far. */
   const toolByCall = new Map<string, string>();
+  /** What the last slash command that failed said: the result of its run repeats it. */
+  let commandSaid: string | undefined;
   // Where nothing was said, nothing is put in its place.
   const request = (text: string): string => (text === "" ? "" : failureOf("request", { text }, carry).message);
   const tool = (text: string): string => (text === "" ? "" : failureOf("tool", { text }, carry).message);
@@ -63,6 +78,11 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
   const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
   const text = (v: JsonValue): JsonValue => (typeof v === "string" ? publicErrorText(v) : v);
   const said = (v: JsonValue): JsonValue => (typeof v === "string" ? request(v) : v);
+  /** A member nobody declared, by what its name says. */
+  const unread = (name: string, v: JsonValue): JsonValue | undefined => {
+    const read = publicNative({ [name]: v }, { carryErrorText: carry });
+    return isObject(read) ? read[name] : undefined;
+  };
   const builtIn = (callId: JsonValue | undefined): boolean => {
     const name = typeof callId === "string" ? toolByCall.get(callId) : undefined;
     return name !== undefined && !name.startsWith("mcp__");
@@ -76,27 +96,41 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     }
   };
 
+  /** The API's account of an error beside a message. It holds the server's text once more, beside what a host needs to
+   *  offer a fix. */
+  const codes = {
+    api_error: code,
+    api_error_code: code,
+    api_error_params: (v: JsonValue): JsonValue => (isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["server_message", "remedy"]), unread), { server_message: said })) : said(v)),
+    local_command_source: text,
+  };
+
   function assistant(frame: Json): Json {
     const message = frame["message"];
     const blocks = isObject(message) && Array.isArray(message["content"]) ? message["content"] : [];
     blocks.forEach(noteCall);
     const error = frame["error"];
-    if (error === undefined || error === null) return frame;
+    if (error === undefined || error === null) {
+      const words = textOf(blocks);
+      if (!isFailedCommand(frame, words)) return changed(frame, codes);
+      commandSaid = words;
+    }
     const content = blocks.map((b) => (isObject(b) && b["type"] === "text" ? changed(b, { text: said }) : b));
     return changed(frame, {
       message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? content : c), stop_details: cleaned }) : m),
       error: (v) => (typeof v === "string" ? (publicErrorCode(v) ?? "unknown") : v),
-      api_error: code,
-      api_error_code: code,
-      // Holds the server's text once more, beside what a host needs to offer a fix.
-      api_error_params: (v) => (isObject(v) ? cleaned(changed(v, { server_message: said })) : said(v)),
+      ...codes,
     });
   }
 
   function result(frame: Json): Json {
     const answered = frame["subtype"] === "success";
     // Why the model stopped is no failure's text, and stays.
-    if (answered && frame["is_error"] !== true) return changed(frame, { stop_reason: text });
+    if (answered && frame["is_error"] !== true) {
+      const repeated = commandSaid !== undefined && frame["result"] === commandSaid;
+      commandSaid = undefined;
+      return changed(frame, { stop_reason: text, ...(repeated ? { result: said } : {}) });
+    }
     return changed(frame, { stop_reason: text, result: said, errors: texts, api_error_code: code, startup_failure_reason: code });
   }
 
@@ -129,7 +163,7 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     // The sibling repeats the content of the frame's one result. The tool's own `_meta` is no result (SPEC §2.1) and stays.
     const sibling = (v: JsonValue): JsonValue | undefined => {
       if (carry || kept.size === failed.length) return cleaned(v);
-      return isObject(v) ? cleaned(changed(v, { content: () => undefined, structuredContent: () => undefined })) : undefined;
+      return isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["_meta"]), unread), { content: () => undefined, structuredContent: () => undefined })) : undefined;
     };
     return changed(frame, {
       message: () => ({ ...message, content: content.map(block) }),
@@ -145,7 +179,7 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     const answer = (v: JsonValue): JsonValue =>
       Array.isArray(v) ? v.map((p) => (isObject(p) && typeof p["text"] === "string" && REQUEST_FAILED_TEXT.test(p["text"]) ? changed(p, { text: said }) : p)) : v;
     const results = content.map((b) => (isObject(b) && b["type"] === "tool_result" && isSubagent(b["tool_use_id"]) ? changed(b, { content: answer }) : b));
-    return changed(frame, { message: () => ({ ...message, content: results }), tool_use_result: () => changed(report, { content: answer }) });
+    return changed(frame, { message: () => ({ ...message, content: results }), tool_use_result: () => changed(readUndeclared(report, new Set(["content", "prompt", "description"]), unread), { content: answer }) });
   }
 
   function system(frame: Json): Json {
@@ -153,7 +187,12 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     const taskSaid = builtIn(frame["tool_use_id"]) && !isSubagent(frame["tool_use_id"]) ? text : said;
     switch (frame["subtype"]) {
       case "task_notification":
-        return frame["status"] === "failed" ? changed(frame, { summary: taskSaid }) : frame;
+        return changed(frame, {
+          ...(frame["status"] === "failed" ? { summary: taskSaid } : {}),
+          failure: (v) => (isObject(v) ? changed(readUndeclared(v, new Set(["message", "details"]), unread), { message: taskSaid, details: taskSaid }) : taskSaid(v)),
+        });
+      case "local_command_output":
+        return changed(frame, { content: (v) => (typeof v === "string" && v.startsWith("<local-command-stderr>") ? said(v) : v) });
       case "task_updated":
         return changed(frame, { patch: (p) => (isObject(p) ? changed(p, { error: said }) : p) });
       case "hook_progress":
@@ -179,8 +218,9 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     }
   }
 
-  return (frame) => {
-    if (!isObject(frame)) return frame;
+  return (native) => {
+    if (!isObject(native)) return native;
+    const frame = readPassedOn(readUndeclaredMembers(native, unread), unread);
     switch (frame["type"]) {
       case "assistant":
         return assistant(frame);
