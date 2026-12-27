@@ -197,7 +197,8 @@ describe("a failure inside an event that is carried whole", () => {
   });
 
   it("an exception that was handed over as an event", () => {
-    expect(carriedText([live], false)).toContain('"native":{"name":"Error","code":"ECONNRESET"}');
+    expect(carriedText([live], false)).not.toContain("x-any-name");
+    expect(one(run([live]).events, "ext.openai.unparsed")).toMatchObject({ native: { name: "Error", code: "ECONNRESET" } });
     expect(carriedText([live], true)).toContain(CLEAN);
   });
 
