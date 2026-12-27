@@ -268,6 +268,13 @@ describe("the words of a failure", () => {
     expect(run(frames).wire.split(KEY).length).toBeGreaterThan(3);
   });
 
+  it("a payment that is due has the code of a billing failure, from the message or from the result alone", () => {
+    const due: Json = { is_error: true, result: WORDS, api_error_status: 402 };
+    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 402 }), result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
+    expect(run([result(due)]).evs.at(-1)).toMatchObject({ code: "billing_error", retriable: false });
+    expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 400 }), result({ ...due, api_error_status: 400 })]).evs.at(-1)).toMatchObject({ code: "unknown" });
+  });
+
   it("the frames the app pushed are not changed", () => {
     const frames = FAILURES["a tool server or a tool of the app fails"] ?? [];
     const before = JSON.stringify(frames);
