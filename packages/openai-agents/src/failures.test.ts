@@ -3,7 +3,7 @@
  * text and the code by default, the reason with `carryErrorText`, and never a known form of a key.
  */
 import { describe, expect, it } from "vitest";
-import { AgEvent, INVALID_REQUEST_TEXT, type JsonValue, REQUEST_FAILED, Reducer, TOOL_FAILED, UnsupportedOptionError } from "@silverprotocol/core";
+import { AgEvent, INVALID_REQUEST_TEXT, type JsonValue, publicNative, REQUEST_FAILED, Reducer, TOOL_FAILED, UnsupportedOptionError } from "@silverprotocol/core";
 import { createOpenaiNormalizer } from "./index.js";
 
 type Json = { [k: string]: JsonValue };
@@ -162,6 +162,21 @@ describe("a failure inside an event that is carried whole", () => {
   ];
   it.each(NAMED)("%s: its words are replaced, or go out on request", (_, native) => {
     for (const carryErrorText of [false, true]) expect(carriedText([native], carryErrorText)).toContain("K1");
+  });
+
+  // What the SDK wrote for a tool that threw, inside an event of an unknown kind.
+  const RESULTS: [string, Json][] = [
+    ["a function tool's sentence", { type: "function_call_result", output: SDK_SAID }],
+    ["the sentence in a text part", { type: "function_call_result", output: [{ type: "input_text", text: SDK_SAID }] }],
+    ["a shell result", { type: "shell_call_output", output: [entry("", REASON, null)] }],
+    ["a patch result", { type: "apply_patch_call_output", status: "failed", output: REASON }],
+  ];
+  it.each(RESULTS)("%s: replaced as in its place, or goes out on request", (_, result) => {
+    const native = { type: "later", keep: "K1", wrapped: [{ item: result }] };
+    expect(carriedText([native], false)).toContain(TOOL_FAILED);
+    expect(carriedText([native], true)).toContain("K1");
+    // The control: core alone doesn't know the form.
+    expect(JSON.stringify(publicNative(native, { carryErrorText: false }))).toContain("city service");
   });
 
   it("any other text in it loses known forms of keys, whatever its name says", () => {

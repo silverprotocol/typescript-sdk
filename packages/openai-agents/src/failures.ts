@@ -68,10 +68,22 @@ export function failureTexts(carry: boolean) {
     return { text, ...(code !== undefined ? { code } : {}), ...(Object.keys(object).length > 0 ? { object } : {}) };
   }
 
+  /** What the SDK wrote for a tool of the app that threw, wherever it stands in a value. Core
+   *  can't know these forms: nothing in them is named for an error. */
+  function toolFailures(value: JsonValue): JsonValue {
+    if (typeof value === "string") return functionText(value);
+    if (Array.isArray(value)) return value.map(toolFailures);
+    if (!isObject(value)) return value;
+    const { type, status, output } = value;
+    if (type === "shell_call_output" && output !== undefined) return { ...value, output: shellOutput(output) };
+    if (type === "apply_patch_call_output" && typeof output === "string") return { ...value, output: patchText(status, output) };
+    return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, toolFailures(v)]));
+  }
+
   /** A native event or item that this package can't read, as core carries one. A notice for the
    *  user stays with its error. */
   function carried(value: JsonValue): JsonValue {
-    return publicNative(value, { carryErrorText: carry, keepInErrors: ["misalignment"] });
+    return publicNative(toolFailures(value), { carryErrorText: carry, keepInErrors: ["misalignment"] });
   }
 
   /** A function's result that is carried whole because its call was given up. */
