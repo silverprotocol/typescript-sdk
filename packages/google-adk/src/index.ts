@@ -1190,6 +1190,16 @@ function functionResponsePartsCarry(fr: NonNullable<AdkPart["functionResponse"]>
   };
 }
 
+/** A second result of a call as it is carried: whole, with its members beside the response read as in
+ *  the first one. reduceCarried reduces the answer to a sign-in. */
+function repeatedResponse(fr: NonNullable<AdkPart["functionResponse"]>): JsonValue {
+  const whole = reduceCarried(JsonValue.parse(fr));
+  const beside = functionResponsePartsCarry(fr);
+  const read = beside === undefined ? undefined : withReadRecords(reduceCarried(beside));
+  const members = isJsonObject(read) ? read["functionResponse"] : undefined;
+  return isJsonObject(whole) && isJsonObject(members) ? { ...whole, ...members } : whole;
+}
+
 // ─── executableCode.language → AgBlock.code.language (spec §2) ────────────────
 // Gemini ExecutableCode.language is a closed enum (LANGUAGE_UNSPECIFIED|PYTHON);
 // AgJSON code.language is a free string. Map defensively (spec §2 round-trip note).
@@ -2019,6 +2029,7 @@ function driveAdkPart(
   turnId: string,
   isPartial: boolean,
   _assembledToolCalls: Set<string>,
+  answeredToolCalls: Set<string>,
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
   blockIds: BlockIdMint,
@@ -2229,6 +2240,13 @@ function driveAdkPart(
       a.emitExt("google", "unparsed", { functionResponse: carriedResponse, turnId });
       return "";
     }
+    // A call has one result in an invoke (spec §5.0 INV-BLOCK). A second one, as ADK before 2.5.0 yields
+    // when progressive streaming makes it run a tool twice, rides whole in a block instead.
+    if (answeredToolCalls.has(toolCallId)) {
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: { functionResponse: repeatedResponse(fr) } });
+      return "";
+    }
+    answeredToolCalls.add(toolCallId);
     // A JSON-null response is absent (null guard): it was dereferenced below.
     const response = isJsonObject(fr.response) ? fr.response : undefined;
     // A reserved-credential answer carries the client's credential: its content
@@ -3058,6 +3076,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const pauseEnded = new Set<string>();
   const pendingLongRunning = new Map<string, Set<string>>();
   const assembledToolCalls = new Set<string>(); // FC dedup across partial/aggregate (Task 3)
+  const answeredToolCalls = new Set<string>(); // calls whose result this invoke has sent (INV-BLOCK)
   // Null-id call mint state (audit M47) — per-invoke ordinal counter + the
   // content/name correlation maps; lives exactly as long as this Normalizer
   // instance (one invoke, per §8.0's lifetime rule).
@@ -3622,6 +3641,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         turnId,
         isPartial,
         assembledToolCalls,
+        answeredToolCalls,
         toolCallMint,
         nullIdResponseIds,
         blockIds,
