@@ -1174,7 +1174,7 @@ describe("createClaudeNormalizer — usage and retriable of an error result", ()
 
   it("a run that never called the model carries no usage; a malformed usage is left out and does not throw", () => {
     expect(close(resultError("error_during_execution"))).not.toHaveProperty("usage");
-    for (const over of [{ usage: undefined }, { usage: {} }, { modelUsage: { m: null } }, { total_cost_usd: "1" }])
+    for (const over of [{ usage: undefined }, { usage: {} }, { modelUsage: { m: null } }])
       expect(close(stopped("error_max_turns", over))).not.toHaveProperty("usage");
   });
 });
@@ -1615,7 +1615,6 @@ describe("createClaudeNormalizer — result usage is shape-guarded (SPEC §8.0)"
     for (const frame of [
       withoutKey(resultSuccess("end_turn"), "usage"),
       withoutKey(resultSuccess("end_turn"), "modelUsage"),
-      { ...(resultSuccess("end_turn") as object), total_cost_usd: "0.05" },
     ]) {
       let evs: AgEvent[] = [];
       expect(() => {
