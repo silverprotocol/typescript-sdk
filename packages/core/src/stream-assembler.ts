@@ -16,6 +16,8 @@
  *  `openMessage` does NOT synthesize a spurious `turn.start` for an already-opened nested turn.
  */
 
+import { NORMALIZER_ERROR_MESSAGE } from "./atomic-push.js";
+import { fitsSchema, INVALID_EVENT_CODE, subjectsOf, withFittingExtras } from "./emit-check.js";
 import type { AgEvent, AgClosedEventType, AgTrigger, AgUsage, AgRole, AgNoticeSource, AgBlock, AgOpaqueKind, AgProviderMeta, AgCitation, JsonValue } from "./agjson.js";
 import { withoutOwnProtoMember } from "./copy-json.js";
 
@@ -137,6 +139,7 @@ export interface AssemblerCheckpoint {
   readonly lastTurn: string | undefined;
   readonly turnStack: readonly (string | undefined)[];
   readonly cumulative: ReadonlyMap<string, string>;
+  readonly unsent: ReadonlySet<string>;
   readonly bufferLength: number;
 }
 
@@ -197,6 +200,10 @@ export class StreamAssembler {
   // Claude never sends cumulative on Slice 0 — exercised by unit tests only.
   #cumulative = new Map<string, string>();
 
+  // What was opened by an event that didn't fit the schema: messages, tool calls
+  // and blocks no client has heard of.
+  #unsent = new Set<string>();
+
   // Internal buffer that collects emitted events until drain() is called.
   #buffer: AgEvent[] = [];
 
@@ -207,8 +214,13 @@ export class StreamAssembler {
     return this.#seq++;
   }
 
-  /** Emit one closed event into the buffer. */
-  #emit(ev: AgClosedEventType): void {
+  /** Emit one closed event into the buffer. False when an `error` event took its place. */
+  #emit(given: AgClosedEventType): boolean {
+    // §13.7: an emitted event holds no own `__proto__` member at any depth. The
+    // copy rebuilds only when a node holds one, and never mutates the caller's
+    // values; a class instance rides by reference.
+    const ev = this.#buffered(withoutOwnProtoMember(given));
+    if (ev === undefined) return false;
     // Turn-lifecycle bookkeeping (INV-TURN / INV-FLUSH). `#emit` is the
     // single funnel every primitive (and the raw `emit()` base primitive) routes
     // through, so this is the one place that can never miss a turn open/close.
@@ -234,15 +246,62 @@ export class StreamAssembler {
       default:
         break;
     }
-    // §13.7: an emitted event holds no own `__proto__` member at any depth. The
-    // copy rebuilds only when a node holds one, and never mutates the caller's
-    // values; a class instance rides by reference.
-    this.#buffer.push(withoutOwnProtoMember(ev));
+    return true;
   }
 
   /** Emit one AgExtEvent into the buffer (open template-literal type). */
   #emitExt(ev: AgEvent): void {
-    this.#buffer.push(withoutOwnProtoMember(ev));
+    this.#buffered(withoutOwnProtoMember(ev));
+  }
+
+  /**
+   * Put `ev` in the buffer as it may leave (SPEC §0.2: a producer emits only
+   * what fits the schema), and return it, or undefined when it may not. An
+   * extra that doesn't fit is left out, so that it doesn't cost a turn its
+   * close, and an `error` event goes before it. Only a usage counter that doesn't fit
+   * is left out without one. The close of a turn also gets a stand-in for a
+   * reason or message that doesn't fit. An event that doesn't fit without
+   * its extras is replaced by an `error` event in its own place in the order,
+   * and what later goes on with the message, call or block it would have opened
+   * is not sent.
+   * It then counts as not sent: a turn whose close was replaced stays open here
+   * too, and flush() closes it.
+   */
+  #buffered<E extends AgEvent>(ev: E): E | undefined {
+    const { opens, names } = subjectsOf(ev);
+    if (names.some((s) => this.#unsent.has(s))) {
+      // It goes on with something that was never sent, and would stop a client.
+      // The `error` event in the place of the opening is its sign too.
+      if (opens !== undefined) this.#unsent.add(opens);
+      this.#seq = ev.seq;
+      return undefined;
+    }
+    if (fitsSchema(ev)) {
+      if (opens !== undefined) this.#unsent.delete(opens);
+      this.#buffer.push(ev);
+      return ev;
+    }
+    const fit = withFittingExtras(ev);
+    if (fit === undefined) {
+      if (opens !== undefined) this.#unsent.add(opens);
+      this.#buffer.push(this.#invalidEvent(ev, ev.seq));
+      return undefined;
+    }
+    if (!fit.reported) {
+      this.#buffer.push(fit.ev);
+      return fit.ev;
+    }
+    // The report goes first: nothing may stand between a nested turn's close and
+    // its subagent.done, and a client may stop listening at the last turn's close.
+    const later: E = { ...fit.ev, seq: this.#nextSeq() };
+    this.#buffer.push(this.#invalidEvent(ev, ev.seq), later);
+    return later;
+  }
+
+  /** Says that something didn't fit, and nothing of what it was. */
+  #invalidEvent(ev: AgEvent, seq: number): AgEvent {
+    const turnId: unknown = "turnId" in ev ? ev.turnId : undefined;
+    return { type: "error", message: NORMALIZER_ERROR_MESSAGE, code: INVALID_EVENT_CODE, ...(typeof turnId === "string" ? { turnId } : {}), seq };
   }
 
   /** Ensure a turn.start has been emitted for `turnId`. If not seen, synthesize one. */
@@ -346,9 +405,8 @@ export class StreamAssembler {
       threadId,
       ...rest,
     };
-    this.#emit(ev);
     // Track as an open message.
-    this.#openMessages.set(id, { turnId });
+    if (this.#emit(ev)) this.#openMessages.set(id, { turnId });
   }
 
   /** Close a message stream. */
@@ -738,6 +796,7 @@ export class StreamAssembler {
       lastTurn: this.#lastTurn,
       turnStack: [...this.#turnStack],
       cumulative: new Map(this.#cumulative),
+      unsent: new Set(this.#unsent),
       bufferLength: this.#buffer.length,
     };
   }
@@ -757,6 +816,7 @@ export class StreamAssembler {
     this.#lastTurn = cp.lastTurn;
     this.#turnStack = [...cp.turnStack];
     this.#cumulative = new Map(cp.cumulative);
+    this.#unsent = new Set(cp.unsent);
     this.#buffer = this.#buffer.slice(0, cp.bufferLength);
   }
 

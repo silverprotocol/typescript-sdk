@@ -1,11 +1,11 @@
 /**
  * push() and flush() of every framework package, on input no framework should
  * send (see odd-input.ts). Held here for all packages at once: none may throw,
- * leave a gap in seq, let an error's text out or go deaf to what comes next.
+ * leave a gap in seq, let an error's text out, send an event that is not valid
+ * AgJSON or go deaf to what comes next.
  *
- * Not held here: whether input that could not be read leaves a sign, and
- * whether every event made from a member of the wrong type is valid AgJSON.
- * Both are known gaps, not behaviour to rely on.
+ * Not held here: whether input that could not be read leaves a sign. That is a
+ * known gap, not behaviour to rely on.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -329,7 +329,7 @@ describe("odd input: the check itself finds each fault", () => {
     expect(problemsOf(create)).toContain(".text = number: flush() threw a RangeError");
   });
 
-  it("a lost seq, an error's text, and a package gone deaf", () => {
+  it("a lost seq, an error's text, an event that is not valid, and a package gone deaf", () => {
     const gap = problemsOf(() => faulty((a) => { a.emitExt("test", "odd", {}); a.drain(); }));
     expect(gap).toContain(".text = number: seq has a gap or repeats");
     const leak = problemsOf(() => faulty((a, value) => {
@@ -340,6 +340,12 @@ describe("odd input: the check itself finds each fault", () => {
       }
     }));
     expect(leak).toContain(".text = getter that throws: an error's text is in an event");
+    const unfit = problemsOf(() => {
+      let seq = 0;
+      const one = (event: object): AgEvent[] => [{ ...event, seq: seq++ } as AgEvent];
+      return { push: (native) => (typeof textOf(native) === "string" ? one({ type: "ext.test.text", text: textOf(native) }) : one({ type: "text.delta", id: "t", messageId: "m", delta: null })), flush: () => [] };
+    });
+    expect(unfit).toContain(".text = number: text.delta is not valid AgJSON");
     const deaf = problemsOf(() => {
       let off = false;
       const inner = faulty(() => { off = true; });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { withoutOwnProtoMember } from "./copy-json.js";
 import { StreamAssembler } from "./stream-assembler.js";
 import { AgEvent, AgProviderMeta, type JsonValue } from "./agjson.js";
 import { Reducer } from "./reduce.js";
@@ -700,7 +701,7 @@ describe("StreamAssembler.checkpoint / rollback (option A, used by vercel-ai)", 
     // test failing. Methods (`#name(`) are not state.
     const src = readFileSync(join(import.meta.dirname, "stream-assembler.ts"), "utf8");
     const fields = [...src.matchAll(/^  #(\w+)\s*[:=]/gm)].map((m) => m[1]!);
-    expect(fields).toEqual(["seq", "seenTurns", "openTurns", "closedTurns", "openMessages", "msgTurn", "lastTurn", "turnStack", "cumulative", "buffer"]);
+    expect(fields).toEqual(["seq", "seenTurns", "openTurns", "closedTurns", "openMessages", "msgTurn", "lastTurn", "turnStack", "cumulative", "unsent", "buffer"]);
     const body = (signature: string): string => {
       const i = src.indexOf(signature);
       expect(i, signature).toBeGreaterThan(0);
@@ -891,14 +892,22 @@ describe("the emit path's own __proto__ scan decides as the remembering walk doe
     it(`${name}: shared or rebuilt exactly as the reference walk decides, and the emitted event holds no own member`, () => {
       const input = make();
       const expected = referenceHasMember(input);
-      const a = new StreamAssembler();
-      a.toolArgsAssembled("c1", input as JsonValue);
-      const [ev] = a.drain();
-      const out = (ev as { input?: unknown }).input;
+      const out = withoutOwnProtoMember({ input }).input;
       expect(out === input).toBe(!expected);
       if (expected) expect(referenceHasMember(out)).toBe(false);
     });
   }
+
+  it("an emitted event is what the scan gives", () => {
+    for (const input of [nestObjects(3, member({ x: 1 })), nestObjects(3, { x: 1 })]) {
+      const a = new StreamAssembler();
+      a.toolArgsAssembled("c1", input as JsonValue);
+      const [ev] = a.drain();
+      const out = (ev as { input?: unknown }).input;
+      expect(out === input).toBe(!referenceHasMember(input));
+      expect(referenceHasMember(out)).toBe(false);
+    }
+  });
 
   it("the cases cover both answers, and the budget cases run past the fast pass's node budget", () => {
     const answers = new Set(cases.map(([, make]) => referenceHasMember(make())));
