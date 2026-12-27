@@ -2,14 +2,13 @@
  * push() and flush() never throw (SPEC §8.0), including on an event whose
  * envelope is valid but whose inner members have unexpected types. Every
  * member path of a set of well-formed base events (one per facet arm) is
- * replaced by each wrong-typed value, and deleted. No case may throw, and a
- * failure the facet cannot map is reported only as a core `error` event
- * carrying a fixed message and the error's constructor name.
+ * replaced by each wrong-typed value, and deleted. No case may throw, lose the
+ * event, or put out an event that breaks the schema.
  */
 import { describe, expect, it } from "vitest";
 import { createAdkNormalizer } from "./index.js";
 import { UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
-import type { AgEvent } from "@silverprotocol/core";
+import { AgEvent } from "@silverprotocol/core";
 type J = unknown;
 const inv = "inv_fz";
 const bases: Record<string, J[]> = {
@@ -59,12 +58,10 @@ function setAt(root: J, path: (string | number)[], val: J | typeof DEL): J {
 }
 
 describe("createAdkNormalizer never throws on a malformed event with a valid envelope", () => {
-  it("every wrong-typed or deleted member of every base event: no throw from push() or flush(); an unmappable failure is only a core error event", () => {
+  it("every wrong-typed or deleted member of every base event: no throw from push() or flush(), no event lost, and every event out fits the schema", () => {
     const isLeftOut = (x: AgEvent) => x.type === "error" && x.message === UNKNOWN_NATIVE_MESSAGE;
     const isGuardError = (x: AgEvent) => x.type === "error" && !isLeftOut(x);
     let cases = 0;
-    let reported = 0;
-    let differential = 0;
     const thrown: string[] = [];
     for (const [name, evs] of Object.entries(bases)) {
       evs.forEach((ev, ei) => {
@@ -82,40 +79,17 @@ describe("createAdkNormalizer never throws on a malformed event with a valid env
               continue;
             }
             const out = per.flat();
-            // Atomic: a native reported as an error left no other trace, so the
-            // run equals the same stream without it, byte for byte, once the
-            // error is removed and seq renumbered.
-            if (per[ei]!.some(isGuardError)) {
-              differential++;
-              expect(per[ei]!.map((x) => x.type)).toEqual(["error"]);
-              const n2 = createAdkNormalizer({ invokeId: "adk" });
-              const without: AgEvent[] = [];
-              mutated.forEach((m, j) => {
-                if (j !== ei) without.push(...n2.push(m as never));
-              });
-              without.push(...n2.flush());
-              const stripped = out.filter((x) => !isGuardError(x)).map((x, i) => ({ ...x, seq: i }));
-              expect(JSON.stringify(stripped), `${name}[${ei}].${p.join(".")}`).toBe(JSON.stringify(without));
-            }
+            // Nothing about a member costs the event, and nothing malformed gets out.
+            expect(out.some(isGuardError), `${name}[${ei}].${p.join(".")}`).toBe(false);
+            for (const e of out) expect(AgEvent.safeParse(e).success, `${name}[${ei}].${p.join(".")} ${e.type}`).toBe(true);
             expect(out.map((x) => x.seq)).toEqual(out.map((_, i) => i));
             // A value the facet cannot read is reported with one fixed text.
             for (const e of out.filter(isLeftOut)) expect(Object.keys(e).sort()).toEqual(["message", "seq", "turnId", "type"]);
-            for (const e of out.filter((x) => x.type === "error" && !isLeftOut(x))) {
-              reported++;
-              // Only the fixed message, the constructor name and the owner
-              // references the assembler backfills; nothing from the native.
-              for (const k of Object.keys(e)) expect(["type", "seq", "message", "code", "turnId"]).toContain(k);
-              expect(typeof (e as { code?: unknown }).code).toBe("string");
-              expect(e).toMatchObject({ message: "normalizer error" });
-            }
           }
         }
       });
     }
     expect(thrown).toEqual([]);
     expect(cases).toBeGreaterThan(2000);
-    // The guard is exercised: many of these cases reach it.
-    expect(reported).toBeGreaterThan(100);
-    expect(differential).toBeGreaterThan(100);
   });
 });

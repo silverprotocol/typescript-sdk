@@ -6,7 +6,6 @@
  */
 import { describe, expect, it } from "vitest";
 import { JsonValue, toJsonValue } from "@silverprotocol/core";
-import { UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
 import { createAdkNormalizer } from "./index.js";
 
 type Obj = { [k: string]: JsonValue };
@@ -114,8 +113,7 @@ describe("createAdkNormalizer — a model call ADK splits in SSE counts its usag
       const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
       const out = [ev([text("Hi.")], { ...last, usageMetadata: odd }), ev([text("Bye.")], { ...last, ...use(100, 5) })].flatMap((e) => n.push(toJsonValue(e)));
       expect(out.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])), JSON.stringify(odd)).toEqual(["Hi.", "Bye."]);
-      // A value that is not usage at all is reported as left out; an empty list holds nothing.
-      expect(out.flatMap((e) => (e.type === "error" ? [e.message] : [])), JSON.stringify(odd)).toEqual(Array.isArray(odd) ? [] : [UNKNOWN_NATIVE_MESSAGE]);
+      expect(out.filter((e) => e.type === "error")).toEqual([]);
     }
   });
 

@@ -13,7 +13,7 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AgEvent, JsonValue } from "@silverprotocol/core";
+import { type AgEvent, type JsonValue, StreamAssembler } from "@silverprotocol/core";
 import { createAdkNormalizer } from "@silverprotocol/google-adk";
 
 const E2E = join(import.meta.dirname, "..", "..", "..");
@@ -31,19 +31,33 @@ function streams(): [string, JsonValue[]][] {
   return out;
 }
 
+/** The natives whose mapping run() makes fail. */
+const failing = new Set<JsonValue>();
+
 function run(natives: JsonValue[]): AgEvent[] {
   const n = createAdkNormalizer({ invokeId: "adk" });
   const out: AgEvent[] = [];
-  for (const x of natives) out.push(...n.push(x));
+  for (const x of natives) {
+    // No input is known to make a mapping fail, so the failure is made here.
+    if (failing.has(x))
+      vi.spyOn(StreamAssembler.prototype, "contentBlock").mockImplementationOnce(() => {
+        throw new TypeError("x");
+      });
+    out.push(...n.push(x));
+  }
   out.push(...n.flush());
   return out;
 }
 
-/** An event whose envelope is valid but whose parts are not a list. */
-const bad = (invocationId: unknown): JsonValue => ({
-  invocationId: typeof invocationId === "string" ? invocationId : "inv_bad",
-  content: { role: "model", parts: 1 },
-});
+/** A valid event whose mapping fails after it opened its turn. */
+const bad = (invocationId: unknown): JsonValue => {
+  const native = {
+    invocationId: typeof invocationId === "string" ? invocationId : "inv_bad",
+    content: { role: "model", parts: [{ toolCall: { id: "t" } }] },
+  };
+  failing.add(native);
+  return native;
+};
 
 describe("google-adk atomic push() over the committed ADK natives", () => {
   beforeEach(() => {

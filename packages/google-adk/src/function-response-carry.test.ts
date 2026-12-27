@@ -81,11 +81,11 @@ describe("FunctionResponse parts on the resolved arm", () => {
     ]);
   });
 
-  it("a null-id response carries id null and its block precedes the minted id's tool.done", () => {
+  it("a response whose id is null carries no id, and its block precedes the minted id's tool.done", () => {
     const natives = [call([{ name: "lookup", args: { q: "x" } }]), responses([{ name: "lookup", id: null, response: { ok: true }, parts: PARTS }]), final];
     const out = run(natives);
     expect(rawBlocks(out)).toEqual([
-      { type: "provider-raw", vendor: "google", raw: { functionResponse: { id: null, name: "lookup", parts: PARTS } } },
+      { type: "provider-raw", vendor: "google", raw: { functionResponse: { name: "lookup", parts: PARTS } } },
     ]);
     const start = out.find((e) => e.type === "tool.start");
     expect(out[out.findIndex(isRaw) + 1]?.["toolCallId"]).toBe(start?.["toolCallId"]);

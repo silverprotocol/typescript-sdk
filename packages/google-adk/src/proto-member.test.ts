@@ -77,19 +77,6 @@ const SITES: Array<[string, Obj[]]> = [
   ["an MCP result's _meta", withResponse({ content: [MCP_TEXT], _meta: plant() })],
   ["an MCP result's non-text part", withResponse({ content: [{ type: "image", data: "aGk=", mimeType: "image/png", ...plant() }] })],
   ["an MCP resource link's other members", withResponse({ content: [{ type: "resource_link", uri: "ui://x", name: "x", icons: [plant()] }] })],
-  [
-    "a grounding support's confidence scores",
-    [
-      lookup,
-      responseEvent({ ok: true }),
-      finalEvent({
-        groundingMetadata: {
-          groundingChunks: [{ web: { uri: "https://example.com", title: "e" } }],
-          groundingSupports: [{ segment: { startIndex: 0, endIndex: 4, text: "Done" }, groundingChunkIndices: [0], confidenceScores: [plant()] }],
-        },
-      }),
-    ],
-  ],
   ["an adk_request_input call's response_schema", asking("adk_request_input", { message: "Which city?", response_schema: plant({ type: "object" }) })],
   ["an adk_request_input call's payload", asking("adk_request_input", { message: "Which city?", payload: plant() })],
   [
@@ -147,7 +134,7 @@ const runs = SITES.flatMap(([label, natives]) => {
 
 describe("createAdkNormalizer — a member named __proto__ in a native is dropped at every depth (SPEC §13.7)", () => {
   it("each site's planted natives hold the member at the carried value's top and one level down, and the site carries the value's siblings", () => {
-    expect(SITES).toHaveLength(14);
+    expect(SITES).toHaveLength(13);
     for (const r of runs) {
       expect(scan(r.planted).own.length, r.tag).toBe(2);
       expect(scan(r.control).own, r.tag).toEqual([]);

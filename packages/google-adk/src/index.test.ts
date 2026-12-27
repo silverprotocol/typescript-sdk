@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { AgEvent, AgReduceResult, JsonValue, Reducer, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, AgReduceResult, JsonValue, Reducer, StreamAssembler, toJsonValue } from "@silverprotocol/core";
 import {
   ADK_HOST_ERROR_TYPE,
   createAdkNormalizer,
@@ -29,6 +29,19 @@ function run(events: AdkEvent[]): AgEvent[] {
   for (const e of events) out.push(...n.push(toJson(e)));
   out.push(...n.flush());
   return out;
+}
+
+/** Push a native whose mapping fails at one call of the assembler's method. No
+ *  input is known to make a mapping fail, so the failure is made here. */
+function pushFailing(n: ReturnType<typeof createAdkNormalizer>, native: JsonValue, at: "openTurn" | "contentBlock" = "openTurn"): AgEvent[] {
+  const failing = vi.spyOn(StreamAssembler.prototype, at).mockImplementationOnce(() => {
+    throw new TypeError("SECRET_in_error_message");
+  });
+  try {
+    return n.push(native);
+  } finally {
+    failing.mockRestore();
+  }
 }
 
 describe("createAdkNormalizer — text turn lifecycle", () => {
@@ -1421,7 +1434,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
     expectNoSecretAnywhere(out);
   });
 
-  it("negative control: a state delta with no ADK credential is carried byte-identical (app objects that merely name an authType, a null value, malformed maps included)", () => {
+  it("negative control: a state delta with no ADK credential is carried byte-identical (app objects that merely name an authType, a null entry, malformed maps included)", () => {
     const maps: JsonValue[] = [
       { cart: 3 },
       { step: 1 },
@@ -1430,7 +1443,6 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       { x: { authType: "bearer", http: {} } },
       { my_tool_tokens: null },
       { cred: { authType: "oauth2", oauth2: null } },
-      null,
       [],
       "x",
     ];
@@ -2450,12 +2462,12 @@ describe("createAdkNormalizer — unmapped actions → content.block provider-ra
     expect(providerRaws(out)).toEqual([{ artifactDelta: { a: 1 } }]);
   });
 
-  it("a null or non-object artifactDelta (a stored or hand-built native) is carried verbatim, with no error event", () => {
+  it("a non-object artifactDelta (a stored or hand-built native) is carried verbatim and a null one is absent, with no error event", () => {
     for (const value of [null, "v1"] as const) {
       const n = createAdkNormalizer({ invokeId: "adk" });
       const out = [...n.push({ invocationId: "inv_fixture_1", content: { role: "model", parts: [] }, actions: { artifactDelta: value } }), ...n.flush()];
       expect(out.some((e) => e.type === "error"), String(value)).toBe(false);
-      expect(providerRaws(out), String(value)).toEqual([{ artifactDelta: value }]);
+      expect(providerRaws(out), String(value)).toEqual(value === null ? [] : [{ artifactDelta: value }]);
     }
   });
 
@@ -3312,15 +3324,16 @@ describe("createAdkNormalizer — genai 2.24.0 Part.speechMetadata → provider-
     expect(withField).toEqual(withoutSeq(run([textPartEvent()])));
   });
 
-  it("present-checks, never truthiness: an EMPTY SpeechMetadata {} and a (falsy) JSON null both ride", () => {
+  it("present-checks, never truthiness: an EMPTY SpeechMetadata {} and a falsy value both ride, and a JSON null is absent", () => {
     const out = run([textPartEvent({ speechMetadata: {} })]);
     expect(findProviderRawWith(out, "speechMetadata")?.block.raw).toEqual({ speechMetadata: {} });
-    // `{}` is truthy in JS, so only the falsy null actually discriminates a
+    // `{}` is truthy in JS, so only a falsy value actually discriminates a
     // `!== undefined` present-check from a truthiness check (reviewer mutation
     // `if (part.speechMetadata)` survived the `{}` case alone).
-    const nulled = run([textPartEvent({ speechMetadata: null })]);
-    expect(findProviderRawWith(nulled, "speechMetadata")?.block.raw).toEqual({ speechMetadata: null });
-    for (const ev of [...out, ...nulled]) expect(() => AgEvent.parse(ev)).not.toThrow();
+    const falsy = run([textPartEvent({ speechMetadata: false })]);
+    expect(findProviderRawWith(falsy, "speechMetadata")?.block.raw).toEqual({ speechMetadata: false });
+    expect(withoutSeq(run([textPartEvent({ speechMetadata: null })]))).toEqual(withoutSeq(run([textPartEvent()])));
+    for (const ev of [...out, ...falsy]) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
   it("rides in the SAME single provider-raw block as a mediaProcessing sibling (one ledger, not two blocks)", () => {
@@ -3426,14 +3439,14 @@ describe("createAdkNormalizer — genai-optional arm members ride provider-raw, 
       for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
     });
 
-    it("an EMPTY Blob {} and a JSON-null arm both ride provider-raw verbatim", () => {
+    it("an EMPTY Blob {} rides provider-raw verbatim, and a JSON-null arm is absent", () => {
       const empty = run([mediaEvent({ inlineData: {} })]);
       expect(findProviderRawWith(empty, "inlineData")?.block.raw).toEqual({ inlineData: {} });
       const nulled = runRaw({
         content: { role: "model", parts: [{ inlineData: null }] },
         invocationId: "inv_fixture_1",
       });
-      expect(findProviderRawWith(nulled, "inlineData")?.block.raw).toEqual({ inlineData: null });
+      expect(findProviderRawWith(nulled, "inlineData")).toBeUndefined();
       for (const ev of [...empty, ...nulled]) expect(() => AgEvent.parse(ev)).not.toThrow();
     });
 
@@ -3620,7 +3633,7 @@ describe("createAdkNormalizer — genai 2.24.0 Blob/FileData.displayName (existi
   });
 });
 
-describe("createAdkNormalizer — JSON-null guard: a null arm is carried, a null member is absent, nothing is dereferenced", () => {
+describe("createAdkNormalizer — JSON-null guard: a null arm and a null member are absent, nothing is dereferenced", () => {
   // A snake_case serializer that keeps Python None (session payloads) can hand
   // the facet `null` where the genai types say "optional". The AdkPart
   // projection cannot express these shapes, so they go in as raw JSON. No live
@@ -3729,14 +3742,14 @@ describe("createAdkNormalizer — JSON-null guard: a null arm is carried, a null
     });
   });
 
-  describe("a null ARM rides provider-raw verbatim (as a genai-optional arm member does), never dereferenced", () => {
+  describe("a null ARM is absent: output is byte-identical to the part without it", () => {
     for (const field of ["codeExecutionResult", "functionCall", "functionResponse"]) {
       it(`${field}: null`, () => {
         let out: AgEvent[] = [];
         expect(() => {
           out = runRaw(partsEvent([{ [field]: null }]));
         }).not.toThrow();
-        expect(findProviderRawWith(out, field)?.block.raw).toEqual({ [field]: null });
+        expect(out).toEqual(runRaw(partsEvent([{}])));
         expect(typedBlocks(out)).toHaveLength(0);
         expect(out.some((e) => e.type.startsWith("tool."))).toBe(false);
         expectValidAndFolds(out);
@@ -4215,7 +4228,7 @@ describe("createAdkNormalizer — the host-error sentinel (SPEC §8.0 host oblig
       expect(draws).toHaveBeenCalledTimes(1);
       const out = [
         ...n.push(toJsonValue(event([{ text: "a" }], { invocationId: "inv_1" }))),
-        ...n.push({ invocationId: "inv_bad", content: { role: "model", parts: 1 } } as unknown as JsonValue),
+        ...pushFailing(n, toJsonValue(event([{ text: "x" }], { invocationId: "inv_bad" }))),
         ...n.push(toJsonValue(event([{ text: "b" }], { invocationId: "inv_2" }))),
         ...n.push({ type: ADK_HOST_ERROR_TYPE, code: "c", message: "m" }),
         ...n.flush(),
@@ -4330,13 +4343,13 @@ describe("createAdkNormalizer — push() is atomic: a native that cannot be mapp
     out.filter((e) => e.type !== "error").map((e, i) => ({ ...e, seq: i }));
   const runEach = (natives: JsonValue[]): AgEvent[][] => {
     const n = createAdkNormalizer({ invokeId: "adk" });
-    const per = natives.map((x) => n.push(x));
+    const per = natives.map((x) => (x === openThenThrow ? pushFailing(n, x, "contentBlock") : n.push(x)));
     per.push(n.flush());
     return per;
   };
   const text = (t: string, extra: Partial<AdkEvent> = {}): JsonValue => toJsonValue(event([{ text: t }], extra));
-  // Throws after the event opened its message and emitted a whole text block.
-  const openThenThrow: JsonValue = toJsonValue(event([{ text: "SECRET_partial_block" }, { text: "b", thoughtSignature: null as unknown as string }], {}));
+  // Its mapping fails after the event opened its message and emitted a whole text block.
+  const openThenThrow: JsonValue = toJsonValue(event([{ text: "SECRET_partial_block" }, { toolCall: { id: "t" } }], {}));
 
   it("a native that throws after opening a message and a block: its batch is dropped (no seq used), one core error takes its place, and the stream equals the same stream without it", () => {
     const withBad = runEach([text("first"), openThenThrow, text("third", { turnComplete: true, finishReason: "STOP" })]);
