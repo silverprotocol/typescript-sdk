@@ -77,16 +77,15 @@ function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>): Json
   // No tool's result: Claude Code tells the model something, such as the summary of what was said before.
   if (results.length === 0) return changed(frame, { message: (m) => (isObject(m) ? cleanedIn(m, "content") : m) });
   const report = frame["tool_use_result"];
-  // The last request of a subagent that failed used no tokens. Older versions report its error as an ordinary answer.
-  const answered = isObject(report) && typeof report["totalTokens"] === "number" && report["totalTokens"] > 0;
+  // A subagent's answer can hold the reason why it stopped, also beside work it did, in a result that counts as successful.
+  const isReport = isObject(report) && (typeof report["agentId"] === "string" || typeof report["totalTokens"] === "number");
   const isCleaned = (b: Json): boolean => {
     const callId = b["tool_use_id"];
-    return b["is_error"] === true || (!answered && typeof callId === "string" && ASKS_A_SUBAGENT.has(toolByCall.get(callId) ?? ""));
+    return b["is_error"] === true || isReport || (typeof callId === "string" && ASKS_A_SUBAGENT.has(toolByCall.get(callId) ?? ""));
   };
-  const neverAnswered = isObject(report) && report["totalTokens"] === 0;
-  if (!neverAnswered && !results.some(isCleaned)) return frame;
+  if (!results.some(isCleaned)) return frame;
   return changed(frame, {
-    message: () => ({ ...message, content: Array.isArray(content) ? content.map((b) => (isResult(b) && (neverAnswered || isCleaned(b)) ? cleanedIn(b, "content", "structuredContent") : b)) : null }),
+    message: () => ({ ...message, content: Array.isArray(content) ? content.map((b) => (isResult(b) && isCleaned(b) ? cleanedIn(b, "content", "structuredContent") : b)) : null }),
     // It repeats the one result of the frame.
     tool_use_result: cleaned,
     tool_result_meta: cleaned,

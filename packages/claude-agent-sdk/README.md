@@ -149,7 +149,8 @@ a hook's output and the reason for a refusal.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
-- **A tool call that did not fail is not looked at.** A shell command that prints
+- **A tool call that did not fail is not looked at,** except the answer of a
+  subagent, which can also say why the subagent stopped. A shell command that prints
   its environment prints your API key too, because Claude Code hands its own
   environment to the shell. Give Claude Code only the variables it needs (`env`),
   and do not allow such commands without approval.

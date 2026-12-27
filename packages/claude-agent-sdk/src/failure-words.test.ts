@@ -180,7 +180,7 @@ describe("the words of a failure", () => {
     }
   });
 
-  it("what the model, a subagent or a tool says without a failure is not touched", () => {
+  it("what the model or a tool says without a failure is not touched", () => {
     const { done, evs } = run([
       assistant("m1", [text(WORDS), call("t1", "Agent"), call("t2", "Bash")]),
       frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [text(WORDS)] }] }, tool_use_result: { status: "completed", agentId: "a1", totalTokens: 7, content: [text(WORDS)] } }),
@@ -188,9 +188,25 @@ describe("the words of a failure", () => {
       assistant("m2", [text(WORDS)]),
       result({ result: WORDS }),
     ]);
-    expect(done.map((e) => JSON.stringify(e).includes(KEY))).toEqual([true, true]);
+    // A subagent's answer can hold the reason of a failure without a mark, so known forms of keys go there too.
+    expect(done.map((e) => JSON.stringify(e).includes(KEY))).toEqual([false, true]);
     expect(evs.filter((e) => e.type === "text.delta" && e.delta === WORDS)).toHaveLength(2);
     expect(JSON.stringify(evs.at(-1))).toContain(KEY);
+  });
+
+  it.each([false, true])("a subagent is stopped after it worked, in a result that counts as successful: only the reason goes (one text: %s)", (inOne) => {
+    const why = `Agent terminated early due to an API error: 500 ${WORDS}.\n\nMore ${WORDS}\n\nEverything below is PARTIAL output of the agent.`;
+    const content = inOne ? [text(`  ${why}\nThe report follows:\n  Half of the work.`)] : [text(why), text("Half of the work.")];
+    const frames = [
+      assistant("m1", [call("t1", "Agent")]),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content }] }, tool_use_result: { status: "completed", agentId: "a1", totalTokens: 9, content } }),
+      result(),
+    ];
+    const { wire, stored, done } = run(frames);
+    expect(wire).toContain(CLEANED);
+    expect(wire).toContain("Half of the work.");
+    expect(wire + stored).not.toContain(KEY);
+    expect(done[0]?.outcome).toBe("ok");
   });
 
   it.each([
