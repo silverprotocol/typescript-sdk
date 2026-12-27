@@ -196,6 +196,23 @@ describe("the words of a failure", () => {
     }
   });
 
+  it("a subagent's result repeats the reason in new words around it: the reason goes, its work stays", () => {
+    const reason = `Some new form of 529 ${WORDS}`;
+    const frames = [
+      assistant("m1", [call("t1", "Agent"), call("t2", "Agent")]),
+      frame("assistant", { error: "server_error", parent_tool_use_id: "t1", message: { id: "s1", type: "message", role: "assistant", model: "<synthetic>", content: [text(reason)], stop_reason: null, usage } }),
+      task("task_notification", "t2", { status: "failed", summary: `It stopped. ${reason}`, failure: { message: reason, details: "x" }, output_file: "" }),
+      ...["t1", "t2"].map((id) => frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [text(`Stopped: ${reason}. Half of the work.`)] }] } })),
+      result(),
+    ];
+    const plain = run(frames);
+    expect(plain.wire + plain.stored).not.toContain("the reason");
+    expect(plain.done.map((e) => JSON.stringify(e.content))).toEqual(Array(2).fill(JSON.stringify([text(`Stopped: ${REQUEST_FAILED}. Half of the work.`)])));
+    const carried = run(frames, true);
+    expect(carried.wire + carried.stored).not.toContain(KEY);
+    expect(carried.wire).toContain(CLEANED);
+  });
+
   it("no other copy holds the key", () => {
     const frames = [
       assistant("m1", [call("t1", "Bash"), call("t2", "Bash"), call("t3", "Bash")]),
@@ -212,8 +229,62 @@ describe("the words of a failure", () => {
     }
   });
 
-  it("a task that ended well keeps its summary", () => {
-    expect(run([assistant("m1", [call("t1", "Agent")]), task("task_notification", "t1", { status: "completed", summary: WORDS, output_file: "" }), result()]).wire).toContain(KEY);
+  it("what Claude Code says itself is cleaned, whatever its words and whether or not it counts as a failure", () => {
+    const own = (id: string, words: string, more: Json = {}): Json =>
+      frame("assistant", { message: { id, type: "message", role: "assistant", model: "<synthetic>", content: [text(words)], stop_reason: null, usage }, ...more });
+    const words = `Some new words: ${KEY}`;
+    const answer = (id: string, report?: Json): Json =>
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [text(words)] }] }, ...(report !== undefined ? { tool_use_result: { ...report, content: [text(words)] } } : {}) });
+    for (const frames of [
+      [own("m1", words), result({ result: `${words}.` })],
+      [result({ result: words })],
+      [own("m1", words), assistant("m2", [text("fine")], { parent_tool_use_id: "t9" }), result({ result: words })],
+      [assistant("m1", [text(words)], { error: "unknown" }), result({ result: words })],
+      [assistant("m1", [text(words)], { local_command_outcome: { kind: "failed" } }), result({ result: words })],
+      [answer("t8", { agentId: "a8", totalTokens: 0 }), result()],
+      [assistant("m1", [text("fine")]), result(), result({ result: words })],
+      [assistant("m1", [call("t1", "Agent"), call("t2", "Task"), call("t3", "TaskOutput")]), answer("t1", { agentId: "a1", totalTokens: 0 }), answer("t2"), answer("t3", { task: { result: words } }), own("m2", words, { parent_tool_use_id: "t1" }), result()],
+      [frame("user", { message: { role: "user", content: `This is what was said before. ${words}` } }), frame("user", { message: { role: "user", content: [text(words)] } }), result()],
+      [assistant("m1", [call("t1", "Agent")]), task("task_progress", "t1", { summary: words }), task("task_notification", "t1", { status: "completed", summary: words, output_file: "" }), result()],
+    ]) {
+      const { wire, stored } = run(frames);
+      expect(wire).not.toContain(KEY);
+      expect(stored).not.toContain(KEY);
+    }
+  });
+
+  it("what the model or a tool says without a failure is not touched", () => {
+    const { done, evs } = run([
+      assistant("m1", [text(WORDS), call("t1", "Agent"), call("t2", "Bash")]),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: [text(WORDS)] }] }, tool_use_result: { status: "completed", agentId: "a1", totalTokens: 7, content: [text(WORDS)] } }),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t2", content: WORDS }] } }),
+      assistant("m2", [text(WORDS)]),
+      result({ result: WORDS }),
+    ]);
+    // A subagent's answer can hold the reason of a failure without a mark, so known forms of keys go there too.
+    expect(done.map((e) => JSON.stringify(e).includes(KEY))).toEqual([false, true]);
+    expect(evs.filter((e) => e.type === "text.delta" && e.delta === WORDS)).toHaveLength(2);
+    expect(JSON.stringify(evs.at(-1))).toContain(KEY);
+  });
+
+  it.each([false, true])("a subagent is stopped after it worked, in a result that counts as successful: only the reason goes (one text: %s)", (inOne) => {
+    const why = `Agent terminated early due to an API error: 500 ${WORDS}.\n\nMore ${WORDS}\n\nEverything below is PARTIAL output of the agent.`;
+    const content = inOne ? [text(`  ${why}\nThe report follows:\n  Half of the work.`)] : [text(why), text("Half of the work.")];
+    const frames = [
+      assistant("m1", [call("t1", "Agent")]),
+      frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content }] }, tool_use_result: { status: "completed", agentId: "a1", totalTokens: 9, content } }),
+      result(),
+    ];
+    const plain = run(frames);
+    expect(plain.wire + plain.stored).not.toContain("the reason");
+    expect(plain.wire).toContain(REQUEST_FAILED);
+    const carried = run(frames, true);
+    expect(carried.wire).toContain(CLEANED);
+    expect(carried.wire + carried.stored).not.toContain(KEY);
+    for (const { wire, done } of [plain, carried]) {
+      expect(wire).toContain("Half of the work.");
+      expect(done[0]?.outcome).toBe("ok");
+    }
   });
 
   it.each([
