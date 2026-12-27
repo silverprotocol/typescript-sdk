@@ -187,6 +187,28 @@ describe("a member of another type", () => {
     for (const value of WRONG) expect(has(checkedRun([created, added, argsDone, completed, put(ask, `${RAW_ITEM}callId`, value)]), "hitl.ask")).toBe(false);
   });
 
+  it("the turn of an ask that is not sent ends as aborted, not as paused", () => {
+    const ask = item("tool_approval_requested", { rawItem: { type: "function_call", id: "fc_1", callId: "c1", name: "look_up", arguments: "{}" } });
+    expect(checkedRun([created, added, argsDone, completed, ask]).at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "paused" } });
+    expect(checkedRun([created, added, argsDone, completed, put(ask, `${RAW_ITEM}callId`, 1)]).at(-1)).toMatchObject({ type: "turn.abort" });
+  });
+
+  it("the result of a call that was not opened, and the reply after it, still arrive", () => {
+    const next = [raw({ type: "response.created", response: { id: "r2" } }), text, raw({ type: "response.completed", response: { id: "r2", output: [] } })];
+    const runs: Json[][] = [
+      [created, completed, call({ type: "new_call", callId: "c1" }), result],
+      [created, put(added, `${EVENT}item.call_id`, 1), argsDone, completed, result],
+      [created, put(added, `${EVENT}item.name`, 1), argsDone, completed, result],
+    ];
+    for (const natives of runs) {
+      const events = checkedRun([...natives, ...next]);
+      expect(has(events, "tool.start")).toBe(false);
+      expect(events.find((e) => e.type === "tool.done")).toMatchObject({ toolCallId: "c1", content: [{ type: "text", text: "R" }] });
+      expect(events.find((e) => e.type === "text.delta")).toMatchObject({ delta: "Hello" });
+      expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
+    }
+  });
+
   it("a kind of call this package doesn't know is not opened as a call with no id", () => {
     const events = checkedRun([created, completed, call({ type: "new_call", callId: "n1", name: "n" })]);
     expect(has(events, "tool.start")).toBe(false);
