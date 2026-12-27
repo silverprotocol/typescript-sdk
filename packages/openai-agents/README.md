@@ -311,8 +311,9 @@ app needs it, read it from the SDK's own events on your server.
 
 **With models that are not on the Responses API, a message part of another kind is sent with
 its content,** for example audio and its transcript: `name: "response_done"` and the `part`.
-So are the SDK's events that this package does not know. If your clients must not see that,
-empty `ext.openai.unparsed` events on your server, before they go out: keep only their
+So are the SDK's events that this package does not know. **With every model, a tool call's
+arguments that are not valid JSON** are sent there as they came. If your clients must not see
+that, empty `ext.openai.unparsed` events on your server, before they go out: keep only their
 `type` and `seq`. Don't drop them: a missing event leaves a gap in `seq`, and the client
 stops updating.
 
@@ -348,8 +349,9 @@ refuses it ("Cannot resume this checkpoint"). If you have updated already, keep 
 run: the SDK version that paused it can still resume it. The SDK's message tells you to
 start a fresh run instead, but then you have to ask the user again.
 
-**Update all your servers before you use a new SDK feature.** A run that uses one can be
-saved in a form that an older SDK version can't read.
+**Update all your servers before one of them pauses a run with the new version.** An older SDK
+version may not be able to read it, also when the run uses nothing new: a run saved by 0.21.0
+or later can't be read by 0.20.0 or older.
 
 ## When a reply fails while it streams
 
@@ -487,9 +489,6 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 - **A request without an answer keeps waiting.** The next section shows how to show it again.
 - **An edited input is not supported by the SDK.** Reject the call, or let your tool read the
   edited input from the run's context.
-- **Before `@openai/agents` 0.15.0,** if a call id comes back in the same run, the SDK itself
-  runs that call on the first yes, without asking. Nothing in your app or in this package
-  can stop that. Update the SDK. From 0.15.0 on, the run fails instead.
 
 ### Stop while a request is open
 
