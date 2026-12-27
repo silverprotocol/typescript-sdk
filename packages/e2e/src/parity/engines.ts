@@ -241,7 +241,7 @@ const vercel: Engine = async (modelUrl, c) => {
   const messages: ModelMessage[] = [{ role: "user", content: c.message }];
   const runs: AgEvent[][] = [];
   const run = async (): Promise<string[]> => {
-    const n = createVercelNormalizer({ invokeId: `run${runs.length + 1}` });
+    const n = createVercelNormalizer({ invokeId: `run${runs.length + 1}`, carryErrorText: true });
     const controller = new AbortController();
     const result = streamText({ model, system: INSTRUCTIONS, tools, messages, stopWhen: stepCountIs(6), abortSignal: controller.signal, onError: () => {} });
     const events: AgEvent[] = [];

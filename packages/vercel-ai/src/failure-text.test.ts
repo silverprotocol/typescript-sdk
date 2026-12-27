@@ -1,0 +1,310 @@
+/** What clients are told about a failure: a fixed text, or the reason when the app asks for it, and never a known key. */
+import { describe, expect, it } from "vitest";
+import { AgEvent, REQUEST_FAILED, Reducer, TOOL_FAILED } from "@silverprotocol/core";
+import { VERCEL_HOST_ERROR, createVercelNormalizer, type VercelNormalizerOptions } from "./index.js";
+
+const KEY = "sk-proj-Fake0Fake1Fake2Fake3";
+const REASON = `the provider said no to ${KEY}`;
+const CLEANED = "the provider said no to [removed]";
+const [REQUEST, TOOL] = [REQUEST_FAILED, TOOL_FAILED];
+const WITH_REASONS = { carryErrorText: true };
+
+type Event = { type: string; [k: string]: unknown };
+const run = (parts: readonly object[], options: VercelNormalizerOptions = {}) => {
+  const n = createVercelNormalizer({ invokeId: "i", ...options });
+  const events = [{ type: "start" }, { type: "start-step", warnings: [] }, ...parts].flatMap((p) => n.push(p)).concat(n.flush());
+  const fold = new Reducer();
+  for (const e of events) fold.push(AgEvent.parse(e));
+  const all = JSON.stringify([events, fold.result()]);
+  return { of: (type: string) => events.find((e) => e.type === type) as Event | undefined, all };
+};
+const failure = (more: object = {}) => Object.assign(new Error(REASON), more);
+const call = (more: object = {}) => ({ type: "tool-call", toolCallId: "c", toolName: "t", input: {}, ...more });
+const thrown = (error: unknown) => [call(), { type: "tool-error", toolCallId: "c", toolName: "t", error }];
+
+describe("a failure the framework words", () => {
+  it.each<[string, object[]]>([
+    ["with a finish", [{ type: "error", error: failure() }, { type: "finish", finishReason: "error" }]],
+    ["without one", [{ type: "error", error: failure() }]],
+    ["a text", [{ type: "error", error: REASON }]],
+    ["an object with a message", [{ type: "error", error: { error: { message: REASON } } }]],
+    ["a thrown error the app passes on as it is", [{ type: VERCEL_HOST_ERROR, message: failure() }]],
+  ])("a run: %s", (_name, parts) => {
+    const [off, on] = [run(parts), run(parts, WITH_REASONS)];
+    for (const type of ["error", "turn.error"]) {
+      expect(off.of(type)).toMatchObject({ message: REQUEST });
+      expect(on.of(type)).toMatchObject({ message: CLEANED });
+    }
+    expect(off.all).not.toContain("provider said");
+    for (const { all } of [off, on]) expect(all).not.toContain(KEY);
+  });
+
+  it("a tool that throws: the error text and its copy in the content; the outcome stays", () => {
+    const [off, on] = [run(thrown(failure())), run(thrown(failure()), WITH_REASONS)];
+    expect(off.of("tool.done")).toMatchObject({ outcome: "error", isError: true, errorText: TOOL, content: [{ type: "text", text: TOOL }] });
+    expect(on.of("tool.done")).toMatchObject({ outcome: "error", isError: true, errorText: CLEANED, content: [{ type: "text", text: CLEANED }] });
+    expect(off.all).not.toContain("provider said");
+    for (const { all } of [off, on]) expect(all).not.toContain(KEY);
+  });
+
+  it("a tool call that can't be read", () => {
+    const parts = [call({ invalid: true, error: failure() })];
+    expect(run(parts).of("ext.vercel.invalid-tool-call")).toMatchObject({ toolCallId: "c", error: TOOL });
+    expect(run(parts, WITH_REASONS).of("ext.vercel.invalid-tool-call")).toMatchObject({ error: CLEANED });
+  });
+
+  it("an error inside a part that is sent whole: only the error is replaced, its code stays", () => {
+    const part = { type: "new-kind", keep: 1, error: failure({ code: "E_CODE", url: `https://x.example/?key=${KEY}` }) };
+    const [off, on] = [run([part]), run([part], WITH_REASONS)];
+    expect(off.of("ext.vercel.frame")!["frame"]).toEqual({ type: "new-kind", keep: 1, error: { name: "Error", message: REQUEST, code: "E_CODE" } });
+    expect(on.of("ext.vercel.frame")!["frame"]).toEqual({ type: "new-kind", keep: 1, error: { name: "Error", message: CLEANED, code: "E_CODE" } });
+    const data = { type: "new-kind", error: { message: REASON, more: { why: REASON } } };
+    expect(run([data]).of("ext.vercel.frame")!["frame"]).toEqual({ type: "new-kind", error: { message: REQUEST } });
+    expect(run([data], WITH_REASONS).of("ext.vercel.frame")!["frame"]).toEqual({ type: "new-kind", error: { message: CLEANED } });
+  });
+
+  it("an error that is pushed in place of a part", () => {
+    const error = failure({ name: "TypeError", config: { headers: { authorization: KEY } } });
+    expect(run([error]).of("ext.vercel.unparsed")!["native"]).toEqual({ name: "TypeError", message: REQUEST });
+    expect(run([error], WITH_REASONS).of("ext.vercel.unparsed")!["native"]).toEqual({ name: "TypeError", message: CLEANED });
+    expect(run([failure({ name: KEY })]).of("ext.vercel.unparsed")!["native"]).toEqual({ name: "Error", message: REQUEST });
+  });
+
+  it("an error object at any other place, such as one a tool returns: its code, and its words only with the option", () => {
+    const parts = [call(), { type: "tool-result", toolCallId: "c", toolName: "t", output: { ok: false, error: failure({ code: "E_CODE", request: { authorization: KEY } }) } }];
+    expect(run(parts).of("tool.done")!["structuredContent"]).toEqual({ ok: false, error: { name: "Error", code: "E_CODE" } });
+    expect(run(parts, WITH_REASONS).of("tool.done")!["structuredContent"]).toEqual({ ok: false, error: { name: "Error", message: CLEANED, code: "E_CODE" } });
+  });
+
+  it("a text that is the code itself stays", () => {
+    expect(run([{ type: "error", error: { message: "server_error", code: "server_error" } }]).of("turn.error")).toMatchObject({ message: "server_error", code: "server_error" });
+    expect(run([{ type: "error", error: { message: KEY, code: KEY } }]).of("turn.error")).toEqual({ type: "turn.error", seq: expect.any(Number), turnId: "turn_i_1", message: REQUEST });
+  });
+
+  it("false is the same as nothing", () => {
+    const parts = [...thrown(failure()), { type: "error", error: failure() }];
+    expect(run(parts, { carryErrorText: false }).all).toBe(run(parts).all);
+  });
+});
+
+describe("what always goes out", () => {
+  it("a text of the app's own, cleaned: its message for a failed run and its reason for stopping", () => {
+    for (const options of [{}, WITH_REASONS]) {
+      const failed = run([{ type: VERCEL_HOST_ERROR, message: `Please try again. ${KEY}` }], options);
+      for (const type of ["error", "turn.error"]) expect(failed.of(type)).toMatchObject({ message: "Please try again. [removed]" });
+      expect(run([{ type: "abort", reason: `Stopped by the user ${KEY}` }], options).of("turn.abort")).toMatchObject({ reason: "Stopped by the user [removed]" });
+    }
+  });
+
+  it("what a tool server returns as its failure, cleaned; a result that is no failure is not touched", () => {
+    const result = (isError: boolean) => [call({ toolMetadata: { clientName: "m" } }), { type: "tool-result", toolCallId: "c", toolName: "t", toolMetadata: { clientName: "m" }, output: { isError, content: [{ type: "text", text: REASON }], structuredContent: { why: REASON } } }];
+    for (const options of [{}, WITH_REASONS]) {
+      expect(run(result(true), options).of("tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: CLEANED }], structuredContent: { why: CLEANED } });
+      expect(run(result(false), options).of("tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "text", text: REASON }], structuredContent: { why: REASON } });
+    }
+  });
+
+  it("this package's own text for a file that could not be loaded", () => {
+    const error = Object.assign(new Error("Failed to download https://files.example/x: 403"), { name: "AI_DownloadError", url: "https://files.example/x", statusCode: 403 });
+    for (const options of [{}, WITH_REASONS]) {
+      expect(run([{ type: "error", error }], options).of("turn.error")).toMatchObject({ message: "Failed to download a file: HTTP 403" });
+      expect(run(thrown(error), options).of("tool.done")).toMatchObject({ errorText: "Failed to download a file: HTTP 403" });
+    }
+  });
+});
+
+describe("a failure inside a result that counts as successful", () => {
+  // The shape of @ai-sdk/openai for a call to a tool server that OpenAI runs.
+  const server = (error: unknown, more: object = { providerExecuted: true }) => [call(more), { type: "tool-result", toolCallId: "c", toolName: "t", ...more, output: { type: "call", serverLabel: "s", name: "look", arguments: "{}", output: REASON, error } }];
+  const sent = (parts: readonly object[], options: VercelNormalizerOptions = {}) => {
+    const done = run(parts, options).of("tool.done")!;
+    expect(done["outcome"]).toBe("ok");
+    expect((done["content"] as { text: string }[])[0]!.text).toBe(JSON.stringify(done["structuredContent"]));
+    return done["structuredContent"] as { output: string; error: unknown };
+  };
+
+  it("only the words of the failure are replaced; the tool's own output and the outcome stay", () => {
+    expect(sent(server(REASON))).toEqual({ type: "call", serverLabel: "s", name: "look", arguments: "{}", output: REASON, error: TOOL });
+    expect(sent(server({ type: "http_error", code: 401, message: REASON, headers: { a: KEY } }))).toMatchObject({ output: REASON, error: { type: "http_error", message: TOOL, code: "401" } });
+    expect(sent(server(REASON), WITH_REASONS)).toMatchObject({ output: REASON, error: CLEANED });
+    expect(sent(server({ type: REASON, message: REASON }), WITH_REASONS)).toMatchObject({ error: { message: CLEANED } });
+    for (const other of [[REASON], 7, true]) expect(sent(server(other))).toMatchObject({ output: REASON, error: TOOL });
+    expect(JSON.stringify(sent(server({ type: "x", message: REASON, headers: { a: KEY } })).error)).toBe(JSON.stringify({ type: "x", message: TOOL }));
+  });
+
+  it("a part of an MCP result that no block can hold follows the rule for what can't be read", () => {
+    const m = { toolMetadata: { clientName: "m" } };
+    const done = run([call(m), { type: "tool-result", toolCallId: "c", toolName: "t", ...m, output: { content: [{ type: "chart", error: { message: REASON }, password: "x", note: REASON }, { type: "text", text: REASON }] } }]).of("tool.done")!;
+    expect(done).toMatchObject({ outcome: "ok", content: [{ type: "provider-raw", raw: { type: "chart", error: { message: REQUEST }, note: CLEANED } }, { type: "text", text: REASON }] });
+    expect(JSON.stringify(done)).not.toContain("password");
+  });
+
+  it("no failure, or a result of the app's own tool: nothing is touched", () => {
+    expect(sent(server(null))).toMatchObject({ output: REASON, error: null });
+    expect(sent(server(REASON, {}))).toMatchObject({ output: REASON, error: REASON });
+  });
+});
+
+describe("the provider's own answer, which the app turned on", () => {
+  const raw = (rawValue: unknown) => (run([{ type: "raw", rawValue }]).of("ext.vercel.frame")!["frame"] as { rawValue: unknown }).rawValue;
+  const HEX = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+
+  it("a tool server's settings: its authorization and headers whatever they look like, and a key in its address", () => {
+    const tool = { type: "mcp", server_label: "s", server_url: `https://m.example/?token=${HEX}`, authorization: HEX, headers: { "X-One": HEX, "X-Two": "a" } };
+    expect(raw({ response: { tools: [tool, { type: "function", name: "f" }] } })).toEqual({
+      response: { tools: [{ type: "mcp", server_label: "s", server_url: "https://m.example/?token=[removed]", authorization: "[removed]", headers: { "X-One": "[removed]", "X-Two": "[removed]" } }, { type: "function", name: "f" }] },
+    });
+  });
+
+  it("known forms of keys in an error, in each provider's form; its words stay", () => {
+    expect(raw({ type: "error", message: REASON, code: "c", param: null })).toEqual({ type: "error", message: CLEANED, code: "c", param: null });
+    expect(raw({ type: "response.failed", response: { error: { code: "c", message: REASON } } })).toEqual({ type: "response.failed", response: { error: { code: "c", message: CLEANED } } });
+    expect(raw({ type: "error", error: { type: "api_error", message: REASON } })).toEqual({ type: "error", error: { type: "api_error", message: CLEANED } });
+    expect(raw({ error: { code: 400, message: REASON, status: "S" } })).toEqual({ error: { code: 400, message: CLEANED, status: "S" } });
+  });
+
+  it("what the model writes stays byte for byte, also when it explains such keys", () => {
+    const words = `Send the header "Authorization: Bearer ${HEX}" and set OPENAI_API_KEY="${KEY}" in your config; http://user:pass-1@host.example works, too.`;
+    for (const chunk of [{ type: "response.output_text.delta", delta: words }, { type: "content_block_delta", delta: { type: "text_delta", text: words } }, { choices: [{ delta: { content: words } }] }, { candidates: [{ content: { parts: [{ text: words }] } }] }, { type: "response.function_call_arguments.done", arguments: words }]) expect(JSON.stringify(raw(chunk))).toBe(JSON.stringify(chunk));
+  });
+
+  it("the same settings in another form go whole; absent ones stay absent", () => {
+    expect(raw({ type: "mcp", authorization: { token: HEX }, headers: [["X-One", HEX]] })).toEqual({ type: "mcp", authorization: "[removed]", headers: "[removed]" });
+    expect(raw({ type: "mcp", authorization: null, headers: null })).toEqual({ type: "mcp", authorization: null, headers: null });
+  });
+
+  it("everything else stays: log probabilities, members with telling names, and the words of a failure", () => {
+    const answer = { choices: [{ delta: { content: "hello" }, logprobs: { content: [{ token: "hello", logprob: -0.1, top_logprobs: [{ token: "password", logprob: -9 }] }] } }], authorization: "none", headers: { a: "b" }, error: { message: "The provider said no" } };
+    expect(raw(answer)).toEqual(answer);
+  });
+});
+
+describe("a part this package doesn't know, with an error in it", () => {
+  const HEX = "0f1e2d3c4b5a69788796a5b4c3d2e1f0";
+  const held = { message: REASON, code: "E_CODE", headers: { "x-api-key": HEX }, config: { url: HEX } };
+  const frame = (part: object, options: VercelNormalizerOptions = {}) => run([part], options).of("ext.vercel.frame")!["frame"] as { [k: string]: unknown };
+
+  it("an error under any name that says so, at any depth; the part's other texts lose known keys", () => {
+    for (const options of [{}, WITH_REASONS]) {
+      const out = frame({ type: "new-kind", lastError: held, errors: [failure({ headers: { a: HEX } }), held, REASON], errorText: REASON, deep: [{ step: { final_error: held } }], note: REASON, isError: true, errorCount: 2, error_code: "e_1" }, options);
+      for (const secret of [KEY, HEX]) expect(JSON.stringify(out)).not.toContain(secret);
+      expect(out).toMatchObject({ note: CLEANED, isError: true, errorCount: 2, error_code: "e_1", lastError: { code: "E_CODE" }, deep: [{ step: { final_error: { code: "E_CODE" } } }] });
+      if (options === WITH_REASONS) expect(out).toMatchObject({ errorText: CLEANED, errors: [{ message: CLEANED }, { message: CLEANED }, CLEANED] });
+      else expect(JSON.stringify([out["errorText"], out["errors"], out["lastError"], out["deep"]])).not.toContain("provider said");
+    }
+  });
+
+  it("a known part that is not complete: its error is reduced, and what the tool was given stays", () => {
+    const out = frame({ type: "tool-error", toolName: "t", input: { error: REASON }, error: held });
+    expect(out["input"]).toEqual({ error: REASON });
+    for (const secret of [KEY, HEX]) expect(JSON.stringify(out["error"])).not.toContain(secret);
+  });
+
+  it("without an error, only known keys and credentials by name go", () => {
+    expect(frame({ type: "new-kind", note: REASON, headers: { a: "b", authorization: HEX }, isError: false, errors: null })).toEqual({ type: "new-kind", note: CLEANED, headers: { a: "b" }, isError: false, errors: null });
+  });
+
+  it("what is no part: a text alone, and a list", () => {
+    const native = (v: unknown) => run([v as object]).of("ext.vercel.unparsed")!["native"];
+    expect(native(REASON)).toBe(CLEANED);
+    expect(native([REASON, { password: HEX, keep: 1 }])).toEqual([CLEANED, { keep: 1 }]);
+  });
+
+  it("an error in the metadata of a custom part; what the provider sealed stays", () => {
+    const out = frame({ type: "custom", kind: "p.x", providerMetadata: { p: { error: held, encryptedContent: "gAAAA_sealed-1", itemId: "K" } } });
+    for (const secret of [KEY, HEX]) expect(JSON.stringify(out)).not.toContain(secret);
+    expect(out).toMatchObject({ kind: "p.x", providerMetadata: { p: { encryptedContent: "gAAAA_sealed-1", itemId: "K", error: { code: "E_CODE" } } } });
+  });
+
+  it("a file that could not be loaded keeps this package's own words, at the top with its status", () => {
+    const error = Object.assign(new Error("Failed to download https://files.example/x: 403"), { name: "AI_DownloadError", url: "https://files.example/x", statusCode: 403 });
+    expect(frame({ type: "new-kind", errors: [error] })["errors"]).toEqual([{ name: "AI_DownloadError", message: "Failed to download a file: HTTP 403" }]);
+    expect(JSON.stringify(frame({ type: "new-kind", deep: { error } }))).not.toContain("files.example");
+  });
+});
+
+describe("texts that a provider words beside a failure", () => {
+  it("the raw finish reason and the warnings lose known keys and nothing else", () => {
+    const parts = [{ type: "start-step", warnings: [{ type: "other", message: REASON }] }, { type: "finish-step", finishReason: "other", rawFinishReason: REASON, usage: {}, response: { id: "r" } }, { type: "finish", finishReason: "other", rawFinishReason: REASON, totalUsage: {} }];
+    const out = run(parts);
+    expect(out.all).not.toContain(KEY);
+    expect(out.of("turn.done")).toMatchObject({ finishReasonRaw: CLEANED });
+    expect(out.of("message.metadata")).toMatchObject({ metadata: { rawFinishReason: CLEANED } });
+    expect(out.of("ext.vercel.warnings")).toMatchObject({ warnings: [{ type: "other", message: CLEANED }] });
+    expect(run([{ type: "finish", finishReason: "future", totalUsage: {} }]).of("turn.done")).toMatchObject({ finishReasonRaw: "future" });
+  });
+});
+
+describe("a credential in a known place goes from everything that is sent whole", () => {
+  const SIGNED = "SIGNED-VALUE", TOKEN = "TOKEN-VALUE";
+  const request = { type: "tool-approval-request", approvalId: "a", toolCall: { type: "tool-call", toolCallId: "c", toolName: "t", input: {} }, signature: SIGNED };
+  const ui = { role: "assistant", parts: [{ type: "tool-t", state: "approval-requested", approval: { id: "a", signature: SIGNED } }] };
+
+  it.each<[string, unknown]>([
+    ["an unknown part", { type: "new-kind", messages: [{ content: [request] }, ui] }],
+    ["a raw part", { type: "raw", rawValue: { input: [{ content: [request] }, ui] } }],
+    ["what is no part", [{ content: [request] }, ui]],
+    ["a message added during the run", { type: "steering-message", id: "m", message: { content: [request, ui] } }],
+    ["the approval request of a policy", { ...request, isAutomatic: true, toolCall: { type: "tool-call", toolCallId: "c", toolName: "t", input: {}, history: [request] } }],
+    ["a text's metadata", { type: "text-start", id: "0", providerMetadata: { p: { messages: [request, ui] } } }],
+  ])("the signature of an approval request: %s", (_name, part) => {
+    const out = run([part as object]);
+    expect(out.all).not.toContain(SIGNED);
+    expect(out.all).toContain('"a"');
+  });
+
+  it("another signature with the same name stays", () => {
+    const out = run([{ type: "new-kind", signature: SIGNED, part: { type: "reasoning", signature: SIGNED } }]);
+    expect(out.of("ext.vercel.frame")).toMatchObject({ frame: { signature: SIGNED, part: { signature: SIGNED } } });
+  });
+
+  it("the provider's credit and resumption tokens, in the metadata of every kind of part", () => {
+    const providerMetadata = { anthropic: { fallbackCreditToken: TOKEN, stopDetails: { fallback_credit_token: TOKEN, resumption: { token: TOKEN } }, keep: "K" } };
+    const kinds: object[] = [
+      ...["text", "reasoning"].flatMap((k) => [{ type: `${k}-start`, id: k, providerMetadata }, { type: `${k}-delta`, id: k, text: "", providerMetadata }, { type: `${k}-delta`, id: k, text: "a", providerMetadata }, { type: `${k}-end`, id: k, providerMetadata, citations: [{ source: { type: "source", sourceType: "document", id: "d", providerMetadata } }] }]),
+      { type: "tool-input-start", id: "c", toolName: "t", providerMetadata }, { type: "tool-input-end", id: "c", providerMetadata }, call({ providerMetadata }), { type: "tool-result", toolCallId: "c", toolName: "t", output: "x", providerMetadata }, { type: "tool-error", toolCallId: "d", toolName: "t", error: "x", providerMetadata },
+      { type: "source", sourceType: "url", id: "s", url: "https://x.example", providerMetadata }, { type: "file", file: { base64: "", mediaType: "a/b" }, providerMetadata }, { type: "reasoning-file", file: { base64: "", mediaType: "a/b" }, providerMetadata }, { type: "custom", kind: "p.k", providerMetadata }, { type: "new-kind", providerMetadata },
+      { type: "finish-step", finishReason: "stop", usage: {}, response: { id: "r" }, providerMetadata },
+    ];
+    const out = run(kinds);
+    expect(out.all).not.toContain(TOKEN);
+    expect(out.of("text.start")).toMatchObject({ providerMetadata: { anthropic: { keep: "K" } } });
+  });
+});
+
+describe("the code of an error", () => {
+  const codes = (code: unknown, options: VercelNormalizerOptions) => {
+    const [failed, tool] = [run([{ type: "error", error: failure({ code, isRetryable: true }) }], options), run(thrown(failure({ code })), options)];
+    expect(failed.of("turn.error")).toMatchObject({ retriable: true });
+    return [failed.of("error")!["code"], failed.of("turn.error")!["code"], tool.of("tool.done")!["errorCode"]];
+  };
+
+  it.each([["rate_limit_exceeded", "rate_limit_exceeded"], ["ECONNREFUSED", "ECONNREFUSED"], [429, "429"], ["a.b:c-d", "a.b:c-d"]])("%s goes out", (code, sent) => {
+    for (const options of [{}, WITH_REASONS]) expect(codes(code, options)).toEqual([sent, sent, sent]);
+  });
+
+  it.each([["a sentence", "not a code"], ["an empty text", ""], ["a long word", "x".repeat(65)], ["a key", KEY], ["an object", {}], ["nothing", undefined], ["no number", NaN]])("%s does not", (_name, code) => {
+    for (const options of [{}, WITH_REASONS]) expect(codes(code, options)).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe("the option carryErrorText", () => {
+  it.each([["a string", "true"], ["a number", 1], ["zero", 0], ["null", null], ["an object", {}]])("%s is refused when the normalizer is created", (_name, value) => {
+    expect(() => createVercelNormalizer({ carryErrorText: value } as unknown as VercelNormalizerOptions)).toThrow(/^The option carryErrorText accepts: true or false$/);
+  });
+});
+
+describe("forms of a key that a text can hold", () => {
+  const WORD = "Fake0Fake1Fake2Fake3";
+  it.each([
+    ["a scheme of its own", `denied, Authorization: ApiKey ${WORD}`],
+    ["a scheme with parts", `Authorization: AWS4-HMAC-SHA256 Credential=${WORD}/x, Signature=${WORD}`],
+    ["a setting's name", `OPENAI_API_KEY=${WORD} is not valid`],
+    ["a setting's name and a colon", `ANTHROPIC_API_KEY: ${WORD}`],
+    ["headers in pairs", `headers: [["authorization","${WORD}"],["x-api-key","${WORD}"]]`],
+    ["headers in a row", `rawHeaders: [ 'Authorization', '${WORD}', 'X-Api-Key', '${WORD}' ]`],
+    ["values in a list", `{"authorization":["${WORD}"],"x-api-key":["${WORD}"]}`],
+  ])("%s: in an error's text, a tool's and an error in the provider's own answer", (_name, said) => {
+    for (const parts of [[{ type: "error", error: new Error(said) }], thrown(new Error(said)), [{ type: "raw", rawValue: { error: { message: said } } }]]) expect(run(parts, WITH_REASONS).all).not.toContain(WORD);
+  });
+});

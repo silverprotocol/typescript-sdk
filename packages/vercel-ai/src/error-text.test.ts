@@ -1,5 +1,5 @@
 /**
- * The text this facet gives an error: an Error's own message, except where the
+ * The reason this facet gives for an error when the app asks for reasons: an Error's own message, except where the
  * AI SDK error has a structure the text can be built from, and a named member,
  * never the whole value, of a thrown value that is not an Error.
  */
@@ -20,7 +20,7 @@ function downloadError(o: { statusCode?: number; statusText?: string; cause?: un
   return Object.assign(new Error(message, { cause: o.cause }), { name: "AI_DownloadError", [MARKER]: true, url, statusCode: o.statusCode, statusText: o.statusText });
 }
 const run = (parts: unknown[]): AgEvent[] => {
-  const n = createVercelNormalizer({ invokeId: "t" });
+  const n = createVercelNormalizer({ invokeId: "t", carryErrorText: true });
   return [...[{ type: "start" }, ...parts].flatMap((p) => n.push(p)), ...n.flush()];
 };
 /** The text on every error-bearing event of a run that meets `error` as a stream error. */
@@ -147,7 +147,7 @@ describe("error text: the AI SDK's download error is built from its status", () 
     const frame = (part: object) => run([part]).find((x) => x.type === "ext.vercel.frame");
     const brief = { name: "AI_DownloadError", message: "Failed to download a file: HTTP 403" };
     expect(frame({ type: "some-new-part", id: 7, meta: { a: [1] }, error: e })).toMatchObject({ frame: { type: "some-new-part", id: 7, meta: { a: [1] }, error: brief } });
-    expect(frame({ type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } })).toMatchObject({ frame: { type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } } });
+    expect(frame({ type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } })).toMatchObject({ frame: { type: "some-new-part", id: 7, error: { message: "m" } } });
     expect(run([e]).find((x) => x.type === "ext.vercel.unparsed")).toMatchObject({ native: brief });
   });
 

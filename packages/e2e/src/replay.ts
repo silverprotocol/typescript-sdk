@@ -300,7 +300,7 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
           // (below): its own opt-in, as HOST_COMPLETE_MARKER's doc promises.
           createAdkNormalizer({ invokeId: "adk", carryErrorText: true, ...(hostCompleted ? { hostCompletion: true } : {}) })
         : fw === "vercel"
-          ? createVercelNormalizer({ invokeId: "vercel" })
+          ? createVercelNormalizer({ invokeId: "vercel", carryErrorText: true })
           : fw === "pi"
             ? overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true })) // the census counts what can be carried
           : // `opts.threadId` pins one thread across the invokes of a pair (c20:

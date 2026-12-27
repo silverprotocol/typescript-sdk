@@ -133,7 +133,8 @@
  */
 
 import type { AgCitation, AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
-import { AgProviderMeta, StreamAssembler, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
+import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
+import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText } from "./failure-text.js";
 import { type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -142,8 +143,9 @@ import { type McpResult, readMcpResult } from "./mcp-result.js";
  *  (transport failure — bypasses even streamText's `onError`). Wrap iteration:
  *  `try { for await (const p of stream) out.push(...n.push(p)) } catch (e) {
  *     out.push(...n.push({ type: VERCEL_HOST_ERROR, message: "stream failed" })) }`
- *  `message` is emitted as the host writes it: write a text of your own, not the
- *  thrown error's, which can quote a URL or a remote answer whole. */
+ *  `message` is emitted as the host writes it, without known keys: write a text of
+ *  your own, not the thrown error's, which can quote a URL or a remote answer whole.
+ *  An error object in its place counts as a failure the framework worded. */
 export const VERCEL_HOST_ERROR = "__host_error__";
 
 // ─── input contract — structural projection of the fullStream envelope ───────
@@ -163,9 +165,10 @@ export interface VercelStreamPart {
  *  a new array or object at every node, so an emitted event never shares an
  *  object with the host's part (0.6.7's toJsonValue was a deep copy too), and
  *  a host that reuses or mutates its tool input, output or frame after push()
- *  cannot change an event already emitted. No global structuredClone. */
-function safeJson(v: unknown): JsonValue {
-  return withoutProtoKeys(toJsonValueSafe(v));
+ *  cannot change an event already emitted. No global structuredClone.
+ *  An Error in it keeps its name and codes, and its message only with `errorMessages`. */
+function safeJson(v: unknown, errorMessages: boolean): JsonValue {
+  return withoutProtoKeys(toJsonValueSafe(v, { errorMessages }));
 }
 
 /** `v` with every member named `__proto__` dropped at any depth, its siblings
@@ -200,8 +203,8 @@ const str = (v: unknown): string | undefined => (typeof v === "string" ? v : und
  * `toolMetadata.clientName`; the shape alone is not enough, because an ordinary tool can return an object of
  * the same shape.
  */
-function mcpToolResult(part: { [k: string]: unknown }, output: JsonValue): McpResult | undefined {
-  return typeof rec(part["toolMetadata"])?.["clientName"] === "string" ? readMcpResult(output) : undefined;
+function mcpToolResult(part: { [k: string]: unknown }, output: JsonValue, carryReason: boolean): McpResult | undefined {
+  return typeof rec(part["toolMetadata"])?.["clientName"] === "string" ? readMcpResult(output, carryReason) : undefined;
 }
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 /** The provider credit-token keys (either spelling) a verbatim carry deletes. */
@@ -224,6 +227,9 @@ function withoutCreditTokens(v: JsonValue): JsonValue {
     for (const [k, x] of Object.entries(v)) {
       if (CREDIT_TOKEN_KEYS.has(k) || k === "__proto__") continue;
       const kept = withoutCreditTokens(x);
+      // The signature of an approval request, as a part or on a tool part of a UI message: a credential.
+      if (k === "signature" && v["type"] === "tool-approval-request") continue;
+      if (k === "approval" && typeof kept === "object" && kept !== null && !Array.isArray(kept)) delete kept["signature"];
       if (k === "resumption") {
         for (const o of Array.isArray(kept) ? kept : [kept]) if (typeof o === "object" && o !== null && !Array.isArray(o)) delete o["token"];
       }
@@ -243,9 +249,9 @@ const rec = (v: unknown): { [k: string]: unknown } | undefined =>
  * unserializable bag degrades to a string in safeJson, and only a
  * materialized object is carried.
  */
-function partProviderMeta(part: VercelStreamPart): AgProviderMeta | undefined {
+function partProviderMeta(part: VercelStreamPart, carryReason: boolean): AgProviderMeta | undefined {
   if (part["providerMetadata"] === undefined) return undefined;
-  const meta = rec(safeJson(part["providerMetadata"]));
+  const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)));
   if (meta === undefined) return undefined;
   const parsed = AgProviderMeta.safeParse(meta);
   return parsed.success ? parsed.data : undefined;
@@ -327,8 +333,7 @@ function errText(v: unknown): string {
         if ((budget -= text.length) < 0) return UNKNOWN_ERROR_TEXT;
         if (![d["url"], d["message"]].some((t) => typeof t === "string" && t !== "" && text.includes(t))) continue;
       }
-      const status = num(d["statusCode"]);
-      return status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`;
+      return downloadFailed(num(d["statusCode"]));
     }
     return whole && text !== undefined ? text : UNKNOWN_ERROR_TEXT;
   } catch {
@@ -336,22 +341,31 @@ function errText(v: unknown): string {
   }
 }
 
-/** A native for a raw carry: as is, less the provider tokens withoutCreditTokens deletes, and except that a part's `error`, or else the whole value, is reduced to its name and
- *  the text errText gives it when it is or holds a download error, or cannot be read to the end. LIMIT: one held under
- *  another member (not `error`, `cause`, `lastError` or `errors`) rides with it. */
-function carried(v: unknown): JsonValue {
+/** The AI SDK's parts that this package sends whole and that hold content. */
+const KNOWN_CONTENT = new Set(["source", "file", "reasoning-file", "steering-message", "raw", "tool-approval-request", "tool-approval-response"]);
+
+/** A native for a raw carry: as is, less the provider tokens withoutCreditTokens deletes, and with a part's `error`, or a
+ *  value that is an Error itself, reduced to its name, code and text. The text is the fixed one unless the app asked for
+ *  reasons, and a value that can't be read to the end is reduced like an error. LIMIT: one held under another member (not `error`, `cause`, `lastError` or `errors`) rides with it. */
+function carried(v: unknown, carryReason: boolean): JsonValue {
   const plain = (e: unknown) => {
     const { found, whole } = downloadErrorsIn(e);
     return whole && found.length === 0;
   };
-  const brief = (e: unknown) => ({ name: errName(e), message: errText(e) });
-  if (plain(v)) return withoutCreditTokens(safeJson(v));
+  const brief = (e: unknown): JsonValue => {
+    const { message, code } = errFields("request", e, carryReason);
+    return { name: publicErrorCode(errName(e)) ?? "Error", message, ...(code !== undefined ? { code } : {}) };
+  };
   try {
     const bag = rec(v);
-    if (bag !== undefined && !(v instanceof Error) && !plain(bag["error"])) {
-      const { error, ...rest } = bag;
-      if (plain(rest)) return withoutCreditTokens(safeJson({ ...rest, error: brief(error) }));
-    }
+    if (v instanceof Error) return brief(v);
+    if (bag === undefined) return plain(v) ? withoutCreditTokens(unreadable(safeJson(v, carryReason), carryReason)) : brief(v);
+    // Live download errors first: as JSON they no longer say what they are. Each member is read once.
+    const members = Object.entries(bag);
+    if (!plain(Object.fromEntries(members.filter(([k]) => !saysError(k))))) return brief(v);
+    const reduced = (x: unknown): unknown => (Array.isArray(x) ? x.map(reduced) : plain(x) ? x : brief(x));
+    const json = safeJson(Object.fromEntries(members.map(([k, x]) => [k, saysError(k) ? reduced(x) : x])), carryReason);
+    return withoutCreditTokens(KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? json : unreadable(json, carryReason));
   } catch {
     // Not readable: reduced whole, below.
   }
@@ -376,15 +390,15 @@ interface ErrorFields {
 
 /**
  * Project an error-ish value to `ErrorFields`, never throwing. `message` is
- * `errText(v)`.
+ * the fixed text, or `errText(v)` cleaned when the app asked for reasons.
  *
  * `code` / `retriable` are populated only when `v` is an Error or plain object
  * exposing the `StreamProviderError` fields ai>=7.0.80 wraps every provider
  * mid-stream `error` payload in (own enumerable `type`, `code`, `statusCode`,
  * `isRetryable`, `data`; @ai-sdk/openai emits them for Responses `error` SSE
  * events and `response.failed`):
- *  - `code` = `String(code)` — the provider-defined code (string or number,
- *    stringified). `type` is deliberately NOT a fallback: on the real wire it
+ *  - `code` = `publicErrorCode(code)` — the provider-defined code (string or number,
+ *    stringified), if it is one. `type` is deliberately NOT a fallback: on the real wire it
  *    is the SSE envelope name (`'error'` for an OpenAI Responses error frame),
  *    not an error classification, and would masquerade as a code;
  *  - `retriable` = `isRetryable`. NOTE: the AI SDK INFERS `isRetryable` from
@@ -395,13 +409,14 @@ interface ErrorFields {
  * A value without those fields projects to `{message}` alone, so pre-7.0.80
  * payloads (and plain Errors / strings) carry no other member.
  */
-function errFields(v: unknown): ErrorFields {
-  const out: ErrorFields = { message: errText(v) };
+function errFields(what: "request" | "tool", v: unknown, carryReason: boolean): ErrorFields {
+  const text = errText(v);
+  const out: ErrorFields = failure(what, text, undefined, carryReason);
   try {
     const bag = rec(v); // an Error instance is an object too — own props read as-is
     if (bag === undefined) return out;
     const { code, isRetryable } = bag;
-    if (typeof code === "string" || typeof code === "number") out.code = String(code);
+    Object.assign(out, failure(what, text, code, carryReason));
     if (typeof isRetryable === "boolean") out.retriable = isRetryable;
   } catch {
     // A member that throws when read is left out; the message stands.
@@ -477,8 +492,9 @@ function fallbackFinishReasonRaw(
 ): string | undefined {
   if (mapped !== "other" && mapped !== "unknown") return undefined;
   const raw = str(part["rawFinishReason"]);
-  if (raw !== undefined) return raw;
-  return mapped === "unknown" ? str(part["finishReason"]) : undefined;
+  if (raw !== undefined) return publicErrorText(raw);
+  const unified = mapped === "unknown" ? str(part["finishReason"]) : undefined;
+  return unified === undefined ? undefined : publicErrorText(unified);
 }
 
 // ─── factory ──────────────────────────────────────────────────────────────────
@@ -641,6 +657,16 @@ export interface VercelNormalizerOptions {
    * @beta
    */
   target?: string;
+  /**
+   * Send clients the reason of a failure, as the AI SDK, the provider or a thrown error worded it. By default they get a
+   * fixed text and the error's code, because a reason can quote the request. That is so for a failed run, for a tool that
+   * throws and for a tool call that can't be read. Known forms of keys and passwords are taken out either way, and a text
+   * your app writes itself ({@link VERCEL_HOST_ERROR}, the reason for stopping a run) always goes out. Any value but
+   * `true` and `false` throws an `UnsupportedOptionError` here.
+   *
+   * @beta
+   */
+  carryErrorText?: boolean;
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
@@ -658,6 +684,7 @@ function mintInvokeNonce(): string {
  */
 export function createVercelNormalizer(options: VercelNormalizerOptions = {}): Normalizer {
   checkTargetRevision(options.target, ACCEPTED_REVISIONS);
+  const carryReason = checkCarryErrorText(options.carryErrorText);
   const a = new StreamAssembler();
 
   const threadId = options.threadId ?? THREAD_ID;
@@ -800,7 +827,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         a.openMessage({ id: msgId, role: "assistant", turnId: t, threadId, stepId });
         const warnings = part["warnings"];
         if (Array.isArray(warnings) && warnings.length > 0) {
-          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: safeJson(warnings) });
+          a.emitExt(EXT_VENDOR, "warnings", { stepId, warnings: cleanedResult(withoutCreditTokens(safeJson(warnings, carryReason))) });
         }
         return;
       }
@@ -819,7 +846,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // consumer that cannot see it merges commentary into the answer. The
         // openai facet carries the same field on text.end (openai-agents
         // index.ts `phaseMeta`); on text.start it is known before any delta.
-        const meta = partProviderMeta(part);
+        const meta = partProviderMeta(part, carryReason);
         // draft.4 phase: OpenAI's "commentary" (text a model
         // writes between tool calls) opens as phase "interim". The provider bag
         // still rides verbatim; "final_answer", unknown values or no bag → no key.
@@ -858,7 +885,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           return;
         }
         if (text.length === 0 && part["providerMetadata"] !== undefined) {
-          const meta = rec(safeJson(part["providerMetadata"]));
+          const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
@@ -882,7 +909,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         openTextIds.delete(id);
         const blockText = textById.get(id) ?? "";
         textById.delete(id);
-        const meta = partProviderMeta(part); // see text-start
+        const meta = partProviderMeta(part, carryReason); // see text-start
         // ai>=7.0.138: `citations` on text-end. URL citations ride the
         // STREAMED-text citations carrier; the rest ride ext.vercel.citations.
         const split = Array.isArray(part["citations"]) ? splitCitations(part["citations"], blockText) : undefined;
@@ -893,7 +920,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const msg = ensureMessage();
         a.textEnd(id, msg, Object.keys(fields).length > 0 ? fields : undefined);
         if (split !== undefined && split.unmapped.length > 0) {
-          a.emitExt(EXT_VENDOR, "citations", { textId: id, citations: safeJson(split.unmapped) });
+          a.emitExt(EXT_VENDOR, "citations", { textId: id, citations: withoutCreditTokens(safeJson(split.unmapped, carryReason)) });
         }
         return;
       }
@@ -955,7 +982,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // custom tool). tool.start has no member for it, so it rides
         // ext.vercel.input-encoding beside the call, verbatim.
         if (part["inputEncoding"] !== undefined) {
-          a.emitExt(EXT_VENDOR, "input-encoding", { toolCallId: id, inputEncoding: safeJson(part["inputEncoding"]) });
+          a.emitExt(EXT_VENDOR, "input-encoding", { toolCallId: id, inputEncoding: safeJson(part["inputEncoding"], carryReason) });
         }
         return;
       }
@@ -975,7 +1002,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         const name = str(part["toolName"]);
         if (toolCallId === undefined || name === undefined) break;
-        const input = safeJson(part["input"] ?? {}); // parsed OBJECT on this wire (verified)
+        const input = safeJson(part["input"] ?? {}, carryReason); // parsed OBJECT on this wire (verified)
         if (!pendingToolIds.has(toolCallId)) {
           // Non-streamed call: synthesize the start+delta pair so the tool
           // lifecycle stays well-formed (openai-facet built-in-tool precedent).
@@ -1000,7 +1027,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         if (part["invalid"] === true) {
           a.emitExt(EXT_VENDOR, "invalid-tool-call", {
             toolCallId,
-            error: errText(part["error"]),
+            error: errFields("tool", part["error"], carryReason).message, // it can quote what the model wrote
           });
         }
         return;
@@ -1009,10 +1036,11 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
-        const output = safeJson(part["output"]);
+        const given = safeJson(part["output"], carryReason);
+        const output = mcpToolResult(part, given, carryReason)?.isError === true ? cleanedResult(given) : withoutFailureText(part, given, carryReason);
         const preliminary = part["preliminary"] === true;
         // An MCP result's isError sets the outcome (§2.2): @ai-sdk/mcp returns such a result, it does not throw.
-        const mcp = mcpToolResult(part, output);
+        const mcp = mcpToolResult(part, output, carryReason);
         a.toolDone({
           toolCallId,
           ...priorCall(toolCallId),
@@ -1040,13 +1068,15 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
-        const message = errText(part["error"]);
+        // The tool's own error and one of the MCP client are the same part, so the framework's rule holds for both.
+        const { message, code } = errFields("tool", part["error"], carryReason);
         a.toolDone({
           toolCallId,
           ...priorCall(toolCallId),
           outcome: "error",
           isError: true,
           errorText: message,
+          ...(code !== undefined ? { errorCode: code } : {}),
           content: [{ type: "text", text: message }],
           ...signedMeta(part, RESULT_MEMBERS), // the SDK sends a failed result back the same way
         });
@@ -1057,7 +1087,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId)) {
           // No ask: the frame carries it, without the signature (header).
           const { signature: _signature, ...rest } = part;
-          a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(rest) });
+          a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(rest, carryReason) });
           return;
         }
         const call = rec(part["toolCall"]);
@@ -1130,7 +1160,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
             const rawFinish = str(part["rawFinishReason"]);
             if (responseId !== undefined) metadata["responseId"] = responseId;
             if (modelId !== undefined) metadata["model"] = modelId;
-            if (rawFinish !== undefined) metadata["rawFinishReason"] = rawFinish;
+            if (rawFinish !== undefined) metadata["rawFinishReason"] = publicErrorText(rawFinish);
           }
           // Anthropic's stop details (@ai-sdk/anthropic: a refusal's {type,
           // category?, explanation?, recommendedModel?} on the finish-step's
@@ -1138,7 +1168,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // verbatim, less every provider credit token at any depth (SPEC
           // §13.10: a provider credit token is never emitted). Only when present.
           const stopDetails = rec(rec(part["providerMetadata"])?.["anthropic"])?.["stopDetails"];
-          if (rec(stopDetails) !== undefined) metadata["stopDetails"] = withoutCreditTokens(safeJson(stopDetails));
+          if (rec(stopDetails) !== undefined) metadata["stopDetails"] = withoutCreditTokens(safeJson(stopDetails, carryReason));
           if (Object.keys(metadata).length > 0) {
             a.emit({ type: "message.metadata", messageId: msgId, metadata });
           }
@@ -1168,7 +1198,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // No terminal has a member for it, so it rides ext.vercel.stopped-by
         // verbatim, in the turn, before the close.
         if (part["stoppedBy"] !== undefined) {
-          a.emitExt(EXT_VENDOR, "stopped-by", { stoppedBy: safeJson(part["stoppedBy"]) });
+          a.emitExt(EXT_VENDOR, "stopped-by", { stoppedBy: safeJson(part["stoppedBy"], carryReason) });
         }
         if (str(part["finishReason"]) === "interrupted") {
           // The provider stream ended without a completion signal:
@@ -1208,7 +1238,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // Non-terminal advisory (arm A); stashed for arm B's flush self-seal
         // and the finish{error} close. `code`/`retriable` present only when
         // the payload exposes StreamProviderError fields (see errFields).
-        stashedError = errFields(part["error"]);
+        stashedError = errFields("request", part["error"], carryReason);
         a.emit({ type: "error", ...stashedError });
         return;
       }
@@ -1217,7 +1247,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // Arm C: transport failure thrown out of the iterator; host sentinel
         // (message-only — the host renders the throw to a string).
         const t = ensureTurn();
-        stashedError = { message: str(part["message"]) ?? "host iteration error" };
+        // A text is the app's own and goes out, cleaned. A thrown error in its place is the framework's wording.
+        const message = part["message"];
+        stashedError = typeof message === "string" ? { message: publicErrorText(message) } : typeof message === "object" && message !== null ? errFields("request", message, carryReason) : { message: "host iteration error" };
         a.emit({ type: "error", ...stashedError });
         closeOpenMessage();
         a.closeTurnError(t, stashedError);
@@ -1230,8 +1262,13 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const t = ensureTurn();
         closeOpenMessage(); // messageEnd BEFORE turn.abort (R5 ordering rule)
         const reason = str(part["reason"]);
-        a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason } : {}) });
+        a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason: publicErrorText(reason) } : {}) });
         endTurn();
+        return;
+      }
+
+      case "raw": {
+        a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: cleanedRaw(carried(part, carryReason)) });
         return;
       }
 
@@ -1240,7 +1277,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     }
     // Tolerant default arm (R2): unknown part types AND known types with
     // malformed payloads ride the lossless vendor channel.
-    a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(part) });
+    a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(part, carryReason) });
   }
 
   /** The last-resort guard's ONE emission point (the guard pattern, 2026-09-24):
@@ -1348,7 +1385,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // Carried values go through safeJson (core toJsonValueSafe) per site
         // instead; anything else that throws is caught by transact().
         if (!isVercelStreamPart(raw)) {
-          a.emitExt(EXT_VENDOR, "unparsed", { native: carried(raw) });
+          a.emitExt(EXT_VENDOR, "unparsed", { native: carried(raw, carryReason) });
           return;
         }
         drive(raw);

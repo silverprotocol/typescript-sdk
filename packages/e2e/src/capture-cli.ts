@@ -473,7 +473,7 @@ export async function loadFrameworkDeps(
     const { runVercelCapture } = agent;
     // The same fixed id stem replay uses (replay.ts), so a fresh capture's
     // agjson equals its replay; the facet's default stem is random.
-    return { runAgentCapture: runVercelCapture, createNormalizer: () => createVercelNormalizer({ invokeId: "vercel" }) };
+    return { runAgentCapture: runVercelCapture, createNormalizer: () => createVercelNormalizer({ invokeId: "vercel", carryErrorText: true }) };
   }
   if (framework === "pi") {
     const [agent, { createPiNormalizer }] = await Promise.all([import("./agents/pi/run.js"), import("@silverprotocol/pi")]);

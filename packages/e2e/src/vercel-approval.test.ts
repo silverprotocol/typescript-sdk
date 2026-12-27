@@ -14,7 +14,7 @@ const load = (name: string) => JSON.parse(readFileSync(new URL(`../fixtures/verc
 const STREAMS = Object.fromEntries(VERSIONS.map((v) => [v, load(`ai-${v}`) as { [name: string]: Part[] }]));
 const stream = (v: string, name: string): Part[] => STREAMS[v]![name] ?? [];
 const run = (parts: readonly unknown[], invokeId = "a"): AgEvent[] => {
-  const n = createVercelNormalizer({ invokeId, threadId: "t" });
+  const n = createVercelNormalizer({ invokeId, threadId: "t", carryErrorText: true });
   return [...parts.flatMap((p) => n.push(p)), ...n.flush()];
 };
 const asksOf = (evs: AgEvent[]) => evs.flatMap((e) => (e.type === "hitl.ask" ? [e] : []));

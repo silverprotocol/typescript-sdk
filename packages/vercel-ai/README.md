@@ -231,6 +231,65 @@ A tool you write yourself with `tool()` is not affected, also when it returns an
 object that looks like an MCP result. Its object is in `structuredContent`, and in
 `content` as JSON text.
 
+### If a run fails
+
+**Your clients get a fixed text, not the reason.** The reason can quote the request, with an
+address or a key in it. So log it on your server, with `streamText`'s `onError` for a failed
+run and inside your tools:
+
+| What fails | What a client sees |
+| --- | --- |
+| The run or a reply | `error` and `turn.error` with "The request failed. Details are not shown." |
+| A tool throws, or its MCP server can't be reached | `tool.done` with "The tool call failed. Details are not shown." |
+| The model calls a tool in a way that can't be read | `ext.vercel.invalid-tool-call` with the same text |
+| A call to an MCP server that OpenAI runs | the result as usual, with "The tool call failed. Details are not shown." in its `error`. It counts as a success, as in the SDK |
+| A file can't be downloaded | "Failed to download a file", with the HTTP status |
+
+If the error has a code, such as `rate_limit_exceeded`, clients get that too, as `code` or
+`errorCode`.
+
+- **To give your users a reason, return it.** What a tool or an MCP server returns goes out,
+  also when it says that something failed. This package can't tell the error your own tool
+  throws from one of the MCP client, so it hides both.
+- **To send every reason,** create the normalizer with `carryErrorText: true`. Do that only if
+  all clients of the stream may read what a provider writes.
+- **Known forms of keys and passwords are taken out of every such text,** with the option or
+  without it. A key that has no known form stays, so don't rely on it.
+
+A broken connection can make the SDK's loop itself throw. Then close the turn with a text of
+your own, which always goes out:
+
+```ts
+import { VERCEL_HOST_ERROR, createVercelNormalizer } from "@silverprotocol/vercel-ai";
+
+const result = streamText({ model, tools, messages: storedMessages });
+const n = createVercelNormalizer();
+const agEvents = [];
+try {
+  for await (const native of result.fullStream) agEvents.push(...n.push(native));
+} catch (error) {
+  console.error(error); // for your server's log, not for clients
+  agEvents.push(...n.push({ type: VERCEL_HOST_ERROR, message: "The answer failed." }));
+}
+agEvents.push(...n.flush());
+```
+
+- **Never send the thrown error's own message.** This package sends it as your text. If you
+  pass the error itself, clients get the fixed text.
+
+### If you turn on `includeRawChunks`
+
+**Don't forward these parts to your users.** The SDK then adds the provider's own answer to
+the stream, and this package sends each piece as `ext.vercel.frame` of the kind `raw`. It can
+hold your system prompt, your tool descriptions, the model's settings and the cost: OpenAI,
+for one, repeats its `instructions` and your tools.
+
+- **Send `{ type, seq }` in the place of such an event.** Do not leave it out: a missing
+  event leaves a gap in `seq`, and the client stops updating until it gets a snapshot.
+- **Only what can repeat your request is cleaned:** known forms of keys in an error, and the
+  authorization and headers of an MCP server's settings. The rest is as the provider sent
+  it, so a key that the model or a tool writes stays in.
+
 ### If you turn on `streamRetries`
 
 **The user then sees the broken piece and the new answer, one after the other.** With
@@ -313,6 +372,12 @@ function repairBlockIds(events) {
 
 It needs the stored events: a folded result that lost the answer doesn't contain it.
 A repaired block gets a new id, such as `0:repeat-1`.
+
+Versions up to 0.12.25 and 1.0.0-rc.1 to 1.0.0-rc.16 put the `signature` of an approval
+request, a credential, into `ext.vercel.frame`. If you stored such events, don't send
+that content to a client: where the frame's `kind` is `tool-approval-request`, send
+`{ type, seq }` in its place. Do not leave the event out: a missing event leaves a gap in
+`seq`, and the client stops updating until it gets a snapshot.
 
 ## Answering an approval
 

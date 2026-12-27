@@ -13,8 +13,9 @@ import { join } from "node:path";
 import { AgEvent, Reducer, StreamAssembler, reduce as foldBatch } from "@silverprotocol/core";
 import { VERCEL_HOST_ERROR, createVercelNormalizer } from "./index.js";
 
+/** With the reasons of failures: what clients get without them is in failure-text.test.ts. */
 function run(parts: unknown[]): AgEvent[] {
-  const n = createVercelNormalizer({ invokeId: "vercel" });
+  const n = createVercelNormalizer({ invokeId: "vercel", carryErrorText: true });
   const out: AgEvent[] = [];
   for (const p of parts) out.push(...n.push(p));
   out.push(...n.flush());
