@@ -533,6 +533,13 @@
       "export interface AtomicPushOptions {\n    normalize?: boolean;\n    remember?: (native: unknown) => unknown;\n}"
     ]
   },
+  "INVALID_REQUEST_TEXT": {
+    "module": "error-text",
+    "tag": "beta",
+    "decl": [
+      "export declare const INVALID_REQUEST_TEXT = \"The request was not sent: an address or a header it was given is not valid\";"
+    ]
+  },
   "IngestOptions": {
     "module": "ingest",
     "tag": "public",
@@ -701,6 +708,20 @@
     "tag": "beta",
     "decl": [
       "export declare function normalizerErrorCode(err: unknown): string;"
+    ]
+  },
+  "publicErrorObject": {
+    "module": "error-text",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicErrorObject(error: unknown, options?: {\n    message?: boolean;\n}): {\n    [member: string]: string | number;\n};"
+    ]
+  },
+  "publicErrorText": {
+    "module": "error-text",
+    "tag": "beta",
+    "decl": [
+      "export declare function publicErrorText(text: string): string;"
     ]
   },
   "readStoredAgMemoryRecords": {
