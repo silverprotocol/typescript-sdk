@@ -1,0 +1,196 @@
+/**
+ * What a client reads about a failure, at every place where this package carries one: the fixed
+ * text and the code by default, the reason with `carryErrorText`, and never a known form of a key.
+ */
+import { describe, expect, it } from "vitest";
+import { AgEvent, INVALID_REQUEST_TEXT, type JsonValue, REQUEST_FAILED, Reducer, TOOL_FAILED, UnsupportedOptionError } from "@silverprotocol/core";
+import { createOpenaiNormalizer } from "./index.js";
+
+type Json = { [k: string]: JsonValue };
+
+const KEY = "Fake7739abcdef0123";
+const REASON = `city service said no: Bearer ${KEY} is over its limit`;
+const CLEAN = "city service said no: Bearer [removed] is over its limit";
+const SDK_SAID = `An error occurred while running the tool. Please try again. Error: Error: ${REASON}`;
+
+const raw = (event: Json): Json => ({ type: "raw_model_stream_event", data: { type: "model", event } });
+const item = (name: string, rawItem: Json, rest: Json = {}): Json => ({ type: "run_item_stream_event", name, item: { rawItem, ...rest } });
+const created = raw({ type: "response.created", response: { id: "r1" } });
+const end = (type: string, response: Json): Json => raw({ type, response: { id: "r1", output: [], ...response } });
+const completed = end("response.completed", {});
+const failed = (error: Json): Json => end("response.failed", { error });
+const added = (id: string, name: string): Json => raw({ type: "response.output_item.added", item: { type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "" } });
+const args = (id: string): Json => raw({ type: "response.function_call_arguments.done", item_id: `fc_${id}`, arguments: "{}" });
+const answered = (output: JsonValue, callId = "c1"): Json => item("tool_output", { type: "function_call_result", callId, name: "look_up", status: "completed", output });
+const hosted = (name: string, error: JsonValue): Json[] => [created, completed, item("tool_called", { type: "hosted_tool_call", id: "h1", name, status: "completed", providerData: { type: name, error } })];
+const shell = (entries: Json[]): Json[] => [created, completed, item("tool_output", { type: "shell_call_output", callId: "c1", output: entries })];
+const entry = (stdout: string, stderr: string, exitCode: number | null): Json => ({ stdout, stderr, outcome: { type: "exit", exitCode } });
+const patch = (status: string, output: string): Json[] => [created, completed, item("tool_output", { type: "apply_patch_call_output", callId: "c1", status, output })];
+const stopped: Json = { type: "__host_cancelled__" };
+
+function run(natives: unknown[], carryErrorText?: boolean): { events: AgEvent[]; all: string } {
+  const n = createOpenaiNormalizer({ invokeId: "i", ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
+  const events = [...natives.flatMap((native) => n.push(native as JsonValue)), ...n.flush()];
+  const view = new Reducer();
+  for (const event of events) {
+    expect(AgEvent.safeParse(event).error).toBeUndefined();
+    view.push(event);
+  }
+  expect(view.needsResync).toBe(false);
+  const all = JSON.stringify([events, view.result()]);
+  expect(all).not.toContain(KEY);
+  return { events, all };
+}
+const one = (events: AgEvent[], type: string): AgEvent | undefined => events.find((e) => e.type === type);
+
+/** What the SDK, OpenAI or a provider words: the natives, where it stands, and what the code is. */
+const WORDED: [what: string, natives: Json[], type: string, by: (text: string) => Json, fixed: string, clean?: string][] = [
+  ["a failed reply", [created, failed({ message: REASON, code: "server_error" })], "turn.error", (message) => ({ message, code: "server_error" }), REQUEST_FAILED],
+  ["the error event of the stream", [created, raw({ type: "error", message: REASON, code: "server_error", param: null })], "ext.openai.error", (message) => ({ message, code: "server_error" }), REQUEST_FAILED],
+  ["a call to a hosted server, HTTP", hosted("mcp_call", { type: "http_error", code: 401, message: REASON }), "tool.done", (errorText) => ({ outcome: "error", errorText, errorCode: "http_error" }), TOOL_FAILED],
+  ["a call to a hosted server, protocol", hosted("mcp_call", { type: "mcp_protocol_error", code: -32000, message: REASON }), "tool.done", (errorText) => ({ outcome: "error", errorText, errorCode: "mcp_protocol_error" }), TOOL_FAILED],
+  ["a listing of a hosted server", hosted("mcp_list_tools", REASON), "tool.done", (errorText) => ({ outcome: "error", errorText }), TOOL_FAILED],
+  ["an image", hosted("image_generation_call", { type: "image_generation_user_error", message: REASON }), "tool.done", (errorText) => ({ outcome: "error", errorText, errorCode: "image_generation_user_error" }), TOOL_FAILED],
+  // The three ways to know what the SDK wrote for a tool of the app that threw.
+  ["a function tool, by the SDK's sentence", [created, added("c1", "look_up"), args("c1"), completed, answered(SDK_SAID)], "tool.done", (text) => ({ content: [{ type: "text", text }] }), TOOL_FAILED, SDK_SAID.replace(REASON, CLEAN)],
+  ["a function tool, its sentence in a text part", [created, added("c1", "look_up"), args("c1"), completed, answered({ type: "text", text: SDK_SAID })], "tool.done", (text) => ({ content: [{ type: "text", text }] }), TOOL_FAILED, SDK_SAID.replace(REASON, CLEAN)],
+  ["a shell tool, by its one entry with no exit code", shell([entry("", REASON, null)]), "tool.done", (text) => ({ outcome: "error", content: [{ type: "text", text }], structuredContent: [entry("", text, null)] }), TOOL_FAILED],
+  ["a patch tool, by the status failed", patch("failed", REASON), "tool.done", (text) => ({ outcome: "error", content: [{ type: "text", text }] }), TOOL_FAILED],
+  ["the notice of a failed reply that has no explanation", [created, failed({ message: REASON, code: "x", misalignment: { error_type: "other" } })], "text.delta", (delta) => ({ delta }), REQUEST_FAILED],
+];
+
+describe("what the SDK, OpenAI or a provider says about a failure", () => {
+  it.each(WORDED)("%s", (_, natives, type, by, fixed, clean = CLEAN) => {
+    for (const carryErrorText of [undefined, false]) {
+      const { events, all } = run(natives, carryErrorText);
+      expect(one(events, type)).toMatchObject(by(fixed));
+      expect(all).not.toContain("city service");
+    }
+    expect(one(run(natives, true).events, type)).toMatchObject(by(clean));
+  });
+
+  it("the error of a hosted call keeps its codes, and its message only on request", () => {
+    const natives = hosted("mcp_call", { type: "http_error", code: 401, message: REASON, headers: { "x-any-name": KEY }, body: REASON });
+    const error = (carryErrorText: boolean): unknown => Reflect.get(Reflect.get(one(run(natives, carryErrorText).events, "tool.done") ?? {}, "providerMetadata") ?? {}, "error");
+    expect(error(false)).toEqual({ type: "http_error", code: 401 });
+    expect(error(true)).toEqual({ type: "http_error", code: 401, message: CLEAN });
+  });
+
+  it("an app's own shell or patch tool that returns the SDK's form gets the fixed text too, by choice: it can't be told apart", () => {
+    const own = "no such directory: build";
+    for (const natives of [shell([entry("", own, null)]), patch("failed", own), [created, added("c1", "look_up"), args("c1"), completed, answered(`An error occurred while running the tool. Please try again. Error: ${own}`)]]) {
+      expect(JSON.stringify(one(run(natives).events, "tool.done"))).not.toContain(own);
+      expect(JSON.stringify(one(run(natives, true).events, "tool.done"))).toContain(own);
+    }
+  });
+
+  it("the SDK's own fixed sentences stay", () => {
+    for (const text of ["An error occurred while running the tool.", "An error occurred while running the tool. Please try again.", "Tool 'look_up' timed out after 100ms."]) {
+      expect(one(run([created, added("c1", "look_up"), args("c1"), completed, answered(text)]).events, "tool.done")).toMatchObject({ content: [{ type: "text", text }] });
+    }
+  });
+
+  it("a reason that is a code stays as text and code; one that is none gives the fixed text and no code", () => {
+    const cut = (reason: string): AgEvent | undefined => one(run([created, end("response.incomplete", { incomplete_details: { reason } })]).events, "turn.error");
+    expect(cut("max_output_tokens")).toMatchObject({ message: "max_output_tokens", code: "max_output_tokens" });
+    expect(cut("it was too long")).toMatchObject({ message: REQUEST_FAILED });
+    expect(cut("it was too long")).not.toHaveProperty("code");
+    // The native finish reason is never left out.
+    expect(one(run([created, end("response.completed", { incomplete_details: { reason: "it was too long" } })]).events, "turn.done")).toMatchObject({ finishReasonRaw: "it was too long" });
+  });
+});
+
+describe("what always goes out, without known forms of keys", () => {
+  it("the answer of a hosted server's own tool: the one failure text that a client gets by default", () => {
+    const natives = hosted("mcp_call", { type: "mcp_tool_execution_error", content: [{ type: "text", text: "No city called Pari." }, { type: "text", text: REASON }] });
+    for (const carryErrorText of [false, true]) expect(one(run(natives, carryErrorText).events, "tool.done")).toMatchObject({ outcome: "error", errorText: `No city called Pari.\n${CLEAN}`, errorCode: "mcp_tool_execution_error" });
+    for (const content of [[], [{ type: "image" }], "x"]) expect(one(run(hosted("mcp_call", { type: "mcp_tool_execution_error", content })).events, "tool.done")).toMatchObject({ errorText: TOOL_FAILED });
+    // Another error with the same member is not the tool's answer.
+    expect(one(run(hosted("mcp_call", { type: "http_error", content: [{ type: "text", text: REASON }] })).events, "tool.done")).toMatchObject({ errorText: TOOL_FAILED });
+  });
+
+  it("a command that failed, and the app's own text for a failed run", () => {
+    for (const carryErrorText of [false, true]) {
+      expect(one(run(shell([entry("out", REASON, 1)]), carryErrorText).events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: `out\n${CLEAN}` }], structuredContent: [entry("out", CLEAN, 1)] });
+      // With no output, or with no exit code, it is still the command's own text.
+      expect(one(run(shell([entry("", REASON, 1)]), carryErrorText).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: CLEAN }] });
+      expect(one(run(shell([entry("out", REASON, null)]), carryErrorText).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: `out\n${CLEAN}` }] });
+      expect(one(run([created, { type: "__host_error__", code: "model_error", message: REASON }], carryErrorText).events, "turn.error")).toMatchObject({ message: CLEAN, code: "model_error" });
+    }
+  });
+
+  it("the notice of a failed reply: the whole object, and its explanation", () => {
+    const text = `Bearer ${KEY}`;
+    const misalignment = { detailed_explanation: `Held back. ${text}`, error_type: text, review_target: text, steer: { message: text }, later: [{ note: text }], count: 1 };
+    const { events } = run([created, failed({ message: REASON, code: "x", misalignment })]);
+    const clean = "Bearer [removed]";
+    expect(events.find((e) => e.type === "text.start")).toMatchObject({ _meta: { "openai/misalignment": { detailed_explanation: `Held back. ${clean}`, error_type: clean, review_target: clean, steer: { message: clean }, later: [{ note: clean }], count: 1 } } });
+    expect(one(events, "text.delta")).toMatchObject({ delta: `Held back. ${clean}` });
+    const ordinary = { detailed_explanation: "Held back.", steer: { message: "Go on." }, later: { a: [null, true] } };
+    expect(Reflect.get(run([created, failed({ message: "m", misalignment: ordinary })]).events.find((e) => e.type === "text.start") ?? {}, "_meta")).toEqual({ "openai/misalignment": ordinary });
+  });
+
+  it("a tool's ordinary output is not touched", () => {
+    const text = "the page says: error 5, Authorization: see chapter 2";
+    for (const natives of [[created, added("c1", "look_up"), args("c1"), completed, answered(text)], shell([entry(text, "", 0)]), patch("completed", text)]) expect(one(run(natives).events, "tool.done")).toMatchObject({ content: [{ type: "text", text }] });
+  });
+});
+
+describe("a failure inside an event that is carried whole", () => {
+  const carriedText = (natives: unknown[], carryErrorText: boolean): string => {
+    const { events, all } = run(natives, carryErrorText);
+    expect(all.includes("city service")).toBe(carryErrorText);
+    return JSON.stringify(events.filter((e) => e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call"));
+  };
+  const live = Object.assign(new Error(REASON), { code: "ECONNRESET", headers: { "x-any-name": KEY } });
+  const cases: [string, unknown[]][] = [
+    ["an event of an unknown kind", [{ type: "later", keep: "K1", error: { message: REASON, code: "c0", headers: { "x-any-name": KEY } } }]],
+    ["an exception in it", [{ type: "later", keep: "K1", nested: [{ error: live }] }]],
+    ["a run item of an unknown name", [created, item("later", { type: "x", keep: "K1" }, { error: REASON })]],
+    ["a part of a tool's result", [created, added("c1", "look_up"), args("c1"), completed, answered([{ type: "odd", keep: "K1", error: { message: REASON } }])]],
+    ["a failed reply after a stop", [created, stopped, end("response.failed", { keep: "K1", error: { message: REASON, code: "c0" } })]],
+    ["an error event after a stop", [created, stopped, { ...raw({ type: "error", message: REASON, code: "c0" }), keep: "K1" }]],
+    ["a tool's result after a stop", [created, stopped, { ...answered(SDK_SAID), keep: "K1" }]],
+    ["a shell result after a stop", [created, stopped, item("tool_output", { type: "shell_call_output", callId: "c1", keep: "K1", output: [entry("", REASON, null)] })]],
+    ["a patch result after a stop", [created, stopped, item("tool_output", { type: "apply_patch_call_output", callId: "c1", keep: "K1", status: "failed", output: REASON })]],
+  ];
+  it.each(cases)("%s: only the failure is replaced", (_, natives) => {
+    for (const carryErrorText of [false, true]) expect(carriedText(natives, carryErrorText)).toContain("K1");
+  });
+
+  it("an exception that was handed over as an event", () => {
+    expect(carriedText([live], false)).toContain('"native":{"name":"Error","code":"ECONNRESET"}');
+    expect(carriedText([live], true)).toContain(CLEAN);
+  });
+
+  it("a result that comes after its call was given up at a handoff", () => {
+    const natives = [
+      created, added("h", "transfer_to_b"), args("h"), added("c1", "look_up"), args("c1"), completed,
+      item("handoff_requested", { type: "function_call", callId: "h", name: "transfer_to_b", arguments: "{}" }),
+      item("handoff_occurred", { type: "function_call_result", callId: "h", name: "transfer_to_b", status: "completed", output: "B" }, { targetAgent: { name: "B" } }),
+    ];
+    expect(carriedText([...natives, answered(SDK_SAID)], false)).toContain(`"output":"${TOOL_FAILED}"`);
+    expect(carriedText([...natives, answered(SDK_SAID)], true)).toContain(CLEAN);
+  });
+
+  it("a member called error in a tool's schema, and a null error, stay", () => {
+    const tool = { type: "function", name: "f", parameters: { type: "object", properties: { error: { type: "string", description: "what went wrong" } } } };
+    const native = { type: "later", error: null, tools: [tool] };
+    expect(one(run([native]).events, "ext.openai.unparsed")).toMatchObject({ native });
+  });
+});
+
+describe("the runtime's own message about a request it did not send", () => {
+  it("is replaced whole where the reason goes out", async () => {
+    const said = await fetch("http://127.0.0.1:1", { headers: { authorization: `a\n${KEY}` } }).then(() => "", (e: Error) => e.message);
+    expect(said).toContain(KEY);
+    const text = `An error occurred while running the tool. Please try again. Error: TypeError: ${said}`;
+    expect(one(run([created, added("c1", "look_up"), args("c1"), completed, answered(text)], true).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: INVALID_REQUEST_TEXT }] });
+  });
+});
+
+describe("carryErrorText", () => {
+  it("accepts true and false only, and says so when the normalizer is created", () => {
+    for (const value of ["true", "false", 0, 1, null, {}]) expect(() => createOpenaiNormalizer({ carryErrorText: value as unknown as boolean })).toThrow(UnsupportedOptionError);
+  });
+});

@@ -138,6 +138,8 @@ limit, for input that doesn't fit the tool's schema, and for an MCP result with
 If a client has to know, let the tool catch its own errors and return a result that says so,
 for example `{ ok: false, reason: "…" }`.
 
+What a client reads about a tool that throws is in "What a client reads about a failure".
+
 ## Images and files in tool results
 
 When a tool returns images or files, the function result's `tool.done` carries
@@ -342,6 +344,39 @@ out without one (see "Usage").
   could name another call. The turn doesn't end as paused. So after an `error`, look at
   `stream.interruptions` on your server: it lists every request that still waits.
 
+## What a client reads about a failure
+
+**When the SDK, OpenAI or a provider says why something failed, clients get a fixed text and the
+code, not the reason.** Such a text is written for a developer and can quote the request. The
+text is one of two, exported by `@silverprotocol/core`:
+
+- `REQUEST_FAILED`, "The request failed. Details are not shown.": a failed reply, in
+  `turn.error`, in `ext.openai.error`, and in the notice of a blocked reply that has no
+  explanation.
+- `TOOL_FAILED`, "The tool call failed. Details are not shown.": a call to a hosted MCP server
+  that failed, a failed image, and a function, shell or patch tool of yours that threw.
+
+**Log the reason on your server:** the SDK's events and the error it throws have it. To send it to
+your clients, turn it on. Known forms of keys, tokens and passwords are removed from it:
+
+```ts
+const n = createOpenaiNormalizer({ carryErrorText: true });
+```
+
+- **These always go out,** also without known forms of keys: your own text in a `__host_error__`,
+  the answer of a hosted MCP server's own tool that failed, and the output of a shell command
+  that failed.
+- **A shell or patch tool of yours that reports a failure itself** can look like one that threw: a
+  patch result with the status `failed`, or a single shell entry with no output and
+  `exitCode: null`. Then clients get the fixed text too.
+- **`providerMetadata.error` of a hosted call** holds only short facts, such as `type` and `code`.
+- **A code** goes out only when it is a short name without spaces, also your own in a
+  `__host_error__`.
+- **What your own code returns for a failed tool goes out as it is,** for example from a tool's
+  `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
+  tool failed. Write that text for your clients too.
+- **What this can't catch:** a secret with no known form, in a text that goes out.
+
 ## When you stop a run
 
 If you abort a run (`signal`), the SDK's stream just ends, as it does when a connection
@@ -400,6 +435,9 @@ agEvents.push(...n.flush());
 ```
 
 The open turn then closes with `turn.error`, and the text that had streamed stays.
+
+**Write the message yourself, never pass on the message of the error that was thrown.** It is your
+text, so it goes to your clients, and the SDK's can quote the request.
 
 **When the API itself reports the failure** (`response.failed`), the turn has already
 closed as an error, with the API's code and message. Your error then gets a turn of its

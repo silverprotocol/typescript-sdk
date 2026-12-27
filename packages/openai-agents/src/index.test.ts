@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
-import { AgBlock, AgEvent, AgProviderMeta, AgReduceResult, AG_EVENT_MAX_DEPTH, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent } from "@silverprotocol/core";
+import { AgBlock, AgEvent, AgProviderMeta, AgReduceResult, AG_EVENT_MAX_DEPTH, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
 import { createOpenaiNormalizer, mapFinishReason } from "./index.js";
 
 describe("mapFinishReason", () => {
@@ -1154,8 +1154,8 @@ describe("createOpenaiNormalizer — response.completed carrying a NON-completed
 });
 
 describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
-  it("response.failed → turn.error with message + code", () => {
-    const n = createOpenaiNormalizer();
+  it.each([false, true])("response.failed → turn.error with the code and a fixed text, or its message with carryErrorText: %s", (carryErrorText) => {
+    const n = createOpenaiNormalizer({ carryErrorText });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_fail_2" } }),
       rawModel({
@@ -1175,7 +1175,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     };
     expect(err).toBeDefined();
     expect(err?.turnId).toBe("turn_resp_fail_2");
-    expect(err?.message).toBe("Rate limit exceeded");
+    expect(err?.message).toBe(carryErrorText ? "Rate limit exceeded" : REQUEST_FAILED);
     expect(err?.code).toBe("rate_limit_exceeded");
     // Negative control for the 0.6.1 misalignment carry: a plain failure
     // (no `error.misalignment`) emits NO ext.openai.misalignment event —
@@ -1229,7 +1229,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     // The assistant's own message closed BEFORE the notice opened.
     const assistantEnd = types.indexOf("message.end");
     expect(assistantEnd).toBeLessThan(errIdx - 5);
-    expect(evs[errIdx]).toMatchObject({ message: "Misalignment policy violation", code: "misalignment_policy_violation" });
+    expect(evs[errIdx]).toMatchObject({ message: REQUEST_FAILED, code: "misalignment_policy_violation" });
     for (const e of evs) expect(() => AgEvent.parse(e)).not.toThrow();
   });
 
@@ -1249,13 +1249,13 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     expect(() => AgReduceResult.parse(res)).not.toThrow();
   });
 
-  it("remedy-shaped data: with no detailed_explanation, the notice text falls back to error.message", () => {
-    const n = createOpenaiNormalizer();
+  it.each([false, true])("remedy-shaped data: with no detailed_explanation, the notice text is the fixed text of a failure, or its message with carryErrorText: %s", (carryErrorText) => {
+    const n = createOpenaiNormalizer({ carryErrorText });
     const { detailed_explanation: _drop, ...noExplanation } = MISALIGNMENT;
     const evs = failedWith("resp_mis_3", noExplanation)
       .flatMap((e) => n.push(e))
       .concat(n.flush());
-    const noticeText = evs.find((e) => e.type === "text.delta" && Reflect.get(e, "delta") === "Misalignment policy violation");
+    const noticeText = evs.find((e) => e.type === "text.delta" && Reflect.get(e, "delta") === (carryErrorText ? "Misalignment policy violation" : REQUEST_FAILED));
     expect(noticeText).toBeDefined();
     expect(evs.find((e) => e.type === "text.start" && Reflect.get(e, "_meta") !== undefined)).toMatchObject({
       _meta: { "openai/misalignment": noExplanation },
@@ -6991,25 +6991,25 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
     expect(first(evs, "tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "text", text: "answer" }] });
   });
 
-  it("an mcp_call whose status is failed, or which carries an error, closes with outcome error, its error's message and type, and the error verbatim", () => {
+  it("an mcp_call whose status is failed, or which carries an error, closes with outcome error, its error's type and code, and a fixed text or the tool's own answer", () => {
     // openai-node 7.22.0 McpToolCallError: {code, message, type} or {content, type}.
     const protocolError = { type: "mcp_protocol_error", code: -32000, message: "server unreachable" };
     const failed = hostedRound({ ...MCP_RAW, status: "failed", error: protocolError }, mcpItem({ status: "failed", error: protocolError, output: null }));
     expect(first(failed, "tool.done")).toMatchObject({
       outcome: "error",
       isError: true,
-      errorText: "server unreachable",
+      errorText: TOOL_FAILED,
       errorCode: "mcp_protocol_error",
-      providerMetadata: { status: "failed", error: protocolError },
     });
+    expect(Reflect.get(first(failed, "tool.done") ?? {}, "providerMetadata")).toEqual({ status: "failed", error: { type: "mcp_protocol_error", code: -32000 } });
     const execError = { type: "mcp_tool_execution_error", content: [{ type: "text", text: "bad arguments" }] };
     const errored = hostedRound({ ...MCP_RAW, error: execError }, mcpItem({ error: execError, output: null }));
     expect(first(errored, "tool.done")).toMatchObject({
       outcome: "error",
       isError: true,
       errorCode: "mcp_tool_execution_error",
-      errorText: JSON.stringify(execError),
-      providerMetadata: { error: execError },
+      errorText: "bad arguments",
+      providerMetadata: { error: { type: "mcp_tool_execution_error" } },
     });
     const statusOnly = hostedRound({ ...MCP_RAW, status: "failed" }, mcpItem({ status: "failed", output: null }));
     expect(first(statusOnly, "tool.done")).toMatchObject({ outcome: "error", isError: true });
@@ -7063,13 +7063,13 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
     expect(first(evs, "tool.done")).toMatchObject({ outcome: "error", isError: true });
   });
 
-  it("an mcp_list_tools string error closes with outcome error and that string as errorText alone", () => {
+  it("an mcp_list_tools string error closes with outcome error and the fixed errorText alone", () => {
     const evs = hostedRound(
       { type: "mcp_list_tools", id: "mcpl_2", server_label: "deepwiki", tools: [], error: "listing failed" },
       { type: "hosted_tool_call", id: "mcpl_2", name: "mcp_list_tools", status: "completed", providerData: { type: "mcp_list_tools", id: "mcpl_2", server_label: "deepwiki", tools: [], error: "listing failed" } },
     );
     const done = first(evs, "tool.done");
-    expect(done).toMatchObject({ outcome: "error", isError: true, errorText: "listing failed" });
+    expect(done).toMatchObject({ outcome: "error", isError: true, errorText: TOOL_FAILED });
     expect(done).not.toHaveProperty("errorCode");
     expect(done).not.toHaveProperty("providerMetadata");
   });
@@ -7094,15 +7094,15 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
     });
   });
 
-  it("a failed image_generation call's error object closes with outcome error, its message as errorText, its type as errorCode, and the object in providerMetadata", () => {
+  it("a failed image_generation call's error object closes with outcome error, a fixed errorText, its type as errorCode, and its codes in providerMetadata", () => {
     const error = { code: "moderation_blocked", message: "Image request was rejected.", param: null, type: "image_generation_user_error", moderation_details: { categories: ["violence"], moderation_stage: "input" } };
     const evs = hostedRound(
       { type: "image_generation_call", id: "ig_3", status: "failed", result: null, error },
       { type: "hosted_tool_call", id: "ig_3", name: "image_generation_call", status: "failed", providerData: { type: "image_generation_call", id: "ig_3", error } },
     );
     const done = first(evs, "tool.done");
-    expect(done).toMatchObject({ outcome: "error", isError: true, errorText: "Image request was rejected.", errorCode: "image_generation_user_error", content: [] });
-    expect(Reflect.get(done ?? {}, "providerMetadata")).toEqual({ status: "failed", error });
+    expect(done).toMatchObject({ outcome: "error", isError: true, errorText: TOOL_FAILED, errorCode: "image_generation_user_error", content: [] });
+    expect(Reflect.get(done ?? {}, "providerMetadata")).toEqual({ status: "failed", error: { code: "moderation_blocked", type: "image_generation_user_error" } });
   });
 
   it("an image_generation result lands as a file block, not text", () => {
@@ -7186,12 +7186,12 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
 
   it("an mcp_call with a non-null providerData.error closes with outcome error, an object or an empty string, with no status", () => {
     const execError = { type: "mcp_tool_execution_error", content: [{ type: "text", text: "bad arguments" }] };
-    for (const error of [execError, ""]) {
+    for (const [error, carried] of [[execError, { type: "mcp_tool_execution_error" }], ["", ""]] as const) {
       // MCP_RAW carries no status.
       const evs = hostedRound({ ...MCP_RAW, error, output: null }, mcpItem({ error, output: null }));
       const dones = evs.filter((e) => e.type === "tool.done" && Reflect.get(e, "toolCallId") === "mcp_1");
       expect(dones).toHaveLength(1);
-      expect(dones[0]).toMatchObject({ outcome: "error", isError: true, providerMetadata: { error } });
+      expect(dones[0]).toMatchObject({ outcome: "error", isError: true, providerMetadata: { error: carried } });
     }
     // A null error is no error.
     expect(first(hostedRound(MCP_RAW, mcpItem()), "tool.done")).toMatchObject({ outcome: "ok" });
