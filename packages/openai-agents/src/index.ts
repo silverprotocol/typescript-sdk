@@ -3879,7 +3879,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     let providerMetadata: AgProviderMeta | undefined;
     if (rawItem.type === "shell_call_output") {
       content = [];
-      const output = failures.shellOutput(JsonValue.parse(rawItem.output));
+      const output = failures.shellOutput(JsonValue.parse(rawItem.output), executionStatus === "executed");
       for (const entry of Array.isArray(output) ? output : []) {
         const text = isJsonObject(entry) ? [entry.stdout, entry.stderr].filter((s) => typeof s === "string" && s.length > 0).join("\n") : "";
         if (text.length > 0) content.push({ type: "text", text });
@@ -3943,7 +3943,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       outcome = rawItem.status === "incomplete" ? "error" : "ok";
       providerMetadata = openaiProviderMeta({ executionStatus });
     } else {
-      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: failures.patchText(rawItem.status, rawItem.output) }] : [];
+      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: failures.patchText(rawItem.status, rawItem.output, executionStatus === "executed") }] : [];
       outcome = rawItem.status === "failed" ? "error" : "ok";
       providerMetadata = openaiProviderMeta({ caller: callerToJson(rawItem.caller), executionStatus });
     }

@@ -23,9 +23,11 @@ const added = (id: string, name: string): Json => raw({ type: "response.output_i
 const args = (id: string): Json => raw({ type: "response.function_call_arguments.done", item_id: `fc_${id}`, arguments: "{}" });
 const answered = (output: JsonValue, callId = "c1"): Json => item("tool_output", { type: "function_call_result", callId, name: "look_up", status: "completed", output });
 const hosted = (name: string, error: JsonValue): Json[] => [created, completed, item("tool_called", { type: "hosted_tool_call", id: "h1", name, status: "completed", providerData: { type: name, error } })];
-const shell = (entries: Json[]): Json[] => [created, completed, item("tool_output", { type: "shell_call_output", callId: "c1", output: entries })];
+/** The SDK marks a call that ran. A refused one has no mark. */
+const RAN: Json = { executionStatus: "executed" };
+const shell = (entries: Json[], mark: Json = RAN): Json[] => [created, completed, item("tool_output", { type: "shell_call_output", callId: "c1", output: entries }, mark)];
 const entry = (stdout: string, stderr: string, exitCode: number | null): Json => ({ stdout, stderr, outcome: { type: "exit", exitCode } });
-const patch = (status: string, output: string): Json[] => [created, completed, item("tool_output", { type: "apply_patch_call_output", callId: "c1", status, output })];
+const patch = (status: string, output: string, mark: Json = RAN): Json[] => [created, completed, item("tool_output", { type: "apply_patch_call_output", callId: "c1", status, output }, mark)];
 
 function run(natives: unknown[], carryErrorText?: boolean): { events: AgEvent[]; all: string } {
   const n = createOpenaiNormalizer({ invokeId: "i", ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
@@ -115,6 +117,15 @@ describe("what always goes out, without known forms of keys", () => {
       expect(one(run(shell([entry("", REASON, 1)]), carryErrorText).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: CLEAN }] });
       expect(one(run(shell([entry("out", REASON, null)]), carryErrorText).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: `out\n${CLEAN}` }] });
       expect(one(run([created, { type: "__host_error__", code: "model_error", message: REASON }], carryErrorText).events, "turn.error")).toMatchObject({ message: CLEAN, code: "model_error" });
+    }
+  });
+
+  it("why a shell or patch call was refused: the SDK's sentence, or the app's own", () => {
+    for (const [said, seen] of [["Tool execution was not approved.", "Tool execution was not approved."], ["Please ask me first", "Please ask me first"], [REASON, CLEAN]] as const) {
+      for (const carryErrorText of [false, true]) {
+        expect(one(run(shell([entry("", said, null)], {}), carryErrorText).events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: seen }], structuredContent: [entry("", seen, null)] });
+        expect(one(run(patch("failed", said, {}), carryErrorText).events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: seen }] });
+      }
     }
   });
 

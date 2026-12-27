@@ -371,8 +371,8 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
 ```
 
 - **These always go out,** also without known forms of keys: your own text in a `__host_error__`,
-  the answer of a hosted MCP server's own tool that failed, and the output of a shell command
-  that failed.
+  the answer of a hosted MCP server's own tool that failed, the output of a shell command that
+  failed, and why a shell or patch call was refused.
 - **A shell or patch tool of yours that reports a failure itself** can look like one that threw: a
   patch result with the status `failed`, or a single shell entry with no output and
   `exitCode: null`. Then clients get the fixed text too.

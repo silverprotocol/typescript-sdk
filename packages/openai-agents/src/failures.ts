@@ -39,19 +39,22 @@ export function failureTexts(carry: boolean) {
   }
 
   /** A shell result: what the SDK wrote for a tool that threw, else the tool's own output, of
-   *  which a failed command loses known forms of keys. */
-  function shellOutput(output: JsonValue): JsonValue {
+   *  which a failed command loses known forms of keys. `ran` is whether the SDK marks the call as
+   *  executed: a refused call has the same form without the mark, and says that it was refused. */
+  function shellOutput(output: JsonValue, ran = true): JsonValue {
     if (!Array.isArray(output)) return output;
-    if (isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...entry, stderr: failureOf("tool", { text: entry["stderr"] }, carry).message } : entry));
+    if (ran && isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...entry, stderr: failureOf("tool", { text: entry["stderr"] }, carry).message } : entry));
     return output.map((entry) => {
       const outcome = isObject(entry) && isObject(entry["outcome"]) ? entry["outcome"] : undefined;
       return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? entry : cleanTexts(entry);
     });
   }
 
-  /** A patch result's text. A failed one is what the app's editor threw or returned: it can't be told apart. */
-  function patchText(status: unknown, output: string): string {
-    return status === "failed" ? failureOf("tool", { text: output }, carry).message : output;
+  /** A patch result's text. A failed one is what the app's editor threw or returned: it can't be told apart.
+   *  Without `ran`, as above, the call was refused. */
+  function patchText(status: unknown, output: string, ran = true): string {
+    if (status !== "failed") return output;
+    return ran ? failureOf("tool", { text: output }, carry).message : publicErrorText(output);
   }
 
   /** The error of a hosted call: the text, the code, and the object as it may go out. */
