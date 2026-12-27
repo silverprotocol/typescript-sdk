@@ -355,6 +355,7 @@ export async function endPauses(sessionService: BaseSessionService, key: { appNa
 }
 ```
 
+- **An agent that is used as a tool (`AgentTool`) cannot ask.** A tool with `requireConfirmation` inside it never runs, and its question reaches nobody, so nobody can approve it. Give such a tool to an agent that runs by itself or as a sub-agent. Do not rely on a plugin that asks, such as ADK's `SecurityPlugin`: before `@google/adk` 2.6.0 it does not reach the agent inside, and the tool runs without a question.
 - **The message you build** is `newMessage: { role: "user", parts: [{ text }] }`, with the client's text. Leave `plainTextToolConfirmation` off in ADK's `runConfig`, unless a "yes" in the text shall be an answer.
 - **Over A2A:** if you serve your agent with ADK's `toA2a`, leave `allowRemoteToolConfirmation` off, as it is by default. It trusts every peer, and a peer's word is not a person's yes: ask the person on your own server.
 - **When a run was stopped or has failed,** or the user writes something else instead of answering: wait until the run has ended, call `savePause` with the events you have read, then `endPauses`, and only then send the next message. An abort through `abortSignal` alone is not enough: ADK can still take a yes. A failure is an event with an `errorCode`, or `runAsync` throws.

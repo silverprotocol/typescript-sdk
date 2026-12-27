@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { describe, expect, it } from "vitest";
-import { BaseLlm, createEvent, type Event, FunctionTool, InMemorySessionService, LlmAgent, type LlmRequest, type LlmResponse, LogLevel, ParallelAgent, Runner, SequentialAgent, setLogLevel } from "@google/adk";
+import { AgentTool, BaseLlm, createEvent, type Event, FunctionTool, InMemorySessionService, LlmAgent, type LlmRequest, type LlmResponse, LogLevel, ParallelAgent, Runner, SequentialAgent, setLogLevel } from "@google/adk";
 import { type Content, type Part, Type } from "@google/genai";
 
 setLogLevel(LogLevel.ERROR);
@@ -35,7 +35,7 @@ const call = (id: string, amount: number, name = "pay"): Part => ({ functionCall
 const text = (t: string): Content => ({ role: "user", parts: [{ text: t }] });
 
 /** One app: a tool `pay` that asks, a tool `mail` that does not, and what ran. */
-async function app(agents: Part[][][], together = false) {
+async function app(agents: Part[][][], { together = false, asTool = false }: { together?: boolean; asTool?: boolean } = {}) {
   const ran: string[] = [];
   const seen: Content[][] = [];
   const tools = ["pay", "mail"].map(
@@ -64,7 +64,9 @@ async function app(agents: Part[][][], together = false) {
     }
   }
   const list = agents.map((replies, n) => new LlmAgent({ name: `agent${n}`, model: new Scripted([...replies]), tools }));
-  const agent = list.length === 1 ? list[0]! : together ? new ParallelAgent({ name: "root", subAgents: list }) : new SequentialAgent({ name: "root", subAgents: list });
+  const outer = (): LlmAgent =>
+    new LlmAgent({ name: "outer", model: new Scripted([[{ functionCall: { id: "t1", name: "agent0", args: { request: "x" } } }]]), tools: [new AgentTool({ agent: list[0]! })] });
+  const agent = asTool ? outer() : list.length === 1 ? list[0]! : together ? new ParallelAgent({ name: "root", subAgents: list }) : new SequentialAgent({ name: "root", subAgents: list });
   const sessions = new InMemorySessionService();
   const { id: sessionId } = await sessions.createSession({ appName: "a", userId: "u" });
   const runner = new Runner({ appName: "a", agent, sessionService: sessions });
@@ -106,9 +108,9 @@ describe("the approval example in the ADK README", () => {
     expect(a.ran).toEqual(["pay 1"]);
   });
 
-  it.each(SHAPES)("after a stop nothing runs, and a later yes finds nothing: $shape", async ({ agents, together, asks }) => {
+  it.each(SHAPES)("after a stop nothing runs, and a later yes finds nothing: $shape", async ({ agents, together = false, asks }) => {
     const { savePause, answerPause, endPauses, pauses } = example();
-    const a = await app(agents, together);
+    const a = await app(agents, { together });
     const pause = savePause(a.key.sessionId, await a.run(text("go")));
     expect(pause?.requests).toHaveLength(asks);
     const turns = a.seen.length;
@@ -146,6 +148,15 @@ describe("the approval example in the ADK README", () => {
     await a.run(answerPause(a.key.sessionId, pause!.pauseId, pause!.requests[0]!.callId, true)!);
     const ended = await endPauses(a.sessions, a.key);
     expect(ended.flatMap((event) => event.content?.parts ?? []).map((part) => part.functionResponse?.id)).toEqual(["c2"]);
+  });
+
+  it("a tool that asks, inside an agent used as a tool: it does not run, and no question comes", async () => {
+    const { savePause } = example();
+    const a = await app([[[call("c1", 1)]]], { asTool: true });
+    expect(savePause(a.key.sessionId, await a.run(text("go")))).toBeUndefined();
+    // The agent inside was asked for its answer, and called the tool.
+    expect(a.seen).not.toEqual([]);
+    expect(a.ran).toEqual([]);
   });
 
   it("a pause stored by an older form of the example is deleted, and the others are ended", async () => {
