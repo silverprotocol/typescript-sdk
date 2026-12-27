@@ -328,6 +328,19 @@ that, empty `ext.openai.unparsed` events on your server, before they go out: kee
 `type` and `seq`. Don't drop them: a missing event leaves a gap in `seq`, and the client
 stops updating.
 
+## When part of an event can't be read
+
+A provider can send a value of another type than expected, for example a number where a call's
+id belongs. This package leaves out what it can't read and sends an `error` event with the
+message `normalizer error` in its place. The rest of the run goes on. A usage number is left
+out without one (see "Usage").
+
+- **A tool call or a result:** if a call or its result is left out, its turn can end with
+  `turn.abort`, although the run went well.
+- **An approval request:** if the id of its call can't be read, no question is sent, because it
+  could name another call. The turn ends with `turn.abort`, not as paused. So after an `error`,
+  look at `stream.interruptions` on your server: it lists every request that still waits.
+
 ## When you stop a run
 
 If you abort a run (`signal`), the SDK's stream just ends, as it does when a connection
@@ -390,6 +403,11 @@ The open turn then closes with `turn.error`, and the text that had streamed stay
 **When the API itself reports the failure** (`response.failed`), the turn has already
 closed as an error, with the API's code and message. Your error then gets a turn of its
 own. To avoid two, push yours only when no `turn.error` has gone out for this run.
+
+**Known limit, with `@openai/agents` 0.17.0 and older:** a reply that is cut off at the token
+limit can still hold a complete function call, and the SDK runs it. But the turn has already
+closed with `turn.error`, and when the call's result arrives, the client stops updating.
+Update the SDK to 0.17.1 or later: it ends such a run with an error instead.
 
 ## Answering an approval
 
