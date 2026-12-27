@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type AgEvent, JsonValue, NORMALIZER_ERROR_MESSAGE, reduce, toJsonValueSafe } from "@silverprotocol/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createAdkNormalizer } from "./index.js";
 import { holdsUnknownNative, UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
 
@@ -119,6 +119,51 @@ describe("a known member of a type the package does not read", () => {
   });
 });
 
+describe("a malformed value that raises the sign although it reaches the stream", () => {
+  // The whole list: a value of these three that is a list. Any other member in it would be a mistake.
+  const list = [VALUE];
+  it.each<[string, Obj]>([
+    ["an invocationId", ev(hi, { ...last, invocationId: list })],
+    ["a thoughtSignature", ev([{ text: "Hi.", thoughtSignature: list }], last)],
+    ["a call's id", ev([{ functionCall: { id: list, name: "look", args: {} } }])],
+  ])("%s", (_label, native) => {
+    const out = run([native]);
+    expect(signs(out)).toHaveLength(1);
+    expect(JSON.stringify(others(out))).toContain(VALUE);
+  });
+
+  it("there are no others: every member of a full event, given every wrong type", () => {
+    const MARK = 987_654;
+    const full: Obj[] = [
+      { ...ev([{ text: "Hi.", thoughtSignature: "s" }, { text: "Hm.", thought: true }, { functionCall: { id: "c1", name: "look", args: {} } }, { inlineData: { mimeType: "image/png", data: "AAAA", displayName: "d" } }, { fileData: { fileUri: "gs://b/f", mimeType: "text/plain", displayName: "d" } }, { executableCode: { code: "1", language: "PYTHON" } }, { codeExecutionResult: { outcome: "OUTCOME_OK", output: "1" } }]), id: "e", interrupted: false, longRunningToolIds: ["c1"],
+        actions: { stateDelta: { k: 1 }, transferToAgent: "b", escalate: true, requestedToolConfirmations: { c1: { hint: "h", confirmed: false } }, requestedAuthConfigs: { c2: { credentialKey: "k" } } },
+        groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.example", title: "A" } }], groundingSupports: [{ groundingChunkIndices: [0], confidenceScores: [1], segment: { startIndex: 0, endIndex: 2, text: "Hi" } }], searchEntryPoint: { renderedContent: "<p>" } },
+        outputTranscription: { text: "Hi.", finished: true } },
+      ev(hi, { ...last, usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2, cachedContentTokenCount: 1, thoughtsTokenCount: 1, toolUsePromptTokenCount: 1 }, safetyRatings: [{ category: "c", probability: "LOW", blocked: false }] }),
+      { invocationId: "inv", author: "agent", promptFeedback: { blockReason: "SAFETY", safetyRatings: [{ category: "c", probability: "HIGH", score: 1, blocked: true }] } },
+    ];
+    const found = new Set<string>();
+    let cases = 0;
+    const visit = (native: Obj, holder: Obj, path: string): void => {
+      for (const [name, member] of Object.entries(holder)) {
+        const at = Array.isArray(holder) ? `${path}[]` : `${path}.${name}`;
+        for (const odd of [MARK, VALUE, [VALUE], { odd: VALUE }]) {
+          if (typeof odd === typeof member && Array.isArray(odd) === Array.isArray(member)) continue;
+          cases++;
+          holder[name] = odd;
+          const out = run([native]);
+          if (signs(out).length > 0 && (JSON.stringify(others(out)).includes(VALUE) || JSON.stringify(others(out)).includes(String(MARK)))) found.add(`${at}: ${Array.isArray(odd) ? "list" : typeof odd}`);
+        }
+        holder[name] = member;
+        if (typeof member === "object" && member !== null) visit(native, member as Obj, at);
+      }
+    };
+    for (const native of full) visit(native, native, "");
+    expect(cases).toBeGreaterThan(200);
+    expect([...found].sort()).toEqual([".content.parts[].functionCall.id: list", ".content.parts[].thoughtSignature: list", ".invocationId: list"]);
+  });
+});
+
 describe("how often the sign comes", () => {
   it("a new member on every chunk of a long stream gives one", () => {
     const chunks = Array.from({ length: 300 }, (_, i) => ev([{ text: `w${i} ` }], { partial: true, ...NEW }));
@@ -151,6 +196,49 @@ describe("how often the sign comes", () => {
     expect(signs(run([{ ...closed, ...NEW }, { ...repeat, ...NEW }]))).toHaveLength(1);
     const again = run([closed, { ...repeat, ...NEW }, closed, { ...repeat, ...NEW }]);
     expect(signs(again)).toHaveLength(2);
+  });
+
+  it("an event after the turn's close brings no second one", () => {
+    const late = { invocationId: "inv", author: "agent", ...NEW };
+    expect(signs(run([ev(hi, { ...last, ...NEW }), late, late]))).toHaveLength(1);
+    expect(signs(run([ev(hi, last), late, late]))).toHaveLength(1);
+    // Only when another turn opened in between is there one more, for the closed turn.
+    expect(signs(run([ev(hi, { ...last, ...NEW }), ev(hi, { invocationId: "inv-2", partial: true }), late, late]))).toHaveLength(2);
+  });
+
+  it("nothing about it is kept for a turn that has closed, however it closed", () => {
+    // Every entry the normalizer's sets still hold after many turns, with and without the new member.
+    const held = (more: Obj, close: (i: number) => Obj[]): number => {
+      const sets: Array<Set<unknown>> = [];
+      const Native = globalThis.Set;
+      vi.stubGlobal(
+        "Set",
+        class<T> extends Native<T> {
+          constructor(items?: Iterable<T> | null) {
+            super(items);
+            sets.push(this);
+          }
+        },
+      );
+      try {
+        const n = createAdkNormalizer({ invokeId: "i" });
+        let given = 0;
+        for (let i = 0; i < 200; i++) for (const e of [ev(hi, { invocationId: `inv-${i}`, partial: true, ...more }), ...close(i)]) given += signs(n.push(toJsonValueSafe(e))).length;
+        expect(given).toBe(more === NEW ? 200 : 0);
+        return sets.reduce((sum, set) => sum + set.size, 0);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    const closes: { readonly [how: string]: (i: number) => Obj[] } = {
+      "an answer": (i) => [ev(hi, { invocationId: `inv-${i}`, ...last })],
+      "an interruption": (i) => [{ invocationId: `inv-${i}`, author: "agent", interrupted: true }, { invocationId: `inv-${i}`, author: "agent", turnComplete: true }],
+      "an error that ends the run": () => [{ type: "__host_error__", code: "E", message: "m" }],
+      "a stop": (i) => [{ invocationId: `inv-${i}`, author: "agent", errorCode: "INVOCATION_ABORTED", errorMessage: "m" }],
+    };
+    for (const [how, close] of Object.entries(closes)) expect(held(NEW, close), how).toBe(held({}, close));
+    // The control: turns that stay open are kept.
+    expect(held(NEW, () => [])).toBe(held({}, () => []) + 200);
   });
 
   it("a native that cannot be mapped does not bring it back in the same turn", () => {

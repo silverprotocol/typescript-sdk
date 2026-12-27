@@ -2946,10 +2946,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // host-completion event only). An interruption that follows such a close
   // interrupts the next generation, not the closed one (SPEC §8.0 item 17).
   const successClosed = new Set<string>();
-  // The turns that have had the `error` event about something the package does
+  // The open turns that have had the `error` event about something the package does
   // not know in an ADK event (see unknown-native.ts), which each turn has at
   // most once, and whether one was emitted since the last turn opened, for an
-  // event that opens no turn.
+  // event outside an open turn. A turn leaves the set when it closes, however it
+  // closes, so the set does not grow with the session.
   const unknownSignalled = new Set<string>();
   let unknownSignalledOutside = false;
   // Per turn, the text its last streamed call gave, and that call's source.
@@ -3140,7 +3141,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       closeOnFinalResponse(stashed, turnId, messageId, undefined);
       return;
     }
-    closedTurns.add(turnId);
+    markClosed(turnId);
     const usage = usageOf(turnId);
     a.closeMessage(messageId);
     a.closeTurnDone(turnId, {
@@ -3150,13 +3151,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     });
   }
 
+  function markClosed(turnId: string): void {
+    closedTurns.add(turnId);
+    unknownSignalled.delete(turnId);
+  }
+
   /** Say on the wire that an event holds something the package does not know:
    *  once per turn, and for an event that opens none, once until the next turn. */
   function noteUnknown(event: AdkEvent, turnId: string | undefined): void {
-    if (turnId === undefined ? unknownSignalledOutside : unknownSignalled.has(turnId)) return;
+    const open = turnId !== undefined && !closedTurns.has(turnId);
+    if (open ? unknownSignalled.has(turnId) : unknownSignalledOutside) return;
     if (!holdsUnknownNative(event)) return;
     unknownSignalledOutside = true;
-    if (turnId !== undefined) unknownSignalled.add(turnId);
+    if (open) unknownSignalled.add(turnId);
     emitUnknownNative(a, turnId);
   }
 
@@ -3168,7 +3175,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     messageId: string,
     errorClose: { code?: string; message: string } | undefined,
   ): void {
-    closedTurns.add(turnId);
+    markClosed(turnId);
     const nativeFinish = event.finishReason ?? event.errorCode;
     const finish = resolveFinishReason(nativeFinish);
     const rawFinish = wireText(nativeFinish);
@@ -3268,7 +3275,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         closeOnFinalResponse(stashed, turnId, messageId, undefined);
         continue;
       }
-      closedTurns.add(turnId);
+      markClosed(turnId);
       const usage = usageOf(turnId);
       a.closeMessage(messageId);
       a.closeTurnDone(turnId, {
@@ -3290,7 +3297,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     let closed = 0;
     for (const turnId of [...openTurns].reverse()) {
       if (closedTurns.has(turnId)) continue;
-      closedTurns.add(turnId);
+      markClosed(turnId);
       const usage = err.usage ?? usageOf(turnId);
       a.closeMessage(`msg_${turnId}`);
       a.closeTurnError(turnId, { message: err.message, code: err.code, ...(usage !== undefined ? { usage } : {}) });
@@ -3299,7 +3306,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     if (closed > 0) return;
     const turnId = `turn_${invokeStem}_host_error_${hostErrorTurns++}`;
     const messageId = ensureOpen(turnId);
-    closedTurns.add(turnId);
+    markClosed(turnId);
     a.closeMessage(messageId);
     a.closeTurnError(turnId, {
       message: err.message,
@@ -3386,7 +3393,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // The run failed after a turn that ended: the next turn holds that
       // error, and no message.
       openTurns.add(turnId);
-      closedTurns.add(turnId);
+      markClosed(turnId);
       a.openTurn(turnId, threadId);
       noteUnknown(received, turnId);
       a.closeTurnError(turnId, errorCloseOf(event) ?? { message: UNCODED_ERROR_STATEMENT });
@@ -3698,7 +3705,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   function closeInterrupted(turnId: string): void {
     interruptPending.delete(turnId);
     interruptClosed.add(turnId);
-    closedTurns.add(turnId);
+    markClosed(turnId);
     a.closeMessage(`msg_${turnId}`, usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "interrupted" });
   }
@@ -3790,7 +3797,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           closePaused(turnId, `msg_${turnId}`, asks);
           continue;
         }
-        closedTurns.add(turnId);
+        markClosed(turnId);
         a.closeMessage(`msg_${turnId}`, usageOf(turnId));
       }
       return a.flush();
