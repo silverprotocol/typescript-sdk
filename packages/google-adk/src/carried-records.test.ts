@@ -1,0 +1,99 @@
+/**
+ * The records of Google and ADK that go out whole: a member this version does not know
+ * loses known forms of keys and the words of a failure, wherever it stands. What Google
+ * and ADK declare stays byte for byte, and so do what Gemini may need back and an app's data.
+ */
+import { AgEvent, type JsonValue, REQUEST_FAILED } from "@silverprotocol/core";
+import { describe, expect, it } from "vitest";
+import { createAdkNormalizer } from "./index.js";
+
+type Obj = { [k: string]: JsonValue };
+const WORD = "PLANTEDWORD";
+const KEY = "AIzaSyD-MADEUP0123456789012345678901234";
+/** A text that the rules for keys would change: in a declared member it has to stay. */
+const TEXT = `token=${KEY}`;
+
+const ev = (extra: Obj): Obj => ({ invocationId: "i", author: "a", content: { role: "model", parts: [{ text: "Hi." }] }, ...extra });
+const part = (extra: Obj): Obj => ev({ content: { role: "model", parts: [extra] } });
+const call = part({ functionCall: { id: "c", name: "f", args: {} } });
+const spoken = { text: TEXT, finished: true, languageCode: "de", speakerLabel: "s", startOffset: "0s", endOffset: "1s", words: [{ word: TEXT, startOffset: "0s", endOffset: "1s" }] };
+const summary: Obj = { role: "model", parts: [{ text: TEXT }, { functionCall: { id: "c", name: "f", args: { q: TEXT } } }] };
+
+/** Each record with its declared members, the natives that hold it, and where a carry has it. */
+const RECORDS: Array<[string, Obj, (record: Obj) => Obj[], string]> = [
+  ["citationMetadata", { citations: [{ startIndex: 0, endIndex: 1, uri: `https://a.example/?${TEXT}`, title: TEXT, license: "l", publicationDate: { year: 2026 } }] }, (r) => [ev({ citationMetadata: r })], "citationMetadata"],
+  ["logprobsResult", { topCandidates: [{ candidates: [{ token: TEXT, tokenId: 1, logProbability: -1 }] }], chosenCandidates: [{ token: TEXT, tokenId: 1, logProbability: -1 }], logProbabilitySum: -1 }, (r) => [ev({ logprobsResult: r })], "logprobsResult"],
+  ["cacheMetadata", { cacheName: TEXT, expireTime: 1, fingerprint: "f", invocationsUsed: 1, contentsCount: 1, createdAt: 1 }, (r) => [ev({ cacheMetadata: r })], "cacheMetadata"],
+  ["nodeInfo", { path: "w@1/n@1", outputFor: ["w"], messageAsOutput: true }, (r) => [ev({ nodeInfo: r })], "nodeInfo"],
+  ["compaction", { startTimestamp: 1, endTimestamp: 2, compactedContent: summary }, (r) => [ev({ actions: { compaction: r } })], "compaction"],
+  ["widget", { id: "w", provider: "mcp", payload: { x: TEXT } }, (r) => [ev({ actions: { renderUiWidgets: [r] } })], "renderUiWidgets"],
+  ["audioTranscription", spoken, (r) => [part({ inlineData: { data: "AA==", mimeType: "audio/wav" }, audioTranscription: r })], "audioTranscription"],
+  ["videoMetadata", { startOffset: "0s", endOffset: "1s", fps: 1 }, (r) => [part({ text: "a", videoMetadata: r })], "videoMetadata"],
+  ["speechMetadata", { speaker: "s", style: "s" }, (r) => [part({ text: "a", speechMetadata: r })], "speechMetadata"],
+  ["mediaResolution", { level: "L", numTokens: 1 }, (r) => [part({ text: "a", mediaResolution: r })], "mediaResolution"],
+  ["a result's extra parts", { inlineData: { data: "AA==", mimeType: "image/png", displayName: TEXT } }, (r) => [call, part({ functionResponse: { id: "c", name: "f", response: {}, parts: [r] } })], "parts"],
+];
+const UNKNOWN: Obj = { aFutureField: `${WORD} ${KEY}`, aFutureError: { message: `${WORD} ${KEY}` }, apiKey: "secret", deeper: { list: [`${WORD} ${KEY}`] } };
+
+const run = (natives: Obj[], carryErrorText = false): AgEvent[] => {
+  const n = createAdkNormalizer({ invokeId: "i", carryErrorText });
+  const out = [...natives.flatMap((e) => n.push(structuredClone(e))), ...n.flush()];
+  for (const e of out) expect(AgEvent.safeParse(e).success, e.type).toBe(true);
+  return out;
+};
+const blocks = (out: AgEvent[]): string => JSON.stringify(out.filter((e) => e.type === "content.block"));
+/** The value with the unknown members put into each object of it, but for those in a list of names. */
+function withUnknown(v: JsonValue, stop: ReadonlySet<string>): JsonValue {
+  if (Array.isArray(v)) return v.map((x) => withUnknown(x, stop));
+  if (typeof v !== "object" || v === null) return v;
+  return { ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stop.has(k) ? x : withUnknown(x, stop)])), ...UNKNOWN };
+}
+/** Plain values, and what is the conversation's or the app's. */
+const STOP = new Set(["functionCall", "payload"]);
+
+describe.each(RECORDS)("%s", (_name, record, natives, member) => {
+  it("goes out byte for byte when it holds declared members only", () => {
+    expect(blocks(run(natives(record)))).toContain(JSON.stringify(member === "renderUiWidgets" || member === "parts" ? [record] : record));
+  });
+
+  it("a member this version does not know goes out without a key, at every depth, and the declared ones stay", () => {
+    const wire = blocks(run(natives(withUnknown(record, STOP) as Obj)));
+    expect(wire).toContain("aFutureField");
+    expect(wire).toContain(`${WORD} [removed]`);
+    expect(wire).toContain(REQUEST_FAILED);
+    expect(wire).not.toContain("secret");
+    // The key is left in declared members only, as often as they have it.
+    const count = (text: string): number => text.split(KEY).length - 1;
+    expect(count(wire)).toBe(count(blocks(run(natives(record)))));
+    for (const value of Object.values(record)) if (typeof value !== "object") expect(wire).toContain(JSON.stringify(value));
+  });
+
+  it("the words of a failure in such a member go out when the app asks for them", () => {
+    const wire = blocks(run(natives(withUnknown(record, STOP) as Obj), true));
+    expect(wire).not.toContain(REQUEST_FAILED);
+    expect(wire).toContain(WORD);
+  });
+});
+
+it("an object where one word is declared is read as unknown, and the word stays", () => {
+  expect(blocks(run([part({ text: "a", mediaProcessing: "STATIC" })]))).toContain('"mediaProcessing":"STATIC"');
+  const wire = blocks(run([part({ text: "a", mediaProcessing: { ...UNKNOWN } })]));
+  expect(wire).toContain(`${WORD} [removed]`);
+  expect(wire).not.toContain(KEY);
+});
+
+describe("what is never changed", () => {
+  it("Gemini's own tool calls and results, which it may need back, with a signature", () => {
+    const parts: Obj[] = [
+      { toolCall: { id: "t", toolType: "GOOGLE_SEARCH_WEB", args: { q: TEXT }, ...UNKNOWN }, thoughtSignature: `sk-${"a1B2".repeat(20)}` },
+      { toolResponse: { id: "t", toolType: "GOOGLE_SEARCH_WEB", response: { found: TEXT, error: TEXT }, ...UNKNOWN }, thoughtSignature: `sk-${"a1B2".repeat(20)}` },
+    ];
+    for (const p of parts) expect(blocks(run([part(p)]))).toContain(JSON.stringify(p));
+  });
+
+  it("an app's own data", () => {
+    const own = { x: TEXT, ...UNKNOWN };
+    const wire = JSON.stringify(run([ev({ customMetadata: own, output: own }), ev({ actions: { agentState: own, setModelResponse: own } }), part({ text: "a", partMetadata: own })]));
+    expect(wire.split(JSON.stringify(own)).length - 1).toBe(5);
+  });
+});

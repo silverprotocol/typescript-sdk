@@ -139,6 +139,7 @@ import {
   scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
+import { withReadRecords } from "./carried-records.js";
 import {
   ADK_CONFIRMATION_PENDING_ERROR,
   ADK_POLICY_REJECTION_PREFIX,
@@ -1490,8 +1491,8 @@ function needsTurn(event: AdkEvent): boolean {
 /** Carry what has no AgJSON target: in a provider-raw block of the turn's
  *  message, or, after a finished turn, which no block can follow, in an ext
  *  event that names no turn. Both hold the same value, reduced the same way. */
-function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }): void {
-  const raw = reduceCarried(JsonValue.parse(members));
+function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }, carry: boolean): void {
+  const raw = withReadRecords(reduceCarried(JsonValue.parse(members)), carry);
   if (afterTurn) a.emitExt("google", "after-turn", { native: raw });
   else a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw });
 }
@@ -2527,7 +2528,7 @@ function driveAdkPart(
     a.contentBlock(messageId, {
       type: "provider-raw",
       vendor: "google",
-      raw: reduceCarried(JsonValue.parse(unmappedPartFields)),
+      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields)), carryErrorText),
     });
   }
 
@@ -2687,7 +2688,7 @@ function driveAdkPart(
     const carried = fr.name === ADK_REQUEST_CREDENTIAL ? scrubbedResponse(fr.response) : response;
     const unmapped = functionResponseCarry(fr);
     if (unmapped !== undefined) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(unmapped) });
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(unmapped), carryErrorText) });
     }
     // A result for a call this invoke never opened (spec §5.0 INV-XINV): ADK's
     // resume processors re-run a call an earlier invoke paused on and yield
@@ -3067,7 +3068,7 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["compaction"] = carried.value;
     }
     if (Object.keys(unmappedActions).length > 0) {
-      carryRaw(a, messageId, afterTurn, unmappedActions);
+      carryRaw(a, messageId, afterTurn, unmappedActions, carryErrorText);
     }
   }
 
@@ -3182,7 +3183,7 @@ function driveAdkTopLevel(
   if ((message === undefined || message === null) && typeof pythonMessage === "string" && pythonMessage !== "")
     unmappedEvent["error_message"] = statementFor(event.errorCode, pythonMessage, event, carryErrorText) ?? REQUEST_FAILED;
   if (Object.keys(unmappedEvent).length > 0) {
-    carryRaw(a, messageId, afterTurn, unmappedEvent);
+    carryRaw(a, messageId, afterTurn, unmappedEvent, carryErrorText);
   }
 }
 
@@ -4987,7 +4988,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (citationsPlaced) placed.add(JSON.stringify(citation));
     }
     if (!isPartial && !citationsPlaced && citations?.some((citation) => !placed.has(JSON.stringify(citation)))) {
-      carryRaw(a, messageId, successClosed.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports });
+      carryRaw(a, messageId, successClosed.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports }, failures.carry);
     }
     if (isPartial && event.finishReason !== undefined) {
       const block = streamBlocks.get(ownKey);
