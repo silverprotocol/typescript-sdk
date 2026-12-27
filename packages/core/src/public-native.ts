@@ -132,7 +132,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
       else if (SCHEMAS.has(name)) out[k] = texts(x);
       else if (isCredential(k) && (isText(x) || isTexts(x))) continue;
       else if (named && name === "value" && (isText(x) || isTexts(x))) out[k] = REMOVED;
-      else if (NAMES_AN_ERROR.test(name)) out[k] = error(x);
+      else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[k] = error(x); // "cause" alone is an ordinary word
       else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x);
       else if (/^(?:incomplete|status)details$/.test(name) && isObject(x) && isText(x["reason"])) out[k] = { ...(walk(x) as Members), reason: words(x["reason"]) };
       else out[k] = walk(x);
