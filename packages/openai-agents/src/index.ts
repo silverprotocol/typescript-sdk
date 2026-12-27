@@ -1696,7 +1696,7 @@ function unmappedUsageDetails(usage: unknown): { [k: string]: JsonValue } | unde
   for (const [field, mapped] of MAPPED_USAGE_DETAILS) {
     const details = usage[field];
     if (details === undefined || details === null) continue;
-    const copy = JsonValue.parse(details);
+    const copy = carriedToolConfig(details);
     if (!isJsonObject(copy)) {
       out[field] = copy;
       continue;
@@ -1726,7 +1726,7 @@ function partAnnotations(part: { readonly [k: string]: unknown } | OpenAIOutputT
   const nested: unknown = isJsonObject(providerData) ? providerData.annotations : undefined;
   const raw = Array.isArray(top) ? top : Array.isArray(nested) ? nested : undefined;
   if (raw === undefined) return [];
-  const parsed = JsonValue.parse(raw);
+  const parsed = carriedToolConfig(raw);
   return Array.isArray(parsed) ? parsed : [];
 }
 
@@ -1837,11 +1837,23 @@ const MCP_CONNECTION_MEMBERS: ReadonlySet<string> = new Set([
   "tunnelId",
 ]);
 
+/** Members that hold a credential wherever they stand, by their name without case, `-` and `_`. */
+const CREDENTIAL_MEMBERS: ReadonlySet<string> = new Set([
+  "authorization", "proxyauthorization", "apikey", "xapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "bearertoken",
+  "sessiontoken", "clientsecret", "secretkey", "privatekey", "password", "passwd", "cookie", "setcookie",
+]);
+
+/** A text, or a list of texts, under such a name. A property of a schema with that name is an object, and stays. */
+function isCredentialMember(name: string, v: JsonValue): boolean {
+  return (typeof v === "string" || (isStringArray(v) && v.length > 0)) && CREDENTIAL_MEMBERS.has(name.toLowerCase().replace(/[-_]/g, ""));
+}
+
 /**
  * A copy of `value` in which every hosted MCP tool entry, at any depth, is
  * reduced to {@link MCP_ENTRY_MEMBERS}. An object of another type that names a
- * server label loses {@link MCP_CONNECTION_MEMBERS}, and a container network
- * policy its `domain_secrets` (`domainSecrets`). Everything else is carried as `JsonValue.parse`
+ * server label loses {@link MCP_CONNECTION_MEMBERS}, a container network
+ * policy its `domain_secrets` (`domainSecrets`), and any object the
+ * {@link CREDENTIAL_MEMBERS}. Everything else is carried as `JsonValue.parse`
  * gives it. A function tool's `parameters` are a schema, whose properties map
  * names to objects, so a parameter called `headers` or `server_url` is kept.
  * The match is by shape alone: a schema `default` or `examples` value that is
@@ -1869,6 +1881,7 @@ function reduceToolConfig(value: JsonValue): JsonValue {
     if (k === "__proto__") continue;
     if (labelled && MCP_CONNECTION_MEMBERS.has(k)) continue;
     if ((k === "domain_secrets" || k === "domainSecrets") && Array.isArray(v)) continue;
+    if (isCredentialMember(k, v)) continue;
     out[k] = reduceToolConfig(v);
   }
   return out;
@@ -1894,7 +1907,7 @@ function openaiProviderMeta(fields: { [k: string]: JsonValue | undefined }): AgP
  *  {type, callerId} — BOTH fields preserved; `callerId` links to the program
  *  item's own `callId`). */
 function callerToJson(caller: OpenAIToolCaller | undefined): JsonValue | undefined {
-  return caller === undefined ? undefined : JsonValue.parse(caller);
+  return caller === undefined ? undefined : carriedToolConfig(caller);
 }
 
 // ─── structural guard: unknown → OpenAIStreamEvent ────────────────────────────
@@ -2809,7 +2822,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       messageId: noticeId,
       // The whole object, not core's list for errors: it is a notice for the user, and SPEC §10
       // item 53 (d) asks for it as OpenAI gave it. Only known forms of keys leave its texts.
-      _meta: AgMeta.parse({ "openai/misalignment": cleanTexts(JsonValue.parse(misalignment)) }),
+      _meta: AgMeta.parse({ "openai/misalignment": cleanTexts(carriedToolConfig(misalignment)) }),
     });
     if (text.length > 0) a.textDelta(textId, noticeId, text);
     a.textEnd(textId, noticeId);
@@ -3898,7 +3911,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         executionStatus,
         approvalStatus: outputPd?.approvalStatus,
         message: outputPd?.message,
-        acknowledgedSafetyChecks: rawItem.providerData?.acknowledgedSafetyChecks,
+        acknowledgedSafetyChecks: rawItem.providerData?.acknowledgedSafetyChecks === undefined ? undefined : carriedToolConfig(rawItem.providerData.acknowledgedSafetyChecks),
       });
     } else if (rawItem.type === "program_output") {
       // 0.14.0 programmatic tool calling: bare-string output (mirrors the
@@ -4117,7 +4130,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const action = pd?.action;
     if (isJsonObject(action)) {
       // `fromEntries` defines each member; an assignment could set the copy's prototype.
-      return JsonValue.parse(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__")));
+      return carriedToolConfig(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__")));
     }
     if (rawItem.name === "file_search_call" && pd?.queries !== undefined) return JsonValue.parse({ queries: pd.queries });
     if (rawItem.name === "code_interpreter_call" && (pd?.code !== undefined || pd?.container_id !== undefined)) {
@@ -4295,11 +4308,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     });
     const input: JsonValue =
       rawItem.type === "shell_call"
-        ? JsonValue.parse(rawItem.action)
+        ? carriedToolConfig(rawItem.action)
         : rawItem.type === "apply_patch_call"
-          ? JsonValue.parse(rawItem.operation)
+          ? carriedToolConfig(rawItem.operation)
           : rawItem.type === "computer_call"
-            ? JsonValue.parse(rawItem.actions ?? rawItem.action ?? {})
+            ? carriedToolConfig(rawItem.actions ?? rawItem.action ?? {})
             : rawItem.type === "program"
               ? // The call's whole wire payload, verbatim (the shell/apply-patch
                 // precedent): `code` is the model-authored program source.
@@ -4586,7 +4599,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               toolCallId: rawItem.callId,
               forTurnId: releasedFrom,
               reason: "result-after-release",
-              result: failures.carried(JsonValue.parse(rawItem)),
+              result: failures.carried(carriedToolConfig(rawItem)),
             });
             return;
           }
@@ -4835,7 +4848,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // it belongs to the open reply, and after that has closed it is only named.
           const item: unknown = event.item.rawItem;
           if (turnId !== undefined) emitCompaction(item);
-          else if (isJsonObject(item) && !sentCompactions.has(compactionKey(item))) a.emitExt("openai", "unparsed", { name: "late-compaction", item: JsonValue.parse(item) });
+          else if (isJsonObject(item) && !sentCompactions.has(compactionKey(item))) a.emitExt("openai", "unparsed", { name: "late-compaction", item: carriedToolConfig(item) });
           return;
         }
         case "tool_approval_requested": {
