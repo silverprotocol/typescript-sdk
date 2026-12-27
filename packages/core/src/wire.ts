@@ -7,6 +7,7 @@
  * proof that the projection is byte-faithful.
  */
 import { publicErrorObject } from "./error-text.js";
+import { REQUEST_FAILED } from "./failure.js";
 import type { AgEvent, JsonValue } from "./agjson.js";
 
 export function toWire(e: AgEvent): JsonValue {
@@ -200,6 +201,9 @@ function jsonWalk(v: unknown, ordinaryOnly: boolean): boolean {
  * not asked: they can hold a request with its headers. With
  * `errorMessages: false` the message stays behind too. An error that is already
  * plain JSON can't be told from any other object, and converts as one.
+ * An `Error` that the app marked as its host error (its own `type` is
+ * `"__host_error__"`) also keeps its `usage`, `guardrail` and `invocationId`,
+ * and with `errorMessages: false` a fixed text stands for its message.
  *
  * A `__proto__` key is kept as an ordinary own data member on BOTH paths (as
  * `JSON.parse` does), never as a prototype. The helper does not strip it: a
@@ -230,6 +234,10 @@ export interface JsonSafeOptions {
   errorMessages?: boolean;
 }
 
+const HOST_ERROR = "__host_error__";
+/** What the app tells with a host error beside its message. */
+const OF_A_HOST_ERROR = ["usage", "guardrail", "invocationId"];
+
 /** An `Error` of this realm or of another one. */
 function isErrorObject(o: object): boolean {
   try {
@@ -256,7 +264,23 @@ export function toJsonValueSafeWithIssues(v: unknown, options: JsonSafeOptions =
   const convert = (value: unknown, key: string, path: string, depth: number): JsonValue | typeof OMIT => {
     let x = value;
     // Before its toJSON: that one can hold the request.
-    if (typeof x === "object" && x !== null && isErrorObject(x)) return publicErrorObject(x, { message: options.errorMessages !== false });
+    if (typeof x === "object" && x !== null && isErrorObject(x)) {
+      const out = publicErrorObject(x, { message: options.errorMessages !== false });
+      if (out["type"] !== HOST_ERROR) return out;
+      const { name: _name, ...facts } = out;
+      const host: { [k: string]: JsonValue } = { ...facts };
+      if (options.errorMessages === false) host["message"] = REQUEST_FAILED;
+      for (const member of OF_A_HOST_ERROR) {
+        try {
+          const own: unknown = Reflect.get(x, member);
+          const v = own === undefined ? OMIT : convert(own, member, `${path}.${member}`, depth + 1);
+          if (v !== OMIT) host[member] = v;
+        } catch {
+          issues.push({ path: `${path}.${member}`, kind: "throwing-getter" });
+        }
+      }
+      return host;
+    }
     try {
       if (x !== null && (typeof x === "object" || typeof x === "bigint") && typeof (x as { toJSON?: unknown }).toJSON === "function") {
         x = (x as { toJSON: (k: string) => unknown }).toJSON(key);
