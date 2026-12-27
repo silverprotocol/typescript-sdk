@@ -24,7 +24,8 @@ const MEDIA: RecordShape = { inlineData: leaf("data displayName mimeType"), file
 
 /**
  * By the name they are carried under. Not here, and never changed: `toolCall` and
- * `toolResponse`, which Gemini may need back as it sent them, and what an app fills
+ * `toolResponse`, which an app may have to send back to Gemini (it refuses such a
+ * part without its signature; other fields have not been tried), and what an app fills
  * (`partMetadata`, `customMetadata`, `agentState`, `output`).
  * carried-records-declared.test.ts compares this list with the types of Google and ADK.
  */
