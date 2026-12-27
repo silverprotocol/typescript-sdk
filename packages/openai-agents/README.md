@@ -365,6 +365,8 @@ text is one of two, exported by `@silverprotocol/core`:
 your clients, turn it on. Known forms of keys, tokens and passwords are removed from it:
 
 ```ts
+import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+
 const n = createOpenaiNormalizer({ carryErrorText: true });
 ```
 

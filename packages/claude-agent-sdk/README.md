@@ -550,6 +550,8 @@ code, not the words:
   failures:
 
 ```ts
+import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
+
 const n = createClaudeNormalizer({ carryErrorText: true });
 ```
 
