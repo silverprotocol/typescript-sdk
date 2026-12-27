@@ -53,14 +53,21 @@ export function rememberReplaced(known: Map<string, string>, text: string, by: s
 
 const ERROR_MEMBERS: ReadonlySet<string> = new Set(["error", "errorMessage", "error_message"]);
 
-/** A value without exact copies of the replaced texts. A single word is an ordinary value (`"failed"`), so it
- *  counts as a copy only in a member named for an error; in a tool's result, every text does. The value
- *  itself when it holds none. */
+/** A copy outside a member named for an error counts from this length on: a shorter text can be an ordinary value
+ *  that a failure and the app both use ("No results"). */
+const COPY_LENGTH = 40;
+
+/** A value without exact copies of the replaced texts. A short one loses only known forms of keys, and in a tool's
+ *  result only the members named for an error are read. The value itself when it holds none. */
 export function withoutCopies(value: JsonValue, known: ReadonlyMap<string, string>, inResult: boolean, key?: string): JsonValue {
   if (known.size === 0) return value;
   if (typeof value === "string") {
     const by = known.get(value);
-    if (by === undefined || isFixedSentence(value) || !((!inResult && /\s/.test(value)) || (key !== undefined && ERROR_MEMBERS.has(key)))) return value;
+    if (by === undefined || isFixedSentence(value)) return value;
+    if (key === undefined || !ERROR_MEMBERS.has(key)) {
+      if (inResult) return value;
+      if (value.length < COPY_LENGTH) return publicErrorText(value);
+    }
     return value.startsWith(ADK_POLICY_REJECTION_PREFIX) ? ADK_POLICY_REJECTION_PREFIX : by;
   }
   return mapValues(value, (v, k) => withoutCopies(v, known, inResult, k ?? key));
@@ -83,12 +90,17 @@ function mapValues(value: JsonValue, f: (v: JsonValue, key: string | undefined) 
   return changed ? Object.fromEntries(out) : value;
 }
 
-/** Members that hold content or an address, not words about a failure. */
-const NOT_WORDS: ReadonlySet<string> = new Set(["data", "blob", "uri", "url", "fileUri", "resourceUri", "mimeType"]);
+/** Members that hold a file's bytes, and members that hold an address: a link keeps what signs it. */
+const BYTES: ReadonlySet<string> = new Set(["data", "blob"]);
+const ADDRESSES: ReadonlySet<string> = new Set(["uri", "url", "fileUri", "resourceUri"]);
 
 /** Every text in what a tool itself says about its failure, without known forms of keys. */
 function cleaned(value: JsonValue, key?: string): JsonValue {
-  if (typeof value === "string") return key !== undefined && NOT_WORDS.has(key) ? value : publicErrorText(value);
+  if (typeof value === "string") {
+    if (key !== undefined && BYTES.has(key) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(value)) return value;
+    if (key !== undefined && ADDRESSES.has(key) && /^[a-z][\w+.-]*:\S+$/i.test(value)) return value.replace(/^([a-z][\w+.-]*:\/\/)[^\s/?#]*@/i, "$1[removed]@");
+    return publicErrorText(value);
+  }
   return mapValues(value, (v, k) => cleaned(v, k ?? key));
 }
 
@@ -118,14 +130,14 @@ export function publicResponse(response: JsonValue, rules: FailureRules): JsonVa
     rememberReplaced(rules.known, text, by);
     return by;
   };
-  const failed = response["error"] !== undefined && response["error"] !== null;
+  // As classifyFunctionResponse reads it: these values, and ADK's pending text, are no failure.
+  const failed = ![undefined, null, false, 0, "", ADK_CONFIRMATION_PENDING_ERROR].some((none) => response["error"] === none);
   if (response["response_type"] === RETRY_PLUGIN)
     return mapValues(response, (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : v));
   if (isOwnToolFailure(response, "ERROR", "error_details") || isOwnToolFailure(response, "error", "error_message"))
     return mapValues(response, (v, k) => (k === "status" ? v : replaced(v)));
   return mapValues(response, (v, k) => {
-    if (k === "error_code" || k === "errorCode") return failed && typeof v === "string" ? publicErrorText(v) : v;
-    if (k !== "error") return v;
+    if (k !== "error") return failed ? cleaned(v, k) : v;
     // A policy's reason is the app's own text; ADK's opening sentence stays, and with it the outcome.
     if (typeof v === "string" && v.startsWith(ADK_POLICY_REJECTION_PREFIX))
       return `${ADK_POLICY_REJECTION_PREFIX}${publicErrorText(v.slice(ADK_POLICY_REJECTION_PREFIX.length))}`;

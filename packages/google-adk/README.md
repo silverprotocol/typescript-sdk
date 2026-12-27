@@ -145,7 +145,7 @@ agEvents.push(...n.flush());        // seal anything still open
 >
 > - a failure that your tool, or a tool of ADK, reports in words and members of its own, as an ordinary result
 > - a failure's text inside a longer text, or repeated by the model in its answer
-> - a copy of a single word outside a member named for an error
+> - a copy shorter than 40 characters outside a member named for an error: such a text can be an ordinary value of your app
 > - a thrown failure that a callback of yours turned into an ordinary result
 >
 > ADK's own failures in the results of its retry plugins and of two of its Google tools are cleaned as well, though such a result reads as successful

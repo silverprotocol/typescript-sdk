@@ -776,8 +776,8 @@ function nativeWithPublicFailures(native: JsonValue, rules: FailureRules): JsonV
   rememberMessages(native, rules);
   // The copies first: in a response, one of a withheld message has a statement of its own.
   const copied = (value: JsonValue, inResult = false): JsonValue => withoutCopies(value, rules.known, inResult);
-  const holders: ReadonlySet<string> = new Set(["output", "customMetadata", "custom_metadata"]);
-  const states: ReadonlySet<string> = new Set(["stateDelta", "state_delta", "agentState", "agent_state"]);
+  const holders: ReadonlySet<string> = new Set(["output", "customMetadata", "custom_metadata", "nodeInfo", "node_info"]);
+  const states: ReadonlySet<string> = new Set(["stateDelta", "state_delta", "agentState", "agent_state", "setModelResponse", "set_model_response", "compaction"]);
   const members = (holder: { readonly [k: string]: JsonValue }, f: (k: string, v: JsonValue) => JsonValue): JsonValue => {
     const entries = Object.entries(holder);
     const out = entries.map(([k, v]): [string, JsonValue] => [k, f(k, v)]);
