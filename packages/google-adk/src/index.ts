@@ -134,6 +134,7 @@ import {
   scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
+import { withReadRecords } from "./carried-records.js";
 import {
   ADK_CONFIRMATION_PENDING_ERROR,
   ADK_POLICY_REJECTION_PREFIX,
@@ -2085,7 +2086,7 @@ function driveAdkPart(
     a.contentBlock(messageId, {
       type: "provider-raw",
       vendor: "google",
-      raw: reduceCarried(JsonValue.parse(unmappedPartFields)),
+      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields))),
     });
   }
 
@@ -2244,7 +2245,7 @@ function driveAdkPart(
       realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
     const mediaParts = functionResponsePartsCarry(fr);
     if (mediaParts !== undefined) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(mediaParts) });
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(mediaParts)) });
     }
     a.toolDone({
       toolCallId,
@@ -2600,7 +2601,7 @@ function driveAdkTopLevel(
     if (actions.rewindBeforeInvocationId !== undefined)
       unmappedActions["rewindBeforeInvocationId"] = JsonValue.parse(actions.rewindBeforeInvocationId);
     if (Object.keys(unmappedActions).length > 0) {
-      carry(reduceCarried(JsonValue.parse(unmappedActions)));
+      carry(withReadRecords(reduceCarried(JsonValue.parse(unmappedActions))));
     }
   }
 
@@ -2686,7 +2687,7 @@ function driveAdkTopLevel(
   // consumer's fold waiting for a resync.
   if (!turnClosed && hasUncodedError(event.errorCode, event.errorMessage)) unmappedEvent["errorMessage"] = UNCODED_ERROR_STATEMENT;
   if (Object.keys(unmappedEvent).length > 0) {
-    carry(reduceCarried(JsonValue.parse(unmappedEvent)));
+    carry(withReadRecords(reduceCarried(JsonValue.parse(unmappedEvent))));
   }
 }
 

@@ -56,7 +56,7 @@ describe("the words of a failure", () => {
 
   it("a copy of such a text has no key either: in shared state, an agent's state, a node's output and the metadata", () => {
     const failed = ev({ errorCode: "E", errorMessage: TEXT });
-    const copies: Obj[] = [{ actions: { stateDelta: { last: { error: TEXT }, list: [TEXT] } } }, { actions: { agentState: { why: TEXT } } }, { output: { reason: TEXT } }, { output: TEXT }, { output: { error: TEXT }, content: { role: "model", parts: [{ text: JSON.stringify({ error: TEXT }) }] } }, { customMetadata: { note: TEXT } }, { nodeInfo: { path: "p", note: TEXT } }];
+    const copies: Obj[] = [{ actions: { stateDelta: { last: { error: TEXT }, list: [TEXT] } } }, { actions: { agentState: { why: TEXT } } }, { output: { reason: TEXT } }, { output: TEXT }, { output: { error: TEXT }, content: { role: "model", parts: [{ text: JSON.stringify({ error: TEXT }) }] } }, { customMetadata: { note: TEXT } }, { nodeInfo: { path: TEXT } }];
     for (const copy of copies) {
       const wire = all(run([failed, ev(copy)]));
       expect(wire, JSON.stringify(copy)).toContain(WORD);
