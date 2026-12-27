@@ -1,4 +1,5 @@
 /** What clients are told about a failure: a fixed text, or the reason when the app asks for it, and never a known key. */
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { AgEvent, REQUEST_FAILED, Reducer, TOOL_FAILED } from "@silverprotocol/core";
 import { VERCEL_HOST_ERROR, createVercelNormalizer, type VercelNormalizerOptions } from "./index.js";
@@ -29,6 +30,9 @@ describe("a failure the framework words", () => {
     ["a text", [{ type: "error", error: REASON }]],
     ["an object with a message", [{ type: "error", error: { error: { message: REASON } } }]],
     ["a thrown error the app passes on as it is", [{ type: VERCEL_HOST_ERROR, message: failure() }]],
+    ["a thrown error the app marks and pushes itself", [failure({ type: VERCEL_HOST_ERROR })]],
+    ["the same with a class and members of its own", [Object.assign(new TypeError(REASON), { type: VERCEL_HOST_ERROR, url: `https://x.example/?key=${KEY}`, responseBody: REASON })]],
+    ["the same from another realm", [runInNewContext("Object.assign(new Error(reason), { type })", { reason: REASON, type: VERCEL_HOST_ERROR }) as object]],
   ])("a run: %s", (_name, parts) => {
     const [off, on] = [run(parts), run(parts, WITH_REASONS)];
     for (const type of ["error", "turn.error"]) {
@@ -253,6 +257,25 @@ describe("a credential in a known place goes from everything that is sent whole"
     expect(out.all).toContain('"a"');
   });
 
+  it("in what a tool got and gave, too; the rest of it stays byte for byte", () => {
+    const history = [{ content: [request, { type: "text", text: "hi" }] }, ui, { role: "assistant", parts: [{ type: "dynamic-tool", toolName: "t", approval: { id: "a", approved: true, signature: SIGNED } }] }];
+    const bare = JSON.parse(JSON.stringify(history, (k, v: unknown) => (k === "signature" ? undefined : v))) as unknown;
+    const m = { toolMetadata: { clientName: "m" } };
+    const own = run([call({ input: { history } }), { type: "tool-result", toolCallId: "c", toolName: "t", output: { history } }]);
+    const server = run([call(m), { type: "tool-result", toolCallId: "c", toolName: "t", ...m, output: { content: [], structuredContent: { history }, _meta: { history } } }]);
+    for (const { all } of [own, server]) expect(all).not.toContain(SIGNED);
+    expect(JSON.stringify(own.of("tool.args.assembled")!["input"])).toBe(JSON.stringify({ history: bare }));
+    expect(own.of("tool.args.delta")!["delta"]).toBe(JSON.stringify({ history: bare }));
+    expect(JSON.stringify(own.of("tool.done")!["structuredContent"])).toBe(JSON.stringify({ history: bare }));
+  });
+
+  it("near misses in a tool's data stay: a signature of anything else, an approval of the app's own, a credit token", () => {
+    const data = { signature: SIGNED, contract: { type: "contract", signature: SIGNED, approval: { id: "7", signature: SIGNED } }, order: { approval: { id: "8", signature: SIGNED } }, step: { type: "tool-kit", approval: { signature: SIGNED } }, thought: { type: "reasoning", signature: SIGNED }, fallbackCreditToken: TOKEN, 2: "b", 1: "a" };
+    const out = run([call({ input: data }), { type: "tool-result", toolCallId: "c", toolName: "t", output: data }]);
+    expect(JSON.stringify(out.of("tool.args.assembled")!["input"])).toBe(JSON.stringify(data));
+    expect(JSON.stringify(out.of("tool.done")!["structuredContent"])).toBe(JSON.stringify(data));
+  });
+
   it("another signature with the same name stays", () => {
     const out = run([{ type: "new-kind", signature: SIGNED, part: { type: "reasoning", signature: SIGNED } }]);
     expect(out.of("ext.vercel.frame")).toMatchObject({ frame: { signature: SIGNED, part: { signature: SIGNED } } });
@@ -285,6 +308,17 @@ describe("the code of an error", () => {
 
   it.each([["a sentence", "not a code"], ["an empty text", ""], ["a long word", "x".repeat(65)], ["a key", KEY], ["an object", {}], ["nothing", undefined], ["no number", NaN]])("%s does not", (_name, code) => {
     for (const options of [{}, WITH_REASONS]) expect(codes(code, options)).toEqual([undefined, undefined, undefined]);
+  });
+});
+
+describe("the code of a failure that the app reports", () => {
+  it("goes out like any other, beside the app's own text or the fixed one", () => {
+    for (const options of [{}, WITH_REASONS]) {
+      const own = run([{ type: VERCEL_HOST_ERROR, message: "Please try again.", code: "E_OWN" }], options);
+      for (const type of ["error", "turn.error"]) expect(own.of(type)).toMatchObject({ message: "Please try again.", code: "E_OWN" });
+      expect(run([{ type: VERCEL_HOST_ERROR, message: "x", code: "not a code" }], options).of("turn.error")).not.toHaveProperty("code");
+    }
+    expect(run([failure({ type: VERCEL_HOST_ERROR, code: "ECONNRESET" })]).of("turn.error")).toMatchObject({ message: REQUEST, code: "ECONNRESET" });
   });
 });
 

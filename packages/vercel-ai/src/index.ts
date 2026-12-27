@@ -134,7 +134,7 @@
 
 import type { AgCitation, AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText } from "./failure-text.js";
+import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutSignedRequests } from "./failure-text.js";
 import { type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -145,7 +145,8 @@ import { type McpResult, readMcpResult } from "./mcp-result.js";
  *     out.push(...n.push({ type: VERCEL_HOST_ERROR, message: "stream failed" })) }`
  *  `message` is emitted as the host writes it, without known keys: write a text of
  *  your own, not the thrown error's, which can quote a URL or a remote answer whole.
- *  An error object in its place counts as a failure the framework worded. */
+ *  An error object in its place, or marked with this type and pushed itself, counts as a
+ *  failure the framework worded. A `code` goes out too, if it is one. */
 export const VERCEL_HOST_ERROR = "__host_error__";
 
 // ─── input contract — structural projection of the fullStream envelope ───────
@@ -371,6 +372,9 @@ function carried(v: unknown, carryReason: boolean): JsonValue {
   }
   return brief(v);
 }
+
+/** An `Error` of this realm or of another one. */
+const isError = (v: unknown): boolean => v instanceof Error || Object.prototype.toString.call(v) === "[object Error]";
 
 /** An error's own name, never throwing. */
 function errName(v: unknown): string {
@@ -1002,7 +1006,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         const name = str(part["toolName"]);
         if (toolCallId === undefined || name === undefined) break;
-        const input = safeJson(part["input"] ?? {}, carryReason); // parsed OBJECT on this wire (verified)
+        const input = withoutSignedRequests(safeJson(part["input"] ?? {}, carryReason)); // parsed OBJECT on this wire (verified)
         if (!pendingToolIds.has(toolCallId)) {
           // Non-streamed call: synthesize the start+delta pair so the tool
           // lifecycle stays well-formed (openai-facet built-in-tool precedent).
@@ -1036,7 +1040,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
-        const given = safeJson(part["output"], carryReason);
+        const given = withoutSignedRequests(safeJson(part["output"], carryReason));
         const output = mcpToolResult(part, given, carryReason)?.isError === true ? cleanedResult(given) : withoutFailureText(part, given, carryReason);
         const preliminary = part["preliminary"] === true;
         // An MCP result's isError sets the outcome (§2.2): @ai-sdk/mcp returns such a result, it does not throw.
@@ -1247,9 +1251,14 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // Arm C: transport failure thrown out of the iterator; host sentinel
         // (message-only — the host renders the throw to a string).
         const t = ensureTurn();
-        // A text is the app's own and goes out, cleaned. A thrown error in its place is the framework's wording.
-        const message = part["message"];
-        stashedError = typeof message === "string" ? { message: publicErrorText(message) } : typeof message === "object" && message !== null ? errFields("request", message, carryReason) : { message: "host iteration error" };
+        // A text is the app's own and goes out, cleaned. A thrown error is the framework's wording, in its place or pushed itself.
+        const { message, code } = part;
+        const thrown = isError(part) ? part : typeof message === "object" && message !== null ? message : undefined;
+        if (thrown !== undefined) stashedError = errFields("request", thrown, carryReason);
+        else {
+          const own = failure("request", "", code, carryReason).code;
+          stashedError = { message: typeof message === "string" ? publicErrorText(message) : "host iteration error", ...(own !== undefined ? { code: own } : {}) };
+        }
         a.emit({ type: "error", ...stashedError });
         closeOpenMessage();
         a.closeTurnError(t, stashedError);
