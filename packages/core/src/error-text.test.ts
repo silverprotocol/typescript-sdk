@@ -255,17 +255,23 @@ describe("publicErrorText: any text, quickly", () => {
     for (const v of [undefined, null, 1, {}, Symbol("s"), 10n]) expect(publicErrorText(v as unknown as string)).toBe("");
   });
 
-  it("a long text takes less than a second, whatever is in it", () => {
+  it("four times the text takes about four times as long, whatever is in it", () => {
     const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "authorization: a ", "authorization: a1b2c3d4e, b=c1d2e3f4", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "cookie: a=b;", "pwd=", "'token','", "\"token\":[\"a\",", '\\"token\\":[\\"a\\",', "<token>", "<token ", "?key=", "a-", "\ud800"];
-    const slow = pieces.flatMap((piece) => {
-      const text = piece.repeat(Math.ceil(250_000 / piece.length));
-      let best = Infinity;
-      for (let i = 0; i < 5 && best >= 1000; i++) {
-        const start = performance.now();
-        publicErrorText(text);
-        best = Math.min(best, performance.now() - start);
+    const time = (text: string): number => {
+      const start = performance.now();
+      publicErrorText(text);
+      return performance.now() - start;
+    };
+    // Both lengths in each round, so that a busy machine slows both. Growth with the square would be 16.
+    const slow = pieces.filter((piece) => {
+      const short = piece.repeat(Math.ceil(50_000 / piece.length));
+      const long = short.repeat(4);
+      for (let round = 0; round < 12; round++) {
+        const base = time(short);
+        const took = time(long);
+        if (took < 50 || took < base * 9) return false;
       }
-      return best >= 1000 ? [`${JSON.stringify(piece)}: ${best.toFixed(0)} ms`] : [];
+      return true;
     });
     expect(slow).toEqual([]);
   }, 240_000);
