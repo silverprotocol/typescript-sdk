@@ -134,7 +134,7 @@
 
 import type { AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, toJsonValueSafe } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure } from "./failure-text.js";
+import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutSignedRequests } from "./failure-text.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
 
@@ -907,7 +907,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         const name = str(part["toolName"]);
         if (toolCallId === undefined || name === undefined) break;
-        const input = safeJson(part["input"] ?? {}); // parsed OBJECT on this wire (verified)
+        const input = withoutSignedRequests(safeJson(part["input"] ?? {})); // parsed OBJECT on this wire (verified)
         if (!pendingToolIds.has(toolCallId)) {
           // Non-streamed call: synthesize the start+delta pair so the tool
           // lifecycle stays well-formed (openai-facet built-in-tool precedent).
@@ -935,7 +935,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const toolCallId = str(part["toolCallId"]);
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
-        const given = safeJson(part["output"]);
+        const given = withoutSignedRequests(safeJson(part["output"]));
         // What an MCP server returned as its failure is an error's text, too.
         const output = mcpToolResult(part, given)?.isError === true ? cleanedResult(given) : withoutKeysInFailure(part, given);
         const preliminary = part["preliminary"] === true;

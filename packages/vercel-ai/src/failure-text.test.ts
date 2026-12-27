@@ -171,6 +171,25 @@ describe("a credential in a known place goes from everything that is sent whole"
     expect(out.all).toContain('"a"');
   });
 
+  it("in what a tool got and gave, too; the rest of it stays byte for byte", () => {
+    const history = [{ content: [request, { type: "text", text: "hi" }] }, ui, { role: "assistant", parts: [{ type: "dynamic-tool", toolName: "t", approval: { id: "a", approved: true, signature: SIGNED } }] }];
+    const bare = JSON.parse(JSON.stringify(history, (k, v: unknown) => (k === "signature" ? undefined : v))) as unknown;
+    const m = { toolMetadata: { clientName: "m" } };
+    const own = run([call({ input: { history } }), { type: "tool-result", toolCallId: "c", toolName: "t", output: { history } }]);
+    const server = run([call(m), { type: "tool-result", toolCallId: "c", toolName: "t", ...m, output: { content: [], structuredContent: { history }, _meta: { history } } }]);
+    for (const { all } of [own, server]) expect(all).not.toContain(SIGNED);
+    expect(JSON.stringify(own.of("tool.args.assembled")!["input"])).toBe(JSON.stringify({ history: bare }));
+    expect(own.of("tool.args.delta")!["delta"]).toBe(JSON.stringify({ history: bare }));
+    expect(JSON.stringify(own.of("tool.done")!["structuredContent"])).toBe(JSON.stringify({ history: bare }));
+  });
+
+  it("near misses in a tool's data stay: a signature of anything else, an approval of the app's own, a credit token", () => {
+    const data = { signature: SIGNED, contract: { type: "contract", signature: SIGNED, approval: { id: "7", signature: SIGNED } }, order: { approval: { id: "8", signature: SIGNED } }, step: { type: "tool-kit", approval: { signature: SIGNED } }, thought: { type: "reasoning", signature: SIGNED }, fallbackCreditToken: TOKEN, 2: "b", 1: "a" };
+    const out = run([call({ input: data }), { type: "tool-result", toolCallId: "c", toolName: "t", output: data }]);
+    expect(JSON.stringify(out.of("tool.args.assembled")!["input"])).toBe(JSON.stringify(data));
+    expect(JSON.stringify(out.of("tool.done")!["structuredContent"])).toBe(JSON.stringify(data));
+  });
+
   it("another signature with the same name stays", () => {
     const out = run([{ type: "new-kind", signature: SIGNED, part: { type: "reasoning", signature: SIGNED } }]);
     expect(out.of("ext.vercel.frame")).toMatchObject({ frame: { signature: SIGNED, part: { signature: SIGNED } } });

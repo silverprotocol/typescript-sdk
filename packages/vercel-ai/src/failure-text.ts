@@ -72,3 +72,23 @@ export function unreadable(native: JsonValue): JsonValue {
   const cleaned = clean(Object.fromEntries(members.filter(([k]) => !TOOL_MEMBERS.has(k)))) as Obj;
   return { ...cleaned, ...Object.fromEntries(members.filter(([k]) => TOOL_MEMBERS.has(k))) };
 }
+
+/**
+ * What a tool got or gave, less the signature of an approval request of the AI SDK, which is a credential: in a request itself
+ * (`type: "tool-approval-request"`) and in the `approval` of a UI message's tool part. By that shape only: all else is content
+ * and stays, also a `signature` of anything else.
+ */
+export function withoutSignedRequests(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(withoutSignedRequests);
+  if (!isObj(v)) return v;
+  const { type } = v;
+  const toolPart = typeof type === "string" && (type.startsWith("tool-") || type === "dynamic-tool");
+  return Object.fromEntries(Object.entries(v).flatMap(([k, x]) => {
+    if (type === "tool-approval-request" && k === "signature") return [];
+    if (toolPart && k === "approval" && isObj(x) && typeof x["id"] === "string") {
+      const { signature: _signature, ...approval } = x;
+      return [[k, withoutSignedRequests(approval)]];
+    }
+    return [[k, withoutSignedRequests(x)]];
+  }));
+}
