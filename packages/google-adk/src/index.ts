@@ -132,6 +132,7 @@ import {
 } from "./auth-objects.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
+import { emitUnknownNative, holdsUnknownNative } from "./unknown-native.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AdkEvent — the HAND-DEFINED fixture contract (a faithful PROJECTION of the
@@ -3673,6 +3674,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // than landing after its terminal (spec §8.0: framework content that
   // arrives after a terminal opens a new turn).
   const successClosed = new Set<string>();
+  // The turns that have had the `error` event about something the package does
+  // not know in an ADK event (see unknown-native.ts), which each turn has at
+  // most once, and whether one was emitted since the last turn opened, for an
+  // event that opens no turn.
+  const unknownSignalled = new Set<string>();
+  let unknownSignalledOutside = false;
   // Turns whose last function response has no model output after it yet. On
   // the Live path the model always answers a tool result with a reply
   // generation, and ADK can yield the call generation's turnComplete between
@@ -3840,6 +3847,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const current = messageByTurn.get(turnId);
     if (current === undefined) {
       openTurns.add(turnId);
+      unknownSignalledOutside = false;
       a.openTurn(turnId, threadId);
     } else {
       if (author === undefined || !speaks || closedTurns.has(turnId)) return current.id;
@@ -3970,6 +3978,16 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       finishReason: "paused",
       ...(usage !== undefined ? { usage } : {}),
     });
+  }
+
+  /** Say on the wire that an event holds something the package does not know:
+   *  once per turn, and for an event that opens none, once until the next turn. */
+  function noteUnknown(event: AdkEvent, turnId: string | undefined): void {
+    if (turnId === undefined ? unknownSignalledOutside : unknownSignalled.has(turnId)) return;
+    if (!holdsUnknownNative(event)) return;
+    unknownSignalledOutside = true;
+    if (turnId !== undefined) unknownSignalled.add(turnId);
+    emitUnknownNative(a, turnId);
   }
 
   /** The close on a final response: lossy-finish metadata, message.end, then
@@ -4522,8 +4540,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // An event push() removed parts from is not that re-yield even when
     // nothing is left of it: its marker needs a turn, so it opens the next
     // generation as an event with content would.
-    if (turnId === undefined) return;
+    if (turnId === undefined) {
+      noteUnknown(event, undefined);
+      return;
+    }
     if (isLiveEvidence(event)) liveSession = true;
+    const received = event;
     // Its empty text would be a block of the finished turn.
     if (successClosed.has(turnId) && !needsTurn(event)) event = { ...event, content: undefined };
     const messageId = ensureOpen(turnId, event);
@@ -4585,6 +4607,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (fr.id != null && fr.id.length > 0) return; // real id — resolved directly, not via this map
       nullIdResponseIds.set(idx, consumeMintedCallId(toolCallMint, turnId, fr.name));
     });
+    // A response that matches no call is carried whole (driveAdkPart), so
+    // nothing in it is left out.
+    const unmatched = (idx: number) => nullIdResponseIds.has(idx) && nullIdResponseIds.get(idx) === undefined;
+    noteUnknown(
+      parts.some((_, idx) => unmatched(idx))
+        ? { ...received, content: { ...received.content, parts: parts.map((p, idx) => (unmatched(idx) ? { ...p, functionResponse: undefined } : p)) } }
+        : received,
+      turnId,
+    );
 
     // §8.3 — the aggregate suppression (§8.0 item 3). ADK re-yields a model
     // call's streamed text as one `partial: false` event: when the call closes,

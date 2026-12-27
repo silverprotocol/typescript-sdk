@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { createAdkNormalizer } from "./index.js";
+import { UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
 import { NORMALIZER_ERROR_MESSAGE, type AgEvent } from "@silverprotocol/core";
 type J = unknown;
 const inv = "inv_fz";
@@ -62,6 +63,7 @@ function setAt(root: J, path: (string | number)[], val: J | typeof DEL): J {
 describe("createAdkNormalizer never throws on a malformed event with a valid envelope", () => {
   it("every wrong-typed or deleted member of every base event: no throw from push() or flush(); an unmappable failure is only a core error event", () => {
     const isGuardError = (x: AgEvent) => x.type === "error" && x.message === NORMALIZER_ERROR_MESSAGE;
+    const isLeftOut = (x: AgEvent) => x.type === "error" && x.message === UNKNOWN_NATIVE_MESSAGE;
     let cases = 0;
     let reported = 0;
     let advised = 0;
@@ -99,7 +101,9 @@ describe("createAdkNormalizer never throws on a malformed event with a valid env
               expect(JSON.stringify(stripped), `${name}[${ei}].${p.join(".")}`).toBe(JSON.stringify(without));
             }
             expect(out.map((x) => x.seq)).toEqual(out.map((_, i) => i));
-            for (const e of out.filter((x) => x.type === "error" && !isGuardError(x))) {
+            // A value the facet cannot read is reported with one fixed text.
+            for (const e of out.filter(isLeftOut)) expect(Object.keys(e).sort()).toEqual(["message", "seq", "turnId", "type"]);
+            for (const e of out.filter((x) => x.type === "error" && !isGuardError(x) && !isLeftOut(x))) {
               // An in-band invocation error's own advisory: the event's
               // errorCode and errorMessage, and nothing else from the native.
               advised++;
