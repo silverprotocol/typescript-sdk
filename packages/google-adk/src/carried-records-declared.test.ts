@@ -66,9 +66,11 @@ function differences(shape: RecordShape, type: string, path: string): string[] {
     const listed = Object.hasOwn(shape, member) ? shape[member] : undefined;
     if (listed === undefined) out.push(`${path}.${member}: declared, not listed`);
     // The parts of a summary are the conversation: they go out as they came.
-    else if (listed === true) {
-      if (typeNamed(of) !== undefined && type !== "Part") out.push(`${path}.${member}: a record of its own (${of})`);
-    } else if (Object.keys(listed).length > 0 || typeNamed(of) !== undefined) out.push(...differences(listed, of, `${path}.${member}`));
+    else if (listed === "whole") {
+      if (type !== "Part") out.push(`${path}.${member}: never changed, and not the conversation`);
+    } else if (listed === true) {
+      if (typeNamed(of) !== undefined) out.push(`${path}.${member}: a record of its own (${of})`);
+    } else out.push(...differences(listed, of, `${path}.${member}`));
   }
   for (const member of Object.keys(shape)) if (!declared.has(member)) out.push(`${path}.${member}: listed, not declared`);
   return out;
@@ -93,5 +95,6 @@ describe("the declared members of the records that are passed on whole", () => {
     expect(differences({ citations: few }, "CitationMetadata", "c")).toEqual(["c.citations.title: declared, not listed"]);
     expect(differences({ citations: { ...list.citations, extra: true } }, "CitationMetadata", "c")).toEqual(["c.citations.extra: listed, not declared"]);
     expect(differences({ citations: true }, "CitationMetadata", "c")).toEqual(["c.citations: a record of its own (Citation)"]);
+    expect(differences({ citations: "whole" }, "CitationMetadata", "c")).toEqual(["c.citations: never changed, and not the conversation"]);
   });
 });
