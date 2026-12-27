@@ -206,7 +206,7 @@ in the folder is in exactly one entry:
 
 | Member | What it says |
 | --- | --- |
-| `files` | The recordings, by name. `*` stands for any text. Expected results (`expected.json`, `.oracle.json`) and thrown errors (`.sidecar.json`) are not listed. |
+| `files` | The recordings, by name. `*` stands for any text. Every file in the folder and its subfolders is a recording, except the label itself, `HASHES.txt`, scripts (`.mjs`), expected results (`expected.json`, `.oracle.json`) and thrown errors (`.sidecar.json`). |
 | `filesHash` | The hash of those recordings. A rewritten recording needs its label checked again. |
 | `kind` | `scripted`: the real framework ran, but a script answered in the model's place. `live`: a real model answered. `unknown`: nobody can say; `note` says what is missing. |
 | `framework`, `frameworkVersion` | The version that wrote the file. A kept folder such as `adk-error-2.5.0` can hold files that an earlier version wrote: they were still right at the version in its name. |

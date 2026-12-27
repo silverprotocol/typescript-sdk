@@ -4,10 +4,20 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 export const LABEL = "provenance.json";
 const KINDS = ["scripted", "live", "unknown"];
+/** The frameworks that wrote a recording here. A new one goes into this list. */
+const FRAMEWORKS = ["@anthropic-ai/claude-agent-sdk", "@openai/agents", "@google/adk", "google-adk (Python)", "ai", "@earendil-works/pi-agent-core"];
+const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const DAY = 24 * 60 * 60 * 1000;
+/** A day of the calendar that has begun somewhere on earth. */
+const isPastDay = (v: unknown): boolean => {
+  if (!text(v) || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const at = Date.parse(`${v}T00:00:00Z`);
+  return !Number.isNaN(at) && new Date(at).toISOString().startsWith(v) && at <= Date.now() + DAY;
+};
 const MEMBERS = ["files", "filesHash", "kind", "framework", "frameworkVersion", "model", "date", "script", "note", "knownFaults"];
 const sha = (...parts: (string | Buffer)[]): string => {
   const h = createHash("sha256");
@@ -20,9 +30,15 @@ const text = (v: unknown): v is string => typeof v === "string" && v !== "";
 const texts = (v: unknown): v is string[] => Array.isArray(v) && v.every(text);
 const oneOrMore = (v: unknown): boolean => text(v) || (texts(v) && v.length > 0);
 
-/** The recordings of a folder. Expected results, and a thrown error kept beside its run, are no recordings. */
-export const recordingsIn = (dir: string): string[] =>
-  readdirSync(dir).filter((f) => f.endsWith(".json") && f !== LABEL && f !== "expected.json" && !/\.(oracle|sidecar)\.json$/.test(f)).sort();
+/** What else a folder may hold: its label, hashes, scripts, expected results, and a thrown error kept beside its run. */
+const NO_RECORDING = /^(provenance\.json|expected\.json|HASHES\.txt|.+\.mjs|.+\.(oracle|sidecar)\.json)$/;
+/** Everything else in a folder, subfolders included, is a recording. */
+const recordingsIn = (dir: string): string[] =>
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((f) => !f.isDirectory())
+    .map((f) => relative(dir, join(f.parentPath, f.name)).split(sep).join("/"))
+    .filter((f) => !NO_RECORDING.test(f))
+    .sort();
 const matches = (pattern: string, file: string): boolean =>
   new RegExp(`^${pattern.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*")}$`).test(file);
 
@@ -57,9 +73,10 @@ export function labelProblems(dir: string, e2e: string): string[] {
 
     const kind = g["kind"];
     if (!KINDS.includes(kind as string)) say(`\`kind\` is none of ${KINDS.join(", ")}`);
-    if (!text(g["framework"])) say("`framework` is missing");
-    if (!oneOrMore(g["frameworkVersion"])) say("`frameworkVersion` is missing");
-    if (!text(g["date"]) || !/^\d{4}-\d{2}-\d{2}$/.test(g["date"])) say("`date` is not YYYY-MM-DD");
+    if (!FRAMEWORKS.includes(g["framework"] as string)) say(`\`framework\` is none of ${FRAMEWORKS.join(", ")}`);
+    const versions = Array.isArray(g["frameworkVersion"]) ? g["frameworkVersion"] : [g["frameworkVersion"]];
+    if (versions.length === 0 || !versions.every((v) => text(v) && VERSION.test(v))) say("`frameworkVersion` is not a version such as 1.2.3, or a list of them");
+    if (!isPastDay(g["date"])) say("`date` is no past day, written YYYY-MM-DD");
     if (!texts(g["knownFaults"])) say("`knownFaults` is not a list of sentences");
     if (kind === "scripted" && g["model"] !== null) say("a scripted recording has no model: `model` is null");
     if (kind === "live" && !oneOrMore(g["model"])) say("a live recording names its model");

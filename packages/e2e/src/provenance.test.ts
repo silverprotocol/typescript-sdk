@@ -10,7 +10,7 @@
  *      automatically the moment it's committed).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { copyFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -152,7 +152,14 @@ describe("every fixtures folder says where its recordings come from", () => {
     ["a recording that no entry names", SCRIPTED, "is in 0 entries", (g, dir) => (copyFileSync(join(dir, RUN), join(dir, "new.native.json")), (g["files"] = [RUN]))],
     ["a recording in two entries", SCRIPTED, "is in 2 entries", (g, _dir, all) => all.push({ ...g })],
     ["a name without a recording", SCRIPTED, "no recording is called gone.json", (g) => (g["files"] = ["*", "gone.json"])],
-    ["a day that is no day", SCRIPTED, "not YYYY-MM-DD", (g) => (g["date"] = "December")],
+    ["a day that is no day", SCRIPTED, "no past day", (g) => (g["date"] = "December")],
+    ["a day that no calendar has", SCRIPTED, "no past day", (g) => (g["date"] = "2026-99-99")],
+    ["the 31st of a month with 30 days", SCRIPTED, "no past day", (g) => (g["date"] = "2026-11-31")],
+    ["a day to come", SCRIPTED, "no past day", (g) => (g["date"] = "2999-01-01")],
+    ["a version that is no version", SCRIPTED, "not a version", (g) => (g["frameworkVersion"] = "latest")],
+    ["a misspelt framework", SCRIPTED, "`framework` is none of", (g) => (g["framework"] = "@openai/agent")],
+    ["a recording in a subfolder", SCRIPTED, "sub/new.native.json is in 0 entries", (g, dir) => (mkdirSync(join(dir, "sub")), copyFileSync(join(dir, RUN), join(dir, "sub", "new.native.json")), (g["files"] = [RUN]))],
+    ["a recording of another file type", SCRIPTED, "new.jsonl is in 0 entries", (g, dir) => (copyFileSync(join(dir, RUN), join(dir, "new.jsonl")), (g["files"] = [RUN]))],
     ["a missing list of known faults", SCRIPTED, "`knownFaults`", (g) => delete g["knownFaults"]],
     ["a misspelt member", SCRIPTED, "unknown member modell", (g) => (g["modell"] = null)],
     ["an empty list", SCRIPTED, "not a list with entries", (_g, _dir, all) => all.splice(0)],
