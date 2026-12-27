@@ -921,6 +921,35 @@ describe("how a run ends", () => {
       expect(native(REASON)).toEqual({ error: { message: WORDS } });
     });
 
+    it("an error under another name in such an event", () => {
+      const KEY = "sk-FAKEKEY7731abcdef0123";
+      const thrown = () => Object.assign(new Error(WORDS), { code: "e_1", headers: { authorization: KEY } });
+      const event = { type: "later", finalError: WORDS, lastError: { message: WORDS, code: "e_1" }, errors: [{ message: WORDS }, WORDS], err: thrown(), reason: thrown(), list: [thrown()], stderr: "kept", isError: 1, note: `a ${KEY}` };
+      const all = (native: unknown, options: PiNormalizerOptions) => JSON.stringify(run([{ type: "agent_start" }, native, CLOSE], options).out);
+      for (const native of [event, thrown()]) {
+        expect(all(native, {})).not.toContain(WORDS);
+        expect(all(native, {})).toContain("e_1");
+        expect(all(native, REASON)).toContain(WORDS);
+        for (const options of [{}, REASON]) expect(all(native, options)).not.toContain("FAKEKEY");
+      }
+      expect(all(event, {})).toContain('"stderr":"kept","isError":1,"note":"a [removed]"');
+    });
+
+    it("an error object that the app or a tool hands over, wherever it stands", () => {
+      const error = new Error(WORDS);
+      const places: Obj[][] = [
+        [...OPEN, end({ role: "note", error }), CLOSE],
+        [...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { structuredContent: { error } }), CALL_END, CLOSE],
+        [...OPEN, ...callReply(call("c1")), { type: PI_HOST_ASK, ask: { askId: "a", kind: "approval", toolCallId: "c1", metadata: { error } } }, CLOSE],
+      ];
+      for (const natives of places) {
+        expect(JSON.stringify(run(natives).out)).not.toContain(WORDS);
+        expect(JSON.stringify(run(natives, REASON).out)).toContain(WORDS);
+      }
+      // In a part of a reply that Pi does not declare, in no case.
+      expect(JSON.stringify(run([...OPEN, ...reply(msg([{ type: "later_part", error }])), CLOSE]).out)).not.toContain(WORDS);
+    });
+
     it("a custom message is the app's own and stays whole", () => {
       const note = { role: "note", error: WORDS, errorMessage: WORDS };
       expect(run([...OPEN, end(note), ...textReply(), CLOSE]).of("ext.silverprotocol.frame")).toMatchObject([{ frame: note }]);

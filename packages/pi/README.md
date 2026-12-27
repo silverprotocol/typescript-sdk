@@ -365,7 +365,9 @@ message types, or filter the `ext` events before you send them on.
 **Events this package doesn't know are sent too, minus two things.** A message whose
 `role` is exactly `"system"` keeps only that `role`. `details` and `nestedCalls` are
 removed from a tool-result message, and from an object that names a `toolCallId`, its
-`result` and its `partialResult`. Anything else in them is sent as it came.
+`result` and its `partialResult`. An error in them gets the fixed text where its name shows
+that it is one (`error`, `lastError`, `errorMessage`). A reason under another name still goes
+out, like any other text in them, with known forms of keys, tokens and passwords removed.
 
 **Clients don't get the reason of a failure unless you turn it on.** An error text can
 repeat what a request held, so a text that Pi or your provider wrote is replaced by a fixed
@@ -389,7 +391,8 @@ In rows 3 to 5 the text could also be what a tool or a hook threw: Pi doesn't sa
 
 **To show your users a reason:**
 
-- **When a person refused a call,** push `PI_HOST_DENIED` before the hook returns its block.
+- **When a person refused a call,** push `PI_HOST_DENIED` right before the hook returns its
+  block. If the hook throws after it, the thrown text counts as your words and goes out.
 - **For an expired approval, or a call your own rules blocked,** put your text into the
   `content` of that call's `tool.done` before you send and store the event.
 - **When a run fails,** log the reason on your server: it is the `errorMessage` of Pi's last
@@ -401,9 +404,14 @@ In rows 3 to 5 the text could also be what a tool or a hook threw: Pi doesn't sa
 safety net, not a guarantee: a key in another form can still get out, for example when your
 gateway repeats it in its error.
 
+**If your `afterToolCall` hook turns a failed call into a success** (`isError: false`), return
+your own `content` with it. Otherwise the text of the failure stays in the result and goes out
+like any other result.
+
 **Only error texts are covered.** What a tool that worked returns, and what you put into a
 question or a custom message, is sent as it is. Never put an error object into
-`structuredContent`, a question or a custom message: it can hold more than its message says.
+`structuredContent`, a question or a custom message: clients would get its name and code, but
+not the reason, and a copy of it that you made yourself can hold more than its message says.
 When you report an error that your code caught, send your own text, not the error's message.
 
 When a hook throws after a failed model call, only the first failure is reported.

@@ -156,8 +156,9 @@ const rec = (v: JsonValue | undefined): Rec | undefined => (isObj(v) ? (v as Rec
 const arr = (v: JsonValue | undefined): JsonValue[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-/** A JSON copy that shares nothing with the host's object and holds no `__proto__` member. */
-const json = (v: unknown): JsonValue => copyJson(toJsonValueSafe(v));
+/** A JSON copy that shares nothing with the host's object and holds no `__proto__` member.
+ *  An `Error` object in it keeps its message only when the app asked for the reasons. */
+const json = (v: unknown, errorMessages = false): JsonValue => copyJson(toJsonValueSafe(v, { errorMessages }));
 /** `from`'s named members that are present, as JSON. */
 function pick(from: { [k: string]: unknown }, keys: readonly string[]): Rec {
   const out: Rec = {};
@@ -182,8 +183,8 @@ function systemCounts(m: { [k: string]: unknown }): Rec {
 function projectMessage(m: unknown, carry: boolean): Rec {
   if (!isObj(m)) return {};
   if (m["role"] === "system") return systemCounts(m);
-  if (m["role"] === "toolResult") return withoutRecords(m["isError"] === true ? failedResult(rec(json(m)) ?? {}, false, carry) : (rec(json(m)) ?? {}));
-  if (m["role"] !== "assistant") return rec(json(m)) ?? {};
+  if (m["role"] === "toolResult") return withoutRecords(m["isError"] === true ? failedResult(rec(json(m, carry)) ?? {}, false, carry) : (rec(json(m, carry)) ?? {}));
+  if (m["role"] !== "assistant") return rec(json(m, carry)) ?? {};
   const out = pick(m, ASSISTANT_KEYS);
   const why = str(out["errorMessage"]) ?? "";
   if (out["errorMessage"] !== undefined) out["errorMessage"] = why === "" ? "" : failureOf("request", { text: why }, carry).message;
@@ -227,7 +228,7 @@ const KNOWN = new Set([
 ]);
 
 function project(e: unknown, signal: { readonly aborted: boolean } | undefined, carry: boolean): Rec {
-  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withPublicErrors(withoutPrivate(json(e)), carry) };
+  if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withPublicErrors(withoutPrivate(json(e, carry)), carry) };
   const type = e["type"];
   switch (type) {
     case "agent_start":
@@ -245,11 +246,11 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
       return { type, ...pick(e, ["toolCallId", "toolName"]) };
     case "tool_execution_update":
     case "tool_execution_end": {
-      const result = rec(json(type === "tool_execution_end" ? e["result"] : e["partialResult"])) ?? {};
+      const result = rec(json(type === "tool_execution_end" ? e["result"] : e["partialResult"], carry)) ?? {};
       return { type, ...pick(e, ["toolCallId", "isError", "durationMs"]), toolName: str(e["toolName"]) ?? "", result: withoutRecords(e["isError"] === true ? failedResult(result, ownFailure(e, result), carry) : result) };
     }
     default: {
-      const native = rec(withoutPrivate(json(e))) ?? {};
+      const native = rec(withoutPrivate(json(e, carry))) ?? {};
       if (type === PI_HOST_ERROR && typeof native["message"] === "string") native["message"] = publicErrorText(native["message"]);
       return KNOWN.has(type) ? native : { type: "", kind: type, native: withPublicErrors(native, carry) };
     }
@@ -271,8 +272,9 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
 // forms removed.
 
 /** The member of a projected failure that keeps a text whose author Pi does not
- *  name. The normalizer uses it only when the app says that it refused the call,
- *  and never emits it otherwise. */
+ *  name. The normalizer uses it only when the app says that it refused the call.
+ *  INVARIANT: it holds the original text, so nothing may emit a projected record
+ *  before {@link withoutUnsure} has run over it. */
 const UNSURE_CONTENT = "__unsure_content__";
 
 /** A call's `argumentsError` is Pi's text about arguments it could not read. */
@@ -319,16 +321,27 @@ function failedResult({ ...result }: Rec, known: boolean, carry: boolean): Rec {
   return known || carry ? { ...result, content } : { ...result, content: [{ type: "text", text: TOOL_FAILED }], [UNSURE_CONTENT]: content };
 }
 
-/** An event this package does not know, with each error in it treated as any other:
- *  Pi's names for one are `errorMessage`, `error` and a failed result. */
+/** A member that names an error: `error`, `errors`, `lastError`, `errorMessage`, `err`. */
+const NAMES_AN_ERROR = /(?:^err|error)s?(?:[_-]?(?:message|text))?$/i;
+
+/** What stands under such a name: a text, an object, or a list of them. */
+function publicError(v: JsonValue, carry: boolean): JsonValue {
+  if (Array.isArray(v)) return v.map((x) => publicError(x, carry));
+  if (typeof v === "string") return failureOf("request", { text: v }, carry).message;
+  if (!isObj(v)) return v;
+  return carry ? publicErrorObject(v) : failureOf("request", { code: v["code"] }, false);
+}
+
+/** An event this package does not know. An error in it is treated as any other where
+ *  its name shows it, and so is a failed result. Every other text stays, with known
+ *  credential forms removed, because nothing says what it is. */
 function withPublicErrors(v: JsonValue, carry: boolean): JsonValue {
+  if (typeof v === "string") return publicErrorText(v);
   if (Array.isArray(v)) return v.map((x) => withPublicErrors(x, carry));
   if (!isObj(v)) return v;
   const o: Rec = {};
   for (const [k, x] of Object.entries(v as Rec)) {
-    if (typeof x === "string" && (k === "errorMessage" || k === "error")) o[k] = failureOf("request", { text: x }, carry).message;
-    else if (k === "error" && isObj(x)) o[k] = carry ? publicErrorObject(x) : failureOf("request", { code: x["code"] }, false);
-    else o[k] = withPublicErrors(x, carry);
+    o[k] = NAMES_AN_ERROR.test(k) ? publicError(x, carry) : withPublicErrors(x, carry);
   }
   if (v["isError"] !== true) return o;
   const failed = (r: Rec): Rec => rec(withoutUnsure(failedResult(r, false, carry))) ?? {};
