@@ -8,19 +8,18 @@ import type { JsonValue } from "@silverprotocol/core";
 import { unreadNative } from "./failure-text.js";
 import { isJsonObject } from "./json-guards.js";
 
-/** The declared members of a record; `true` for one that is passed on as it came: a plain value, text that is
- *  part of the conversation, or data of the app. */
+/** The declared members of a record: `true` for a plain value or a list of them, which goes out as it came, while
+ *  an object in its place is read as unknown; "whole" for the conversation and data of the app, never changed. */
 export interface RecordShape {
-  readonly [member: string]: true | RecordShape;
+  readonly [member: string]: true | "whole" | RecordShape;
 }
 const leaf = (names: string): RecordShape => Object.fromEntries(names.split(" ").map((name) => [name, true]));
+const whole = (names: string): RecordShape => Object.fromEntries(names.split(" ").map((name) => [name, "whole"]));
 
-const PART: RecordShape = leaf(
+const PART: RecordShape = whole(
   "audioTranscription codeExecutionResult executableCode fileData functionCall functionResponse inlineData mediaProcessing mediaResolution partMetadata speechMetadata text thought thoughtSignature toolCall toolResponse videoMetadata",
 );
-/** Declared as one word: an object in its place is read as unknown. */
-const WORD: RecordShape = {};
-const MEDIA: RecordShape = { inlineData: leaf("data displayName mimeType"), fileData: leaf("displayName fileUri mimeType"), mediaProcessing: WORD };
+const MEDIA: RecordShape = { inlineData: leaf("data displayName mimeType"), fileData: leaf("displayName fileUri mimeType"), mediaProcessing: true };
 
 /**
  * By the name they are carried under. Not here, and never changed: `toolCall` and
@@ -35,14 +34,16 @@ export const RECORDS: RecordShape = {
   videoMetadata: leaf("endOffset fps startOffset"),
   speechMetadata: leaf("speaker style"),
   mediaResolution: leaf("level numTokens"),
-  mediaProcessing: WORD,
+  mediaProcessing: true,
   audioTranscription: { ...leaf("endOffset finished languageCode speakerLabel startOffset text"), words: leaf("endOffset startOffset word") },
   functionResponse: { ...leaf("id name scheduling willContinue"), parts: MEDIA },
   // @google/adk 1.0.0 to 2.7.0
   nodeInfo: leaf("messageAsOutput outputFor path"),
   compactedContent: { role: true, parts: PART },
-  renderUiWidgets: leaf("id payload provider"),
+  renderUiWidgets: { ...leaf("id provider"), ...whole("payload") },
 };
+
+const isPlain = (value: JsonValue): boolean => (Array.isArray(value) ? value.every(isPlain) : !isJsonObject(value));
 
 /** The value of a record, or of each record in a list: itself when it holds declared members only. */
 function read(value: JsonValue, shape: RecordShape): JsonValue {
@@ -58,8 +59,8 @@ function read(value: JsonValue, shape: RecordShape): JsonValue {
   for (const [key, member] of Object.entries(value)) {
     const inner = Object.hasOwn(shape, key) ? shape[key] : undefined;
     // ADK's older summaries are a plain text.
-    if (inner === true || (key === "compactedContent" && typeof member === "string")) out.push([key, member]);
-    else if (inner !== undefined) {
+    if (inner === "whole" || (inner === true && isPlain(member)) || (key === "compactedContent" && typeof member === "string")) out.push([key, member]);
+    else if (inner !== undefined && inner !== true) {
       const next = read(member, inner);
       if (next !== member) changed = true;
       out.push([key, next]);
@@ -78,5 +79,5 @@ function read(value: JsonValue, shape: RecordShape): JsonValue {
 export function withReadRecords(members: JsonValue): JsonValue {
   if (!isJsonObject(members)) return members;
   const names = Object.keys(members);
-  return read(members, Object.fromEntries(names.map((name) => [name, Object.hasOwn(RECORDS, name) ? (RECORDS[name] ?? true) : true])));
+  return read(members, Object.fromEntries(names.map((name) => [name, Object.hasOwn(RECORDS, name) ? (RECORDS[name] ?? "whole") : "whole"])));
 }

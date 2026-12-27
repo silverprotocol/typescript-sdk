@@ -64,11 +64,37 @@ describe.each(RECORDS)("%s", (_name, record, natives, member) => {
   });
 });
 
-it("an object where one word is declared is read as unknown, and the word stays", () => {
-  expect(blocks(run([part({ text: "a", mediaProcessing: "STATIC" })]))).toContain('"mediaProcessing":"STATIC"');
-  const wire = blocks(run([part({ text: "a", mediaProcessing: { ...UNKNOWN } })]));
-  expect(wire).toContain(`${WORD} [removed]`);
-  expect(wire).not.toContain(KEY);
+describe("a declared member that holds another type than declared", () => {
+  /** A record with the given value in place of each plain one, at every depth. */
+  const replaced = (value: unknown, by: unknown): unknown =>
+    Array.isArray(value) ? value.map((v) => replaced(v, by)) : typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replaced(v, by)])) : by;
+
+  it.each([
+    ["nodeInfo", { path: "w.a", outputFor: ["w"], messageAsOutput: true }, (r: Obj) => [ev({ nodeInfo: r })]],
+    ["citationMetadata", { citations: [{ uri: "https://a.example", publicationDate: { year: 2026 } }] }, (r: Obj) => [ev({ citationMetadata: r })]],
+    ["videoMetadata", { fps: 1, startOffset: "1s" }, (r: Obj) => [part({ text: "a", videoMetadata: r })]],
+    ["renderUiWidgets", { id: "w", provider: "mcp" }, (r: Obj) => [ev({ actions: { renderUiWidgets: [r] } })]],
+  ] as [string, Obj, (r: Obj) => Obj[]][])("%s: an object, also in a list, is read as unknown", (_name, record, natives) => {
+    for (const by of [{ ...UNKNOWN }, ["a", { ...UNKNOWN }]]) {
+      const wire = JSON.stringify(run(natives(replaced(record, by) as Obj)));
+      expect(wire).toContain(`${WORD} [removed]`);
+      expect(wire).not.toContain(KEY);
+    }
+    // A plain value of another type, and a list of them, stay.
+    for (const by of [TEXT, [TEXT, 1, null], 7]) expect(JSON.stringify(run(natives(replaced(record, by) as Obj)))).toContain(JSON.stringify(by));
+  });
+
+  it("one word: the word stays, an object in its place is read as unknown", () => {
+    expect(blocks(run([part({ text: "a", mediaProcessing: "STATIC" })]))).toContain('"mediaProcessing":"STATIC"');
+    const wire = blocks(run([part({ text: "a", mediaProcessing: { ...UNKNOWN } })]));
+    expect(wire).toContain(`${WORD} [removed]`);
+    expect(wire).not.toContain(KEY);
+  });
+
+  it("a widget's payload is data of the app and stays as it came", () => {
+    const payload = { x: TEXT, ...UNKNOWN };
+    expect(blocks(run([ev({ actions: { renderUiWidgets: [{ id: "w", provider: "mcp", payload }] } })]))).toContain(JSON.stringify(payload));
+  });
 });
 
 describe("what is never changed", () => {
