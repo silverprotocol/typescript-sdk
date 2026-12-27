@@ -143,6 +143,7 @@ import {
   RELAY_FAILURE_STATEMENT,
   rememberReplaced,
   UNCODED_ERROR_STATEMENT,
+  unreadNative,
   withoutCopies,
   withPublicResponses,
 } from "./failure-text.js";
@@ -1166,7 +1167,7 @@ function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue
         .map(([k, x]): [string, JsonValue] => [k, kept(x)]),
     );
   };
-  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(kept(part)) });
+  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part))) });
 }
 
 // genai `FunctionResponse.parts` (the result's media) has no slot on a
@@ -3850,7 +3851,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         // (c), which reaches the unparsed payload): a native ADK did not
         // shape, such as one serialized from Python, can hold a state entry with
         // an exchanged token.
-        a.emitExt("google", "unparsed", { native: reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(nativeWithErrorStatement(event)))) });
+        a.emitExt("google", "unparsed", { native: unreadNative(reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(nativeWithErrorStatement(event))))) });
         return a.drain();
       }
       // An Interactions response's repeated close (see lastInteractionsEvent).

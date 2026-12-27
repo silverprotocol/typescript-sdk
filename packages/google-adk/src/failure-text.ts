@@ -8,7 +8,7 @@
  * report a failure in a form of their own. What an app or a tool writes in words
  * and members of its own can't be recognised.
  */
-import { publicErrorCode, publicErrorText, type JsonValue } from "@silverprotocol/core";
+import { publicErrorCode, publicErrorText, publicNative, type JsonValue } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 
 type Obj = { readonly [k: string]: JsonValue };
@@ -150,5 +150,14 @@ export function withPublicResponses(value: JsonValue, rules: FailureRules): Json
     if ((k === "codeExecutionResult" || k === "code_execution_result") && isJsonObject(v) && typeof v["outcome"] === "string" && v["outcome"] !== "OUTCOME_OK")
       return mapValues(v, (text, m) => (m === "output" && typeof text === "string" ? publicErrorText(text) : text));
     return typeof v === "object" && v !== null ? withPublicResponses(v, rules) : v;
+  });
+}
+
+/** A native event or part that the facet carries whole because it can't read it,
+ *  after the facet's own reductions: core's publicNative, which goes by the names
+ *  in it. What the facet has said already, and ADK's own sentences, stay. */
+export function unreadNative(native: JsonValue): JsonValue {
+  return publicNative(native, {
+    ownError: (error) => (typeof error === "string" && (error.trim() === "" || isFixedSentence(error) || error.startsWith(ADK_POLICY_REJECTION_PREFIX)) ? error : undefined),
   });
 }
