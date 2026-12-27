@@ -357,3 +357,50 @@ describe("ingest — decoded events hold no own __proto__ and only ordinary prot
     expect((e as unknown as { patch: unknown }).patch).toEqual({ k: { v: 1 } });
   });
 });
+
+/** `target`, but every read from the given one on throws, as an object that breaks while it is read does. */
+function breaksAtRead(target: object, reads: number): object {
+  let left = reads;
+  const read = <A extends unknown[], R>(f: (...args: A) => R) => (...args: A): R => {
+    if (left-- <= 0) throw new Error("unreadable");
+    return f(...args);
+  };
+  return new Proxy(target, {
+    get: read(Reflect.get),
+    has: read(Reflect.has),
+    ownKeys: read(Reflect.ownKeys),
+    getOwnPropertyDescriptor: read(Reflect.getOwnPropertyDescriptor),
+    getPrototypeOf: read(Reflect.getPrototypeOf),
+  });
+}
+
+function revoked(target: object): object {
+  const { proxy, revoke } = Proxy.revocable(target, {});
+  revoke();
+  return proxy;
+}
+
+describe("ingest never throws, whatever it is given", () => {
+  const event = { type: "message.metadata", seq: 3, metadata: { a: 1 }, extra: { b: [1] } };
+
+  it("an input that can't be read at all is reported, and takes no slot", () => {
+    for (const input of [revoked({}), revoked([]), breaksAtRead(event, 0)]) {
+      const rejects: AgIngestReject[] = [];
+      expect(ingestAgEvent(input as JsonValue, { onReject: (r) => void rejects.push(r) })).toBeUndefined();
+      expect(rejects.map((r) => r.reason)).toEqual(["not-object"]);
+      expect(rejects[0]?.input).toBe(input);
+    }
+    expect(ingestAgEvents([revoked({}) as JsonValue, event]).map((e) => e.seq)).toEqual([3]);
+  });
+
+  it("an input that breaks at any later read is the event, its stub, or no event", () => {
+    const seen = new Set<string>();
+    for (let reads = 0; reads < 200; reads++) {
+      const out = ingestAgEvent(breaksAtRead(event, reads) as JsonValue);
+      seen.add(out?.type ?? "none");
+      if (out !== undefined) expect(out.seq).toBe(3);
+      if (out?.type === "message.metadata") expect(out).toEqual(event);
+    }
+    expect([...seen].sort()).toEqual(["ext.agjson.ignored", "message.metadata", "none"]);
+  });
+});

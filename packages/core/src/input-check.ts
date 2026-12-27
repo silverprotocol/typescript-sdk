@@ -217,9 +217,18 @@ const validateOf = (): ((v: unknown) => boolean) | undefined => {
 
 /**
  * Check a received AgInput (draft.4 §0.2). Returns the input, unknown fields
- * intact, or a typed rejection naming one path and one class.
+ * intact, or a typed rejection naming one path and one class. It never throws:
+ * an input that throws when it is read is malformed.
  */
 export function checkAgInput(raw: unknown): AgInputCheck {
+  try {
+    return checkReadable(raw);
+  } catch {
+    return reject("malformed", []);
+  }
+}
+
+function checkReadable(raw: unknown): AgInputCheck {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return reject("malformed", []);
   // protocol first: it names the protocol, so anything but "agjson" is not AgJSON at all.
   if (!Object.hasOwn(raw, "protocol") || (raw as { protocol?: unknown }).protocol !== "agjson") return reject("malformed", ["protocol"]);

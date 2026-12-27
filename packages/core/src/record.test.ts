@@ -193,3 +193,61 @@ describe("stored-record readers — a null-prototype record is still read (§13.
     expect(r2.value[0]?.value).toEqual({ pref: 1 });
   });
 });
+
+/** `target`, but every read from the given one on throws, as an object that breaks while it is read does. */
+function breaksAtRead(target: object, reads: number): object {
+  let left = reads;
+  const read = <A extends unknown[], R>(f: (...args: A) => R) => (...args: A): R => {
+    if (left-- <= 0) throw new Error("unreadable");
+    return f(...args);
+  };
+  return new Proxy(target, {
+    get: read(Reflect.get),
+    has: read(Reflect.has),
+    ownKeys: read(Reflect.ownKeys),
+    getOwnPropertyDescriptor: read(Reflect.getOwnPropertyDescriptor),
+    getPrototypeOf: read(Reflect.getPrototypeOf),
+  });
+}
+
+function revoked(target: object): object {
+  const { proxy, revoke } = Proxy.revocable(target, {});
+  revoke();
+  return proxy;
+}
+
+describe("the stored-record readers never throw, whatever an entry holds", () => {
+  const message = { id: "m", role: "user", content: [{ type: "text", text: "a" }, { type: "future", v: 1 }], extra: { a: [1] } };
+  const memory = { id: "r", scope: "user", value: { a: 1 } };
+
+  it("a record that can't be read is omitted and reported at its place, and its neighbours are read", () => {
+    for (const broken of [revoked({}), revoked([]), breaksAtRead(message, 0)]) {
+      expect(readStoredAgMessage(broken)).toMatchObject({ reports: [{ path: [] }] });
+      const messages = readStoredAgMessages([message, broken, message]);
+      expect(messages.value).toHaveLength(2);
+      expect(messages.reports.map((r) => r.path)).toEqual([[0, "content", 1], [1], [2, "content", 1]]);
+      const memories = readStoredAgMemoryRecords([memory, broken, memory]);
+      expect(memories.value).toEqual([memory, memory]);
+      expect(memories.reports.map((r) => r.path)).toEqual([[1]]);
+    }
+  });
+
+  it("a record that breaks at any later read is read or reported", () => {
+    const whole = readStoredAgMessage(message);
+    const seen = { read: 0, reported: 0 };
+    for (let reads = 0; reads < 400; reads++) {
+      const r = readStoredAgMessage(breaksAtRead(message, reads));
+      if (r.value === undefined) {
+        seen.reported++;
+        expect(r.reports.map((x) => x.path)).toEqual([[]]);
+      } else {
+        seen.read++;
+        expect(r.value).toEqual(whole.value);
+      }
+      const m = readStoredAgMemoryRecords([breaksAtRead(memory, reads)]);
+      expect(m.value.length + m.reports.length).toBe(1);
+    }
+    expect(seen.read).toBeGreaterThan(0);
+    expect(seen.reported).toBeGreaterThan(0);
+  });
+});

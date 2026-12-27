@@ -69,12 +69,19 @@ export interface AgIgnoredEvent {
   raw: JsonValue;
 }
 
-function envelopeProblem(v: JsonValue): AgIngestRejectReason | undefined {
-  if (v === null || typeof v !== "object" || Array.isArray(v)) return "not-object";
-  if (typeof v["type"] !== "string") return "type-not-string";
-  const seq = v["seq"];
-  if (typeof seq !== "number" || !Number.isFinite(seq)) return "seq-not-number";
-  return undefined;
+/** The members an envelope needs, read once, or why `v` is none. A value that
+ *  throws when it is read is no JSON object. */
+function readEnvelope(v: JsonValue): { type: string; seq: number } | AgIngestRejectReason {
+  try {
+    if (v === null || typeof v !== "object" || Array.isArray(v)) return "not-object";
+    const type = v["type"];
+    if (typeof type !== "string") return "type-not-string";
+    const seq = v["seq"];
+    if (typeof seq !== "number" || !Number.isFinite(seq)) return "seq-not-number";
+    return { type, seq };
+  } catch {
+    return "not-object";
+  }
 }
 
 /**
@@ -93,18 +100,23 @@ function validates(v: JsonValue): boolean {
 }
 
 export function ingestAgEvent(v: JsonValue, opts?: IngestOptions): AgEvent | undefined {
-  const problem = envelopeProblem(v);
-  if (problem !== undefined) {
+  const envelope = readEnvelope(v);
+  if (typeof envelope === "string") {
     try {
-      opts?.onReject?.({ input: v, reason: problem });
+      opts?.onReject?.({ input: v, reason: envelope });
     } catch {
       // never-throw contract: a host callback bug must not break ingest
     }
     return undefined;
   }
-  const env = v as { [k: string]: JsonValue };
   const tooDeep = exceedsDepth(v, AG_EVENT_MAX_DEPTH);
-  if (!tooDeep && validates(v)) return copyJson(v) as unknown as AgEvent;
+  if (!tooDeep && validates(v)) {
+    try {
+      return copyJson(v) as unknown as AgEvent;
+    } catch {
+      // It threw when it was read again: the stub takes its slot.
+    }
+  }
   // toJsonValueSafe recurses once per level up to its cut-off, so under a deep
   // enough host stack even the cut-off copy can throw; the stub then carries
   // the depth mark as its raw and still takes the event's slot.
@@ -116,8 +128,8 @@ export function ingestAgEvent(v: JsonValue, opts?: IngestOptions): AgEvent | und
   }
   const stub: AgIgnoredEvent = {
     type: "ext.agjson.ignored",
-    seq: env["seq"] as number,
-    ignoredType: env["type"] as string,
+    seq: envelope.seq,
+    ignoredType: envelope.type,
     raw,
   };
   return stub as unknown as AgEvent;
