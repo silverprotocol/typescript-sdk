@@ -268,16 +268,16 @@
           "note": "NEW in `@google/adk` 1.4.0 (llm_response.d.ts:83: 'The interaction ID returned by the model, if any'). Model-response identity metadata, populated only via the opt-in Interactions API path (GeminiParams.useInteractionsApi, also new in 1.4.0) \u2014 genuinely optional on this facet's ingestion boundary; closed by the same opportunistic-carry precedent as modelVersion: added to AdkEvent + driveAdkTopLevel's event-level unmappedEvent provider-raw ledger (2026-07-22 peer-bump ritual, with mirror test). Absent from all recorded fixtures and captures (the harness never enables useInteractionsApi), so no golden-snapshot impact. Caveat vs the author/timestamp noise rule: if an Interactions-API capture ever lands as a seed the field may ride every model event of a run \u2014 revisit toward a first-class correlation home then."
         },
         "liveSessionResumptionUpdate": {
-          "disposition": "not-applicable",
-          "note": "Live/bidi session control plane (`LiveServerSessionResumptionUpdate` \u2014 a session-resumption handle pushed by the LIVE server connection). Populated only on the live (`runLive`/bidi) path; never on the `runner.runAsync` Event stream this facet's ingestion boundary normalizes. Revisit if a live facet lands."
+          "disposition": "silently-dropped",
+          "note": "The handle with which a server continues a Live session (`LiveServerSessionResumptionUpdate`); ADK yields it as an event of its own, and recorded Live sessions hold it. The facet leaves it out: it is for the server that runs the session, which reads it from ADK's event."
         },
         "goAway": {
           "disposition": "not-applicable",
-          "note": "Live/bidi session control plane (`LiveServerGoAway` \u2014 imminent-disconnect notice from the LIVE server connection). Same runLive-only rationale as liveSessionResumptionUpdate."
+          "note": "The Live API's notice that the connection is about to end (`LiveServerGoAway`). Never on an event the facet receives from @google/adk 2.0.0 to 2.7.0: ADK reads it itself and reconnects (agents/llm_agent.js, read in source, not run), and in 1.0.0 to 1.6.0 no code was found that puts it on an event."
         },
         "liveSessionId": {
-          "disposition": "not-applicable",
-          "note": "Live/bidi session correlation id, set only on the live connection path. Same runLive-only rationale as liveSessionResumptionUpdate."
+          "disposition": "silently-dropped",
+          "note": "The id of a Live session (`runLive`). The facet maps Live sessions and leaves this one out: no event or block has a field for it."
         },
         "invocationId": {
           "disposition": "handled",
@@ -309,7 +309,7 @@
         },
         "timestamp": {
           "disposition": "silently-dropped",
-          "note": "REAL FINDING (fixture-drift ratchet, google-adk-ratchet task): ALREADY typed on AdkEvent ('ISO timestamp of the event' per this contract's own doc, though the installed SDK types it as a `number` \u2014 seconds since epoch, a shape divergence noted for a future runtime-adapter fix, out of scope for this name-only ratchet; true of BOTH the original @iqai/adk 0.1.22 class and the official @google/adk 1.3.0 interface) but NEVER READ anywhere. INVESTIGATED but DELIBERATELY NOT folded into the generic carry, for the SAME reason as `author`: `timestamp: number` is REQUIRED (non-optional) on the official `Event` interface \u2014 present on EVERY event. Carrying it here would fire on every native event in real usage, same noise/breakage risk empirically confirmed for `author`. DISCLOSED residual: SPEC.md's conformance item 13 documents a MORE PRECISE existing home for a source timestamp \u2014 the bare-key `_meta.timestamp` convention \u2014 but attaching it correctly would require choosing WHICH of this one native event's several fanned-out AgEvents anchors the stamp, a design decision beyond this ratchet's mechanical-carry scope. index.test.ts documents this boundary with an explicit negative-control test. Deeper rationale: wall-clock per-event timestamps are the SAME nondeterminism class the AgJSON base envelope deliberately omits (the deleted ts? field, audit M52 / INV-FOLD) \u2014 carrying it as content would reintroduce nondeterministic snapshots even if the field were rare."
+          "note": "The time ADK made the event. Left out on purpose: SPEC.md section 4 gives the envelope no time, and a host that needs one stamps it outside the wire contract. A block that carried it would come with every event. ADK's event holds it for the server."
         },
         "output": {
           "disposition": "carried",
