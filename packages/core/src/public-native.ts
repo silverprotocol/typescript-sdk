@@ -1,0 +1,148 @@
+/**
+ * public-native.ts: a native event or part that a package carries whole because
+ * it can't read it. Nothing says what is in it, so what its own names say is all
+ * there is to go by.
+ */
+import type { JsonValue } from "./agjson.js";
+import { publicErrorCode, publicErrorObject, publicErrorText, withoutUserinfo } from "./error-text.js";
+import { toJsonValueSafe } from "./wire.js";
+
+type Members = { readonly [k: string]: JsonValue };
+const isObject = (v: unknown): v is Members => typeof v === "object" && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === "string";
+const isTexts = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every(isText);
+const plain = (name: string): string => name.toLowerCase().replace(/[-_]/g, "");
+
+/** Any name with "error" in it, `err`, `failure_reason`, `exception`. */
+const NAMES_AN_ERROR = /error|^err(?:s|message|msg|text)?$|^failures?$|^fail(?:ure|ed)?(?:message|msg|text|reason|description|details?|info|cause)s?$|^exceptions?(?:message|text|details?)?$/;
+/** Members that are a failure's words when the object they stand in says that it failed. */
+const WORDS_OF_A_FAILURE = /^(?:status)?(?:message|details?|reason|description|text)$/;
+const FAILED = /^(?:failed|failure|error|errored)$/i;
+/** Below these, a member's name is the name of a property that a schema defines. */
+const SCHEMAS: ReadonlySet<string> = new Set(["parameters", "inputschema", "outputschema", "jsonschema", "properties"]);
+/** Members that hold a credential wherever they stand. Whole names: `token` or `key` alone can be a word of a text. */
+const CREDENTIALS: ReadonlySet<string> = new Set([
+  "authorization", "proxyauthorization", "apikey", "xapikey", "xgoogapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "xauthtoken", "bearertoken",
+  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "password", "passwd", "passphrase", "cookie", "setcookie",
+]);
+const isCredential = (name: JsonValue | undefined): boolean => isText(name) && CREDENTIALS.has(plain(name));
+
+/** What a provider signed or sealed and needs back unchanged, and the bytes of a file. */
+const isSealed = (name: string, v: JsonValue): boolean =>
+  isText(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && /^[\w+/=-]+$/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v)));
+/** What a tool or a call of one has beside its name: such a name is not an error's. */
+const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments", "input", "callid", "toolcallid"]);
+
+const REMOVED = "[removed]";
+const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
+const DATA = /^data:|^[A-Za-z0-9+/=\r\n]{400,}$/;
+
+/** A link without what signs its user in. "X-Amz-Security-Token" is part of a signature. */
+const address = (v: string): string =>
+  withoutUserinfo(v).replace(/([?&#;])([\w.-]{1,60})=([^&#\s]+)/g, (all, sign, name, value) =>
+    (isCredential(name) && plain(name) !== "xamzsecuritytoken") || (name === "key" && value.startsWith("AIza")) ? `${sign}${name}=${REMOVED}` : all);
+
+/** What {@link publicNative} does with the errors it finds. */
+export interface PublicNativeOptions {
+  /** Members of an error that stay, whole, but for known forms of keys. */
+  keepInErrors?: readonly string[];
+  /** The package's own way to say an error, for one it has a text of its own for. Gets the error as JSON;
+   *  `undefined`: as any other. What it returns goes out as it is. */
+  ownError?: (error: JsonValue) => JsonValue | undefined;
+}
+
+/**
+ * A native event or part as it may go out when a package carries it whole. For
+ * what a package can't read, not for content it knows, like a tool's result.
+ *
+ * - An error in it, known by its name, its `type` or by being an `Error`, is
+ *   reduced to its name, its message and its codes.
+ * - A member named for a credential (`authorization`, `apiKey`, `password`, …)
+ *   is left out when it holds a text or a list of them, and in a list of names
+ *   and values its value is.
+ * - Every other text goes through `publicErrorText`. Of a text that is only an
+ *   address, user, password and a parameter named like such a member are
+ *   removed, and what signs the link stays.
+ * - A provider's signature or sealed text and the bytes of a file stay byte for
+ *   byte.
+ *
+ * What a schema defines under such a name stays. Returns a copy, never throws.
+ *
+ * @beta
+ */
+export function publicNative(native: unknown, options: PublicNativeOptions = {}): JsonValue {
+  const keep = new Set(options.keepInErrors ?? []);
+
+  const words = publicErrorText;
+
+  /** What stands under the name of an error, or is one. */
+  const error = (v: JsonValue): JsonValue => {
+    if (Array.isArray(v)) return v.map(error);
+    const own = v === null ? undefined : options.ownError?.(v);
+    if (own !== undefined) return own;
+    if (isText(v)) return words(v);
+    if (!isObject(v)) return v;
+    const { code, type, message, ...facts } = publicErrorObject(v);
+    const said = v["message"];
+    const out: { [k: string]: JsonValue } = { ...facts };
+    if (isText(said)) out["message"] = message ?? words(said);
+    for (const [name, value] of [["code", code], ["type", type]] as const) {
+      const kept = typeof value === "number" ? value : publicErrorCode(value);
+      if (kept !== undefined) out[name] = kept;
+    }
+    for (const [name, value] of Object.entries(v)) if (keep.has(name) && name !== "__proto__") out[name] = walk(value);
+    // An error in an error, as gateways wrap them: {error: {message, …}}.
+    if (!isText(said)) for (const [name, value] of Object.entries(v)) if (plain(name) === "error" && value !== null) out[name] = error(value);
+    return out;
+  };
+
+  const isError = (v: Members): boolean => {
+    if (isText(v["name"]) && /^[A-Z]\w*(?:Error|Exception)$/.test(v["name"]) && !Object.keys(v).some((k) => OF_A_TOOL.has(plain(k)))) return true;
+    return isText(v["message"]) && isText(v["type"]) && /^(?:error|exception)$/i.test(v["type"]);
+  };
+
+  const text = (v: string): string => (DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
+
+  /** Only the texts: names below are not this native's own. */
+  const texts = (v: JsonValue): JsonValue => {
+    if (isText(v)) return text(v);
+    if (Array.isArray(v)) return v.map(texts);
+    return isObject(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "__proto__").map(([k, x]) => [k, isSealed(plain(k), x) ? x : texts(x)])) : v;
+  };
+
+  const list = (v: readonly JsonValue[]): JsonValue[] => {
+    // [["authorization", "…"], …], and the same names and values in one row.
+    if (v.length > 0 && v.every((x) => isTexts(x) && x.length === 2)) return (v as string[][]).map(([name, x]) => [text(name!), isCredential(name) ? REMOVED : text(x!)]);
+    if (isTexts(v)) return v.map((x, i) => (i % 2 === 1 && v.length % 2 === 0 && isCredential(v[i - 1]) && !isCredential(x) && /[^a-z_ -]/.test(x) ? REMOVED : text(x)));
+    return v.map(walk);
+  };
+
+  const walk = (v: JsonValue): JsonValue => {
+    if (isText(v)) return text(v);
+    if (Array.isArray(v)) return list(v);
+    if (!isObject(v)) return v;
+    if (isError(v)) return error(v);
+    const failed = [v["status"], v["state"], v["type"], v["outcome"]].some((x) => isText(x) && FAILED.test(x)) || v["isError"] === true || v["is_error"] === true;
+    const named = isCredential(v["name"]) || isCredential(v["key"]);
+    const out: { [k: string]: JsonValue } = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (k === "__proto__") continue;
+      const name = plain(k);
+      if (isSealed(name, x)) out[k] = x;
+      else if (SCHEMAS.has(name)) out[k] = texts(x);
+      else if (isCredential(k) && (isText(x) || isTexts(x))) continue;
+      else if (named && name === "value" && (isText(x) || isTexts(x))) out[k] = REMOVED;
+      else if (NAMES_AN_ERROR.test(name)) out[k] = error(x);
+      else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x);
+      else if (/^(?:incomplete|status)details$/.test(name) && isObject(x) && isText(x["reason"])) out[k] = { ...(walk(x) as Members), reason: words(x["reason"]) };
+      else out[k] = walk(x);
+    }
+    return out;
+  };
+
+  try {
+    return walk(toJsonValueSafe(native));
+  } catch {
+    return null; // not known to happen: nothing of what nobody looked at
+  }
+}

@@ -222,6 +222,12 @@ that is a number. Everything else stays behind, headers and bodies included. Wit
 `{ message: false }` the message stays behind too. `toJsonValueSafe` treats every `Error` in a
 value this way. `publicErrorCode` lets a code through only when it is a short name.
 
+**An event nobody can read** is carried whole, so what its own names say is all there is to go
+by. `publicNative` returns a copy in which an error is reduced to its message and codes,
+a member named for a credential (`authorization`, `apiKey`, `password`, …) is gone, and every
+other text went through `publicErrorText`. A secret under any other name, in a form of its own,
+stays in it.
+
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
 - a value in an encoding it doesn't read, base64 for example, except after `Basic`;
@@ -241,6 +247,7 @@ they may change in a minor release. Two kinds are tagged:
   `*Fields` types), `withAtomicPush` with its options and its error pair
   (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), the error-text helpers
   (`publicErrorText`, `publicErrorObject`, `publicErrorCode`,
+  `publicNative`,
   `INVALID_REQUEST_TEXT`), and the JSON-safety
   helpers with their issue types and markers (`toJsonValue*`, `isJsonValue`,
   `JsonSafeIssue*`, `JSON_SAFE_*`).

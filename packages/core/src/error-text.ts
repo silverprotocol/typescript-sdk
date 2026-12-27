@@ -73,15 +73,19 @@ function authorization(all: string, name: string, words: string, broken: string,
   return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
 }
 
-const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
-  // A private key in its usual frame; without an end, all that follows.
-  [/-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g, REMOVED],
+const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
   // user:password@ of an address, its slashes escaped or not. A password with a slash in it ends the address early for
   // a reader of URLs: "http://user:pa" has no port that is a number, so the rest up to the "@" belongs to it.
   [/(:(?:\\?\/){2})[^\s/?#"'<>\\]{1,2000}@/g, `$1${REMOVED}@`],
   [/(:(?:\\?\/){2})[^\s/?#"'<>\\@:]{0,200}:(?!\d{1,5}(?:[/?#\s"'<>\\]|$))[^\s"'<>]{1,400}@/g, `$1${REMOVED}@`],
   [/(%3A%2F%2F)(?:(?!%2F|%3F|%23)[^\s&"'<>]){1,1000}%40/gi, `$1${REMOVED}%40`],
   [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"'/@]{1,400}@(?=[\w.-]{1,200}:\d{2,5}\b)/g, `$1${REMOVED}@`],
+];
+
+const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
+  // A private key in its usual frame; without an end, all that follows.
+  [/-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g, REMOVED],
+  ...USERINFO,
   // A member or setting with its value in quotes, or a list of them: the whole value, whatever is in it. The quotes can
   // be escaped, any number of times.
   [new RegExp(`(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5}\\[\\s{0,20})(${QUOTED})(?:\\s{0,20},\\s{0,20}(?:${QUOTED}))*`, "gi"), (_all, name, sign, first) => `${name}${sign}${quoteOf(first!)}${REMOVED}${quoteOf(first!)}`],
@@ -132,6 +136,9 @@ export function publicErrorText(text: string): string {
     return INVALID_REQUEST_TEXT;
   }
 }
+
+/** An address without its user and password, the rest as it is. */
+export const withoutUserinfo = (address: string): string => USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), address);
 
 const CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
 
