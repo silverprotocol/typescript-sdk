@@ -76,24 +76,32 @@ const LOCAL_TOOLS: ReadonlySet<string> = new Set([
   ...["TodoRead", "TodoWrite", "TaskCreate", "TaskGet", "TaskList", "TaskUpdate", "ReportFindings"],
   ...["AskUserQuestion", "EnterPlanMode", "ExitPlanMode", "EnterWorktree", "ExitWorktree"],
 ]);
+/**
+ * The files Claude Code writes about its own work: the output of a task and the record of a session or a subagent. They
+ * hold the reason of a failed request, and Claude Code tells the model where the first of them are.
+ */
+const OWN_FILE = /[\\/]tasks[\\/]+[\w-]+\.output\b|(?:\bagent-[\w-]+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl\b/;
+/** Whether a call names such a file, in any of its arguments. */
+const readsOwnFile = (input: JsonValue | undefined): boolean => input !== undefined && OWN_FILE.test(JSON.stringify(input));
 /** Whether a built-in tool asks others. A tool of an app or an MCP server is not built in: its result is content. */
 const asksOthers = (name: string): boolean => !LOCAL_TOOLS.has(name) && !name.startsWith("mcp__");
 
-function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>): Json {
+function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>, ownFileCalls: ReadonlySet<string>): Json {
   const message = frame["message"];
   const content = isObject(message) ? message["content"] : undefined;
   if (!isObject(message)) return frame;
   const isResult = (b: JsonValue): b is Json => isObject(b) && b["type"] === "tool_result";
   const results = Array.isArray(content) ? content.filter(isResult) : [];
   // No tool's result: Claude Code tells the model something, such as the summary of what was said before. A person's own
-    // message comes back only as a replay, which has no event.
+  // message comes back only as a replay, which has no event.
   if (results.length === 0) return changed(frame, { message: (m) => (isObject(m) ? cleanedIn(m, "content") : m) });
   const report = frame["tool_use_result"];
   // A subagent's answer can hold the reason why it stopped, also beside work it did, in a result that counts as successful.
   const isReport = isObject(report) && (typeof report["agentId"] === "string" || typeof report["totalTokens"] === "number");
   const isCleaned = (b: Json): boolean => {
-    const name = typeof b["tool_use_id"] === "string" ? toolByCall.get(b["tool_use_id"]) : undefined;
-    return b["is_error"] === true || (name === undefined ? isReport : asksOthers(name));
+    const callId = typeof b["tool_use_id"] === "string" ? b["tool_use_id"] : "";
+    const name = toolByCall.get(callId);
+    return b["is_error"] === true || ownFileCalls.has(callId) || (name === undefined ? isReport : asksOthers(name));
   };
   if (!results.some(isCleaned)) return frame;
   return changed(frame, {
@@ -147,9 +155,14 @@ export function createFailureCleaner(): (frame: JsonValue) => JsonValue {
   let modelSpoke = false;
   /** The tool each call names. */
   const toolByCall = new Map<string, string>();
+  /** The calls that name a file of Claude Code's own. */
+  const ownFileCalls = new Set<string>();
   const noteCalls = (blocks: JsonValue | undefined): void => {
     for (const b of Array.isArray(blocks) ? blocks : []) {
-      if (isObject(b) && b["type"] === "tool_use" && typeof b["id"] === "string" && typeof b["name"] === "string") toolByCall.set(b["id"], b["name"]);
+      if (isObject(b) && b["type"] === "tool_use" && typeof b["id"] === "string" && typeof b["name"] === "string") {
+        toolByCall.set(b["id"], b["name"]);
+        if (readsOwnFile(b["input"])) ownFileCalls.add(b["id"]);
+      }
     }
   };
 
@@ -177,7 +190,7 @@ export function createFailureCleaner(): (frame: JsonValue) => JsonValue {
         return frame;
       }
       case "user":
-        return toolResults(frame, toolByCall);
+        return toolResults(frame, toolByCall, ownFileCalls);
       case "result":
         return result(frame);
       case "system":
