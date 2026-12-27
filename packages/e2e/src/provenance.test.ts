@@ -9,12 +9,15 @@
  *      native cassette, from this task or any later one, is covered
  *      automatically the moment it's committed).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { copyFileSync, cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { JsonValue } from "@silverprotocol/core";
 import { isProvenanceKind } from "./provenance.js";
+import { LABEL, labelProblems } from "./recording-labels.js";
 
 const CORPUS_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "corpus");
 
@@ -104,5 +107,66 @@ describe("provenance growth-guard — every native cassette has a valid sidecar"
     }
 
     expect(failures, failures.join("\n")).toEqual([]);
+  });
+});
+
+describe("every fixtures folder says where its recordings come from", () => {
+  const E2E = join(CORPUS_ROOT, "..");
+  const FIXTURES = join(E2E, "fixtures");
+  const folders = readdirSync(FIXTURES);
+
+  it("there are folders to check", () => expect(folders.length).toBeGreaterThan(20));
+  it.each(folders)("%s", (folder) => expect(labelProblems(join(FIXTURES, folder), E2E)).toEqual([]));
+
+  // Controls: a copy of a real folder with one thing wrong is refused, and the copy itself is not.
+  type Group = { [k: string]: unknown };
+  let copy: string | undefined;
+  afterEach(() => {
+    if (copy !== undefined) rmSync(copy, { recursive: true });
+    copy = undefined;
+  });
+  const refused = (folder: string, change: (group: Group, dir: string, all: Group[]) => void): string[] => {
+    copy = mkdtempSync(join(tmpdir(), "labels-"));
+    cpSync(join(FIXTURES, folder), copy, { recursive: true });
+    const label = JSON.parse(readFileSync(join(copy, LABEL), "utf8")) as { recordings: Group[] };
+    change(label.recordings[0]!, copy, label.recordings);
+    writeFileSync(join(copy, LABEL), JSON.stringify(label));
+    return labelProblems(copy, E2E);
+  };
+  const SCRIPTED = "openai-handoff", LIVE = "adk-resume", RUN = "two-transfers-first-fails.native.json";
+
+  it("control: an unchanged copy passes", () => {
+    expect(refused(SCRIPTED, () => {})).toEqual([]);
+    expect(refused(LIVE, () => {})).toEqual([]);
+  });
+  it.each<[string, string, string, (group: Group, dir: string, all: Group[]) => void]>([
+    ["a kind that is none of the three", SCRIPTED, "`kind` is none of", (g) => (g["kind"] = "capture")],
+    ["a scripted recording that names a model", SCRIPTED, "has no model", (g) => (g["model"] = "gpt-x")],
+    ["a live recording that names none", LIVE, "names its model", (g) => (g["model"] = null)],
+    ["a script that has changed", SCRIPTED, "the script has changed", (g) => ((g["script"] as Group)["files"] = { "src/openai-handoff-fixtures.gen.test.ts": "0" })],
+    ["a script that has not", SCRIPTED, "the script is as it was", (g) => ((g["script"] as Group)["changedSince"] = true)],
+    ["a script that does not exist", SCRIPTED, "there is no script", (g) => ((g["script"] as Group)["files"] = { "src/none.ts": "0" })],
+    ["a scripted recording without a script or a note", SCRIPTED, "where the script is", (g) => (g["script"] = null)],
+    ["an unknown origin without a note", SCRIPTED, "what is not known", (g) => (g["kind"] = "unknown")],
+    ["a recording written again under its old label", SCRIPTED, "not the ones the label was written for", (_g, dir) => writeFileSync(join(dir, RUN), "[]")],
+    ["a recording that no entry names", SCRIPTED, "is in 0 entries", (g, dir) => (copyFileSync(join(dir, RUN), join(dir, "new.native.json")), (g["files"] = [RUN]))],
+    ["a recording in two entries", SCRIPTED, "is in 2 entries", (g, _dir, all) => all.push({ ...g })],
+    ["a name without a recording", SCRIPTED, "no recording is called gone.json", (g) => (g["files"] = ["*", "gone.json"])],
+    ["a day that is no day", SCRIPTED, "not YYYY-MM-DD", (g) => (g["date"] = "December")],
+    ["a missing list of known faults", SCRIPTED, "`knownFaults`", (g) => delete g["knownFaults"]],
+    ["a misspelt member", SCRIPTED, "unknown member modell", (g) => (g["modell"] = null)],
+    ["an empty list", SCRIPTED, "not a list with entries", (_g, _dir, all) => all.splice(0)],
+  ])("control: %s is refused", (_name, folder, says, change) => {
+    const problems = refused(folder, change);
+    expect(problems.filter((p) => p.includes(says)), problems.join("\n")).toHaveLength(1);
+  });
+  it("control: a folder without a label is refused", () => {
+    expect(refused(SCRIPTED, () => {})).toEqual([]);
+    rmSync(join(copy!, LABEL));
+    expect(labelProblems(copy!, E2E)).toEqual([`no ${LABEL}`]);
+  });
+
+  it("nothing scripted is in the corpus: a sidecar there has no such kind", () => {
+    expect(isProvenanceKind("scripted")).toBe(false);
   });
 });

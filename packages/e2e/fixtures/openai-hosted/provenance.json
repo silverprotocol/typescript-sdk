@@ -1,0 +1,113 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "hosted-mcp-approval.native.json",
+        "hosted-mcp-onapproval.native.json",
+        "hosted-mcp-resume-approve.invoke2.native.json",
+        "hosted-mcp-resume-reject.invoke2.native.json",
+        "hosted-mcp-resume.invoke1.native.json",
+        "hosted-websearch-mcp-complete.native.json",
+        "shell-call-second-round.native.json"
+      ],
+      "filesHash": "3de4ee72c7b3728f",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.18.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/openai-hosted-fixtures.gen.test.ts": "a8603fc9e708cebb"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "function-partial-resume.invoke1.native.json",
+        "function-partial-resume.invoke2.native.json",
+        "hosted-mcp-sticky-approve.invoke1.native.json",
+        "hosted-mcp-sticky-approve.invoke2.native.json",
+        "hosted-mcp-sticky-reject.invoke1.native.json",
+        "hosted-mcp-sticky-reject.invoke2.native.json"
+      ],
+      "filesHash": "d83c4679328d4b18",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.18.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/openai-hosted-fixtures.gen.test.ts": "4f7a545d7061a3bf"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "hosted-mcp-onapproval-reject.native.json",
+        "hosted-mcp-partial-resume.invoke1.native.json",
+        "hosted-mcp-partial-resume.invoke2.native.json",
+        "hosted-mcp-partial-resume.invoke3.native.json"
+      ],
+      "filesHash": "5d5023143e82b7d6",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.18.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/openai-hosted-fixtures.gen.test.ts": "54ea6514a913658f"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "computer-approval-reject.invoke1.native.json",
+        "computer-approval-reject.invoke2.native.json",
+        "computer-safety-ack.native.json",
+        "computer-safety-reject.native.json"
+      ],
+      "filesHash": "7ccf2f2177a83340",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.20.0",
+      "model": null,
+      "date": "2026-10-13",
+      "script": {
+        "files": {
+          "src/openai-hosted-fixtures.gen.test.ts": "9f730f5736869acc"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "computer-abort.native.json"
+      ],
+      "filesHash": "e51bcd3e3b5ee286",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.20.0",
+      "model": null,
+      "date": "2026-10-13",
+      "script": {
+        "files": {
+          "src/openai-hosted-fixtures.gen.test.ts": "9f730f5736869acc"
+        },
+        "changedSince": false
+      },
+      "knownFaults": [
+        "the tool's result is assembled with the SDK's own code: a cancelled run streams no output item"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "de842101f5388bc2",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-15",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "ff007cc69e462336",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*.2.4.0.native.json"
+      ],
+      "filesHash": "2891391c87f0372a",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.4.0",
+      "model": null,
+      "date": "2026-12-01",
+      "script": {
+        "files": {
+          "fixtures/adk-a2a-relay/capture.mjs": "bccb8e830a4063ea"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "*.2.5.0.native.json"
+      ],
+      "filesHash": "6cc7af497392eddd",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.5.0",
+      "model": null,
+      "date": "2026-12-01",
+      "script": {
+        "files": {
+          "fixtures/adk-a2a-relay/capture.mjs": "bccb8e830a4063ea"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

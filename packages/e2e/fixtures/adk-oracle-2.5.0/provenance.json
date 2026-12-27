@@ -1,0 +1,135 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "strip-first-final-usage-then-before-model-prefix.np.2.5.0.native.json",
+        "strip-first-final-usage-then-before-model-prefix.prog.2.5.0.native.json"
+      ],
+      "filesHash": "a954ae017e1c6d67",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "2bac8c26870bcd93",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "878fbbdeabba722d"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "fc-mid-stream-then-429-loop.np.2.5.0.native.json",
+        "freshness-strip-first-fresh-usage-done-after-done.np.2.5.0.native.json",
+        "freshness-strip-first-fresh-usage-done-after-done.prog.2.5.0.native.json",
+        "freshness-strip-first-fresh-usage-same-same.np.2.5.0.native.json",
+        "freshness-strip-first-fresh-usage-same-same.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-before-model-prefix.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-before-model-prefix.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-single-chunk-prefix.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-single-chunk-prefix.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-state-before-model-prefix.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-state-before-model-prefix.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-state-single-chunk-prefix.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-state-single-chunk-prefix.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-state.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-state.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-streamed-prefix.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage-streamed-prefix.prog.2.5.0.native.json",
+        "loop-strip-first-fresh-usage.np.2.5.0.native.json",
+        "loop-strip-first-fresh-usage.prog.2.5.0.native.json",
+        "reflect-retry-malformed.np.2.5.0.native.json",
+        "reflect-retry-malformed.prog.2.5.0.native.json",
+        "replace-first-final-extension.np.2.5.0.native.json",
+        "replace-first-final-extension.prog.2.5.0.native.json",
+        "replace-first-final-prefix.np.2.5.0.native.json",
+        "replace-first-final-prefix.prog.2.5.0.native.json",
+        "replace-first-final-redacted.np.2.5.0.native.json",
+        "replace-first-final-redacted.prog.2.5.0.native.json",
+        "replace-first-final-textless.np.2.5.0.native.json",
+        "replace-first-final-textless.prog.2.5.0.native.json",
+        "set-model-response.np.2.5.0.native.json",
+        "set-model-response.prog.2.5.0.native.json",
+        "strip-every-final-usage-loop.np.2.5.0.native.json",
+        "strip-every-final-usage-loop.prog.2.5.0.native.json",
+        "strip-flush-before-fc-fresh-usage-usage.np.2.5.0.native.json",
+        "strip-flush-before-fc-fresh-usage.np.2.5.0.native.json",
+        "strip-split-flush-before-fc-fresh-usage.np.2.5.0.native.json"
+      ],
+      "filesHash": "389e4e06d75f2719",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "2c50b39f1929da02",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "2ef3fe757d70232d"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "relay-artifact-chunks-then-task-snapshot.np.2.5.0.native.json",
+        "relay-artifact-throw-then-oneshot-pass.np.2.5.0.native.json",
+        "relay-loop-two-clean-passes.np.2.5.0.native.json",
+        "relay-planner-loop-two-runs.np.2.5.0.native.json",
+        "relay-status-and-artifact-then-task-snapshot.np.2.5.0.native.json",
+        "relay-status-stream-then-task-snapshot-extends.np.2.5.0.native.json",
+        "relay-status-stream-then-task-snapshot.np.2.5.0.native.json",
+        "relay-throw-then-loop-pass.np.2.5.0.native.json",
+        "relay-throw-then-oneshot-pass.np.2.5.0.native.json",
+        "relay-two-artifacts-then-task-snapshot.np.2.5.0.native.json"
+      ],
+      "filesHash": "648cc9feb9decebf",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-29",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "b7fa0a4e107a1c32",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "6111573a03ce3c9a",
+          "src/adk-relay-reduce.ts": "fc634f32c43e2111"
+        },
+        "changedSince": true
+      },
+      "knownFaults": [
+        "in the runs with a remote A2A agent, the `a2a:` entries of an event are reduced to what a test needs"
+      ]
+    },
+    {
+      "files": [
+        "fc-mid-stream-then-429-loop.prog.2.5.0.native.json",
+        "nodetool-retry.prog.2.5.0.native.json",
+        "strip-flush-before-fc-fresh-usage.prog.2.5.0.native.json"
+      ],
+      "filesHash": "ab76b4fd484a2303",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.5.0",
+      "model": null,
+      "date": "2026-12-07",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "3a64f50c68a056fd",
+          "src/adk-oracle/engine.ts": "87befb16745c845d",
+          "src/adk-oracle/legs.ts": "41f739a7c6da3a08",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

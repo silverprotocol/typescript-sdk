@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "26e8a9f843d28361",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-17",
+      "script": {
+        "files": {
+          "src/adk-google-credentials-fixtures.gen.test.ts": "2c6a55ed63a86395"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

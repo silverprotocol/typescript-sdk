@@ -198,6 +198,28 @@ unless your normalizer is constructed to consume it.
 
 ## Engine-built fixtures (not corpus)
 
+### What a recording's label says
+
+Every folder under `packages/e2e/fixtures/` has a `provenance.json`, so nobody
+takes a scripted run for a real one. Its `recordings` is a list; each recording
+in the folder is in exactly one entry:
+
+| Member | What it says |
+| --- | --- |
+| `files` | The recordings, by name. `*` stands for any text. Expected results (`expected.json`, `.oracle.json`) and thrown errors (`.sidecar.json`) are not listed. |
+| `filesHash` | The hash of those recordings. A rewritten recording needs its label checked again. |
+| `kind` | `scripted`: the real framework ran, but a script answered in the model's place. `live`: a real model answered. `unknown`: nobody can say; `note` says what is missing. |
+| `framework`, `frameworkVersion` | The version that wrote the file. A kept folder such as `adk-error-2.5.0` can hold files that an earlier version wrote: they were still right at the version in its name. |
+| `model` | The model of a live run; `null` for a scripted one. |
+| `date` | The day of the recording, or the day it was committed if nobody wrote the first one down. |
+| `script` | The scripts that made it, each with its hash on that day, and whether they have changed since. `null` for a live run, or if `note` says where the script is. |
+| `knownFaults` | Where the file differs from what the framework sent, or from what its name says. |
+
+Hashes are the first 16 hex digits of a SHA-256. `provenance.test.ts` checks all
+of it and prints the hash to write. If you change a script, run it again and label
+the new recordings, or keep the old ones and set `changedSince` to `true`. A
+scripted recording never goes into `corpus/`.
+
 `packages/e2e/fixtures/adk-error/` holds ADK runs that meet in-band errors,
 built by the REAL `@google/adk` engine: its runners (LoopAgent, ParallelAgent,
 SequentialAgent, a Workflow with parallel nodes or a node retry, NodeTool) and

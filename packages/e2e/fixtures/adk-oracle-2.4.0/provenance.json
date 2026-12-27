@@ -1,0 +1,24 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "0bb7e06798d51388",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "2c50b39f1929da02",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "2ef3fe757d70232d"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

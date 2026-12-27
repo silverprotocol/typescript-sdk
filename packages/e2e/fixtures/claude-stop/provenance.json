@@ -1,0 +1,51 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "tool.native.json"
+      ],
+      "filesHash": "99bac5ce8aaf07f3",
+      "kind": "live",
+      "framework": "@anthropic-ai/claude-agent-sdk",
+      "frameworkVersion": "0.3.319",
+      "model": "claude-haiku-5-5",
+      "date": "2026-11-09",
+      "script": null,
+      "knownFaults": [
+        "the recorder's local socket name is removed"
+      ]
+    },
+    {
+      "files": [
+        "text.native.json",
+        "thinking.native.json"
+      ],
+      "filesHash": "afb0e509c9f361c0",
+      "kind": "live",
+      "framework": "@anthropic-ai/claude-agent-sdk",
+      "frameworkVersion": "0.3.348",
+      "model": "claude-haiku-5-5",
+      "date": "2026-12-17",
+      "script": null,
+      "knownFaults": [
+        "the recorder's local socket name is removed"
+      ]
+    },
+    {
+      "files": [
+        "subagent.native.json"
+      ],
+      "filesHash": "322c8d6dbaa4dd98",
+      "kind": "live",
+      "framework": "@anthropic-ai/claude-agent-sdk",
+      "frameworkVersion": "0.3.348",
+      "model": "claude-haiku-5-5",
+      "date": "2026-12-17",
+      "script": null,
+      "knownFaults": [
+        "the recorder's local socket name is removed",
+        "the CLI ran the Agent call in the background, although the run asked for `background: false`"
+      ]
+    }
+  ]
+}

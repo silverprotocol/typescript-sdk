@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "df6626ff17c76986",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-15",
+      "script": {
+        "files": {
+          "fixtures/adk-abort/capture.mjs": "0d6199cb6925a8bb"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "live-socket-error-before-output.live.native.json",
+        "prompt-feedback-only-no-usage.sse.native.json"
+      ],
+      "filesHash": "62b3124fc6382156",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-10-02",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "ff007cc69e462336",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "bare-block-then-streamed-block.sse.native.json",
+        "block-usage-later.sse.native.json",
+        "block-usage-on-finish.progressive.native.json",
+        "block-usage-on-finish.sse.native.json",
+        "chrome-loop-error-each-iteration.none.native.json",
+        "chrome-loop-error-each-iteration.sse.native.json",
+        "confirmation-pause-then-interactions-failed.none.native.json",
+        "interactions-loop-failed-each-iteration.sse.native.json",
+        "live-socket-error-after-text.live.native.json",
+        "loop-identical-block.none.native.json",
+        "loop-identical-block.sse.native.json",
+        "loop-reply-then-relay-block.none.native.json",
+        "loop-reply-then-relay-block.sse.native.json",
+        "parallel-agent-one-error-a-first.none.native.json",
+        "parallel-agent-one-error-a-first.sse.native.json",
+        "parallel-agent-one-error-b-first.none.native.json",
+        "parallel-agent-one-error-b-first.sse.native.json",
+        "parallel-agent-two-errors-a-first.none.native.json",
+        "parallel-agent-two-errors-a-first.sse.native.json",
+        "parallel-agent-two-errors-b-first.none.native.json",
+        "parallel-agent-two-errors-b-first.sse.native.json",
+        "parallel-workflow-one-block-a-first.sse.native.json",
+        "parallel-workflow-one-block-b-first.none.native.json",
+        "parallel-workflow-one-block-b-first.sse.native.json",
+        "prompt-feedback-only-no-usage.none.native.json",
+        "prompt-feedback-only-usage.none.native.json",
+        "prompt-feedback-only-usage.sse.native.json",
+        "relay-block-on-text-chunk.none.native.json",
+        "relay-block-on-text-chunk.sse.native.json",
+        "relay-text-then-block.none.native.json",
+        "relay-text-then-block.sse.native.json",
+        "relay-then-reply-loop-block-no-text-no-usage.none.native.json",
+        "relay-then-reply-loop-block-no-text-no-usage.sse.native.json",
+        "relay-then-reply-loop-block-no-text-usage.none.native.json",
+        "relay-then-reply-loop-block-no-text-usage.sse.native.json",
+        "text-then-block-no-usage.sse.native.json",
+        "workflow-node-error-unrecovered.none.native.json",
+        "workflow-node-error-unrecovered.sse.native.json",
+        "workflow-node-retry.none.native.json",
+        "workflow-node-retry.sse.native.json",
+        "workflow-runnode-same-agent-twice-blocked.none.native.json",
+        "workflow-runnode-same-agent-twice-blocked.sse.native.json"
+      ],
+      "filesHash": "05c344af1ef2dea9",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-15",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "ff007cc69e462336",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": [
+        "in the runs with a remote A2A agent, the `a2a:` entries of an event are reduced to what a test needs"
+      ]
+    },
+    {
+      "files": [
+        "credential-step-tool-throw-then-rerun.none.native.json",
+        "credential-step-tool-throw-then-rerun.sse.native.json",
+        "request-input-tool-throw-then-429.none.native.json",
+        "request-input-tool-throw-then-429.sse.native.json"
+      ],
+      "filesHash": "70b1e58ccf3be3ed",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-16",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "46a1eca4ca19e999",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "confirmation-pause-then-interactions-failed.sse.native.json",
+        "credential-pause-stream-throw-then-rerun.sse.native.json",
+        "credential-pause-usage-report-then-429.sse.native.json",
+        "lone-429.none.native.json",
+        "lone-429.sse.native.json",
+        "node-tool-retry.none.native.json",
+        "node-tool-retry.sse.native.json",
+        "sequential-429-then-answer.none.native.json",
+        "sequential-429-then-answer.sse.native.json",
+        "sequential-429-then-credential.none.native.json",
+        "sequential-429-then-credential.sse.native.json",
+        "sequential-429-then-request-input.none.native.json",
+        "sequential-429-then-request-input.sse.native.json",
+        "sequential-429-then-two-answers.none.native.json",
+        "sequential-429-then-two-answers.sse.native.json",
+        "sequential-answer-then-429.none.native.json",
+        "sequential-answer-then-429.sse.native.json",
+        "sequential-credential-pause-then-429.none.native.json",
+        "sequential-credential-pause-then-429.sse.native.json"
+      ],
+      "filesHash": "8c728265513b48ea",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.7.0",
+      "model": null,
+      "date": "2026-12-26",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "7d0a9ed63bef5d4c",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

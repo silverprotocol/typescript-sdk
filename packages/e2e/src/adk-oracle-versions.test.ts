@@ -51,7 +51,7 @@ const sha16 = (name: string) => createHash("sha256").update(readFileSync(new URL
 describe("adk oracle 2.4.0 fixtures: bytes", () => {
   it("the directory is the nine leg-modes' natives and sidecars, HASHES.txt and expected.json, and each leg is still a leg-mode of fixtures/adk-oracle", () => {
     const want = LEGS.flatMap((l) => [oldName(l, "native"), oldName(l, "oracle")]);
-    expect(readdirSync(OLD).sort()).toEqual([...want, "HASHES.txt", "expected.json"].sort());
+    expect(readdirSync(OLD).sort()).toEqual([...want, "HASHES.txt", "expected.json", "provenance.json"].sort());
     const now = new Set(readdirSync(NOW));
     for (const l of LEGS) expect(now.has(`${l}.prog.oracle.json`) && now.has(`${l}.prog.native.json`), l).toBe(true);
   });

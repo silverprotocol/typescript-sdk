@@ -60,7 +60,7 @@ describe("adk engine 2.5.0 fixtures: bytes", () => {
       const pins = pinned(set);
       const names = Object.keys(pins);
       expect(names.length, set).toBeGreaterThan(0);
-      expect(readdirSync(dirOf(set, true)).sort(), set).toEqual([...names, "HASHES.txt"].sort());
+      expect(readdirSync(dirOf(set, true)).sort(), set).toEqual([...names, "HASHES.txt", "provenance.json"].sort());
       const live = new Set(readdirSync(dirOf(set, false)));
       for (const n of names) {
         expect(n, set).toMatch(/\.2\.5\.0\.native\.json$/);

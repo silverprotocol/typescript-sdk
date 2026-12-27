@@ -1,0 +1,23 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "b1e40b736381fceb",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-16",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "91ed28466664a284",
+          "src/agents/google-adk/workflow.ts": "95c583e78964e410"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

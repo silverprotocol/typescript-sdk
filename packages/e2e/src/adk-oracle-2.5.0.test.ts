@@ -68,7 +68,7 @@ describe("adk oracle 2.5.0 fixtures: bytes", () => {
     expect(LEG_MODES.length).toBeGreaterThan(0);
     const want = LEG_MODES.flatMap((l) => [`${l}.2.5.0.native.json`, `${l}.2.5.0.oracle.json`]);
     expect(Object.keys(pinned).sort()).toEqual(want.sort());
-    expect(readdirSync(OLD).sort()).toEqual([...want, "HASHES.txt", "expected.json"].sort());
+    expect(readdirSync(OLD).sort()).toEqual([...want, "HASHES.txt", "expected.json", "provenance.json"].sort());
     const now = new Set(readdirSync(NOW));
     for (const l of LEG_MODES) expect(now.has(`${l}.oracle.json`) && now.has(`${l}.native.json`), l).toBe(true);
   });

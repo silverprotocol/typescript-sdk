@@ -1,0 +1,59 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "confirmation-pause-then-interactions-failed.sse.2.6.0.native.json",
+        "lone-429.none.2.6.0.native.json",
+        "lone-429.sse.2.6.0.native.json",
+        "node-tool-retry.none.2.6.0.native.json",
+        "node-tool-retry.sse.2.6.0.native.json",
+        "sequential-429-then-answer.none.2.6.0.native.json",
+        "sequential-429-then-answer.sse.2.6.0.native.json",
+        "sequential-429-then-credential.none.2.6.0.native.json",
+        "sequential-429-then-request-input.none.2.6.0.native.json",
+        "sequential-429-then-two-answers.none.2.6.0.native.json",
+        "sequential-429-then-two-answers.sse.2.6.0.native.json",
+        "sequential-answer-then-429.none.2.6.0.native.json",
+        "sequential-answer-then-429.sse.2.6.0.native.json",
+        "sequential-credential-pause-then-429.none.2.6.0.native.json"
+      ],
+      "filesHash": "18d9377418c0dce1",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-15",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "ff007cc69e462336",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "credential-pause-stream-throw-then-rerun.sse.2.6.0.native.json",
+        "credential-pause-usage-report-then-429.sse.2.6.0.native.json",
+        "sequential-429-then-credential.sse.2.6.0.native.json",
+        "sequential-429-then-request-input.sse.2.6.0.native.json",
+        "sequential-credential-pause-then-429.sse.2.6.0.native.json"
+      ],
+      "filesHash": "65c439e62af4e168",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-16",
+      "script": {
+        "files": {
+          "src/adk-error-fixtures.gen.test.ts": "46a1eca4ca19e999",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

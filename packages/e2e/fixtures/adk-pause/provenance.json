@@ -1,0 +1,136 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "after-pause-callback.native.json",
+        "after-pause-input-callback.native.json",
+        "after-pause-sequential.native.json"
+      ],
+      "filesHash": "66bc4acb1e8441d4",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-26",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "a981c38dc1a9d0fa",
+          "src/agents/google-adk/workflow.ts": "ee6bda033cd13d5e"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "after-pause-sequential-confirmation.native.json"
+      ],
+      "filesHash": "70da7e5e270c2b4a",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-26",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "7593cc4f07bff9f8",
+          "src/agents/google-adk/workflow.ts": "ee6bda033cd13d5e"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "after-agent-callback-content.native.json",
+        "nodetool-in-llmagent.native.json",
+        "plain-confirmation.native.json",
+        "plain-credential-authuri.native.json",
+        "plain-credential.native.json",
+        "plain-request-input.native.json",
+        "sequential-two-answers.native.json",
+        "wf-complete.native.json",
+        "wf-functionnode-credential.native.json",
+        "wf-functionnode-only.native.json",
+        "wf-pause-resume.invoke1.native.json",
+        "wf-pause-resume.invoke2.native.json",
+        "wf-pause.native.json",
+        "wf-terminal-llm.native.json"
+      ],
+      "filesHash": "4f70c2fd3561a25e",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-15",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "523f3bf3e866f8b7",
+          "src/agents/google-adk/workflow.ts": "ee6bda033cd13d5e"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "truncated-after-classify.native.json",
+        "truncated-after-spike-final.native.json"
+      ],
+      "filesHash": "503fc70b8305c07e",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-15",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "523f3bf3e866f8b7",
+          "src/agents/google-adk/workflow.ts": "ee6bda033cd13d5e"
+        },
+        "changedSince": true
+      },
+      "knownFaults": [
+        "cut from a complete run"
+      ]
+    },
+    {
+      "files": [
+        "after-pause-usage-tail.native.json"
+      ],
+      "filesHash": "03084386a8f3e3b1",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-16",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "91ed28466664a284",
+          "src/agents/google-adk/workflow.ts": "95c583e78964e410"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "after-pause-sse-credential.native.json"
+      ],
+      "filesHash": "9addeba75959eaab",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.7.0",
+      "model": null,
+      "date": "2026-12-26",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "85945615e8a7b940",
+          "src/agents/google-adk/workflow.ts": "95c583e78964e410"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

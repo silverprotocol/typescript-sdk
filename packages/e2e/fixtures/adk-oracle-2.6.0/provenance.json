@@ -1,0 +1,131 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "live-generation-complete.live.2.6.0.native.json",
+        "live-goaway-resume.live.2.6.0.native.json",
+        "live-goaway-resumption-mid-text.live.2.6.0.native.json",
+        "live-grounding-between-chunks.live.2.6.0.native.json",
+        "live-resumption-control.live.2.6.0.native.json",
+        "live-transcription-final.live.2.6.0.native.json",
+        "live-usage-before-turn-complete.live.2.6.0.native.json",
+        "live-usage-on-turn-complete.live.2.6.0.native.json",
+        "nodetool-retry.np.2.6.0.native.json",
+        "strip-flush-before-fc-fresh-empty-usage.np.2.6.0.native.json",
+        "strip-flush-before-fc-spread-usage.np.2.6.0.native.json",
+        "strip-split-flush-before-fc-fresh-empty.np.2.6.0.native.json",
+        "strip-split-flush-before-fc-spread.np.2.6.0.native.json",
+        "text-fc-then-answer.np.2.6.0.native.json"
+      ],
+      "filesHash": "398763d66e6ba81d",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-28",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "2c50b39f1929da02",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "2ef3fe757d70232d"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "relay-echo-nonblocking-submitted-task.np.2.6.0.native.json",
+        "relay-echo-submitted-status-then-artifact.np.2.6.0.native.json"
+      ],
+      "filesHash": "48dd1af473555560",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-29",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "b7fa0a4e107a1c32",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "41f739a7c6da3a08",
+          "src/adk-relay-reduce.ts": "fc634f32c43e2111"
+        },
+        "changedSince": true
+      },
+      "knownFaults": [
+        "in the runs with a remote A2A agent, the `a2a:` entries of an event are reduced to what a test needs"
+      ]
+    },
+    {
+      "files": [
+        "relay-final-artifact-repeats-status.np.2.6.0.native.json",
+        "relay-planner-loop-status-then-oneshot-extends.np.2.6.0.native.json",
+        "relay-planner-loop-status-then-oneshot-same.np.2.6.0.native.json",
+        "relay-python-adk-one-text.np.2.6.0.native.json",
+        "relay-python-adk-tool-round-parallel.np.2.6.0.native.json",
+        "relay-python-adk-tool-round.np.2.6.0.native.json",
+        "relay-python-adk-two-texts.np.2.6.0.native.json",
+        "relay-python-legacy-wire.np.2.6.0.native.json",
+        "relay-sequential-same-answer.np.2.6.0.native.json",
+        "relay-sequential-two-relays.np.2.6.0.native.json",
+        "relay-speaking-planner-loop-status-then-oneshot-extends.np.2.6.0.native.json",
+        "relay-speaking-planner-loop-status-then-oneshot-same.np.2.6.0.native.json",
+        "relay-status-between-chunks.np.2.6.0.native.json",
+        "relay-status-stream-then-final-message.np.2.6.0.native.json",
+        "relay-status-text-parallel-pair.np.2.6.0.native.json",
+        "relay-status-text-then-stream-parallel.np.2.6.0.native.json",
+        "relay-status-text-then-stream.np.2.6.0.native.json",
+        "relay-two-status-texts-then-oneshot.np.2.6.0.native.json"
+      ],
+      "filesHash": "a08e105c2fe83d8c",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-29",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "b7fa0a4e107a1c32",
+          "src/adk-oracle/engine.ts": "929a876bd3301fb2",
+          "src/adk-oracle/legs.ts": "6111573a03ce3c9a",
+          "src/adk-relay-reduce.ts": "fc634f32c43e2111"
+        },
+        "changedSince": true
+      },
+      "knownFaults": [
+        "in the runs with a remote A2A agent, the `a2a:` entries of an event are reduced to what a test needs"
+      ]
+    },
+    {
+      "files": [
+        "fc-mid-stream-then-429-loop.np.2.6.0.native.json",
+        "relay-status-and-artifact-then-task-snapshot.np.2.6.0.native.json",
+        "relay-status-stream-then-task-snapshot-extends.np.2.6.0.native.json",
+        "relay-status-stream-then-task-snapshot.np.2.6.0.native.json",
+        "relay-throw-then-oneshot-pass.np.2.6.0.native.json",
+        "set-model-response.np.2.6.0.native.json",
+        "strip-flush-before-fc-fresh-usage-usage.np.2.6.0.native.json",
+        "strip-split-flush-before-fc-fresh-usage.np.2.6.0.native.json"
+      ],
+      "filesHash": "859f24b4c90f14db",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-16",
+      "script": {
+        "files": {
+          "src/adk-oracle-fixtures.gen.test.ts": "e0fe92d1589f01c9",
+          "src/adk-oracle/engine.ts": "b22bfa8e10872ef3",
+          "src/adk-oracle/legs.ts": "031a847843fd33e2",
+          "src/adk-relay-reduce.ts": "c5aa5826162fa4bc"
+        },
+        "changedSince": true
+      },
+      "knownFaults": [
+        "in the runs with a remote A2A agent, the `a2a:` entries of an event are reduced to what a test needs"
+      ]
+    }
+  ]
+}

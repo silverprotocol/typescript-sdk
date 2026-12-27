@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "11f1e3bf636f7b64",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.22.0",
+      "model": null,
+      "date": "2026-11-28",
+      "script": {
+        "files": {
+          "src/openai-handoff-fixtures.gen.test.ts": "32940339bd68fc9e"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

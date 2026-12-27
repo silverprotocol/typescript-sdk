@@ -1,0 +1,68 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "ai-6.0.0.json"
+      ],
+      "filesHash": "4f136f5faba45bd2",
+      "kind": "scripted",
+      "framework": "ai",
+      "frameworkVersion": "6.0.0",
+      "model": null,
+      "date": "2026-12-26",
+      "script": null,
+      "note": "The script with the written OpenAI Responses streams isn't in this repository.",
+      "knownFaults": [
+        "`performance`, the response headers and the request body are removed"
+      ]
+    },
+    {
+      "files": [
+        "ai-6.0.353.json"
+      ],
+      "filesHash": "1974d8909436a731",
+      "kind": "scripted",
+      "framework": "ai",
+      "frameworkVersion": "6.0.353",
+      "model": null,
+      "date": "2026-12-26",
+      "script": null,
+      "note": "The script with the written OpenAI Responses streams isn't in this repository.",
+      "knownFaults": [
+        "`performance`, the response headers and the request body are removed"
+      ]
+    },
+    {
+      "files": [
+        "ai-7.0.130.json"
+      ],
+      "filesHash": "c231e1fba82968ab",
+      "kind": "scripted",
+      "framework": "ai",
+      "frameworkVersion": "7.0.130",
+      "model": null,
+      "date": "2026-12-26",
+      "script": null,
+      "note": "The script with the written OpenAI Responses streams isn't in this repository.",
+      "knownFaults": [
+        "`performance`, the response headers and the request body are removed"
+      ]
+    },
+    {
+      "files": [
+        "ai-7.1.7.json"
+      ],
+      "filesHash": "3ef8aaf5a5f65805",
+      "kind": "scripted",
+      "framework": "ai",
+      "frameworkVersion": "7.1.7",
+      "model": null,
+      "date": "2026-12-26",
+      "script": null,
+      "note": "The script with the written OpenAI Responses streams isn't in this repository.",
+      "knownFaults": [
+        "`performance`, the response headers and the request body are removed"
+      ]
+    }
+  ]
+}

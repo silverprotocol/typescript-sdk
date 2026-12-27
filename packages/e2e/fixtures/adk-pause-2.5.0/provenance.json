@@ -1,0 +1,42 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "after-pause-usage-tail.2.5.0.native.json"
+      ],
+      "filesHash": "c249f0d60eb818c7",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-26",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "a981c38dc1a9d0fa",
+          "src/agents/google-adk/workflow.ts": "ee6bda033cd13d5e"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "after-pause-sse-credential.2.5.0.native.json"
+      ],
+      "filesHash": "48403da59d85ec5a",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.1.0",
+      "model": null,
+      "date": "2026-09-26",
+      "script": {
+        "files": {
+          "src/adk-pause-fixtures.gen.test.ts": "7593cc4f07bff9f8",
+          "src/agents/google-adk/workflow.ts": "ee6bda033cd13d5e"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

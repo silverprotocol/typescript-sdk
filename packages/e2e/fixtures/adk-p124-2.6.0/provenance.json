@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "dc799885819e1ba6",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.6.0",
+      "model": null,
+      "date": "2026-12-16",
+      "script": {
+        "files": {
+          "src/adk-p124-fixtures.gen.test.ts": "c29f17c8fe0d1019"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    }
+  ]
+}

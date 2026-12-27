@@ -1,4 +1,20 @@
 {
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "667f83e85375aba6",
+      "kind": "scripted",
+      "framework": "google-adk (Python)",
+      "frameworkVersion": "2.14.0",
+      "model": null,
+      "date": "2026-11-09",
+      "script": null,
+      "note": "The Python script that ran the Workflow isn't in this repository.",
+      "knownFaults": []
+    }
+  ],
   "capturedAt": {
     "wf-oauth": "2026-11-09T17:43:10.043603+00:00",
     "wf-oauth-pkce": "2026-11-09T17:43:10.574115+00:00"

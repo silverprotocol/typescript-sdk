@@ -1,0 +1,26 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "e988e3cfbde131e5",
+      "kind": "live",
+      "framework": "ai",
+      "frameworkVersion": [
+        "6.0.353",
+        "7.1.7"
+      ],
+      "model": [
+        "claude-haiku-4-5",
+        "gemini-3.8-flash"
+      ],
+      "date": "2026-12-26",
+      "script": null,
+      "knownFaults": [
+        "signatures are replaced by `SIGNED-…` markers and ids by short ones, one for one",
+        "`performance`, the request, the response headers and the finish step's provider metadata are removed"
+      ]
+    }
+  ]
+}

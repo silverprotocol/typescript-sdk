@@ -94,7 +94,7 @@ describe("adk engine 2.6.0 fixtures: bytes", () => {
   it.each(SETS)("%s-2.6.0 is its pinned files, each file is still a run of the live set, and each file's bytes match", (set) => {
     const names = Object.keys(pins[set]!);
     expect(names.length).toBeGreaterThan(0);
-    expect(readdirSync(dirOf(set, true)).sort()).toEqual([...names, "HASHES.txt", ...(set === "adk-oracle" ? ["expected.json"] : [])].sort());
+    expect(readdirSync(dirOf(set, true)).sort()).toEqual([...names, "HASHES.txt", "provenance.json", ...(set === "adk-oracle" ? ["expected.json"] : [])].sort());
     const live = new Set(readdirSync(dirOf(set, false)));
     for (const n of names) {
       expect(live.has(liveName(n)), n).toBe(true);

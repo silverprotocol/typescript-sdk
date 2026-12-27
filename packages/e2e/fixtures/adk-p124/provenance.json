@@ -1,0 +1,52 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "seq-confirmation-strip.1.native.json",
+        "seq-confirmation-strip.2.native.json",
+        "seq-confirmation.1.native.json",
+        "seq-confirmation.2.native.json",
+        "seq-credential-strip.1.native.json",
+        "seq-credential-strip.2.native.json",
+        "seq-credential.1.native.json",
+        "seq-credential.2.native.json",
+        "seq-request-input-strip.1.native.json",
+        "seq-request-input-strip.2.native.json",
+        "seq-request-input.1.native.json",
+        "seq-request-input.2.native.json"
+      ],
+      "filesHash": "6b140de0bc0f5de4",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.3.0",
+      "model": null,
+      "date": "2026-10-25",
+      "script": {
+        "files": {
+          "src/adk-p124-fixtures.gen.test.ts": "45e7a985ae254973"
+        },
+        "changedSince": true
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "sse-seq-credential-strip.1.native.json",
+        "sse-seq-credential-strip.2.native.json"
+      ],
+      "filesHash": "aa14a06030302bd0",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.7.0",
+      "model": null,
+      "date": "2026-12-26",
+      "script": {
+        "files": {
+          "src/adk-p124-fixtures.gen.test.ts": "d58386fc7c3d0ab6"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}
