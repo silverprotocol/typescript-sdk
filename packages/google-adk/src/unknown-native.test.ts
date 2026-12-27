@@ -52,7 +52,6 @@ const PLACES: { readonly [place: string]: (x: Obj) => Obj[] } = {
   "the actions": (x) => [ev(hi, { ...last, actions: { stateDelta: { k: 1 }, ...x } })],
   "a confirmation request": (x) => [call, ev(hi, { actions: { requestedToolConfirmations: { c1: { hint: "ok?", ...x } } } })],
   "the usage": (x) => [ev(hi, { ...last, usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2, ...x } })],
-  "a usage detail": (x) => [ev(hi, { ...last, usageMetadata: { promptTokenCount: 1, promptTokensDetails: [{ modality: "TEXT", tokenCount: 1, ...x }] } })],
   "the grounding": (x) => [ev(hi, { ...last, groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.example", title: "A" } }], ...x } })],
   "a grounding chunk": (x) => [ev(hi, { ...last, groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.example", title: "A" }, ...x }] } })],
   "a grounding source": (x) => [ev(hi, { ...last, groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.example", title: "A", ...x } }] } })],
@@ -192,9 +191,13 @@ describe("what raises no sign", () => {
 
   it("the members Google declares and the package leaves out", () => {
     const declared = { id: "e1", timestamp: 1, goAway: { timeLeft: "5s" }, liveSessionId: "s", liveSessionResumptionUpdate: { newHandle: "h", resumable: true } };
-    const usage = { promptTokenCount: 1, trafficType: "ON_DEMAND", cacheTokensDetails: [{ modality: "TEXT", tokenCount: 1 }] };
+    const usage = { promptTokenCount: 1, trafficType: "ON_DEMAND", cacheTokensDetails: [{ modality: "TEXT", tokenCount: 1, ...NEW }] };
     const groundingMetadata = { webSearchQueries: ["q"], groundingChunks: [{ web: { uri: "https://a.example", title: "A", domain: "a.example" } }] };
     expect(signs(run([ev(hi, { ...last, ...declared, usageMetadata: usage, groundingMetadata })]))).toEqual([]);
+    // A Live session's counts per kind are carried as they came.
+    const live = run([ev(hi, { turnComplete: true, usageMetadata: { promptTokenCount: 1, responseTokenCount: 1, totalTokenCount: 2, responseTokensDetails: [{ modality: "AUDIO", tokenCount: 1, ...NEW }] } })]);
+    expect(JSON.stringify(live)).toContain(VALUE);
+    expect(signs(live)).toEqual([]);
   });
 });
 
