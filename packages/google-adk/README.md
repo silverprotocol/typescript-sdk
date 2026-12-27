@@ -306,6 +306,14 @@ it is then the same, but the request is another one.
 
 **`requireConfirmation` needs `@google/adk` 2.0.0 or later. ADK 1.x ignores it and runs the tool without asking anybody.** On the toolset of an MCP server it needs 2.7.0 or later, and an earlier version ignores it there in the same way. ADK 1.x also runs a tool a second time when it gets the same yes twice, and it still takes a yes after `endPauses`. So update ADK before you use approvals.
 
+**Three things that don't work in ADK for JavaScript.** Know them before you set up your tools:
+
+- **An approval inside a graph `Workflow`.** If an agent is a step of a `Workflow`, its tool with `requireConfirmation` does not run after the yes. The agent starts over instead, and the user is asked again. Run such an agent by itself or in a `SequentialAgent`, or let a step of its own ask, with a `RequestInput`.
+- **An answer to `requestInputTool` as a function result.** ADK leaves it out of the model's request, so the model never sees it. Send the answer as a plain text message: `newMessage: { role: "user", parts: [{ text }] }`.
+- **`requestInputTool` beside a tool that needs an approval, in one agent.** The model can call both at once. When the user approves, the approved tool runs, but the model never learns its result, and most runs end with an error from ADK ("No function call event found"). That happens whether you send both answers together or one after the other. The session goes on, and the model may ask for the same call again. So don't give one agent both. If it happened, tell the user what was already done, and don't let them approve the same thing again without knowing it. A step that returns a `RequestInput`, used as a tool (`NodeTool`), can stand beside an approval: ADK takes both answers in one message, but not on 2.4.0 with a resumable runner.
+
+Run on `@google/adk` 2.0.0, 2.4.0 and 2.7.0 with scripted model replies, the first two points also on 2.6.0.
+
 ADK keeps the paused call in its session and runs it itself, so your part is to send only answers that belong to an open pause. This example does that for tool approvals:
 
 ```ts

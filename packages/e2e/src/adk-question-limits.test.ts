@@ -1,0 +1,150 @@
+/**
+ * What the ADK package's README says doesn't work in ADK, on the installed ADK with a
+ * scripted model. A test that turns red here is good news: ADK has repaired it, and the
+ * README has to follow. Each limit stands beside the form that does work.
+ */
+import { FunctionNode, FunctionTool, InMemoryRunner, LlmAgent, NodeTool, RequestInput, SequentialAgent, Workflow, BaseLlm, requestInputTool, type BaseAgent, type BaseLlmConnection, type Event, type LlmRequest, type LlmResponse } from "@google/adk";
+import type { Content, FunctionCall, Part } from "@google/genai";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+const ANSWER = "the blue one";
+const PAY: Part = { functionCall: { id: "c1", name: "pay", args: { n: 1 } } };
+const ASK: Part = { functionCall: { id: "q1", name: "adk_request_input", args: { message: "Which account?" } } };
+const STEP: Part = { functionCall: { id: "n1", name: "ask", args: { request: "x" } } };
+
+/** First the given calls, then a closing text; it keeps every request it gets. */
+class Scripted extends BaseLlm {
+  readonly requests: string[] = [];
+  constructor(private readonly calls: Part[]) {
+    super({ model: "scripted" });
+  }
+  override async *generateContentAsync(request: LlmRequest): AsyncGenerator<LlmResponse, void> {
+    this.requests.push(JSON.stringify(request.contents));
+    yield this.requests.length === 1
+      ? { content: { role: "model", parts: structuredClone(this.calls) } }
+      : { content: { role: "model", parts: [{ text: "Done." }] }, turnComplete: true };
+  }
+  override connect(): Promise<BaseLlmConnection> {
+    throw new Error("not a live model");
+  }
+}
+
+function setUp(calls: Part[]) {
+  const model = new Scripted(calls);
+  const ran: number[] = [];
+  const pay = new FunctionTool({
+    name: "pay",
+    description: "Pays.",
+    parameters: z.object({ n: z.number() }),
+    requireConfirmation: true,
+    execute: async ({ n }) => {
+      ran.push(n);
+      return { paid: n };
+    },
+  });
+  const ask = new NodeTool(
+    new FunctionNode(
+      "ask",
+      (context) => {
+        const answer = context.resumeInputs["step"];
+        return answer === undefined ? new RequestInput({ interruptId: "step", message: "Which account?" }) : { answer };
+      },
+      { rerunOnResume: true, inputSchema: z.object({ request: z.string() }) },
+    ),
+    "ask",
+    "Asks.",
+  );
+  return { model, ran, pay, ask };
+}
+
+/** Runs the agent, then sends each message; the requests to the user, by kind, are at hand for the answers. */
+async function drive(agent: BaseAgent | Workflow, resumable: boolean, messages: ((asked: Map<string, FunctionCall>) => Part[])[]) {
+  const runner = new InMemoryRunner({ agent, appName: "app", ...(resumable ? { resumabilityConfig: { isResumable: true } } : {}) });
+  const session = await runner.sessionService.createSession({ appName: "app", userId: "u" });
+  const asked = new Map<string, FunctionCall>();
+  const errors: string[] = [];
+  let invocationId: string | undefined;
+  let again = 0;
+  const send = async (parts: Part[]) => {
+    const newMessage: Content = { role: "user", parts };
+    const answer = parts.some((part) => part.functionResponse !== undefined);
+    const events: Event[] = [];
+    try {
+      for await (const event of runner.runAsync({ userId: "u", sessionId: session.id, newMessage, ...(resumable && answer && invocationId !== undefined ? { invocationId } : {}) })) events.push(event);
+    } catch (error) {
+      errors.push(String(error));
+    }
+    invocationId ??= events[0]?.invocationId;
+    for (const { functionCall: call } of events.flatMap((event) => event.content?.parts ?? [])) {
+      if (call?.name !== "adk_request_confirmation" && call?.name !== "adk_request_input") continue;
+      if (asked.has(call.name) && asked.get(call.name)?.id !== call.id) again++;
+      asked.set(call.name, call);
+    }
+  };
+  await send([{ text: "Pay it." }]);
+  for (const message of messages) await send(message(asked));
+  return { errors, again };
+}
+const reply = (name: string, response: Record<string, unknown>) => (asked: Map<string, FunctionCall>): Part[] => {
+  const id = asked.get(name)?.id;
+  if (id === undefined) throw new Error(`nobody asked with ${name}`);
+  return [{ functionResponse: { id, name, response } }];
+};
+const yes = reply("adk_request_confirmation", { confirmed: true });
+const typed = reply("adk_request_input", { result: ANSWER });
+
+describe.each([["an ordinary runner", false], ["a resumable runner", true]])("questions that ADK cannot take back, on %s", (_name, resumable) => {
+  it("an approval inside a graph Workflow: the tool does not run, and the user is asked again", async () => {
+    const { model, ran, pay } = setUp([PAY]);
+    // The model repeats its call for as long as it has no result.
+    model.generateContentAsync = async function* () {
+      yield { content: { role: "model", parts: [structuredClone(PAY)] } };
+    };
+    const { again } = await drive(new Workflow({ name: "w", edges: [["START", new LlmAgent({ name: "payer", model, tools: [pay] })]] }), resumable, [yes]);
+    expect(ran).toEqual([]);
+    expect(again).toBe(1);
+  });
+
+  it("the same agent in a SequentialAgent runs its tool once", async () => {
+    const { model, ran, pay } = setUp([PAY]);
+    const { errors } = await drive(new SequentialAgent({ name: "s", subAgents: [new LlmAgent({ name: "payer", model, tools: [pay] })] }), resumable, [yes]);
+    expect(errors).toEqual([]);
+    expect(ran).toEqual([1]);
+    expect(model.requests.at(-1)).toContain('"paid":1');
+  });
+
+  it("an answer to requestInputTool: as a function result the model never sees it, as a text it does", async () => {
+    const asResult = setUp([ASK]);
+    await drive(new LlmAgent({ name: "a", model: asResult.model, tools: [requestInputTool] }), resumable, [typed]);
+    expect(asResult.model.requests).toHaveLength(2);
+    expect(asResult.model.requests.join()).not.toContain(ANSWER);
+    const asText = setUp([ASK]);
+    await drive(new LlmAgent({ name: "a", model: asText.model, tools: [requestInputTool] }), resumable, [() => [{ text: ANSWER }]]);
+    expect(asText.model.requests.at(-1)).toContain(ANSWER);
+  });
+
+  it.each([
+    ["together", [(asked: Map<string, FunctionCall>) => [...yes(asked), ...typed(asked)]]],
+    ["the approval first", [yes, typed]],
+    ["the answer first", [typed, yes]],
+  ])("requestInputTool beside an approval, %s: the tool runs, and the model never learns it", async (_order, messages) => {
+    const { model, ran, pay } = setUp([PAY, ASK]);
+    const { errors } = await drive(new LlmAgent({ name: "a", model, tools: [pay, requestInputTool] }), resumable, [...messages, () => [{ text: "And now?" }]]);
+    expect(ran).toEqual([1]);
+    expect(errors.join()).toContain("No function call event found");
+    // The session goes on, without the result.
+    expect(model.requests.at(-1)).toContain("And now?");
+    expect(model.requests.join()).not.toContain('"paid":1');
+  });
+
+  it("a step used as a tool beside an approval: ADK takes both answers in one message", async () => {
+    const { model, ran, pay, ask } = setUp([PAY, STEP]);
+    const { errors } = await drive(new LlmAgent({ name: "a", model, tools: [pay, ask] }), resumable, [(asked) => [...yes(asked), ...typed(asked)]]);
+    expect(errors).toEqual([]);
+    expect(ran).toEqual([1]);
+    expect(model.requests).toHaveLength(2);
+    expect(model.requests.at(-1)).toContain('"paid":1');
+    expect(model.requests.at(-1)).toContain(ANSWER);
+  });
+});
