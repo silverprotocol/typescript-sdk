@@ -39,8 +39,8 @@ describe("createAdkNormalizer — copies of a failure's message, in either spell
     }
   });
 
-  it("a text no failure reported is carried as it is", () => {
-    expect(wire({ errorMessage: ONE }, TWO)).toContain("key=second");
+  it("a tool's own failure has the fixed text of a tool, not the statement of another", () => {
+    expect(wire({ errorMessage: ONE }, TWO)).toContain("The tool call failed. Details are not shown.");
   });
 
   it("are replaced at any depth of an output, and in a function response, whatever the text's length", () => {
@@ -63,13 +63,14 @@ describe("createAdkNormalizer — the code that decides about a failure's messag
   it("of an event the facet maps it is errorCode alone: a code in Python's spelling does not let a later copy through", () => {
     expect(wire(event({ error_code: "UNAVAILABLE" }), TWO)).not.toContain("key=second");
     expect(wire(event({ errorCode: "\u3164", error_code: "UNAVAILABLE" }), TWO)).not.toContain("key=second");
-    expect(wire(event({ errorCode: "UNAVAILABLE" }), TWO)).toContain("key=second");
+    expect(wire(event({ errorCode: "UNAVAILABLE" }), TWO)).not.toContain("key=second");
+    expect(wire(event({ errorCode: "UNAVAILABLE" }), TWO)).toContain('"message":"The request failed. Details are not shown."');
   });
 
   it("of a native carried unparsed it is a code in either spelling", () => {
     for (const code of [{ errorCode: "UNAVAILABLE" }, { error_code: "UNAVAILABLE" }] as Obj[]) {
       const n = createAdkNormalizer({ invokeId: "adk" });
-      expect(JSON.stringify([event(code), copy("c1", TWO)].flatMap((e) => n.push(toJsonValue(e))))).toContain("key=second");
+      expect(JSON.stringify([event(code), copy("c1", TWO)].flatMap((e) => n.push(toJsonValue(e))))).toContain('"errorMessage":"The request failed. Details are not shown."');
     }
   });
 });

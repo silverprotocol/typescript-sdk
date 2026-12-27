@@ -183,7 +183,7 @@ const adk = (streaming: boolean): Engine => async (modelUrl, c) => {
   const runs: AgEvent[][] = [];
   let asked: string | undefined;
   const run = async (parts: Array<Record<string, unknown>>) => {
-    const n = createAdkNormalizer({ hostCompletion: true });
+    const n = createAdkNormalizer({ hostCompletion: true, carryErrorText: true });
     const events: AgEvent[] = [];
     const controller = new AbortController();
     const watch = onFirstText(c, () => controller.abort());

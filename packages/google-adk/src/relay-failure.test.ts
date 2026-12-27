@@ -6,7 +6,7 @@
  * planted value. A failure the remote agent reported itself keeps its message.
  */
 import { describe, expect, it } from "vitest";
-import { AgEvent, JsonValue, Reducer, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, JsonValue, Reducer, toJsonValue, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
 import { createAdkNormalizer } from "./index.js";
 
 type Obj = { [k: string]: JsonValue };
@@ -78,13 +78,13 @@ describe("createAdkNormalizer — a failed call to a remote agent, reported with
     for (const message of [{ nested: PLANTED }, [PLANTED]] as JsonValue[]) for (const host of [false, true]) expect(JSON.stringify(drive([python(message)], host))).not.toContain("PLANTED");
   });
 
-  it("keeps the message of a failure the remote agent reported itself, and of a model's error (negative controls)", () => {
+  it("gives a failure the remote agent reported itself, and a model's error, the general text and not the relay's statement (negative controls)", () => {
     for (const [code, message, metadata] of [
       ["A2A_TASK_FAILED", "The invoice number is not valid.", { "a2a:task_id": "task-1", "a2a:response": { status: { state: "TASK_STATE_FAILED" } }, "a2a:request": {} }],
       ["RESOURCE_EXHAUSTED", "Quota exceeded.", undefined],
     ] as const) {
       const native: Obj = { invocationId: "inv-1", author: "remote", errorCode: code, errorMessage: message, ...(metadata !== undefined ? { customMetadata: metadata } : {}) };
-      for (const host of [false, true]) expect(closes(drive([toJsonValue(native)], host)), code).toEqual([["turn.error", code, message]]);
+      for (const host of [false, true]) expect(closes(drive([toJsonValue(native)], host)), code).toEqual([["turn.error", code, REQUEST_FAILED]]);
     }
   });
 
@@ -129,24 +129,25 @@ describe("createAdkNormalizer — the copies of a failed relay call's message in
     expect(JSON.stringify(out)).not.toContain("PLANTED");
   });
 
-  it("keeps the copies of a failure the remote agent reported, which has a task id", () => {
+  it("the copies of a failure the remote agent reported, which has a task id, are left out as well", () => {
     const text = "Remote A2A task failed: The invoice number is not valid.";
     const out = events(taskMode({ customMetadata: { "a2a:error": text, "a2a:task_id": "task-1" } }, text));
-    expect(toolErrors(out)).toContain(text);
+    expect(JSON.stringify(out)).not.toContain(text);
+    expect(toolErrors(out)).toContain(UNCODED);
   });
 
-  it("keeps every other tool error: another text, the text in another member, a text no event reported first, and one from another invoke (negative controls)", () => {
+  it("every other tool error has the text of a failed tool: another text, a text no event reported first, and one from another invoke; the text in another member stays (negative controls)", () => {
     const result = (response: Obj): Obj => ({ invocationId: "inv-1", author: "user", content: { role: "user", parts: [{ functionResponse: { id: "call-1", name: "r", response } }] } });
     const failure: Obj = { invocationId: "inv-1", author: "r", errorCode: "A2A_CLIENT_ERROR", errorMessage: "same text" };
     const call: Obj = taskMode({}, "")[0]!;
-    expect(toolErrors(events([call, failure, result({ error: "File not found." })]))).toContain("File not found.");
+    expect(toolErrors(events([call, failure, result({ error: "File not found." })]))).toContain(TOOL_FAILED);
     expect(JSON.stringify(events([call, failure, result({ note: "same text" })]))).toContain("same text");
-    expect(toolErrors(events([call, result({ error: "same text" }), failure]))).toContain("same text");
+    expect(toolErrors(events([call, result({ error: "same text" }), failure]))).toContain(TOOL_FAILED);
     events([failure]);
-    expect(toolErrors(events([call, result({ error: "same text" })]))).toContain("same text");
+    expect(toolErrors(events([call, result({ error: "same text" })]))).toContain(TOOL_FAILED);
   });
 
-  it("does not remember a message on an event with content, one the facet emits, nor an empty one", () => {
+  it("remembers a message on an event with content and a coded one too, and not an empty one", () => {
     const text = "Remote text";
     const call: Obj = taskMode({}, "")[0]!;
     const copy = taskMode({}, text).slice(-1);
@@ -154,7 +155,7 @@ describe("createAdkNormalizer — the copies of a failed relay call's message in
       { invocationId: "inv-1", author: "r", errorMessage: text, content: { role: "model", parts: [{ text: "Hi" }] } },
       { invocationId: "inv-1", author: "r", errorCode: "A2A_TASK_FAILED", errorMessage: text },
     ];
-    for (const event of kept) expect(toolErrors(events([call, event, ...copy]))).toContain(text);
+    for (const event of kept) expect(JSON.stringify(events([call, event, ...copy]))).not.toContain(text);
     const empty = JSON.stringify(events([call, { invocationId: "inv-1", author: "r", errorMessage: "" }, { invocationId: "inv-1", author: "r", output: { error: "" } }]));
     expect(empty).toContain('"output":{"error":""}');
   });

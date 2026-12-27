@@ -91,7 +91,7 @@ export function match(blocks: string[], units: Unit[]): Score {
 
 /** The events the facet emits for natives, bare or with host completion; a run that threw is closed by a host error. */
 export function emit(natives: unknown[], hc: boolean, threw: Oracle["threw"]): AgEvent[] {
-  const n = createAdkNormalizer({ invokeId: "o", ...(hc ? { hostCompletion: true } : {}) });
+  const n = createAdkNormalizer({ invokeId: "o", carryErrorText: true, ...(hc ? { hostCompletion: true } : {}) });
   const out: AgEvent[] = [];
   for (const e of natives) out.push(...n.push(e as never));
   if (threw) out.push(...n.push({ type: "__host_error__", code: threw.name, message: threw.message } as never));

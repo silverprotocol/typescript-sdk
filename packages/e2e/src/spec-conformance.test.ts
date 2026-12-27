@@ -2110,7 +2110,8 @@ describe("§10.24(adk) + §10.23(adk) — the ADK failure envelope and the unmap
   const answerEv = (response: Record<string, unknown>, extra: Record<string, unknown> = {}): AdkEvent =>
     ({ invocationId: "inv1", author: "agent", content: { role: "user", parts: [{ functionResponse: { name: "lookup", response, id: CALL } }] }, ...extra } as unknown as AdkEvent);
   const drive = (evs: AdkEvent[]): AgEvent[] => {
-    const n = createAdkNormalizer();
+    // The specification's text has a failure's own words; the package sends them with this option.
+    const n = createAdkNormalizer({ carryErrorText: true });
     const out = [...evs.flatMap((e) => n.push(e)), ...n.flush()];
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow(); // every emitted event is AgEvent-valid
     return out;
@@ -7179,7 +7180,7 @@ describe("§10.73 — ADK failure text off the wire (rc.9): the error message of
   const REJECT = ["This tool call is rejected.", "Tool call rejected from confirmation flow."];
   const POLICY = "This tool call is rejected by policy engine.";
   const run = (natives: Obj[]) => {
-    const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
+    const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true, carryErrorText: true });
     const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.push({ type: "__host_complete__" }), ...n.flush()];
     const r = new Reducer();
     for (const e of out) r.push(e);

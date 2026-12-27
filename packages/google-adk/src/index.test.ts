@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { AgEvent, AgReduceResult, JsonValue, Reducer, StreamAssembler, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, AgReduceResult, JsonValue, Reducer, StreamAssembler, toJsonValue, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
 import {
   ADK_HOST_ERROR_TYPE,
   ADK_PROMPT_BLOCK_REASONS,
@@ -2292,7 +2292,7 @@ describe("createAdkNormalizer — ADK pause family + Workflow nodeInfo gate (R&D
 
   it("an in-band error on a nodeInfo event closes no turn from its push(), which emits its error event; flush() closes the turn turn.error with its code", () => {
     const { pushed, flushed, all } = pushAndFlush([ev({ author: "spike", errorCode: "500", errorMessage: "boom", ...node("wf.spike") })]);
-    expect(pushed.filter((e) => e.type === "error")).toEqual([expect.objectContaining({ code: "500", message: "boom" })]);
+    expect(pushed.filter((e) => e.type === "error")).toEqual([expect.objectContaining({ code: "500", message: REQUEST_FAILED })]);
     expect(pushed.some((e) => e.type === "turn.error")).toBe(false);
     expect(flushed.some((e) => e.type === "error")).toBe(false);
     expect(fold(all)).toMatchObject({ type: "turn.error", code: "500" });
@@ -3973,14 +3973,14 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
   const keysOf = (e: AgEvent): string[] => Object.keys(e);
 
   describe("rule 4: an `error` member present and not null/false/0/\"\" → error", () => {
-    it("`Function X is not found in the toolsDict.` → error + isError + errorText, response verbatim in content", () => {
+    it("`Function X is not found in the toolsDict.` → error + isError + errorText, the fixed text in place of ADK's in both", () => {
       const envelope = { error: "Function lookup_weather is not found in the toolsDict." };
       expect(doneFor(envelope)).toMatchObject({
         toolCallId: CALL,
         outcome: "error",
         isError: true,
-        errorText: "Function lookup_weather is not found in the toolsDict.",
-        content: [{ type: "data", name: "lookup_weather", data: envelope }],
+        errorText: TOOL_FAILED,
+        content: [{ type: "data", name: "lookup_weather", data: { error: TOOL_FAILED } }],
       });
     });
 
@@ -3988,7 +3988,7 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
       expect(doneFor({ error: "x", error_code: "E_X" })).toMatchObject({
         outcome: "error",
         isError: true,
-        errorText: "x",
+        errorText: TOOL_FAILED,
         errorCode: "E_X",
       });
       expect(doneFor({ error: "x", errorCode: "E_CAMEL" })).toMatchObject({ errorCode: "E_CAMEL" });
@@ -4013,7 +4013,7 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
       { error: false },
       { error: 0 },
       { result: null },
-      { status: "error", error_message: "x" },
+      { status: "error", error_message: "x", detail: "y" },
       { errorCode: "E_ALONE" },
     ];
     for (const response of negatives) {
@@ -4093,7 +4093,7 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
         "skill CONFIRMATION_REJECTED (run_skill_inline_script_tool.js:160-163)",
         { error: "Inline script execution was not confirmed and was rejected.", errorCode: "CONFIRMATION_REJECTED" },
       ],
-      ["error_code CONFIRMATION_REJECTED (snake_case)", { error: "declined", error_code: "CONFIRMATION_REJECTED" }],
+      ["error_code CONFIRMATION_REJECTED (snake_case)", { error: "This tool call is rejected.", error_code: "CONFIRMATION_REJECTED" }],
     ];
     for (const [label, response] of declined) {
       it(label, () => {
@@ -4195,9 +4195,9 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
 
     it("only the exact string under `error` matches (negative controls): no final full stop, text after it, or the literal under another member → error", () => {
       for (const text of [PENDING.slice(0, -1), `${PENDING} Retry.`]) {
-        expect(doneFor({ error: text })).toMatchObject({ outcome: "error", isError: true, errorText: text });
+        expect(doneFor({ error: text })).toMatchObject({ outcome: "error", isError: true, errorText: TOOL_FAILED });
       }
-      expect(doneFor({ error: "x", message: PENDING })).toMatchObject({ outcome: "error", isError: true, errorText: "x" });
+      expect(doneFor({ error: "x", message: PENDING })).toMatchObject({ outcome: "error", isError: true, errorText: TOOL_FAILED });
     });
 
     it("the response stays verbatim in content", () => {
@@ -4383,13 +4383,15 @@ describe("createAdkNormalizer — the host-error sentinel (SPEC §8.0 host oblig
     folds(out);
   });
 
-  it("a sentinel built from the caught Error keeps the Error's message", () => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
-    const caught = Object.assign(new Error("LLM call limit reached"), { type: ADK_HOST_ERROR_TYPE, code: "max_llm_calls" });
-    const out = [...n.push(toJsonValue(event([{ text: "working" }], {}))), ...n.push(caught as unknown as JsonValue), ...n.flush()];
-    expect(terminals(out)).toEqual([expect.objectContaining({ type: "turn.error", code: "max_llm_calls", message: "LLM call limit reached" })]);
-    expect(JSON.stringify(out)).not.toContain("stack");
-    folds(out);
+  it("a sentinel built from the caught Error has the fixed text, and the Error's own with carryErrorText", () => {
+    for (const [carryErrorText, message] of [[false, REQUEST_FAILED], [true, "LLM call limit reached"]] as const) {
+      const n = createAdkNormalizer({ invokeId: "adk", carryErrorText });
+      const caught = Object.assign(new Error("LLM call limit reached"), { type: ADK_HOST_ERROR_TYPE, code: "max_llm_calls", usage: { inputTokens: 3 } });
+      const out = [...n.push(toJsonValue(event([{ text: "working" }], {}))), ...n.push(caught as unknown as JsonValue), ...n.flush()];
+      expect(terminals(out)).toEqual([expect.objectContaining({ type: "turn.error", code: "max_llm_calls", message, usage: { inputTokens: 3 } })]);
+      expect(JSON.stringify(out)).not.toContain("stack");
+      folds(out);
+    }
   });
 
   it("with no turn open, a fresh terminal turn carries the error (never start-less)", () => {
@@ -5257,7 +5259,7 @@ describe("createAdkNormalizer — a Live turnComplete right after a tool respons
     const n = createAdkNormalizer({ invokeId: "adk" });
     const pushed = errored.flatMap((e) => n.push(toJson(e)));
     const flushed = n.flush();
-    expect(pushed.filter((e) => e.type === "error")).toEqual([expect.objectContaining({ code: "UNAVAILABLE", message: "live session dropped" })]);
+    expect(pushed.filter((e) => e.type === "error")).toEqual([expect.objectContaining({ code: "UNAVAILABLE", message: REQUEST_FAILED })]);
     expect(flushed.filter((e) => e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort")).toEqual([
       expect.objectContaining({ type: "turn.error", code: "UNAVAILABLE" }),
     ]);
@@ -5418,11 +5420,11 @@ describe("createAdkNormalizer — a pause is signalled by a final response of th
   it("after an in-band invocation error, another agent's final response leaves the pause unsignalled: the turn closes with the item 35 turn.error, never paused; the pausing agent's closes paused, then the error on a new turn", () => {
     for (const i of [0, 1]) {
       expect(terminals([...ask, inBandError(i), final("third", i)], true, i), `#${i}`).toEqual([
-        expect.objectContaining({ type: "turn.error", code: "E_X", message: `boom ${i}` }),
+        expect.objectContaining({ type: "turn.error", code: "E_X", message: REQUEST_FAILED }),
       ]);
       expect(terminals([...ask, inBandError(i), final("second", i)], true, i), `#${i}`).toEqual([
         expect.objectContaining({ type: "turn.done", outcome: expect.objectContaining({ type: "paused" }) }),
-        expect.objectContaining({ type: "turn.error", code: "E_X", message: `boom ${i}` }),
+        expect.objectContaining({ type: "turn.error", code: "E_X", message: REQUEST_FAILED }),
       ]);
     }
   });
@@ -5442,14 +5444,14 @@ describe("createAdkNormalizer — an in-band error close carries the turn's usag
       },
     ]);
     const err = out.find((e) => e.type === "turn.error");
-    expect(err).toMatchObject({ type: "turn.error", code: "UNAVAILABLE", message: "model overloaded", usage: { inputTokens: 24, outputTokens: 2, totalTokens: 26 } });
+    expect(err).toMatchObject({ type: "turn.error", code: "UNAVAILABLE", message: REQUEST_FAILED, usage: { inputTokens: 24, outputTokens: 2, totalTokens: 26 } });
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
   it("an error event with no usage anywhere in the turn closes turn.error with no usage key, as before", () => {
     const out = run([{ invocationId: "inv_fixture_1", errorCode: "UNAVAILABLE", errorMessage: "model overloaded" }]);
     const err = out.find((e) => e.type === "turn.error");
-    expect(err).toMatchObject({ type: "turn.error", code: "UNAVAILABLE", message: "model overloaded" });
+    expect(err).toMatchObject({ type: "turn.error", code: "UNAVAILABLE", message: REQUEST_FAILED });
     expect(err !== undefined && "usage" in err).toBe(false);
   });
 });
@@ -5489,12 +5491,12 @@ describe("createAdkNormalizer — ADK in-band invocation errors (§8.0 item 35):
     for (const host of [false, true]) {
       const { perNative, tail, flushed, all } = feed([failure("429", { usageMetadata: u(4, 0) }), answer("Second agent answered.", { usageMetadata: u(10, 3) })], host);
       expect(perNative[0]!.filter((e) => e.type === "error"), `host=${host}`).toEqual([
-        expect.objectContaining({ code: "429", message: "429 message", turnId: "turn_adk_inv_fixture_1" }),
+        expect.objectContaining({ code: "429", message: REQUEST_FAILED, turnId: "turn_adk_inv_fixture_1" }),
       ]);
       expect(terminals(perNative.flat()), `host=${host}`).toEqual([]);
       const end = host ? tail : flushed;
       expect(terminals(end), `host=${host}`).toEqual([
-        expect.objectContaining({ type: "turn.error", code: "429", message: "429 message", usage: expect.objectContaining({ inputTokens: 14, outputTokens: 3 }) }),
+        expect.objectContaining({ type: "turn.error", code: "429", message: REQUEST_FAILED, usage: expect.objectContaining({ inputTokens: 14, outputTokens: 3 }) }),
       ]);
       expect(flushed.some((e) => e.type === "error"), `host=${host}`).toBe(false);
       expect(all.flatMap((e) => (e.type === "text.delta" ? [e.delta] : []))).toEqual(["Second agent answered."]);

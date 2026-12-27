@@ -516,7 +516,7 @@ export async function loadFrameworkDeps(
     // and feeds it to the facet through its opt-in, as replay.ts does with a
     // recorded marker. Every committed ADK golden replays byte-identically
     // with or without it, so plain re-captures are safe.
-    createNormalizer: () => createAdkNormalizer({ invokeId: "adk", hostCompletion: true }),
+    createNormalizer: () => createAdkNormalizer({ invokeId: "adk", hostCompletion: true, carryErrorText: true }),
     hostCompletion: true,
   };
 }

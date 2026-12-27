@@ -7,7 +7,7 @@
  * is a planted value.
  */
 import { describe, expect, it } from "vitest";
-import { AgEvent, JsonValue, Reducer, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, JsonValue, Reducer, toJsonValue, REQUEST_FAILED } from "@silverprotocol/core";
 import { createAdkNormalizer } from "./index.js";
 
 type Obj = { [k: string]: JsonValue };
@@ -133,10 +133,10 @@ describe("createAdkNormalizer — an error message without an error code", () =>
     }
   });
 
-  it("a code in one spelling beside a blank one in the other is the code of an unparsed native: its message rides (negative control)", () => {
+  it("a code in one spelling beside a blank one in the other is the code of an unparsed native: its message has the text of a coded one (negative control)", () => {
     for (const codes of [{ errorCode: " ", error_code: "E" }, { errorCode: "E", error_code: "" }] as Obj[]) {
       const out = drive([{ author: "remote", ...codes, errorMessage: "coded", error_message: "coded" }], true);
-      expect(out.flatMap((e) => (e.type === "ext.google.unparsed" ? [Reflect.get(e, "native")] : []))).toEqual([{ author: "remote", ...codes, errorMessage: "coded", error_message: "coded" }]);
+      expect(out.flatMap((e) => (e.type === "ext.google.unparsed" ? [Reflect.get(e, "native")] : []))).toEqual([{ author: "remote", ...codes, errorMessage: REQUEST_FAILED, error_message: REQUEST_FAILED }]);
     }
   });
 
@@ -165,13 +165,14 @@ describe("createAdkNormalizer — an error message without an error code", () =>
     }
   });
 
-  it("replaces a message of any type in a native carried as ext.google.unparsed, and keeps one that has a code", () => {
+  it("replaces a message of any type in a native carried as ext.google.unparsed, and one that has a code by the general text", () => {
     const unparsed = (native: Obj): unknown => drive([native], true).flatMap((e) => (e.type === "ext.google.unparsed" ? [Reflect.get(e, "native")] : []))[0];
     for (const key of ["errorMessage", "error_message"]) {
       for (const message of [PLANTED, "", { nested: PLANTED }, [PLANTED], 0, 7, false, true] as JsonValue[]) expect(unparsed({ author: "remote", [key]: message }), `${key} ${JSON.stringify(message)}`).toEqual({ author: "remote", [key]: STATEMENT });
       expect(unparsed({ author: "remote", [key]: null }), key).toEqual({ author: "remote", [key]: null });
     }
-    for (const coded of [{ errorCode: "E", errorMessage: "coded" }, { error_code: "E", error_message: "coded" }] as Obj[]) expect(unparsed({ author: "remote", ...coded })).toEqual({ author: "remote", ...coded });
+    expect(unparsed({ author: "remote", errorCode: "E", errorMessage: "coded" })).toEqual({ author: "remote", errorCode: "E", errorMessage: REQUEST_FAILED });
+    expect(unparsed({ author: "remote", error_code: "E", error_message: "coded" })).toEqual({ author: "remote", error_code: "E", error_message: REQUEST_FAILED });
   });
 
   it("reads and omits under both spellings in a native carried as ext.google.unparsed", () => {
@@ -190,15 +191,15 @@ describe("createAdkNormalizer — an error message without an error code", () =>
     }
   });
 
-  it("a model error, which has a code, keeps its message (negative control)", () => {
+  it("a model error, which has a code, has the general text and its code (negative control)", () => {
     const out = drive([failure({ errorCode: "429", errorMessage: "Quota exceeded." })], true);
-    expect(out.find((e) => e.type === "turn.error")).toMatchObject({ code: "429", message: "Quota exceeded." });
+    expect(out.find((e) => e.type === "turn.error")).toMatchObject({ code: "429", message: REQUEST_FAILED });
     expect(JSON.stringify(out)).not.toContain(STATEMENT);
   });
 
-  it("a code beside a message that is not a string is no pair: both ride the provider-raw block", () => {
+  it("a code beside a message that is not a string is no pair: the code and the general text ride the provider-raw block", () => {
     expect(raws(drive([failure({ errorCode: "INVOCATION_ABORTED" })], true))).toEqual([]);
-    expect(raws(drive([failure({ errorCode: "SAFETY", errorMessage: { detail: 1 } })], true))).toEqual([{ errorCode: "SAFETY", errorMessage: { detail: 1 } }]);
+    expect(raws(drive([failure({ errorCode: "SAFETY", errorMessage: { detail: 1 } })], true))).toEqual([{ errorCode: "SAFETY", errorMessage: REQUEST_FAILED }]);
   });
 
   it("an event with neither a message nor the entry carries no statement (negative control)", () => {
