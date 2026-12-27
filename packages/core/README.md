@@ -68,7 +68,7 @@ const { messages, turns, artifacts, memory } = reducer.result();
 console.log(AGJSON_VERSION, messages);
 ```
 
-`ingestAgEvents` validates raw wire objects against `AgEvent` and never throws
+`ingestAgEvents` validates a list of raw wire objects against `AgEvent` and never throws, whatever an entry holds
 (the consumer posture). Unknown fields pass through at every depth. An event it
 cannot validate (a newer event type, an unknown enum value, a malformed known
 type) is not folded: it rides in place as `{type: "ext.agjson.ignored", seq,

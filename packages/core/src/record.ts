@@ -85,7 +85,23 @@ const isObject = (v: JsonValue): v is JsonObject => v !== null && typeof v === "
 
 /** A value as a report can carry it: a JSON value is copied verbatim; a
  *  non-JSON one (never read from JSON storage) is made JSON-safe. */
-const reportRaw = (v: unknown): JsonValue => (isStoredJson(v) ? copyJson(v) : toJsonValueSafe(v));
+function reportRaw(v: unknown): JsonValue {
+  try {
+    if (isStoredJson(v)) return copyJson(v);
+  } catch {
+    // It threw when it was read again: the safe form below.
+  }
+  return toJsonValueSafe(v);
+}
+
+/** What `read` gives, or the whole value reported when it throws while it is read, as no JSON value does. */
+function orReported<T extends { reports: AgRecordReport[] }>(raw: unknown, read: () => T, unread: (reports: AgRecordReport[]) => T): T {
+  try {
+    return read();
+  } catch {
+    return unread([report([], raw)]);
+  }
+}
 
 function report(path: (string | number)[], raw: unknown, ignoredType?: string): AgRecordReport {
   return { path, ...(ignoredType !== undefined ? { ignoredType } : {}), raw: reportRaw(raw) };
@@ -97,6 +113,10 @@ function report(path: (string | number)[], raw: unknown, ignoredType?: string): 
  * `value` and one report at path `[]`.
  */
 export function readStoredAgMessage(raw: unknown): AgRecordRead<AgMessage> {
+  return orReported(raw, () => readMessage(raw), (reports) => ({ reports }));
+}
+
+function readMessage(raw: unknown): AgRecordRead<AgMessage> {
   if (!isStoredJson(raw) || !isObject(raw) || !Array.isArray(raw["content"])) return { reports: [report([], raw)] };
   const kept: JsonValue[] = [];
   const reports: AgRecordReport[] = [];
@@ -126,6 +146,10 @@ export function readStoredAgMessage(raw: unknown): AgRecordRead<AgMessage> {
 
 /** Read an array of stored `AgMessage`s: each unreadable message or element is omitted and reported, prefixed with its index. */
 export function readStoredAgMessages(raws: readonly unknown[]): AgRecordsRead<AgMessage> {
+  return orReported(raws, () => readMessages(raws), (reports) => ({ value: [], reports }));
+}
+
+function readMessages(raws: readonly unknown[]): AgRecordsRead<AgMessage> {
   if (!Array.isArray(raws)) return { value: [], reports: [report([], raws)] };
   const value: AgMessage[] = [];
   const reports: AgRecordReport[] = [];
@@ -139,12 +163,21 @@ export function readStoredAgMessages(raws: readonly unknown[]): AgRecordsRead<Ag
 
 /** Read an array of stored `AgMemoryRecord`s: a record that fails (an undefined `scope`, a missing `value`, …) is omitted and reported at `[i]`. */
 export function readStoredAgMemoryRecords(raws: readonly unknown[]): AgRecordsRead<AgMemoryRecord> {
+  return orReported(raws, () => readMemoryRecords(raws), (reports) => ({ value: [], reports }));
+}
+
+function readMemoryRecords(raws: readonly unknown[]): AgRecordsRead<AgMemoryRecord> {
   if (!Array.isArray(raws)) return { value: [], reports: [report([], raws)] };
   const value: AgMemoryRecord[] = [];
   const reports: AgRecordReport[] = [];
   raws.forEach((raw, i) => {
-    if (isStoredJson(raw) && isObject(raw) && passes(AgMemoryRecord, raw)) value.push(copyJson(raw) as unknown as AgMemoryRecord);
-    else reports.push(report([i], raw));
+    const kept = orReported<AgRecordRead<AgMemoryRecord>>(
+      raw,
+      () => (isStoredJson(raw) && isObject(raw) && passes(AgMemoryRecord, raw) ? { value: copyJson(raw) as unknown as AgMemoryRecord, reports: [] } : { reports: [report([], raw)] }),
+      (r) => ({ reports: r }),
+    );
+    if (kept.value !== undefined) value.push(kept.value);
+    for (const rep of kept.reports) reports.push({ ...rep, path: [i, ...rep.path] });
   });
   return { value, reports };
 }

@@ -199,3 +199,43 @@ describe("checkAgInput — draft.4 §0.2, workspace#20 decision 6 (§10 item N, 
     });
   });
 });
+
+/** `target`, but every read from the given one on throws, as an object that breaks while it is read does. */
+function breaksAtRead(target: object, reads: number): object {
+  let left = reads;
+  const read = <A extends unknown[], R>(f: (...args: A) => R) => (...args: A): R => {
+    if (left-- <= 0) throw new Error("unreadable");
+    return f(...args);
+  };
+  return new Proxy(target, {
+    get: read(Reflect.get),
+    has: read(Reflect.has),
+    ownKeys: read(Reflect.ownKeys),
+    getOwnPropertyDescriptor: read(Reflect.getOwnPropertyDescriptor),
+    getPrototypeOf: read(Reflect.getPrototypeOf),
+  });
+}
+
+function revoked(target: object): object {
+  const { proxy, revoke } = Proxy.revocable(target, {});
+  revoke();
+  return proxy;
+}
+
+describe("checkAgInput never throws, whatever it is given", () => {
+  const input = { protocol: "agjson", version: AGJSON_VERSION, threadId: "th", turnId: "t", kind: "start", messages: [{ id: "m", role: "user", content: [{ type: "text", text: "a" }] }] };
+
+  it("an input that can't be read is malformed", () => {
+    for (const v of [revoked({}), revoked([]), breaksAtRead(input, 0)]) expect(checkAgInput(v)).toMatchObject({ ok: false, code: "malformed", path: [] });
+  });
+
+  it("an input that breaks at any later read is accepted whole or rejected", () => {
+    const seen = new Set<boolean>();
+    for (let reads = 0; reads < 400; reads++) {
+      const r = checkAgInput(breaksAtRead(input, reads));
+      seen.add(r.ok);
+      if (r.ok) expect(r.input).toEqual(input);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+});
