@@ -103,10 +103,9 @@ const SKIPPED: Row[] = [
   }),
   ...[screenshot, patched, computed, output({ type: "shell_call_output", output: [] })].map((native, i): Row => [`the call id of result ${i}`, [created, completed, native], native, `${RAW_ITEM}callId`, true]),
   ["the call id of a handoff", [created, added, argsDone, completed, handoffAsked, handedOff], handedOff, `${RAW_ITEM}callId`, true],
-  // Without a call id the ask names the item.
   ...builtins.slice(0, 3).map((rawItem): Row => {
     const ask = item("tool_approval_requested", { rawItem });
-    return [`the call id of an ask for a ${String(rawItem["type"])}`, [created, completed, ask], ask, `${RAW_ITEM}callId`, false];
+    return [`the call id of an ask for a ${String(rawItem["type"])}`, [created, completed, ask], ask, `${RAW_ITEM}callId`, true];
   }),
 ];
 const hostedAsk = item("tool_approval_requested", { rawItem: { type: "hosted_tool_call", id: "mcpr_1", name: "mcp_approval_request" } });
@@ -184,7 +183,7 @@ describe("a member of another type", () => {
   it("an ask with an unreadable call id never names another call", () => {
     const ask = item("tool_approval_requested", { rawItem: { type: "function_call", id: "fc_1", callId: "c1", name: "look_up", arguments: "{}" } });
     expect(checkedRun([created, added, argsDone, completed, ask]).find((e) => e.type === "hitl.ask")).toMatchObject({ toolCallId: "c1" });
-    for (const value of WRONG) expect(has(checkedRun([created, added, argsDone, completed, put(ask, `${RAW_ITEM}callId`, value)]), "hitl.ask")).toBe(false);
+    for (const value of [...WRONG, null]) expect(has(checkedRun([created, added, argsDone, completed, put(ask, `${RAW_ITEM}callId`, value)]), "hitl.ask")).toBe(false);
   });
 
   it("the turn of an ask that is not sent ends as aborted, not as paused", () => {

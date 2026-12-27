@@ -77,7 +77,9 @@ function membersOf(name: JsonValue | undefined, body: JsonValue): Members | unde
   if (name === "tool_search_called") return { optional: ["rawItem.id"] };
   if (name === "handoff_occurred") return { required: ["rawItem.callId"], expected: ["targetAgent.name"] };
   if (name === "tool_approval_requested") {
-    // The ask names its call by the first id there is. Another id could name another call.
+    // The ask names its call: a hosted one by its item id, any other by its call id. Another
+    // id could name another call, or one the client doesn't know.
+    if (typeof type === "string" && type !== "hosted_tool_call" && Object.hasOwn(CALLS, type)) return { required: ["rawItem.callId"] };
     const id = ["rawItem.callId", "rawItem.id"].find((path) => (read(body, path) ?? null) !== null);
     return id === undefined ? {} : { required: [id] };
   }

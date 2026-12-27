@@ -336,10 +336,11 @@ message `normalizer error` in its place. The rest of the run goes on. A usage nu
 out without one (see "Usage").
 
 - **A tool call or a result:** if a call or its result is left out, its turn can end with
-  `turn.abort`, although the run went well.
+  `turn.abort`, although the run went well. A tool may have run, so check what ran before you
+  try again.
 - **An approval request:** if the id of its call can't be read, no question is sent, because it
-  could name another call. The turn ends with `turn.abort`, not as paused. So after an `error`,
-  look at `stream.interruptions` on your server: it lists every request that still waits.
+  could name another call. The turn doesn't end as paused. So after an `error`, look at
+  `stream.interruptions` on your server: it lists every request that still waits.
 
 ## When you stop a run
 
