@@ -15,7 +15,7 @@
       "framework": "@openai/agents",
       "frameworkVersion": "0.18.0",
       "model": null,
-      "date": "2026-09-28",
+      "date": "2026-09-27",
       "script": {
         "files": {
           "src/openai-hosted-fixtures.gen.test.ts": "a8603fc9e708cebb"

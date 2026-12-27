@@ -39,7 +39,7 @@
       "framework": "@google/adk",
       "frameworkVersion": "2.7.0",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": {
         "files": {
           "src/adk-p124-fixtures.gen.test.ts": "d58386fc7c3d0ab6"

@@ -122,7 +122,7 @@
       "framework": "@google/adk",
       "frameworkVersion": "2.7.0",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": {
         "files": {
           "src/adk-pause-fixtures.gen.test.ts": "85945615e8a7b940",

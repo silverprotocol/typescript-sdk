@@ -9,7 +9,7 @@
       "framework": "ai",
       "frameworkVersion": "6.0.0",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": null,
       "note": "The script with the written OpenAI Responses streams isn't in this repository.",
       "knownFaults": [
@@ -25,7 +25,7 @@
       "framework": "ai",
       "frameworkVersion": "6.0.353",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": null,
       "note": "The script with the written OpenAI Responses streams isn't in this repository.",
       "knownFaults": [
@@ -41,7 +41,7 @@
       "framework": "ai",
       "frameworkVersion": "7.0.130",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": null,
       "note": "The script with the written OpenAI Responses streams isn't in this repository.",
       "knownFaults": [
@@ -57,7 +57,7 @@
       "framework": "ai",
       "frameworkVersion": "7.1.7",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": null,
       "note": "The script with the written OpenAI Responses streams isn't in this repository.",
       "knownFaults": [

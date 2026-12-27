@@ -322,7 +322,7 @@
       "framework": "@google/adk",
       "frameworkVersion": "2.7.0",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": {
         "files": {
           "src/adk-oracle-fixtures.gen.test.ts": "e0fe92d1589f01c9",

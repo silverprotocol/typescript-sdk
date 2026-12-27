@@ -131,7 +131,7 @@
       "framework": "@google/adk",
       "frameworkVersion": "2.7.0",
       "model": null,
-      "date": "2026-12-26",
+      "date": "2026-12-25",
       "script": {
         "files": {
           "src/adk-error-fixtures.gen.test.ts": "7d0a9ed63bef5d4c",

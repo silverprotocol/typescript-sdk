@@ -211,7 +211,7 @@ in the folder is in exactly one entry:
 | `kind` | `scripted`: the real framework ran, but a script answered in the model's place. `live`: a real model answered. `unknown`: nobody can say; `note` says what is missing. |
 | `framework`, `frameworkVersion` | The version that wrote the file. A kept folder such as `adk-error-2.5.0` can hold files that an earlier version wrote: they were still right at the version in its name. |
 | `model` | The model of a live run; `null` for a scripted one. |
-| `date` | The day of the recording, or the day it was committed if nobody wrote the first one down. |
+| `date` | The day of the recording (UTC), or the day it was committed if nobody wrote the first one down. |
 | `script` | The scripts that made it, each with its hash on that day, and whether they have changed since. `null` for a live run, or if `note` says where the script is. |
 | `knownFaults` | Where the file differs from what the framework sent, or from what its name says. |
 
@@ -409,7 +409,7 @@ natives apart from run ids and timestamps. No generator gate rewrites these
 files.
 
 `packages/e2e/fixtures/vercel-signed/streams.json` holds four LIVE tool loops
-through the AI SDK (2026-12-26): `@ai-sdk/anthropic` 3.0.150 and 4.0.128 with
+through the AI SDK (2026-12-25): `@ai-sdk/anthropic` 3.0.150 and 4.0.128 with
 `claude-haiku-4-5` and extended thinking, and `@ai-sdk/google` 3.0.156 and 4.0.149
 with `gemini-3.8-flash`, on `ai` 6.0.353 and 7.1.7. They are `fullStream` parts,
 trimmed: signatures are replaced by `SIGNED-…` markers and ids by short ones, one
