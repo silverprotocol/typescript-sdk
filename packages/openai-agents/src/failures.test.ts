@@ -129,6 +129,23 @@ describe("what always goes out, without known forms of keys", () => {
     }
   });
 
+  it("a call that was cancelled beside one that threw: its own fixed word, and nothing of what the other threw", () => {
+    const cancelled = [
+      item("tool_output", { type: "shell_call_output", callId: "c2", status: "incomplete", output: [{ stdout: "", stderr: "aborted", outcome: { type: "timeout" } }] }),
+      item("tool_output", { type: "apply_patch_call_output", callId: "c3", status: "failed", output: "aborted" }),
+    ];
+    const natives = [...shell([entry("", REASON, null)]), ...cancelled];
+    // The control: what the other one threw is in the run.
+    expect(JSON.stringify(natives)).toContain("city service");
+    const { events, all } = run(natives);
+    expect(all).not.toContain("city service");
+    expect(events.flatMap((e) => (e.type === "tool.done" ? [[e.toolCallId, e.content]] : []))).toEqual([
+      ["c1", [{ type: "text", text: TOOL_FAILED }]],
+      ["c2", [{ type: "text", text: "aborted" }]],
+      ["c3", [{ type: "text", text: "aborted" }]],
+    ]);
+  });
+
   it("the notice of a failed reply: the whole object, and its explanation", () => {
     const text = `Bearer ${KEY}`;
     const misalignment = { detailed_explanation: `Held back. ${text}`, error_type: text, review_target: text, steer: { message: text }, later: [{ note: text }], count: 1 };
