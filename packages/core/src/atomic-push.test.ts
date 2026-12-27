@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toJsonValueSafe } from "./wire.js";
 import { AgEvent } from "./agjson.js";
 import { Reducer } from "./reduce.js";
 import { StreamAssembler, type Normalizer } from "./stream-assembler.js";
@@ -333,5 +334,32 @@ describe("withAtomicPush: what the journal remembers", () => {
     const texts = (evs: AgEvent[]) => evs.filter((e) => e.type === "text.delta").length;
     expect(texts(run(withAtomicPush(once), natives))).toBe(1);
     expect(texts(run(withAtomicPush(once, { remember: short }), natives))).toBe(2);
+  });
+});
+
+it("a host error that holds itself, or a member that throws, does no harm", () => {
+  const loop = Object.assign(new Error("m"), { type: "__host_error__", usage: {} as Record<string, unknown> });
+  loop.usage["self"] = loop;
+  Object.defineProperty(loop, "guardrail", { get: () => { throw new Error("no"); } });
+  expect(toJsonValueSafe(loop)).toMatchObject({ type: "__host_error__", message: "m" });
+});
+
+describe("withAtomicPush: a thrown error that the app marked as its host error", () => {
+  const seen = (errorMessages?: boolean): unknown[] => {
+    const got: unknown[] = [];
+    const n = withAtomicPush(() => ({ push: (native) => (got.push(native), []), flush: () => [] }), errorMessages === undefined ? {} : { errorMessages });
+    const usage = { inputTokens: 3, outputTokens: 4 };
+    n.push(Object.assign(new Error("why: Bearer Fake7739abcdefgh1"), { type: "__host_error__", code: "E1", usage, guardrail: { name: "g" }, headers: { a: "Fake7739" } }));
+    n.push(Object.assign(new Error("other"), { type: "later", usage }));
+    return got;
+  };
+  it("keeps its code, usage and guardrail, and nothing else it holds", () => {
+    expect(seen()).toEqual([
+      { type: "__host_error__", message: "why: Bearer [removed]", code: "E1", usage: { inputTokens: 3, outputTokens: 4 }, guardrail: { name: "g" } },
+      { name: "Error", message: "other", type: "later" },
+    ]);
+  });
+  it("without the words when they stay behind", () => {
+    expect(seen(false)[0]).toEqual({ type: "__host_error__", code: "E1", usage: { inputTokens: 3, outputTokens: 4 }, guardrail: { name: "g" } });
   });
 });

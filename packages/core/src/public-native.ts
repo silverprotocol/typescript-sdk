@@ -56,7 +56,7 @@ const address = (v: string): string =>
   withoutUserinfo(v).split(/(?=[?&#;])/).map((part) => {
     const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
     if (name === undefined) return withoutKeys(part);
-    if (SIGNS.test(name)) return part;
+    if (SIGNS.test(name) && !/^sk-/.test(value!)) return part;
     return isCredential(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeys(value!)}`;
   }).join("");
 
@@ -115,7 +115,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
   };
 
   const isError = (v: Members): boolean => {
-    if (isText(v["name"]) && /^[A-Z]\w*(?:Error|Exception)$/.test(v["name"]) && !Object.keys(v).some((k) => OF_A_TOOL.has(plain(k)))) return true;
+    if (isText(v["name"]) && /^(?:[A-Z]\w*)?(?:Error|Exception)$/.test(v["name"]) && !Object.keys(v).some((k) => OF_A_TOOL.has(plain(k)))) return true;
     return isText(v["message"]) && isText(v["type"]) && /^(?:error|exception)$/i.test(v["type"]);
   };
 

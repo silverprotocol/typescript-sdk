@@ -29,6 +29,29 @@ import { isJsonValue, toJsonValue, toJsonValueSafe } from "./wire.js";
  */
 export const NORMALIZER_ERROR_MESSAGE = "normalizer error";
 
+/** What a host error holds beside its message. Every other member of a thrown error stays behind. */
+const OF_A_HOST_ERROR = ["code", "usage", "guardrail", "invocationId"];
+
+/**
+ * An `Error` that the app marked as its host error
+ * (`Object.assign(error, { type: "__host_error__", usage })`), as the plain object it stands for: of
+ * any other `Error` only the short facts are read, and its usage would be lost.
+ */
+function plainHostError(native: unknown, withMessage: boolean): unknown {
+  try {
+    if (!(native instanceof Error) || Reflect.get(native, "type") !== "__host_error__") return native;
+    const out: Record<string, unknown> = { type: "__host_error__", ...(toJsonValueSafe(native, { errorMessages: withMessage }) as object) };
+    delete out["name"];
+    for (const member of OF_A_HOST_ERROR) {
+      const value: unknown = Reflect.get(native, member);
+      if (value !== undefined && out[member] === undefined) out[member] = value;
+    }
+    return out;
+  } catch {
+    return native;
+  }
+}
+
 /** The guard's `code`: the thrown value's constructor NAME only, never its
  *  message (a SyntaxError quotes its input) and never the native.
  *
@@ -225,7 +248,7 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
   return {
     push(native: unknown): AgEvent[] {
       try {
-        const n: unknown = normalize ? toJsonValueSafe(native, opts.errorMessages === false ? { errorMessages: false } : {}) : native;
+        const n: unknown = normalize ? toJsonValueSafe(plainHostError(native, opts.errorMessages !== false), opts.errorMessages === false ? { errorMessages: false } : {}) : native;
         const evs = inner.push(n);
         journal.push(remember(normalize || isJsonValue(n) ? toJsonValue(n as JsonValue) : n));
         return deliver(evs);
