@@ -183,6 +183,14 @@ function readThinkingTokens(usage: unknown): number | undefined {
   return typeof thinking === "number" ? thinking : undefined;
 }
 
+// A usage number, or undefined for anything that isn't a real number: NaN and
+// Infinity have no form in JSON and become null, and a client refuses the event
+// that holds one, so its message or turn would stay open. The other numbers of
+// the same usage are kept.
+function realNumber(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+}
+
 // draft.5 §4 (input side): `inputTokens` counts EVERY input token the provider
 // processed, cache reads and writes included, and `cacheReadTokens` /
 // `cacheWriteTokens` are its breakdowns. Anthropic's `input_tokens` EXCLUDES
@@ -196,7 +204,7 @@ function readThinkingTokens(usage: unknown): number | undefined {
 // frame never makes NaN). The facet never subtracts a cache counter out.
 function inclusiveInput(input: unknown, cacheRead: unknown, cacheWrite: unknown): number | undefined {
   if (typeof input !== "number") return undefined;
-  return input + (typeof cacheRead === "number" ? cacheRead : 0) + (typeof cacheWrite === "number" ? cacheWrite : 0);
+  return realNumber(input + (realNumber(cacheRead) ?? 0) + (realNumber(cacheWrite) ?? 0));
 }
 
 // The cache breakdown keys of an AgUsage: each present only when its native
@@ -236,11 +244,11 @@ function nativeInput(
 function mapModelUsage(mu: SDKModelUsage): AgUsage {
   return {
     inputTokens: inclusiveInput(mu.inputTokens, mu.cacheReadInputTokens, mu.cacheCreationInputTokens),
-    outputTokens: mu.outputTokens,
+    outputTokens: realNumber(mu.outputTokens),
     ...cacheBreakdown(mu.cacheReadInputTokens, mu.cacheCreationInputTokens),
-    ...(mu.thinkingTokens !== undefined ? { reasoningTokens: mu.thinkingTokens } : {}),
-    costUsd: mu.costUSD,
-    serverToolRequests: mu.webSearchRequests,
+    ...(realNumber(mu.thinkingTokens) !== undefined ? { reasoningTokens: mu.thinkingTokens } : {}),
+    costUsd: realNumber(mu.costUSD),
+    serverToolRequests: realNumber(mu.webSearchRequests),
     cumulative: true,
   };
 }
@@ -258,7 +266,7 @@ function serverToolRequestCount(usage: unknown): number | undefined {
   if (!isJsonObject(stu)) return undefined;
   const search = stu["web_search_requests"];
   const fetch = stu["web_fetch_requests"];
-  return typeof search === "number" && typeof fetch === "number" ? search + fetch : undefined;
+  return typeof search === "number" && typeof fetch === "number" ? realNumber(search + fetch) : undefined;
 }
 
 // A result frame's usage → the turn terminal's usage. Its token counters are
@@ -286,11 +294,11 @@ function mapTurnUsage(
   const reasoningTokens = readThinkingTokens(usage);
   return {
     inputTokens: inclusiveInput(usage.input_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens),
-    outputTokens: usage.output_tokens,
+    outputTokens: realNumber(usage.output_tokens),
     ...cacheBreakdown(usage.cache_read_input_tokens, usage.cache_creation_input_tokens),
     ...(reasoningTokens !== undefined ? { reasoningTokens } : {}),
     serverToolRequests: serverToolRequestCount(usage),
-    costUsd: totalCostUsd,
+    costUsd: realNumber(totalCostUsd),
     // The scope labels the cost, so it rides only beside a numeric costUsd.
     ...(typeof totalCostUsd === "number" ? { costScope: "query" } : {}),
     cumulative: false,
@@ -304,7 +312,7 @@ function mapMessageUsage(usage: BetaMessageT["usage"]): AgUsage {
   const reasoningTokens = readThinkingTokens(usage);
   return {
     inputTokens: inclusiveInput(usage.input_tokens, usage.cache_read_input_tokens, usage.cache_creation_input_tokens),
-    outputTokens: usage.output_tokens,
+    outputTokens: realNumber(usage.output_tokens),
     ...cacheBreakdown(usage.cache_read_input_tokens, usage.cache_creation_input_tokens),
     ...(reasoningTokens !== undefined ? { reasoningTokens } : {}),
     cumulative: true,
@@ -1503,9 +1511,10 @@ function resultMetaPayload(msg: SDKResultMsg, closesAsError: boolean): { [k: str
 // discriminant-validated only, so every call goes through this guard (Tenet 6:
 // a malformed frame must not throw out of push()); absent ⇒ no usage key.
 // The guard covers each property `mapTurnUsage` reads unguarded: the `usage`
-// object and its minimal real shape (numeric input/output token counts, so an
+// object and its minimal real shape (an input or output token count, so an
 // empty `usage: {}` stays "no usage" as before), the `modelUsage` object and
-// each of its entries (`mapModelUsage`), and `total_cost_usd`.
+// each of its entries (`mapModelUsage`), and `total_cost_usd`. A count or a cost that isn't a real
+// number is left out on its own (`realNumber`).
 // `server_tool_use` is NOT required: `serverToolRequestCount` reads it totally,
 // so a leaner producer that omits it keeps the rest of its usage.
 function guardedTurnUsage(msg: SDKResultMsg): AgUsage | undefined {
@@ -1514,11 +1523,10 @@ function guardedTurnUsage(msg: SDKResultMsg): AgUsage | undefined {
   const rawUsage = raw["usage"];
   const rawModelUsage = raw["modelUsage"];
   return isJsonObject(rawUsage) &&
-    typeof rawUsage["input_tokens"] === "number" &&
-    typeof rawUsage["output_tokens"] === "number" &&
+    ("input_tokens" in rawUsage || "output_tokens" in rawUsage) &&
     isJsonObject(rawModelUsage) &&
     Object.values(rawModelUsage).every(isJsonObject) &&
-    typeof raw["total_cost_usd"] === "number"
+    "total_cost_usd" in raw
     ? mapTurnUsage(msg.usage, msg.total_cost_usd, msg.modelUsage)
     : undefined;
 }

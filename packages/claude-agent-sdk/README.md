@@ -475,6 +475,8 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
   `output_tokens` is a placeholder for a count the SDK reports on the result,
   so `message.end.usage` omits `outputTokens`; the turn terminal carries the
   turn's output count.
+- **A usage number that isn't a real number** (`NaN`, `Infinity`, `null` or a
+  text) is left out, with no event of its own. The other numbers still arrive.
 - **Error results** carry their usage too: tokens, cost and the per-model split
   are on the `turn.error`, also when a turn or budget limit stops the run. A run
   that never called the model carries none.
