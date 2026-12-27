@@ -56,7 +56,7 @@
  * `actions.state_delta`, `long_running_tool_ids`, `turn_complete`, …) is not
  * read. A native that is not an ADK event rides `ext.google.unparsed` whole,
  * less the metadata entries and the state entries under ADK's reserved names,
- * each in both spellings. This fixture contract is the camelCase wire projection.
+ * each in both spellings, and less credentials (reduceCarriedOrThrow). This fixture contract is the camelCase wire projection.
  *
  * NOTE on turn ids across invokes: a turn id is `turn_<invokeId>_<invocationId>`,
  * and its message id `msg_<turnId>`. ADK's `invocationId` alone is not unique
@@ -132,7 +132,7 @@ import {
 } from "./auth-objects.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
-import { emitUnknownNative, holdsUnknownNative } from "./unknown-native.js";
+import { emitUnknownNative, holdsUnknownNative, isUnknownPart } from "./unknown-native.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AdkEvent — the HAND-DEFINED fixture contract (a faithful PROJECTION of the
@@ -814,7 +814,8 @@ function withoutWithheldErrors(value: JsonValue, withheld: ReadonlyMap<string, s
 }
 
 /** A native with withoutWithheldErrors applied to its `output` and to each
- *  `functionResponse`'s `response` (the facet reads no `function_response`).
+ *  `functionResponse`'s `response`, and to each part the facet carries as it came
+ *  (one with a `function_response` is such a part).
  *  Nothing else is read, and the argument is not changed. */
 function nativeWithoutWithheldErrors(native: JsonValue, withheld: ReadonlyMap<string, string>): JsonValue {
   if (withheld.size === 0 || !isJsonObject(native)) return native;
@@ -825,7 +826,9 @@ function nativeWithoutWithheldErrors(native: JsonValue, withheld: ReadonlyMap<st
     return next === value ? holder : Object.fromEntries(Object.entries(holder).map(([k, v]): [string, JsonValue] => [k, k === key ? next : v]));
   };
   const response = (part: JsonValue): JsonValue =>
-    isJsonObject(part)
+    isUnknownPart(part)
+      ? withoutWithheldErrors(part, withheld)
+      : isJsonObject(part)
       ? mapped(part, "functionResponse", (fr) => (isJsonObject(fr) ? mapped(fr, "response", (v) => withoutWithheldErrors(v, withheld)) : fr))
       : part;
   const parts = (v: JsonValue): JsonValue => {
@@ -1224,6 +1227,23 @@ function carryUnmappableArm(
     vendor: "google",
     raw: reduceCarried(JsonValue.parse({ [field]: arm })),
   });
+}
+
+/** A part of which the facet can map nothing, as it came, in one provider-raw
+ *  block (SPEC.md §8.0, graceful degradation), less what no carry of the facet
+ *  sends: credentials, as in every other carry (reduceCarried), and the entries
+ *  under ADK's reserved names and of the relay's bookkeeping, at any depth. */
+function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue): void {
+  const kept = (v: JsonValue): JsonValue => {
+    if (Array.isArray(v)) return v.map(kept);
+    if (!isJsonObject(v)) return v;
+    return Object.fromEntries(
+      Object.entries(v)
+        .filter(([k]) => !isAdkReservedStateKey(k) && !isUncarriedMetadataKey(k))
+        .map(([k, x]): [string, JsonValue] => [k, kept(x)]),
+    );
+  };
+  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: reduceCarried(kept(part)) });
 }
 
 // genai `FunctionResponse` members a `tool.done` has no slot for: `parts` (the
@@ -2401,6 +2421,10 @@ function driveAdkPart(
   citations?: AgCitation[],
   stream?: StreamedPart
 ): string {
+  if (isUnknownPart(part)) {
+    carryUnknownPart(a, messageId, JsonValue.parse(part));
+    return "";
+  }
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
   // partMetadata/audioTranscription/mediaProcessing/speechMetadata) → provider-raw content.block
   // (fixture-drift ratchet finding, google-adk-ratchet task; Tenet-6; SPEC §8 item 23). These
@@ -3986,7 +4010,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     unknownSignalled.delete(turnId);
   }
 
-  /** Say on the wire that an event holds something the package does not know:
+  /** Say on the wire that something of an event was left out, because the package
+   *  does not know it:
    *  once per turn, and for an event that opens none, once until the next turn. */
   function noteUnknown(event: AdkEvent, turnId: string | undefined): void {
     const open = turnId !== undefined && !closedTurns.has(turnId);

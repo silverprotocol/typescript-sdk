@@ -93,3 +93,30 @@ describe("ADK OAuth-flow shared-state keys are omitted by name", () => {
     expect(scrubStateMap({ "adk_oauth_state:x": STATE, fn, note: "kept" })).toEqual({ note: "kept" });
   });
 });
+
+describe("every carry of a native omits the entries under ADK's OAuth-flow keys, at any depth", () => {
+  const state: Obj = { ...NAMED, "app:adk_oauth_state:x": "app-value", adk_oauth_state: "no-colon", "temp:x": "app-data", plain: 1 };
+  const kept: Obj = { "app:adk_oauth_state:x": "app-value", adk_oauth_state: "no-colon", "temp:x": "app-data", plain: 1 };
+  const ev = (parts: JsonValue[], more: Obj = {}): Obj => ({ invocationId: "inv", author: "a", content: { role: "model", parts }, ...more });
+  const hi: JsonValue[] = [{ text: "Hi." }];
+  const closed = ev(hi, { turnComplete: true, finishReason: "STOP" });
+  it.each<[string, JsonValue[]]>([
+    ["a native that is no ADK event", [{ author: "a", actions: { stateDelta: state } }]],
+    ["one in Python's spelling", [{ author: "a", actions: { state_delta: state } }]],
+    ["another place of such a native", [{ author: "a", session: { events: [{ state }] } }]],
+    ["a result that answers no call", [ev([{ functionResponse: { name: "ghost", response: { state } } }])]],
+    ["a part the package does not know", [ev([{ aFuturePart: { state } }])]],
+    ["a part's metadata", [ev([{ text: "Hi.", partMetadata: { state } }])]],
+    ["a server-side tool's call", [ev([{ toolCall: { args: { state } } }])]],
+    ["custom metadata", [ev(hi, { customMetadata: { state } })]],
+    ["a node's output", [ev([], { output: { state } })]],
+    ["a node's output that holds nothing else to reduce", [ev([], { output: { state: { "adk_oauth_state:x": STATE, ...kept } } })]],
+    ["an agent's state", [ev(hi, { actions: { agentState: { state } } })]],
+    ["metadata that arrives after the turn", [closed, { invocationId: "inv", author: "a", customMetadata: { state } }]],
+  ])("%s", (_place, natives) => {
+    const n = createAdkNormalizer({ invokeId: "i" });
+    const out = JSON.stringify([...natives.flatMap((e) => n.push(e)), ...n.flush()]);
+    for (const secret of [STATE, VERIFIER, "cid-1"]) expect(out).not.toContain(secret);
+    expect(out).toContain(JSON.stringify(kept));
+  });
+});

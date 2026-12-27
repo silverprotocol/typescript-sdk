@@ -1,14 +1,15 @@
 /**
- * What an ADK event holds that this package does not know is left out, and the
- * stream says so (SPEC.md §8.0, graceful degradation): one non-terminal `error`
- * event with a fixed text, at most once per turn, that names nothing and holds
- * nothing of the event. Everything the package does know maps as it would
- * without it.
+ * What an ADK event holds that this package does not know never vanishes without
+ * a sign (SPEC.md §8.0, graceful degradation). A part of which nothing can be
+ * mapped goes out as it came, less credentials. A member beside known ones is
+ * left out, and one non-terminal `error` event with a fixed text says so, at most
+ * once per turn: it names nothing and holds nothing of the event. Everything the
+ * package does know maps as it would without it.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type AgEvent, JsonValue, NORMALIZER_ERROR_MESSAGE, reduce, toJsonValueSafe } from "@silverprotocol/core";
+import { AgEvent, JsonValue, NORMALIZER_ERROR_MESSAGE, reduce, toJsonValueSafe } from "@silverprotocol/core";
 import { describe, expect, it, vi } from "vitest";
 import { createAdkNormalizer } from "./index.js";
 import { holdsUnknownNative, UNKNOWN_NATIVE_MESSAGE } from "./unknown-native.js";
@@ -71,7 +72,6 @@ describe("a member the package does not know", () => {
   });
 
   it("an event of Python's spelling that was not mapped first raises the sign too", () => {
-    expect(signs(run([ev([{ function_call: { id: "c", name: "look", args: {} } }])]))).toHaveLength(1);
     expect(signs(run([ev(hi, { turn_complete: true })]))).toHaveLength(1);
   });
 
@@ -80,26 +80,74 @@ describe("a member the package does not know", () => {
   });
 });
 
+/** The blocks that carry something as it came. */
+const carried = (out: AgEvent[]) => out.flatMap((e) => (e.type === "content.block" && Reflect.get(Object(e.block), "type") === "provider-raw" ? [Reflect.get(Object(e.block), "raw")] : []));
+
 describe("a part the package does not know", () => {
-  it.each([
-    ["an object with an unknown member", NEW],
+  it.each<[string, JsonValue]>([
+    ["an object with an unknown member", { [NAME]: { deep: [VALUE, null, 1] } }],
     ["a text in place of the part", VALUE],
     ["a list in place of the part", [VALUE]],
-    ["a thought that holds only an unknown member", { thought: true, ...NEW }],
-  ])("%s: the turn opens, says so and closes as the framework closed it", (_label, part) => {
+    ["a thought that holds only an unknown member", { thought: true, [NAME]: VALUE }],
+    ["a call in Python's spelling", { function_call: { id: "c", name: "look", args: { q: VALUE } } }],
+  ])("%s: it goes out as it came, in one block, and nothing says that it was left out", (_label, part) => {
     const out = run([ev([part], last)]);
-    expect(signs(out)).toHaveLength(1);
-    expect(JSON.stringify(out)).not.toContain(VALUE);
-    expect(out.filter((e) => !e.type.startsWith("reasoning.")).map((e) => e.type)).toEqual(["turn.start", "message.start", "error", "message.end", "turn.done"]);
+    expect(carried(out)).toEqual([part]);
+    expect(signs(out)).toEqual([]);
+    expect(out.map((e) => e.type)).toEqual(["turn.start", "message.start", "content.block", "message.end", "turn.done"]);
     expect(out.at(-1)).toMatchObject({ outcome: { type: "success" }, finishReason: "stop" });
-    expect(reduce(out).needsResync).toBe(false);
+    for (const e of out) expect(AgEvent.safeParse(e).success, e.type).toBe(true);
+    const fold = reduce(out);
+    expect(fold.needsResync).toBe(false);
+    expect(JSON.stringify(fold.result.messages)).toContain(VALUE);
   });
 
   it("beside a text it leaves the text alone, also in the middle of a streamed answer", () => {
-    expect(others(run([ev([NEW, ...hi], last)]))).toEqual(run([ev(hi, last)]));
+    expect(run([ev([NEW, ...hi], last)]).filter((e) => e.type !== "content.block").map((e, seq) => ({ ...e, seq }))).toEqual(run([ev(hi, last)]));
     const out = run([ev([{ text: "Hel" }], { partial: true }), ev([NEW], { partial: true }), ev([{ text: "lo" }], { partial: true }), ev([{ text: "Hello" }], last)]);
-    expect(signs(out)).toHaveLength(1);
+    expect(carried(out)).toEqual([NEW]);
     expect(out.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])).join("")).toBe("Hello");
+  });
+
+  it("after the turn's close it does not vanish either", () => {
+    const out = run([ev(hi, last), ev([NEW])]);
+    expect(carried(out).length + signs(out).length).toBe(1);
+    expect(reduce(out).needsResync).toBe(false);
+  });
+
+  it("carries no credential: ADK's own objects, its credential replies, its own state entries and the relay's bookkeeping are removed at any depth", () => {
+    const SECRET = "a-planted-secret";
+    const credential = { authType: "oauth2", oauth2: { clientId: "public-id", clientSecret: SECRET, accessToken: SECRET, codeVerifier: SECRET } };
+    const part = {
+      [NAME]: {
+        kept: VALUE,
+        list: [credential],
+        reply: { name: "adk_request_credential", response: { anything: SECRET } },
+        state: { "adk_oauth_state:id": SECRET, "adk_oauth_credential:id": SECRET, "adk_oauth_credential:object": credential, "__adk_internal_x": SECRET, "user:__adk_internal_x": SECRET, plain: 1 },
+        meta: { "a2a:request": { token: SECRET }, "a2a:response": SECRET, "a2a:error": SECRET, own: 2 },
+      },
+    };
+    const out = run([ev([part], last)]);
+    expect(carried(out)).toEqual([
+      {
+        [NAME]: {
+          kept: VALUE,
+          list: [{ authType: "oauth2", oauth2: { clientId: "public-id" } }],
+          reply: { name: "adk_request_credential", response: {} },
+          state: { plain: 1 },
+          meta: { own: 2 },
+        },
+      },
+    ]);
+    expect(JSON.stringify(out)).not.toContain(SECRET);
+    expect(JSON.stringify(reduce(out))).not.toContain(SECRET);
+  });
+
+  it("carries no copy of a failure's message that the package leaves out elsewhere", () => {
+    const failure = { invocationId: "inv", author: "remote", errorCode: "A2A_CLIENT_ERROR", errorMessage: "a-planted-address" };
+    const out = run([failure, ev([{ function_response: { id: "c", name: "ask", response: { error: "a-planted-address", other: VALUE } } }])]);
+    expect(JSON.stringify(out)).not.toContain("a-planted-address");
+    expect(JSON.stringify(carried(out))).toContain(VALUE);
   });
 });
 
@@ -175,7 +223,7 @@ describe("how often the sign comes", () => {
 
   it("each turn has its own, with its turn's id", () => {
     const next = { invocationId: "inv-2" };
-    const out = run([ev([NEW, NEW], NEW), ev(hi, { ...last, ...NEW }), ev(hi, { ...next, ...NEW }), ev([NEW], { ...next, ...last })]);
+    const out = run([ev(hi, { partial: true, ...NEW }), ev(hi, { ...last, ...NEW }), ev(hi, { ...next, ...NEW }), ev([{ text: "Hi.", ...NEW }], { ...next, ...last })]);
     expect(signs(out)).toHaveLength(2);
     expect(signs(out).map((e) => Reflect.get(e, "turnId"))).toEqual(out.flatMap((e) => (e.type === "turn.start" ? [e.turnId] : [])));
   });

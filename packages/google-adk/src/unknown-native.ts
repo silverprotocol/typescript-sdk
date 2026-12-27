@@ -2,11 +2,13 @@
  * What an ADK event holds that this package does not know. Internal to
  * @silverprotocol/google-adk (not part of its package exports).
  *
- * The facet reads an event member by member, so a member it has no name for, or
- * a value of a type it does not read, would be left out without a sign, which
- * SPEC.md §8.0 (graceful degradation) forbids. {@link holdsUnknownNative} finds
- * both in one place, and {@link emitUnknownNative} is the one place that says
- * so on the wire.
+ * SPEC.md §8.0 (graceful degradation) forbids leaving something out without a
+ * sign. A part of which the facet can map nothing ({@link isUnknownPart}) is
+ * carried as it came, less credentials. Beside known members the facet reads an
+ * event member by member, so a member it has no name for, or a value of a type
+ * it does not read, is left out: {@link holdsUnknownNative} finds both in one
+ * place, and {@link emitUnknownNative} is the one place that says so on the
+ * wire.
  */
 import type { StreamAssembler } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
@@ -31,6 +33,8 @@ interface Shape {
 }
 interface Inner {
   readonly shape: Shape;
+  /** The objects are parts, and one of which nothing can be mapped is carried whole. */
+  readonly parts?: true;
   /** The member is a list of such objects, or a map from an id to one. */
   readonly many?: true;
   /** A value that is no object is carried as it came. */
@@ -80,7 +84,7 @@ const EVENT: Shape = {
     "actions author=s avgLogprobs branch cacheCreationTokenCount cacheMetadata candidateIndex citationMetadata compactedContent content customMetadata custom_metadata endTime errorCode=v errorMessage error_message finishReason=v goAway groundingMetadata id inputTranscription interactionId interrupted=b invocationId=s isCompacted isScratchpad isolationScope liveSessionId liveSessionResumptionUpdate logprobsResult longRunningToolIds=l modelVersion nodeInfo output outputTranscription partial=b promptFeedback route safetyRatings startTime timestamp turnComplete=b usageMetadata",
   ),
   inside: {
-    content: { shape: { known: names("parts role"), inside: { parts: { shape: PART, many: true } } } },
+    content: { shape: { known: names("parts role"), inside: { parts: { shape: PART, many: true, parts: true } } } },
     actions: {
       shape: {
         known: names(
@@ -159,11 +163,11 @@ function isOfKind(value: unknown, kind: Kind): boolean {
 /** Whether a value that should be an object of a shape holds something the facet
  *  leaves out: a member the shape does not know, a member of another type than
  *  the facet reads, or a value that is no object at all. */
-function holdsUnknown(value: unknown, { shape, many, elseCarried }: Inner): boolean {
+function holdsUnknown(value: unknown, { shape, many, elseCarried, parts }: Inner): boolean {
   if (isEmpty(value)) return false;
   if (many === true) {
     if (typeof value !== "object" || value === null) return true;
-    return Object.values(value).some((item) => holdsUnknown(item, { shape }));
+    return Object.values(value).some((item) => !(parts === true && isUnknownPart(item)) && holdsUnknown(item, { shape }));
   }
   if (!isJsonObject(value)) return elseCarried !== true;
   return Object.entries(value).some(([name, member]) => {
@@ -176,8 +180,18 @@ function holdsUnknown(value: unknown, { shape, many, elseCarried }: Inner): bool
   });
 }
 
-/** Whether an ADK event holds a part or a member the package does not know, or a
- *  known member whose value it cannot read. */
+/** Whether a part holds something, and nothing the facet maps: it is no object, or
+ *  it has no known member besides the two that only qualify a text. */
+export function isUnknownPart(part: unknown): boolean {
+  if (isEmpty(part)) return false;
+  if (!isJsonObject(part)) return true;
+  const held = Object.entries(part).filter(([, member]) => !isEmpty(member));
+  const maps = ([name]: [string, unknown]): boolean => name !== "thought" && name !== "thoughtSignature" && PART.known?.has(name) === true;
+  return !held.some(maps) && held.some(([name]) => PART.known?.has(name) !== true);
+}
+
+/** Whether an ADK event holds, beside what the package knows, a member it does
+ *  not know, or a known member whose value it cannot read. */
 export function holdsUnknownNative(event: unknown): boolean {
   return holdsUnknown(event, { shape: EVENT });
 }
