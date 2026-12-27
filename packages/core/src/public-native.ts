@@ -4,7 +4,7 @@
  * there is to go by.
  */
 import type { JsonValue } from "./agjson.js";
-import { publicErrorCode, publicErrorObject, publicErrorText, withoutUserinfo } from "./error-text.js";
+import { publicErrorCode, publicErrorObject, publicErrorText, withoutKeys, withoutUserinfo } from "./error-text.js";
 import { failureOf, REQUEST_FAILED, TOOL_FAILED } from "./failure.js";
 import { toJsonValueSafe } from "./wire.js";
 
@@ -18,15 +18,26 @@ const plain = (name: string): string => name.toLowerCase().replace(/[-_]/g, "");
 const NAMES_AN_ERROR = /error|^err(?:s|message|msg|text)?$|^failures?$|^fail(?:ure|ed)?(?:message|msg|text|reason|description|details?|info|cause)s?$|^exceptions?(?:message|text|details?)?$/;
 /** Members that are a failure's words when the object they stand in says that it failed. */
 const WORDS_OF_A_FAILURE = /^(?:status)?(?:message|details?|reason|description|text)$/;
-const FAILED = /^(?:failed|failure|error|errored)$/i;
+/** Also at the end of a longer word: "response.failed". */
+const FAILED = /(?:^|[._-])(?:failed|failure|error|errored)$/i;
 /** Below these, a member's name is the name of a property that a schema defines. */
 const SCHEMAS: ReadonlySet<string> = new Set(["parameters", "inputschema", "outputschema", "jsonschema", "properties"]);
-/** Members that hold a credential wherever they stand. Whole names: `token` or `key` alone can be a word of a text. */
+/** Members that hold a credential wherever they stand, also at the end of a longer name: `OPENAI_API_KEY`,
+ *  `openaiApiKey`. `token` or `key` alone can be a word of a text. */
 const CREDENTIALS: ReadonlySet<string> = new Set([
   "authorization", "proxyauthorization", "apikey", "xapikey", "xgoogapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "xauthtoken", "bearertoken",
-  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "password", "passwd", "passphrase", "cookie", "setcookie",
+  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "subscriptionkey", "accountkey", "password", "passwd", "passphrase", "cookie", "setcookie",
 ]);
-const isCredential = (name: JsonValue | undefined): boolean => isText(name) && CREDENTIALS.has(plain(name));
+function isCredential(name: JsonValue | undefined): boolean {
+  if (!isText(name) || name.length > 200) return false;
+  if (CREDENTIALS.has(plain(name))) return true;
+  const words = name.replace(/([a-z0-9])(?=[A-Z])/g, "$1_").toLowerCase().split(/[-_.]+/);
+  return words.some((_, i) => i > 0 && CREDENTIALS.has(words.slice(i).join("")));
+}
+/** `token` and `secret` are ordinary words, so only what no person writes counts under them. */
+const isMadeSecret = (name: string, v: JsonValue): boolean => (name === "token" || name === "secret") && isText(v) && /^(?=.*\d)[\w.~+/=-]{24,}$/.test(v);
+/** Whatever it holds, but for a setting that is on, off or not there. */
+const holds = (v: JsonValue): boolean => v !== null && typeof v !== "boolean";
 
 /** What a provider signed or sealed and needs back unchanged, and the bytes of a file. */
 const isSealed = (name: string, v: JsonValue): boolean =>
@@ -36,12 +47,19 @@ const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments",
 
 const REMOVED = "[removed]";
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
-const DATA = /^data:|^[A-Za-z0-9+/=\r\n]{400,}$/;
+const DATA = /^data:[a-z]+\/[\w.+-]+[;,]|^data:[^,\s]{0,200};base64,|^[A-Za-z0-9+/=\r\n]{400,}$/;
 
-/** A link without what signs its user in. "X-Amz-Security-Token" is part of a signature. */
+/** Parameters that sign a link, which goes out so that it can be opened. */
+const SIGNS = /^(?:x-(?:amz|goog)-.*|sig|signature|token|policy|key-pair-id|awsaccesskeyid|googleaccessid)$/i;
+
+/** A link without its user and password, a parameter named for a credential, or a key that says what it is. */
 const address = (v: string): string =>
-  withoutUserinfo(v).replace(/([?&#;])([\w.-]{1,60})=([^&#\s]+)/g, (all, sign, name, value) =>
-    (isCredential(name) && plain(name) !== "xamzsecuritytoken") || (name === "key" && value.startsWith("AIza")) ? `${sign}${name}=${REMOVED}` : all);
+  withoutUserinfo(v).split(/(?=[?&#;])/).map((part) => {
+    const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
+    if (name === undefined) return withoutKeys(part);
+    if (SIGNS.test(name)) return part;
+    return isCredential(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeys(value!)}`;
+  }).join("");
 
 /** What {@link publicNative} does with the errors it finds. */
 export interface PublicNativeOptions {
@@ -63,11 +81,11 @@ export interface PublicNativeOptions {
  *   reduced to its name and codes, with its message or a fixed text. A text
  *   under such a name that is only a code stays.
  * - A member named for a credential (`authorization`, `apiKey`, `password`, …)
- *   is left out when it holds a text or a list of them, and in a list of names
+ *   is left out, unless it is `null`, `true` or `false`, and in a list of names
  *   and values its value is.
  * - Every other text goes through `publicErrorText`. Of a text that is only an
- *   address, user, password and a parameter named like such a member are
- *   removed, and what signs the link stays.
+ *   address, user, password, a parameter named like such a member and a key of
+ *   a known form are removed. What signs the link stays, a `token` too.
  * - A provider's signature or sealed text and the bytes of a file stay byte for
  *   byte.
  *
@@ -130,7 +148,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
     if (Array.isArray(v)) return list(v);
     if (!isObject(v)) return v;
     if (isError(v)) return error(v);
-    const failed = [v["status"], v["state"], v["type"], v["outcome"]].some((x) => isText(x) && FAILED.test(x)) || v["isError"] === true || v["is_error"] === true;
+    const failed = [v["status"], v["state"], v["type"], v["outcome"], v["level"], v["severity"]].some((x) => isText(x) && FAILED.test(x)) || v["isError"] === true || v["is_error"] === true || v["success"] === false || v["ok"] === false;
     const named = isCredential(v["name"]) || isCredential(v["key"]);
     const out: { [k: string]: JsonValue } = {};
     for (const [k, x] of Object.entries(v)) {
@@ -138,8 +156,8 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
       const name = plain(k);
       if (isSealed(name, x)) out[k] = x;
       else if (SCHEMAS.has(name)) out[k] = texts(x);
-      else if (isCredential(k) && (isText(x) || isTexts(x))) continue;
-      else if (named && name === "value" && (isText(x) || isTexts(x))) out[k] = REMOVED;
+      else if ((isCredential(k) && holds(x)) || isMadeSecret(name, x)) continue;
+      else if (named && name === "value" && holds(x)) out[k] = REMOVED;
       else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[k] = error(x); // "cause" alone is an ordinary word
       else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x);
       else if (/^(?:incomplete|status)details$/.test(name) && isObject(x) && isText(x["reason"])) out[k] = { ...(walk(x) as Members), reason: words(x["reason"]) };
