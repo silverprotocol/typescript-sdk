@@ -3,7 +3,7 @@
  * scripted model. A test that turns red here is good news: ADK has repaired it, and the
  * README has to follow. Each limit stands beside the form that does work.
  */
-import { FunctionNode, FunctionTool, InMemoryRunner, LlmAgent, NodeTool, RequestInput, SequentialAgent, Workflow, BaseLlm, requestInputTool, type BaseAgent, type BaseLlmConnection, type Event, type LlmRequest, type LlmResponse } from "@google/adk";
+import { FunctionNode, FunctionTool, InMemoryRunner, LlmAgent, LoopAgent, NodeTool, ParallelAgent, RequestInput, SequentialAgent, Workflow, BaseLlm, requestInputTool, type BaseAgent, type BaseLlmConnection, type Event, type LlmRequest, type LlmResponse } from "@google/adk";
 import type { Content, FunctionCall, Part } from "@google/genai";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -92,18 +92,51 @@ const reply = (name: string, response: Record<string, unknown>) => (asked: Map<s
   return [{ functionResponse: { id, name, response } }];
 };
 const yes = reply("adk_request_confirmation", { confirmed: true });
+const no = reply("adk_request_confirmation", { confirmed: false });
 const typed = reply("adk_request_input", { result: ANSWER });
 
 describe.each([["an ordinary runner", false], ["a resumable runner", true]])("questions that ADK cannot take back, on %s", (_name, resumable) => {
-  it("an approval inside a graph Workflow: the tool does not run, and the user is asked again", async () => {
+  it.each([["yes", yes], ["no", no]])("an agent as a step of a Workflow, after a %s: the tool does not run, and the user is asked again", async (_word, answer) => {
     const { model, ran, pay } = setUp([PAY]);
     // The model repeats its call for as long as it has no result.
     model.generateContentAsync = async function* () {
       yield { content: { role: "model", parts: [structuredClone(PAY)] } };
     };
-    const { again } = await drive(new Workflow({ name: "w", edges: [["START", new LlmAgent({ name: "payer", model, tools: [pay] })]] }), resumable, [yes]);
+    const { again } = await drive(new Workflow({ name: "w", edges: [["START", new LlmAgent({ name: "payer", model, tools: [pay] })]] }), resumable, [answer]);
     expect(ran).toEqual([]);
     expect(again).toBe(1);
+  });
+
+  it.each([
+    ["a SequentialAgent", (agent: BaseAgent) => new SequentialAgent({ name: "s", subAgents: [agent] })],
+    ["a LoopAgent", (agent: BaseAgent) => new LoopAgent({ name: "s", subAgents: [agent], maxIterations: 1 })],
+    ["a ParallelAgent", (agent: BaseAgent) => new ParallelAgent({ name: "s", subAgents: [agent] })],
+  ])("%s as a step of a Workflow: the tool does not run, nobody is asked again, and the next step runs, also after a no", async (_kind, wrap) => {
+    for (const [answer, confirmed] of [[yes, true], [no, false]] as const) {
+      const { model, ran, pay } = setUp([PAY]);
+      const next: unknown[] = [];
+      const ship = new FunctionNode("ship", (_context, input) => {
+        next.push(input);
+        return { shipped: true };
+      });
+      const agent = wrap(new LlmAgent({ name: "payer", model, tools: [pay] }));
+      const { errors, again } = await drive(new Workflow({ name: "w", edges: [["START", agent, ship]] }), resumable, [answer]);
+      expect({ ran, again, errors, next }).toEqual({ ran: [], again: 0, errors: [], next: [{ confirmed }] });
+    }
+  });
+
+  it("a step that asks with a RequestInput: the next step runs once, with the answer", async () => {
+    const { model } = setUp([]);
+    const next: unknown[] = [];
+    const ask = new FunctionNode("ask", () => new RequestInput({ interruptId: "step", message: "Pay it?" }));
+    const ship = new FunctionNode("ship", (_context, input) => {
+      next.push(input);
+      return { shipped: true };
+    });
+    const { errors } = await drive(new Workflow({ name: "w", edges: [["START", ask, ship]] }), resumable, [typed]);
+    expect(errors).toEqual([]);
+    expect(next).toEqual([ANSWER]);
+    expect(model.requests).toEqual([]);
   });
 
   it("the same agent in a SequentialAgent runs its tool once", async () => {
