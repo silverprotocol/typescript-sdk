@@ -104,9 +104,10 @@ the main cases, not a complete list:
   `assistant` frame without `usage`) is dropped. Anything it had emitted is
   discarded, and one non-terminal `error` event takes its place, with
   `message: "normalizer error"` and the error's name as `code`.
-- A few optional members are skipped while the rest of the frame is mapped,
-  with no event of their own. For example, a `permission_denials` entry
-  without a string `tool_name` and a string `tool_use_id` adds no tool events.
+- A member of the wrong type that the rest of the frame can do without is left
+  out, and the rest is mapped. The same `error` event says so, once a frame.
+  For example, a `permission_denials` entry without a string `tool_name` and a
+  string `tool_use_id` adds no tool events. The turn goes on.
 
 ### Unmapped frames
 

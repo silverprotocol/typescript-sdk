@@ -35,8 +35,8 @@
  */
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
-  type AgBlock,
-  type AgCitation,
+  AgBlock,
+  AgCitation,
   type AgFinishReason,
   AgMeta,
   AgProviderMeta,
@@ -53,6 +53,7 @@ import {
   type ToolOutcome,
   AGJSON_VERSION,
   checkTargetRevision,
+  NORMALIZER_ERROR_MESSAGE,
 } from "@silverprotocol/core";
 
 // ─── types DERIVED from SDKMessage (version-correct) ──────────────────────────
@@ -329,8 +330,34 @@ function withoutOutputTokens(usage: AgUsage): AgUsage {
   return out;
 }
 
+// ─── members of the wrong type ───────────────────────────────────────────────
+// An emitter sends only events that fit the schema (SPEC §0.2). A member that
+// cannot be read is left out, with the block or event that cannot do without
+// it, and `unreadable` is called, so the output says that something is missing
+// (see `reportUnreadable` in the normalizer).
+function stringOr(value: unknown, unreadable: () => void): string | undefined {
+  if (typeof value === "string") return value;
+  if (value !== undefined) unreadable();
+  return undefined;
+}
+
+function booleanOr(value: unknown, unreadable: () => void): boolean | undefined {
+  if (typeof value === "boolean") return value;
+  if (value !== undefined) unreadable();
+  return undefined;
+}
+
 // ─── citation mapping helpers ─────────────────────────────────────────────────
-function mapCitations(citations: BetaTextCitationT[]): AgCitation[] {
+// A citation with a member of the wrong type is left out and reported.
+function mapCitations(citations: BetaTextCitationT[], unreadable: () => void): AgCitation[] {
+  return citationCandidates(citations).filter((c) => {
+    if (AgCitation.safeParse(c).success) return true;
+    unreadable();
+    return false;
+  });
+}
+
+function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
   const result: AgCitation[] = [];
   for (const c of citations) {
     if (c.type === "char_location") {
@@ -406,16 +433,20 @@ function assistantContentBlockToAgBlock(block: BetaContentBlock): AgBlock {
 // to AgBlock[] (text / image), preserving the MCP content shape. The remaining
 // rich param blocks pass through as provider-raw (spec §2; plain JSON validated
 // at the opaque boundary by JsonValue.parse — no cast).
-function toolResultContentToAgBlocks(content: NonNullable<ToolResultContent>): AgBlock[] {
+// A text or an image that cannot be read is left out and reported.
+function toolResultContentToAgBlocks(content: NonNullable<ToolResultContent>, unreadable: () => void): AgBlock[] {
   if (typeof content === "string") {
     return content.length > 0 ? [{ type: "text", text: content }] : [];
   }
   const out: AgBlock[] = [];
   for (const part of content) {
     if (part.type === "text") {
-      out.push({ type: "text", text: part.text });
+      if (typeof part.text === "string") out.push({ type: "text", text: part.text });
+      else unreadable();
     } else if (part.type === "image") {
-      out.push({ type: "image", source: imageSource(part.source) });
+      const image: AgBlock = { type: "image", source: imageSource(part.source) };
+      if (AgBlock.safeParse(image).success) out.push(image);
+      else unreadable();
     } else {
       out.push({ type: "provider-raw", vendor: "anthropic", raw: carryVerbatim(part) });
     }
@@ -546,6 +577,7 @@ const NOTHING_ANCHORED: BlockAnchor = { replay: false, host: false };
 
 function emitAssistantBlock(
   a: StreamAssembler,
+  unreadable: () => void,
   block: BetaContentBlock,
   messageId: string,
   blockIndex: number,
@@ -556,13 +588,17 @@ function emitAssistantBlock(
 ): BlockAnchor {
   switch (block.type) {
     case "text": {
+      if (typeof block.text !== "string") {
+        unreadable();
+        return NOTHING_ANCHORED;
+      }
       // Claude's assistant message is a COMPLETE structure (not a live stream), so
       // citations are already known at the point text.end fires — they ride the
       // STREAMED-text citations carrier (text.end.citations), never as
       // a duplicate id-less supplement block.
       const id = `${messageId}:text:${blockIndex}`;
       const citations =
-        block.citations != null && block.citations.length > 0 ? mapCitations(block.citations) : undefined;
+        block.citations != null && block.citations.length > 0 ? mapCitations(block.citations, unreadable) : undefined;
       if (blockMeta !== undefined) {
         // textStart's sugar has no `_meta` field; `a.emit()` is the base primitive.
         a.emit({
@@ -598,21 +634,28 @@ function emitAssistantBlock(
       } else {
         a.reasoningStart(id, messageId, phase !== undefined ? { phase } : undefined);
       }
-      a.reasoningDelta(id, messageId, block.thinking);
+      if (typeof block.thinking === "string") a.reasoningDelta(id, messageId, block.thinking);
+      else unreadable();
       a.reasoningEnd(id, messageId);
       // The Anthropic thinking signature is replay-load-bearing (spec §8/§10):
       // sets `opaque` on the reasoning block named by `id`. Echo or multi-turn
       // reasoning breaks.
-      if (block.signature && block.signature.length > 0) {
+      const signature: unknown = block.signature;
+      if (signature != null && typeof signature !== "string") unreadable();
+      if (typeof signature === "string" && signature.length > 0) {
         a.reasoningOpaque(id, messageId, {
           kind: "signature",
-          value: block.signature,
+          value: signature,
           provider: "anthropic",
         });
       }
       return { replay: true, host: blockMeta !== undefined };
     }
     case "redacted_thinking": {
+      if (typeof block.data !== "string") {
+        unreadable();
+        return NOTHING_ANCHORED;
+      }
       // No visible text; the redacted blob is the replay-load-bearing opaque part.
       const id = `${messageId}:reasoning:${blockIndex}`;
       if (blockProviderMetadata !== undefined || blockMeta !== undefined) {
@@ -637,6 +680,11 @@ function emitAssistantBlock(
     case "tool_use":
     case "server_tool_use":
     case "mcp_tool_use": {
+      // Without a call id and a name there is no call to tell of.
+      if (typeof block.id !== "string" || typeof block.name !== "string") {
+        unreadable();
+        return NOTHING_ANCHORED;
+      }
       // `input` is opaque JSON (spec §0.1) typed `unknown` by the SDK — validate
       // it at this genuine deserialization boundary into JsonValue (no cast).
       // Emit the buffered-args lifecycle: start → one args.delta (the whole JSON,
@@ -657,7 +705,7 @@ function emitAssistantBlock(
         toolCallId,
         name: block.name,
         // MCP tool calls carry the originating server (spec §4 tool.start.serverName).
-        serverName: block.type === "mcp_tool_use" ? block.server_name : undefined,
+        serverName: block.type === "mcp_tool_use" ? stringOr(block.server_name, unreadable) : undefined,
         index: blockIndex,
         messageId,
         providerExecuted,
@@ -668,14 +716,18 @@ function emitAssistantBlock(
       return { replay: true, host: false };
     }
     case "mcp_tool_result": {
+      if (typeof block.tool_use_id !== "string") {
+        unreadable();
+        return NOTHING_ANCHORED;
+      }
       // MCP tool results from the assistant side: map to tool.done with content + outcome.
       const outcome: ToolOutcome = block.is_error ? "error" : "ok";
-      const content: AgBlock[] = toolResultContentToAgBlocks(block.content);
+      const content: AgBlock[] = toolResultContentToAgBlocks(block.content, unreadable);
       a.toolDone({
         toolCallId: block.tool_use_id,
         content,
         outcome,
-        isError: block.is_error,
+        isError: booleanOr(block.is_error, unreadable),
         messageId,
       });
       return NOTHING_ANCHORED;
@@ -683,13 +735,11 @@ function emitAssistantBlock(
     case "compaction": {
       // Compaction blocks carry a provider-produced context summary (spec §4).
       // The encrypted_content is replay-load-bearing opaque data (spec §2/§8).
+      const encrypted = stringOr(block.encrypted_content ?? undefined, unreadable);
       a.contentBlock(messageId, {
         type: "compaction",
-        text: block.content ?? undefined,
-        opaque:
-          block.encrypted_content !== null
-            ? { kind: "ciphertext", value: block.encrypted_content, provider: "anthropic" }
-            : undefined,
+        text: stringOr(block.content ?? undefined, unreadable),
+        opaque: encrypted !== undefined ? { kind: "ciphertext", value: encrypted, provider: "anthropic" } : undefined,
         provider: "anthropic",
       });
       return NOTHING_ANCHORED;
@@ -1274,7 +1324,7 @@ function resultErrorFields(msg: SDKResultSuccessMsg): { readonly message: string
 // A result's permission_denials, in order, as the denials carrier takes them:
 // only an object entry with a string `tool_name` and a string `tool_use_id`
 // counts, and anything else (a non-array list, a non-object entry, a missing or
-// non-string member) is skipped. The CLI's own schema never sends a malformed
+// non-string member) is skipped and reported. The CLI's own schema never sends a malformed
 // entry, but a relayed or hand-built frame can, and the carrier would turn it
 // into a tool.start / tool.done with no call id or no name (or, for a null
 // entry, a throw that loses the whole result frame). Both result arms read the
@@ -1283,15 +1333,19 @@ function resultErrorFields(msg: SDKResultSuccessMsg): { readonly message: string
 // (`readAutoModeUncheckedDenials`, where an entry's id and name are optional).
 function readPermissionDenials(
   msg: unknown,
+  unreadable: () => void,
 ): ReadonlyArray<{ readonly tool_name: string; readonly tool_use_id: string }> {
   const raw: unknown = isJsonObject(msg) ? msg["permission_denials"] : undefined;
-  if (!Array.isArray(raw)) return [];
+  if (!Array.isArray(raw)) {
+    if (raw !== undefined && raw !== null) unreadable();
+    return [];
+  }
   const out: Array<{ readonly tool_name: string; readonly tool_use_id: string }> = [];
   for (const d of raw) {
-    if (!isJsonObject(d)) continue;
-    const toolName = d["tool_name"];
-    const toolUseId = d["tool_use_id"];
+    const toolName = isJsonObject(d) ? d["tool_name"] : undefined;
+    const toolUseId = isJsonObject(d) ? d["tool_use_id"] : undefined;
     if (typeof toolName === "string" && typeof toolUseId === "string") out.push({ tool_name: toolName, tool_use_id: toolUseId });
+    else unreadable();
   }
   return out;
 }
@@ -1852,6 +1906,27 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   function openerTrigger(uuid: unknown): { trigger: AgTrigger } | undefined {
     return typeof uuid === "string" && uuid.length > 0 ? { trigger: { kind: "user", ref: uuid } } : undefined;
   }
+  // Members of the current frame that could not be read (see `stringOr`). One
+  // core `error` event a frame says so, with the message and code core's guard
+  // uses for a frame it cannot read at all; it ends no turn.
+  let unread = 0;
+  const unreadable = (): void => {
+    unread++;
+  };
+  function reportUnreadable(): void {
+    if (unread === 0) return;
+    unread = 0;
+    a.emit({ type: "error", message: NORMALIZER_ERROR_MESSAGE, code: "TypeError" });
+  }
+  /** The thread a turn or message belongs to. Without a readable session id: the last one seen,
+   *  else the turn's own id, which a result without a session id uses too. */
+  function threadOf(sessionId: unknown, turnId: string): string {
+    if (options.threadId !== undefined) return options.threadId;
+    if (typeof sessionId === "string") return sessionId;
+    unreadable();
+    return lastSessionId ?? turnId;
+  }
+
   // The result frame closes the open turn (or, for a result-only turn, the one
   // it opens itself) and clears it. A RESULT-ONLY turn (no assistant frame,
   // notice or stream opened it: the result-only API-error path, a
@@ -1868,7 +1943,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     let turnId = openTopTurnId;
     if (turnId === undefined) {
       turnId = topTurnId(resultUuid, undefined);
-      a.openTurn(turnId, options.threadId ?? sessionId ?? turnId, openerTrigger(openerUuid));
+      a.openTurn(turnId, sessionId == null ? (options.threadId ?? turnId) : threadOf(sessionId, turnId), openerTrigger(openerUuid));
     }
     openTopTurnId = undefined;
     closedTopTurnIds.add(turnId);
@@ -2376,9 +2451,12 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         hasText: boolean;
         narration: boolean;
       }
-    | { kind: "tool"; toolCallId: string; json: string; startInput: JsonValue; wireInput?: JsonValue }
+    | { kind: "tool"; toolCallId: string; json: string; startInput: JsonValue; wireInput?: JsonValue; incomplete?: true; frameInput?: JsonValue }
     | { kind: "compaction"; content: string | null; encrypted: string | null }
-    | { kind: "emitted" };
+    | { kind: "emitted" }
+    // The start had no readable call id or name: the complete frame, if it is
+    // readable, brings the block.
+    | { kind: "unreadable" };
   // One slot per SOURCE: the main conversation (null) and each subagent run (its
   // `parent_tool_use_id`). A subagent's frames arrive while the main answer is
   // still streaming (a background run, live at 0.3.348), and stream events name
@@ -2533,7 +2611,11 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // (unparseable) accumulation falls back to the start block's own input —
         // the partial string itself already rode the args deltas losslessly.
         let input: JsonValue = b.startInput;
-        if (b.json.length > 0) {
+        if (b.incomplete === true) {
+          // A piece of the arguments could not be read, so the pieces do not
+          // give the input; the complete frame has it.
+          input = b.frameInput ?? b.startInput;
+        } else if (b.json.length > 0) {
           try {
             // The parsed string is vendor data that push()'s native read never
             // saw, so it is bounded here as every native payload is: a node past
@@ -2566,6 +2648,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         });
         return;
       case "emitted":
+      case "unreadable":
         return;
     }
   }
@@ -2580,6 +2663,13 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
 
     if (ev.type === "message_start") {
       const m = ev.message;
+      if (typeof m.id !== "string") {
+        // No id to open the message under. Its complete frame, which has its
+        // own id, opens it with the whole content.
+        unreadable();
+        closeForNewMessage(msg.parent_tool_use_id);
+        return;
+      }
       // Read BEFORE topTurnId mints: does this frame OPEN a top-level turn?
       const opensTopTurn = msg.parent_tool_use_id === null && openTopTurnId === undefined;
       const turnId =
@@ -2633,14 +2723,14 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // The turn's trigger rides its turn.start, so the turn opens explicitly
       // before openMessage would synthesize a trigger-less one.
       const trigger = opensTopTurn ? openerTrigger(msg.user_message_uuid) : undefined;
-      if (trigger !== undefined) a.openTurn(turnId, options.threadId ?? msg.session_id, trigger);
+      if (trigger !== undefined) a.openTurn(turnId, threadOf(msg.session_id, turnId), trigger);
       a.openMessage({
         id: open.emittedId,
         role: "assistant",
         turnId,
-        threadId: options.threadId ?? msg.session_id,
+        threadId: threadOf(msg.session_id, turnId),
         ...speakingAgent(msg),
-        model: m.model,
+        model: stringOr(m.model, unreadable),
       });
       // NOT registered in messageIdsByUuid: retractions name DELIVERED messages
       // (assistant / adopted tool-result frames) — the complete frame that joins
@@ -2681,7 +2771,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     carryTurnBinding(msg, p);
 
     if (ev.type === "content_block_start") {
-      const index = ev.index;
+      // Blocks come in order, so one without a readable index is the next.
+      if (typeof ev.index !== "number") unreadable();
+      const index = typeof ev.index === "number" ? ev.index : p.blockIndex;
       const block: StreamContentBlock = ev.content_block;
       const messageId = p.emittedId;
       // A start re-using an open index: finalize the stale block first (graceful).
@@ -2700,7 +2792,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           p.streamBlocks.set(index, {
             kind: "reasoning",
             id,
-            signature: block.signature,
+            signature: stringOr(block.signature ?? undefined, unreadable) ?? "",
             redacted: undefined,
             hasText: false,
             narration: false,
@@ -2711,12 +2803,17 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           // Arrives complete (never delta'd); end + the redacted opaque land at stop.
           const id = `${messageId}:reasoning:${index}`;
           a.reasoningStart(id, messageId);
-          p.streamBlocks.set(index, { kind: "reasoning", id, signature: "", redacted: block.data, hasText: false, narration: false });
+          p.streamBlocks.set(index, { kind: "reasoning", id, signature: "", redacted: stringOr(block.data, unreadable), hasText: false, narration: false });
           return;
         }
         case "tool_use":
         case "server_tool_use":
         case "mcp_tool_use": {
+          if (typeof block.id !== "string" || typeof block.name !== "string") {
+            unreadable();
+            p.streamBlocks.set(index, { kind: "unreadable" });
+            return;
+          }
           // Same providerExecuted derivation as the complete arm. Args stream
           // via input_json_delta; the start's own `input` (normally `{}`) is
           // the assembled fallback for a delta-less stream.
@@ -2729,7 +2826,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           a.toolStart({
             toolCallId: block.id,
             name: block.name,
-            serverName: block.type === "mcp_tool_use" ? block.server_name : undefined,
+            serverName: block.type === "mcp_tool_use" ? stringOr(block.server_name, unreadable) : undefined,
             index,
             messageId,
             providerExecuted,
@@ -2747,21 +2844,26 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           // ONE content.block at stop, matching the complete arm's shape.
           p.streamBlocks.set(index, {
             kind: "compaction",
-            content: block.content,
-            encrypted: block.encrypted_content,
+            content: stringOr(block.content ?? undefined, unreadable) ?? null,
+            encrypted: stringOr(block.encrypted_content ?? undefined, unreadable) ?? null,
           });
           return;
         }
         case "mcp_tool_result": {
+          if (typeof block.tool_use_id !== "string") {
+            unreadable();
+            p.streamBlocks.set(index, { kind: "unreadable" });
+            return;
+          }
           // Arrives complete inside the start frame — same tool.done mapping as
           // the complete arm's mcp_tool_result case.
           const outcome: ToolOutcome = block.is_error ? "error" : "ok";
           closedToolCallIds.add(block.tool_use_id);
           a.toolDone({
             toolCallId: block.tool_use_id,
-            content: toolResultContentToAgBlocks(block.content),
+            content: toolResultContentToAgBlocks(block.content, unreadable),
             outcome,
-            isError: block.is_error,
+            isError: booleanOr(block.is_error, unreadable),
             messageId,
           });
           p.streamBlocks.set(index, { kind: "emitted" });
@@ -2789,12 +2891,19 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       }
       const d = ev.delta;
       const messageId = p.emittedId;
+      // The block's start reported it, and its complete frame brings it whole.
+      if (b.kind === "unreadable") return;
       if (d.type === "text_delta" && b.kind === "text") {
-        a.textDelta(b.id, messageId, d.text);
+        if (typeof d.text === "string") a.textDelta(b.id, messageId, d.text);
+        else unreadable();
         return;
       }
       if (d.type === "thinking_delta" && b.kind === "reasoning") {
-        if (typeof d.thinking === "string" && d.thinking.length > 0) b.hasText = true;
+        if (typeof d.thinking !== "string") {
+          unreadable();
+          return;
+        }
+        if (d.thinking.length > 0) b.hasText = true;
         // Claude Code stamps `estimated_tokens` (number | null; declared on
         // BetaThinkingDelta only by newer @anthropic-ai/sdk versions) on each
         // thinking_delta. Under
@@ -2825,23 +2934,28 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         return;
       }
       if (d.type === "input_json_delta" && b.kind === "tool") {
+        if (typeof d.partial_json !== "string") {
+          unreadable();
+          b.incomplete = true;
+          return;
+        }
         a.toolArgsDelta(b.toolCallId, d.partial_json);
         b.json += d.partial_json;
         return;
       }
       if (d.type === "signature_delta" && b.kind === "reasoning") {
         // Buffered — the replay-load-bearing opaque rides reasoning.opaque at stop.
-        b.signature += d.signature;
+        b.signature += stringOr(d.signature, unreadable) ?? "";
         return;
       }
       if (d.type === "citations_delta" && b.kind === "text") {
         // Buffered — the streamed-citations carrier is text.end, at stop.
-        b.citations.push(...mapCitations([d.citation]));
+        b.citations.push(...mapCitations([d.citation], unreadable));
         return;
       }
       if (d.type === "compaction_delta" && b.kind === "compaction") {
-        if (d.content !== null) b.content = (b.content ?? "") + d.content;
-        if (d.encrypted_content !== null) b.encrypted = (b.encrypted ?? "") + d.encrypted_content;
+        if (d.content !== null) b.content = (b.content ?? "") + (stringOr(d.content, unreadable) ?? "");
+        if (d.encrypted_content !== null) b.encrypted = (b.encrypted ?? "") + (stringOr(d.encrypted_content, unreadable) ?? "");
         return;
       }
       // Unknown delta type / kind-mismatched delta — lossless carry.
@@ -2959,7 +3073,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     }
     if (fresh.length > 0) {
       const denialMsgId = `${turnId}:denials`;
-      a.openMessage({ id: denialMsgId, role: "assistant", turnId, threadId: options.threadId ?? sessionId });
+      a.openMessage({ id: denialMsgId, role: "assistant", turnId, threadId: threadOf(sessionId, turnId) });
       for (const denial of fresh) {
         // Fixture-drift ratchet finding (SDKPermissionDeniedMessage,
         // "handled" via existing-home mapping): enrich with the live
@@ -2976,7 +3090,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         a.toolStart({ toolCallId: denial.tool_use_id, name: denial.tool_name });
         a.toolDone({
           toolCallId: denial.tool_use_id,
-          content: live !== undefined ? [{ type: "text", text: live.message }] : [],
+          content: typeof live?.message === "string" ? [{ type: "text", text: live.message }] : [],
           outcome: "denied",
           ...(denialMeta !== undefined ? { _meta: denialMeta } : {}),
         });
@@ -3209,14 +3323,14 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         pendingBySource.set(source, open);
         // The turn's trigger rides its turn.start (see `openerTrigger`).
         const trigger = opensTopTurn ? openerTrigger(msg.user_message_uuid) : undefined;
-        if (trigger !== undefined) a.openTurn(turnId, options.threadId ?? msg.session_id, trigger);
+        if (trigger !== undefined) a.openTurn(turnId, threadOf(msg.session_id, turnId), trigger);
         a.openMessage({
           id: open.emittedId,
           role: "assistant",
           turnId,
-          threadId: options.threadId ?? msg.session_id,
+          threadId: threadOf(msg.session_id, turnId),
           ...speakingAgent(msg),
-          model: m.model,
+          model: stringOr(m.model, unreadable),
         });
       }
       const messageId = open.emittedId;
@@ -3343,6 +3457,12 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           if (frameBlock !== undefined && isToolUseBlock(frameBlock) && streamBlock?.kind === "tool") {
             const wire = wireToolInput(msg, frameBlock.id);
             if (wire !== undefined) streamBlock.wireInput = wire;
+            if (streamBlock.incomplete === true) streamBlock.frameInput = JsonValue.parse(frameBlock.input);
+          }
+          if (frameBlock !== undefined && streamBlock?.kind === "unreadable") {
+            open.streamBlocks.set(open.framedThrough + i, { kind: "emitted" });
+            emitAssistantBlock(a, unreadable, frameBlock, messageId, open.framedThrough + i);
+            if (frameBlock.type === "mcp_tool_result") closedToolCallIds.add(frameBlock.tool_use_id);
           }
         }
       }
@@ -3369,6 +3489,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
               : undefined;
           const landed = emitAssistantBlock(
             a,
+            unreadable,
             block,
             messageId,
             open.blockIndex + i,
@@ -3426,7 +3547,12 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // silent empty turn. The close is STASHED, not emitted here — the
       // turn's result frame (which carries the turn's usage) emits it, or
       // `flush()` does if no result ever arrives (see `stashedTurnErrors`).
-      if (msg.error !== undefined) {
+      // An `error` that is not a string still says that the answer failed, so
+      // the turn closes with the SDK's own value for a failure it cannot name.
+      // Null names no failure.
+      const rawError: unknown = msg.error;
+      if (rawError !== undefined && typeof rawError !== "string") unreadable();
+      if (msg.error !== undefined && rawError !== null) {
         // A reported fix is never silently dropped (SPEC §8.0 item 33). An
         // error frame's turn can close without a turn.done (the stashed
         // turn.error, a flush, a nested run), where the turn.done
@@ -3446,7 +3572,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         // message. Seal it now, so `message.end` still precedes the (deferred)
         // close.
         closePendingMessage(source);
-        const errCode: NonNullable<SDKAssistantError> = msg.error;
+        const errCode: NonNullable<SDKAssistantError> = typeof rawError === "string" ? msg.error : "unknown";
         const retriable = assistantErrorRetriable(errCode);
         if (msg.parent_tool_use_id !== null) {
           // A NESTED error frame (ruled 2026-09-23): the error is
@@ -3604,7 +3730,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         for (const b of content) if (b.type === "tool_result") opensWithToolResult = true;
         if (msg.parent_tool_use_id === null && openTopTurnId === undefined && opensWithToolResult) {
           const opened = topTurnId(msg.uuid, undefined);
-          a.openTurn(opened, options.threadId ?? msg.session_id ?? opened);
+          a.openTurn(opened, msg.session_id == null ? (options.threadId ?? opened) : threadOf(msg.session_id, opened));
         }
         let toolTurnId: string | undefined;
         if (msg.parent_tool_use_id !== null) {
@@ -3709,6 +3835,10 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         const toolResultMetaById = readToolResultMetaEntries(msg);
         for (const block of content) {
           if (block.type === "tool_result") {
+            if (typeof block.tool_use_id !== "string") {
+              unreadable();
+              continue;
+            }
             // A harness-stamped denial (see isDenialKind) records as "denied"
             // with no isError, and the native block message stays in `content`,
             // so the model-facing reason survives (§2.2 draft.4: isError and
@@ -3731,7 +3861,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
             // After a rebuild a successful result's text is gone (see `rememberFrame`): state
             // that a later frame reads must not depend on it.
             const toolContent =
-              block.content === undefined ? [] : toolResultContentToAgBlocks(block.content);
+              block.content === undefined ? [] : toolResultContentToAgBlocks(block.content, unreadable);
             // `structuredContent` is not declared on `ToolResultBlockParam` in the
             // static SDK type, but the Claude Agent SDK injects it at runtime (spec §9
             // / MCP outputSchema). Use isJsonObject to widen `block` to the opaque
@@ -3869,7 +3999,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // still open here, like every other turn. The list is read through the
       // shape guard the error arm uses (`readPermissionDenials`): a malformed
       // entry is skipped, so both arms skip the same entries.
-      emitDenialsCarrier(turnId, readPermissionDenials(msg), msg.session_id);
+      emitDenialsCarrier(turnId, readPermissionDenials(msg, unreadable), msg.session_id);
+      // Before the close: a reader may stop at the turn's terminal.
+      reportUnreadable();
       if (resultSignalsInterruption(msg)) {
         // SPEC §8.0 item 17 (see `resultSignalsInterruption`), checked before
         // every other close on this arm: the turn was interrupted, so it closes
@@ -4041,7 +4173,9 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // Denials ride the SAME carrier as on the success arm, at the same point,
       // through the same shape guard (a malformed entry is skipped; SPEC §8.0:
       // never throw).
-      emitDenialsCarrier(turnId, readPermissionDenials(msg), msg.session_id);
+      emitDenialsCarrier(turnId, readPermissionDenials(msg, unreadable), msg.session_id);
+      // Before the close: a reader may stop at the turn's terminal.
+      reportUnreadable();
       if (resultSignalsInterruption(msg)) {
         // SPEC §8.0 item 17, checked before the retriable rule and the stashed
         // close (both consumed above): the turn closes with one turn.abort, not
@@ -4102,13 +4236,17 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // the provider, and a notice is never model input).
       // The open turn, or (between turns) the one this notice opens; the next
       // assistant frame then joins it and its result closes it.
+      if (typeof msg.uuid !== "string" || typeof msg.content !== "string") {
+        unreadable();
+        return;
+      }
       const turnId = topTurnId(msg.uuid, undefined);
       const noticeMeta = AgMeta.parse({
         level: msg.level,
         ...(msg.prevent_continuation !== undefined ? { preventContinuation: msg.prevent_continuation } : {}),
         ...(msg.tool_use_id !== undefined ? { toolUseId: msg.tool_use_id } : {}),
       });
-      a.openMessage({ id: msg.uuid, role: "notice", turnId, threadId: options.threadId ?? msg.session_id, noticeSource: "framework" });
+      a.openMessage({ id: msg.uuid, role: "notice", turnId, threadId: threadOf(msg.session_id, turnId), noticeSource: "framework" });
       a.contentBlock(msg.uuid, { type: "text", text: msg.content, _meta: noticeMeta });
       a.closeMessage(msg.uuid);
       return;
@@ -4175,6 +4313,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         isJsonObject(rawDenied) && typeof rawDenied["decision_reason_code"] === "string"
           ? rawDenied["decision_reason_code"]
           : undefined;
+      if (typeof msg.tool_use_id !== "string" || typeof msg.message !== "string") unreadable();
       deniedLiveByToolUseId.set(msg.tool_use_id, {
         message: msg.message,
         ...(msg.decision_reason_type !== undefined ? { decisionReasonType: msg.decision_reason_type } : {}),
@@ -4344,6 +4483,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         return a.drain();
       }
       drive(frame);
+      reportUnreadable();
       return a.drain();
     },
     flush(): AgEvent[] {

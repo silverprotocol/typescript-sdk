@@ -74,6 +74,13 @@ function betaMessage(
   };
 }
 
+/** The stream without the one event that reports the malformed value `bad`, renumbered. */
+function withoutReport(evs: AgEvent[], bad: unknown): string {
+  const rest = evs.filter((e) => !(e.type === "error" && e.message === "normalizer error"));
+  expect(evs.length - rest.length).toBe(bad === null ? 0 : 1);
+  return JSON.stringify(rest.map((e, seq) => ({ ...e, seq })));
+}
+
 function assistantMsg(
   content: BetaMessage["content"],
   parent_tool_use_id: string | null = null,
@@ -1454,13 +1461,13 @@ describe("createClaudeNormalizer — permission_denials on an error-subtype resu
     expect(carrierAt).toBeLessThan(evs.findIndex((e) => e.type === "turn.error"));
   });
 
-  it("NEGATIVE CONTROL: empty denials stay byte-identical; malformed denials are skipped, never thrown on", () => {
+  it("NEGATIVE CONTROL: empty denials stay byte-identical; malformed denials are skipped and reported, never thrown on", () => {
     const bare = drive([resultError("error_max_turns")]);
     expect(bare.map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
     expect(JSON.stringify(drive([{ ...resultError("error_max_turns"), permission_denials: [] }]))).toBe(JSON.stringify(bare));
     for (const bad of ["nope", null, 7, [{ tool_name: 1 }], [{ tool_use_id: "x" }], [null]]) {
       expect(() => drive([{ ...resultError("error_max_turns"), permission_denials: bad }])).not.toThrow();
-      expect(JSON.stringify(drive([{ ...resultError("error_max_turns"), permission_denials: bad }]))).toBe(JSON.stringify(bare));
+      expect(withoutReport(drive([{ ...resultError("error_max_turns"), permission_denials: bad }]), bad)).toBe(JSON.stringify(bare));
     }
     const partial = drive([{ ...resultError("error_max_turns"), permission_denials: [null, DENIALS[0]] }]);
     expect(partial.filter((e) => e.type === "tool.done")).toHaveLength(1);
@@ -1499,19 +1506,19 @@ describe("createClaudeNormalizer — permission_denials on an error-subtype resu
       [{ tool_name: "bash", tool_use_id: ["x"] }],
     ];
 
-    it("success arm: malformed denials are skipped, never thrown on, and the stream stays byte-identical to no denials", () => {
+    it("success arm: malformed denials are skipped, never thrown on, and the rest of the stream stays as with no denials", () => {
       const bare = drive([resultSuccess("end_turn")]);
       expect(JSON.stringify(drive([{ ...resultSuccess("end_turn"), permission_denials: [] }]))).toBe(JSON.stringify(bare));
       for (const bad of MALFORMED_DENIALS) {
         expect(() => drive([{ ...resultSuccess("end_turn"), permission_denials: bad }])).not.toThrow();
-        expect(JSON.stringify(drive([{ ...resultSuccess("end_turn"), permission_denials: bad }]))).toBe(JSON.stringify(bare));
+        expect(withoutReport(drive([{ ...resultSuccess("end_turn"), permission_denials: bad }]), bad)).toBe(JSON.stringify(bare));
       }
     });
 
     it("error arm: the same table is skipped the same way", () => {
       const bare = drive([resultError("error_max_turns")]);
       for (const bad of MALFORMED_DENIALS) {
-        expect(JSON.stringify(drive([{ ...resultError("error_max_turns"), permission_denials: bad }]))).toBe(JSON.stringify(bare));
+        expect(withoutReport(drive([{ ...resultError("error_max_turns"), permission_denials: bad }]), bad)).toBe(JSON.stringify(bare));
       }
     });
 
