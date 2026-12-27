@@ -150,6 +150,17 @@ describe("a failure inside an event that is carried whole", () => {
     expect(carriedText([native])).toContain("K1");
   });
 
+  // What the SDK wrote for a tool that threw, inside an event of an unknown kind.
+  const RESULTS: [string, Json][] = [
+    ["a function tool's sentence", { type: "function_call_result", output: SDK_SAID }],
+    ["the sentence in a text part", { type: "function_call_result", output: [{ type: "input_text", text: SDK_SAID }] }],
+    ["a shell result", { type: "shell_call_output", output: [entry("", REASON, null)] }],
+    ["a patch result", { type: "apply_patch_call_output", status: "failed", output: REASON }],
+  ];
+  it.each(RESULTS)("%s: goes out without known forms of keys", (_, result) => {
+    expect(carriedText([{ type: "later", keep: "K1", wrapped: [{ item: result }] }])).toContain("K1");
+  });
+
   it("any other text in it loses known forms of keys, whatever its name says", () => {
     const native = (value: string): Json => ({ type: "later", note: value, list: [{ remark: value }] });
     expect(one(run([native(`Bearer ${KEY}`)]).events, "ext.openai.unparsed")).toMatchObject({ native: native("Bearer [removed]") });
