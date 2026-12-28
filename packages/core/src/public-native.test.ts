@@ -155,3 +155,24 @@ describe("publicNative: whatever comes in", () => {
     expect(closed(JSON.parse('{"a":1,"__proto__":{"b":2},"error":{"message":"m m","__proto__":{"c":3}}}'))).toEqual({ a: 1, error: { message: REQUEST_FAILED } });
   });
 });
+
+describe("an address that holds another one, escaped", () => {
+  const made = "q8ZkT4vLw2Nx9RbYc7Md5Hs3";
+  const once = encodeURIComponent;
+  const read = (x: string) => (publicNative({ x }, { carryErrorText: false } as never) as { x: string }).x;
+  it.each<[string, (inner: string) => string]>([
+    ["in a parameter", (inner) => `https://p.test/?url=${once(inner)}&page=2`],
+    ["in the path", (inner) => `https://p.test/${once(inner)}/end`],
+    ["after the #", (inner) => `https://p.test/#${once(inner)}`],
+    ["escaped twice", (inner) => `https://p.test/?url=${once(once(inner))}`],
+  ])("%s", (_, address) => {
+    for (const inner of [`https://g.test/?access_token=${made}&a=b`, `{"password":"${made}"}`, `https://g.test/?key=AIza${"Sy1bC2dE3fG4hI5jK6lM7nO8pQ9rS0tU1vW"}`]) {
+      const out = read(address(inner));
+      expect(out).toContain("[removed]");
+      expect(out).toBe(address(inner.replace(/q8Zk\w+|AIza\w+/, "REMOVED")).replace("REMOVED", "[removed]"));
+    }
+  });
+  it("a signed link and the mark of a page stay", () => {
+    for (const inner of [`https://s3.test/f?X-Amz-Security-Token=${made}&X-Amz-Signature=${made}`, `https://g.test/list?page_token=${made}&next=1`]) expect(read(`https://p.test/?url=${once(inner)}`)).toBe(`https://p.test/?url=${once(inner)}`);
+  });
+});
