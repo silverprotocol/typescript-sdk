@@ -161,6 +161,9 @@ describe("the words of a failure", () => {
   it.each([
     ["Read", { file_path: "/tmp/x/tasks/a1b2c3.output" }],
     ["Bash", { command: "tail -n 5 /tmp/x/tasks/a1b2c3.output" }],
+    ["Read", { file_path: "/tmp/x/tasks/////a1b2c3.output" }],
+    ["Read", { file_path: `/tmp/x/tasks/${"a".repeat(300)}.output` }],
+    ["Read", { file_path: `/x/agent-${"a".repeat(300)}.jsonl` }],
     ["Read", { file_path: "C:\\x\\tasks\\a1b2c3.output" }],
     ["Grep", { pattern: "x", path: "/home/app/.claude/projects/p/0f8fad5b-d9cb-469f-a165-70867728950e.jsonl" }],
     ["Read", { file_path: "/home/app/.claude/projects/p/subagents/agent-a1b2.jsonl" }],
@@ -176,6 +179,23 @@ describe("the words of a failure", () => {
     expect(wire + stored).not.toContain(KEY);
     expect(done.at(-1)?.outcome).toBe("ok");
     expect(JSON.stringify(run(go({ file_path: "/srv/tasks.output" })).done.at(-1))).toContain(KEY);
+  });
+
+  it("the time for a message grows with its length and no faster", () => {
+    const start = performance.now();
+    for (const piece of ["agent-", "/tasks/", "a", "/tasks/a.outpu", "agent-a.json"]) {
+      run([assistant("m1", [{ type: "tool_use", id: "t1", name: "Write", input: { content: piece.repeat(200_000 / piece.length) } }]), result()]);
+    }
+    expect(performance.now() - start).toBeLessThan(5000);
+  });
+
+  it("a member that no type declares and that repeats on every piece is read by its value each time", () => {
+    const piece = (more: Json): Json => frame("stream_event", { event: { type: "some_new_event" }, ...more });
+    const { wire } = run([piece({ api_message_id: "m1", password: 7 }), piece({ api_message_id: "m1", password: 7 }), piece({ api_message_id: KEY }), piece({ api_message_id: "m2" }), result()]);
+    expect(wire.split('"api_message_id":"m1"').length).toBe(3);
+    expect(wire).toContain('"api_message_id":"m2"');
+    expect(wire).not.toContain(KEY);
+    expect(wire).not.toContain("password");
   });
 
   it("no other copy holds the key", () => {

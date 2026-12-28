@@ -32,10 +32,18 @@ function changed(o: Json, by: { readonly [k: string]: (v: JsonValue) => JsonValu
 const cleanedIn = (o: Json, ...members: string[]): Json => changed(o, Object.fromEntries(members.map((m) => [m, cleaned])));
 const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
 
-/** A member nobody declared, by what its name says. */
-function unread(name: string, v: JsonValue): JsonValue | undefined {
-  const read = publicNative({ [name]: v });
-  return isObject(read) ? read[name] : undefined;
+/** Reads a member nobody declared by what its name says. The last short value of each name is kept: a streamed message
+ *  repeats the same id on every piece of it. */
+function undeclaredReader(): (name: string, v: JsonValue) => JsonValue | undefined {
+  const lastRead = new Map<string, { readonly value: JsonValue; readonly read: JsonValue | undefined }>();
+  return (name, v) => {
+    const last = lastRead.get(name);
+    if (last !== undefined && last.value === v) return last.read;
+    const all = publicNative({ [name]: v });
+    const read = isObject(all) ? all[name] : undefined;
+    if (typeof v !== "object" && String(v).length <= 200) lastRead.set(name, { value: v, read });
+    return read;
+  };
 }
 
 /**
@@ -78,9 +86,10 @@ const LOCAL_TOOLS: ReadonlySet<string> = new Set([
 ]);
 /**
  * The files Claude Code writes about its own work: the output of a task and the record of a session or a subagent. They
- * hold the reason of a failed request, and Claude Code tells the model where the first of them are.
+ * hold the reason of a failed request, and Claude Code tells the model where the first of them are. It is read
+ * from the ending back, so that the time grows with the length of a text and no faster.
  */
-const OWN_FILE = /[\\/]tasks[\\/]+[\w-]+\.output\b|(?:\bagent-[\w-]+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl\b/;
+const OWN_FILE = /(?<=[\\/]tasks[\\/]+[\w-]+)\.output\b|(?<=\bagent-[\w-]+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl\b/;
 /** Whether a call names such a file, in any of its arguments. */
 const readsOwnFile = (input: JsonValue | undefined): boolean => input !== undefined && OWN_FILE.test(JSON.stringify(input));
 /** Whether a built-in tool asks others. A tool of an app or an MCP server is not built in: its result is content. */
@@ -150,6 +159,7 @@ function system(frame: Json): Json {
  * nothing of a failure comes back as it is.
  */
 export function createFailureCleaner(): (frame: JsonValue) => JsonValue {
+  const unread = undeclaredReader();
   /** Whether the last message of this run was the model's. If not, the result repeats words of Claude Code, also where it
    *  counts as successful. */
   let modelSpoke = false;
