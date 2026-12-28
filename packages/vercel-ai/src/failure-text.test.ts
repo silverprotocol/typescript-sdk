@@ -263,4 +263,77 @@ describe("known forms of keys in what a provider writes beside the answer", () =
     const said = { type: "refusal", explanation: "The request asks for it, see https://a.example/policy?x=1#sk.", category: null, signature: `Ev${"aB3+/sk-Zz9_".repeat(60)}==`, n: 1 };
     expect(JSON.stringify(details(refusal(said)))).toBe(JSON.stringify(said));
   });
+
+  const PLACES: [string, (metadata: object) => object[]][] = [
+    ["a text's start", (providerMetadata) => [{ type: "text-start", id: "0", providerMetadata }]],
+    ["a text's end", (providerMetadata) => [{ type: "text-start", id: "0" }, { type: "text-end", id: "0", providerMetadata }]],
+    ["an empty piece of a text", (providerMetadata) => [{ type: "text-start", id: "0" }, { type: "text-delta", id: "0", text: "", providerMetadata }]],
+    ["a source", (providerMetadata) => [{ type: "source", sourceType: "url", id: "s", url: "https://a.example", providerMetadata }]],
+    ["a file", (providerMetadata) => [{ type: "file", file: { base64: "aGk=", mediaType: "image/png" }, providerMetadata }]],
+    ["a file of the thinking", (providerMetadata) => [{ type: "reasoning-file", file: { base64: "aGk=", mediaType: "image/png" }, providerMetadata }]],
+    ["an approval that a policy asked for", (providerMetadata) => [{ type: "tool-approval-request", approvalId: "a", isAutomatic: true, toolCall: call({ providerMetadata }) }]],
+    ["an approval that a policy gave", (providerMetadata) => [{ type: "tool-approval-response", approvalId: "a", approved: true, toolCall: call({ providerMetadata }) }]],
+  ];
+  /** The metadata, wherever it stands in the events. */
+  const found = (parts: object[]): string => {
+    const out: string[] = [];
+    const walk = (v: unknown): void => {
+      if (typeof v !== "object" || v === null) return;
+      for (const [k, x] of Object.entries(v)) (k === "providerMetadata" ? out.push(JSON.stringify(x)) : walk(x));
+    };
+    const n = createVercelNormalizer();
+    walk([{ type: "start" }, { type: "start-step", warnings: [] }, ...parts].flatMap((p) => n.push(p)));
+    return [...new Set(out)].join();
+  };
+
+  it.each(PLACES)("%s: known forms go from the metadata, at any depth and under any name", (_, at) => {
+    for (const key of FORMS) {
+      const said = found(at({ p: { note: `see ${key}`, url: `https://api.example/x?key=${key}`, deep: [{ sign: key, token: "a word" }] } }));
+      expect(said).not.toContain(key);
+      expect(said).toContain('"note":"see [removed]"');
+      expect(said).toContain('"token":"a word"'); // no member goes by its name
+    }
+  });
+
+  it.each(PLACES)("%s: what a provider needs back stays byte for byte", (_, at) => {
+    // Letters that look like the beginning of a key are in them on purpose.
+    const [seal, short] = [`gAAAAAB${"x7Yq-sk-Fake0Fake1Fake2Fake3Zk_".repeat(40)}`, "Ev/sk-ant-aB3+Zz9=="];
+    const metadata = {
+      openai: { itemId: "msg_0a1b2c", phase: "final_answer", reasoningEncryptedContent: seal, annotations: [{ type: "file_citation", file_id: "f", filename: `notes ${FORMS[0]}.txt` }] },
+      anthropic: { signature: seal, redactedData: short, caller: { type: "code_execution_20260120", toolId: "srvtoolu_1" }, citations: [{ type: "char_location", cited_text: `the document says ${FORMS[1]}`, document_title: "D", encrypted_index: seal }] },
+      google: { thoughtSignature: seal, serverToolCallId: "s", page_token: "next", session_token: "s" },
+      record: { signature: JSON.stringify({ id: "rs_1", token: "t", link: `https://a.example/?key=${FORMS[2]}`, text: `a b ${FORMS[0]}` }) },
+      openrouter: { reasoning_details: [{ type: "reasoning.encrypted", data: seal }, { type: "reasoning.text", signature: seal }] },
+    };
+    expect(found(at(metadata))).toBe(JSON.stringify(metadata));
+  });
+
+  it("a member that the package doesn't know, beside what it knows", () => {
+    const [key] = FORMS as [string];
+    for (const part of [{ type: "file", file: { base64: "aGk=", mediaType: "image/png", more: key } }, { type: "reasoning-file", file: { base64: "aGk=", mediaType: "image/png" }, more: { a: [key] } }, { type: "steering-message", id: "m", message: { role: "user", content: "x" }, more: key }, { type: "tool-approval-request", approvalId: "a", isAutomatic: true, toolCall: call({ more: key }), more: key }]) {
+      const { all } = run([part]);
+      expect(all, part.type).not.toContain(key);
+      expect(all, part.type).toContain("[removed]");
+    }
+  });
+
+  it("the words of a failure in the result of a search that the provider runs; the rest of the result is content", () => {
+    const [key] = FORMS as [string];
+    const output = { action: { type: "search", query: key }, sources: [{ type: "url", url: `https://a.example/${key}` }], error: `no: ${key}` };
+    const done = run([call({ providerExecuted: true }), { type: "tool-result", toolCallId: "c", toolName: "t", providerExecuted: true, output }]).of("tool.done")!;
+    expect(done["structuredContent"]).toEqual({ ...output, error: "no: [removed]" });
+    expect(run([call(), { type: "tool-result", toolCallId: "c", toolName: "t", output }]).of("tool.done")!["structuredContent"]).toEqual(output); // the app's own tool
+  });
+
+  it("what the app, the model and a page wrote stays in such a frame", () => {
+    const [key] = FORMS as [string];
+    const parts = [{ type: "steering-message", id: "m", message: { role: "user", content: key } }, { type: "tool-approval-response", approvalId: "a", approved: false, reason: `because ${key}`, toolCall: call({ input: { a: key }, title: key }) }, { type: "source", sourceType: "url", id: "s", url: `https://a.example/${key}`, title: key }];
+    for (const part of parts) expect(JSON.stringify(run([part]).of("ext.vercel.frame")!["frame"]), part.type).toBe(JSON.stringify(part));
+  });
+
+  it("one event reads only so much of long texts in all its metadata", () => {
+    const long = `data:text/plain,${"word ".repeat(60_000)}${FORMS[0]}`;
+    const said = JSON.parse(found([{ type: "text-start", id: "0", providerMetadata: { p: { list: Array.from({ length: 60 }, () => long) } } }])) as { p: { list: string[] } };
+    expect(said.p.list.map((x) => (x === long.replace(FORMS[0]!, "[removed]") ? "read" : x))).toEqual([...Array<string>(3).fill("read"), ...Array<string>(57).fill("[removed]")]);
+  });
 });

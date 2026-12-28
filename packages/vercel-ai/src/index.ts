@@ -132,9 +132,9 @@
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
-import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
+import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutSignedRequests } from "./failure-text.js";
+import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutSignedRequests } from "./failure-text.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
 
@@ -254,9 +254,9 @@ const rec = (v: unknown): { [k: string]: unknown } | undefined =>
  * unserializable bag degrades to a string in safeJson, and only a
  * materialized object is carried.
  */
-function partProviderMeta(part: VercelStreamPart): AgProviderMeta | undefined {
+function partProviderMeta(part: VercelStreamPart, limit: ReadLimit): AgProviderMeta | undefined {
   if (part["providerMetadata"] === undefined) return undefined;
-  const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"])));
+  const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"])), limit));
   if (meta === undefined) return undefined;
   const parsed = AgProviderMeta.safeParse(meta);
   return parsed.success ? parsed.data : undefined;
@@ -368,7 +368,7 @@ function carried(v: unknown): JsonValue {
     if (!plain(Object.fromEntries(members.filter(([k]) => !saysError(k))))) return brief(v);
     const reduced = (x: unknown): unknown => (Array.isArray(x) ? x.map(reduced) : plain(x) ? x : brief(x));
     const json = safeJson(Object.fromEntries(members.map(([k, x]) => [k, saysError(k) ? reduced(x) : x])));
-    return withoutCreditTokens(KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? json : unreadable(json));
+    return KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? withoutKnownKeysInFrame(withoutCreditTokens(json), readLimit()) : withoutCreditTokens(unreadable(json));
   } catch {
     // Not readable: reduced whole, below.
   }
@@ -813,7 +813,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // consumer that cannot see it merges commentary into the answer. The
         // openai facet carries the same field on text.end (openai-agents
         // index.ts `phaseMeta`); on text.start it is known before any delta.
-        const meta = partProviderMeta(part);
+        const meta = partProviderMeta(part, readLimit());
         // draft.4 phase (rnd 13+17 stage 2): OpenAI's "commentary" (text a model
         // writes between tool calls) opens as phase "interim". The provider bag
         // still rides verbatim; "final_answer", unknown values or no bag → no key.
@@ -851,7 +851,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           return;
         }
         if (text.length === 0 && part["providerMetadata"] !== undefined) {
-          const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"])));
+          const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"])), readLimit()));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
@@ -872,7 +872,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const id = blockId("text", part);
         if (id === undefined) break;
         openTextIds.delete(id);
-        const meta = partProviderMeta(part); // see text-start
+        const meta = partProviderMeta(part, readLimit()); // see text-start
         a.textEnd(id, ensureMessage(), meta !== undefined ? { providerMetadata: meta } : undefined);
         return;
       }
@@ -977,7 +977,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         settleAsksOf(toolCallId);
         const given = withoutSignedRequests(safeJson(part["output"]));
         // What an MCP server returned as its failure is an error's text, too.
-        const output = mcpToolResult(part, given)?.isError === true ? cleanedResult(given) : withoutKeysInFailure(part, given);
+        const output = mcpToolResult(part, given)?.isError === true ? cleanedResult(given) : withoutKeysInFailure(part, given, readLimit());
         const preliminary = part["preliminary"] === true;
         // An MCP tool's result (@ai-sdk/mcp returns an isError CallToolResult
         // as the output instead of throwing): draft.4 §2.2 derives the outcome
