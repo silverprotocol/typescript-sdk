@@ -82,9 +82,9 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 >
 > **Too high:**
 > - A callback replaces or empties another event of a split call, or a plugin strips an event's content.
-> - A reply has no content and ends at `MAX_TOKENS` or a block, as when a model spends its budget on thinking.
 > - The last chunk holds an image beside text.
 > - Gemini reports another prompt count partway through a call and no `initialPromptTokenCount`.
+> - Without `hostCompletion`, a streamed reply that ends at `MAX_TOKENS` or a block with no text gives a second turn, with the same count again.
 
 > **Tool outcomes (spec draft.4, §8.0 item 25).** ADK reports a failed tool call as a `functionResponse` whose `response` carries Gemini's `error` key. The facet maps it to `tool.done` `outcome:"error"` with `isError:true`, plus `errorText` when `error` is a string and `errorCode` from `error_code`/`errorCode`. This covers an unresolvable tool name, a thrown tool (including a thrown MCP call) and several built-in tools. An MCP result with `isError:true` also reads `"error"` with `isError:true`. A declined approval (a FunctionTool or SecurityPlugin rejection, a policy-engine DENY, `CONFIRMATION_REJECTED`) reads `"denied"`. ADK's pending-confirmation placeholder stays `"ok"`; the pause rides `hitl.ask`. The response stays verbatim in `content`, less known forms of keys in the text of a failure. So a tool of yours that returns `{error: …}` as ordinary data now reads as a failure. When the model calls several tools at once and only some need an approval, ADK (observed at 2.5.0 and 2.7.0) answers a waiting call on an event that does not name it as waiting. The facet then recognises ADK's exact text, `"This tool call requires confirmation, please approve or reject."`, and reports `"ok"`, as the approval request follows as a `hitl.ask`. This is the rule of specification 1.0.0-rc.7 (§8.0 item 25 (a)). It departs from the wording of draft.8, which this line implements and which knows only the mark on the event: by that wording the waiting tool would read as failed.
 

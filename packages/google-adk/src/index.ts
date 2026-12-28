@@ -989,10 +989,19 @@ interface CallReport {
   readonly unfinished: boolean;
   /** An event ADK can have split off a call: `partial: false`, not relayed. */
   readonly split: boolean;
+  /** A last chunk with no content, as when a model spends its budget on thinking or is blocked: in SSE, ADK
+   *  yields it as an event without `partial`, and the event that closes the call then has the same finish
+   *  reason, error and report (utils/streaming_utils.js): this, as a key. */
+  readonly emptyEnd: string | undefined;
   /** It came while streamed text still waited for its finished event. */
   readonly holdsText: boolean;
   /** Whether the source streamed a chunk after it. */
   chunksSince: boolean;
+}
+
+/** How a model call ended, by its event: the finish reason, the error and the token count. */
+function endKey(event: AdkEvent): string {
+  return JSON.stringify([event.finishReason ?? null, event.errorCode ?? null, event.errorMessage ?? null, event.usageMetadata ?? null]);
 }
 
 /** Whether a report continues the model call of its source's previous one. */
@@ -3116,6 +3125,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  Only with host completion: without it a turn closes at its first finished
    *  reply and lacks the calls after it, so joining could only lower a total that
    *  is short already. Every report then counts, as before.
+   *  A call that ends with no content reports twice too (emptyEnd).
    *  Anything else counts on its own. An event ADK's A2A relay forwards has no
    *  finishReason and is never split, so it replaces none and is replaced by none. */
   function countReport(event: AdkEvent, usage: NonNullable<AdkEvent["usageMetadata"]>, turnId: string): void {
@@ -3134,12 +3144,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       output: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
       unfinished: event.partial === false && kind !== "none" && event.finishReason === undefined && !streamEnded.has(source),
       split: event.partial === false && !isRelayedEvent(event),
+      emptyEnd: event.partial === undefined && kind === "none" && event.finishReason !== undefined && !isRelayedEvent(event) ? endKey(event) : undefined,
       holdsText: kind !== "text" && heldText.has(source),
       chunksSince: false,
     };
     streamEnded.delete(source);
     if (kind === "text") heldText.delete(source);
-    const sameCall = hostCompletion && slotBefore !== undefined && continuesCall(slotBefore, report);
+    const closes = slotBefore?.emptyEnd !== undefined && slotBefore.turnId === turnId && !slotBefore.chunksSince && report.split && slotBefore.emptyEnd === endKey(event);
+    const sameCall = hostCompletion && slotBefore !== undefined && (closes || continuesCall(slotBefore, report));
     const slot = sameCall ? slotBefore.slot : reports.length;
     reports[slot] = usage;
     let sum: NonNullable<AdkEvent["usageMetadata"]> | undefined;
