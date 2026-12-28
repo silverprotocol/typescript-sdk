@@ -230,6 +230,15 @@ describe("publicNative: a text in an address, and more names for a token", () =>
       const ten = Array.from({ length: 10 }, () => `data:text/csv,key%20${KEY}%20${"a%2C".repeat(210_000)}`);
       expect((closed({ ten }) as { ten: string[] }).ten.map((v) => (v === "[removed]" ? v : v.slice(0, 32)))).toEqual(["data:text/csv,key%20[removed]%20", ...Array.from({ length: 9 }, () => "[removed]")]);
     });
+    it("a file that is no text stays, whatever its size", () => {
+      const file = btoa(`PK\x03\x04${"\x00\x9f\xe2".repeat(300_000)}`);
+      const office = ["wordprocessingml.document", "spreadsheetml.sheet", "presentationml.presentation"].map((kind) => `application/vnd.openxmlformats-officedocument.${kind}`);
+      for (const type of [...office, "application/msword", "application/pdf", "application/zip", "application/octet-stream", "image/png", "image/jpeg", "audio/wav", "video/mp4"]) {
+        const address = `data:${type};base64,${file}`;
+        expect(publicNative({ u: address }, { carryErrorText: false }), type).toEqual({ u: address });
+      }
+      for (const type of ["application/xml", "application/atom+xml", "image/svg+xml", "text/html"]) expect(publicNative({ u: `data:${type};base64,${file}` }, { carryErrorText: false }), type).toEqual({ u: "[removed]" });
+    });
     it("the pieces of one event share a limit if the package gives them one", () => {
       const pieces = Array.from({ length: 4 }, () => long(330_000));
       const limit = readLimit();
