@@ -167,13 +167,13 @@ its frame on both lines.
 
 ### Summaries of a long conversation
 
-When OpenAI or Anthropic shortens a long conversation, the summary comes as a block of the type
-`compaction`, not as the agent's text. Anthropic's has the summary in `text`; OpenAI's is sealed
-and has only `opaque`.
+When OpenAI or Anthropic shortens a long conversation, clients get a block of the type
+`compaction`: the sign that there is a summary now. It is stored with the message.
 
-**Don't show the text to your users as an answer.** The model wrote it for itself, and it can
-repeat anything that was said before, instructions and private data included. It is on the
-wire and in the stored message.
+**The summary itself stays on your server.** The model wrote it for itself, and it can repeat
+anything that was said before, instructions and private data included. OpenAI's is sealed and in
+`opaque`. To send Anthropic's text to all clients, create the normalizer with
+`carrySummary: true`; it is then in `text`. Don't show it as an answer.
 
 ### If a run fails
 
