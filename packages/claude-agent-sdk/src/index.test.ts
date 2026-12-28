@@ -7748,12 +7748,13 @@ describe("createClaudeNormalizer — message.diagnostics and CLI-added user fram
     }
   });
 
-  it("the CLI's isSynthetic nudge rides ext.anthropic.frame{kind:'user'} verbatim, after the open message is sealed", () => {
+  it("the CLI's isSynthetic nudge rides ext.anthropic.frame{kind:'user'} without its text, after the open message is sealed", () => {
     const frame = nudge();
     const evs = drive([frameWith("msg_empty", "00000000-0000-0000-0000-0000000000d1", thinking, null), frame, resultSuccess("end_turn")]);
     const carried = evs.filter((e) => e.type === "ext.anthropic.frame");
     expect(carried).toHaveLength(1);
-    expect(carried[0]).toMatchObject({ kind: "user", frame: JsonValue.parse(frame) });
+    expect(carried[0]).toMatchObject({ kind: "user", frame: { type: "user", message: { role: "user" }, isSynthetic: true } });
+    expect(JSON.stringify(carried)).not.toContain("no visible output");
     const types = evs.map((e) => e.type);
     expect(types.indexOf("message.end")).toBeLessThan(types.indexOf("ext.anthropic.frame"));
     expect(fold(evs).needsResync).toBe(false);
@@ -8433,7 +8434,7 @@ describe("createClaudeNormalizer — verbatim carries drop provider credit token
     ["message diagnostics", (n) => [asstWith([text], {}, { diagnostics: sub(n) })]],
     ["wrapper api_error_params", (n) => [asstWith([text], { api_error_params: sub(n) })]],
     ["result subagent_stats", (n) => [{ ...Object.fromEntries(Object.entries(resultSuccess("end_turn"))), subagent_stats: sub(n) }]],
-    ["CLI-added user frame", (n) => [{ type: "user", message: { role: "user", content: [{ type: "text", text: "nudge" }] }, parent_tool_use_id: null, isSynthetic: true, uuid: "00000000-0000-0000-0000-0000000000u9", session_id: "sess_fixture", extra: sub(n) }]],
+    ["user frame without a tool result", (n) => [{ type: "user", message: { role: "user", content: [{ type: "text", text: "nudge" }] }, parent_tool_use_id: null, uuid: "00000000-0000-0000-0000-0000000000u9", session_id: "sess_fixture", extra: sub(n) }]],
     ["model_refusal_fallback frame", (n) => [{ ...Object.fromEntries(Object.entries(modelRefusalFallbackMsg())), extra: sub(n) }]],
     ["item-22 carried frame", (n) => [{ ...Object.fromEntries(Object.entries(hookResponseMsg())), extra: sub(n) }]],
     ["unknown top-level frame", (n) => [{ type: "zz_future_type", uuid: "00000000-0000-0000-0000-0000000000z1", session_id: "sess_fixture", ...sub(n) }]],

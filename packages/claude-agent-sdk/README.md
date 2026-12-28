@@ -159,6 +159,15 @@ a hook's output and the reason for a refusal.
   environment to the shell. Give Claude Code only the variables it needs (`env`),
   and do not allow such commands without approval.
 
+### Messages that Claude Code writes itself
+
+Claude Code writes some messages in the user's place, for the model. They can hold
+the text of your skills and hooks, a summary of the conversation, and paths on your
+server. A client learns only that such a message came (`ext.anthropic.frame` with
+`kind: "user"`). Your server has the text in the SDK's messages. The package goes by
+the SDK's own mark. A tool's result is sent as a result in any message, and what
+Claude Code says to the user, such as an error, is not meant here.
+
 ### Files that Claude Code saves on your server
 
 When a tool returns a picture, a PDF, audio or a very long text, Claude Code can

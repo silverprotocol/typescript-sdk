@@ -33,6 +33,7 @@
  * returns — graceful, never throws (Tenet 6). Stable ids derive from the SDK ids
  * (`message.id`, block `id`, `tool_use_id`).
  */
+import { withoutAddedText } from "./added-text.js";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
   AgBlock,
@@ -4283,7 +4284,8 @@ function rememberFrame(frame: unknown): unknown {
 export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): Normalizer {
   let stem = options.invokeId;
   const invokeStem = (): string => (stem ??= `claude_${mintInvokeNonce()}`);
-  return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame });
+  const guarded = withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame });
+  return { push: (native) => withoutAddedText(guarded.push(native)), flush: () => withoutAddedText(guarded.flush()) };
 }
 
 export default createClaudeNormalizer;
