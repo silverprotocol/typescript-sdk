@@ -165,8 +165,10 @@ Claude Code writes some messages in the user's place, for the model. They can ho
 the text of your skills and hooks, a summary of the conversation, and paths on your
 server. A client learns only that such a message came (`ext.anthropic.frame` with
 `kind: "user"`). Your server has the text in the SDK's messages. The package goes by
-the SDK's own mark. A tool's result is sent as a result in any message, and what
-Claude Code says to the user, such as an error, is not meant here.
+the SDK's own mark, on the message you push or directly inside it. Push each message
+as the object the SDK gives you, not as JSON text. A tool's result is sent as a
+result in any message, and what Claude Code says to the user, such as an error, is
+not meant here.
 
 ### Files that Claude Code saves on your server
 
