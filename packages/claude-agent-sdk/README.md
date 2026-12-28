@@ -614,7 +614,11 @@ const n = createClaudeNormalizer({ carryErrorText: true });
 - **The same is done with what Claude Code and Anthropic's service write beside the
   content:** the details of a refusal, the reports of `/usage` and `/context`, names,
   reasons and settings. Not with the text of a sign-in (`auth_status`), which holds an
-  address and a code that the person needs, and not with ids.
+  address and a code that the person needs, and not with the ids that join events
+  (`threadId`, `turnId`, `messageId`, `toolCallId`). A file's path that holds something
+  like `token=…` gets `[removed]` in that place, so don't open a file by a path that
+  shows it. The same can happen to another id, such as a task's, if it has the form of
+  a key.
 - **The answer of a subagent and of a built-in tool that asks a service** can hold
   the reason of a failure without a sign of it. Known forms of keys are taken out
   of every such answer, also out of an example in it that is no real key. The same
