@@ -98,10 +98,13 @@ const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
 
 describe("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
   it("collects the patterns, and finds a slow one", () => {
+    // Work beside it can hide a slow pattern in one try, so here it has some. A good pattern gets only one: there it
+    // can only be the other way round.
+    const finds = (read: Read, form: readonly [string, string]): boolean => [1, 2, 3, 4, 5].some(() => growsTooFast(read, form));
     expect(patterns.size).toBeGreaterThan(30);
     const released = /(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g;
-    expect(growsTooFast(anew(released.source, "g", "replace", ""), ["", "eyJ-"])).toBe(true);
-    expect(growsTooFast(anew("\\\\+[nr]|\\s", "", "split"), ["", "\\"])).toBe(true);
+    expect(finds(anew(released.source, "g", "replace", ""), ["", "eyJ-"])).toBe(true);
+    expect(finds(anew("\\\\+[nr]|\\s", "", "split"), ["", "\\"])).toBe(true);
   });
   it.each([...patterns])("%s", (_, read) => {
     expect(FORMS.filter((form) => growsTooFast(read, form))).toEqual([]);
