@@ -608,7 +608,9 @@ const n = createClaudeNormalizer({ carryErrorText: true });
   output of a failed shell command stays. In any other form, the command can still
   be sent, most of all when a hook refuses a task: there Claude Code says that the
   call was let through. A reason that begins with a bracket is taken for a
-  command. With `carryAgentInstructions` the command is sent.
+  command. So is a bracket at the start of a subagent's tool result that begins
+  with `TaskCompleted hook feedback:`, as Claude Code's own sentence does. With
+  `carryAgentInstructions` the command is sent.
 - **The answer of a subagent and of a built-in tool that asks a service** can hold
   the reason of a failure without a sign of it. Known forms of keys are taken out
   of every such answer, also out of an example in it that is no real key. The same
