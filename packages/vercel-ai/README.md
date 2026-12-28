@@ -172,8 +172,8 @@ When OpenAI or Anthropic shortens a long conversation, clients get a block of th
 
 **The summary itself stays on your server,** unless you turn on `includeRawChunks` (see below).
 The model wrote it for itself, and it can repeat anything that was said before, instructions
-and private data included. OpenAI's is sealed and in `opaque`. This version has no setting that
-sends Anthropic's text.
+and private data included. OpenAI's is sealed and in `opaque`. This package has no setting of
+its own that sends Anthropic's text.
 
 ### If a run fails
 
