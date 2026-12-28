@@ -34,6 +34,7 @@
  * (`message.id`, block `id`, `tool_use_id`).
  */
 import { withoutAddedText } from "./added-text.js";
+import { withoutHookCommand } from "./hook-command.js";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
   AgBlock,
@@ -4158,8 +4159,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
 
   return {
     push(original: JsonValue): AgEvent[] {
-      // The words of a failure first, so that no copy of them is mapped below.
-      const native = cleanFailureWords(original);
+      // A refusing hook's command and the words of a failure first, so that no copy of them is mapped below.
+      const native = cleanFailureWords(withoutHookCommand(original));
       framesSeen++;
       // `native` is already plain JSON: withAtomicPush (createClaudeNormalizer)
       // ran core's toJsonValueSafe on it before this push (SPEC:933; a JSON

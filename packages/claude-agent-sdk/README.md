@@ -146,6 +146,12 @@ Code, the provider or the tool. Those words can repeat what a request held. The
 package takes known forms of keys, tokens and passwords out of them, also out of
 a hook's output and the reason for a refusal.
 
+- **When a command hook refuses something,** Claude Code quotes the hook's command
+  before the reason. The package sends `[removed]` in its place, and the reason.
+  Where Claude Code does not say that a hook refused, the package goes by Claude
+  Code's own sentence. With a version we did not test that sentence can differ. If it
+  still speaks of a hook and quotes something in brackets, all of it is replaced by
+  `[removed]`. In any other form, the command can still be sent.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
