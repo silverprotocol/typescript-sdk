@@ -40,6 +40,7 @@ import type {
   AgFinishReason,
   JsonValue,
   Normalizer,
+  ReadLimit,
 } from "@silverprotocol/core";
 import {
   AgMeta,
@@ -55,6 +56,8 @@ import {
   publicErrorCode,
   publicErrorObject,
   publicErrorText,
+  publicNative,
+  readLimit,
   toJsonValueSafe,
   withAtomicPush,
   AGJSON_VERSION,
@@ -173,6 +176,36 @@ const ASSISTANT_KEYS = [
   "thinkingLevel", "usage", "stopReason", "rawStopReason", "errorMessage", "endTurn", "timestamp", "durationMs",
 ] as const;
 
+/** The kinds of parts in a reply, and of streamed updates, that this package reads. */
+const PARTS: ReadonlySet<unknown> = new Set(["text", "thinking", "toolCall"]);
+const UPDATES: ReadonlySet<unknown> = new Set(["text_start", "text_delta", "text_end", "thinking_start", "thinking_delta", "thinking_end", "toolcall_start", "toolcall_delta", "toolcall_end"]);
+/** What stays as it came in something that nobody knows: its kind and id, and what a provider signed and needs back. */
+const AS_IT_CAME = ["type", "id", "signature", "textSignature", "thinkingSignature", "thoughtSignature"];
+const PICTURE = ["type", "data", "mimeType"];
+const COST = ["input", "output", "cacheRead", "cacheWrite", "total", "totalFromProvider"];
+
+/** Something that goes out whole although this package can't read it, with known forms of keys removed. The members in
+ *  `keep` stay as they came. `limit` is that of the event, for all its pieces together. */
+function cleaned(v: JsonValue, keep: readonly string[], carry: boolean, limit: ReadLimit): JsonValue {
+  const o = rec(v);
+  const signed = o === undefined ? [] : keep.filter((k) => o[k] !== undefined);
+  if (o !== undefined && signed.length === Object.keys(o).length) return v;
+  // The kind is there while the rest is read: it can say that this is an error.
+  const out = publicNative(o === undefined ? v : Object.fromEntries(Object.entries(o).filter(([k]) => k === "type" || !signed.includes(k))), { carryErrorText: carry, limit });
+  const read = rec(out);
+  if (o === undefined || read === undefined) return out;
+  // In the order that it came in.
+  const kept = Object.keys(o).filter((k) => signed.includes(k) || Object.hasOwn(read, k));
+  return { ...Object.fromEntries(kept.map((k) => [k, (signed.includes(k) ? o : read)[k]!])), ...pick(read, Object.keys(read).filter((k) => !kept.includes(k))) };
+}
+
+/** A reply's usage. What Pi declares of a cost are numbers; any other member can be anything. */
+function withKnownCost(usage: JsonValue | undefined, carry: boolean, limit: ReadLimit): Rec {
+  const u = rec(usage);
+  const cost = rec(u?.["cost"]);
+  return usage === undefined ? {} : { usage: cost === undefined ? usage : { ...u, cost: cleaned(cost, COST, carry, limit) } };
+}
+
 /** All that is kept of a system message: the prompt and the tool schemas stay
  *  out of the copy, so no path can emit them. */
 function systemCounts(m: { [k: string]: unknown }): Rec {
@@ -180,7 +213,7 @@ function systemCounts(m: { [k: string]: unknown }): Rec {
   return { role: "system", toolsAdded: count(m["toolsAdded"]), toolsRemoved: count(m["toolsRemoved"]) };
 }
 
-function projectMessage(m: unknown, carry: boolean): Rec {
+function projectMessage(m: unknown, carry: boolean, limit: ReadLimit): Rec {
   if (!isObj(m)) return {};
   if (m["role"] === "system") return systemCounts(m);
   if (m["role"] === "toolResult") return withoutRecords(m["isError"] === true ? failedResult(rec(json(m, carry)) ?? {}, false, carry) : (rec(json(m, carry)) ?? {}));
@@ -190,7 +223,13 @@ function projectMessage(m: unknown, carry: boolean): Rec {
   if (out["errorMessage"] !== undefined) out["errorMessage"] = why === "" ? "" : failureOf("request", { text: why }, carry).message;
   // The provider's word for why it stopped: a reason, not an error text, so it stays.
   if (typeof out["rawStopReason"] === "string") out["rawStopReason"] = publicErrorText(out["rawStopReason"]);
-  if (Array.isArray(out["content"])) out["content"] = out["content"].map((c) => withArgumentsError(c, carry));
+  if (Array.isArray(out["content"])) {
+    out["content"] = out["content"].map((c) => {
+      const type = rec(c)?.["type"];
+      return PARTS.has(type) ? withArgumentsError(c, carry) : cleaned(c, type === "image" ? PICTURE : AS_IT_CAME, carry, limit);
+    });
+  }
+  Object.assign(out, withKnownCost(out["usage"], carry, limit));
   if (Array.isArray(m["diagnostics"])) {
     // Type and code only: the rest can hold a URL, a response body or a stack.
     out["diagnostics"] = m["diagnostics"].filter(isObj).map((d) => {
@@ -205,17 +244,22 @@ function projectMessage(m: unknown, carry: boolean): Rec {
 }
 
 /** The members of one streamed update. Never the message, never `partial`. */
-function projectUpdate(e: { [k: string]: unknown }, carry: boolean): Rec {
+function projectUpdate(e: { [k: string]: unknown }, carry: boolean, limit: ReadLimit): Rec {
   const a = isObj(e["assistantMessageEvent"]) ? e["assistantMessageEvent"] : {};
   const m = isObj(e["message"]) ? e["message"] : {};
   const out: Rec = {
     type: "message_update",
     ...pick(a, ["contentIndex", "delta", "content", "toolCall"]),
     kind: str(a["type"]) ?? "",
-    message: pick(m, ["role", "model", "api", "provider", "usage"]),
+    message: { ...pick(m, ["role", "model", "api", "provider", "usage"]), ...withKnownCost(pick(m, ["usage"])["usage"], carry, limit) },
   };
   if (out["toolCall"] !== undefined) out["toolCall"] = withArgumentsError(out["toolCall"], carry);
   const i = num(a["contentIndex"]);
+  if (i === undefined || !UPDATES.has(out["kind"])) {
+    // It goes out whole. Read together, for its kind can say that this is an error.
+    const { type: _, ...rest } = rec(cleaned({ type: out["kind"] ?? "", ...pick(out, ["contentIndex", "delta", "content"]) }, ["type"], carry, limit)) ?? {};
+    Object.assign(out, rest, out["toolCall"] === undefined ? {} : { toolCall: cleaned(out["toolCall"], AS_IT_CAME, carry, limit) });
+  }
   const block: unknown = i !== undefined && Array.isArray(m["content"]) ? m["content"][i] : undefined;
   // What the update itself does not carry: a call's identity, a block's signature.
   if (isObj(block)) out["block"] = pick(block, ["id", "name", "textSignature", "thinkingSignature", "redacted"]);
@@ -230,6 +274,7 @@ const KNOWN = new Set([
 function project(e: unknown, signal: { readonly aborted: boolean } | undefined, carry: boolean): Rec {
   if (!isObj(e) || typeof e["type"] !== "string") return { type: "", native: withPublicErrors(withoutPrivate(json(e, carry)), carry) };
   const type = e["type"];
+  const limit = readLimit();
   switch (type) {
     case "agent_start":
     case "turn_start":
@@ -239,9 +284,9 @@ function project(e: unknown, signal: { readonly aborted: boolean } | undefined, 
     case "turn_end": // its `toolResults` repeat the run
     case "message_start":
     case "message_end":
-      return { type, message: projectMessage(e["message"], carry) };
+      return { type, message: projectMessage(e["message"], carry, limit) };
     case "message_update":
-      return projectUpdate(e, carry);
+      return projectUpdate(e, carry, limit);
     case "tool_execution_start":
       return { type, ...pick(e, ["toolCallId", "toolName"]) };
     case "tool_execution_update":

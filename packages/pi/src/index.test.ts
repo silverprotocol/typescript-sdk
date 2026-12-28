@@ -1458,3 +1458,68 @@ function set(o: Obj, path: string[], v: unknown): void {
   for (const k of path.slice(0, -1)) at = at[k];
   at[path.at(-1)!] = v;
 }
+
+describe("something in a known event that this package can't read", () => {
+  // Made up. No real key has this form.
+  const KEY = `sk-proj-${"MADEUP00".repeat(4)}`;
+  const HIDDEN = [KEY, `Authorization: Bearer ${KEY}`, `https://example.org/a?api_key=${KEY}`, `data:text/plain,${KEY}`];
+  const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2 };
+  const message = (content: Obj[], more: Obj = {}): Obj => ({ role: "assistant", api: "a", provider: "p", model: "m", stopReason: "stop", timestamp: 1, usage, content, ...more });
+  const push = (...events: Obj[]): Obj[] => {
+    const pi = createPiNormalizer({ invokeId: "r" });
+    return [...[{ type: "agent_start" }, { type: "turn_start" }, ...events, { type: "agent_end", messages: [] }].flatMap((e) => pi.push(e)), ...pi.flush()] as unknown as Obj[];
+  };
+  const reply = (m: Obj): Obj[] => push({ type: "message_start", message: m }, { type: "message_end", message: m });
+  const update = (a: Obj, block: Obj = { type: "text", text: "hi" }): Obj[] => push({ type: "message_start", message: message([]) }, { type: "message_update", message: message([block]), assistantMessageEvent: a }, { type: "message_end", message: message([{ type: "text", text: "hi" }]) });
+  const raws = (out: Obj[]): unknown[] => out.flatMap((e) => (e["type"] === "content.block" ? [(e["block"] as Obj)["raw"]] : []));
+  const frames = (out: Obj[]): Obj[] => out.flatMap((e) => (e["type"] === "ext.silverprotocol.frame" ? [e["frame"] as Obj] : []));
+  const costs = (out: Obj[]): unknown[] => out.flatMap((e) => (e["type"] === "message.metadata" ? [(e["metadata"] as Obj)["cost"]] : []));
+
+  const PLACES: [string, (value: string) => Obj[]][] = [
+    ["a part of a kind that nobody knows", (v) => reply(message([{ type: "audio", id: "a1", note: v, deep: [{ x: v }] }]))],
+    ["a member of a picture", (v) => reply(message([{ type: "image", data: "QQ==", mimeType: "image/png", note: v }]))],
+    ["a member of a reply's cost", (v) => reply(message([], { usage: { ...usage, cost: { total: 1, note: v } } }))],
+    ["the text of an update of a kind that nobody knows", (v) => update({ type: "new_delta", contentIndex: 0, delta: v })],
+    ["the text of an update without a place", (v) => update({ type: "text_delta", delta: v })],
+    ["a call in an update of a kind that nobody knows", (v) => update({ type: "new_call", contentIndex: 0, toolCall: { type: "toolCall", id: "c", name: "t", arguments: { a: v } } })],
+  ];
+
+  it.each(PLACES)("%s: known forms of keys are removed, the rest stays", (_, out) => {
+    for (const value of HIDDEN) {
+      const text = JSON.stringify(out(value));
+      expect(text).not.toContain(KEY);
+      expect(text).toContain("[removed]");
+    }
+    expect(JSON.stringify(out("an ordinary note"))).toContain("an ordinary note");
+  });
+
+  it("without anything to remove, it goes out as it came, in its order", () => {
+    const part = { x: 1, type: "audio", id: "a1", format: "wav", deep: { b: [1, "two", null], a: true } };
+    expect(JSON.stringify(raws(reply(message([part]))))).toBe(JSON.stringify([part]));
+    const picture = { note: "n", mimeType: "image/png", type: "image", data: "QQ==" };
+    expect(JSON.stringify(raws(reply(message([picture]))))).toBe(JSON.stringify([picture]));
+    const cost = { note: "n", input: 1, total: 3, totalFromProvider: true };
+    expect(JSON.stringify(costs(reply(message([], { usage: { ...usage, cost } }))))).toBe(JSON.stringify([cost]));
+  });
+
+  it("ids, bytes and signatures stay byte for byte, also where one looks like a key", () => {
+    const signed = { id: "msg_1", signature: `${"Ab1+/".repeat(80)}==`, textSignature: `{"v":1,"id":"${KEY}"}`, thinkingSignature: `x/${KEY}/${"y".repeat(400)}`, thoughtSignature: `/${KEY}/` };
+    expect(raws(reply(message([{ type: "audio", ...signed, note: KEY }])))).toEqual([{ type: "audio", ...signed, note: "[removed]" }]);
+    const data = "QUJD/AKIAMADEUP0000MADEUP/QUJD"; // bytes that look like a key by chance
+    expect(raws(reply(message([{ type: "image", data, mimeType: "image/png", note: data }])))).toEqual([{ type: "image", data, mimeType: "image/png", note: "QUJD/[removed]/QUJD" }]);
+    const block = { type: "text", text: "hi", textSignature: signed.textSignature };
+    expect(frames(update({ type: "new_delta", contentIndex: 0, delta: KEY }, block))).toEqual([expect.objectContaining({ delta: "[removed]", block: { textSignature: signed.textSignature } })]);
+  });
+
+  it("a part that is an error by its kind has the fixed text, as in an event that nobody knows", () => {
+    expect(raws(reply(message([{ type: "error", id: "e1", message: "an inner reason" }])))).toEqual([{ type: "error", id: "e1", message: REQUEST_FAILED }]);
+  });
+
+  it("all pieces of one event share one limit for texts in addresses, and the next event has its own", () => {
+    const part = { type: "audio", note: `data:text/plain,${"a b=c&d ".repeat(12_500)}` };
+    const whole = (out: Obj[]): number => raws(out).filter((raw) => (raw as Obj)["note"] === part.note).length;
+    const many = message(Array.from({ length: 60 }, () => part));
+    expect(whole(reply(many))).toBe(9);
+    expect(whole(push(...[many, many].flatMap((m) => [{ type: "message_start", message: message([]) }, { type: "message_end", message: m }])))).toBe(18);
+  });
+});
