@@ -9,7 +9,7 @@
  * report a failure in a form of their own. What an app or a tool writes in words
  * and members of its own can't be recognised.
  */
-import { failureOf, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, TOOL_FAILED, type JsonValue } from "@silverprotocol/core";
+import { failureOf, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, TOOL_FAILED, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 
 type Obj = { readonly [k: string]: JsonValue };
@@ -176,9 +176,11 @@ export function withPublicResponses(value: JsonValue, rules: FailureRules): Json
 
 /** A native event or part that the facet carries whole because it can't read it,
  *  after the facet's own reductions: core's publicNative, which goes by the names
- *  in it. What the facet has said already, and ADK's own sentences, stay. */
-export function unreadNative(native: JsonValue, carry: boolean): JsonValue {
+ *  in it. What the facet has said already, and ADK's own sentences, stay.
+ *  `limit` is the event's own: all pieces of one event share it, so that many cost no more than one. */
+export function unreadNative(native: JsonValue, carry: boolean, limit?: ReadLimit): JsonValue {
   return publicNative(native, {
+    ...(limit !== undefined ? { limit } : {}),
     carryErrorText: carry,
     ownError: (error) => (typeof error === "string" && (error.trim() === "" || isFixedSentence(error) || error.startsWith(ADK_POLICY_REJECTION_PREFIX)) ? error : undefined),
   });

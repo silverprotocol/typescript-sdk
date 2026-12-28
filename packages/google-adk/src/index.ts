@@ -119,6 +119,8 @@ import {
   checkTargetRevision,
   publicErrorCode,
   publicErrorText,
+  type ReadLimit,
+  readLimit,
   REQUEST_FAILED,
 } from "@silverprotocol/core";
 import {
@@ -1260,7 +1262,7 @@ function carryUnmappableArm(
  *  block (SPEC.md §8.0, graceful degradation), less what no carry of the facet
  *  sends: credentials, as in every other carry (reduceCarried), and the entries
  *  under ADK's reserved names and of the relay's bookkeeping, at any depth. */
-function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue, carry: boolean): void {
+function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue, carry: boolean, limit: ReadLimit): void {
   const kept = (v: JsonValue): JsonValue => {
     if (Array.isArray(v)) return v.map(kept);
     if (!isJsonObject(v)) return v;
@@ -1270,7 +1272,7 @@ function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue
         .map(([k, x]): [string, JsonValue] => [k, kept(x)]),
     );
   };
-  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part)), carry) });
+  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part)), carry, limit) });
 }
 
 // genai `FunctionResponse` members a `tool.done` has no slot for: `parts` (the
@@ -2455,6 +2457,7 @@ function driveAdkPart(
   turnId: string,
   isPartial: boolean,
   carryErrorText: boolean,
+  limit: ReadLimit,
   _assembledToolCalls: Set<string>,
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
@@ -2464,7 +2467,7 @@ function driveAdkPart(
   stream?: StreamedPart
 ): string {
   if (isUnknownPart(part)) {
-    carryUnknownPart(a, messageId, JsonValue.parse(part), carryErrorText);
+    carryUnknownPart(a, messageId, JsonValue.parse(part), carryErrorText, limit);
     return "";
   }
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
@@ -4733,6 +4736,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   }
 
   function drive(event: AdkEvent, relayEchoOmitted: number, leftOut: boolean): void {
+    const limit = readLimit();
     const turnId = liveTurnFor(event, relayEchoOmitted > 0);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
     // turnComplete and interrupted (utils/live_connection_utils.js, @google/adk
@@ -4958,6 +4962,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         turnId,
         isPartial,
         failures.carry,
+        limit,
         assembledToolCalls,
         toolCallMint,
         nullIdResponseIds,
