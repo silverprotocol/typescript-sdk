@@ -149,9 +149,11 @@ a hook's output and the reason for a refusal.
 - **When a command hook refuses something,** Claude Code quotes the hook's command
   before the reason. The package sends `[removed]` in its place, and the reason.
   Where Claude Code does not say that a hook refused, the package goes by Claude
-  Code's own sentence. With a version we did not test that sentence can differ. If it
-  still speaks of a hook and quotes something in brackets, all of it is replaced by
-  `[removed]`. In any other form, the command can still be sent.
+  Code's own sentence. With a version we did not test that sentence can differ. If
+  it still speaks of a hook and quotes something in brackets, all of it is
+  replaced by `[removed]`. That can also happen to an error of a tool whose first
+  line speaks of a hook and has a bracket; the output of a failed shell command
+  stays. In any other form, the command can still be sent.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
