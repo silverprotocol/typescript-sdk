@@ -679,7 +679,8 @@ const toShow = (paused: Awaited<ReturnType<typeof start>>) => {
   it, the run fails before it asks.
 - **Use a plain object for `values`, not a `Map`.** A `Map` doesn't survive in the saved state.
 - **Before `@openai/agents` 0.19.0,** the SDK gives `needsApproval` the values before the
-  schema. The tool then refuses every call that the schema changes.
+  schema. The tool then refuses every call that the schema changes: it doesn't run, also when it
+  was approved.
 - **A default that changes,** such as the current time, is computed again when the tool runs.
   The tool refuses that call too.
 - The state now holds these values. It stays on your server, like the rest of it.
