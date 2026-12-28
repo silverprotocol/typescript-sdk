@@ -152,9 +152,12 @@ cut-off reply as `other`, so with an ask open it closes paused as well.
 To answer, start a new run with your stored AI SDK messages and one tool message:
 
 ```ts
-const reply = storedMessages.filter((m) => m.role === "assistant").at(-1)?.content ?? [];
-const ids = typeof reply === "string" ? [] : reply.flatMap((part) => (part.type === "tool-call" ? [part.toolCallId] : []));
-const refuseAll = new Set(ids).size < ids.length || ids.includes(""); // an id twice, or an empty one
+const asked = new Set(asks.map((ask) => ask.askId));
+const replies = storedMessages.map((m) => (m.role === "assistant" && typeof m.content !== "string" ? m.content : []))
+  .filter((reply) => reply.some((part) => part.type === "tool-approval-request" && asked.has(part.approvalId))); // those that asked
+const unclear = replies.map((reply) => reply.flatMap((part) => (part.type === "tool-call" ? [part.toolCallId] : [])))
+  .some((ids) => new Set(ids).size < ids.length || ids.includes("")); // an id twice, or an empty one
+const refuseAll = unclear || replies.length === 0;
 const answers = { role: "tool" as const, content: asks.map((ask) => ({
   type: "tool-approval-response" as const, approvalId: ask.askId, approved: !refuseAll && decisions[ask.askId] === true,
 })) };
@@ -167,6 +170,9 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
   are then missing, and the conversation breaks at a later message.
   The SDK looks the request up in them, and this package doesn't rebuild them from
   the AgJSON record.
+- **Keep the reply that asked in your stored messages** until its requests are answered. It
+  is not always the last one. If the example doesn't find it, it answers every request with
+  no.
 - **Store your answers, too:** first the tool message above, then the messages of the run that
   it started.
 - **Answer every ask in one message.** If one is missing, the SDK runs the approved
@@ -481,10 +487,13 @@ it is then the same, but the request is another one.
 ```ts
 // What became of the calls that waited, for your stored messages. It asks no model and runs no tool.
 function closeCalls(seen: TextStreamPart<ToolSet>[] = [], answers?: ToolModelMessage): ToolModelMessage[] {
+  const results = storedMessages.flatMap((m) => (m.role === "tool" ? m.content.filter((p) => p.type === "tool-result") : []));
+  const waiting = calls.filter((c) => !results.some((p) => p.toolCallId === c.toolCallId && p.toolName === c.toolName));
   const content = asks.flatMap((ask) => {
-    const call = calls.find((c) => c.toolCallId === ask.toolCallId);
+    const at = waiting.findIndex((c) => c.toolCallId === ask.toolCallId); // each call once: two can have one id
+    const call = at < 0 ? calls.find((c) => c.toolCallId === ask.toolCallId) : waiting.splice(at, 1)[0];
     if (call === undefined || call.providerExecuted) return []; // a tool that the provider runs needs nothing here
-    const part = seen.find((p) => (p.type === "tool-result" && !p.preliminary || p.type === "tool-error") && p.toolCallId === call.toolCallId);
+    const part = seen.find((p) => (p.type === "tool-result" && !p.preliminary || p.type === "tool-error") && p.toolCallId === call.toolCallId && p.toolName === call.toolName);
     const yes = answers?.content.some((a) => a.type === "tool-approval-response" && a.approvalId === ask.askId && a.approved);
     const output = part?.type === "tool-result" ? { type: "json" as const, value: part.output ?? null }
       : part ? { type: "error-text" as const, value: "The tool failed." }

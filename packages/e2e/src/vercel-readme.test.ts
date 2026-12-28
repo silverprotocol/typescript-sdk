@@ -35,7 +35,7 @@ function app() {
   let prompt: Prompt | undefined;
   const run = async (add: ModelMessage, ...replies: unknown[][]) => {
     const messages = [...(JSON.parse(stored) as ModelMessage[]), add];
-    const model = new MockLanguageModelV4({ doStream: async (options) => ((prompt = options.prompt as unknown as Prompt), { stream: new ReadableStream({ start(c) { for (const p of [{ type: "stream-start", warnings: [] }, ...replies.shift()!]) c.enqueue(p); c.close(); } }) as never }) });
+    const model = new MockLanguageModelV4({ doStream: async (options) => ((prompt = options.prompt as unknown as Prompt), { stream: new ReadableStream({ start(c) { for (const p of [{ type: "stream-start", warnings: [] }, ...(replies.shift() ?? TEXT)]) c.enqueue(p); c.close(); } }) as never }) });
     const errors: unknown[] = [];
     const result = streamText({ model, tools, messages, stopWhen: isStepCount(5), onError: ({ error }) => void errors.push(error) });
     const n = createVercelNormalizer({ invokeId: `run${++runs}`, threadId: "t" });
@@ -91,6 +91,21 @@ describe("the approval example in the AI SDK README", () => {
     expect(a.looked()).toBe(looked);
   });
 
+  it.each([
+    ["one that is clear", ["x", "y"], true],
+    ["one that is not", ["x", "x"], false],
+    ["one that is no longer stored", undefined, false],
+  ] as Array<[string, string[] | undefined, boolean]>)("the reply that asked decides, also when it isn't the last one: %s", (_, ids, yes) => {
+    const reply: ModelMessage[] = ids === undefined ? [] : [{ role: "assistant", content: [...ids.map((toolCallId): ToolCallPart => ({ type: "tool-call", toolCallId, toolName: "pay", input: {} })), { type: "tool-approval-request", approvalId: "a", toolCallId: ids[0]! }] }];
+    for (const later of [[], [{ role: "assistant", content: "Anything else?" }], [{ role: "assistant", content: [{ type: "text", text: "Anything else?" }] }]] as ModelMessage[][])
+      expect(makeAnswers([{ role: "user", content: "go" }, ...reply, ...later], [{ askId: "a" }], { a: true })).toMatchObject({ role: "tool", content: [{ approvalId: "a", approved: yes }] });
+  });
+
+  it("an id of an earlier reply that comes again doesn't refuse the new request", () => {
+    const pay = (approvalId: string): ModelMessage => ({ role: "assistant", content: [{ type: "tool-call", toolCallId: "x", toolName: "pay", input: {} }, { type: "tool-approval-request", approvalId, toolCallId: "x" }] });
+    expect(makeAnswers([pay("a"), pay("b")], [{ askId: "b" }], { b: true })).toMatchObject({ content: [{ approvalId: "b", approved: true }] });
+  });
+
   it("a run of two steps without an approval: the next message has its call and its result", async () => {
     const a = app();
     await a.run({ role: "user", content: "go" }, LOOK, TEXT);
@@ -103,7 +118,7 @@ describe("the approval example in the AI SDK README", () => {
 const closing = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((c) => c.includes("function closeCalls("));
 type Ask = { askId: string; toolCallId?: string };
 type Close = (seen?: TextStreamPart<ToolSet>[], answers?: ToolModelMessage) => ToolModelMessage[];
-const closeCallsOf = (asks: Ask[], calls: ToolCallPart[]) => (new Function("asks", "calls", `${stripTypeScriptTypes(closing[0]!)}\nreturn closeCalls;`) as (asks: Ask[], calls: ToolCallPart[]) => Close)(asks, calls);
+const closeCallsOf = (asks: Ask[], calls: ToolCallPart[], storedMessages: ModelMessage[] = []) => (new Function("asks", "calls", "storedMessages", `${stripTypeScriptTypes(closing[0]!)}\nreturn closeCalls;`) as (asks: Ask[], calls: ToolCallPart[], storedMessages: ModelMessage[]) => Close)(asks, calls, storedMessages);
 
 /** An app whose model calls `look`, which needs no approval, whenever it gets a turn. */
 function stoppable() {
@@ -170,6 +185,15 @@ describe("closeCalls() in the AI SDK README", () => {
     for (const text of ["PAID 1", "execution-denied", "The tool failed."]) expect(next.prompt).toContain(text);
     expect(a.ran).toEqual(["pay 1", "pay 3"]);
     expect(JSON.stringify(closeCallsOf(asks, calls)([], answers))).toContain("this may have run");
+  });
+
+  it("names the calls that waited, each once, when several have one id", () => {
+    const call = (toolName: string): ToolCallPart => ({ type: "tool-call", toolCallId: "x", toolName, input: {} });
+    const seen: ModelMessage = { role: "tool", content: [{ type: "tool-result", toolCallId: "x", toolName: "look", output: { type: "text", value: "seen" } }] };
+    const [message] = closeCallsOf([{ askId: "a", toolCallId: "x" }, { askId: "b", toolCallId: "x" }], [call("look"), call("pay"), call("send")], [seen])();
+    expect(message!.content).toMatchObject([{ toolName: "pay", output: { type: "execution-denied" } }, { toolName: "send", output: { type: "execution-denied" } }]);
+    const old: ModelMessage = { role: "tool", content: [{ type: "tool-result", toolCallId: "x", toolName: "pay", output: { type: "text", value: "of an earlier reply" } }] };
+    expect(closeCallsOf([{ askId: "a", toolCallId: "x" }], [call("pay")], [old])()[0]!.content).toMatchObject([{ toolName: "pay", output: { type: "execution-denied" } }]);
   });
 
   it("leaves out a call that the provider runs", () => {
