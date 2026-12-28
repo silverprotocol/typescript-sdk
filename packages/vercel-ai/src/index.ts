@@ -133,8 +133,8 @@
  */
 
 import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
-import { AgProviderMeta, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, toJsonValueSafe } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutSignedRequests } from "./failure-text.js";
+import { AgProviderMeta, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
+import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutSignedRequests } from "./failure-text.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
 
@@ -1104,9 +1104,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // category?, explanation?, recommendedModel?} on the finish-step's
           // providerMetadata.anthropic.stopDetails) ride beside rawFinishReason,
           // verbatim, less every provider credit token at any depth (SPEC
-          // §13.10: a provider credit token is never emitted). Only when present.
+          // §13.10: a provider credit token is never emitted) and known forms of keys. Only when present.
           const stopDetails = rec(rec(part["providerMetadata"])?.["anthropic"])?.["stopDetails"];
-          if (rec(stopDetails) !== undefined) metadata["stopDetails"] = withoutCreditTokens(safeJson(stopDetails));
+          if (rec(stopDetails) !== undefined) metadata["stopDetails"] = withoutKnownKeys(withoutCreditTokens(safeJson(stopDetails)), readLimit());
           if (Object.keys(metadata).length > 0) {
             a.emit({ type: "message.metadata", messageId: msgId, metadata });
           }

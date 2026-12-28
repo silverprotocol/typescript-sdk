@@ -1,5 +1,5 @@
 /** What this package adds to core's rules for known forms of keys (publicErrorText). Clients get the reason of a failure without them. */
-import { publicErrorCode, publicErrorObject, publicErrorText, publicNative, type JsonValue } from "@silverprotocol/core";
+import { publicErrorCode, publicErrorObject, publicErrorText, publicNative, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 
 /** This package's own words for a file that could not be loaded. */
 export const downloadFailed = (status: number | undefined): string => (status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`);
@@ -52,6 +52,30 @@ export function cleanedRaw(v: JsonValue): JsonValue {
 
 /** A member whose name says that it holds an error: `error`, `lastError`, `errors`, `errorText`. */
 export const saysError = (name: string): boolean => /error/i.test(name);
+
+/** What a citation quotes and the page or document that it names: content, which a later request may have to give back as it
+ *  was. Only in a citation: under the same name something else can stand elsewhere. */
+const QUOTES = new Set(["cited_text", "citedText", "document_title", "title", "filename", "url"]);
+const isCitation = (v: Obj): boolean => v["cited_text"] !== undefined || v["citedText"] !== undefined || (typeof v["type"] === "string" && /citation$|_location$|^source$/.test(v["type"]));
+/** Where the providers of the AI SDK put what they signed or sealed and need back unchanged. The name alone decides: such a
+ *  text is random or a record of its own, so nothing in it can be told from a key by its look. */
+const SEALED = new Set(["signature", "thoughtsignature", "encryptedcontent", "reasoningencryptedcontent", "encryptedindex", "redacteddata"]);
+const isSealed = (name: string, beside: Obj): boolean =>
+  SEALED.has(name.toLowerCase().replace(/[-_]/g, "")) || (name === "data" && typeof beside["type"] === "string" && /encrypted|redacted/.test(beside["type"]));
+
+/**
+ * What a provider or the SDK wrote beside the answer, with known forms of keys taken out of each text by core's rules. Nothing
+ * else changes: every member stays, whatever its name, and so do signed and sealed values and quotes. `limit` is the one of the
+ * whole event.
+ */
+export function withoutKnownKeys(v: JsonValue, limit: ReadLimit): JsonValue {
+  if (Array.isArray(v)) return v.map((x) => withoutKnownKeys(x, limit));
+  if (isObj(v)) {
+    const quotes = isCitation(v);
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)]));
+  }
+  return typeof v !== "string" ? v : publicNative(v, { limit });
+}
 
 /** What a tool got and gave is content, whatever its members are called. */
 const TOOL_MEMBERS = new Set(["input", "output", "toolCall", "delta", "inputTextDelta"]);
