@@ -217,9 +217,12 @@ jobs:
           #
           # Two phases, so registry propagation can never be mistaken for a
           # broken release (and vice versa):
-          #  1. PROPAGATION — wait until `npm view` sees all six versions. A
+          #  1. PROPAGATION — wait until `npm view` sees all six versions AND
+          #     each tarball can be fetched: npm can list a version some minutes
+          #     before its file is there, and an install then ends in a 404. A
           #     fresh publish can take several minutes to reach npm's read
           #     replicas (0.6.4, run 35841775022: ETARGET for >6 min, then fine).
+          #     The query keeps a cached 404 from being asked for again.
           #     `--prefer-online` revalidates npm's local packument cache, which
           #     would otherwise keep serving the pre-publish metadata between
           #     attempts. Still not visible after the budget ⇒ WARNING, exit 0:
@@ -235,7 +238,8 @@ jobs:
             missing=""
             for p in $PKGS; do
               got=$(npm view --prefer-online "@silverprotocol/$p@$VER" version 2>/dev/null || true)
-              [ "$got" = "$VER" ] || missing="$missing $p"
+              if [ "$got" != "$VER" ]; then missing="$missing $p"; continue; fi
+              curl -sfI -o /dev/null "${REGISTRY:-https://registry.npmjs.org}/@silverprotocol/$p/-/$p-$VER.tgz?attempt=$attempt" || missing="$missing $p(file)"
             done
             if [ -z "$missing" ]; then visible=1; break; fi
             echo "@$VER not visible yet for:$missing (registry propagation) — attempt $attempt/$attempts, retrying in ${PROPAGATION_SLEEP:-30}s"
