@@ -629,7 +629,7 @@
     "module": "public-native",
     "tag": "public",
     "decl": [
-      "export interface PublicNativeOptions {\n    keepInErrors?: readonly string[];\n    ownError?: (error: JsonValue) => JsonValue | undefined;\n}"
+      "export interface PublicNativeOptions {\n    limit?: ReadLimit;\n    keepInErrors?: readonly string[];\n    ownError?: (error: JsonValue) => JsonValue | undefined;\n}"
     ]
   },
   "REMOVE_ALL": {
@@ -637,6 +637,13 @@
     "tag": "public",
     "decl": [
       "export declare const REMOVE_ALL: \"*\";"
+    ]
+  },
+  "ReadLimit": {
+    "module": "public-native",
+    "tag": "beta",
+    "decl": [
+      "export interface ReadLimit {\n    left: number;\n}"
     ]
   },
   "Reducer": {
@@ -750,6 +757,13 @@
     "tag": "beta",
     "decl": [
       "export declare function publicNative(native: unknown, options?: PublicNativeOptions): JsonValue;"
+    ]
+  },
+  "readLimit": {
+    "module": "public-native",
+    "tag": "beta",
+    "decl": [
+      "export declare const readLimit: () => ReadLimit;"
     ]
   },
   "readStoredAgMemoryRecords": {

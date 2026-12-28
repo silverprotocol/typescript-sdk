@@ -8,4 +8,4 @@ export * from "./record.js";
 export * from "./input-check.js";
 export * from "./persist.js";
 export { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
-export { publicNative, type PublicNativeOptions } from "./public-native.js";
+export { publicNative, type PublicNativeOptions, type ReadLimit, readLimit } from "./public-native.js";
