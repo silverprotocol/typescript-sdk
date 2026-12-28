@@ -359,7 +359,9 @@ value this way. `publicErrorCode` lets a code through only when it is a short na
 by. `publicNative` returns a copy in which an error is reduced to its codes and a fixed text,
 a member named for a credential (`authorization`, `apiKey`, `password`, …) is gone, and every
 other text went through `publicErrorText`. A secret under any other name, in a form of its own,
-stays in it. A link that is signed stays signed, also by a parameter named `token`.
+stays in it. A link keeps what signs it (`X-Amz-Signature`, `sig`), but loses a parameter named
+`token`, because nothing here tells whether that one signs a link or a user in. A link in content
+that a package does know, like a tool's result, is sent as it is.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
