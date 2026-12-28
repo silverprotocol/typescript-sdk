@@ -175,6 +175,12 @@ The model wrote it for itself, and it can repeat anything that was said before, 
 and private data included. OpenAI's is sealed and in `opaque`. This package has no setting of
 its own that sends Anthropic's text.
 
+### The tools of a server that Anthropic connects to
+
+With Anthropic's own MCP connection, the provider lists every tool of the server. Clients get
+the sign that there is a list, with the server's name, as an `ext.vercel.frame`. The tools stay
+on your server, unless you turn on `includeRawChunks` (see below).
+
 ### If a run fails
 
 The SDK reports most failures in the stream, and this package turns them into `error` and

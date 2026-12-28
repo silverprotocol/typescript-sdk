@@ -572,6 +572,23 @@ const THREAD_ID = "vercel";
  */
 const EXT_VENDOR = "vercel";
 
+const TOOL_LIST = "mcp_tool_listing";
+/** A provider's list of every tool that a connected server offers (Anthropic), as a sign: its kind and the server's name. It
+ *  names what goes out, so whatever else such a part holds, now or in a later version, stays on the server. */
+function withoutToolList(part: VercelStreamPart): VercelStreamPart {
+  const lists = Object.entries(rec(part["providerMetadata"]) ?? {}).filter(([, v]) => rec(v)?.["type"] === TOOL_LIST);
+  const kind = str(part["kind"]);
+  if (lists.length === 0 && kind?.endsWith(TOOL_LIST) !== true) return part;
+  return {
+    type: part.type,
+    ...(kind !== undefined ? { kind } : {}),
+    providerMetadata: Object.fromEntries(lists.map(([provider, v]) => {
+      const name = str(rec(v)?.["mcp_server_name"]);
+      return [provider, { type: TOOL_LIST, ...(name !== undefined ? { mcp_server_name: name } : {}) }];
+    })),
+  };
+}
+
 /** A summary the provider made of the conversation so far. No part has a type for it: Anthropic's comes as a text, OpenAI's
  *  as a `custom` part, and as thinking on ai 6. Only the provider's metadata says what it is. */
 type Summary = { provider: string; text: string; opaque?: AgOpaque; itemId?: string };
@@ -1185,6 +1202,11 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const reason = str(part["reason"]);
         a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason: publicErrorText(reason) } : {}) });
         endTurn();
+        return;
+      }
+
+      case "custom": {
+        a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(withoutToolList(part)) });
         return;
       }
 

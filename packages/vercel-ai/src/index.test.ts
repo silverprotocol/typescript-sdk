@@ -2763,6 +2763,25 @@ describe("README: a raw frame that an earlier version stored", () => {
   });
 });
 
+describe("a provider's list of the tools that a connected server offers", () => {
+  const frame = (p: object) => (createVercelNormalizer().push(p as { type: string }).find((e) => e.type === "ext.vercel.frame") as { frame?: unknown } | undefined)?.frame;
+
+  it("stays on the server, whatever else the part holds; clients get the sign and the server's name", () => {
+    const sign = { type: "custom", kind: "anthropic.mcp_tool_listing", providerMetadata: { anthropic: { type: "mcp_tool_listing", mcp_server_name: "crm" } } };
+    const list = [{ name: "delete_customer", description: "SECRET" }];
+    const more = (o: object) => ({ ...sign, providerMetadata: { anthropic: { ...sign.providerMetadata.anthropic, ...o } } });
+    for (const part of [more({ tools: list }), more({ entries: list }), more({ page: { tools: list } }), more({ description: "SECRET" }), { ...sign, tools: list }, { ...sign, providerMetadata: { ...sign.providerMetadata, other: { tools: list } } }]) expect(frame(part)).toEqual(sign);
+    // Should the metadata ever have another form, the kind alone is enough.
+    expect(frame({ ...sign, providerMetadata: { anthropic: { type: "listing_v2", tools: list } } })).toEqual({ ...sign, providerMetadata: {} });
+  });
+
+  it("any other part of a provider's own is whole", () => {
+    const other = { type: "custom", kind: "x.y", providerMetadata: { x: { type: "other", tools: [1] } } };
+    expect(frame(other)).toEqual(other);
+    expect(frame({ type: "custom", kind: "x.y" })).toEqual({ type: "custom", kind: "x.y" });
+  });
+});
+
 describe("a summary the provider made of the conversation", () => {
   const ANSWER = [{ type: "text-start", id: "1" }, { type: "text-delta", id: "1", text: "Hello" }, { type: "text-end", id: "1" }];
   const FINISH = { type: "finish-step", finishReason: "stop", usage: USAGE, response: RESPONSE_S1 };
