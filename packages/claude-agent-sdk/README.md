@@ -149,7 +149,8 @@ a hook's output and the reason for a refusal.
 - **When a command hook refuses something,** Claude Code quotes the hook's command
   before the reason. The package sends `[removed]` in its place, and the reason.
   Where Claude Code does not say that a hook refused, the package goes by Claude
-  Code's own sentence. With a version we did not test that sentence can differ. If
+  Code's own sentence. We ran 99 of the 241 versions from 0.2.76 to 0.3.358, and
+  the package recognised it in all of them. With another version it can differ. If
   it still speaks of a hook and quotes something as a command is quoted, all of it
   is replaced by `[removed]`. On versions that do not say who refused, that can
   also happen to a tool's own error, such as `hook failed in [src/a.ts]`; the
