@@ -154,7 +154,9 @@ a hook's output and the reason for a refusal.
   is replaced by `[removed]`. On versions that do not say who refused, that can
   also happen to a tool's own error, such as `hook failed in [src/a.ts]`; the
   output of a failed shell command stays. In any other form, the command can still
-  be sent.
+  be sent, most of all when a hook refuses a task: there Claude Code says that the
+  call was let through. A reason that begins with a bracket is taken for a
+  command.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.

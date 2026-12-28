@@ -11,9 +11,9 @@ import type { JsonValue } from "@silverprotocol/core";
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** Claude Code's own words before a quoted command, one form for each kind of hook that can refuse. */
+/** Claude Code's own words before a quoted command or, for a hook that is a function or gives JSON, before its reason: one form for each kind of hook that can refuse. */
 const BEFORE =
-  /^\s*(?:Error: |skipped: |<local-command-stderr>)?(?:\w+(?::\S+)? hook error: |\w+ hook feedback:\n|\w+ operation blocked by hook:\n|Compaction blocked by \w+ hook: )(?=\[)/;
+  /^\s*(?:Error: |skipped: |<local-command-stderr>)?(?:\w+(?::\S+)? hook error: |\w+ hook feedback:\n|\w+ operation blocked by hook:\n|Compaction blocked by \w+ hook: )/;
 /** The same in other words: its first line speaks of a hook, and then something is quoted. */
 const LIKE = /^[^\n]{0,200}\bhooks?\b[^[]{0,80}\[/i;
 /** And what is quoted has a path in it or ends as a command does. A shell command's own error begins with its exit code. */
@@ -29,6 +29,7 @@ const PROMPT = "\n\nOriginal prompt: ";
 function withoutCommand(text: string, unknown: RegExp | undefined): string {
   const before = BEFORE.exec(text)?.[0];
   if (before === undefined) return unknown?.test(text) === true ? REMOVED : text;
+  if (text[before.length] !== "[") return text; // the reason alone
   const prompt = text.indexOf(PROMPT);
   const inReason = prompt < 0 ? -1 : text.lastIndexOf(END, prompt - END.length);
   const end = inReason >= before.length ? inReason : text.lastIndexOf(END);

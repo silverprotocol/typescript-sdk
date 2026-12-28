@@ -89,6 +89,15 @@ describe("a hook that refused", () => {
     expect(by("not on Fridays")).toContain("not on Fridays");
   });
 
+  it("a hook that gives its reason without a command: the reason stays, brackets and all", () => {
+    for (const reason of ["see [SEC-12] for this", "ask in [#ops]: they know", "not on Fridays"]) {
+      const text = `PreToolUse:mcp__a__pay hook error: ${reason}`;
+      const [asks = {}, answer = {}] = refusedCall("mcp__a__pay", text, `Error: ${text}`);
+      expect(run([asks, answer])).toContain(reason);
+      expect(run([asks, { ...answer, tool_result_meta: [{ id: "t1", refused_by: "hook" }] }])).toContain(reason);
+    }
+  });
+
   it("CONTROL: other failures and refusals are sent as they are", () => {
     for (const text of ["not on Fridays", "Exit code 1\nhusky - pre-commit hook exited\n[STARTED] lint", "Webhook [w1] not found", "The hook refused this."]) {
       expect(run(refusedCall("Bash", text, `Error: ${text}`))).toContain(JSON.stringify(text).slice(1, -1));
