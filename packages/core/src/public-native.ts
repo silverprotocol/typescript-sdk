@@ -25,7 +25,7 @@ const SCHEMAS: ReadonlySet<string> = new Set(["parameters", "inputschema", "outp
  *  `openaiApiKey`. `token` or `key` alone can be a word of a text. */
 const CREDENTIALS: ReadonlySet<string> = new Set([
   "authorization", "proxyauthorization", "apikey", "xapikey", "xgoogapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "xauthtoken", "bearertoken",
-  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "subscriptionkey", "accountkey", "password", "passwd", "passphrase", "cookie", "setcookie",
+  "sessiontoken", "csrftoken", "xsrftoken", "invitetoken", "resettoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "subscriptionkey", "accountkey", "password", "passwd", "passphrase", "cookie", "setcookie",
 ]);
 function isCredential(name: JsonValue | undefined): boolean {
   if (!isText(name) || name.length > 200) return false;
@@ -55,13 +55,51 @@ const DATA = /^data:(?!text\/)[^,\s]{0,200};base64,[\w+/=%\r\n-]*$|^data:[^,\s]{
  *  well sign a user in, and here nothing tells which. */
 const SIGNS = /^(?:x-(?:amz|goog)-.*|sig|signature|policy|key-pair-id|awsaccesskeyid|googleaccessid)$/i;
 
+/** A `token` under a longer name, but for one that only says where a list goes on. */
+const isToken = (name: string): boolean => /(?:^|[-_.a-z])token$/i.test(name) && !/(?:page|next|continuation|cursor|sync)[-_.]?token$/i.test(name);
+
+/** Percent signs hide a key from every pattern, so an escaped text is read plain. It goes out escaped again if something
+ *  was removed, and as it came if not. */
+function unescaped(v: string, clean: (plain: string) => string): string {
+  if (!/%[0-9a-f]{2}/i.test(v)) return clean(v);
+  let plain: string;
+  try {
+    plain = decodeURIComponent(v);
+  } catch {
+    return clean(v);
+  }
+  const cleaned = publicErrorText(plain);
+  return cleaned === plain ? v : encodeURIComponent(cleaned).replaceAll(encodeURIComponent(REMOVED), REMOVED);
+}
+
+/** The types whose content is a text, also when it stands there as base64. */
+const TEXT_TYPE = /^data:(?:text\/|[;,]|[^,;]{0,100}(?:json|xml|yaml|javascript))/i;
+/** The type of anything, so its content has to say whether it is a text: one has none of these signs. */
+const ANY_TYPE = /^data:(?:application|binary)\/octet-stream[;,]/i;
+const NO_TEXT = /[\0-\x08\x0e-\x1f\x7f]/;
+/** A `data:` address that holds a text: its text without keys, in the form it came in. */
+function dataText(v: string): string {
+  const [, head, body] = /^(data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
+  if (!/;base64,$/i.test(head!)) return head + unescaped(body!, publicErrorText);
+  try {
+    // Each byte as one character: a key has only signs of ASCII, and all other bytes go back as they came, whatever
+    // encoding the text has.
+    const bytes = atob(decodeURIComponent(body!));
+    if (ANY_TYPE.test(v) && NO_TEXT.test(bytes)) return v;
+    const cleaned = publicErrorText(bytes);
+    return cleaned === bytes ? v : head + btoa(cleaned);
+  } catch {
+    return head + publicErrorText(body!); // it says base64 and holds something else
+  }
+}
+
 /** A link without its user and password, a parameter named for a credential, or a key that says what it is. */
 const address = (v: string): string =>
   withoutUserinfo(v).split(/(?=[?&#;])/).map((part) => {
     const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
     if (name === undefined) return withoutKeysInAddress(part);
     if (SIGNS.test(name) && !/^sk-/.test(value!)) return part;
-    return isCredential(name) || /^token$/i.test(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeysInAddress(value!)}`;
+    return isCredential(name) || isToken(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeysInAddress(value!)}`;
   }).join("");
 
 /** What {@link publicNative} does with the errors it finds. */
@@ -84,7 +122,9 @@ export interface PublicNativeOptions {
  *   and values its value is.
  * - Every other text goes through `publicErrorText`. Of a text that is only an
  *   address, user, password, a parameter named like such a member and a key of
- *   a known form are removed, and so is a `token`. A signature stays.
+ *   a known form are removed, and so is a `token`. A signature stays. An
+ *   escaped text in an address, and the text in a `data:` address, is read
+ *   plain for that.
  * - A provider's signature or sealed text and the bytes of a file stay byte for
  *   byte.
  *
@@ -123,7 +163,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
     return isText(v["message"]) && isText(v["type"]) && /^(?:error|exception)$/i.test(v["type"]);
   };
 
-  const text = (v: string): string => (DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
+  const text = (v: string): string => (/^data:[^,]{0,300},/i.test(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
    *  call can have the same name as a schema. */
