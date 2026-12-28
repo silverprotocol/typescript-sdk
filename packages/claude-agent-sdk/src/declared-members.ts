@@ -52,6 +52,9 @@ const KINDS = new Map(
   Object.entries(DECLARED).map(([kind, d]) => [kind, { own: names(`${EVERY} ${d.own}`), in: new Map(Object.entries(d.in ?? {}).map(([member, list]) => [member, names(list)])) }]),
 );
 
+/** Whether this version knows the kind of this frame. */
+export const isKnownKind = (frame: Json): boolean => frame["type"] === "result" || KINDS.has(String(frame["type"] === "system" ? frame["subtype"] : frame["type"]));
+
 /** `o` with `read` over each member that is not in `known`; undefined takes it out. `o` itself where nothing changes. */
 export function readUndeclared(o: Json, known: ReadonlySet<string>, read: (name: string, v: JsonValue) => JsonValue | undefined): Json {
   let changed = false;
