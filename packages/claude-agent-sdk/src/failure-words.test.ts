@@ -257,8 +257,9 @@ describe("the words of a failure", () => {
 
   it("the time for a message grows with its length and no faster", () => {
     const start = performance.now();
-    for (const piece of ["agent-", "/tasks/", "a", "/tasks/a.outpu", "agent-a.json"]) {
-      run([assistant("m1", [{ type: "tool_use", id: "t1", name: "Write", input: { content: piece.repeat(200_000 / piece.length) } }]), result()]);
+    const base64 = Buffer.from(new Uint8Array(150_000).map((_, i) => (i * 7919 + (i >> 3) * 104729) % 256)).toString("base64");
+    for (const content of [base64, ...["agent-", "/tasks/", "a", "/tasks/a.outpu", "agent-a.json"].map((piece) => piece.repeat(200_000 / piece.length))]) {
+      run([assistant("m1", [{ type: "tool_use", id: "t1", name: "Write", input: { content } }]), result()]);
     }
     expect(performance.now() - start).toBeLessThan(5000);
   });
