@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type JsonValue } from "./agjson.js";
 import { REQUEST_FAILED, TOOL_FAILED } from "./failure.js";
-import { publicNative } from "./public-native.js";
+import { publicNative, readLimit } from "./public-native.js";
 
 const KEY = "Fake7739";
 const WHY = "the lantern is out";
@@ -229,6 +229,13 @@ describe("publicNative: a text in an address, and more names for a token", () =>
     it("also for escaped ones", () => {
       const ten = Array.from({ length: 10 }, () => `data:text/csv,key%20${KEY}%20${"a%2C".repeat(210_000)}`);
       expect((closed({ ten }) as { ten: string[] }).ten.map((v) => (v === "[removed]" ? v : v.slice(0, 32)))).toEqual(["data:text/csv,key%20[removed]%20", ...Array.from({ length: 9 }, () => "[removed]")]);
+    });
+    it("the pieces of one event share a limit if the package gives them one", () => {
+      const pieces = Array.from({ length: 4 }, () => long(330_000));
+      const limit = readLimit();
+      const by = (more: object): JsonValue[] => pieces.map((piece) => publicNative(piece, { carryErrorText: false, ...more }));
+      expect(by({ limit })).toEqual([long(330_000, "[removed]"), "[removed]", "[removed]", "[removed]"]);
+      expect(by({})).toEqual(pieces.map(() => long(330_000, "[removed]")));
     });
     it("the million counts for all of a native together, and anew for the next", () => {
       const ten = Array.from({ length: 10 }, () => long(330_000));

@@ -91,7 +91,7 @@ const MOST = 1_000_000;
 const isData = (v: string): boolean => /^\s*data:[^,]{0,300},/i.test(v);
 /** A `data:` address that holds a text: its text without keys, in the form it came in. `left`: how many characters
  *  may still be read. */
-function dataText(v: string, budget: { left: number }): string {
+function dataText(v: string, budget: ReadLimit): string {
   const [, head, body] = /^(\s*data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
   const isLong = v.length > budget.left;
   if (isLong && !ANY_TYPE.test(v)) return REMOVED;
@@ -122,11 +122,31 @@ const address = (v: string): string =>
     return isCredential(name) || isToken(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeysInAddress(value!)}`;
   }).join("");
 
+/**
+ * How much of long texts may still be read in one event: see {@link readLimit}.
+ *
+ * @beta
+ */
+export interface ReadLimit {
+  left: number;
+}
+
+/**
+ * A new limit for one event. A package that cleans an event in several pieces gives the same one to each
+ * {@link publicNative} for it, so that the pieces together cost no more than the whole. For the next event it makes a new
+ * one.
+ *
+ * @beta
+ */
+export const readLimit = (): ReadLimit => ({ left: MOST });
+
 /** What {@link publicNative} does with the errors it finds. */
 export interface PublicNativeOptions {
   /** `true`: an error keeps its own words, with known forms of keys removed.
    *  `false`: a fixed text stands for them. */
   carryErrorText: boolean;
+  /** The limit for the whole event, if this is only a piece of one. Without it, this call has a limit of its own. */
+  limit?: ReadLimit;
   /** Members of an error that stay, whole, but for known forms of keys. */
   keepInErrors?: readonly string[];
   /** The package's own way to say an error, for one it has a text of its own for. Gets the error as JSON;
@@ -192,7 +212,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
     return isText(v["message"]) && isText(v["type"]) && /^(?:error|exception)$/i.test(v["type"]);
   };
 
-  const budget = { left: MOST };
+  const budget = options.limit ?? readLimit();
   const text = (v: string): string => (isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
