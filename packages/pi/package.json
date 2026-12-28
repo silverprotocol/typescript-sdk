@@ -1,6 +1,6 @@
 {
   "name": "@silverprotocol/pi",
-  "version": "1.0.0-rc.25",
+  "version": "1.0.0-rc.26",
   "description": "AgJSON normalizer for the Pi agent framework (Agent events \u2192 AgEvent[]).",
   "license": "MIT",
   "repository": {
