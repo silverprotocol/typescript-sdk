@@ -3,7 +3,7 @@
  * of them. Claude Code repeats the text of one failure in several members and
  * in several frames, so a frame is read here once, before anything is mapped.
  */
-import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED } from "@silverprotocol/core";
+import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNative, type ReadLimit, REQUEST_FAILED } from "@silverprotocol/core";
 import { readPassedOn, readUndeclared, readUndeclaredMembers } from "./declared-members.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
@@ -78,7 +78,7 @@ function isFailedCommand(frame: Json, words: string): boolean {
  * a person, a rule or a hook gave for a refusal. A frame that says nothing of a
  * failure comes back as it is.
  */
-export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonValue {
+export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (frame: JsonValue) => JsonValue {
   /** The tool each call names, from the calls seen so far. */
   const toolByCall = new Map<string, string>();
   /** What was said about the failure of the subagent that each call started. Its result can repeat it. */
@@ -106,15 +106,25 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
   const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
   const text = (v: JsonValue): JsonValue => (typeof v === "string" ? publicErrorText(v) : v);
   const said = (v: JsonValue): JsonValue => (typeof v === "string" ? request(v) : v);
-  /** The last short value read under each name: a streamed message repeats the same id on every piece of it. */
+  /** The last short value read under each name: a streamed message repeats the same id on every piece of it. A text in an address
+   *  counts for the limit of its own frame, so it is not kept. */
   const lastRead = new Map<string, { readonly value: JsonValue; readonly read: JsonValue | undefined }>();
+  /** What was read in the current frame, by its name: a second reading of the same text would count twice for the limit. */
+  let readIn: ReadLimit | undefined;
+  let readNow = new Map<string, Set<JsonValue>>();
   /** A member nobody declared, by what its name says. */
   const unread = (name: string, v: JsonValue): JsonValue | undefined => {
+    const limit = limitOf();
+    if (readIn !== limit) [readIn, readNow] = [limit, new Map()];
+    const now = readNow.get(name) ?? new Set();
+    if (now.has(v)) return v;
+    readNow.set(name, now);
     const last = lastRead.get(name);
     if (last !== undefined && last.value === v) return last.read;
-    const all = publicNative({ [name]: v }, { carryErrorText: carry });
+    const all = publicNative({ [name]: v }, { carryErrorText: carry, limit });
     const read = isObject(all) ? all[name] : undefined;
-    if (typeof v !== "object" && String(v).length <= 200) lastRead.set(name, { value: v, read });
+    if (read !== undefined) now.add(read);
+    if (typeof v !== "object" && String(v).length <= 200 && !/^\s*data:/i.test(String(v))) lastRead.set(name, { value: v, read });
     return read;
   };
   const nameOf = (callId: JsonValue | undefined): string | undefined => (typeof callId === "string" ? toolByCall.get(callId) : undefined);

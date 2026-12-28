@@ -60,6 +60,7 @@ import {
   publicErrorText,
   NORMALIZER_ERROR_MESSAGE,
   publicNative,
+  readLimit,
 } from "@silverprotocol/core";
 import { withoutHookCommand } from "./hook-command.js";
 import { createFailureWords } from "./failure-words.js";
@@ -1940,9 +1941,12 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // core `error` event a frame says so, with the message and code core's guard
   // uses for a frame it cannot read at all; it ends no turn.
   let unread = 0;
-  /** A frame of a kind this package does not know, whole but for what its names say is an error's or a credential. */
-  const carryUnread = (frame: unknown): JsonValue => carryVerbatim(publicNative(frame, { carryErrorText: options.carryErrorText === true }));
-  const failureWords = createFailureWords(options.carryErrorText === true);
+  /** How much of long texts may still be read in the current frame, by all that cleans a piece of it. */
+  let limit = readLimit();
+  /** A frame of a kind this package does not know, whole but for what its names say is an error's or a credential. It has a
+   *  limit of its own: a part of it can have been read before, and would count a second time. */
+  const carryUnread = (frame: unknown): JsonValue => carryVerbatim(publicNative(frame, { carryErrorText: options.carryErrorText === true, limit: readLimit() }));
+  const failureWords = createFailureWords(options.carryErrorText === true, () => limit);
   const unreadable = (): void => {
     unread++;
   };
@@ -4486,6 +4490,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   return {
     push(original: JsonValue): AgEvent[] {
       framesSeen++;
+      limit = readLimit();
       // A refusing hook's command and the words of a failure first, so that no copy of them is mapped below.
       const native = failureWords(options.carryAgentInstructions === true ? original : withoutHookCommand(original));
       // `native` is already plain JSON: withAtomicPush (createClaudeNormalizer)

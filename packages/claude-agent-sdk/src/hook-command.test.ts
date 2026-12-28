@@ -204,3 +204,19 @@ describe("a key of a known form in what a hook that refused says", () => {
     if (what !== "a compaction" || set !== "nothing set") expect(out).toContain("not on Fridays");
   });
 });
+
+describe("a long text", () => {
+  const times = (text: string, isMarked: boolean): number => {
+    const [asks = {}, answer = {}] = refusedCall("Bash", text, `Error: ${text}`);
+    const frames = [asks, { ...answer, ...(isMarked ? { tool_result_meta: [{ id: "t1", non_execution_kind: "permission-rule", refused_by: "hook" }] } : {}) }];
+    const n = createClaudeNormalizer({ invokeId: "i" });
+    const from = performance.now();
+    for (const frame of frames) n.push(frame);
+    return performance.now() - from;
+  };
+  // A pattern that starts again at every bracket took 19 seconds for the first of these.
+  it.each(["[", "[]", "]: ", "hook [", "hook error: [", "\n\nOriginal prompt: "])("of %j alone is read in one go", (unit) => {
+    for (const before of ["", "PreToolUse:Bash hook error: ", "PreToolUse:Bash hook error: ["])
+      for (const isMarked of [true, false]) expect(times(before + unit.repeat(Math.ceil(80_000 / unit.length)), isMarked)).toBeLessThan(2_000);
+  });
+});
