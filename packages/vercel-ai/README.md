@@ -242,10 +242,11 @@ object that looks like an MCP result. Its object is in `structuredContent`, and 
 When OpenAI or Anthropic shortens a long conversation, clients get a block of the type
 `compaction`: the sign that there is a summary now. It is stored with the message.
 
-**The summary itself stays on your server.** The model wrote it for itself, and it can repeat
-anything that was said before, instructions and private data included. OpenAI's is sealed and in
-`opaque`. To send Anthropic's text to all clients, create the normalizer with
-`carrySummary: true`; it is then in `text`. Don't show it as an answer.
+**The summary itself stays on your server,** unless you turn on `includeRawChunks` (see below).
+The model wrote it for itself, and it can repeat anything that was said before, instructions
+and private data included. OpenAI's is sealed and in `opaque`. To send Anthropic's text to all
+clients, create the normalizer with `carrySummary: true`; it is then in `text`. Don't show it
+as an answer.
 
 ### If a run fails
 
