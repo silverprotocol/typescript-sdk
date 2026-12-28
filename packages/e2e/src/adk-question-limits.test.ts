@@ -125,6 +125,33 @@ describe.each([["an ordinary runner", false], ["a resumable runner", true]])("qu
     }
   });
 
+  it.each([
+    ["a SequentialAgent", (agent: BaseAgent) => new SequentialAgent({ name: "s", subAgents: [agent], rerunOnResume: true })],
+    ["a LoopAgent", (agent: BaseAgent) => new LoopAgent({ name: "s", subAgents: [agent], maxIterations: 1, rerunOnResume: true })],
+    ["a ParallelAgent", (agent: BaseAgent) => new ParallelAgent({ name: "s", subAgents: [agent], rerunOnResume: true })],
+  ])("%s as a step, with rerunOnResume: the tool runs once after a yes and not after a no, and the next step runs after both", async (_kind, wrap) => {
+    for (const [answer, paid] of [[yes, [1]], [no, []]] as const) {
+      const { model, ran, pay } = setUp([PAY]);
+      let next = 0;
+      const ship = new FunctionNode("ship", () => {
+        next++;
+        return { shipped: true };
+      });
+      const { errors, again } = await drive(new Workflow({ name: "w", edges: [["START", wrap(new LlmAgent({ name: "payer", model, tools: [pay] })), ship]] }), resumable, [answer]);
+      expect({ ran, again, errors, next }).toEqual({ ran: paid, again: 0, errors: [], next: 1 });
+    }
+  });
+
+  it("the next agent of a SequentialAgent waits for the answer only on a resumable runner, and runs after a no", async () => {
+    for (const messages of [[], [no]]) {
+      const { model, ran, pay } = setUp([PAY]);
+      const shipper = new Scripted([{ text: "Shipped." }]);
+      await drive(new SequentialAgent({ name: "s", subAgents: [new LlmAgent({ name: "payer", model, tools: [pay] }), new LlmAgent({ name: "shipper", model: shipper })] }), resumable, messages);
+      expect(ran).toEqual([]);
+      expect(shipper.requests).toHaveLength(resumable && messages.length === 0 ? 0 : 1);
+    }
+  });
+
   it("a step that asks with a RequestInput: the next step runs once, with the answer", async () => {
     const { model } = setUp([]);
     const next: unknown[] = [];

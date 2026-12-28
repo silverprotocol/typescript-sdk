@@ -308,17 +308,17 @@ it is then the same, but the request is another one.
 
 **`requireConfirmation` needs `@google/adk` 2.0.0 or later. ADK 1.x ignores it and runs the tool without asking anybody.** On the toolset of an MCP server it needs 2.7.0 or later, and an earlier version ignores it there in the same way. ADK 1.x also runs a tool a second time when it gets the same yes twice, and it still takes a yes after `endPauses`. So update ADK before you use approvals.
 
-**Three things that don't work in ADK for JavaScript.** Know them before you set up your tools:
+**What doesn't work in ADK for JavaScript.** Know it before you set up your tools:
 
-- **An approval inside a graph `Workflow`.** The tool with `requireConfirmation` does not run after the yes, whichever kind of agent is the step:
-  - **A `SequentialAgent`, `LoopAgent` or `ParallelAgent` as a step: the next step runs all the same, even after a no.** It gets the user's answer (`{ confirmed: false }`) as its input. ADK reports no error and asks nobody again, and the turn closes as a success. A step that ships an order would ship it without the payment.
-  - **An `LlmAgent` as a step:** it starts over, and the user is asked again, after a no as well.
-
-  So don't put a tool that needs an approval into a `Workflow`. Run its agent, also in a `SequentialAgent`, without a `Workflow` around it, or let a step of its own ask with a `RequestInput`, and check the answer in the next step.
+- **An approval inside a graph `Workflow`.** By default the tool with `requireConfirmation` does not run after the yes, whichever kind of agent is the step:
+  - **A `SequentialAgent`, `LoopAgent` or `ParallelAgent` as a step: the next step runs all the same, even after a no.** It gets the user's answer (`{ confirmed: false }`) as its input. ADK reports no error and asks nobody again, and the turn closes as a success. A step that ships an order would ship it without the payment. **Set `rerunOnResume: true` on that agent:** then the tool runs once after a yes, and not after a no.
+  - **An `LlmAgent` as a step:** it starts over, and the user is asked again, after a no as well. Put it into a `SequentialAgent` with `rerunOnResume: true`.
+- **An agent that follows in a `SequentialAgent` does not wait for the user's answer.** It runs while the question is still open. Only from 2.6.0 on, with a resumable runner (`resumabilityConfig: { isResumable: true }`), does it wait.
+- **A no stops the tool, not what comes after it.** In a `Workflow` and in a `SequentialAgent`, the next step or agent runs after a no too, also with the settings above. So let it check first that the action really happened, for example by a receipt that your tool stores, and never take it for granted.
 - **An answer to `requestInputTool` as a function result.** ADK leaves it out of the model's request, so the model never sees it. Send the answer as a plain text message: `newMessage: { role: "user", parts: [{ text }] }`.
 - **`requestInputTool` beside a tool that needs an approval, in one agent.** The model can call both at once. When the user approves, the approved tool runs, but the model never learns its result, and most runs end with an error from ADK ("No function call event found"). That happens whether you send both answers together or one after the other. The session goes on, and the model may ask for the same call again. So don't give one agent both. If it happened, tell the user what was already done, and don't let them approve the same thing again without knowing it. A step that returns a `RequestInput`, used as a tool (`NodeTool`), can stand beside an approval: ADK takes both answers in one message, but not on 2.4.0 with a resumable runner.
 
-Run on `@google/adk` 2.0.0, 2.4.0 and 2.7.0 with scripted model replies, the first two points also on 2.6.0.
+Run with scripted model replies on `@google/adk` 2.0.0, 2.4.0 and 2.7.0, and all but the point on `requestInputTool` beside an approval also on 2.6.0.
 
 ADK keeps the paused call in its session and runs it itself, so your part is to send only answers that belong to an open pause. This example does that for tool approvals:
 
