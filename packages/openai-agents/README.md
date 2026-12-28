@@ -734,15 +734,16 @@ if (asks.length > 0) {
 
 ## The cards of hosted MCP tools
 
-With OpenAI's hosted MCP tool, an approval request and a call are each a tool card with the
-`name` of the tool, its `serverName` and its input. `providerMetadata.type` says which one it
-is: `"mcp_approval_request"` or `"mcp_call"`. A call that needed an approval has the id of its
-request in `providerMetadata.approval_request_id`.
+With OpenAI's hosted MCP tool, an approval request and a call each have a tool card, with the
+tool's `name`, its `serverName` and its input. **The card of a request is the one that an ask
+names** in its `toolCallId`; it closes without content. After a yes, the call that runs has a card of
+its own. This is from the API's types and runs of the SDK with a scripted API: there is no recording
+of a real server yet.
 
 **If you upgrade from 0.12.24 or earlier:** the `name` of these cards was
 `"mcp_approval_request"` or `"mcp_call"`, and they had no server.
-- **If your code looks for these names,** look at `providerMetadata.type` as well. Stored
-  conversations keep the old names and don't have that member.
+- **If your code looks for these names,** go by the ask instead. Only stored conversations still
+  have them.
 - **A request that was open before the upgrade keeps its old card.** Show the person the tool's
   name, server and input from the request itself, on your server: `rawItem.name` in
   `state.getInterruptions()`, and `server_label` and `arguments` in `rawItem.providerData`. Or
