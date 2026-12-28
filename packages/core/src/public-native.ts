@@ -55,8 +55,11 @@ const DATA = /^data:(?!text\/)[^,\s]{0,200};base64,[\w+/=%\r\n-]*$|^data:[^,\s]{
  *  well sign a user in, and here nothing tells which. */
 const SIGNS = /^(?:x-(?:amz|goog)-.*|sig|signature|policy|key-pair-id|awsaccesskeyid|googleaccessid)$/i;
 
-/** A `token` under a longer name, but for one that only says where a list goes on. */
-const isToken = (name: string): boolean => /(?:^|[-_.a-z])token$/i.test(name) && !/(?:page|next|continuation|cursor|sync)[-_.]?token$/i.test(name);
+/** A name that is nothing but the mark where a list goes on. With another word before it, as in `fb_page_token`, it can be
+ *  a login. */
+const MARK = /^(?:\$|%24)?(?:(?:next|prev|previous)[-_.]?)?(?:page|next|continuation|cursor|sync|skip|delta|pagination|start|resume|scroll)[-_.]?token$/i;
+/** A `token` under a longer name, but for such a mark. */
+const isToken = (name: string): boolean => /(?:^|[-_.a-z])token$/i.test(name) && !MARK.test(name);
 
 /** Percent signs hide a key from every pattern, so an escaped text is read plain. It goes out escaped again if something
  *  was removed, and as it came if not. */
@@ -73,13 +76,17 @@ function unescaped(v: string, clean: (plain: string) => string): string {
 }
 
 /** The types whose content is a text, also when it stands there as base64. */
-const TEXT_TYPE = /^data:(?:text\/|[;,]|[^,;]{0,100}(?:json|xml|yaml|javascript))/i;
-/** The type of anything, so its content has to say whether it is a text: one has none of these signs. */
-const ANY_TYPE = /^data:(?:application|binary)\/octet-stream[;,]/i;
-const NO_TEXT = /[\0-\x08\x0e-\x1f\x7f]/;
+const TEXT_TYPE = /^\s*data:(?:text\/|message\/|[;,]|[^,;]{0,100}(?:json|xml|yaml|toml|sql|javascript|x-sh|urlencoded))/i;
+/** The type of anything, so its content has to say whether it is a text: one has none of these signs. A coloured log has
+ *  the sign for "escape". */
+const ANY_TYPE = /^\s*data:(?:application|binary)\/octet-stream[;,]/i;
+const NO_TEXT = /[\0-\x08\x0e-\x1a\x1c-\x1f\x7f]/;
+/** Reading takes about half a second for a million characters, and a file can come this way. Above it, as if it were bytes. */
+const MOST = 500_000;
+const isData = (v: string): boolean => v.length <= MOST && /^\s*data:[^,]{0,300},/i.test(v);
 /** A `data:` address that holds a text: its text without keys, in the form it came in. */
 function dataText(v: string): string {
-  const [, head, body] = /^(data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
+  const [, head, body] = /^(\s*data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
   if (!/;base64,$/i.test(head!)) return head + unescaped(body!, publicErrorText);
   try {
     // Each byte as one character: a key has only signs of ASCII, and all other bytes go back as they came, whatever
@@ -163,7 +170,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
     return isText(v["message"]) && isText(v["type"]) && /^(?:error|exception)$/i.test(v["type"]);
   };
 
-  const text = (v: string): string => (/^data:[^,]{0,300},/i.test(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
+  const text = (v: string): string => (isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
    *  call can have the same name as a schema. */

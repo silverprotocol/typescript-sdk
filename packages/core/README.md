@@ -228,11 +228,14 @@ a member named for a credential (`authorization`, `apiKey`, `password`, …) is 
 other text went through `publicErrorText`. A secret under any other name, in a form of its own,
 stays in it. A link keeps what signs it (`X-Amz-Signature`, `sig`), but loses a parameter named
 `token`, also at the end of a longer name, because nothing here tells whether that one signs a
-link or a user in. A mark that says where a list goes on, like `page_token`, stays. For a member,
+link or a user in. A mark that says where a list goes on, like `page_token` or `$skiptoken`,
+stays. Such marks are known by name: a paging parameter with another name that ends in `token`
+is removed. For a member,
 only a list of names counts and not how its name ends, because it's data that a client may need;
 the text of an error is only read. A value that is a `data:` address with a text in it is read
-too, also in base64. A link in content that a package does know, like a tool's result, is sent as
-it is.
+too, also in base64, in the usual forms and up to 500,000 characters: not a text in UTF-16, and
+not one of a type that doesn't say that it's a text. A link in content that a package does know,
+like a tool's result, is sent as it is.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";

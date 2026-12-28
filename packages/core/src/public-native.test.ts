@@ -189,6 +189,16 @@ describe("publicNative: a text in an address, and more names for a token", () =>
     const file = `data:application/octet-stream;base64,${Buffer.from(`\0\x01${KEY}\0`, "latin1").toString("base64")}`;
     expect(u(file)).toBe(file);
   });
+  it("a form, a space before the address, and a coloured log", () => {
+    expect(u(`data:application/x-www-form-urlencoded;base64,${b64("user=ann&password=hunter2hunter2")}`)).toBe(`data:application/x-www-form-urlencoded;base64,${b64("user=ann&password=[removed]")}`);
+    expect(u(` \ndata:text/plain;base64,${b64(KEY)}`)).toBe(` \ndata:text/plain;base64,${b64("[removed]")}`);
+    expect(u(`data:application/octet-stream;base64,${b64(`\x1b[31mkey ${KEY}\x1b[0m`)}`)).toBe(`data:application/octet-stream;base64,${b64("\x1b[31mkey [removed]\x1b[0m")}`);
+  });
+  it("above half a million characters it isn't read", () => {
+    const long = (n: number): string => `data:text/csv;base64,${b64(`${KEY} ${"a,".repeat(n)}`)}`;
+    expect(u(long(180_000))).toBe(`data:text/csv;base64,${b64(`[removed] ${"a,".repeat(180_000)}`)}`);
+    expect(u(long(200_000))).toBe(long(200_000));
+  });
   it("a data address without a key, a picture, and one that is broken stay as they are", () => {
     for (const v of ["data:text/plain,a%20word%2C%20and%20100%25", `data:text/plain;base64,${b64("Grüße, 100 %")}`, `data:image/png;base64,${"iVBORw0KGgo".repeat(20)}`, "data:text/plain,100%", "data:text/plain;base64,***", "data:,"]) expect(u(v)).toBe(v);
   });
@@ -200,7 +210,8 @@ describe("publicNative: a text in an address, and more names for a token", () =>
     expect(u(`https://h.example/?q=${encodeURIComponent("password=hunter2hunter2")}&n=1`)).toBe("https://h.example/?q=password%3D[removed]&n=1");
     expect(u(`https://h.example/?next=${encodeURIComponent(`https://i.example/?api_key=abcdef123456&b=2`)}`)).not.toContain("abcdef123456");
     for (const name of ["csrf_token", "csrfToken", "xsrf-token", "invite_token", "token"]) expect(u(`https://h.example/?${name}=abc&b=2`)).toBe(`https://h.example/?${name}=[removed]&b=2`);
-    for (const name of ["page_token", "nextPageToken", "continuation-token", "tokens"]) expect(u(`https://h.example/?${name}=abc`)).toBe(`https://h.example/?${name}=abc`);
+    for (const name of ["fb_page_token", "login_next_token", "user.page.token"]) expect(u(`https://h.example/?${name}=abc`)).toBe(`https://h.example/?${name}=[removed]`);
+    for (const name of ["page_token", "nextPageToken", "NextToken", "prev_page_token", "continuation-token", "$skiptoken", "%24deltatoken", "pagination_token", "paginationToken", "start_token", "resumeToken", "scroll_token", "syncToken", "tokens"]) expect(u(`https://h.example/?${name}=abc`)).toBe(`https://h.example/?${name}=abc`);
     expect(u("https://h.example/?q=a%20b&x=100%")).toBe("https://h.example/?q=a%20b&x=100%");
   });
 });
