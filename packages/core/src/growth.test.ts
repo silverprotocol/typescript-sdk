@@ -127,3 +127,22 @@ describe("a long text takes no longer than its length asks for", { timeout: 240_
     for (const word of ["eyJabcdefgh", "-eyJ-eyJ-eyJabcdefgh", "eyJabcde.fghi", "x-eyJabcde.f.ghijkl"]) expect(publicErrorText(word)).toBe(word);
   });
 });
+
+describe("many long texts in one event", { timeout: 240_000 }, () => {
+  /** Just under a million characters each, all of one letter, which takes the longest. */
+  const address = `data:text/plain;base64,${Buffer.from("a".repeat(740_000)).toString("base64")}`;
+  const twenty = Array.from({ length: 20 }, () => address);
+  const best = (what: () => unknown): number => Math.min(...[1, 2, 3].map(() => {
+    const from = performance.now();
+    what();
+    return performance.now() - from;
+  }));
+  const read = (u: readonly string[]): unknown => publicNative({ u: [...u] }, { carryErrorText: false });
+
+  it("cost about what one of them costs, since what is read has a limit for the whole event", () => {
+    const one = best(() => read([address]));
+    expect(best(() => read(twenty))).toBeLessThan(5 * one + 20);
+    // Control: read one by one, each has the limit for itself.
+    expect(best(() => twenty.map((each) => read([each])))).toBeGreaterThan(5 * one + 20);
+  });
+});

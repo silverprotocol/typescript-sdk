@@ -145,9 +145,29 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
 /** The signs with which a program colours its output, also as a log in JSON or a source text writes them. */
 const COLOURS = /(?:(?:\x1b|\\(?:u001b|x1b|033|e))\[[0-9;]{0,20}[A-Za-z])+/gi;
 const WORD = /\w/;
-/** Without them. Between two words a space stands for one, so that a key after it is still the start of a word. */
-const withoutColours = (text: string): string =>
-  text.replace(COLOURS, (signs: string, at: number) => (WORD.test(text.charAt(at - 1)) && WORD.test(text.charAt(at + signs.length)) ? " " : ""));
+/** How a key begins that says what it is, and the words before one that doesn't. */
+const BEGINS = /eyJ|(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_]|AIza|ya29\.|1\/\/0|SG\.|AKIA|ASIA|bearer|basic/iy;
+const BEFORE_ONE = /(?:key|token|secret|credential|password)s?$|(?:bearer|basic)$/i;
+/** The text without its signs: `joined`, since a sign can stand in the middle of a key, and `parted`, with a space for a
+ *  sign where a key begins right after a word. */
+function withoutColours(text: string): { joined: string; parted: string } {
+  const pieces: string[] = [];
+  const inWords: number[] = [];
+  let [from, length] = [0, 0];
+  for (const { 0: signs, index } of text.matchAll(COLOURS)) {
+    pieces.push(text.slice(from, index));
+    length += index - from;
+    from = index + signs.length;
+    if (WORD.test(text.charAt(index - 1)) && WORD.test(text.charAt(from))) inWords.push(length);
+  }
+  if (from === 0) return { joined: text, parted: text };
+  const joined = pieces.join("") + text.slice(from);
+  const cuts = inWords.filter((at) => {
+    BEGINS.lastIndex = at;
+    return BEGINS.test(joined) || BEFORE_ONE.test(joined.slice(Math.max(0, at - 12), at));
+  });
+  return { joined, parted: [0, ...cuts].map((at, n) => joined.slice(at, cuts[n])).join(" ") };
+}
 
 /**
  * The text of an error as it may go into an event: a text in which Node repeats
@@ -164,25 +184,29 @@ const withoutColours = (text: string): string =>
 export function publicErrorText(text: string): string {
   if (typeof text !== "string") return "";
   try {
-    const plain = withoutColours(text);
-    if (plain !== text) {
-      const cleaned = publicErrorText(plain);
+    const { joined, parted } = withoutColours(text);
+    for (const plain of joined === text ? [] : parted === joined ? [joined] : [parted, joined]) {
+      const cleaned = read(plain);
       if (cleaned !== plain) return cleaned;
     }
-    if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
-    if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
-    let out = text;
-    const hasUserinfo = text.includes("@") || text.includes("%40"); // most texts have none, and looking for it is slow
-    for (const rule of RULES) {
-      if (!hasUserinfo && USERINFO.includes(rule as (typeof USERINFO)[number])) continue;
-      const [shape, by] = rule;
-      out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
-    }
-    return out;
+    return read(text);
   } catch {
     // Not known to happen. No text is better than one nobody looked at.
     return INVALID_REQUEST_TEXT;
   }
+}
+
+function read(text: string): string {
+  if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
+  if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
+  let out = text;
+  const hasUserinfo = text.includes("@") || text.includes("%40"); // most texts have none, and looking for it is slow
+  for (const rule of RULES) {
+    if (!hasUserinfo && USERINFO.includes(rule as (typeof USERINFO)[number])) continue;
+    const [shape, by] = rule;
+    out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
+  }
+  return out;
 }
 
 /** An address without its user and password, the rest as it is. */
