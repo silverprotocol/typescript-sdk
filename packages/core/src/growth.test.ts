@@ -78,15 +78,19 @@ const time = (read: Read, v: string): number => {
  * long and a slow one sixty times. It counts only for a time that nothing but the pattern can explain, a tenth of a
  * second for a good one's few milliseconds, and only when three of at most six measurements say so. What looks slow and
  * is quicker than that is measured again in a longer text, where a pause of the machine weighs nothing.
+ *
+ * On a busy machine a long run can also be slower for all its length than a short one. So the last word have two long
+ * ones: twice the length takes a good pattern twice as long, and a slow one four times.
  */
 const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
   const once = performance.now();
   read(text(form, 8_000));
   if (performance.now() - once < 0.5) return false; // the way out for nearly all of them
+  const isSquare = (length: number): boolean => time(read, text(form, 2 * length)) > 2.9 * time(read, text(form, length));
   const isSlow = (short: number, long: number): boolean => {
     for (let slow = 0, tried = 1; tried <= 6; tried++) {
       const took = time(read, text(form, long));
-      if (took > 100 && took > 24 * time(read, text(form, short)) && ++slow === 3) return true;
+      if (took > 100 && took > 24 * time(read, text(form, short)) && ++slow === 3) return isSquare(long) && isSquare(long);
       if (tried === 2 && slow === 0) return false;
     }
     return false;
