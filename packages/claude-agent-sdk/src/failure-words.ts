@@ -47,9 +47,10 @@ const LOCAL_TOOLS: ReadonlySet<string> = new Set([
 ]);
 /**
  * The files Claude Code writes about its own work: the output of a task and the record of a session or a subagent. They
- * hold the reason of a failed request, and Claude Code tells the model where the first of them are.
+ * hold the reason of a failed request, and Claude Code tells the model where the first of them are. It is read
+ * from the ending back, so that the time grows with the length of a text and no faster.
  */
-const OWN_FILE = /[\\/]tasks[\\/]+[\w-]+\.output\b|(?:\bagent-[\w-]+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl\b/;
+const OWN_FILE = /(?<=[\\/]tasks[\\/]+[\w-]+)\.output\b|(?<=\bagent-[\w-]+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\.jsonl\b/;
 /** Whether a call names such a file, in any of its arguments. */
 const readsOwnFile = (input: JsonValue | undefined): boolean => input !== undefined && OWN_FILE.test(JSON.stringify(input));
 /** Whether a built-in tool asks others. A tool of an app or an MCP server is not built in: its result is content. */
@@ -109,10 +110,16 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
   const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
   const text = (v: JsonValue): JsonValue => (typeof v === "string" ? publicErrorText(v) : v);
   const said = (v: JsonValue): JsonValue => (typeof v === "string" ? request(v) : v);
+  /** The last short value read under each name: a streamed message repeats the same id on every piece of it. */
+  const lastRead = new Map<string, { readonly value: JsonValue; readonly read: JsonValue | undefined }>();
   /** A member nobody declared, by what its name says. */
   const unread = (name: string, v: JsonValue): JsonValue | undefined => {
-    const read = publicNative({ [name]: v }, { carryErrorText: carry });
-    return isObject(read) ? read[name] : undefined;
+    const last = lastRead.get(name);
+    if (last !== undefined && last.value === v) return last.read;
+    const all = publicNative({ [name]: v }, { carryErrorText: carry });
+    const read = isObject(all) ? all[name] : undefined;
+    if (typeof v !== "object" && String(v).length <= 200) lastRead.set(name, { value: v, read });
+    return read;
   };
   const nameOf = (callId: JsonValue | undefined): string | undefined => (typeof callId === "string" ? toolByCall.get(callId) : undefined);
   const isLocal = (callId: JsonValue | undefined): boolean => LOCAL_TOOLS.has(nameOf(callId) ?? "");

@@ -52,15 +52,16 @@ const KINDS = new Map(
   Object.entries(DECLARED).map(([kind, d]) => [kind, { own: names(`${EVERY} ${d.own}`), in: new Map(Object.entries(d.in ?? {}).map(([member, list]) => [member, names(list)])) }]),
 );
 
-/** `o` with `read` over each member that is not in `known`; undefined takes it out. */
+/** `o` with `read` over each member that is not in `known`; undefined takes it out. `o` itself where nothing changes. */
 export function readUndeclared(o: Json, known: ReadonlySet<string>, read: (name: string, v: JsonValue) => JsonValue | undefined): Json {
-  if (Object.keys(o).every((k) => known.has(k))) return o;
-  return Object.fromEntries(
-    Object.entries(o).flatMap(([k, v]): [string, JsonValue][] => {
-      const next = known.has(k) ? v : read(k, v);
-      return next === undefined ? [] : [[k, next]];
-    }),
-  );
+  let changed = false;
+  const members: [string, JsonValue][] = [];
+  for (const [k, v] of Object.entries(o)) {
+    const next = known.has(k) ? v : read(k, v);
+    if (next !== v) changed = true;
+    if (next !== undefined) members.push([k, next]);
+  }
+  return changed ? Object.fromEntries(members) : o;
 }
 
 /** `frame` with `read` over each member its kind does not declare. A kind without a list comes back as it is. */
