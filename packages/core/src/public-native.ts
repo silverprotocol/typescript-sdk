@@ -76,7 +76,7 @@ function unescaped(v: string, clean: (plain: string) => string): string {
 }
 
 /** The types whose content is a text, also when it stands there as base64. */
-const TEXT_TYPE = /^\s*data:(?:text\/|message\/|[;,]|[^,;]{0,100}(?:json|xml|yaml|toml|sql|javascript|x-sh|urlencoded))/i;
+const TEXT_TYPE = /^\s*data:(?:text\/|message\/|[;,]|[^,;]{0,100}(?:json|xml(?!formats)|yaml|toml|sql|javascript|x-sh|urlencoded))/i;
 /** The type of anything, so its content has to say whether it is a text: one has none of these signs. A coloured log has
  *  the sign for "escape". */
 const ANY_TYPE = /^\s*data:(?:application|binary)\/octet-stream[;,]/i;
