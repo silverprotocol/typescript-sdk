@@ -2677,14 +2677,14 @@ function driveAdkTopLevel(
   }
   if (event.interactionId !== undefined) unmappedEvent["interactionId"] = event.interactionId;
   // CompactedEvent subtype projection (1.5.0 peer bump; see the AdkEvent
-  // field docs): never on the runAsync boundary — session-replay tolerance
-  // only, so it can never fire on live-captured wire. `isScratchpad`
+  // field docs). A run of an agent with `contextCompactors` yields it (run on
+  // 2.6.0 and 2.7.0). Clients get the sign; its text was taken out before
+  // (withoutSummary). `isScratchpad`
   // present-checks (never truthiness) so an explicit `false` still rides.
+  if (event.isCompacted === true && !afterTurn) a.contentBlock(messageId, { type: "compaction" });
   if (event.isCompacted !== undefined) unmappedEvent["isCompacted"] = event.isCompacted;
   if (event.startTime !== undefined) unmappedEvent["startTime"] = event.startTime;
   if (event.endTime !== undefined) unmappedEvent["endTime"] = event.endTime;
-  if (event.compactedContent !== undefined)
-    unmappedEvent["compactedContent"] = event.compactedContent;
   if (event.isScratchpad !== undefined) unmappedEvent["isScratchpad"] = event.isScratchpad;
   // Workflow-plane quartet (2.0.0 peer bump; see the AdkEvent field docs):
   // stamped only by dist/esm/workflow/* (and round-tripped by the Vertex
@@ -2838,7 +2838,39 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
   const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent });
-  return { push: (native) => inner.push(hostErrorAsNative(native)), flush: () => inner.flush() };
+  return { push: (native) => inner.push(hostErrorAsNative(withoutSummary(native))), flush: () => inner.flush() };
+}
+
+/**
+ * An event of a summary that ADK had a model write of older conversation, without the summary's text. It is taken out
+ * before anything reads the event, so it is in no block, in no event for an unreadable native and in no error. What
+ * stays says that there was a summary, and the times it covers. ADK marks such an event with `isCompacted` and a copy
+ * of the text, or with a record in its actions; it holds no answer. Any other event is passed on as it came.
+ */
+function withoutSummary(native: unknown): unknown {
+  // A member that throws is no sign: the facet leaves it out too.
+  const read = (from: unknown, key: string): unknown => {
+    try {
+      return typeof from === "object" && from !== null ? Reflect.get(from, key) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const there = (value: unknown): boolean => (typeof value === "string" && value !== "") || (typeof value === "object" && value !== null); // a number or a yes holds no text
+  const isSummary = read(native, "isCompacted") === true || there(read(native, "compactedContent")) || there(read(native, "compacted_content")) || there(read(read(native, "actions"), "compaction"));
+  if (!isSummary) return native;
+  const event = toJsonValueSafe(native);
+  if (!isJsonObject(event)) return event;
+  const without = (value: { readonly [k: string]: JsonValue }): { [k: string]: JsonValue } => Object.fromEntries(Object.entries(value).filter(([key]) => key !== "compactedContent" && key !== "compacted_content"));
+  const { content, actions, ...rest } = without(event);
+  const record = isJsonObject(actions) ? actions["compaction"] : undefined;
+  const parts = isJsonObject(content) && Array.isArray(content["parts"]) ? content["parts"].filter((part) => isJsonObject(part) && !Object.hasOwn(part, "text")) : [];
+  return {
+    ...rest,
+    ...(isJsonObject(actions) ? { actions: record === undefined ? actions : { ...actions, compaction: isJsonObject(record) ? without(record) : {} } } : {}),
+    ...(isJsonObject(content) && parts.length > 0 ? { content: { ...content, parts } } : {}),
+    isCompacted: true,
+  };
 }
 
 /** A caught Error that is the host-error sentinel, as a plain native with its

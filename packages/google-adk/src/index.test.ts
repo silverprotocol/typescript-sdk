@@ -1718,7 +1718,6 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       { invocationId: "inv_fixture_1", isCompacted: true, compactedContent: { role: "user", parts: [{ functionResponse: namedReply }] } },
     ]);
     expect(JSON.stringify(parsesStrict(compacted))).not.toContain("SECRET_");
-    expect(JSON.stringify(compacted)).toContain('"name":"adk_request_credential"');
 
     const partField = runRaw([rawEvent({}, [{ text: "t", partMetadata: { cred: credObj } }])]);
     expect(carryOf(partField, "partMetadata")).toEqual({ cred: credReduced });
@@ -2962,14 +2961,13 @@ describe("createAdkNormalizer — adk 1.5.0 CompactedEvent projection → provid
       isCompacted: true,
       startTime: 1754265600,
       endTime: 1754269200,
-      compactedContent: "User asked about X; agent answered Y.",
       isScratchpad: true,
     });
     // author:"system" is set on every compactor-produced event — the
     // silently-dropped disposition must hold for the subtype too.
     expect("author" in (raw?.block.raw ?? {})).toBe(false);
-    // The summary content itself still streams as ordinary text.
-    expect(out.some((e) => e.type === "text.delta")).toBe(true);
+    // The summary itself stays on the server (context-compaction.test.ts).
+    expect(out.some((e) => e.type === "text.delta")).toBe(false);
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
