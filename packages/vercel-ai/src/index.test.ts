@@ -2171,7 +2171,7 @@ describe("per-native guard: a throw mid-part discards that part's batch, emits o
     const containers = [...factory.matchAll(/^  const (\w+)(?::[^=]+)? = new (?:Set|Map)\b/gm)].map((m) => m[1]!);
     const locals = [...lets, ...containers];
     expect(locals.sort()).toEqual(
-      ["askedIds", "blockIds", "deniedReasons", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "turnClosed", "turnCounter", "turnId", "usedBlockIds"],
+      ["askedIds", "blockIds", "deniedReasons", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "summaries", "turnClosed", "turnCounter", "turnId", "usedBlockIds"],
     );
     const body = (signature: string): string => {
       const i = factory.indexOf(signature);
@@ -2760,5 +2760,41 @@ describe("README: a raw frame that an earlier version stored", () => {
     for (const e of all().filter((x) => x.type !== "ext.vercel.frame")) r.push(e);
     expect(r.needsResync).toBe(true);
     expect(JSON.stringify(r.result())).not.toContain("after the frame");
+  });
+});
+
+describe("a summary the provider made of the conversation", () => {
+  const ANSWER = [{ type: "text-start", id: "1" }, { type: "text-delta", id: "1", text: "Hello" }, { type: "text-end", id: "1" }];
+  const FINISH = { type: "finish-step", finishReason: "stop", usage: USAGE, response: RESPONSE_S1 };
+  const over = (...parts: object[]) => run([{ type: "start" }, { type: "start-step", request: {}, warnings: [] }, ...[...parts, ...ANSWER].map((p) => p as { type: string }), FINISH, { type: "finish", finishReason: "stop", totalUsage: USAGE }]);
+  const content = (events: AgEvent[]) => reduce(events).messages.flatMap((m) => m.content);
+  const asText = (anthropic: object = {}) => [{ type: "text-start", id: "0", providerMetadata: { anthropic: { type: "compaction", ...anthropic } } }, { type: "text-delta", id: "0", text: "SUMM" }, { type: "text-delta", id: "0", text: "ARY" }, { type: "text-end", id: "0" }];
+  const openai = { type: "compaction", itemId: "cmp_1", encryptedContent: "SEALED" };
+
+  it("Anthropic's isn't the agent's text: no text event holds it, and it's stored as what it is", () => {
+    const events = over(...asText({ signature: "SIG" }));
+    expect(content(events)).toEqual([{ type: "compaction", text: "SUMMARY", opaque: { kind: "signature", value: "SIG", provider: "anthropic" }, provider: "anthropic" }, { type: "text", text: "Hello" }]);
+    expect(events.filter((e) => e.type === "text.delta").map((e) => (e as { delta: string }).delta).join("")).toBe("Hello");
+  });
+
+  it("OpenAI's, as a part of its own and as the thinking of ai 6", () => {
+    const providerMetadata = { openai };
+    for (const parts of [[{ type: "custom", kind: "openai.compaction", providerMetadata }], [{ type: "reasoning-start", id: "cmp_1", providerMetadata }, { type: "reasoning-end", id: "cmp_1", providerMetadata }]]) {
+      const events = over(...parts);
+      expect(content(events)).toEqual([{ type: "compaction", opaque: { kind: "ciphertext", value: "SEALED", provider: "openai" }, provider: "openai", _meta: { "vercel/itemId": "cmp_1" } }, { type: "text", text: "Hello" }]);
+      expect(events.some((e) => e.type === "ext.vercel.frame" || e.type === "reasoning.start")).toBe(false);
+    }
+  });
+
+  it("one that never ends is in no event, and the next text under its id is the agent's", () => {
+    const [start, delta] = asText();
+    const events = over(start!, delta!, FINISH, { type: "start-step", request: {}, warnings: [] }, { type: "text-start", id: "0" }, { type: "text-delta", id: "0", text: "After" }, { type: "text-end", id: "0" });
+    expect(content(events).map((b) => (b as { text?: string }).text)).toEqual(["After", "Hello"]);
+    expect(JSON.stringify(events)).not.toContain("SUMM");
+  });
+
+  it("an empty one gives nothing, and other parts of a provider's own stay as they are", () => {
+    expect(content(over(asText()[0]!, asText()[3]!))).toEqual([{ type: "text", text: "Hello" }]);
+    expect(over({ type: "custom", kind: "x", providerMetadata: { openai: { type: "other" } } }).filter((e) => e.type === "ext.vercel.frame")).toHaveLength(1);
   });
 });

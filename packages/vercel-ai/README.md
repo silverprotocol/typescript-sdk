@@ -165,6 +165,16 @@ this line that event still comes, without the `signature`, just before the ask. 
 request your `toolApproval` policy (ai 7) answered by itself makes no ask, and keeps
 its frame on both lines.
 
+### Summaries of a long conversation
+
+When OpenAI or Anthropic shortens a long conversation, the summary comes as a block of the type
+`compaction`, not as the agent's text. Anthropic's has the summary in `text`; OpenAI's is sealed
+and has only `opaque`.
+
+**Don't show the text to your users as an answer.** The model wrote it for itself, and it can
+repeat anything that was said before, instructions and private data included. It is on the
+wire and in the stored message.
+
 ### If a run fails
 
 The SDK reports most failures in the stream, and this package turns them into `error` and
