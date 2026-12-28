@@ -142,6 +142,48 @@ describe.each([["an ordinary runner", false], ["a resumable runner", true]])("qu
     }
   });
 
+  it.each([
+    ["one by one", [["c1"], ["c2"]], ["pay", "ship", "post", "ship"]],
+    ["in one message", [["c1", "c2"]], ["pay", "post", "ship"]],
+    ["in one message, sent twice", [["c1", "c2"], ["c1", "c2"]], ["pay", "post", "ship", "ship"]],
+  ])("two approvals in one step, with rerunOnResume, answered %s: the next step runs after every message", async (_how, messages, order) => {
+    const model = new Scripted([PAY, { functionCall: { id: "c2", name: "post", args: { n: 2 } } }]);
+    const done: string[] = [];
+    const tool = (name: string) =>
+      new FunctionTool({
+        name,
+        description: name,
+        parameters: z.object({ n: z.number() }),
+        requireConfirmation: true,
+        execute: async () => {
+          done.push(name);
+          return { ok: true };
+        },
+      });
+    const step = new SequentialAgent({ name: "s", subAgents: [new LlmAgent({ name: "a", model, tools: [tool("pay"), tool("post")] })], rerunOnResume: true });
+    const ship = new FunctionNode("ship", () => {
+      done.push("ship");
+      return { shipped: true };
+    });
+    const runner = new InMemoryRunner({ agent: new Workflow({ name: "w", edges: [["START", step, ship]] }), appName: "app", ...(resumable ? { resumabilityConfig: { isResumable: true } } : {}) });
+    const session = await runner.sessionService.createSession({ appName: "app", userId: "u" });
+    const send = async (parts: Part[], invocationId?: string): Promise<Event[]> => {
+      const events: Event[] = [];
+      for await (const event of runner.runAsync({ userId: "u", sessionId: session.id, newMessage: { role: "user", parts }, ...(invocationId !== undefined ? { invocationId } : {}) })) events.push(event);
+      return events;
+    };
+    const first = await send([{ text: "Pay it and post it." }]);
+    const questions = first.flatMap((event) => event.content?.parts ?? []).flatMap(({ functionCall }) => (functionCall?.name === "adk_request_confirmation" ? [functionCall] : []));
+    expect(questions).toHaveLength(2);
+    const answerTo = (call: string): Part => {
+      const question = questions.find((asked) => JSON.stringify(asked.args?.["originalFunctionCall"]).includes(`"${call}"`));
+      if (question?.id === undefined) throw new Error(`nobody asked about ${call}`);
+      return { functionResponse: { id: question.id, name: "adk_request_confirmation", response: { confirmed: true } } };
+    };
+    for (const calls of messages) await send(calls.map(answerTo), resumable ? first[0]?.invocationId : undefined);
+    expect(done).toEqual(order);
+  });
+
   it("the next agent of a SequentialAgent waits for the answer only on a resumable runner, and runs after a no", async () => {
     for (const messages of [[], [no]]) {
       const { model, ran, pay } = setUp([PAY]);
