@@ -71,7 +71,7 @@ function unescaped(v: string, clean: (plain: string) => string): string {
   } catch {
     return clean(v);
   }
-  const cleaned = publicErrorText(plain);
+  const cleaned = clean(plain);
   return cleaned === plain ? v : encodeURIComponent(cleaned).replaceAll(encodeURIComponent(REMOVED), REMOVED);
 }
 
@@ -81,25 +81,31 @@ const TEXT_TYPE = /^\s*data:(?:text\/|message\/|[;,]|[^,;]{0,100}(?:json|xml|yam
  *  the sign for "escape". */
 const ANY_TYPE = /^\s*data:(?:application|binary)\/octet-stream[;,]/i;
 const NO_TEXT = /[\0-\x08\x0e-\x1a\x1c-\x1f\x7f]/;
-/** Reading takes up to a second or two for this many characters. A longer text is not passed on unread: it is left out. */
-const MOST = 5_000_000;
+/** So many characters are read in the `data:` addresses of one native, all together: reading them stops everything else, for
+ *  up to a fifth of a second. A text beyond that is not passed on unread: it is left out. */
+const MOST = 1_000_000;
 const isData = (v: string): boolean => /^\s*data:[^,]{0,300},/i.test(v);
-/** A `data:` address that holds a text: its text without keys, in the form it came in. */
-function dataText(v: string): string {
+/** A `data:` address that holds a text: its text without keys, in the form it came in. `left`: how many characters
+ *  may still be read. */
+function dataText(v: string, budget: { left: number }): string {
   const [, head, body] = /^(\s*data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
-  const isLong = v.length > MOST;
+  const isLong = v.length > budget.left;
   if (isLong && !ANY_TYPE.test(v)) return REMOVED;
-  if (!/;base64,$/i.test(head!)) return isLong ? REMOVED : head + unescaped(body!, publicErrorText);
+  const read = (text: string): string => {
+    budget.left -= v.length;
+    return publicErrorText(text);
+  };
+  if (!/;base64,$/i.test(head!)) return isLong ? REMOVED : head + unescaped(body!, read);
   try {
     // Each byte as one character: a key has only signs of ASCII, and all other bytes go back as they came, whatever
     // encoding the text has.
     const bytes = atob(decodeURIComponent(body!));
     if (ANY_TYPE.test(v) && NO_TEXT.test(bytes)) return v;
     if (isLong) return REMOVED;
-    const cleaned = publicErrorText(bytes);
+    const cleaned = read(bytes);
     return cleaned === bytes ? v : head + btoa(cleaned);
   } catch {
-    return isLong ? REMOVED : head + publicErrorText(body!); // it says base64 and holds something else
+    return isLong ? REMOVED : head + read(body!); // it says base64 and holds something else
   }
 }
 
@@ -173,7 +179,8 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
     return isText(v["message"]) && isText(v["type"]) && /^(?:error|exception)$/i.test(v["type"]);
   };
 
-  const text = (v: string): string => (isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
+  const budget = { left: MOST };
+  const text = (v: string): string => (isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
    *  call can have the same name as a schema. */

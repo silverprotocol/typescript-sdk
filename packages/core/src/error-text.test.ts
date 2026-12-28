@@ -331,6 +331,20 @@ describe("publicErrorText: a text with colour signs", () => {
       [`${on}sk-${off}${KEY.slice(3)}`, "[removed]"],
     ] as const) expect(publicErrorText(text), text).toBe(clean);
   });
+  it.each(signs)("hides none that it stands in the middle of: %j", (on) => {
+    const off = "\x1b[0m";
+    const known = [KEY, `ghp_${"A1b2".repeat(9)}`, `github_pat_${"A1b2".repeat(9)}`, `AKIA${"ABCD2345".repeat(2)}`, `AIza${"Sy1-".repeat(8)}`, `eyJ${"a1B2".repeat(6)}.eyJ${"c3D4".repeat(6)}.${"e5F6".repeat(6)}`];
+    for (const key of known) for (const at of [2, 4, 12, key.length - 3]) {
+      const split = `${key.slice(0, at)}${on}${key.slice(at)}`;
+      expect(publicErrorText(split), split).toBe("[removed]");
+      expect(publicErrorText(`no: ${split}${off}, sorry`), split).toBe("no: [removed], sorry");
+      expect(publicErrorText(`Error${on}${split}${off} was refused`), split).toBe("Error [removed] was refused");
+      if (at < 14) expect(publicErrorText(`match: ${on}${key.slice(0, at)}${off}${key.slice(at, 14)}${on}${key.slice(14)}`), split).toBe("match: [removed]");
+    }
+    for (const at of [1, 9]) expect(publicErrorText(`password=${"hunter2hunter2".slice(0, at)}${on}${"hunter2hunter2".slice(at)}`)).toBe("password=[removed]");
+    expect(publicErrorText(`unknown key${on}7f3a7f3a7f3a7f3a7f3a7f3a7f3a`)).toBe("unknown key [removed]");
+    expect(publicErrorText(`Error${on}Bearer abc123def456ghi789`)).toBe("Error Bearer [removed]");
+  });
   it("without a key it comes back as it is, colours and all", () => {
     for (const on of signs) expect(publicErrorText(`${on}Error:\x1b[0m the file is gone, 100 % \\e[ x`)).toBe(`${on}Error:\x1b[0m the file is gone, 100 % \\e[ x`);
   });
@@ -340,5 +354,10 @@ describe("publicErrorText: a text with colour signs", () => {
       time(1_000);
       expect(time(100_000), unit).toBeLessThan(5_000);
     }
+    // Signs inside of signs: taking one out makes the next.
+    const nested = `${"\x1b[".repeat(50_000)}${"0m".repeat(50_000)}`;
+    const from = performance.now();
+    expect(publicErrorText(nested)).toBe(nested);
+    expect(performance.now() - from).toBeLessThan(5_000);
   });
 });

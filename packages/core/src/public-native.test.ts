@@ -194,16 +194,30 @@ describe("publicNative: a text in an address, and more names for a token", () =>
     expect(u(` \ndata:text/plain;base64,${b64(KEY)}`)).toBe(` \ndata:text/plain;base64,${b64("[removed]")}`);
     expect(u(`data:application/octet-stream;base64,${b64(`\x1b[31mkey ${KEY}\x1b[0m`)}`)).toBe(`data:application/octet-stream;base64,${b64("key [removed]")}`);
   });
-  it("a long one is read as well, and above five million characters a text is left out and bytes stay", { timeout: 120_000 }, () => {
-    const long = (n: number): string => `data:text/csv;base64,${b64(`${KEY} ${"a,".repeat(n)}`)}`;
-    expect(u(long(180_000))).toBe(`data:text/csv;base64,${b64(`[removed] ${"a,".repeat(180_000)}`)}`);
-    expect(u(long(400_000))).toBe(`data:text/csv;base64,${b64(`[removed] ${"a,".repeat(400_000)}`)}`);
-    expect(u(long(2_000_000))).toBe("[removed]");
-    expect(u(`data:text/plain,${"a%20".repeat(1_300_000)}`)).toBe("[removed]");
-    const bytes = `data:application/octet-stream;base64,${Buffer.alloc(4_000_000, 7).toString("base64")}`;
-    expect(u(bytes)).toBe(bytes);
-    const picture = `data:image/png;base64,${"iVBORw0KGgo".repeat(500_000)}`;
-    expect(u(picture)).toBe(picture);
+  describe("a long one", () => {
+    const long = (n: number, first = KEY): string => `data:text/csv;base64,${b64(`${first} ${"a,".repeat(n)}`)}`;
+    it("is read as well, and above a million characters a text is left out", () => {
+      expect(u(long(300_000))).toBe(long(300_000, "[removed]"));
+      expect(u(long(400_000))).toBe("[removed]");
+      expect(u(`data:text/plain,${"a%20".repeat(260_000)}`)).toBe("[removed]");
+    });
+    it("bytes stay, however many", () => {
+      const bytes = `data:application/octet-stream;base64,${Buffer.alloc(1_000_000, 7).toString("base64")}`;
+      const picture = `data:image/png;base64,${"iVBORw0KGgo".repeat(100_000)}`;
+      expect([u(bytes), u(picture)]).toEqual([bytes, picture]);
+    });
+    it("also for escaped ones", () => {
+      const ten = Array.from({ length: 10 }, () => `data:text/csv,key%20${KEY}%20${"a%2C".repeat(210_000)}`);
+      expect((open({ ten }) as { ten: string[] }).ten.map((v) => (v === "[removed]" ? v : v.slice(0, 32)))).toEqual(["data:text/csv,key%20[removed]%20", ...Array.from({ length: 9 }, () => "[removed]")]);
+    });
+    it("the million counts for all of a native together, and anew for the next", () => {
+      const ten = Array.from({ length: 10 }, () => long(330_000));
+      expect(ten[0]!.length).toBeGreaterThan(850_000);
+      const read = [long(330_000, "[removed]"), ...Array.from({ length: 9 }, () => "[removed]")];
+      expect(open({ ten })).toEqual({ ten: read });
+      expect(open({ ten })).toEqual({ ten: read });
+      expect(open({ ten: ten.slice(0, 1), short: `data:,${encodeURIComponent(`key ${KEY}`)}` })).toEqual({ ten: read.slice(0, 1), short: "data:,key%20[removed]" });
+    });
   });
   it("a data address without a key, a picture, and one that is broken stay as they are", () => {
     for (const v of ["data:text/plain,a%20word%2C%20and%20100%25", `data:text/plain;base64,${b64("Grüße, 100 %")}`, `data:image/png;base64,${"iVBORw0KGgo".repeat(20)}`, "data:text/plain,100%", "data:text/plain;base64,***", "data:,"]) expect(u(v)).toBe(v);

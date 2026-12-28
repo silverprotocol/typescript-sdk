@@ -233,9 +233,9 @@ stays. Such marks are known by name: a paging parameter with another name that e
 is removed. For a member,
 only a list of names counts and not how its name ends, because it's data that a client may need;
 the text of an error is only read. A value that is a `data:` address with a text in it is read
-too, also in base64, in the usual forms. A very large one is left out, and a text in another
-form is passed on as it is, so don't put keys where a text can repeat them. A link in content that a package does know,
-like a tool's result, is sent as it is.
+too, also in base64, in the usual forms. What goes beyond a million characters in one event is
+left out, and a text in another form is passed on as it is, so don't put keys where a text can
+repeat them. A link in content that a package does know, like a tool's result, is sent as it is.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
