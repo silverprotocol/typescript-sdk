@@ -17,8 +17,10 @@ const isObj = (v: JsonValue | undefined): v is Obj => typeof v === "object" && v
  * A call to a tool server that OpenAI runs comes as a result that counts as successful, also when the call failed: the words
  * of the failure stand in its `error`. Only those follow the rule for failures. The rest of the result is the tool's own.
  */
-export function withoutFailureText(part: { [k: string]: unknown }, output: JsonValue, carryReason: boolean): JsonValue {
-  if (part["providerExecuted"] !== true || !isObj(output) || output["type"] !== "call" || typeof output["serverLabel"] !== "string") return output;
+export function withoutFailureText(part: { [k: string]: unknown }, output: JsonValue, carryReason: boolean, limit: ReadLimit): JsonValue {
+  if (part["providerExecuted"] !== true || !isObj(output)) return output;
+  // Any other tool that the provider runs, such as a search: its result is content, but not the words of a failure in it.
+  if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return output["error"] === undefined ? output : { ...output, error: withoutKnownKeys(output["error"], limit) };
   const { error } = output;
   if (typeof error === "string") return { ...output, error: failure("tool", error, undefined, carryReason).message };
   if (error === undefined || error === null || error === false) return output;
@@ -82,6 +84,31 @@ export function withoutKnownKeys(v: JsonValue, limit: ReadLimit): JsonValue {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)]));
   }
   return typeof v !== "string" ? v : publicNative(v, { carryErrorText: true, limit });
+}
+
+/** `true`: content of the app, the model, a tool or a page. An object: some of its members are. */
+type Content = { readonly [member: string]: true | Content };
+const CALL: Content = { type: true, toolCallId: true, toolName: true, input: true, inputSchemaInput: true, title: true, error: true, toolMetadata: true };
+const FILE: Content = { type: true, file: { mediaType: true, base64: true, base64Data: true, uint8Array: true, uint8ArrayData: true } };
+/** Of each part that goes out as a frame although it is content: what of it is. */
+const FRAMES: { readonly [type: string]: Content } = {
+  source: { type: true, sourceType: true, id: true, url: true, title: true, filename: true, mediaType: true },
+  file: FILE,
+  "reasoning-file": FILE,
+  "steering-message": { type: true, id: true, message: true },
+  "tool-approval-request": { type: true, approvalId: true, toolCallId: true, toolCall: CALL, reason: true, error: true, inputSchemaInput: true },
+  "tool-approval-response": { type: true, approvalId: true, toolCallId: true, toolCall: CALL, reason: true, error: true },
+};
+
+/** Such a frame without known forms of keys in what the provider or the SDK wrote: its metadata, and any member not named above. */
+export function withoutKnownKeysInFrame(frame: JsonValue, limit: ReadLimit): JsonValue {
+  const read = (v: JsonValue, content: Content): JsonValue =>
+    !isObj(v) ? withoutKnownKeys(v, limit) : Object.fromEntries(Object.entries(v).map(([k, x]) => {
+      const known = Object.hasOwn(content, k) ? content[k] : undefined;
+      return [k, known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : read(x, known)];
+    }));
+  const type = isObj(frame) ? frame["type"] : undefined;
+  return typeof type === "string" && Object.hasOwn(FRAMES, type) ? read(frame, FRAMES[type]!) : frame;
 }
 
 /** What a tool got and gave is content, whatever its members are called. */

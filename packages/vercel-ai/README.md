@@ -301,6 +301,11 @@ agEvents.push(...n.flush());
 - **Never send the thrown error's own message.** This package sends it as your text. If you
   pass the error itself, clients get the fixed text.
 
+**Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
+such as the metadata of a text or the details of a refusal. Not from what a later request has
+to return unchanged: a signature, a sealed value, a quote in a citation. Nor from an id, or
+from content: what the model, a tool, a page or your app wrote.
+
 ### If you turn on `includeRawChunks`
 
 **Don't forward these parts to your users.** The SDK then adds the provider's own answer to

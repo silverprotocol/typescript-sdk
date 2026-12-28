@@ -132,9 +132,9 @@
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
-import type { AgCitation, AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
+import type { AgCitation, AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, readLimit, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutKnownKeys, withoutSignedRequests } from "./failure-text.js";
+import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutKnownKeys, withoutKnownKeysInFrame, withoutSignedRequests } from "./failure-text.js";
 import { isFailedMcpResult, type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -253,9 +253,9 @@ const rec = (v: unknown): { [k: string]: unknown } | undefined =>
  * unserializable bag degrades to a string in safeJson, and only a
  * materialized object is carried.
  */
-function partProviderMeta(part: VercelStreamPart, carryReason: boolean): AgProviderMeta | undefined {
+function partProviderMeta(part: VercelStreamPart, carryReason: boolean, limit: ReadLimit): AgProviderMeta | undefined {
   if (part["providerMetadata"] === undefined) return undefined;
-  const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)));
+  const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)), limit));
   if (meta === undefined) return undefined;
   const parsed = AgProviderMeta.safeParse(meta);
   return parsed.success ? parsed.data : undefined;
@@ -369,7 +369,7 @@ function carried(v: unknown, carryReason: boolean): JsonValue {
     if (!plain(Object.fromEntries(members.filter(([k]) => !saysError(k))))) return brief(v);
     const reduced = (x: unknown): unknown => (Array.isArray(x) ? x.map(reduced) : plain(x) ? x : brief(x));
     const json = safeJson(Object.fromEntries(members.map(([k, x]) => [k, saysError(k) ? reduced(x) : x])), carryReason);
-    return withoutCreditTokens(KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? json : unreadable(json, carryReason));
+    return KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? withoutKnownKeysInFrame(withoutCreditTokens(json), readLimit()) : withoutCreditTokens(unreadable(json, carryReason));
   } catch {
     // Not readable: reduced whole, below.
   }
@@ -909,7 +909,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // consumer that cannot see it merges commentary into the answer. The
         // openai facet carries the same field on text.end (openai-agents
         // index.ts `phaseMeta`); on text.start it is known before any delta.
-        const meta = partProviderMeta(part, carryReason);
+        const meta = partProviderMeta(part, carryReason, readLimit());
         // draft.4 phase: OpenAI's "commentary" (text a model
         // writes between tool calls) opens as phase "interim". The provider bag
         // still rides verbatim; "final_answer", unknown values or no bag → no key.
@@ -948,7 +948,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           return;
         }
         if (text.length === 0 && part["providerMetadata"] !== undefined) {
-          const meta = rec(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)));
+          const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)), readLimit()));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
@@ -972,7 +972,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         openTextIds.delete(id);
         const blockText = textById.get(id) ?? "";
         textById.delete(id);
-        const meta = partProviderMeta(part, carryReason); // see text-start
+        const limit = readLimit(); // one for the metadata and the citations
+        const meta = partProviderMeta(part, carryReason, limit); // see text-start
         // ai>=7.0.138: `citations` on text-end. URL citations ride the
         // STREAMED-text citations carrier; the rest ride ext.vercel.citations.
         const split = Array.isArray(part["citations"]) ? splitCitations(part["citations"], blockText) : undefined;
@@ -983,7 +984,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const msg = ensureMessage();
         a.textEnd(id, msg, Object.keys(fields).length > 0 ? fields : undefined);
         if (split !== undefined && split.unmapped.length > 0) {
-          a.emitExt(EXT_VENDOR, "citations", { textId: id, citations: withoutCreditTokens(safeJson(split.unmapped, carryReason)) });
+          a.emitExt(EXT_VENDOR, "citations", { textId: id, citations: withoutKnownKeys(withoutCreditTokens(safeJson(split.unmapped, carryReason)), limit) });
         }
         return;
       }
@@ -1100,7 +1101,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
         const given = withoutSignedRequests(safeJson(part["output"], carryReason));
-        const output = isFromMcp(part) && isFailedMcpResult(given) ? cleanedResult(given) : withoutFailureText(part, given, carryReason);
+        const output = isFromMcp(part) && isFailedMcpResult(given) ? cleanedResult(given) : withoutFailureText(part, given, carryReason, readLimit());
         const preliminary = part["preliminary"] === true;
         // An MCP result's isError sets the outcome (§2.2): @ai-sdk/mcp returns such a result, it does not throw.
         const mcp = mcpToolResult(part, output, carryReason);
