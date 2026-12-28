@@ -135,7 +135,7 @@
 import type { AgCitation, AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
 import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutSignedRequests } from "./failure-text.js";
-import { type McpResult, readMcpResult } from "./mcp-result.js";
+import { isFailedMcpResult, type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
 
@@ -199,13 +199,16 @@ function isVercelStreamPart(v: unknown): v is VercelStreamPart {
 
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
 
+/** @ai-sdk/mcp puts the name of its client on every call and result of its tools. */
+const isFromMcp = (part: { [k: string]: unknown }): boolean => typeof rec(part["toolMetadata"])?.["clientName"] === "string";
+
 /**
  * The result of a tool that came from an MCP client. `@ai-sdk/mcp` marks every one of its parts with
  * `toolMetadata.clientName`; the shape alone is not enough, because an ordinary tool can return an object of
  * the same shape.
  */
 function mcpToolResult(part: { [k: string]: unknown }, output: JsonValue, carryReason: boolean): McpResult | undefined {
-  return typeof rec(part["toolMetadata"])?.["clientName"] === "string" ? readMcpResult(output, carryReason) : undefined;
+  return isFromMcp(part) ? readMcpResult(output, carryReason) : undefined;
 }
 const num = (v: unknown): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 /** The provider credit-token keys (either spelling) a verbatim carry deletes. */
@@ -1097,7 +1100,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
         const given = withoutSignedRequests(safeJson(part["output"], carryReason));
-        const output = mcpToolResult(part, given, carryReason)?.isError === true ? cleanedResult(given) : withoutFailureText(part, given, carryReason);
+        const output = isFromMcp(part) && isFailedMcpResult(given) ? cleanedResult(given) : withoutFailureText(part, given, carryReason);
         const preliminary = part["preliminary"] === true;
         // An MCP result's isError sets the outcome (§2.2): @ai-sdk/mcp returns such a result, it does not throw.
         const mcp = mcpToolResult(part, output, carryReason);

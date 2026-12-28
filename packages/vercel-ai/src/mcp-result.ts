@@ -10,8 +10,8 @@
  *  - `_meta` is the result's `_meta`, unchanged;
  *  - any other member rides `_meta["vercel/mcpResult"]`.
  */
-import type { AgBlock, AgMeta, JsonValue } from "@silverprotocol/core";
-import { AgAnnotations, AgEmbeddedResource, AgMeta as Meta, AgResourceLinkBlock, copyJson } from "@silverprotocol/core";
+import type { AgBlock, AgMeta, JsonValue, ReadLimit } from "@silverprotocol/core";
+import { AgAnnotations, AgEmbeddedResource, AgMeta as Meta, AgResourceLinkBlock, copyJson, readLimit } from "@silverprotocol/core";
 import { unreadable } from "./failure-text.js";
 
 type Obj = { [k: string]: JsonValue };
@@ -75,8 +75,8 @@ const isMediaType = (kind: "image" | "audio" | undefined, mimeType: string): boo
   (kind === undefined || mimeType.toLowerCase().startsWith(`${kind}/`)) && /^[a-z]+\/[\w.+-]+(?: ?; ?[\w-]+=[\w.+-]+)*$/i.test(mimeType);
 
 /** A block of a kind AgJSON has, then one `provider-raw` block with what it can't hold, if anything. */
-function blocksOf(part: JsonValue, carryErrorText: boolean): AgBlock[] {
-  if (!isObj(part)) return [raw(unreadable(part, carryErrorText))];
+function blocksOf(part: JsonValue, carryErrorText: boolean, limit: ReadLimit): AgBlock[] {
+  if (!isObj(part)) return [raw(unreadable(part, carryErrorText, limit))];
   const { type, ...members } = part;
   const make = (core: AgBlock, rest: Obj, known: { readonly [k: string]: Schema<unknown> }): AgBlock[] => {
     const { fits, left } = split(rest, known);
@@ -99,19 +99,24 @@ function blocksOf(part: JsonValue, carryErrorText: boolean): AgBlock[] {
     const read = AgEmbeddedResource.safeParse(resource);
     if (read.success && same(resource as JsonValue, read.data as JsonValue) && (read.data.mimeType === undefined || isMediaType(undefined, read.data.mimeType))) return make({ type: "resource", resource: read.data }, rest, COMMON_MEMBERS);
   }
-  return [raw(unreadable(part, carryErrorText))];
+  return [raw(unreadable(part, carryErrorText, limit))];
 }
 
-/** `output` read as an MCP result, or undefined when it has no `content` list. The caller knows that it came from an MCP client. */
+/** Whether `output` is an MCP result that says that the tool failed. */
+export const isFailedMcpResult = (output: JsonValue): boolean => isObj(output) && Array.isArray(output["content"]) && output["isError"] === true;
+
+/** `output` read as an MCP result, or undefined when it has no `content` list. The caller knows that it came from an MCP client.
+ *  Once for each event: its parts share one limit for long texts. */
 export function readMcpResult(output: JsonValue, carryErrorText: boolean): McpResult | undefined {
   if (!isObj(output) || !Array.isArray(output["content"])) return undefined;
   const { content, structuredContent, _meta, isError, ...rest } = output;
   const meta = isObj(_meta) ? _meta : undefined;
   const left: Obj = { ...rest, ...(_meta !== undefined && meta === undefined ? { _meta } : {}), ...(isError !== undefined && typeof isError !== "boolean" ? { isError } : {}) };
+  const limit = readLimit();
   const own: Obj = Object.keys(left).length > 0 ? { [MCP_RESULT_META_KEY]: left } : {};
   return {
     isError: isError === true,
-    content: (content as JsonValue[]).flatMap((part) => blocksOf(part, carryErrorText)),
+    content: (content as JsonValue[]).flatMap((part) => blocksOf(part, carryErrorText, limit)),
     ...(structuredContent !== undefined ? { structuredContent } : {}),
     // A copy: the two reach different readers, and one that changes its own must not change the other's.
     ...(structuredContent !== undefined && meta?.["ui"] !== undefined ? { uiData: copyJson(structuredContent) } : {}),

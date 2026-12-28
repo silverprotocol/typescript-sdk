@@ -1,5 +1,5 @@
 /** What this package adds to core's rules for the words of a failure (failureOf, publicErrorText) and for known forms of keys. */
-import { failureOf, publicErrorCode, publicErrorText, publicNative, type JsonValue } from "@silverprotocol/core";
+import { failureOf, publicErrorCode, publicErrorText, publicNative, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 
 /** This package's own words for a file that could not be loaded. They name nothing, so they always go out. */
 export const downloadFailed = (status: number | undefined): string => (status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`);
@@ -65,15 +65,15 @@ const TOOL_MEMBERS = new Set(["input", "output", "toolCall", "delta", "inputText
 
 /**
  * What this package can't read, by core's rules for such a native: errors, credentials by name, known forms of keys. Of a tool
- * part that is not complete, what the tool got and gave is content and stays.
+ * part that is not complete, what the tool got and gave is content and stays. `limit`: for one of several pieces of an event.
  */
-export function unreadable(native: JsonValue, carryErrorText: boolean): JsonValue {
+export function unreadable(native: JsonValue, carryErrorText: boolean, limit?: ReadLimit): JsonValue {
   const ownError = (e: JsonValue): JsonValue | undefined => {
     if (!isObj(e) || e["name"] !== "AI_DownloadError") return undefined;
     const said = e["message"];
     return { name: "AI_DownloadError", message: typeof said === "string" && DOWNLOAD_FAILED.test(said) ? said : downloadFailed(undefined) };
   };
-  const clean = (v: JsonValue): JsonValue => publicNative(v, { carryErrorText, ownError });
+  const clean = (v: JsonValue): JsonValue => publicNative(v, { carryErrorText, ownError, ...(limit !== undefined ? { limit } : {}) });
   if (!isObj(native) || typeof native["type"] !== "string" || !native["type"].startsWith("tool-")) return clean(native);
   const members = Object.entries(native);
   const cleaned = clean(Object.fromEntries(members.filter(([k]) => !TOOL_MEMBERS.has(k)))) as Obj;

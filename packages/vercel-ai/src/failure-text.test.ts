@@ -342,3 +342,32 @@ describe("forms of a key that a text can hold", () => {
     for (const parts of [[{ type: "error", error: new Error(said) }], thrown(new Error(said)), [{ type: "raw", rawValue: { error: { message: said } } }]]) expect(run(parts, WITH_REASONS).all).not.toContain(WORD);
   });
 });
+
+describe("the parts of one MCP result share the limit for long texts", () => {
+  const KEY = `sk-proj-${"a1B2".repeat(12)}`;
+  const long = (length: number): string => `data:text/plain,${"word ".repeat(length / 5)}${KEY}`;
+  const output = (data: string, isError = false, length = 60) => ({ content: Array.from({ length }, () => ({ type: "new", data })), ...(isError ? { isError } : {}) });
+  const shown = (n: ReturnType<typeof createVercelNormalizer>, given: unknown, toolCallId = "c"): string[] => {
+    const done = n.push({ type: "tool-result", toolCallId, toolName: "t", input: {}, output: given, toolMetadata: { clientName: "m" } } as never).find((e) => e.type === "tool.done");
+    return (done as unknown as { content: { raw: { data: string } }[] }).content.map(({ raw }) => raw.data);
+  };
+  const cleaned = long(300_000).replace(KEY, "[removed]");
+
+  it.each([false, true])("60 long parts, failed %s: as many are read as one event allows, the others are left out", (isError) => {
+    const texts = shown(createVercelNormalizer(), output(long(300_000), isError));
+    // The first ones are there whole, so the result is read only once.
+    expect(texts.map((t) => (t === cleaned ? "read" : t))).toEqual([...Array<string>(3).fill("read"), ...Array<string>(57).fill("[removed]")]);
+  });
+
+  it("20 parts of 900,000 characters: one is read", () => {
+    const texts = shown(createVercelNormalizer(), output(long(900_000), false, 20));
+    expect(texts.map((t) => (t === long(900_000).replace(KEY, "[removed]") ? "read" : t))).toEqual(["read", ...Array<string>(19).fill("[removed]")]);
+  });
+
+  it("the next result has a limit of its own, and 60 ordinary parts all stay", () => {
+    const n = createVercelNormalizer();
+    expect(shown(n, output(long(300_000)))[0]).toBe(cleaned);
+    expect(shown(n, output(long(300_000)), "d")[0]).toBe(cleaned);
+    expect(new Set(shown(n, output(long(1_000)), "e"))).toEqual(new Set([long(1_000).replace(KEY, "[removed]")]));
+  });
+});
