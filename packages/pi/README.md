@@ -369,6 +369,13 @@ removed from a tool-result message, and from an object that names a `toolCallId`
 that it is one (`error`, `lastError`, `errorMessage`). A reason under another name still goes
 out, like any other text in them, with known forms of keys, tokens and passwords removed.
 
+**The same goes for a piece that this package can't read in an event that it knows:** a new kind of
+part or of streamed update, or a new member of a picture or of a reply's cost.
+
+- An error in it gets the fixed text, unless you set `carryErrorText: true`.
+- A member named like a credential, such as `password` or `apiKey`, is left out, without a mark. In a
+  whole event that this package doesn't know, such a member still goes out.
+
 **Clients don't get the reason of a failure unless you turn it on.** An error text can
 repeat what a request held, so a text that Pi or your provider wrote is replaced by a fixed
 one. **Pi gives no code for an ordinary provider error,** so nothing else tells a client why
