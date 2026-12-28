@@ -142,6 +142,33 @@ describe("by default the text of a summary stays on the server", () => {
       }
   });
 
+  it("a member that is a revoked proxy, throws or points to itself: the sign goes out, and the answer after it too", () => {
+    const revoked = (): unknown => {
+      const { proxy, revoke } = Proxy.revocable({}, {});
+      revoke();
+      return proxy;
+    };
+    const itself: { [k: string]: unknown } = { startTimestamp: 1, compactedContent: TEXT };
+    itself["self"] = itself;
+    const throwing = Object.defineProperty({}, "startTimestamp", { enumerable: true, get: () => { throw new Error(TEXT); } });
+    const base = { invocationId: "i", author: "system" };
+    const marked = { ...base, isCompacted: true, compactedContent: TEXT, content: { role: "model", parts: [{ text: TEXT }] } };
+    const odd = [
+      ...["compactedContent", "compacted_content"].map((key) => ({ ...base, [key]: revoked() })),
+      ...["id", "author", "branch", "timestamp", "startTime", "endTime", "isScratchpad", "usageMetadata", "content", "actions"].map((key) => ({ ...marked, [key]: revoked() })),
+      { ...marked, content: { role: "model", parts: revoked() } }, { ...marked, usageMetadata: { promptTokenCount: revoked() } },
+      ...[revoked(), itself, throwing, [], { startTimestamp: revoked(), endTimestamp: 2 }].flatMap((compaction) => [{ ...base, actions: { compaction } }, { ...marked, actions: { compaction } }]),
+    ];
+    const blocksOf = (native: unknown) => byDefault([{ ...answer, turnComplete: false, finishReason: null }, native, answer]).messages.flatMap((m) => m.content);
+    for (const [i, native] of odd.entries()) {
+      const blocks = blocksOf(native);
+      expect(blocks.filter((b) => b.type === "compaction"), String(i)).toEqual([SIGN]);
+      expect(blocks.filter((b) => b.type === "text"), String(i)).toHaveLength(2);
+    }
+    // One that names no run belongs to no turn: it has no sign, and its text stays all the same.
+    expect(blocksOf({ ...marked, invocationId: revoked() }).filter((b) => b.type === "text")).toHaveLength(2);
+  });
+
   it("nothing else of such an event goes out, wherever the text is, and its tokens count", () => {
     const deep = { any: [{ text: TEXT }] };
     const places: Obj[] = [

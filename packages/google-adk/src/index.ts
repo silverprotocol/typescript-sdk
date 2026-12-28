@@ -3683,14 +3683,20 @@ function withoutSummary(native: unknown): unknown {
       const value = read(from, key);
       return typeof value === type && (typeof value !== "number" || Number.isFinite(value)) ? [[key, value as JsonValue]] : [];
     }));
+  let holdsTimes = false;
+  try {
+    holdsTimes = isJsonObject(record);
+  } catch {
+    // Even asking whether it is a list throws for a revoked proxy.
+  }
   const usage = only(read(native, "usageMetadata"), "number", ["promptTokenCount", "cachedContentTokenCount", "candidatesTokenCount", "thoughtsTokenCount", "toolUsePromptTokenCount", "totalTokenCount"]);
   return {
     ...only(native, "string", ["id", "invocationId", "author", "branch"]),
     ...only(native, "number", ["timestamp", "startTime", "endTime"]),
     ...only(native, "boolean", ["isScratchpad"]),
     ...(Object.keys(usage).length > 0 ? { usageMetadata: usage } : {}),
-    ...(isJsonObject(record) ? { actions: { compaction: only(record, "number", ["startTimestamp", "endTimestamp", "start_timestamp", "end_timestamp"]) } } : {}),
-    ...(isCompacted || !isJsonObject(record) ? { isCompacted: true } : {}),
+    ...(holdsTimes ? { actions: { compaction: only(record, "number", ["startTimestamp", "endTimestamp", "start_timestamp", "end_timestamp"]) } } : {}),
+    ...(isCompacted || !holdsTimes ? { isCompacted: true } : {}),
   };
 }
 
