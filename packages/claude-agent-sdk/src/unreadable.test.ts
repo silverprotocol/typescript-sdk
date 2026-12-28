@@ -138,7 +138,8 @@ describe("a member of the wrong type", () => {
       const evs = run(frames);
       expect(reports(evs), `run ${i}`).toHaveLength(1);
       expect(evs.at(-1)?.type, `run ${i}`).toMatch(/^turn\.(done|error)$/);
-      if (i >= 6 && i <= 11) expect(JSON.stringify(evs), `run ${i}`).toContain('"sg"');
+      const isSummary = i === 8 || i === 10; // its text stays on the server
+      if (i >= 6 && i <= 11) expect(JSON.stringify(evs).includes('"sg"'), `run ${i}`).toBe(!isSummary);
     }
   });
 

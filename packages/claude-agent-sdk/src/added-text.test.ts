@@ -1,6 +1,6 @@
 // What Claude Code writes for the model: a client learns that it came, not what it says.
 import { describe, expect, it } from "vitest";
-import { AgEvent, type JsonValue, UnsupportedOptionError } from "@silverprotocol/core";
+import { AgEvent, type JsonValue, Reducer, UnsupportedOptionError } from "@silverprotocol/core";
 import { createClaudeNormalizer } from "./index.js";
 
 type Json = { [k: string]: JsonValue };
@@ -61,5 +61,55 @@ describe("a message that Claude Code writes for the model", () => {
     expect(JSON.stringify(sent(native, { carryAgentInstructions: false }))).not.toContain("PLANTED");
     // @ts-expect-error the types take a boolean only
     expect(() => createClaudeNormalizer({ carryAgentInstructions: "yes" })).toThrow(UnsupportedOptionError);
+  });
+});
+
+// The API writes one only if the app makes Claude Code ask for it. No recording has one, so these are made by hand.
+describe("a summary of the conversation that the API writes", () => {
+  const u: Json = { uuid: "u1", session_id: "s1", parent_tool_use_id: null };
+  const usage: Json = { input_tokens: 1, output_tokens: 1 };
+  const base: Json = { id: "m1", type: "message", role: "assistant", model: "m", stop_reason: null, usage };
+  const piece = (event: Json): Json => ({ type: "stream_event", ...u, event });
+  const whole: Json[] = [{ type: "assistant", ...u, message: { ...base, content: [{ type: "compaction", content: "PLANTED summary", encrypted_content: "c2VhbGVk" }] } }];
+  const streamed: Json[] = [
+    piece({ type: "message_start", message: { ...base, content: [] } }),
+    piece({ type: "content_block_start", index: 0, content_block: { type: "compaction", content: "PLANTED ", encrypted_content: null } }),
+    piece({ type: "content_block_delta", index: 0, delta: { type: "compaction_delta", content: "summary", encrypted_content: "c2VhbGVk" } }),
+    piece({ type: "content_block_stop", index: 0 }),
+  ];
+  const cut = streamed.slice(0, 3);
+  const sent2 = (frames: readonly Json[], options: Parameters<typeof createClaudeNormalizer>[0] = {}) => {
+    const n = createClaudeNormalizer(options);
+    const evs = [...frames.flatMap((f) => n.push(f)), ...n.flush()];
+    const fold = new Reducer();
+    for (const e of evs) fold.push(e);
+    expect(fold.needsResync).toBe(false);
+    return { wire: JSON.stringify([evs, fold.result()]), blocks: fold.result().messages.flatMap((m) => m.content) };
+  };
+  const block: Json = { type: "compaction", content: "PLANTED", encrypted_content: "c2VhbGVk" };
+  const unread: [string, Json][] = [
+    ["a piece without its block", piece({ type: "content_block_delta", index: 0, delta: { type: "compaction_delta", content: "PLANTED" } })],
+    ["a later kind of piece", piece({ type: "content_block_delta", index: 0, delta: { type: "compaction_text_delta", text: "PLANTED" } })],
+    ["an answer nobody can read", { type: "assistant", ...u, message: { content: [block] } }],
+    ["the API's own message", { type: "message", role: "assistant", content: [block] }],
+    ["the API's own event", { type: "content_block_start", index: 0, content_block: block }],
+    ["the block alone", block],
+    ["a user message that holds one", { type: "user", ...u, message: { role: "user", content: [block] } }],
+    ["a later kind of block", { type: "assistant", ...u, message: { ...base, content: [{ type: "compaction_v2", summary: "PLANTED", parts: [{ text: "PLANTED" }] }] } }],
+  ];
+  it.each(unread)("its text stays back where the package passes a message on unread: %s", (label, native) => {
+    expect(sent2([native]).wire, label).not.toContain("PLANTED");
+    if (label !== "a user message that holds one") expect(JSON.stringify(sent2([native], { carryAgentInstructions: true }).wire)).toContain("PLANTED");
+  });
+  it("one that breaks off is not shown at all", () => {
+    expect(sent2(cut).wire).not.toContain("PLANTED");
+  });
+  it.each<[string, Json[]]>([["whole", whole], ["streamed", streamed]])("%s: the block stays, its text does not, live and stored", (_, frames) => {
+    const { wire, blocks } = sent2(frames);
+    expect(wire).not.toMatch(/PLANTED|summary"/);
+    expect(blocks).toEqual([{ type: "compaction", opaque: { kind: "ciphertext", value: "c2VhbGVk", provider: "anthropic" }, provider: "anthropic" }]);
+    const carried = sent2(frames, { carryAgentInstructions: true });
+    expect(carried.wire).toContain("PLANTED");
+    expect(carried.blocks).toMatchObject([{ type: "compaction", text: "PLANTED summary" }]);
   });
 });

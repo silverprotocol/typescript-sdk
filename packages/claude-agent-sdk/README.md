@@ -171,7 +171,9 @@ server. A client learns only that such a message came (`ext.anthropic.frame` wit
 with the paths in it. The package goes by the SDK's own mark, on the message you
 push or directly inside it. Push each message as the object the SDK gives you, not
 as JSON text. A tool's result is sent as a result in any message, and what Claude
-Code says to the user, such as an error, is not meant here.
+Code says to the user, such as an error, is not meant here. A summary that the API
+writes keeps its block (`compaction`), without the text. This one option is for all
+of these texts, the summaries too.
 
 ### Files that Claude Code saves on your server
 
