@@ -5,7 +5,7 @@
  * forms of keys, tokens and passwords are taken out of those words.
  */
 import { type JsonValue, publicErrorCode, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
-import { readPassedOn, readUndeclaredMembers } from "./declared-members.js";
+import { isKnownKind, readPassedOn, readUndeclaredMembers } from "./declared-members.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
 
@@ -30,6 +30,66 @@ function changed(o: Json, by: { readonly [k: string]: (v: JsonValue) => JsonValu
     }),
   );
 }
+/** Ids join events with each other, so none may change. A message, an event and a tool's result are read member by member. */
+const JOINS = ["uuid", "session_id", "parent_tool_use_id", "message", "event", "tool_use_result", "tool_result_meta"];
+/** What a model, a tool or the app wrote. */
+const CONTENT = ["prompt", "description", "task_description", "suggestion", "memories", "resource_links", "result", "structured_output", "deferred_tool_use", "permission_denials"];
+/** Cleaned by the reader of their kind, as the words of a failure. */
+const READ = ["summary", "failure", "output", "stdout", "stderr", "decision_reason", "content", "api_refusal_explanation", "text", "compact_error", "error", "errors", "stop_reason", "api_error", "api_error_code", "api_error_params", "local_command_source", "startup_failure_reason"];
+const NOT_HERE: ReadonlySet<string> = new Set([...JOINS, ...CONTENT]);
+/** The text of a sign-in holds its address and code, which the person needs as they are. */
+const OF_A_SIGN_IN: ReadonlySet<string> = new Set([...NOT_HERE, "output"]);
+const IS_READ: ReadonlySet<string> = new Set(READ);
+/** Below these, some members are content. */
+const LISTS: ReadonlySet<string> = new Set(["patch", "tasks", "failed"]);
+
+const TASK: ReadonlySet<string> = new Set(["description"]);
+/** What a piece of a stream holds beside the model's words. */
+const PIECE: ReadonlySet<string> = new Set(["type", "text", "thinking", "signature", "partial_json", "citation", "content", "encrypted_content"]);
+const STREAMED: ReadonlySet<string> = new Set(["message_start", "message_delta", "message_stop", "content_block_start", "content_block_delta", "content_block_stop"]);
+const EVENT: ReadonlySet<string> = new Set(["type", "delta", "content_block", "message"]);
+
+/**
+ * Everything else that Claude Code or the provider writes beside the content: reports, reasons, names and settings. None is
+ * known to hold a key, and known forms are removed all the same. What the kind's own reader has cleaned is not read again, and
+ * neither is what `isDone` knows: the members that nobody declared.
+ */
+function writtenByOthers(frame: Json, isDone: (v: JsonValue) => boolean, text: (v: string) => JsonValue): Json {
+  const clean = (v: JsonValue): JsonValue => {
+    if (isDone(v)) return v;
+    if (Array.isArray(v)) return v.map(clean);
+    if (typeof v === "string") return text(v);
+    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
+  };
+  /** The words of a failure are texts, and those are clean. */
+  const cleanedBut = (o: Json, skipped: ReadonlySet<string>): Json =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, skipped.has(k) || LISTS.has(k) || (IS_READ.has(k) && typeof v !== "object") ? v : clean(v)]));
+  const each = (v: JsonValue, by: (o: Json) => Json): JsonValue => (Array.isArray(v) ? v.map((x) => (isObject(x) ? by(x) : clean(x))) : isObject(v) ? by(v) : clean(v));
+  /** The API's message beside its content. */
+  const beside = (m: JsonValue): JsonValue => (isObject(m) ? changed(m, { model: clean, stop_details: clean }) : m);
+  const words = (o: Json): Json => cleanedBut(o, TASK);
+  // Of a kind that nobody knows, core reads everything later, up to its limit. Here only its name.
+  if (!isKnownKind(frame)) return changed(frame, { type: cleaned, subtype: cleaned });
+  const read = changed(cleanedBut(frame, frame["type"] === "auth_status" ? OF_A_SIGN_IN : NOT_HERE), {
+    patch: (v) => each(v, words),
+    tasks: (v) => each(v, words),
+    failed: (v) => each(v, words),
+    memories: (v) => each(v, (o) => cleanedBut(o, new Set(["content"]))),
+  });
+  switch (frame["type"]) {
+    case "assistant":
+      return changed(read, { message: beside });
+    case "stream_event":
+      return changed(read, { event: (e) => (isObject(e) && STREAMED.has(String(e["type"])) ? changed(cleanedBut(e, EVENT), { delta: (d) => (isObject(d) ? cleanedBut(d, PIECE) : d), message: beside }) : e) });
+    case "user":
+      return changed(read, { message: (m) => (isObject(m) ? cleanedBut(m, new Set(["content"])) : m) });
+    case "tool_use_summary":
+      return changed(read, { summary: clean });
+    default:
+      return read;
+  }
+}
+
 /** The named members, cleaned. */
 const cleanedIn = (o: Json, ...members: string[]): Json => changed(o, Object.fromEntries(members.map((m) => [m, cleaned])));
 const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
@@ -37,13 +97,14 @@ const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? p
 /** Reads a member nobody declared by what its name says. The last short value of each name is kept: a streamed message
  *  repeats the same id on every piece of it. A text in an address
  *  counts for the limit of its own frame, so it is not kept. */
-function undeclaredReader(limitOf: () => ReadLimit): (name: string, v: JsonValue) => JsonValue | undefined {
+function undeclaredReader(limitOf: () => ReadLimit, done: Set<JsonValue>): (name: string, v: JsonValue) => JsonValue | undefined {
   const lastRead = new Map<string, { readonly value: JsonValue; readonly read: JsonValue | undefined }>();
   return (name, v) => {
     const last = lastRead.get(name);
     if (last !== undefined && last.value === v) return last.read;
     const all = publicNative({ [name]: v }, { limit: limitOf() });
     const read = isObject(all) ? all[name] : undefined;
+    if (read !== undefined && (typeof read === "object" || String(read).length > 200)) done.add(read);
     if (typeof v !== "object" && String(v).length <= 200 && !/^\s*data:/i.test(String(v))) lastRead.set(name, { value: v, read });
     return read;
   };
@@ -125,7 +186,7 @@ function system(frame: Json): Json {
     case "task_notification":
       return cleanedIn(frame, "summary", "failure");
     case "local_command_output":
-      return changed(frame, { content: (v) => (typeof v === "string" && v.startsWith("<local-command-stderr>") ? cleaned(v) : v) });
+      return changed(frame, { content: (v) => (cleaned(v)) });
     case "task_updated":
       return changed(frame, { patch: (p) => (isObject(p) ? cleanedIn(p, "error") : p) });
     case "hook_progress":
@@ -156,7 +217,20 @@ function system(frame: Json): Json {
  * nothing of a failure comes back as it is.
  */
 export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValue) => JsonValue {
-  const unread = undeclaredReader(limitOf);
+  /** What was read of the current frame because nobody declared it. */
+  const done = new Set<JsonValue>();
+  /** The short texts read last: a stream repeats the same few on every piece. */
+  const short = new Map<string, JsonValue>();
+  /** A text beside the content. One in an address counts for the limit of its frame. */
+  const beside = (v: string): JsonValue => {
+    const last = short.get(v);
+    if (last !== undefined) return last;
+    if (/^\s*data:/i.test(v)) return publicNative(v, { limit: limitOf() });
+    const read = publicErrorText(v);
+    if (v.length <= 200) short.size >= 500 ? short.clear() : short.set(v, read);
+    return read;
+  };
+  const unread = undeclaredReader(limitOf, done);
   /** Whether the last message of this run was the model's. If not, the result repeats words of Claude Code, also where it
    *  counts as successful. */
   let modelSpoke = false;
@@ -181,20 +255,6 @@ export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValu
     return changed(frame, { stop_reason: cleaned, result: cleaned, errors: cleaned, api_error_code: code, startup_failure_reason: code });
   }
 
-  /** An object that goes out beside a message, without known forms of keys at any depth. A text in an address counts for the
-   *  limit of its frame. */
-  const report = (v: JsonValue): JsonValue => {
-    if (typeof v === "string") return /^\s*data:/i.test(v) ? publicNative(v, { limit: limitOf() }) : publicErrorText(v);
-    if (Array.isArray(v)) return v.map(report);
-    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([name, x]) => [name, report(x)])) : v;
-  };
-  /** The details of a refusal, and Claude Code's answers to `/usage` and `/context` as data. */
-  function withoutKeysBeside(frame: Json): Json {
-    const details = (m: JsonValue): JsonValue => (isObject(m) ? changed(m, { stop_details: report }) : m);
-    if (frame["type"] === "assistant") return changed(frame, { message: details, usage_report: report, context_usage: report });
-    if (frame["type"] === "stream_event") return changed(frame, { event: (e) => (isObject(e) ? changed(e, { delta: details, message: details }) : e) });
-    return frame;
-  }
   const readKind = (frame: Json): Json => {
     switch (frame["type"]) {
       case "assistant": {
@@ -223,7 +283,8 @@ export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValu
 
   return (native) => {
     if (!isObject(native)) return native;
+    done.clear();
     const frame = readPassedOn(readUndeclaredMembers(native, unread), unread);
-    return withoutKeysBeside(readKind(frame));
+    return writtenByOthers(readKind(frame), (v) => done.has(v), beside);
   };
 }
