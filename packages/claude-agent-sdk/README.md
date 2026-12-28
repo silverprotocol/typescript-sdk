@@ -163,6 +163,8 @@ a hook's output and the reason for a refusal.
   call was let through. A reason that begins with a bracket is taken for a
   command. So is a bracket at the start of a subagent's tool result that begins
   with `TaskCompleted hook feedback:`, as Claude Code's own sentence does.
+- **The same is done with the details of a refusal** (`stop_details`) and with the
+  reports of `/usage` and `/context` as data.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
