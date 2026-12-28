@@ -68,6 +68,27 @@ describe("a hook that refused", () => {
     }
   });
 
+  it("an error of a tool stays, also one that speaks of a hook and has brackets", () => {
+    const texts = ["React Hook useEffect has a missing dependency: [user]", "React Hook useMemo has missing dependencies: [a, b]", "The git hook file was not found [ENOENT]", "could not attach hook to process [pid 12]"];
+    for (const text of texts) expect(run(refusedCall("mcp__a__lint", text, `Error: ${text}`))).toContain(text);
+    // Where Claude Code says that the tool itself failed or that the call was let through, any other text stays too.
+    const [asks = {}, answer = {}] = refusedCall("mcp__a__lint", "a hook in [src/a.ts]: wrong", "Error: a hook in [src/a.ts]: wrong");
+    const noted = (note: Json): string => run([asks, { ...answer, tool_result_meta: [{ id: "t1", ...note }] }]);
+    expect(noted({ mcp_error_source: "downstream_error" })).toContain("src/a.ts");
+    expect(noted({ permission_decision: { decision: "accept" } })).toContain("src/a.ts");
+    expect(noted({ non_execution_kind: "permission-rule" })).not.toContain("src/a.ts");
+  });
+
+  it("marked as a hook's refusal, unknown words that quote a command are held back, and a plain reason stays", () => {
+    const by = (text: string): string => {
+      const [asks = {}, answer = {}] = refusedCall("Bash", text, `Error: ${text}`);
+      return run([asks, { ...answer, tool_result_meta: [{ id: "t1", refused_by: "hook" }] }]);
+    };
+    expect(by(`Refused by policy: ${QUOTED}`)).not.toContain("srv");
+    expect(by(`\n${pre}`)).not.toContain("srv");
+    expect(by("not on Fridays")).toContain("not on Fridays");
+  });
+
   it("CONTROL: other failures and refusals are sent as they are", () => {
     for (const text of ["not on Fridays", "Exit code 1\nhusky - pre-commit hook exited\n[STARTED] lint", "Webhook [w1] not found", "The hook refused this."]) {
       expect(run(refusedCall("Bash", text, `Error: ${text}`))).toContain(JSON.stringify(text).slice(1, -1));
@@ -94,10 +115,14 @@ describe("a hook that refused", () => {
   });
 });
 
-/** Real runs of Claude Code with a hook that refused: these are its words, version by version. A published version keeps them. */
+/**
+ * Real runs of Claude Code with a hook that refused: these are its words, version by version. A published version keeps
+ * them. The versions are spread over the supported range: no more than five published ones in a row are left out.
+ * Add a new version here, from a run, before the range is widened to it.
+ */
 const VERSIONS = [
-  ...[76, 77, 81, 84, 85, 87, 89, 90, 92, 94, 98, 101, 107, 112, 113, 119, 123, 131, 141].map((patch) => `0.2.${patch}`),
-  ...[146, 150, 156, 161, 166, 175, 181, 186, 190, 195, 199, 247, 248, 258, 260, 265, 270, 272, 275, 278, 280, 282, 283, 285, 290, 292, 296, 300, 303, 304, 310, 314, 315, 316, 317, 318, 319, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 339, 340, 341, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358].map((patch) => `0.3.${patch}`),
+  ...[76, 77, 81, 84, 85, 87, 89, 90, 92, 94, 98, 101, 107, 112, 113, 119, 123, 131, 137, 141].map((patch) => `0.2.${patch}`),
+  ...[146, 150, 156, 161, 166, 170, 175, 181, 186, 190, 195, 199, 205, 211, 216, 222, 228, 234, 240, 247, 248, 258, 260, 265, 270, 272, 275, 278, 280, 282, 283, 285, 290, 292, 296, 300, 303, 304, 310, 314, 315, 316, 317, 318, 319, 321, 322, 323, 324, 325, 326, 327, 328, 329, 330, 331, 332, 333, 334, 335, 336, 337, 339, 340, 341, 345, 346, 347, 348, 349, 350, 351, 352, 353, 354, 355, 356, 357, 358].map((patch) => `0.3.${patch}`),
 ];
 /** A situation is here from the first version in which Claude Code named the command there. */
 const since = (version: string, first: string): boolean => {

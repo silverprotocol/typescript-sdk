@@ -3,8 +3,8 @@
  * the server, before the reason that the hook gave. The command is the app's own and goes no further; the reason does.
  *
  * Where Claude Code marks what a hook refused, the mark decides. Without a mark, its own fixed words before the command
- * do. A text that speaks of a hook and quotes something in words that are not known here is held back whole: it can be
- * the same sentence of a version that nobody ran.
+ * do. The same sentence in words that are not known here, as of a version that nobody ran, is held back whole. Where a
+ * tool's own error could stand, that takes more than a word: the error of a linter speaks of hooks and has brackets too.
  */
 import type { JsonValue } from "@silverprotocol/core";
 
@@ -13,19 +13,22 @@ const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" 
 
 /** Claude Code's own words before a quoted command, one form for each kind of hook that can refuse. */
 const BEFORE =
-  /^(?:Error: |skipped: |<local-command-stderr>)?(?:\w+(?::\S+)? hook error: |\w+ hook feedback:\n|\w+ operation blocked by hook:\n|Compaction blocked by \w+ hook: )(?=\[)/;
-/** The same in other words: its first line speaks of a hook, and then something is quoted. A command's own failed output
- *  has its exit code on that line. */
+  /^\s*(?:Error: |skipped: |<local-command-stderr>)?(?:\w+(?::\S+)? hook error: |\w+ hook feedback:\n|\w+ operation blocked by hook:\n|Compaction blocked by \w+ hook: )(?=\[)/;
+/** The same in other words: its first line speaks of a hook, and then something is quoted. */
 const LIKE = /^[^\n]{0,200}\bhooks?\b[^[]{0,80}\[/i;
+/** And what is quoted has a path in it or ends as a command does. A shell command's own error begins with its exit code. */
+const LIKE_COMMAND = /^[^\n]{0,200}\bhooks?\b[^[]{0,80}\[(?:[^\]\n]*\/|[\s\S]*\]: )/i;
+/** Something is quoted as a command is. */
+const QUOTED = /\[[\s\S]*\]: /;
 const END = "]: ";
 const REMOVED = "[removed]";
 /** What a person had written stands behind the reason, and can hold anything. */
 const PROMPT = "\n\nOriginal prompt: ";
 
 /** A command can hold the sign that ends it, so the last one counts: more goes, never less. */
-function withoutCommand(text: string): string {
+function withoutCommand(text: string, unknown: RegExp | undefined): string {
   const before = BEFORE.exec(text)?.[0];
-  if (before === undefined) return LIKE.test(text) ? REMOVED : text;
+  if (before === undefined) return unknown?.test(text) === true ? REMOVED : text;
   const prompt = text.indexOf(PROMPT);
   const inReason = prompt < 0 ? -1 : text.lastIndexOf(END, prompt - END.length);
   const end = inReason >= before.length ? inReason : text.lastIndexOf(END);
@@ -34,20 +37,33 @@ function withoutCommand(text: string): string {
 
 /** `o` with one member read anew, if it is there. */
 const over = (o: Json, name: string, by: (v: JsonValue) => JsonValue): Json => (Object.hasOwn(o, name) ? { ...o, [name]: by(o[name] ?? null) } : o);
-/** A text, or the texts of a list of blocks. */
-const texts = (v: JsonValue): JsonValue =>
-  typeof v === "string" ? withoutCommand(v) : Array.isArray(v) ? v.map((b) => (isObject(b) && b["type"] === "text" ? over(b, "text", texts) : b)) : v;
+/** A text, or the texts of a list of blocks. `unknown` says which text in other words is held back. */
+const texts =
+  (unknown: RegExp | undefined) =>
+  (v: JsonValue): JsonValue =>
+    typeof v === "string" ? withoutCommand(v, unknown) : Array.isArray(v) ? v.map((b) => (isObject(b) && b["type"] === "text" ? over(b, "text", texts(unknown)) : b)) : v;
+/** Claude Code wrote all of it. */
+const own = texts(LIKE);
 
-/** What Claude Code's marks say of a refusal by a hook; undefined if it gives none, as older versions do. */
-function markOf(frame: Json, toolCallId?: JsonValue): boolean | undefined {
-  const notes = frame["tool_result_meta"];
-  const note = Array.isArray(notes) ? notes.find((n) => isObject(n) && n["id"] === toolCallId) : undefined;
-  if (toolCallId !== undefined) return isObject(note) && note["refused_by"] !== undefined ? note["refused_by"] === "hook" : undefined;
+/** Whether a hook refused what a prompt's frame speaks of; undefined if no mark says it, as in older versions. */
+function isPromptRefused(frame: Json): boolean | undefined {
   for (const name of ["prompt_submit_outcome", "prompt_ending"]) {
     const mark = frame[name];
     if (isObject(mark) && mark["kind"] !== undefined) return mark["kind"] === "blocked_by_hook";
   }
   return undefined;
+}
+
+/** How the result of one call is read; undefined: as it is. */
+function readerOf(frame: Json, toolCallId: JsonValue | undefined): ((v: JsonValue) => JsonValue) | undefined {
+  const notes = frame["tool_result_meta"];
+  const note = Array.isArray(notes) ? notes.find((n) => isObject(n) && n["id"] === toolCallId) : undefined;
+  if (!isObject(note)) return texts(LIKE_COMMAND);
+  if (note["refused_by"] !== undefined) return note["refused_by"] === "hook" ? (v) => texts(QUOTED)(texts(LIKE)(v)) : undefined;
+  if (note["mcp_error_source"] !== undefined) return undefined; // the tool's own error
+  const decision = note["permission_decision"];
+  // The call was let through. A hook on a task can still refuse, in the known words.
+  return isObject(decision) && decision["decision"] === "accept" ? texts(undefined) : texts(LIKE_COMMAND);
 }
 
 function toolResult(frame: Json): Json {
@@ -57,11 +73,15 @@ function toolResult(frame: Json): Json {
   const report = frame["tool_use_result"];
   // A refused task says it in its report alone.
   const isReportOfNo = isObject(report) && report["success"] === false;
-  const isRefused = (b: JsonValue): b is Json =>
-    isObject(b) && b["type"] === "tool_result" && (isReportOfNo || b["is_error"] === true) && markOf(frame, b["tool_use_id"] ?? null) !== false;
-  if (!blocks.some(isRefused)) return frame;
-  const read = { ...frame, message: { ...message, content: blocks.map((b) => (isRefused(b) ? over(b, "content", texts) : b)) } };
-  return over(read, "tool_use_result", (v) => (isObject(v) ? over(over(v, "error", texts), "content", texts) : texts(v)));
+  let read: ((v: JsonValue) => JsonValue) | undefined;
+  const content = blocks.map((b) => {
+    const by = isObject(b) && b["type"] === "tool_result" && (isReportOfNo || b["is_error"] === true) ? readerOf(frame, b["tool_use_id"]) : undefined;
+    read ??= by;
+    return by !== undefined && isObject(b) ? over(b, "content", by) : b;
+  });
+  if (read === undefined) return frame;
+  const by = read;
+  return over({ ...frame, message: { ...message, content } }, "tool_use_result", (v) => (isObject(v) ? over(over(v, "error", by), "content", by) : by(v)));
 }
 
 /** The frame without the command of a hook that refused. Only what Claude Code wrote itself is read, never a model's answer. */
@@ -71,17 +91,17 @@ export function withoutHookCommand(frame: JsonValue): JsonValue {
     case "user":
       return toolResult(frame);
     case "informational":
-      return markOf(frame) === false ? frame : over(frame, "content", texts);
+      return isPromptRefused(frame) === false ? frame : over(frame, "content", own);
     case "status":
-      return over(frame, "compact_error", texts);
+      return over(frame, "compact_error", own);
     case "assistant": {
       const message = frame["message"];
       if (!isObject(message) || message["model"] !== "<synthetic>") return frame;
-      return over({ ...frame, message: over(message, "content", texts) }, "local_command_source", texts);
+      return over({ ...frame, message: over(message, "content", own) }, "local_command_source", own);
     }
     case "result":
       // Without a turn of the model there is no answer of it.
-      return frame["num_turns"] === 0 && markOf(frame) !== false ? over(frame, "result", texts) : frame;
+      return frame["num_turns"] === 0 && isPromptRefused(frame) !== false ? over(frame, "result", own) : frame;
     default:
       return frame;
   }

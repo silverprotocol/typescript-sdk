@@ -106,7 +106,7 @@ client:
 | `kind` | What it can hold |
 | --- | --- |
 | `auth_status` | the text of a sign-in, which can hold its URL and code |
-| `hook_progress`, `hook_response` | the output of your hook commands |
+| `hook_progress`, `hook_response` | the output of your hook commands, and what the shell says if one can't start, with its path |
 | `local_command_output` | the output of a slash command |
 | `memory_recall` | paths and text of memory files |
 | `task_started`, `task_updated`, `task_progress`, `task_notification`, `background_tasks_changed` | task descriptions and prompts, errors, summaries, and the local path of an output file |
@@ -150,10 +150,11 @@ a hook's output and the reason for a refusal.
   before the reason. The package sends `[removed]` in its place, and the reason.
   Where Claude Code does not say that a hook refused, the package goes by Claude
   Code's own sentence. With a version we did not test that sentence can differ. If
-  it still speaks of a hook and quotes something in brackets, all of it is
-  replaced by `[removed]`. That can also happen to an error of a tool whose first
-  line speaks of a hook and has a bracket; the output of a failed shell command
-  stays. In any other form, the command can still be sent.
+  it still speaks of a hook and quotes something as a command is quoted, all of it
+  is replaced by `[removed]`. On versions that do not say who refused, that can
+  also happen to a tool's own error, such as `hook failed in [src/a.ts]`; the
+  output of a failed shell command stays. In any other form, the command can still
+  be sent.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
