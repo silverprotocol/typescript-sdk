@@ -113,6 +113,7 @@ import {
   StreamAssembler,
   NORMALIZER_ERROR_MESSAGE,
   publicErrorText,
+  readLimit,
   withAtomicPush,
   toJsonValueSafeWithIssues,
   type ToolOutcome,
@@ -3771,7 +3772,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    *  `ext.openai.unparsed` naming the call, right after that call's tool.done. */
   function carryUnmappedParts(toolCallId: string, parts: JsonValue[]): void {
     for (const part of parts) {
-      a.emitExt("openai", "unparsed", { name: "tool_output", toolCallId, part: carried(carriedToolConfig(part)) });
+      a.emitExt("openai", "unparsed", { name: "tool_output", toolCallId, part: carried(carriedToolConfig(part), limit) });
     }
   }
 
@@ -3953,7 +3954,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const toolCallId = resolveToolSearchCallId(rawItem);
     if (toolCallId === undefined) {
       // Genuinely unresolvable correlation id — never fabricate one (Tenet 6).
-      a.emitExt("openai", "unparsed", { name: "tool_search_called", item: carried(carriedToolConfig(rawItem)) });
+      a.emitExt("openai", "unparsed", { name: "tool_search_called", item: carried(carriedToolConfig(rawItem), limit) });
       return;
     }
     a.toolStart({
@@ -3990,7 +3991,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   function driveToolSearchOutput(rawItem: OpenAIToolSearchOutputItem): void {
     const toolCallId = resolveToolSearchCallId(rawItem);
     if (toolCallId === undefined) {
-      a.emitExt("openai", "unparsed", { name: "tool_search_output_created", item: carried(carriedToolConfig(rawItem)) });
+      a.emitExt("openai", "unparsed", { name: "tool_search_output_created", item: carried(carriedToolConfig(rawItem), limit) });
       return;
     }
     const content: AgBlock[] = [{ type: "data", name: "tool_search_results", data: carriedToolConfig(rawItem.tools) }];
@@ -4408,7 +4409,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // run-items (audit M48; previously a silent no-op here).
           a.emitExt("openai", "unparsed", {
             name: runItemEvent.name,
-            item: carried(carriedToolConfig(runItemEvent.item)),
+            item: carried(carriedToolConfig(runItemEvent.item), limit),
           });
           return;
       }
@@ -4529,7 +4530,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const parts = Array.isArray(item.content) ? item.content : [];
         for (const part of parts) {
           if (isJsonObject(part) && part.type === "output_text" && typeof part.text === "string") streamed = translateRestOfText(id, part.text, streamed);
-          else if (!isJsonObject(part) || part.type !== "refusal") a.emitExt("openai", "unparsed", { name: "response_done", part: carried(carriedToolConfig(part)) });
+          else if (!isJsonObject(part) || part.type !== "refusal") a.emitExt("openai", "unparsed", { name: "response_done", part: carried(carriedToolConfig(part), limit) });
         }
         // A part of another kind has been carried just above.
         output.push({ type: "message", id, content: parts.filter((part) => isJsonObject(part) && (part.type === "output_text" || part.type === "refusal")) });
@@ -4748,8 +4749,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return a.flush();
   }
 
+  /** How much of long texts may still be read in this native: one limit for all that is carried of it. */
+  let limit = readLimit();
+
   return {
     push(pushed: JsonValue): AgEvent[] {
+      limit = readLimit();
       const hostEvent = isJsonObject(pushed) && (pushed.type === "__host_cancelled__" || pushed.type === "__host_error__");
       if (stopped) {
         // The run is over: a native that still arrives opens and closes nothing. A host's
@@ -4794,7 +4799,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // arrives by reference, so carrying it as-is would alias the host's
         // object into an emitted event, and would forward an own `__proto__`
         // key (review checks, 2026-09-24).
-        a.emitExt("openai", "unparsed", { native: carried(carriedToolConfig(native)) });
+        a.emitExt("openai", "unparsed", { native: carried(carriedToolConfig(native), limit) });
         return a.drain();
       }
       const checked = readable(native);

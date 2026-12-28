@@ -2,7 +2,7 @@
  * What a client reads about a failure: every place where this package carries what the SDK,
  * OpenAI or a provider said about one. It goes out without known forms of keys.
  */
-import { type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative } from "@silverprotocol/core";
+import { type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -54,9 +54,9 @@ export function hostedErrorText(error: unknown): string | undefined {
 }
 
 /** A native event or item that this package can't read, as core carries one. A notice for the
- *  user stays with its error. */
-export function carried(value: JsonValue): JsonValue {
-  return publicNative(value, { keepInErrors: ["misalignment"] });
+ *  user stays with its error. `limit`: the one of the native, for all that is carried of it. */
+export function carried(value: JsonValue, limit: ReadLimit): JsonValue {
+  return publicNative(value, { limit, keepInErrors: ["misalignment"] });
 }
 
 /** A function's result that is carried whole because its call was given up. */

@@ -213,3 +213,30 @@ describe("the runtime's own message about a request it did not send", () => {
     expect(one(run([created, added("c1", "look_up"), args("c1"), completed, answered(text)]).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: INVALID_REQUEST_TEXT }] });
   });
 });
+
+describe("one native with many long texts that nobody knows", () => {
+  const long = (i: number): string => `data:text/plain,${"some words ".repeat(36_000)}${i}`; // 396,000 characters: two fit in the limit
+  const parts = Array.from({ length: 6 }, (_, i): JsonValue => ({ type: "odd", v: long(i) }));
+  const raw = (data: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data });
+  const model = (event: JsonValue): JsonValue => raw({ type: "model", event });
+  const reply = (id: string): JsonValue => raw({ type: "response_done", response: { id, usage: {}, output: [{ type: "message", role: "assistant", content: parts }] } });
+  const passed = (events: AgEvent[]): number => (JSON.stringify(events).match(/data:text\/plain/g) ?? []).length;
+
+  it("the parts of a reply share one limit, and the next native has a new one", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i" });
+    const first = n.push(reply("a"));
+    expect(first.filter((e) => e.type === "ext.openai.unparsed")).toHaveLength(6);
+    expect(passed(first)).toBe(2);
+    expect(passed(n.push(reply("b")))).toBe(2);
+  });
+
+  it("so do the parts of a tool's result", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i", carryToolImagesAndFiles: true });
+    n.push(model({ type: "response.created", response: { id: "r" } }));
+    n.push(model({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "f", call_id: "c", name: "t", arguments: "" } }));
+    n.push(model({ type: "response.completed", response: { id: "r", status: "completed", output: [] } }));
+    const events = n.push({ type: "run_item_stream_event", name: "tool_output", item: { type: "tool_call_output_item", rawItem: { type: "function_call_result", callId: "c", name: "t", status: "completed", output: parts }, output: "x" } });
+    expect(events.filter((e) => e.type === "ext.openai.unparsed")).toHaveLength(6);
+    expect(passed(events)).toBe(2);
+  });
+});
