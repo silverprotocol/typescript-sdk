@@ -4893,10 +4893,13 @@ describe("§10.53 — reported-fix carriage and durability (draft.5; §8.0 item,
   });
   const BAG = { api_error: "provider_credentials", api_error_params: { provider: "bedrock", remedy: "refresh_command" }, api_error_code: "credentials_expired", error_details: "d", advisor_model: "claude-opus", attribution_agent: "agent-x" };
   const legB = (content: unknown[]) => rDrive([rAssistant("msg_r_bag", content, { error: "rate_limit", is_api_error_message: true, ...BAG }, { stop_reason: "stop_sequence" })]);
+  // The keys fold by their wire names. `error_details` is failure text: with the failure text not carried,
+  // its value is the fixed message (a single word is kept only where the key names a code).
+  const FOLDED = { ...BAG, error_details: "The request failed. Details are not shown." };
   it("(b) claude: the six host-only wrapper keys fold by their wire names onto the first block's _meta on a text-first frame, else onto the message via message.metadata; none under providerMetadata", () => {
     const text = legB([{ type: "text", text: "API Error", citations: null }]);
     const first = text.find((e) => e.type === "text.start") as unknown as Record<string, unknown> | undefined;
-    expect(first?.["_meta"]).toEqual(BAG);
+    expect(first?.["_meta"]).toEqual(FOLDED);
     for (const e of text) for (const k of Object.keys(BAG)) expect(Object.keys((e as unknown as { providerMetadata?: Record<string, unknown> }).providerMetadata ?? {})).not.toContain(k);
     for (const content of [[{ type: "tool_use", id: "toolu_bag", name: "t", input: {} }], []]) {
       const evs = legB(content);
@@ -4905,7 +4908,7 @@ describe("§10.53 — reported-fix carriage and durability (draft.5; §8.0 item,
       expect(mm, JSON.stringify(content)).toBeGreaterThan(-1);
       expect(mm).toBeLessThan(types.indexOf("message.end"));
       const r = rFold(evs); expect(r.needsResync).toBe(false);
-      expect((r.result().messages.find((m) => m.id === "msg_r_bag") as { metadata?: unknown } | undefined)?.metadata).toEqual(BAG);
+      expect((r.result().messages.find((m) => m.id === "msg_r_bag") as { metadata?: unknown } | undefined)?.metadata).toEqual(FOLDED);
     }
   });
   const S = { type: "refusal", category: "cyber", explanation: "This request was declined." };
