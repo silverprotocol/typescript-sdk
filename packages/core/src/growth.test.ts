@@ -53,7 +53,7 @@ try {
   Object.assign(RegExp.prototype, { test: original.test, exec: original.exec });
 }
 
-const PIECES = ["a", "A1", "-", "_", ".", ":", "/", "\\", '"', "=", ",", "&", "@", " ", "\n", "\\n", '\\"', "[", "<", ">", "%40", "%3A%2F%2F", "key", "key=", 'key":"', "authorization:", "Bearer ", "cookie:", "sk-", "eyJ", "ya29.", "SG.", "1//0", "://", "Headers.", "-----BEGIN PRIVATE KEY-----"];
+const PIECES = ["%3D", "%26", "token%3D", "%2526", "\\u003d", "a", "A1", "-", "_", ".", ":", "/", "\\", '"', "=", ",", "&", "@", " ", "\n", "\\n", '\\"', "[", "<", ">", "%40", "%3A%2F%2F", "key", "key=", 'key":"', "authorization:", "Bearer ", "cookie:", "sk-", "eyJ", "ya29.", "SG.", "1//0", "://", "Headers.", "-----BEGIN PRIVATE KEY-----"];
 const FORMS: readonly (readonly [start: string, unit: string])[] = PIECES.flatMap((a) => PIECES.flatMap((b) => [["", a + b] as const, [a, b] as const]));
 const text = ([start, unit]: readonly [string, string], length: number): string => start + unit.repeat(Math.ceil(length / unit.length));
 /**

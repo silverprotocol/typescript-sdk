@@ -134,7 +134,46 @@ describe("publicErrorText: many forms, with other values on each run", () => {
   });
 
   it("what stays, because nothing says what it is", () => {
-    for (const text of [`https://hooks.example/services/T0/${U}`, `https://bot.example/bot123456:${U}/send`, encodeURIComponent(`{"apiKey":"${H}"}`), `unknown caller ${H}`]) expect(publicErrorText(text)).toBe(text);
+    for (const text of [`https://hooks.example/services/T0/${U}`, `https://bot.example/bot123456:${U}/send`, `unknown caller ${H}`]) expect(publicErrorText(text)).toBe(text);
+  });
+});
+
+describe("publicErrorText: escaped texts", () => {
+  const made = "q8ZkT4vLw2Nx9RbYc7Md5Hs3";
+  const forms = [`AIza${"Sy1bC2dE3fG4hI5jK6lM7nO8pQ9rS0tU1vW"}`, `sk-ant-api03-${"Ab3dEf7hIj".repeat(4)}`, `ghp_${"a1B2c3D4e5F6g7H8i9J0"}`, `AKIA${"ABCD1234EFGH5678"}`, `eyJ${"hbGciOiJI"}.${"eyJzdWIiOiIx"}.${"c2lnbmF0dXJl"}`];
+  const texts: ((v: string) => string)[] = [
+    (v) => `https://g.test/v1?key=${v}`, (v) => `https://g.test/v1?access_token=${v}&next=page`, (v) => `{"api_key":"${v}","model":"m-1"}`, (v) => `{"token": "${v}"}`,
+    (v) => `Authorization: Bearer ${v}`, (v) => `x-api-key: ${v}, accept: json`, (v) => `client_secret=${v}`, (v) => `cookie: session=${v}`,
+  ];
+  const once = encodeURIComponent;
+  const ways: Record<string, (text: string) => string> = {
+    once, twice: (t) => once(once(t)), "in small letters": (t) => once(t).replace(/%[0-9A-F]{2}/g, (c) => c.toLowerCase()), "a plus for a space": (t) => once(t).replaceAll("%20", "+"),
+    "in an address": (t) => `GET https://proxy.test/?url=${once(t)}&retry=1 failed with 502`, "in a path": (t) => `https://proxy.test/fetch/${once(t)}/end`,
+  };
+  it.each(Object.entries(ways))("%s", (_, way) => {
+    for (const make of texts) for (const v of [...forms, made]) {
+      const text = way(make(v));
+      const out = publicErrorText(text);
+      expect(out, text).toContain("[removed]");
+      expect(decodeURIComponent(decodeURIComponent(out)), text).not.toContain(v.slice(-12));
+    }
+    for (const v of forms) expect(publicErrorText(way(`the word ${v} stands alone`)), v).not.toContain(v.slice(4, 24));
+  });
+  it("in the escapes of JSON", () => {
+    for (const v of forms) for (const text of [`?key\\u003d${v}`, `a\\x3d${v}`, `a\\u0026${v}`]) expect(publicErrorText(text), text).not.toContain(v.slice(4, 24));
+    expect(publicErrorText(`https://g.test/?access_token\\u003d${made}\\u0026b=1`)).toBe("https://g.test/?access_token\\u003d[removed]\\u0026b=1");
+  });
+  it("only the value goes, with what is escaped more often inside it", () => {
+    expect(publicErrorText(once(`https://g.test/v1?access_token=${made}&next=page`))).toBe(`${once("https://g.test/v1?access_token=")}[removed]${once("&next=page")}`);
+    expect(publicErrorText(once(`https://g.test/v1?key=${once(`${made}&${made}`)}&next=page`))).toBe(`${once("https://g.test/v1?key=")}[removed]${once("&next=page")}`);
+    expect(publicErrorText(once(`{"apiKey":"${made}","model":"m-1"}`))).toBe(once('{"apiKey":"X","model":"m-1"}').replace("X", "[removed]"));
+    expect(publicErrorText(once("password=hunter2&user=bob"))).toBe("password%3D[removed]%26user%3Dbob");
+  });
+  it.each([
+    "https://docs.test/errors?next=%2Fv1%2Fmodels%3Flimit%3D20%26page%3Dabc", "Invalid%20token%3A%20expected%20a%20string", "%7B%22token%22%3A%22word%22%2C%22max_tokens%22%3A8192%7D",
+    "https://g.test/?q=api%20key%20not%20valid", "password%3A%20must%20be%20at%20least%208%20characters", "authorization%3A%20required", "?code%3D404%26reason%3Dgone", "100%25 of the tokens", "%E2%9C%93 done",
+  ])("stays: %s", (text) => {
+    expect(publicErrorText(text)).toBe(text);
   });
 });
 
@@ -256,7 +295,7 @@ describe("publicErrorText: any text, quickly", () => {
   });
 
   it("four times the text takes about four times as long, whatever is in it", () => {
-    const pieces = ["a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "authorization: a ", "authorization: a1b2c3d4e, b=c1d2e3f4", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "cookie: a=b;", "pwd=", "'token','", "\"token\":[\"a\",", '\\"token\\":[\\"a\\",', "<token>", "<token ", "?key=", "a-", "\ud800"];
+    const pieces = ["%3D", "%26", "token%3D", "token%253D", "?key%3D", "%25", "token%20%3A%20", "%3Fkey%3Da", "a", " ", "\n", "://", "://a:b/", "a:", "a@", "\\", '\\"', '"token":"', "token", "token ", "token=", "Bearer ", "Bearer a1", "authorization:", "authorization: a ", "authorization: a1b2c3d4e, b=c1d2e3f4", "-----BEGIN PRIVATE KEY-----", "input ", "key ", "key: ", "a-auth", "Headers.a: ", "eyJ", "eyJaaaaa.", "sk-", "sk-a", "%3A%2F%2F", "%", "x-", "x-api-", "cookie: a=b;", "pwd=", "'token','", "\"token\":[\"a\",", '\\"token\\":[\\"a\\",', "<token>", "<token ", "?key=", "a-", "\ud800"];
     const time = (text: string): number => {
       const start = performance.now();
       publicErrorText(text);

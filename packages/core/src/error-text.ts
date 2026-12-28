@@ -39,8 +39,11 @@ const NAMES =
 const IN_LINK = "key|sig|signature|code|auth|jwt|x-(?:amz|goog)-(?:signature|credential|security-token)";
 const QUOTED = `"(?:[^"\\\\]|\\\\[\\s\\S])*(?:"|$)|'(?:[^'\\\\]|\\\\[\\s\\S])*(?:'|$)`;
 
-/** Where a word begins: also right after a line break that is written as "\\n". */
-const START = "(?<=^|[^A-Za-z0-9_]|\\\\[nrt])";
+/** One character as an address writes it, also when that address stands in another one: `%3D`, `%253D`. */
+const ESCAPE = "%(?:25){0,3}";
+/** Where a word begins: also right after a character that is written as "\\n", "\\u003d" or "%3D", and so ends in a
+ *  letter or a digit of its own. */
+const BEFORE = "(?<=^|[^A-Za-z0-9_]|\\\\[nrt]|\\\\u[0-9A-Fa-f]{4}|\\\\x[0-9A-Fa-f]{2}|%(?:25){0,3}[0-9A-Fa-f]{2})";
 
 /** A value without quotes, and what follows it after a line break: a key that was broken in two has no form in its
  *  second half. The next line of a list of headers is not part of it. */
@@ -77,9 +80,9 @@ function authorization(all: string, name: string, words: string, broken: string,
 const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // It takes also a word without the dots, and leaves it as it is: each dash in it could be the place before a new one,
   // and reading on from every dash takes seconds for a long text.
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}(\.[\w-]{5,}(?:\.[\w-]*)?)?/g, (all, rest) => (rest === undefined ? all! : REMOVED)],
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\w-]{16,}/g, (all) => (/\d/.test(all!) ? REMOVED : all!)],
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:AIza[\w-]{20,}|ya29\.[\w-]{10,}|1\/\/0[\w-]{20,}|SG\.[\w-]{10,}\.[\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})/g, REMOVED],
+  [new RegExp(`${BEFORE}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
+  [new RegExp(`${BEFORE}(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\\w-]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
+  [new RegExp(`${BEFORE}(?:AIza[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
 ];
 
 const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
@@ -90,6 +93,22 @@ const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
   [/(%3A%2F%2F)(?:(?!%2F|%3F|%23)[^\s&"'<>]){1,1000}%40/gi, `$1${REMOVED}%40`],
   [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"'/@]{1,400}@(?=[\w.-]{1,200}:\d{2,5}\b)/g, `$1${REMOVED}@`],
 ];
+
+/** What stands around a name and its value in an escaped text: spaces, quotes. */
+const GAP = `(?:${ESCAPE}(?:20|0[9AD])|[\\s+]){0,3}`;
+const QUOTE = `(?:${ESCAPE}2[27]|\\\\{0,8}["'])?`;
+/** The sign between a name and its value, escaped; how often it is escaped is `depth`. */
+const SIGN = (signs: string): string => `(?:%(?<depth>(?:25){0,3})3${signs}|\\\\u003${signs})`;
+/** A value after such a sign, up to a space, quote, comma, "&", "#" or ";" that is escaped as often. One that is escaped
+ *  more often belongs to the value. */
+const ESCAPED_VALUE = `((?:(?!%\\k<depth>(?:2[02367C]|3B|0[AD]))[^\\s&#"'<>,;\\\\])+)`;
+/** The signs that a made value can have, as themselves. */
+const withSigns = (value: string): string => value.replace(/%(?:25){0,3}(?:2[BDF]|3D)/gi, "=");
+
+/** As the rules for a name and its value, where the sign between them is escaped. */
+const ESCAPED = new RegExp(`(${NAMES})(${QUOTE}${GAP}${SIGN("[AD]")}${GAP}${QUOTE}(?:(?:bearer|basic|digest|token)(?:${ESCAPE}20|[\\s+]){1,3})?)${ESCAPED_VALUE}`, "gi");
+const escaped = (all: string, name: string, sign: string, _depth: string | undefined, value: string): string =>
+  isMade(withSigns(value)) || (/pass|pwd/i.test(name) && /3d/i.test(sign)) || (/^auth/i.test(name) && isValue(value)) ? `${name}${sign}${REMOVED}` : all;
 
 const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // A private key in its usual frame; without an end, all that follows.
@@ -107,12 +126,14 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   [new RegExp(`(<[\\w:.-]{0,40}(?:${NAMES})(?:\\s[^<>]{0,200})?>)[^<]+`, "gi"), `$1${REMOVED}`],
   // In a link: any value, but for a short "code", which is mostly an error's.
   [new RegExp(`([?&#;](?:[\\w.-]{0,40}(?:${NAMES})|${IN_LINK})=)([^&#\\s"'<>\\\\]+)`, "gi"), (all, name, value) => (/[?&#;]code=$/i.test(name!) && value!.length < 8 ? all! : `${name}${REMOVED}`)],
+  [new RegExp(`((?:[?&#;]|${ESCAPE}(?:3F|26|23|3B))(?:[\\w.-]{0,40}(?:${NAMES})|${IN_LINK})${SIGN("D")})${ESCAPED_VALUE}`, "gi"), (all, name, _depth, value) => (/(?:[?&#;]|3F|26|23|3B)code\\*(?:%(?:25){0,3}|u00)3D$/i.test(name!) && value!.length < 8 ? all! : `${name}${REMOVED}`)],
+  [ESCAPED, escaped as (...found: string[]) => string],
   // Without quotes.
   [new RegExp(`(authorization["']?\\s{0,5}[:=]\\s{0,5})([^\\s,;"'\\\\]+(?:[^\\S\\r\\n]{1,5}(?![\\w-]{1,40}=")[^\\s,;"'\\\\]+){0,3})(${BROKEN})((?:(?:[^\\S\\r\\n]|,){1,5}[\\w-]{1,40}=(?:"[^"\\\\]{0,500}"|[^\\s,;"'\\\\]+)){0,10})`, "gi"), authorization as (...found: string[]) => string],
   [/(cookie\s{0,5}[:=]\s{0,5})(?!\[removed\])([^\s"'\\=]{1,200}=[^\r\n"'\\]*)/gi, `$1${REMOVED}`],
   [new RegExp(`(pass(?:word|wd|phrase)|pwd)(=)(?!\\[removed\\])[^\\s,;"'<>\\\\]+${BROKEN}`, "gi"), `$1$2${REMOVED}`],
   [new RegExp(`(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
-  [new RegExp(`${START}(Bearer|Basic)(\\s{1,5}|%20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
+  [new RegExp(`${BEFORE}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
   // A long value right after the word: "unknown key 7f3a…".
   [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
   ...KEYS,
@@ -153,6 +174,16 @@ export const withoutUserinfo = (address: string): string => USERINFO.reduce((out
 
 /** A text without the keys that say what they are, the rest as it is. */
 export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => out.replace(shape, by as string), text);
+
+/** What stands before a name in a link that is no user's secret: it signs the link, or says where a list goes on. */
+const OF_A_LINK = /(?:x-(?:amz|goog)-[\w-]{0,30}|(?:page|next|continuation|cursor|sync)[-_.]?)$/i;
+/** The same for a part of an address, which can hold another address or a text, escaped. */
+export const withoutKeysInAddress = (part: string): string =>
+  withoutKeys(
+    part.replace(ESCAPED, (all: string, name: string, sign: string, depth: string | undefined, value: string, at: number) =>
+      OF_A_LINK.test(part.slice(Math.max(0, at - 40), at)) ? all : escaped(all, name, sign, depth, value),
+    ),
+  );
 
 const CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
 

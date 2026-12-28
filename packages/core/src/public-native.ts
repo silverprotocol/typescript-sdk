@@ -4,7 +4,7 @@
  * there is to go by.
  */
 import type { JsonValue } from "./agjson.js";
-import { publicErrorCode, publicErrorObject, publicErrorText, withoutKeys, withoutUserinfo } from "./error-text.js";
+import { publicErrorCode, publicErrorObject, publicErrorText, withoutKeys, withoutKeysInAddress, withoutUserinfo } from "./error-text.js";
 import { toJsonValueSafe } from "./wire.js";
 
 type Members = { readonly [k: string]: JsonValue };
@@ -59,9 +59,9 @@ const SIGNS = /^(?:x-(?:amz|goog)-.*|sig|signature|policy|key-pair-id|awsaccessk
 const address = (v: string): string =>
   withoutUserinfo(v).split(/(?=[?&#;])/).map((part) => {
     const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
-    if (name === undefined) return withoutKeys(part);
+    if (name === undefined) return withoutKeysInAddress(part);
     if (SIGNS.test(name) && !/^sk-/.test(value!)) return part;
-    return isCredential(name) || /^token$/i.test(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeys(value!)}`;
+    return isCredential(name) || /^token$/i.test(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeysInAddress(value!)}`;
   }).join("");
 
 /** What {@link publicNative} does with the errors it finds. */
