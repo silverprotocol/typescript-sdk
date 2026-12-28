@@ -566,8 +566,8 @@ const ADK_SEEDS = [
   "sse-text-tool-gemini38",
   "sse-text-tool-outputkey-gemini38",
   // Gemini answers from Google Search, with and without streaming: the pages it
-  // found and which text rests on which page. Google's redirect links have a
-  // fingerprint in place of their token (redact.ts).
+  // found and which text rests on which page. Made up after a live run: the shape is
+  // the run's, the answer, the pages, the links and the suggestions are invented.
   "google-search-gemini38",
   "google-search-sse-gemini38",
 ] as const;

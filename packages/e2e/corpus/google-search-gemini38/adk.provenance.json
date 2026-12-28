@@ -2,5 +2,6 @@
   "kind": "capture",
   "capturedAt": "2026-12-26T09:14:10.210Z",
   "sdkVersion": "2.7.0",
-  "model": "gemini-3.8-flash"
+  "model": "gemini-3.8-flash",
+  "note": "made up after a live run: the live run of that date gave the shape, the order, the ids, the times and the token counts. The answer's text, the pages with their titles and links, the search suggestions, the search query and the signature are invented. No search result is in this file."
 }
