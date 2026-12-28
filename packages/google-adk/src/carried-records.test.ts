@@ -36,7 +36,7 @@ const RECORDS: Array<[string, Obj, (record: Obj) => Obj[], string]> = [
 const UNKNOWN: Obj = { aFutureField: `${WORD} ${KEY}`, aFutureError: { message: `${WORD} ${KEY}` }, apiKey: "secret", deeper: { list: [`${WORD} ${KEY}`] } };
 
 const run = (natives: Obj[], carryErrorText = false): AgEvent[] => {
-  const n = createAdkNormalizer({ invokeId: "i", carryErrorText });
+  const n = createAdkNormalizer({ invokeId: "i", carryErrorText, carrySummary: true });
   const out = [...natives.flatMap((e) => n.push(structuredClone(e))), ...n.flush()];
   for (const e of out) expect(AgEvent.safeParse(e).success, e.type).toBe(true);
   return out;

@@ -1491,8 +1491,8 @@ function needsTurn(event: AdkEvent): boolean {
 /** Carry what has no AgJSON target: in a provider-raw block of the turn's
  *  message, or, after a finished turn, which no block can follow, in an ext
  *  event that names no turn. Both hold the same value, reduced the same way. */
-function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }, carry: boolean): void {
-  const raw = withReadRecords(reduceCarried(JsonValue.parse(members)), carry);
+function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }, carry: boolean, limit: ReadLimit): void {
+  const raw = withReadRecords(reduceCarried(JsonValue.parse(members)), carry, limit);
   if (afterTurn) a.emitExt("google", "after-turn", { native: raw });
   else a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw });
 }
@@ -2528,7 +2528,7 @@ function driveAdkPart(
     a.contentBlock(messageId, {
       type: "provider-raw",
       vendor: "google",
-      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields)), carryErrorText),
+      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields)), carryErrorText, limit),
     });
   }
 
@@ -2688,7 +2688,7 @@ function driveAdkPart(
     const carried = fr.name === ADK_REQUEST_CREDENTIAL ? scrubbedResponse(fr.response) : response;
     const unmapped = functionResponseCarry(fr);
     if (unmapped !== undefined) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(unmapped), carryErrorText) });
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(unmapped), carryErrorText, limit) });
     }
     // A result for a call this invoke never opened (spec §5.0 INV-XINV): ADK's
     // resume processors re-run a call an earlier invoke paused on and yield
@@ -2841,6 +2841,7 @@ function driveAdkTopLevel(
   afterTurn: boolean,
   addedSources: ReadonlyArray<{ id: string; index: number; chunk: JsonValue }>,
   carryErrorText: boolean,
+  limit: ReadLimit,
 ): void {
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
   // a `finished: true` transcription whose text is the chunks joined
@@ -3068,7 +3069,7 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["compaction"] = carried.value;
     }
     if (Object.keys(unmappedActions).length > 0) {
-      carryRaw(a, messageId, afterTurn, unmappedActions, carryErrorText);
+      carryRaw(a, messageId, afterTurn, unmappedActions, carryErrorText, limit);
     }
   }
 
@@ -3183,7 +3184,7 @@ function driveAdkTopLevel(
   if ((message === undefined || message === null) && typeof pythonMessage === "string" && pythonMessage !== "")
     unmappedEvent["error_message"] = statementFor(event.errorCode, pythonMessage, event, carryErrorText) ?? REQUEST_FAILED;
   if (Object.keys(unmappedEvent).length > 0) {
-    carryRaw(a, messageId, afterTurn, unmappedEvent, carryErrorText);
+    carryRaw(a, messageId, afterTurn, unmappedEvent, carryErrorText, limit);
   }
 }
 
@@ -4988,7 +4989,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (citationsPlaced) placed.add(JSON.stringify(citation));
     }
     if (!isPartial && !citationsPlaced && citations?.some((citation) => !placed.has(JSON.stringify(citation)))) {
-      carryRaw(a, messageId, successClosed.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports }, failures.carry);
+      carryRaw(a, messageId, successClosed.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports }, failures.carry, limit);
     }
     if (isPartial && event.finishReason !== undefined) {
       const block = streamBlocks.get(ownKey);
@@ -5050,7 +5051,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId), successClosed.has(turnId), addedSources, failures.carry); // standalone and content arms
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId), successClosed.has(turnId), addedSources, failures.carry, limit); // standalone and content arms
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);
