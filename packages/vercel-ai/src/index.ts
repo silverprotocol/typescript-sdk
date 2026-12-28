@@ -133,8 +133,8 @@
  */
 
 import type { AgCitation, AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
-import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutSignedRequests } from "./failure-text.js";
+import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, readLimit, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
+import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutKnownKeys, withoutSignedRequests } from "./failure-text.js";
 import { isFailedMcpResult, type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -1229,9 +1229,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // category?, explanation?, recommendedModel?} on the finish-step's
           // providerMetadata.anthropic.stopDetails) ride beside rawFinishReason,
           // verbatim, less every provider credit token at any depth (SPEC
-          // §13.10: a provider credit token is never emitted). Only when present.
+          // §13.10: a provider credit token is never emitted) and known forms of keys. Only when present.
           const stopDetails = rec(rec(part["providerMetadata"])?.["anthropic"])?.["stopDetails"];
-          if (rec(stopDetails) !== undefined) metadata["stopDetails"] = withoutCreditTokens(safeJson(stopDetails, carryReason));
+          if (rec(stopDetails) !== undefined) metadata["stopDetails"] = withoutKnownKeys(withoutCreditTokens(safeJson(stopDetails, carryReason)), readLimit());
           if (Object.keys(metadata).length > 0) {
             a.emit({ type: "message.metadata", messageId: msgId, metadata });
           }

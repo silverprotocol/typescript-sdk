@@ -371,3 +371,30 @@ describe("the parts of one MCP result share the limit for long texts", () => {
     expect(new Set(shown(n, output(long(1_000)), "e"))).toEqual(new Set([long(1_000).replace(KEY, "[removed]")]));
   });
 });
+
+describe("known forms of keys in what a provider writes beside the answer", () => {
+  const FORMS = ["sk-proj-Fake0Fake1Fake2Fake3Fake4Fake5", "sk-ant-api03-Fake0Fake1Fake2Fake3Fake4Fake5", "AIzaSyFake0Fake1Fake2Fake3Fake4Fake567890"];
+  const go = (parts: readonly object[]) => run(parts).all;
+  const refusal = (stopDetails: object) => [{ type: "text-start", id: "0" }, { type: "text-end", id: "0" }, { type: "finish-step", finishReason: "content-filter", rawFinishReason: "refusal", usage: {}, response: { id: "r", modelId: "m" }, providerMetadata: { anthropic: { stopDetails } } }];
+  const details = (parts: readonly object[]) => (run(parts).of("message.metadata") as unknown as { metadata: { stopDetails: object } }).metadata.stopDetails;
+
+  it.each(FORMS)("the details of a refusal: %s goes, and nothing else", (key) => {
+    const said = { type: "refusal", category: "bio", explanation: `It quotes ${key} here.`, recommendedModel: "m", token: "a word", deep: [{ password: "p", more: key }] };
+    expect(go(refusal(said))).not.toContain(key);
+    expect(details(refusal(said))).toEqual({ ...said, explanation: "It quotes [removed] here.", deep: [{ password: "p", more: "[removed]" }] });
+  });
+
+  it("a key or a signed token of any length goes, alone in its member too", () => {
+    const token = (length: number): string => `eyJhbGciOiJIUzI1NiJ9.${"eyJGYWtlIjoiMSJ9Ab".repeat(length / 18)}.${"Zm9vYmFy0Ab-_".repeat(4)}`;
+    for (const length of [150, 324, 400, 900, 5_000, 20_000]) {
+      for (const key of [token(length), `sk-${"Fake0Fake1".repeat(length / 10)}`, `sk-proj-${"Fa-ke_0Fake1".repeat(length / 12)}`]) {
+        for (const text of [key, `see ${key}`]) expect(JSON.stringify(details(refusal({ type: "refusal", explanation: text, list: [text] }))), `${length} ${key.slice(0, 9)}`).not.toMatch(/Fake|eyJ|Zm9v/);
+      }
+    }
+  });
+
+  it("without a key they come out byte for byte, a sealed value too", () => {
+    const said = { type: "refusal", explanation: "The request asks for it, see https://a.example/policy?x=1#sk.", category: null, signature: `Ev${"aB3+/sk-Zz9_".repeat(60)}==`, n: 1 };
+    expect(JSON.stringify(details(refusal(said)))).toBe(JSON.stringify(said));
+  });
+});
