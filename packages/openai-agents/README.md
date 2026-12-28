@@ -383,6 +383,8 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
   keeps its name and its codes, and members such as `authorization`, `apiKey` or `password` are left out.
   They are left out of everything else that is carried as it came, too: annotations, the
   details of a usage, the input of a hosted, shell, patch or computer call.
+- **A new member of such an object,** one that this package doesn't know, goes out without known forms of keys.
+  What a model, a tool or your app wrote goes out as it is.
 - **An `Error` that you push as a `__host_error__`** (`Object.assign(error, { type, code })`) counts as
   the error that was thrown: clients get its code and the fixed text. Push a plain object with
   your own text instead.

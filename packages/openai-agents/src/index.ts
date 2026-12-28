@@ -125,6 +125,7 @@ import {
   checkTargetRevision,
 } from "@silverprotocol/core";
 import { cleanTexts, failureTexts } from "./failures.js";
+import { cleanNew, KNOWN } from "./new-members.js";
 import { readable } from "./readable.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1906,13 +1907,6 @@ function openaiProviderMeta(fields: { [k: string]: JsonValue | undefined }): AgP
   return Object.keys(raw).length > 0 ? AgProviderMeta.parse(raw) : undefined;
 }
 
-/** protocol camelCase `ToolCaller` → its verbatim JsonValue carry ({type} /
- *  {type, callerId} — BOTH fields preserved; `callerId` links to the program
- *  item's own `callId`). */
-function callerToJson(caller: OpenAIToolCaller | undefined): JsonValue | undefined {
-  return caller === undefined ? undefined : carriedToolConfig(caller);
-}
-
 // ─── structural guard: unknown → OpenAIStreamEvent ────────────────────────────
 // `createOpenaiNormalizer().push` receives the genuine JSON boundary (`JsonValue`,
 // spec §0.1). The run-seam yields well-formed `OpenAIStreamEvent`s, but this is the
@@ -2243,6 +2237,12 @@ const HANDOFF_FAILED_MESSAGE = "Handoff invocation failed";
 
 function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carryErrorText: boolean): Normalizer {
   const failures = failureTexts(carryErrorText);
+  /** How much of long texts may still be read in this native: one limit for all that is carried of it. */
+  let limit = readLimit();
+  /** An object of the API or the SDK, passed on: a member that nobody here knows goes out without known forms of keys. */
+  const withoutNew = (kind: keyof typeof KNOWN, value: JsonValue): JsonValue => cleanNew(value, KNOWN[kind], (v) => failures.carried(v, limit));
+  /** Who called a tool: `callerId` links to the program item's own `callId`. */
+  const callerOf = (caller: OpenAIToolCaller | undefined): JsonValue | undefined => (caller === undefined ? undefined : withoutNew("caller", carriedToolConfig(caller)));
   const a = new StreamAssembler();
   // OpenAI's native stream carries no host thread id (conversationId /
   // previousResponseId are run options the host holds); with no `threadId`
@@ -3119,7 +3119,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const reason = ev.response.incomplete_details?.reason;
         const usage = mapUsage(ev.response.usage);
         const unmappedDetails = unmappedUsageDetails(ev.response.usage);
-        if (unmappedDetails !== undefined) a.emitExt("openai", "unparsed", { name: "usage-details", raw: unmappedDetails });
+        if (unmappedDetails !== undefined) a.emitExt("openai", "unparsed", { name: "usage-details", raw: withoutNew("usage", unmappedDetails) });
         // The built-in calls (and, with them, the messages) this response
         // lists, whose run-items land after this event (see "Built-in round
         // attach").
@@ -3439,7 +3439,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           const idlessAnnotations = partAnnotations(part);
           if (idlessAnnotations.length > 0) {
             a.emitExt("openai", "late-citations", {
-              annotations: idlessAnnotations,
+              annotations: withoutNew("annotations", idlessAnnotations),
             });
           }
           continue;
@@ -3463,7 +3463,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             if (carry.length > 0) {
               a.emitExt("openai", "late-citations", {
                 itemId: item.id,
-                annotations: carry,
+                annotations: withoutNew("annotations", carry),
               });
             }
           }
@@ -3532,7 +3532,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             : undefined,
         );
         if (liveSplit.unmapped.length > 0) {
-          a.emitExt("openai", "late-citations", { itemId: item.id ?? streamId, annotations: liveSplit.unmapped });
+          a.emitExt("openai", "late-citations", { itemId: item.id ?? streamId, annotations: withoutNew("annotations", liveSplit.unmapped) });
         }
       }
     }
@@ -3880,7 +3880,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     let providerMetadata: AgProviderMeta | undefined;
     if (rawItem.type === "shell_call_output") {
       content = [];
-      const output = failures.shellOutput(JsonValue.parse(rawItem.output), executionStatus === "executed");
+      const output = failures.shellOutput(JsonValue.parse(rawItem.output), (entry) => withoutNew("shellEntry", entry), executionStatus === "executed");
       for (const entry of Array.isArray(output) ? output : []) {
         const text = isJsonObject(entry) ? [entry.stdout, entry.stderr].filter((s) => typeof s === "string" && s.length > 0).join("\n") : "";
         if (text.length > 0) content.push({ type: "text", text });
@@ -3897,7 +3897,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // The outcome mapping alone cannot recover `status` ('in_progress' vs
       // 'completed' vs absent all map ok) — carry it verbatim, with caller.
       providerMetadata = openaiProviderMeta({
-        caller: callerToJson(rawItem.caller),
+        caller: callerOf(rawItem.caller),
         status: rawItem.status,
         executionStatus,
       });
@@ -3934,7 +3934,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         executionStatus,
         approvalStatus: outputPd?.approvalStatus,
         message: outputPd?.message,
-        acknowledgedSafetyChecks: rawItem.providerData?.acknowledgedSafetyChecks === undefined ? undefined : carriedToolConfig(rawItem.providerData.acknowledgedSafetyChecks),
+        acknowledgedSafetyChecks: rawItem.providerData?.acknowledgedSafetyChecks === undefined ? undefined : withoutNew("safetyChecks", carriedToolConfig(rawItem.providerData.acknowledgedSafetyChecks)),
       });
     } else if (rawItem.type === "program_output") {
       // 0.14.0 programmatic tool calling: bare-string output (mirrors the
@@ -3946,7 +3946,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     } else {
       content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: failures.patchText(rawItem.status, rawItem.output, executionStatus === "executed") }] : [];
       outcome = rawItem.status === "failed" ? "error" : "ok";
-      providerMetadata = openaiProviderMeta({ caller: callerToJson(rawItem.caller), executionStatus });
+      providerMetadata = openaiProviderMeta({ caller: callerOf(rawItem.caller), executionStatus });
     }
     const doneTurnId = resolvePendingTurnId(toolCallId);
     a.toolDone({
@@ -4115,7 +4115,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const reason: unknown = rawItem.providerData?.reason;
     const meta = openaiProviderMeta({
       reason: typeof reason === "string" && reason.length > 0 ? reason : undefined,
-      caller: callerToJson(rawItem.caller),
+      caller: callerOf(rawItem.caller),
     });
     const doneTurnId = resolvePendingTurnId(requestId);
     const leading = doneTurnId === undefined ? openTurnForLeadingResult(requestId) : undefined;
@@ -4153,7 +4153,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const action = pd?.action;
     if (isJsonObject(action)) {
       // `fromEntries` defines each member; an assignment could set the copy's prototype.
-      return carriedToolConfig(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__")));
+      return withoutNew("action", carriedToolConfig(Object.fromEntries(Object.entries(action).filter(([k]) => k !== "sources" && k !== "__proto__"))));
     }
     if (rawItem.name === "file_search_call" && pd?.queries !== undefined) return JsonValue.parse({ queries: pd.queries });
     if (rawItem.name === "code_interpreter_call" && (pd?.code !== undefined || pd?.container_id !== undefined)) {
@@ -4200,19 +4200,19 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     }
     const action = pd?.action;
     if (isJsonObject(action) && Array.isArray(action.sources)) {
-      content.push({ type: "data", name: "web_search_sources", data: JsonValue.parse(action.sources) });
+      content.push({ type: "data", name: "web_search_sources", data: withoutNew("sources", JsonValue.parse(action.sources)) });
     }
     const tools = pd?.tools;
     if (rawItem.name === "mcp_list_tools" && Array.isArray(tools)) {
-      content.push({ type: "data", name: "mcp_list_tools", data: JsonValue.parse(tools) });
+      content.push({ type: "data", name: "mcp_list_tools", data: withoutNew("listedTools", JsonValue.parse(tools)) });
     }
     const results = pd?.results;
     if (rawItem.name === "file_search_call" && Array.isArray(results)) {
-      content.push({ type: "data", name: "file_search_results", data: JsonValue.parse(results) });
+      content.push({ type: "data", name: "file_search_results", data: withoutNew("fileHits", JsonValue.parse(results)) });
     }
     const outputs = pd?.outputs;
     if (rawItem.name === "code_interpreter_call" && Array.isArray(outputs)) {
-      content.push({ type: "data", name: "code_interpreter_outputs", data: JsonValue.parse(outputs) });
+      content.push({ type: "data", name: "code_interpreter_outputs", data: withoutNew("programOutputs", JsonValue.parse(outputs)) });
     }
     const status: unknown = hostedMcpKind(rawItem) === "mcp_call" ? (pd?.status ?? rawItem.status) : rawItem.status;
     // An mcp_call's `error` is an object on the wire (openai-node 7.22.0
@@ -4313,7 +4313,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     // An mcp_call that an approval gated names that request (verbatim).
     const approvalRequestId: unknown = mcpKind === "mcp_call" ? rawItem.providerData?.approval_request_id : undefined;
     const startMeta = openaiProviderMeta({
-      caller: callerToJson(caller),
+      caller: callerOf(caller),
       type: mcpKind,
       approval_request_id: typeof approvalRequestId === "string" && approvalRequestId.length > 0 ? approvalRequestId : undefined,
     });
@@ -4331,11 +4331,11 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     });
     const input: JsonValue =
       rawItem.type === "shell_call"
-        ? carriedToolConfig(rawItem.action)
+        ? withoutNew("action", carriedToolConfig(rawItem.action))
         : rawItem.type === "apply_patch_call"
-          ? carriedToolConfig(rawItem.operation)
+          ? withoutNew("action", carriedToolConfig(rawItem.operation))
           : rawItem.type === "computer_call"
-            ? carriedToolConfig(rawItem.actions ?? rawItem.action ?? {})
+            ? withoutNew(Array.isArray(rawItem.actions) ? "actions" : "action", carriedToolConfig(rawItem.actions ?? rawItem.action ?? {}))
             : rawItem.type === "program"
               ? // The call's whole wire payload, verbatim (the shell/apply-patch
                 // precedent): `code` is the model-authored program source.
@@ -4468,7 +4468,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       a.emitExt("openai", "unparsed", { name: "tool_search_output_created", item: failures.carried(carriedToolConfig(rawItem), limit) });
       return;
     }
-    const content: AgBlock[] = [{ type: "data", name: "tool_search_results", data: carriedToolConfig(rawItem.tools) }];
+    const content: AgBlock[] = [{ type: "data", name: "tool_search_results", data: withoutNew("tools", carriedToolConfig(rawItem.tools)) }];
     const doneTurnId = resolvePendingTurnId(toolCallId);
     // agents-core 0.18.0 discovery attribution (`toolSearchAgentName`) — the
     // ONE protocol delta in the 0.17.0→0.18.0 span. Carried verbatim on the
@@ -4622,7 +4622,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               toolCallId: rawItem.callId,
               forTurnId: releasedFrom,
               reason: "result-after-release",
-              result: failures.lateResult(carriedToolConfig(rawItem)),
+              result: withoutNew("functionResult", failures.lateResult(carriedToolConfig(rawItem))),
             });
             return;
           }
@@ -4696,7 +4696,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // wrapper-level `executionStatus` marker (see the projection's doc):
           // both verbatim, both dropped when absent.
           const doneMeta = openaiProviderMeta({
-            caller: callerToJson(rawItem.caller),
+            caller: callerOf(rawItem.caller),
             executionStatus: event.item.executionStatus,
           });
           a.toolDone({
@@ -4871,7 +4871,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // it belongs to the open reply, and after that has closed an event carries it whole.
           const item: unknown = event.item.rawItem;
           if (turnId !== undefined) emitCompaction(item);
-          else if (isJsonObject(item) && !sentCompactions.has(compactionKey(item))) a.emitExt("openai", "unparsed", { name: "late-compaction", item: carriedToolConfig(item) });
+          else if (isJsonObject(item) && !sentCompactions.has(compactionKey(item))) a.emitExt("openai", "unparsed", { name: "late-compaction", item: withoutNew("compaction", carriedToolConfig(item)) });
           return;
         }
         case "tool_approval_requested": {
@@ -5253,9 +5253,6 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     // Flush the engine's dangling open messages / turns (I7).
     return a.flush();
   }
-
-  /** How much of long texts may still be read in this native: one limit for all that is carried of it. */
-  let limit = readLimit();
 
   return {
     push(pushed: JsonValue): AgEvent[] {

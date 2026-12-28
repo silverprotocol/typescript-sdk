@@ -16,6 +16,10 @@ const isText = (v: unknown): v is string => typeof v === "string" && v.length > 
  *  function or tool can write the same sentence: it can't be told apart. */
 const SDK_SENTENCE = /^An error occurred while (?:running the tool|parsing tool arguments)\. Please try again[^:]{0,40}\. Error: /;
 
+/** An entry of a failed command: what it printed, without known forms of keys. */
+const cleanStreams = (entry: JsonValue): JsonValue =>
+  isObject(entry) ? Object.fromEntries(Object.entries(entry).map(([k, v]) => [k, k === "stdout" || k === "stderr" ? cleanTexts(v) : v])) : cleanTexts(entry);
+
 /** `value` with every text in it without known forms of keys. */
 export function cleanTexts(value: JsonValue): JsonValue {
   if (typeof value === "string") return publicErrorText(value);
@@ -41,12 +45,12 @@ export function failureTexts(carry: boolean) {
   /** A shell result: what the SDK wrote for a tool that threw, else the tool's own output, of
    *  which a failed command loses known forms of keys. `ran` is whether the SDK marks the call as
    *  executed: a refused call has the same form without the mark, and says that it was refused. */
-  function shellOutput(output: JsonValue, ran = true): JsonValue {
+  function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue, ran = true): JsonValue {
     if (!Array.isArray(output)) return output;
-    if (ran && isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...entry, stderr: failureOf("tool", { text: entry["stderr"] }, carry).message } : entry));
+    if (ran && isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...(known(entry) as Json), stderr: failureOf("tool", { text: entry["stderr"] }, carry).message } : entry));
     return output.map((entry) => {
       const outcome = isObject(entry) && isObject(entry["outcome"]) ? entry["outcome"] : undefined;
-      return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? entry : cleanTexts(entry);
+      return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? known(entry) : cleanStreams(known(entry));
     });
   }
 
@@ -78,7 +82,7 @@ export function failureTexts(carry: boolean) {
     if (Array.isArray(value)) return value.map(toolFailures);
     if (!isObject(value)) return value;
     const { type, status, output } = value;
-    if (type === "shell_call_output" && output !== undefined) return { ...value, output: shellOutput(output) };
+    if (type === "shell_call_output" && output !== undefined) return { ...value, output: shellOutput(output, (entry) => entry) }; // all of it is cleaned below
     if (type === "apply_patch_call_output" && typeof output === "string") return { ...value, output: patchText(status, output) };
     return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, toolFailures(v)]));
   }
