@@ -183,3 +183,44 @@ describe("an address that holds another one, escaped", () => {
     for (const inner of [`https://s3.test/f?X-Amz-Security-Token=${made}&X-Amz-Signature=${made}`, `https://g.test/list?page_token=${made}&next=1`]) expect(read(`https://p.test/?url=${once(inner)}`)).toBe(`https://p.test/?url=${once(inner)}`);
   });
 });
+
+describe("publicNative: a text in an address, and more names for a token", () => {
+  const KEY = `sk-proj-${"a1B2".repeat(12)}`;
+  const JWT = `eyJ${"a1B2".repeat(6)}.eyJ${"c3D4".repeat(6)}.${"e5F6".repeat(6)}`;
+  const u = (v: string) => (closed({ u: v }) as { u: string }).u;
+  const b64 = (v: string) => Buffer.from(v, "utf8").toString("base64");
+  it.each(["key " + KEY, KEY, "password=hunter2hunter2", `{"api_key":"abcdef123456"}`, `Authorization: Bearer ${JWT}`, "grüße ü password=hunter2hunter2"])("the text in a data address is read plain: %s", (t) => {
+    for (const form of [`data:text/plain,${encodeURIComponent(t)}`, `data:,${encodeURIComponent(t)}`, `data:text/plain;charset=utf-8,${t.replaceAll(" ", "%20")}`, `data:text/html;base64,${b64(t)}`, `data:application/json;base64,${b64(t)}`, `data:application/vnd.x+json;base64,${encodeURIComponent(b64(t))}`]) {
+      const out = u(form);
+      const body = out.slice(out.indexOf(",") + 1);
+      const plain = form.includes("base64") ? Buffer.from(decodeURIComponent(body), "base64").toString("utf8") : decodeURIComponent(body);
+      expect(plain, form).toContain("[removed]");
+      for (const secret of [KEY, "hunter2", "abcdef123456", JWT.slice(0, 20)]) expect(plain, form).not.toContain(secret);
+      expect(out.slice(0, out.indexOf(","))).toBe(form.slice(0, form.indexOf(",")));
+    }
+  });
+  it("whatever the encoding of the text, and without a type; every other byte comes back", () => {
+    const latin = (t: string): string => Buffer.from(t, "latin1").toString("base64");
+    const text = `gr\u00fc\u00dfe \u00e9 key ${KEY} caf\u00e9`;
+    for (const type of ["text/plain", "", ";charset=iso-8859-1", "application/octet-stream"]) {
+      expect(u(`data:${type};base64,${latin(text)}`)).toBe(`data:${type};base64,${latin(text.replace(KEY, "[removed]"))}`);
+    }
+    expect(u(`data:;base64,${b64(`{"api_key":"abcdef123456"}`)}`)).toBe(`data:;base64,${b64(`{"api_key":"[removed]"}`)}`);
+    const file = `data:application/octet-stream;base64,${Buffer.from(`\0\x01${KEY}\0`, "latin1").toString("base64")}`;
+    expect(u(file)).toBe(file);
+  });
+  it("a data address without a key, a picture, and one that is broken stay as they are", () => {
+    for (const v of ["data:text/plain,a%20word%2C%20and%20100%25", `data:text/plain;base64,${b64("Grüße, 100 %")}`, `data:image/png;base64,${"iVBORw0KGgo".repeat(20)}`, "data:text/plain,100%", "data:text/plain;base64,***", "data:,"]) expect(u(v)).toBe(v);
+  });
+  it("a member with such a name goes as a link's parameter does, and one that only ends in the word stays", () => {
+    for (const name of ["csrf_token", "csrfToken", "X-CSRF-Token", "xsrf-token", "invite_token", "password_reset_token"]) expect(closed({ [name]: "abc", kept: 1 })).toEqual({ kept: 1 });
+    for (const [name, value] of [["page_token", "abc"], ["nextPageToken", "abc"], ["max_tokens", 9], ["stop_token", "abc"], ["csrf_tokens_issued", 2]] as const) expect(closed({ [name]: value })).toEqual({ [name]: value });
+  });
+  it("an escaped text in a link's parameter is read plain, and a longer name for a token counts too", () => {
+    expect(u(`https://h.example/?q=${encodeURIComponent("password=hunter2hunter2")}&n=1`)).toBe("https://h.example/?q=password%3D[removed]&n=1");
+    expect(u(`https://h.example/?next=${encodeURIComponent(`https://i.example/?api_key=abcdef123456&b=2`)}`)).not.toContain("abcdef123456");
+    for (const name of ["csrf_token", "csrfToken", "xsrf-token", "invite_token", "token"]) expect(u(`https://h.example/?${name}=abc&b=2`)).toBe(`https://h.example/?${name}=[removed]&b=2`);
+    for (const name of ["page_token", "nextPageToken", "continuation-token", "tokens"]) expect(u(`https://h.example/?${name}=abc`)).toBe(`https://h.example/?${name}=abc`);
+    expect(u("https://h.example/?q=a%20b&x=100%")).toBe("https://h.example/?q=a%20b&x=100%");
+  });
+});
