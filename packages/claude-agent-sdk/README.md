@@ -424,11 +424,21 @@ This code keeps the open pause, not the answer. An answer takes the pause out of
 store and resumes the session at once, so a second answer finds nothing. Call
 `endPauses` when a person stops the run, when the run fails, when the session ends or
 when you send it a new message; that message's run also needs `refuseOld`, for example
-`hooks: { PreToolUse: [{ hooks: [refuseOld(askFirst)] }] }`. `answer` replaces your own
-`PreToolUse` hooks for the resumed run: if one of them checks a policy, call it at the
-start of `hook`, and return its `deny`. The code worked for built-in tools and for tools
-of MCP servers inside and outside the process, with the SDK versions we tested from
-0.3.339 to 0.3.358:
+`hooks: { PreToolUse: [{ hooks: [refuseOld(askFirst)] }] }`.
+
+**What your app forbids stays forbidden only if `answer` asks your rule.** It asks the
+`canUseTool` of your options before a yes counts: its no wins, and an error in it is a no.
+Arguments that it changes are not used: refuse the call instead. **Pass `answer` a
+`canUseTool` that holds only your rules, not the one that shows your prompt:** that one
+would ask the person a second time, or wait until the resumed run gives up. Your own
+`PreToolUse` hooks are replaced for the resumed run, and a no of a `PermissionRequest`
+hook does not hold there: put such a rule into `canUseTool`, and for the runs before the
+pause also into a `PreToolUse` hook. A `deny` rule in the settings or in
+`disallowedTools` holds by itself. If you copied an older `answer`, take this one: it did
+not ask your `canUseTool`.
+
+The code worked for built-in tools and for tools of MCP servers inside and outside the
+process, with the SDK versions we tested from 0.3.339 to 0.3.358:
 
 ```ts
 import { randomUUID } from "node:crypto";
@@ -436,7 +446,7 @@ import { isDeepStrictEqual } from "node:util";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import type { HookCallback, Options, SDKMessage, SDKResultMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 
-interface Pause { sessionId: string; callId: string; tool: string; input: unknown }
+interface Pause { sessionId: string; callId: string; tool: string; input: Record<string, unknown> }
 const open = new Map<string, Pause>(); // keep it where your sessions are kept
 const paused = new Set<string>(); // the ids of all calls that a hook ever paused: keep them there too, also after the answer. In memory this is empty after a restart, and then protects nothing
 
@@ -483,12 +493,24 @@ export async function* answer(pauseId: string, allow: boolean, options: Options)
   // If the session has no paused call, Claude Code waits for a message. Then this ends without a result.
   const giveUp = setTimeout(() => first(false), 60_000);
 
+  // Your own rule, asked before the yes counts: why this call must not run, if it must not.
+  const isForbidden = async ({ signal }: { signal: AbortSignal }): Promise<string | undefined> => {
+    try {
+      const own = await options.canUseTool?.(pause.tool, pause.input, { signal, toolUseID: pause.callId, requestId: pause.callId });
+      return own?.behavior === "allow" ? undefined : own?.message ?? "Not allowed.";
+    } catch {
+      return "The rules could not be checked.";
+    }
+  };
+
   // The answer counts for the paused call, once. Every other call waits for a person again.
   const hook: HookCallback = async (event, ...rest) => {
     if (event.hook_event_name !== "PreToolUse" || hookAsked || promptAsked ||
       !isPaused(event.tool_use_id, event.tool_name, event.tool_input)) return askFirst(event, ...rest);
     hookAsked = true;
-    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: allow ? "allow" : "deny" } };
+    const why = !allow ? "Not approved." : options.canUseTool && (await isForbidden(rest[1]));
+    if (why !== undefined) return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } };
+    return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow" } };
   };
 
   // With a message, even an empty one, this run would give up the next call that pauses. Only a tool
@@ -508,10 +530,11 @@ export async function* answer(pauseId: string, allow: boolean, options: Options)
       ...options,
       resume: pause.sessionId,
       hooks: { ...options.hooks, PreToolUse: [{ hooks: [hook] }] },
-      canUseTool: async (tool, input, { toolUseID }) => { // asked if the hook was not, or by an "ask" rule
+      canUseTool: async (tool, input, { toolUseID, signal }) => { // not asked once the hook has said yes: only if the hook was not asked, or by an "ask" rule
         const counts = !promptAsked && isPaused(toolUseID, tool, input);
         if (counts) promptAsked = true;
-        return counts && allow ? { behavior: "allow", updatedInput: input } : { behavior: "deny", message: "Not approved." };
+        const why = !(counts && allow) ? "Not approved." : options.canUseTool && (await isForbidden({ signal }));
+        return why === undefined ? { behavior: "allow", updatedInput: input } : { behavior: "deny", message: why };
       },
     } })) {
       if (message.type === "result") {
