@@ -42,13 +42,15 @@ const isMadeSecret = (name: string, v: JsonValue): boolean => (name === "token" 
 /** Whatever it holds, but for a setting that is on, off or not there. */
 const holds = (v: JsonValue): boolean => v !== null && typeof v !== "boolean";
 
+const REMOVED = "[removed]";
+/** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer. */
+const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v) === REMOVED;
 /** What a provider signed or sealed and needs back unchanged, and the bytes of a file. */
 const isSealed = (name: string, v: JsonValue): boolean =>
-  isText(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && /^[\w+/=-]+$/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v)));
+  isText(v) && !isKey(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && /^[\w+/=-]+$/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v)));
 /** What a tool or a call of one has beside its name: such a name is not an error's. */
 const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments", "input", "callid", "toolcallid"]);
 
-const REMOVED = "[removed]";
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
 /** Bytes. A `data:` address without base64 is a text, and so is one that says base64 and holds something else. */
 const DATA = /^data:(?!text\/)[^,\s]{0,200};base64,[\w+/=%\r\n-]*$|^data:[^,\s]{0,200};base64,[A-Za-z0-9+/=%\r\n]*$|^[A-Za-z0-9+/=\r\n]{400,}$/;
