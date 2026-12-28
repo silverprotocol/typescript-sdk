@@ -79,6 +79,7 @@ describe("publicNative: a member named for a credential", () => {
     { headers: [{ name: "authorization", value: KEY }] }, { headers: [{ key: "x-api-key", value: [KEY] }] }, { url: `https://bob:${KEY}@h.example/x` }, { url: `https://h.example/x?a=1&api_key=${KEY}&b=2` },
     { note: `data:text/plain,sk-proj-${KEY}abcdefghijklmnop` }, { note: `data:text/plain;base64,sk-proj-${KEY}abcdefghijklmnop` }, { note: `data:application/json,{"apiKey":"${KEY}abcdef"}` },
     { url: `https://h.example/x?token=${KEY}&b=1` }, { url: `https://h.example/#token=${KEY}` }, { parameters: { apiKey: KEY, path: "a" } }, { inputSchema: { properties: { password: KEY } } },
+    ...["signature", "thoughtSignature", "thought_signature", "encrypted_content", "redactedThinking"].flatMap((name) => [`sk-proj-${KEY}abcdefghijklmnop`, `AIza${KEY}abcdefghijklmnop`].map((key) => ({ part: { [name]: key } }))),
     { data: `authorization: ${KEY}abcdefgh1` }, { signature: `not one: Bearer ${KEY}abcdefgh1` },
     { note: `sent authorization: ${KEY}abcdefgh1` }, { body: JSON.stringify({ apiKey: KEY }) },
   ];
@@ -104,6 +105,7 @@ describe("publicNative: what stays as it is", () => {
     ["data of a drawing", { image: "data:image/svg+xml,%3Csvg%20a='b'%3E", font: "data:;base64,AAAA" }],
     ["data of a picture", { image: `data:image/png;base64,${"iVBORw0KGgo/token+Bearer".repeat(40)}` }],
     ["a signature and sealed text", { thoughtSignature: "AIza/sk-ant-api03-abcdefghijklmnopqrstu+AKIAFAKEFAKEFAKEFAKE=", part: { thought_signature: "eyJhbGciOiJ/sk-abcdefghijklmnopqrstuvwxyz0123", signature: "a+sk-abcdefghijklmnopqrstuvwxyz0123", encrypted_content: "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123" } }],
+    ["a signature that begins or ends like a key", { signature: `sk-${"aB3-_".repeat(80)}`, part: { thoughtSignature: "AIzaSyD0abcdefghijklmnopqrstuvwxyz01+/Zz==", thought_signature: "Zz/sk-abcdefghijklmnopqrstuvwxyz0123" } }],
     ["the bytes of a file", { inlineData: { mimeType: "image/png", data: `${"iVBORw0KGgo".repeat(8)}/AKIAFAKEFAKEFAKEFAKE/${"A".repeat(20)}` } }],
     ["a plain list", { names: ["password", "api_key", "token", "oauth"], pairs: [["a", "b"], ["c", "d"]] }],
     ["values of every kind", { a: [1, null, true, "", {}, []], b: { c: 0.5 } }],
