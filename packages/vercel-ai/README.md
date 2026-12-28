@@ -248,6 +248,13 @@ and private data included. OpenAI's is sealed and in `opaque`. To send Anthropic
 clients, create the normalizer with `carrySummary: true`; it is then in `text`. Don't show it
 as an answer.
 
+### The tools of a server that Anthropic connects to
+
+With Anthropic's own MCP connection, the provider lists every tool of the server. Clients get
+the sign that there is a list, with the server's name, as an `ext.vercel.frame`. The tools stay
+on your server, unless you turn on `includeRawChunks` (see below). To send them to all clients,
+create the normalizer with `carryToolList: true`.
+
 ### If a run fails
 
 **Your clients get a fixed text, not the reason.** The reason can quote the request, with an
