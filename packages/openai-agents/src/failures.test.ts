@@ -296,4 +296,25 @@ describe("one native with many long texts that nobody knows", () => {
     expect(events.filter((e) => e.type === "ext.openai.unparsed")).toHaveLength(6);
     expect(passed(events)).toBe(2);
   });
+
+  it("one long text is read once: it goes out whole, wherever it stands", () => {
+    const text = `data:text/plain,${"some words ".repeat(54_545)}end`; // 600,000 characters: a second reading would leave it out
+    const odd: JsonValue = { type: "odd", v: text };
+    const opened = [
+      model({ type: "response.created", response: { id: "r" } }),
+      model({ type: "response.output_item.added", output_index: 0, item: { type: "function_call", id: "f", call_id: "c", name: "t", arguments: "" } }),
+      model({ type: "response.completed", response: { id: "r", status: "completed", output: [] } }),
+    ];
+    const item = (name: string, rawItem: JsonValue): JsonValue => ({ type: "run_item_stream_event", name, item: { type: "an_item", rawItem } });
+    for (const [before, native] of [
+      [[], raw({ type: "response_done", response: { id: "a", usage: {}, output: [{ type: "message", role: "assistant", content: [odd] }] } })],
+      [opened, item("tool_output", { type: "function_call_result", callId: "c", name: "t", status: "completed", output: [odd] })],
+      [[], { type: "odd_event", v: text }],
+      [[], item("an_odd_name", odd)],
+    ] satisfies [JsonValue[], JsonValue][]) {
+      const n = createOpenaiNormalizer({ invokeId: "i" });
+      before.forEach((e) => n.push(e));
+      expect(JSON.stringify(n.push(native))).toContain(text);
+    }
+  });
 });
