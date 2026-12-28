@@ -3304,10 +3304,11 @@ describe("createAdkNormalizer — adk 2.6.0 LlmResponse and EventActions members
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
-  it("carries setModelResponse and compaction in the actions provider-raw block", () => {
+  it("carries setModelResponse in the actions provider-raw block, and of a compaction the times alone", () => {
     const compaction = { startTimestamp: 1797390000000, endTimestamp: 1797390500000, compactedContent: { role: "model", parts: [{ text: "Earlier: the user asked for a refund." }] } };
-    const out = run([final({ actions: { setModelResponse: { answer: "x", items: [1, 2] }, compaction } })]);
-    expect(findProviderRawWith(out, "setModelResponse")?.block.raw).toEqual({ setModelResponse: { answer: "x", items: [1, 2] }, compaction: { startTimestamp: 1797390000000, endTimestamp: 1797390500000 } });
+    const out = run([final({ actions: { setModelResponse: { answer: "x", items: [1, 2] } } })]);
+    expect(findProviderRawWith(out, "setModelResponse")?.block.raw).toEqual({ setModelResponse: { answer: "x", items: [1, 2] } });
+    expect(findProviderRawWith(run([event([], { actions: { compaction } })]), "compaction")?.block.raw).toEqual({ compaction: { startTimestamp: 1797390000000, endTimestamp: 1797390500000 } });
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
