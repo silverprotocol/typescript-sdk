@@ -85,22 +85,25 @@ const TEXT_TYPE = /^\s*data:(?:text\/|message\/|[;,]|[^,;]{0,100}(?:json|xml|yam
  *  the sign for "escape". */
 const ANY_TYPE = /^\s*data:(?:application|binary)\/octet-stream[;,]/i;
 const NO_TEXT = /[\0-\x08\x0e-\x1a\x1c-\x1f\x7f]/;
-/** Reading takes about half a second for a million characters, and a file can come this way. Above it, as if it were bytes. */
-const MOST = 500_000;
-const isData = (v: string): boolean => v.length <= MOST && /^\s*data:[^,]{0,300},/i.test(v);
+/** Reading takes up to a second or two for this many characters. A longer text is not passed on unread: it is left out. */
+const MOST = 5_000_000;
+const isData = (v: string): boolean => /^\s*data:[^,]{0,300},/i.test(v);
 /** A `data:` address that holds a text: its text without keys, in the form it came in. */
 function dataText(v: string): string {
   const [, head, body] = /^(\s*data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
-  if (!/;base64,$/i.test(head!)) return head + unescaped(body!, publicErrorText);
+  const isLong = v.length > MOST;
+  if (isLong && !ANY_TYPE.test(v)) return REMOVED;
+  if (!/;base64,$/i.test(head!)) return isLong ? REMOVED : head + unescaped(body!, publicErrorText);
   try {
     // Each byte as one character: a key has only signs of ASCII, and all other bytes go back as they came, whatever
     // encoding the text has.
     const bytes = atob(decodeURIComponent(body!));
     if (ANY_TYPE.test(v) && NO_TEXT.test(bytes)) return v;
+    if (isLong) return REMOVED;
     const cleaned = publicErrorText(bytes);
     return cleaned === bytes ? v : head + btoa(cleaned);
   } catch {
-    return head + publicErrorText(body!); // it says base64 and holds something else
+    return isLong ? REMOVED : head + publicErrorText(body!); // it says base64 and holds something else
   }
 }
 

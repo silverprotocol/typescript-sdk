@@ -315,3 +315,30 @@ describe("publicErrorText: any text, quickly", () => {
     expect(slow).toEqual([]);
   }, 240_000);
 });
+
+describe("publicErrorText: a text with colour signs", () => {
+  const KEY = `sk-proj-${"a1B2".repeat(12)}`;
+  const signs = ["\x1b[31m", "\x1b[1;31m", "\x1b[0m\x1b[33m", "\\u001b[31m", "\\x1b[31m", "\\033[31m", "\\e[31m"];
+  it.each(signs)("hides no key: %j", (on) => {
+    const off = "\x1b[0m";
+    for (const [text, clean] of [
+      [`${on}${KEY}${off}`, "[removed]"],
+      [`Error${on}${KEY}${off} was refused`, "Error [removed] was refused"],
+      [`key=${on}${KEY}${off}`, "key=[removed]"],
+      [`${on}password${off}=${on}hunter2${off}`, "password=[removed]"],
+      [`Authorization: Bearer ${on}abc123def456ghi789${off}`, "Authorization: Bearer [removed]"],
+      [`failed with ${on}Bearer${off} ${on}abc123def456ghi789${off}`, "failed with Bearer [removed]"],
+      [`${on}sk-${off}${KEY.slice(3)}`, "[removed]"],
+    ] as const) expect(publicErrorText(text), text).toBe(clean);
+  });
+  it("without a key it comes back as it is, colours and all", () => {
+    for (const on of signs) expect(publicErrorText(`${on}Error:\x1b[0m the file is gone, 100 % \\e[ x`)).toBe(`${on}Error:\x1b[0m the file is gone, 100 % \\e[ x`);
+  });
+  it("a long text of signs takes no longer than its length asks for", () => {
+    for (const unit of ["\x1b[31m", "\x1b[", "\\", "\\u001b[", "\x1b[0;", "a\x1b[0m"]) {
+      const time = (n: number): number => { const text = unit.repeat(n); const from = performance.now(); publicErrorText(text); return performance.now() - from; };
+      time(1_000);
+      expect(time(100_000), unit).toBeLessThan(5_000);
+    }
+  });
+});

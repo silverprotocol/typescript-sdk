@@ -366,8 +366,8 @@ stays. Such marks are known by name: a paging parameter with another name that e
 is removed. For a member,
 only a list of names counts and not how its name ends, because it's data that a client may need;
 the text of an error is only read. A value that is a `data:` address with a text in it is read
-too, also in base64, in the usual forms and up to 500,000 characters: not a text in UTF-16, and
-not one of a type that doesn't say that it's a text. A link in content that a package does know,
+too, also in base64, in the usual forms. A very large one is left out, and a text in another
+form is passed on as it is, so don't put keys where a text can repeat them. A link in content that a package does know,
 like a tool's result, is sent as it is.
 
 What it can't know stays in the text:
