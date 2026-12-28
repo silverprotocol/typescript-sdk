@@ -33,6 +33,7 @@
  * returns — graceful, never throws (SPEC §8.0). Stable ids derive from the SDK ids
  * (`message.id`, block `id`, `tool_use_id`).
  */
+import { withoutAddedText } from "./added-text.js";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
   AgBlock,
@@ -53,6 +54,7 @@ import {
   type ToolOutcome,
   AGJSON_VERSION,
   checkCarryErrorText,
+  UnsupportedOptionError,
   checkTargetRevision,
   publicErrorCode,
   publicErrorText,
@@ -1812,6 +1814,14 @@ export interface ClaudeNormalizerOptions {
    * @beta
    */
   carryErrorText?: boolean;
+  /**
+   * `true` lets clients read the messages that Claude Code writes itself for the model, such as
+   * a skill's text. Left out, a client learns only that one came. Any other value throws an
+   * `UnsupportedOptionError` here.
+   *
+   * @beta
+   */
+  carryAgentInstructions?: boolean;
 }
 
 /**
@@ -4587,9 +4597,13 @@ function rememberFrame(frame: unknown): unknown {
 export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): Normalizer {
   checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   checkCarryErrorText(options.carryErrorText);
+  const instructions: unknown = options.carryAgentInstructions;
+  if (instructions !== undefined && typeof instructions !== "boolean") throw new UnsupportedOptionError("carryAgentInstructions", "true or false");
   let stem = options.invokeId;
   const invokeStem = (): string => (stem ??= `claude_${mintInvokeNonce()}`);
-  return withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame, errorMessages: options.carryErrorText === true });
+  const guarded = withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame, errorMessages: options.carryErrorText === true });
+  if (options.carryAgentInstructions === true) return guarded;
+  return { push: (native) => withoutAddedText(guarded.push(native)), flush: () => withoutAddedText(guarded.flush()) };
 }
 
 export default createClaudeNormalizer;

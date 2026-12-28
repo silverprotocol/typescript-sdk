@@ -306,7 +306,7 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
           : // `opts.threadId` pins one thread across the invokes of a pair (c20:
             // a deferred call and its forked resume carry different session
             // ids, so without it each invoke folds on its own thread).
-            createClaudeNormalizer({ carryErrorText: true, invokeId: "claude", ...(opts.threadId !== undefined ? { threadId: opts.threadId } : {}) });
+            createClaudeNormalizer({ carryErrorText: true, carryAgentInstructions: true, invokeId: "claude", ...(opts.threadId !== undefined ? { threadId: opts.threadId } : {}) });
   const agjson: JsonValue[] = [];
   for (const event of native) {
     for (const e of normalizer.push(event)) {

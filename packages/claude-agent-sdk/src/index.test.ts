@@ -8,7 +8,7 @@ import createNormalizer, { type ClaudeNormalizerOptions, CLAUDE_HOST_ERROR_TYPE,
 
 // These tests look at where each frame's content goes, the words of a failure
 // among it, so they ask for those words. failure-words.test.ts has the default.
-const createClaudeNormalizer = (options: ClaudeNormalizerOptions = {}) => createNormalizer({ carryErrorText: true, ...options });
+const createClaudeNormalizer = (options: ClaudeNormalizerOptions = {}) => createNormalizer({ carryErrorText: true, carryAgentInstructions: true, ...options });
 
 // Types DERIVED from SDKMessage so the fixtures track the EXACT Anthropic SDK the
 // Claude Agent SDK bundles (a root-level @anthropic-ai/sdk copy may differ).

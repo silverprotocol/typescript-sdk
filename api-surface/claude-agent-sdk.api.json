@@ -17,7 +17,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface ClaudeNormalizerOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n}"
+      "export interface ClaudeNormalizerOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    carryAgentInstructions?: boolean;\n}"
     ]
   },
   "PACKAGE": {
