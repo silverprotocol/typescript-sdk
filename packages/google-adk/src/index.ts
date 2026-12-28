@@ -2842,33 +2842,38 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
 }
 
 /**
- * An event of a summary that ADK had a model write of older conversation, without the summary's text. It is taken out
- * before anything reads the event, so it is in no block, in no event for an unreadable native and in no error. What
- * stays says that there was a summary, and the times it covers. ADK marks such an event with `isCompacted` and a copy
- * of the text, or with a record in its actions; it holds no answer. Any other event is passed on as it came.
+ * An event of a summary that ADK had a model write of older conversation, as the sign that goes to the clients. It is
+ * made before anything reads the event, and holds only what is listed here: who wrote it and in which run, the times it
+ * covers, and its token counts. So nothing else of the event goes out, wherever a compactor put the text. ADK marks such
+ * an event with `isCompacted` and a copy of the text, or with a record in its actions; it holds no answer. A mark that
+ * can't be read counts as one. Any other event is passed on as it came.
  */
 function withoutSummary(native: unknown): unknown {
-  // A member that throws is no sign: the facet leaves it out too.
-  const read = (from: unknown, key: string): unknown => {
+  let unread = false;
+  const read = (from: unknown, key: string, isMark = false): unknown => {
     try {
       return typeof from === "object" && from !== null ? Reflect.get(from, key) : undefined;
     } catch {
+      unread ||= isMark;
       return undefined;
     }
   };
   const there = (value: unknown): boolean => (typeof value === "string" && value !== "") || (typeof value === "object" && value !== null); // a number or a yes holds no text
-  const isSummary = read(native, "isCompacted") === true || there(read(native, "compactedContent")) || there(read(native, "compacted_content")) || there(read(read(native, "actions"), "compaction"));
-  if (!isSummary) return native;
-  const event = toJsonValueSafe(native);
-  if (!isJsonObject(event)) return event;
-  const without = (value: { readonly [k: string]: JsonValue }): { [k: string]: JsonValue } => Object.fromEntries(Object.entries(value).filter(([key]) => key !== "compactedContent" && key !== "compacted_content"));
-  const { content, actions, ...rest } = without(event);
-  const record = isJsonObject(actions) ? actions["compaction"] : undefined;
-  const parts = isJsonObject(content) && Array.isArray(content["parts"]) ? content["parts"].filter((part) => isJsonObject(part) && !Object.hasOwn(part, "text")) : [];
+  const record = read(read(native, "actions"), "compaction", true);
+  const isCompacted = read(native, "isCompacted", true) === true;
+  const copies = ["compactedContent", "compacted_content"].map((key) => read(native, key, true));
+  if (!isCompacted && !there(record) && !copies.some(there) && !unread) return native;
+  const only = (from: unknown, type: "string" | "number" | "boolean", keys: readonly string[]): { [k: string]: JsonValue } =>
+    Object.fromEntries(keys.flatMap((key): [string, JsonValue][] => {
+      const value = read(from, key);
+      return typeof value === type && (typeof value !== "number" || Number.isFinite(value)) ? [[key, value as JsonValue]] : [];
+    }));
+  const usage = only(read(native, "usageMetadata"), "number", ["promptTokenCount", "cachedContentTokenCount", "candidatesTokenCount", "thoughtsTokenCount", "toolUsePromptTokenCount", "totalTokenCount"]);
   return {
-    ...rest,
-    ...(isJsonObject(actions) ? { actions: record === undefined ? actions : { ...actions, compaction: isJsonObject(record) ? without(record) : {} } } : {}),
-    ...(isJsonObject(content) && parts.length > 0 ? { content: { ...content, parts } } : {}),
+    ...only(native, "string", ["id", "invocationId", "author", "branch"]),
+    ...only(native, "number", ["timestamp", "startTime", "endTime"]),
+    ...only(native, "boolean", ["isScratchpad"]),
+    ...(Object.keys(usage).length > 0 ? { usageMetadata: usage } : {}),
     isCompacted: true,
   };
 }

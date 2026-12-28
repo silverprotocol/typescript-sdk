@@ -78,25 +78,43 @@ describe("the text of a summary stays on the server", () => {
       }
   });
 
-  it("a member that throws takes only itself out, of a summary as of any other event", () => {
-    const throwing = (e: Obj, key: string): object => Object.defineProperty({ ...e }, key, { enumerable: true, get: () => { throw new Error(TEXT); } });
-    const full = { ...answer, customMetadata: { mine: 1 }, usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 1, totalTokenCount: 6 }, actions: { stateDelta: { k: 1 } } };
-    for (const key of ["customMetadata", "actions", "content", "isCompacted", "compactedContent", "usageMetadata"]) {
-      const { [key]: _gone, ...rest } = full as Obj;
-      expect(byDefault([throwing(full, key)]).text, key).toBe(byDefault([rest]).text);
-      const { messages, events } = byDefault([throwing({ ...full, ...summary() }, key), answer]);
-      expect(messages.flatMap((m) => m.content), key).toContainEqual(SIGN);
-      expect(events.some((e) => e.type === "state.delta"), key).toBe(key !== "actions");
-    }
+  it("nothing else of such an event goes out, wherever the text is, and its tokens count", () => {
+    const deep = { any: [{ text: TEXT }] };
+    const places: Obj[] = [
+      { actions: { stateDelta: { memo: TEXT } } }, { actions: { artifactDelta: deep, renderUiWidgets: [deep], setModelResponse: deep, transferToAgent: TEXT } }, { actions: { compaction: { ...RECORD, note: TEXT, startTimestamp: TEXT } } },
+      { customMetadata: deep }, { customMetadata: { "a2a:response": deep } }, { errorCode: TEXT, errorMessage: TEXT }, { groundingMetadata: deep }, { citationMetadata: deep }, { output: deep }, { route: TEXT }, { nodeInfo: { path: TEXT } }, { longRunningToolIds: [TEXT] },
+      { modelVersion: TEXT }, { interactionId: TEXT }, { finishReason: TEXT }, { startTime: TEXT, endTime: deep, isScratchpad: TEXT }, { usageMetadata: { promptTokenCount: 5, note: TEXT } }, { inputTranscription: { text: TEXT, finished: true } }, { outputTranscription: { text: TEXT, finished: true } }, { aMemberOfTomorrow: TEXT },
+    ];
+    const parts: JsonValue[] = [
+      { functionCall: { id: "c", name: "save", args: deep } }, { functionResponse: { id: "c", name: "save", response: deep } }, { executableCode: { code: TEXT, language: "PYTHON" } }, { codeExecutionResult: { outcome: "OUTCOME_OK", output: TEXT } },
+      { inlineData: { mimeType: "text/plain", data: TEXT } }, { fileData: { fileUri: TEXT, mimeType: "text/plain" } }, { text: TEXT, thought: true }, { aPartOfTomorrow: TEXT },
+    ];
+    const signs = [{ isCompacted: true }, { compactedContent: TEXT }, { compacted_content: TEXT }, { actions: { compaction: RECORD } }] as Obj[];
+    for (const sign of signs)
+      for (const extra of [...places, ...parts.map((part): Obj => ({ content: { role: "model", parts: [part] } }))]) {
+        const both = { ...sign, ...extra, ...("actions" in sign || "actions" in extra ? { actions: { ...(sign["actions"] as Obj | undefined), ...(extra["actions"] as Obj | undefined) } } : {}) };
+        const native: Obj = { invocationId: "i", author: "system", ...both };
+        const before = JSON.stringify(native);
+        const { messages, events } = byDefault([native, answer]);
+        expect(messages.flatMap((m) => m.content).filter((b) => b.type !== "provider-raw"), before).toEqual([SIGN, { type: "text", text: "Here you go." }]);
+        expect(events.filter((e) => ["state.delta", "error", "tool.start", "tool.done", "ext.google.unparsed"].includes(e.type)), before).toEqual([]);
+        expect(JSON.stringify(native)).toBe(before);
+      }
+    const usage = byDefault([summary([{ text: TEXT }], { usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 20, totalTokenCount: 120 } }), answer]).events.at(-1);
+    expect(usage).toMatchObject({ type: "turn.done", usage: { inputTokens: 100, outputTokens: 20 } });
   });
 
-  it("what else such an event holds goes on, and the app's event is not changed", () => {
-    const native = summary([{ text: TEXT }, { inlineData: { mimeType: "image/png", data: "AA==" } }], { customMetadata: { mine: 1 } });
-    const before = JSON.stringify(native);
-    const { messages, text } = byDefault([native, answer]);
-    expect(messages[0]?.content.map((b) => b.type)).toEqual(expect.arrayContaining(["image", "compaction"]));
-    expect(text).toContain('"customMetadata":{"mine":1}');
-    expect(JSON.stringify(native)).toBe(before);
+  it("a mark that can't be read counts as one; any other member that throws takes only itself out", () => {
+    const throwing = (e: Obj, key: string): object => Object.defineProperty({ ...e }, key, { enumerable: true, get: () => { throw new Error(TEXT); } });
+    const full: Obj = { ...answer, customMetadata: { mine: 1 }, usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 1, totalTokenCount: 6 } };
+    for (const key of ["customMetadata", "actions", "content", "usageMetadata"]) {
+      const { [key]: _gone, ...rest } = full;
+      expect(byDefault([throwing(full, key)]).text, key).toBe(byDefault([rest]).text);
+      expect(byDefault([throwing(summary(), key), answer]).messages.flatMap((m) => m.content), key).toContainEqual(SIGN);
+    }
+    const said = event([{ text: TEXT }]);
+    for (const marked of [throwing(said, "isCompacted"), throwing(said, "compactedContent"), throwing(said, "compacted_content"), { ...said, actions: throwing({}, "compaction") }])
+      expect(byDefault([marked, answer]).messages.flatMap((m) => m.content)).toContainEqual(SIGN);
   });
 });
 
