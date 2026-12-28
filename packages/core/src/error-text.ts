@@ -142,11 +142,19 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   ...KEYS,
 ];
 
+/** The signs with which a program colours its output, also as a log in JSON or a source text writes them. */
+const COLOURS = /(?:(?:\x1b|\\(?:u001b|x1b|033|e))\[[0-9;]{0,20}[A-Za-z])+/gi;
+const WORD = /\w/;
+/** Without them. Between two words a space stands for one, so that a key after it is still the start of a word. */
+const withoutColours = (text: string): string =>
+  text.replace(COLOURS, (signs: string, at: number) => (WORD.test(text.charAt(at - 1)) && WORD.test(text.charAt(at + signs.length)) ? " " : ""));
+
 /**
  * The text of an error as it may go into an event: a text in which Node repeats
  * a header or an address is replaced whole by {@link INVALID_REQUEST_TEXT}, and
  * known forms of keys, tokens and passwords in any other text by `[removed]`.
- * An ordinary reason comes back as it is. Never throws.
+ * An ordinary reason comes back as it is. Never throws. A text with colour signs
+ * is read without them, and loses them only if something is removed.
  *
  * For any text a package knows to be about a failure, wherever it stands. Not
  * for what a tool or a model wrote: that is content.
@@ -156,6 +164,11 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
 export function publicErrorText(text: string): string {
   if (typeof text !== "string") return "";
   try {
+    const plain = withoutColours(text);
+    if (plain !== text) {
+      const cleaned = publicErrorText(plain);
+      if (cleaned !== plain) return cleaned;
+    }
     if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
     if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
     let out = text;

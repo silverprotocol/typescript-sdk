@@ -192,12 +192,18 @@ describe("publicNative: a text in an address, and more names for a token", () =>
   it("a form, a space before the address, and a coloured log", () => {
     expect(u(`data:application/x-www-form-urlencoded;base64,${b64("user=ann&password=hunter2hunter2")}`)).toBe(`data:application/x-www-form-urlencoded;base64,${b64("user=ann&password=[removed]")}`);
     expect(u(` \ndata:text/plain;base64,${b64(KEY)}`)).toBe(` \ndata:text/plain;base64,${b64("[removed]")}`);
-    expect(u(`data:application/octet-stream;base64,${b64(`\x1b[31mkey ${KEY}\x1b[0m`)}`)).toBe(`data:application/octet-stream;base64,${b64("\x1b[31mkey [removed]\x1b[0m")}`);
+    expect(u(`data:application/octet-stream;base64,${b64(`\x1b[31mkey ${KEY}\x1b[0m`)}`)).toBe(`data:application/octet-stream;base64,${b64("key [removed]")}`);
   });
-  it("above half a million characters it isn't read", () => {
+  it("a long one is read as well, and above five million characters a text is left out and bytes stay", { timeout: 120_000 }, () => {
     const long = (n: number): string => `data:text/csv;base64,${b64(`${KEY} ${"a,".repeat(n)}`)}`;
     expect(u(long(180_000))).toBe(`data:text/csv;base64,${b64(`[removed] ${"a,".repeat(180_000)}`)}`);
-    expect(u(long(200_000))).toBe(long(200_000));
+    expect(u(long(400_000))).toBe(`data:text/csv;base64,${b64(`[removed] ${"a,".repeat(400_000)}`)}`);
+    expect(u(long(2_000_000))).toBe("[removed]");
+    expect(u(`data:text/plain,${"a%20".repeat(1_300_000)}`)).toBe("[removed]");
+    const bytes = `data:application/octet-stream;base64,${Buffer.alloc(4_000_000, 7).toString("base64")}`;
+    expect(u(bytes)).toBe(bytes);
+    const picture = `data:image/png;base64,${"iVBORw0KGgo".repeat(500_000)}`;
+    expect(u(picture)).toBe(picture);
   });
   it("a data address without a key, a picture, and one that is broken stay as they are", () => {
     for (const v of ["data:text/plain,a%20word%2C%20and%20100%25", `data:text/plain;base64,${b64("Grüße, 100 %")}`, `data:image/png;base64,${"iVBORw0KGgo".repeat(20)}`, "data:text/plain,100%", "data:text/plain;base64,***", "data:,"]) expect(u(v)).toBe(v);
