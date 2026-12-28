@@ -132,6 +132,17 @@ limit, for input that doesn't fit the tool's schema, and for an MCP result with
 If a client has to know, let the tool catch its own errors and return a result that says so,
 for example `{ ok: false, reason: "…" }`.
 
+**A call that the user refused isn't marked as refused in this version,** so don't show from the
+events alone what became of an approval. Your server knows the answer: tell your clients from
+there.
+
+| Refused call | `outcome` | What the result holds |
+| --- | --- | --- |
+| Function | `ok` | "Tool execution was not approved.", or your app's text |
+| Shell, patch | `error` | the same |
+| Computer | `ok` | an empty picture, as if it had run |
+| Hosted MCP | `ok` | nothing, the same as for a yes |
+
 ## Images and files in tool results
 
 By default this version leaves out the image and file parts of a function tool's
