@@ -340,7 +340,9 @@ jobs:
           #     before its file is there, and an install then ends in a 404. A
           #     fresh publish can take several minutes to reach npm's read
           #     replicas (0.6.4, run 35841775022: ETARGET for >6 min, then fine).
-          #     The query keeps a cached 404 from being asked for again.
+          #     The address is the one that npm itself asks for, without a query:
+          #     if an edge still holds a 404 for it, the install would get that
+          #     too, so a check that goes around the cache would pass too early.
           #     `--prefer-online` revalidates npm's local packument cache, which
           #     would otherwise keep serving the pre-publish metadata between
           #     attempts. Still not visible after the budget ⇒ WARNING, exit 0:
@@ -357,14 +359,14 @@ jobs:
             for p in $PKGS; do
               got=$(npm view --prefer-online "@silverprotocol/$p@$VER" version 2>/dev/null || true)
               if [ "$got" != "$VER" ]; then missing="$missing $p"; continue; fi
-              curl -sfI -o /dev/null "${REGISTRY:-https://registry.npmjs.org}/@silverprotocol/$p/-/$p-$VER.tgz?attempt=$attempt" || missing="$missing $p(file)"
+              curl -sfI -o /dev/null "${REGISTRY:-https://registry.npmjs.org}/@silverprotocol/$p/-/$p-$VER.tgz" || missing="$missing $p(file)"
             done
             if [ -z "$missing" ]; then visible=1; break; fi
             echo "@$VER not visible yet for:$missing (registry propagation) — attempt $attempt/$attempts, retrying in ${PROPAGATION_SLEEP:-30}s"
             sleep "${PROPAGATION_SLEEP:-30}"
           done
           if [ "$visible" -ne 1 ]; then
-            echo "::warning::published @$VER, but after ~$((attempts / 2)) min the registry still did not show:$missing. Consumer smoke SKIPPED; re-run this job, or verify by hand: npm view @silverprotocol/<pkg>@$VER version"
+            echo "::warning::Consumer smoke SKIPPED: @$VER is published, but after ~$((attempts / 2)) min npm did not serve:$missing. Check it by hand before anything is announced: re-run this job, or install @silverprotocol/<pkg>@$VER"
             exit 0
           fi
           mkdir -p /tmp/consumer-smoke && cd /tmp/consumer-smoke
