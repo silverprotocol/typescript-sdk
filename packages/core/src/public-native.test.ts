@@ -172,6 +172,13 @@ describe("an address that holds another one, escaped", () => {
       expect(out).toBe(address(inner.replace(/q8Zk\w+|AIza\w+/, "REMOVED")).replace("REMOVED", "[removed]"));
     }
   });
+  it("with the sign after the name as it is", () => {
+    const start = once("https://g.test/v1?");
+    for (const [text, clean] of [[`access_token=${made}`, "access_token=[removed]"], [`a=b&access_token=${made}&n=1`, "a=b&access_token=[removed]&n=1"], [`password=hunter2%26n%3D1`, "password=[removed]%26n%3D1"], [`x%26api_key=${made}`, "x%26api_key=[removed]"]]) {
+      for (const before of ["https://p.test/?url=", "https://p.test/get/"]) expect(read(before + start + text)).toBe(before + start + clean);
+    }
+    for (const stays of [`page_token=${made}`, `X-Amz-Security-Token=${made}`, "token=word", "max_tokens=8192"]) expect(read(`https://p.test/get/${start}${stays}`)).toBe(`https://p.test/get/${start}${stays}`);
+  });
   it("a signed link and the mark of a page stay", () => {
     for (const inner of [`https://s3.test/f?X-Amz-Security-Token=${made}&X-Amz-Signature=${made}`, `https://g.test/list?page_token=${made}&next=1`]) expect(read(`https://p.test/?url=${once(inner)}`)).toBe(`https://p.test/?url=${once(inner)}`);
   });
