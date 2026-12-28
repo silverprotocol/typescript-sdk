@@ -290,12 +290,15 @@ Before you resume a session with a parked call:
 
 - **Decide the call on every resume.** Your hook returns `allow` or `deny` for it.
   Do not resume while the decision is open.
-- **Send no other message first.** If a message reaches the session while the call
-  is parked, Claude Code drops the call: a later yes runs nothing, and the run
-  still ends as a success. Keep the message until no call is parked.
-- **Resume with `answer`** from the example in "Answering an approval". It sends a message
-  only where Claude Code needs one. With a message, even an empty string, Claude Code drops
-  the next parked call if the resumed run pauses again, and a yes for that one runs nothing.
+- **Send no other message first.** With a message, Claude Code asks your hook about the
+  parked call again. If your hook or your permission rules let the call run, **it runs,
+  although nobody has answered.** If they don't, a later yes can run nothing, and the
+  run still ends as a success. Keep the message until no call is parked, or refuse the
+  old call with `refuseOld` from the example in "Answering an approval".
+- **Resume with `answer`** from the example in "Answering an approval". It sends a
+  message only where Claude Code needs one. With a message, even an empty string, the
+  resumed run does not wait at the next call that pauses: Claude Code gives that call up
+  in the same run, without asking your hook again, and a yes for it runs nothing.
   Without one, a tool made with `createSdkMcpServer` does not run.
 - **Only one call of a response stays parked.** If your hook defers two, SDK
   0.3.358 keeps the first; 0.3.348 and 0.3.292 keep the last. The other call gets
@@ -386,30 +389,41 @@ With the Claude Agent SDK:
   two calls. The stream can then show other arguments than those that run. SDK 0.3.358 pauses
   neither.
 - **With `canUseTool`** the stream has no ask, so your app makes the ask and its id.
-- **No part of a client's message can answer a paused call here.** Only your hook and
-  `canUseTool` can. But a message, also one that says "yes", makes Claude Code drop the paused
-  call.
+- **No part of a client's message can answer a paused call here.** Only your hook,
+  `canUseTool` and your permission rules can. But any message, also one that says "no",
+  ends the wait: Claude Code then asks them again, and runs the call if they let it.
+- **So use `refuseOld(askFirst)` from the example in every run that you start with a
+  message.** It refuses each call that was paused before, by its id. Without it, such a
+  call can run without a yes, or a second time. Other hooks of yours can stand beside
+  it: a refusal wins over what they and your rules allow. If one of them pauses calls
+  itself, it has to store their ids first, as `askFirst` does, and stand inside
+  `refuseOld` too.
 - **Never pass on an object that a client sent, only its text.** Up to SDK 0.3.345 such an
   object could change what the session is allowed to do.
-- **Stop needs `endPauses`** from the example, and so does a run that failed. Neither ends a
-  pause by itself: an answer that came later still ran the call. Call `endPauses` and nothing
-  else. A no is not a way to stop: it resumes the session, the model gets a turn, and a tool
-  that your hook lets pass can run.
-- **After a stop, the person's next message starts the agent again.** Claude Code drops the
-  paused call, but tools that your hook lets pass can run. It names the dropped call once more,
-  in the first result after that message, so pass every result to `savePause`: the next result
-  ends that pause.
-- **If Claude Code ends while an approved call is running,** a resume without a message asks
-  for the same call again, and a second yes runs it twice. Check first whether it ran. For a
-  yes that is still being carried out when a person stops the run, see "Stopping a run".
+- **Stop needs `endPauses`** from the example, and so does a run that failed. Neither
+  ends a pause by itself: an answer that came later still ran the call. `endPauses` ends
+  the question in your app only. Claude Code does not hear of it, so the next message
+  needs `refuseOld` as well. Do nothing else to stop. A no is not a way to stop: it
+  resumes the session, the model gets a turn, and a tool that your hook lets pass can
+  run.
+- **After a stop, the person's next message starts the agent again,** and tools that
+  your hook lets pass can run, the paused call too without `refuseOld`. Claude Code can
+  name the old call once more, in the first result after that message, so pass every
+  result to `savePause`: the next result ends that pause.
+- **If Claude Code ends before the turn of an approved call has ended,** also when you
+  have seen the call's result, a resume asks for the same call again, and a second yes
+  runs it twice. Check first whether it ran. For a yes that is still being carried out
+  when a person stops the run, see "Stopping a run".
 
-This code keeps the open pause, not the answer. An answer takes the pause out of the store
-and resumes the session at once, so a second answer finds nothing. Call `endPauses` when a
-person stops the run, when the run fails, when the session ends or when you send it a new
-message. `answer` replaces your own `PreToolUse` hooks for the resumed run: if one of them
-checks a policy, call it at the start of `hook`, and return its `deny`. The code worked for
-built-in tools and for tools of MCP servers inside and outside the process, with the SDK
-versions we tested from 0.3.339 to 0.3.358:
+This code keeps the open pause, not the answer. An answer takes the pause out of the
+store and resumes the session at once, so a second answer finds nothing. Call
+`endPauses` when a person stops the run, when the run fails, when the session ends or
+when you send it a new message; that message's run also needs `refuseOld`, for example
+`hooks: { PreToolUse: [{ hooks: [refuseOld(askFirst)] }] }`. `answer` replaces your own
+`PreToolUse` hooks for the resumed run: if one of them checks a policy, call it at the
+start of `hook`, and return its `deny`. The code worked for built-in tools and for tools
+of MCP servers inside and outside the process, with the SDK versions we tested from
+0.3.339 to 0.3.358:
 
 ```ts
 import { randomUUID } from "node:crypto";
@@ -419,14 +433,22 @@ import type { HookCallback, Options, SDKMessage, SDKResultMessage, SDKUserMessag
 
 interface Pause { sessionId: string; callId: string; tool: string; input: unknown }
 const open = new Map<string, Pause>(); // keep it where your sessions are kept
+const paused = new Set<string>(); // the ids of all calls that a hook ever paused: keep them there too, also after the answer. In memory this is empty after a restart, and then protects nothing
 
 // The PreToolUse hook: every call waits for a person. A subagent's call is refused instead: it
 // can be paused, but not resumed. Claude can then make the call itself.
-export const askFirst: HookCallback = async (event) => ({
-  hookSpecificOutput: "agent_id" in event && event.agent_id !== undefined
-    ? { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "A person has to approve this, and a subagent cannot wait for that. The main agent has to make this call." }
-    : { hookEventName: "PreToolUse", permissionDecision: "defer" },
-});
+export const askFirst: HookCallback = async (event) => {
+  if ("agent_id" in event && event.agent_id !== undefined) return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "A person has to approve this, and a subagent cannot wait for that. The main agent has to make this call." } };
+  if (event.hook_event_name === "PreToolUse") paused.add(event.tool_use_id); // stored before the call pauses: your server can stop before the result comes
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "defer" } };
+};
+
+// Put this around the hook that asks, in every run that starts with a message. Claude Code asks about an old call
+// again then, and only `answer` may run one. Needs SDK 0.3.339: an older one can decide before it knows the hook.
+export const refuseOld = (ask: HookCallback): HookCallback => async (event, ...rest) =>
+  event.hook_event_name === "PreToolUse" && paused.has(event.tool_use_id)
+    ? { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "This call is over: it was not approved, or it may already have run. Check that before you make it again." } }
+    : ask(event, ...rest);
 
 // Call this for every result of a run. If it returns an id, show the person `tool` and `input`, and send the returned id with the answer.
 export function savePause(result: SDKResultMessage): string | undefined {
@@ -464,7 +486,7 @@ export async function* answer(pauseId: string, allow: boolean, options: Options)
     return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: allow ? "allow" : "deny" } };
   };
 
-  // Claude Code drops the next paused call if a message follows it, even an empty one. Only a tool
+  // With a message, even an empty one, this run would give up the next call that pauses. Only a tool
   // made with createSdkMcpServer needs a message: it runs after a first result that says so.
   let first = (_needsMessage: boolean) => {};
   let last = () => {};
