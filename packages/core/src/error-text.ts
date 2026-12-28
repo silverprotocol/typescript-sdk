@@ -106,9 +106,12 @@ const ESCAPED_VALUE = `((?:(?!%\\k<depth>(?:2[02367C]|3B|0[AD]))[^\\s&#"'<>,;\\\
 const withSigns = (value: string): string => value.replace(/%(?:25){0,3}(?:2[BDF]|3D)/gi, "=");
 
 /** As the rules for a name and its value, where the sign between them is escaped. */
-const ESCAPED = new RegExp(`(${NAMES})(${QUOTE}${GAP}${SIGN("[AD]")}${GAP}${QUOTE}(?:(?:bearer|basic|digest|token)(?:${ESCAPE}20|[\\s+]){1,3})?)${ESCAPED_VALUE}`, "gi");
+const nameAndValue = (sign: string): RegExp => new RegExp(`(${NAMES})(${QUOTE}${GAP}${sign}${GAP}${QUOTE}(?:(?:bearer|basic|digest|token)(?:${ESCAPE}20|[\\s+]){1,3})?)${ESCAPED_VALUE}`, "gi");
+const ESCAPED = nameAndValue(SIGN("[AD]"));
+/** In an address the sign can also stand as it is, after a "?" or a "/" that is escaped. */
+const IN_ADDRESS = nameAndValue(`(?:${SIGN("[AD]")}|=)`);
 const escaped = (all: string, name: string, sign: string, _depth: string | undefined, value: string): string =>
-  isMade(withSigns(value)) || (/pass|pwd/i.test(name) && /3d/i.test(sign)) || (/^auth/i.test(name) && isValue(value)) ? `${name}${sign}${REMOVED}` : all;
+  isMade(withSigns(value)) || (/pass|pwd/i.test(name) && /3d|=/i.test(sign)) || (/^auth/i.test(name) && isValue(value)) ? `${name}${sign}${REMOVED}` : all;
 
 const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // A private key in its usual frame; without an end, all that follows.
@@ -180,7 +183,7 @@ const OF_A_LINK = /(?:x-(?:amz|goog)-[\w-]{0,30}|(?:page|next|continuation|curso
 /** The same for a part of an address, which can hold another address or a text, escaped. */
 export const withoutKeysInAddress = (part: string): string =>
   withoutKeys(
-    part.replace(ESCAPED, (all: string, name: string, sign: string, depth: string | undefined, value: string, at: number) =>
+    part.replace(IN_ADDRESS, (all: string, name: string, sign: string, depth: string | undefined, value: string, at: number) =>
       OF_A_LINK.test(part.slice(Math.max(0, at - 40), at)) ? all : escaped(all, name, sign, depth, value),
     ),
   );
