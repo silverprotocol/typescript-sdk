@@ -46,10 +46,12 @@ const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments",
 
 const REMOVED = "[removed]";
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
-const DATA = /^data:[a-z]+\/[\w.+-]+[;,]|^data:[^,\s]{0,200};base64,|^[A-Za-z0-9+/=\r\n]{400,}$/;
+/** Bytes. A `data:` address without base64 is a text, and so is one that says base64 and holds something else. */
+const DATA = /^data:(?!text\/)[^,\s]{0,200};base64,[\w+/=%\r\n-]*$|^data:[^,\s]{0,200};base64,[A-Za-z0-9+/=%\r\n]*$|^[A-Za-z0-9+/=\r\n]{400,}$/;
 
-/** Parameters that sign a link, which goes out so that it can be opened. */
-const SIGNS = /^(?:x-(?:amz|goog)-.*|sig|signature|token|policy|key-pair-id|awsaccesskeyid|googleaccessid)$/i;
+/** Parameters that sign a link, which goes out so that it can be opened. A `token` can sign one too, but it can as
+ *  well sign a user in, and here nothing tells which. */
+const SIGNS = /^(?:x-(?:amz|goog)-.*|sig|signature|policy|key-pair-id|awsaccesskeyid|googleaccessid)$/i;
 
 /** A link without its user and password, a parameter named for a credential, or a key that says what it is. */
 const address = (v: string): string =>
@@ -57,7 +59,7 @@ const address = (v: string): string =>
     const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
     if (name === undefined) return withoutKeys(part);
     if (SIGNS.test(name) && !/^sk-/.test(value!)) return part;
-    return isCredential(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeys(value!)}`;
+    return isCredential(name) || /^token$/i.test(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeys(value!)}`;
   }).join("");
 
 /** What {@link publicNative} does with the errors it finds. */
@@ -80,7 +82,7 @@ export interface PublicNativeOptions {
  *   and values its value is.
  * - Every other text goes through `publicErrorText`. Of a text that is only an
  *   address, user, password, a parameter named like such a member and a key of
- *   a known form are removed. What signs the link stays, a `token` too.
+ *   a known form are removed, and so is a `token`. A signature stays.
  * - A provider's signature or sealed text and the bytes of a file stay byte for
  *   byte.
  *
@@ -121,11 +123,21 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
 
   const text = (v: string): string => (DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
 
-  /** Only the texts: names below are not this native's own. */
+  /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
+   *  call can have the same name as a schema. */
   const texts = (v: JsonValue): JsonValue => {
     if (isText(v)) return text(v);
     if (Array.isArray(v)) return v.map(texts);
-    return isObject(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "__proto__").map(([k, x]) => [k, isSealed(plain(k), x) ? x : texts(x)])) : v;
+    if (!isObject(v)) return v;
+    const out: { [k: string]: JsonValue } = {};
+    for (const [k, x] of Object.entries(v)) {
+      const name = plain(k);
+      if (k === "__proto__" || (isCredential(k) && isText(x) && /^(?=.*\d)\S{8,}$/.test(x))) continue;
+      if (isSealed(name, x)) out[k] = x;
+      else if (NAMES_AN_ERROR.test(name) && ((isText(x) && /\s/.test(x)) || isTexts(x) || (isObject(x) && isText(x["message"])))) out[k] = error(x);
+      else out[k] = texts(x);
+    }
+    return out;
   };
 
   const list = (v: readonly JsonValue[]): JsonValue[] => {

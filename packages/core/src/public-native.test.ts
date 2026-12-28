@@ -24,6 +24,10 @@ describe("publicNative: an error in it, whatever its place", () => {
     ["type response.failed", { type: "response.failed", message: WHY }],
     ["level error", { level: "error", message: WHY }],
     ["success false", { success: false, reason: WHY }],
+    ["error below parameters", { parameters: { error: `${WHY} ${KEY}`.replace(KEY, "") } }],
+    ["error below properties, an object", { properties: { a: { lastError: { message: WHY, detail: KEY } } } }],
+    ["errors below a schema", { input_schema: { errors: [WHY, WHY] } }],
+    ["a sentence in param", { error: { message: "x y", param: WHY } }],
     ["final_error", { final_error: WHY }],
     ["error_code that is a sentence", { error_code: WHY }],
     ["error_message", { error_message: WHY }],
@@ -73,6 +77,8 @@ describe("publicNative: a member named for a credential", () => {
     { url: `https://h.example/?q=sk-proj-${KEY}abcdefghijklmnop&b=1` }, { url: `https://h.example/sk-proj-${KEY}abcdefghijklmnop/a` }, { url: `https://h.example/?jwt=eyJhbGciOiJ.${KEY}abc.abc` }, { url: `https://h.example/?key=AIza${KEY}abcdefghijklmnopqrst` },
     { url: `https://h.example/?token=sk-proj-${KEY}abcdefghijklmnop` }, { url: `https://h.example/#access_token=${KEY}` }, { "set-cookie": [KEY] }, { nested: [{ headers: { authorization: KEY } }] }, { headers: [["accept", "x"], ["x-api-key", KEY]] }, { rawHeaders: ["accept", "x", "x-api-key", KEY] },
     { headers: [{ name: "authorization", value: KEY }] }, { headers: [{ key: "x-api-key", value: [KEY] }] }, { url: `https://bob:${KEY}@h.example/x` }, { url: `https://h.example/x?a=1&api_key=${KEY}&b=2` },
+    { note: `data:text/plain,sk-proj-${KEY}abcdefghijklmnop` }, { note: `data:text/plain;base64,sk-proj-${KEY}abcdefghijklmnop` }, { note: `data:application/json,{"apiKey":"${KEY}abcdef"}` },
+    { url: `https://h.example/x?token=${KEY}&b=1` }, { url: `https://h.example/#token=${KEY}` }, { parameters: { apiKey: KEY, path: "a" } }, { inputSchema: { properties: { password: KEY } } },
     { data: `authorization: ${KEY}abcdefgh1` }, { signature: `not one: Bearer ${KEY}abcdefgh1` },
     { note: `sent authorization: ${KEY}abcdefgh1` }, { body: JSON.stringify({ apiKey: KEY }) },
   ];
@@ -84,7 +90,7 @@ describe("publicNative: a member named for a credential", () => {
 });
 
 describe("publicNative: what stays as it is", () => {
-  const schema = { type: "object", properties: { password: { type: "string" }, api_key: "string", error: { type: "string", description: "What went wrong, in words" }, errorMessage: "a text" }, required: ["password", "api_key"] };
+  const schema = { type: "object", properties: { password: { type: "string" }, api_key: "string", error: { type: "string", description: "What went wrong, in words" }, errorMessage: "text" }, required: ["password", "api_key"] };
   it.each<[string, unknown]>([
     ["a schema that defines such names", { tools: [{ type: "function", name: "f", parameters: schema }, { name: "ReportError", description: "Tells us about it", input_schema: schema }] }],
     ["a call of a tool named like an error", { name: "LogError", args: { text: "all good" } }],
@@ -92,7 +98,9 @@ describe("publicNative: what stays as it is", () => {
     ["a cause of something else", { weather: { cause: "heavy rain today" }, storm: { cause: { kind: "wind", note: "from the west" } } }],
     ["no value", { password: null, authorization: false, cookie: true, error: null }],
     ["words beside a status that is fine", { status: "completed", details: WHY, message: WHY }],
-    ["a signed link", { url: "https://h.example/x?X-Amz-Credential=AKIAFAKEFAKEFAKEFAKE&X-Amz-Security-Token=a1b2&X-Amz-Signature=ab12&token=t1&sig=a%2Bb", other: "https://h.example/x?token=eyJhbGciOiJ.eyJhYmMi.abc", policy: "https://h.example/x?Policy=eyJhIjoxfQ&Signature=a~b&Key-Pair-Id=K1" }],
+    ["a signed link", { url: "https://h.example/x?X-Amz-Credential=AKIAFAKEFAKEFAKEFAKE&X-Amz-Security-Token=a1b2&X-Amz-Signature=ab12&sig=a%2Bb", other: "https://h.example/x?pageToken=p1&next_page_token=2&tokens=3&key=reports/a.pdf", policy: "https://h.example/x?Policy=eyJhIjoxfQ&Signature=a~b&Key-Pair-Id=K1" }],
+    ["bytes with a type", { a: "data:application/pdf;base64,JVBERi0xLjQK", b: "data:text/plain;base64,c2stcHJvai1hYmM=", c: "data:image/png;base64,iVBO-Rw0_KGgo", d: "data:text/plain,hello%20there", e: "data:," }],
+    ["the names of a schema in short", { parameters: { password: "string", api_key: "text", error: "string", errorMessage: "string" }, properties: { error: { type: "object", properties: { message: { type: "string", description: "What went wrong" } } } } }],
     ["data of a drawing", { image: "data:image/svg+xml,%3Csvg%20a='b'%3E", font: "data:;base64,AAAA" }],
     ["data of a picture", { image: `data:image/png;base64,${"iVBORw0KGgo/token+Bearer".repeat(40)}` }],
     ["a signature and sealed text", { thoughtSignature: "AIza/sk-ant-api03-abcdefghijklmnopqrstu+AKIAFAKEFAKEFAKEFAKE=", part: { thought_signature: "eyJhbGciOiJ/sk-abcdefghijklmnopqrstuvwxyz0123", signature: "a+sk-abcdefghijklmnopqrstuvwxyz0123", encrypted_content: "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123" } }],

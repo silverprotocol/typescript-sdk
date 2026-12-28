@@ -202,7 +202,8 @@ export function publicErrorObject(error: unknown, options: { message?: boolean }
     }
     const fact = read(member);
     if (typeof fact === "number" && Number.isFinite(fact)) out[member] = fact;
-    if (typeof fact === "string" && fact.length <= FACT_LENGTH) out[member] = publicErrorText(fact);
+    // Without the message, a sentence in another member would say it all the same.
+    if (typeof fact === "string" && fact.length <= FACT_LENGTH && (withMessage || !/\s/.test(fact))) out[member] = publicErrorText(fact);
   }
   const status = read("status");
   if (typeof status === "number" && Number.isFinite(status)) out["status"] = status;
