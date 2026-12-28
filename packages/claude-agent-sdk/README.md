@@ -611,6 +611,8 @@ const n = createClaudeNormalizer({ carryErrorText: true });
   command. So is a bracket at the start of a subagent's tool result that begins
   with `TaskCompleted hook feedback:`, as Claude Code's own sentence does. With
   `carryAgentInstructions` the command is sent.
+- **The same is done with the details of a refusal** (`stop_details`) and with the
+  reports of `/usage` and `/context` as data.
 - **The answer of a subagent and of a built-in tool that asks a service** can hold
   the reason of a failure without a sign of it. Known forms of keys are taken out
   of every such answer, also out of an example in it that is no real key. The same

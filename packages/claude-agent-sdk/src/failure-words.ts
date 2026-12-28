@@ -315,9 +315,21 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     }
   }
 
-  return (native) => {
-    if (!isObject(native)) return native;
-    const frame = readPassedOn(readUndeclaredMembers(native, unread), unread);
+  /** An object that goes out beside a message, without known forms of keys at any depth. A text in an address counts for the
+   *  limit of its frame. */
+  const report = (v: JsonValue): JsonValue => {
+    if (typeof v === "string") return /^\s*data:/i.test(v) ? publicNative(v, { carryErrorText: carry, limit: limitOf() }) : publicErrorText(v);
+    if (Array.isArray(v)) return v.map(report);
+    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([name, x]) => [name, report(x)])) : v;
+  };
+  /** The details of a refusal, and Claude Code's answers to `/usage` and `/context` as data. */
+  function withoutKeysBeside(frame: Json): Json {
+    const details = (m: JsonValue): JsonValue => (isObject(m) ? changed(m, { stop_details: report }) : m);
+    if (frame["type"] === "assistant") return changed(frame, { message: details, usage_report: report, context_usage: report });
+    if (frame["type"] === "stream_event") return changed(frame, { event: (e) => (isObject(e) ? changed(e, { delta: details, message: details }) : e) });
+    return frame;
+  }
+  const readKind = (frame: Json): Json => {
     switch (frame["type"]) {
       case "assistant":
         return assistant(frame);
@@ -337,5 +349,11 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
       default:
         return frame;
     }
+  };
+
+  return (native) => {
+    if (!isObject(native)) return native;
+    const frame = readPassedOn(readUndeclaredMembers(native, unread), unread);
+    return withoutKeysBeside(readKind(frame));
   };
 }
