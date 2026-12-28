@@ -166,7 +166,11 @@ a hook's output and the reason for a refusal.
 - **The same is done with what Claude Code and Anthropic's service write beside the
   content:** the details of a refusal, the reports of `/usage` and `/context`, names,
   reasons and settings. Not with the text of a sign-in (`auth_status`), which holds an
-  address and a code that the person needs, and not with ids.
+  address and a code that the person needs, and not with the ids that join events
+  (`threadId`, `turnId`, `messageId`, `toolCallId`). A file's path that holds something
+  like `token=…` gets `[removed]` in that place, so don't open a file by a path that
+  shows it. The same can happen to another id, such as a task's, if it has the form of
+  a key.
 - **A value without a known form is not found,** such as that of a custom header.
 - **If your app reports an error it caught, write a text of your own.** Never
   push the error or its message.
