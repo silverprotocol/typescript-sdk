@@ -6,6 +6,7 @@
  */
 import { type JsonValue, publicErrorCode, publicErrorText, publicNative } from "@silverprotocol/core";
 import { readPassedOn, readUndeclaredMembers } from "./declared-members.js";
+import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
 
 type Json = { readonly [k: string]: JsonValue };
@@ -105,7 +106,7 @@ function toolResults(frame: Json, toolByCall: ReadonlyMap<string, string>, ownFi
   const isCleaned = (b: Json): boolean => {
     const callId = typeof b["tool_use_id"] === "string" ? b["tool_use_id"] : "";
     const name = toolByCall.get(callId);
-    return b["is_error"] === true || ownFileCalls.has(callId) || (name === undefined ? isReport : asksOthers(name));
+    return b["is_error"] === true || isUnmarkedRefusal(frame, b) || ownFileCalls.has(callId) || (name === undefined ? isReport : asksOthers(name));
   };
   if (!results.some(isCleaned)) return frame;
   return changed(frame, {

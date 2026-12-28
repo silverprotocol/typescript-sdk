@@ -161,3 +161,37 @@ describe("the words of each version that was run", () => {
     }
   });
 });
+
+/** Made up, in the form of a real one. */
+const KEY = `sk-ant-api03-${"Zq7".repeat(12)}Zq7Z`;
+describe("a key of a known form in what a hook that refused says", () => {
+  const COMMANDS: [string, string][] = [["in its command", `[/srv/check.sh ${KEY}]: not on Fridays`], ["in its reason", `[/srv/check.sh]: not on Fridays, says ${KEY}`]];
+  const texts = (quoted: string): [string, JsonValue[]][] => {
+    const inTask = `TaskCompleted hook feedback:\n${quoted}\n`;
+    const [asks = {}, answer = {}] = refusedCall("TaskUpdate", inTask, null, false);
+    const { tool_use_result: _, ...withoutReport } = answer;
+    const compaction = `Compaction blocked by PreCompact hook: ${quoted}`;
+    const prompt = (event: string): Json[] => own(`${event} operation blocked by hook:\n${quoted}\n\n\nOriginal prompt: go`);
+    return [
+      ["a tool call", refusedCall("Bash", `PreToolUse:Bash hook error: ${quoted}\n`, `Error: PreToolUse:Bash hook error: ${quoted}\n`)],
+      ["a new task", refusedCall("TaskCreate", `TaskCreated hook feedback:\n${quoted}`, `Error: TaskCreated hook feedback:\n${quoted}`)],
+      ["the end of a task", refusedCall("TaskUpdate", inTask, { success: false, taskId: "1", updatedFields: [], error: inTask }, false)],
+      ["the end of a subagent's task, which has no report", [{ ...asks, parent_tool_use_id: "a1" }, { ...withoutReport, parent_tool_use_id: "a1" }]],
+      ["a message", prompt("UserPromptSubmit")],
+      ["a command of the person", prompt("UserPromptExpansion")],
+      ["a compaction", [
+        frame("system", { subtype: "status", status: null, compact_result: "failed", compact_error: `skipped: ${compaction}` }),
+        frame("assistant", { message: { id: "m2", type: "message", role: "assistant", model: "<synthetic>", content: [{ type: "text", text: compaction }], stop_reason: null, usage }, local_command_source: `<local-command-stderr>${compaction}</local-command-stderr>` }),
+        result({ num_turns: 0, result: compaction }),
+      ]],
+    ];
+  };
+  const cases = [["nothing set", {}]].flatMap(([set, options]) => COMMANDS.flatMap(([where, quoted]) => texts(quoted).map(([what, frames]) => [what, where, set, options, frames] as const)));
+  it.each(cases)("%s, %s, %s: the key is not sent", (_what, _where, set, options, frames) => {
+    const n = createClaudeNormalizer({ invokeId: "i", ...options });
+    const out = JSON.stringify([...frames.flatMap((f) => n.push(f)), ...n.flush()]);
+    expect(out).not.toContain("Zq7");
+    if (set === "nothing set") expect(out).not.toContain("/srv");
+    expect(out).toContain("not on Fridays");
+  });
+});
