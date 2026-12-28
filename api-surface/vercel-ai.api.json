@@ -24,7 +24,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface VercelNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    carrySummary?: boolean;\n}"
+      "export interface VercelNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n}"
     ]
   },
   "VercelStreamPart": {

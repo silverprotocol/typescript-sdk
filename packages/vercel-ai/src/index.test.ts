@@ -2771,14 +2771,11 @@ describe("a summary the provider made of the conversation", () => {
   const asText = (anthropic: object = {}) => [{ type: "text-start", id: "0", providerMetadata: { anthropic: { type: "compaction", ...anthropic } } }, { type: "text-delta", id: "0", text: "SUMM" }, { type: "text-delta", id: "0", text: "ARY" }, { type: "text-end", id: "0" }];
   const openai = { type: "compaction", itemId: "cmp_1", encryptedContent: "SEALED" };
 
-  it("Anthropic's isn't the agent's text, and its own text goes out in no event unless the app wants it", () => {
+  it("Anthropic's isn't the agent's text, and its own text goes out in no event", () => {
     const sign = over(...asText({ signature: "SIG" }));
     expect(content(sign)).toEqual([{ type: "compaction", provider: "anthropic" }, { type: "text", text: "Hello" }]);
     expect(JSON.stringify(sign)).not.toMatch(/SUMM|SIG/);
-    const n = createVercelNormalizer({ carrySummary: true });
-    const events = [{ type: "start" }, { type: "start-step", request: {}, warnings: [] }, ...asText({ signature: "SIG" }), ...ANSWER, FINISH].flatMap((p) => n.push(p as { type: string }));
-    expect(content(events)).toEqual([{ type: "compaction", text: "SUMMARY", opaque: { kind: "signature", value: "SIG", provider: "anthropic" }, provider: "anthropic" }, { type: "text", text: "Hello" }]);
-    expect(events.filter((e) => e.type === "text.delta").map((e) => (e as { delta: string }).delta).join("")).toBe("Hello");
+    expect(sign.filter((e) => e.type === "text.delta").map((e) => (e as { delta: string }).delta).join("")).toBe("Hello");
   });
 
   it("OpenAI's, as a part of its own and as the thinking of ai 6", () => {

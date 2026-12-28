@@ -620,13 +620,6 @@ export interface VercelNormalizerOptions {
    * stamped at construction. The `ext.vercel.*` namespace never follows it.
    */
   threadId?: string;
-  /**
-   * Send clients the text of a summary that the provider made of a long conversation (Anthropic). By default they get only the
-   * sign that there is one, because the model wrote the text for itself and it can repeat instructions and private data.
-   *
-   * @beta
-   */
-  carrySummary?: boolean;
 }
 
 /** 64 random bits as 16 hex chars: the default per-invoke id stem. */
@@ -646,7 +639,6 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   const a = new StreamAssembler();
 
   const threadId = options.threadId ?? THREAD_ID;
-  const carrySummary = options.carrySummary === true;
   const turnStem = `turn_${options.invokeId ?? `vercel_${mintInvokeNonce()}`}`;
   let turnCounter = 0;
   let turnId: string | undefined; // current open turn
@@ -1227,10 +1219,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
 
   function emitSummary(s: Summary): void {
     if (s.text === "" && s.opaque === undefined) return; // the provider made none
-    const opaque = carrySummary || s.opaque?.kind !== "signature" ? s.opaque : undefined; // a signature of a text that isn't there is no use
+    // Only the sign that there is one: the model wrote the text for itself, and it can repeat instructions and private data.
+    const opaque = s.opaque?.kind !== "signature" ? s.opaque : undefined; // a signature of a text that isn't there is no use
     a.contentBlock(ensureMessage(), {
       type: "compaction",
-      ...(carrySummary && s.text !== "" ? { text: s.text } : {}),
       ...(opaque !== undefined ? { opaque } : {}),
       provider: s.provider,
       ...(s.itemId !== undefined ? { _meta: { "vercel/itemId": s.itemId } } : {}),
