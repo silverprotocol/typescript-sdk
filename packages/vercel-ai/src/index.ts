@@ -572,7 +572,6 @@ const THREAD_ID = "vercel";
  */
 const EXT_VENDOR = "vercel";
 
-/** Options for {@link createVercelNormalizer}. */
 /** A summary the provider made of the conversation so far. No part has a type for it: Anthropic's comes as a text, OpenAI's
  *  as a `custom` part, and as thinking on ai 6. Only the provider's metadata says what it is. */
 type Summary = { provider: string; text: string; opaque?: AgOpaque; itemId?: string };
@@ -593,6 +592,7 @@ function summaryOf(part: { [k: string]: unknown }): Summary | undefined {
   return undefined;
 }
 
+/** Options for {@link createVercelNormalizer}. */
 export interface VercelNormalizerOptions {
   /**
    * The stem this invoke's ids are minted from: turn ids are
