@@ -237,6 +237,16 @@ A tool you write yourself with `tool()` is not affected, also when it returns an
 object that looks like an MCP result. Its object is in `structuredContent`, and in
 `content` as JSON text.
 
+### Summaries of a long conversation
+
+When OpenAI or Anthropic shortens a long conversation, the summary comes as a block of the type
+`compaction`, not as the agent's text. Anthropic's has the summary in `text`; OpenAI's is sealed
+and has only `opaque`.
+
+**Don't show the text to your users as an answer.** The model wrote it for itself, and it can
+repeat anything that was said before, instructions and private data included. It is on the
+wire and in the stored message.
+
 ### If a run fails
 
 **Your clients get a fixed text, not the reason.** The reason can quote the request, with an

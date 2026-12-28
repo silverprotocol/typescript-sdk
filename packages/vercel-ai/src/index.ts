@@ -132,7 +132,7 @@
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
-import type { AgCitation, AgEvent, AgFinishReason, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
+import type { AgCitation, AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer } from "@silverprotocol/core";
 import { AgProviderMeta, StreamAssembler, checkCarryErrorText, publicErrorCode, publicErrorText, toJsonValueSafe, AGJSON_VERSION, checkTargetRevision } from "@silverprotocol/core";
 import { cleanedRaw, cleanedResult, saysError, unreadable, downloadFailed, failure, withoutFailureText, withoutSignedRequests } from "./failure-text.js";
 import { type McpResult, readMcpResult } from "./mcp-result.js";
@@ -626,6 +626,26 @@ function splitCitations(raw: readonly unknown[], blockText: string): { citations
 export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
 
 /** Options for {@link createVercelNormalizer}. */
+/** A summary the provider made of the conversation so far. No part has a type for it: Anthropic's comes as a text, OpenAI's
+ *  as a `custom` part, and as thinking on ai 6. Only the provider's metadata says what it is. */
+type Summary = { provider: string; text: string; opaque?: AgOpaque; itemId?: string };
+function summaryOf(part: { [k: string]: unknown }): Summary | undefined {
+  for (const [provider, entry] of Object.entries(rec(part["providerMetadata"]) ?? {})) {
+    const meta = rec(entry);
+    if (meta?.["type"] !== "compaction") continue;
+    const sealed = str(meta["encryptedContent"]);
+    const signature = str(meta["signature"]);
+    const itemId = str(meta["itemId"]);
+    return {
+      provider,
+      text: "",
+      ...(sealed !== undefined ? { opaque: { kind: "ciphertext", value: sealed, provider } } : signature !== undefined ? { opaque: { kind: "signature", value: signature, provider } } : {}),
+      ...(itemId !== undefined ? { itemId } : {}),
+    };
+  }
+  return undefined;
+}
+
 export interface VercelNormalizerOptions {
   /**
    * The stem this invoke's ids are minted from: turn ids are
@@ -702,6 +722,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   const openTextIds = new Set<string>();
   // id → the text streamed so far, read only by a text-end's citations (citedText).
   const textById = new Map<string, string>();
+  // The SDK's id → the summary whose parts are arriving. It is one block, sent when it is whole.
+  const summaries = new Map<string, Summary>();
   const openReasoningIds = new Set<string>();
   // Every block id emitted, and `<kind>:<the SDK's id>` → the id its latest block was emitted under.
   const usedBlockIds = new Set<string>();
@@ -813,6 +835,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   }
 
   function drive(part: VercelStreamPart): void {
+    if (takeSummaryPart(part)) return;
     switch (part.type) {
       case "start": {
         ensureTurn();
@@ -1305,6 +1328,41 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     a.emit({ type: "error", message: "normalizer error", code });
   }
 
+  function emitSummary(s: Summary): void {
+    if (s.text === "" && s.opaque === undefined) return; // the provider made none
+    a.contentBlock(ensureMessage(), {
+      type: "compaction",
+      ...(s.text !== "" ? { text: s.text } : {}),
+      ...(s.opaque !== undefined ? { opaque: s.opaque } : {}),
+      provider: s.provider,
+      ...(s.itemId !== undefined ? { _meta: { "vercel/itemId": s.itemId } } : {}),
+    });
+  }
+
+  /** A part of a summary, taken here instead of by the part's own type. */
+  function takeSummaryPart(part: VercelStreamPart): boolean {
+    const summary = summaryOf(part);
+    if (part.type === "custom") {
+      if (summary !== undefined) emitSummary(summary);
+      return summary !== undefined;
+    }
+    const [kind, step] = /^(text|reasoning)-(start|delta|end)$/.exec(part.type)?.slice(1) ?? [];
+    const id = str(part["id"]);
+    if (kind === undefined || id === undefined) return false;
+    const key = `${kind} ${id}`;
+    const open = step === "start" ? summary : summaries.get(key);
+    if (open === undefined) {
+      if (step === "start") summaries.delete(key); // an id used again; the summary before it never ended
+      return false;
+    }
+    const next = { ...open, ...(summary?.opaque !== undefined ? { opaque: summary.opaque } : {}), text: open.text + (step === "delta" ? str(part["text"]) ?? "" : "") };
+    if (step === "end") {
+      summaries.delete(key);
+      emitSummary(next);
+    } else summaries.set(key, next);
+    return true;
+  }
+
   /** The facet's own per-invoke state, for a per-native transaction. */
   function saveLocal() {
     return {
@@ -1316,6 +1374,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       msgId,
       openTextIds: [...openTextIds],
       textById: [...textById],
+      summaries: [...summaries],
       openReasoningIds: [...openReasoningIds],
       pendingToolIds: [...pendingToolIds],
       startedToolIds: [...startedToolIds],
@@ -1339,6 +1398,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const id of s.openTextIds) openTextIds.add(id);
     textById.clear();
     for (const [k, v] of s.textById) textById.set(k, v);
+    summaries.clear();
+    for (const [k, v] of s.summaries) summaries.set(k, v);
     openReasoningIds.clear();
     for (const id of s.openReasoningIds) openReasoningIds.add(id);
     pendingToolIds.clear();
