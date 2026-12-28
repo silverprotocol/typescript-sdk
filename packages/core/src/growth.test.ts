@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { publicErrorCode, publicErrorText } from "./error-text.js";
 import { publicNative } from "./public-native.js";
@@ -10,25 +11,35 @@ import { publicNative } from "./public-native.js";
  */
 const original = { replace: String.prototype.replace, split: String.prototype.split, test: RegExp.prototype.test, exec: RegExp.prototype.exec };
 type Read = (text: string) => unknown;
+/**
+ * The pattern anew, in a realm of its own. Here the engine reads every pattern the long way from the moment that
+ * RegExp.prototype was changed, also after it was changed back.
+ */
+const anew = runInNewContext(`(source, flags, how, by) => {
+  const pattern = new RegExp(source, flags);
+  if (how === "replace") return (text) => text.replace(pattern, by);
+  if (how === "split") return (text) => text.split(pattern);
+  return (text) => { pattern.lastIndex = 0; return pattern.test(text); };
+}`) as (source: string, flags: string, how: "replace" | "split" | "test", by?: unknown) => Read;
 const patterns = new Map<string, Read>();
-const found = (pattern: unknown, read: Read): void => {
+const found = (pattern: unknown, how: "replace" | "split" | "test", by?: unknown): void => {
   // A sticky one is the copy that split makes of its own.
-  if (pattern instanceof RegExp && !pattern.sticky && !patterns.has(`${pattern}`)) patterns.set(`${pattern}`, read);
+  if (pattern instanceof RegExp && !pattern.sticky && !patterns.has(`${pattern}`)) patterns.set(`${pattern}`, anew(pattern.source, pattern.flags, how, by));
 };
 String.prototype.replace = function (this: string, a: never, b: never): string {
-  found(a, (text) => original.replace.call(text, a, b));
+  found(a, "replace", b);
   return original.replace.call(this, a, b);
 };
 String.prototype.split = function (this: string, a: never): string[] {
-  found(a, (text) => original.split.call(text, a));
+  found(a, "split");
   return original.split.call(this, a);
 };
 RegExp.prototype.test = function (this: RegExp, text: string): boolean {
-  found(this, (v) => original.test.call(this, v));
+  found(this, "test");
   return original.test.call(this, text);
 };
 RegExp.prototype.exec = function (this: RegExp, text: string): RegExpExecArray | null {
-  found(this, (v) => original.exec.call(this, v));
+  found(this, "test");
   return original.exec.call(this, text);
 };
 try {
@@ -45,22 +56,52 @@ try {
 const PIECES = ["a", "A1", "-", "_", ".", ":", "/", "\\", '"', "=", ",", "&", "@", " ", "\n", "\\n", '\\"', "[", "<", ">", "%40", "%3A%2F%2F", "key", "key=", 'key":"', "authorization:", "Bearer ", "cookie:", "sk-", "eyJ", "ya29.", "SG.", "1//0", "://", "Headers.", "-----BEGIN PRIVATE KEY-----"];
 const FORMS: readonly (readonly [start: string, unit: string])[] = PIECES.flatMap((a) => PIECES.flatMap((b) => [["", a + b] as const, [a, b] as const]));
 const text = ([start, unit]: readonly [string, string], length: number): string => start + unit.repeat(Math.ceil(length / unit.length));
-/** The processor's time, not the clock's: other programs on the machine do not count. In milliseconds, the least of some runs. */
-const used = ((process as { threadCpuUsage?: typeof process.cpuUsage }).threadCpuUsage ?? process.cpuUsage).bind(process);
-const time = (read: Read, v: string, runs: number): number =>
-  Math.min(...Array.from({ length: runs }, () => { const from = used(); read(v); const { user, system } = used(from); return (user + system) / 1000; }));
-/** Whether eight times the length takes far more than eight times as long. */
+/**
+ * How long `read` takes for `v`, in milliseconds: the least of some runs after one that does not count. Another program
+ * on the machine can only make a run longer, so from 20 ms on the processor's time stands in where it is less. Below
+ * that it is of no use: on Linux it moves in steps of some milliseconds. From a tenth of a second on, one run is enough.
+ */
+const time = (read: Read, v: string): number => {
+  const once = (): number => {
+    const [cpu, clock] = [process.cpuUsage(), performance.now()];
+    read(v);
+    const took = performance.now() - clock;
+    const { user, system } = process.cpuUsage(cpu);
+    const used = (user + system) / 1000;
+    return used >= 20 && used < took ? used : took;
+  };
+  const first = once();
+  return first > 100 ? first : Math.min(once(), once(), once());
+};
+/**
+ * Whether the time grows much faster than the length. Eight times the length takes a good pattern about eight times as
+ * long and a slow one sixty times. It counts only for a time that nothing but the pattern can explain, a tenth of a
+ * second for a good one's few milliseconds, and only when three of at most six measurements say so. What looks slow and
+ * is quicker than that is measured again in a longer text, where a pause of the machine weighs nothing.
+ */
 const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
-  if (time(read, text(form, 2_000), 1) < 0.3 || time(read, text(form, 4_000), 3) < 0.5) return false; // too short to matter
-  return [1, 2].every(() => time(read, text(form, 32_000), 2) > 24 * time(read, text(form, 4_000), 4));
+  const once = performance.now();
+  read(text(form, 8_000));
+  if (performance.now() - once < 0.5) return false; // the way out for nearly all of them
+  const isSlow = (short: number, long: number): boolean => {
+    for (let slow = 0, tried = 1; tried <= 6; tried++) {
+      const took = time(read, text(form, long));
+      if (took > 100 && took > 24 * time(read, text(form, short)) && ++slow === 3) return true;
+      if (tried === 2 && slow === 0) return false;
+    }
+    return false;
+  };
+  const middle = time(read, text(form, 32_000));
+  if (middle > 100) return isSlow(4_000, 32_000);
+  return middle > 12 * time(read, text(form, 4_000)) && isSlow(32_000, 256_000);
 };
 
-describe("a long text takes no longer than its length asks for", () => {
+describe("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
   it("collects the patterns, and finds a slow one", () => {
     expect(patterns.size).toBeGreaterThan(30);
     const released = /(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g;
-    expect(growsTooFast((v) => v.replace(released, ""), ["", "eyJ-"])).toBe(true);
-    expect(growsTooFast((v) => v.split(/\\+[nr]|\s/), ["", "\\"])).toBe(true);
+    expect(growsTooFast(anew(released.source, "g", "replace", ""), ["", "eyJ-"])).toBe(true);
+    expect(growsTooFast(anew("\\\\+[nr]|\\s", "", "split"), ["", "\\"])).toBe(true);
   });
   it.each([...patterns])("%s", (_, read) => {
     expect(FORMS.filter((form) => growsTooFast(read, form))).toEqual([]);
