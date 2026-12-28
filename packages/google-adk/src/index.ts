@@ -115,6 +115,8 @@ import {
   StreamAssembler,
   type ToolOutcome,
   publicErrorText,
+  type ReadLimit,
+  readLimit,
   toJsonValueSafe,
   withAtomicPush,
 } from "@silverprotocol/core";
@@ -1167,7 +1169,7 @@ function carryUnmappableArm(
  *  block (SPEC.md §8.0, graceful degradation), less what no carry of the facet
  *  sends: credentials, as in every other carry (reduceCarried), and the entries
  *  under ADK's reserved names and of the relay's bookkeeping, at any depth. */
-function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue): void {
+function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue, limit: ReadLimit): void {
   const kept = (v: JsonValue): JsonValue => {
     if (Array.isArray(v)) return v.map(kept);
     if (!isJsonObject(v)) return v;
@@ -1177,7 +1179,7 @@ function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue
         .map(([k, x]): [string, JsonValue] => [k, kept(x)]),
     );
   };
-  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part))) });
+  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part)), limit) });
 }
 
 // genai `FunctionResponse.parts` (the result's media) has no slot on a
@@ -1201,10 +1203,10 @@ function functionResponsePartsCarry(fr: NonNullable<AdkPart["functionResponse"]>
 
 /** A second result of a call as it is carried: whole, with its members beside the response read as in
  *  the first one. reduceCarried reduces the answer to a sign-in. */
-function repeatedResponse(fr: NonNullable<AdkPart["functionResponse"]>): JsonValue {
+function repeatedResponse(fr: NonNullable<AdkPart["functionResponse"]>, limit: ReadLimit): JsonValue {
   const whole = reduceCarried(JsonValue.parse(fr));
   const beside = functionResponsePartsCarry(fr);
-  const read = beside === undefined ? undefined : withReadRecords(reduceCarried(beside));
+  const read = beside === undefined ? undefined : withReadRecords(reduceCarried(beside), limit);
   const members = isJsonObject(read) ? read["functionResponse"] : undefined;
   return isJsonObject(whole) && isJsonObject(members) ? { ...whole, ...members } : whole;
 }
@@ -2037,6 +2039,7 @@ function driveAdkPart(
   messageId: string,
   turnId: string,
   isPartial: boolean,
+  limit: ReadLimit,
   _assembledToolCalls: Set<string>,
   answeredToolCalls: Set<string>,
   mint: ToolCallMintState,
@@ -2046,7 +2049,7 @@ function driveAdkPart(
   citations?: AgCitation[]
 ): string {
   if (isUnknownPart(part)) {
-    carryUnknownPart(a, messageId, JsonValue.parse(part));
+    carryUnknownPart(a, messageId, JsonValue.parse(part), limit);
     return "";
   }
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
@@ -2106,7 +2109,7 @@ function driveAdkPart(
     a.contentBlock(messageId, {
       type: "provider-raw",
       vendor: "google",
-      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields))),
+      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields)), limit),
     });
   }
 
@@ -2252,7 +2255,7 @@ function driveAdkPart(
     // A call has one result in an invoke (spec §5.0 INV-BLOCK). A second one, as ADK before 2.5.0 yields
     // when progressive streaming makes it run a tool twice, rides whole in a block instead.
     if (answeredToolCalls.has(toolCallId)) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: { functionResponse: repeatedResponse(fr) } });
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: { functionResponse: repeatedResponse(fr, limit) } });
       return "";
     }
     answeredToolCalls.add(toolCallId);
@@ -2272,7 +2275,7 @@ function driveAdkPart(
       realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
     const mediaParts = functionResponsePartsCarry(fr);
     if (mediaParts !== undefined) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(mediaParts)) });
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(mediaParts), limit) });
     }
     a.toolDone({
       toolCallId,
@@ -2414,7 +2417,8 @@ function driveAdkTopLevel(
   streamedTranscription: Map<string, string>,
   turnClosed: boolean,
   afterTurn: boolean,
-  carriedModelVersion: Map<string, string>
+  carriedModelVersion: Map<string, string>,
+  limit: ReadLimit
 ): void {
   // What has no AgJSON target rides a provider-raw block of the turn's message.
   // After a finished turn no block can follow, so it rides an ext event, which
@@ -2628,7 +2632,7 @@ function driveAdkTopLevel(
     if (actions.rewindBeforeInvocationId !== undefined)
       unmappedActions["rewindBeforeInvocationId"] = JsonValue.parse(actions.rewindBeforeInvocationId);
     if (Object.keys(unmappedActions).length > 0) {
-      carry(withReadRecords(reduceCarried(JsonValue.parse(unmappedActions))));
+      carry(withReadRecords(reduceCarried(JsonValue.parse(unmappedActions)), limit));
     }
   }
 
@@ -2714,7 +2718,7 @@ function driveAdkTopLevel(
   // consumer's fold waiting for a resync.
   if (!turnClosed && hasUncodedError(event.errorCode, event.errorMessage)) unmappedEvent["errorMessage"] = UNCODED_ERROR_STATEMENT;
   if (Object.keys(unmappedEvent).length > 0) {
-    carry(withReadRecords(reduceCarried(JsonValue.parse(unmappedEvent))));
+    carry(withReadRecords(reduceCarried(JsonValue.parse(unmappedEvent)), limit));
   }
 }
 
@@ -3532,6 +3536,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   }
 
   function drive(event: AdkEvent, relayEchoOmitted: number, leftOut: boolean): void {
+    const limit = readLimit();
     const turnId = liveTurnFor(event, relayEchoOmitted > 0);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
     // turnComplete and interrupted (utils/live_connection_utils.js, @google/adk
@@ -3689,6 +3694,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         messageId,
         turnId,
         isPartial,
+        limit,
         assembledToolCalls,
         answeredToolCalls,
         toolCallMint,
@@ -3738,7 +3744,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), successClosed.has(turnId), carriedModelVersion); // standalone/content arms (Tasks 4–5)
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), successClosed.has(turnId), carriedModelVersion, limit); // standalone/content arms (Tasks 4–5)
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);

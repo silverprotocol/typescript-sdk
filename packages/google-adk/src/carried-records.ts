@@ -4,7 +4,7 @@
  * know is one the facet can't read, wherever it stands in the record, and goes out as
  * any other such value does (unreadNative). It is not left out: a client may know it.
  */
-import type { JsonValue } from "@silverprotocol/core";
+import type { JsonValue, ReadLimit } from "@silverprotocol/core";
 import { unreadNative } from "./failure-text.js";
 import { isJsonObject } from "./json-guards.js";
 
@@ -46,13 +46,13 @@ export const RECORDS: RecordShape = {
 const isPlain = (value: JsonValue): boolean => (Array.isArray(value) ? value.every(isPlain) : !isJsonObject(value));
 
 /** The value of a record, or of each record in a list: itself when it holds declared members only. */
-function read(value: JsonValue, shape: RecordShape): JsonValue {
+function read(value: JsonValue, shape: RecordShape, limit: ReadLimit): JsonValue {
   if (Array.isArray(value)) {
-    const out = value.map((v) => read(v, shape));
+    const out = value.map((v) => read(v, shape, limit));
     return out.some((v, i) => v !== value[i]) ? out : value;
   }
   // A text where a record is declared.
-  if (typeof value === "string") return unreadNative(value);
+  if (typeof value === "string") return unreadNative(value, limit);
   if (!isJsonObject(value)) return value;
   let changed = false;
   const out: Array<[string, JsonValue]> = [];
@@ -61,12 +61,12 @@ function read(value: JsonValue, shape: RecordShape): JsonValue {
     // ADK's older summaries are a plain text.
     if (inner === "whole" || (inner === true && isPlain(member)) || (key === "compactedContent" && typeof member === "string")) out.push([key, member]);
     else if (inner !== undefined && inner !== true) {
-      const next = read(member, inner);
+      const next = read(member, inner, limit);
       if (next !== member) changed = true;
       out.push([key, next]);
     } else {
       // Read with its name: a member named like a credential is left out.
-      const shown = unreadNative({ [key]: member });
+      const shown = unreadNative({ [key]: member }, limit);
       changed = true;
       if (isJsonObject(shown)) out.push(...Object.entries(shown));
     }
@@ -76,8 +76,8 @@ function read(value: JsonValue, shape: RecordShape): JsonValue {
 
 /** The members of a carry: each record of the framework in it read by its declared members, and everything
  *  else, an app's own data included, as it is. */
-export function withReadRecords(members: JsonValue): JsonValue {
+export function withReadRecords(members: JsonValue, limit: ReadLimit): JsonValue {
   if (!isJsonObject(members)) return members;
   const names = Object.keys(members);
-  return read(members, Object.fromEntries(names.map((name) => [name, Object.hasOwn(RECORDS, name) ? (RECORDS[name] ?? "whole") : "whole"])));
+  return read(members, Object.fromEntries(names.map((name) => [name, Object.hasOwn(RECORDS, name) ? (RECORDS[name] ?? "whole") : "whole"])), limit);
 }
