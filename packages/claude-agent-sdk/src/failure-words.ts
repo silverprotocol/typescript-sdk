@@ -4,7 +4,7 @@
  * frames, so a frame is read here once, before anything is mapped, and known
  * forms of keys, tokens and passwords are taken out of those words.
  */
-import { type JsonValue, publicErrorCode, publicErrorText, publicNative } from "@silverprotocol/core";
+import { type JsonValue, publicErrorCode, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
 import { readPassedOn, readUndeclaredMembers } from "./declared-members.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
@@ -35,15 +35,16 @@ const cleanedIn = (o: Json, ...members: string[]): Json => changed(o, Object.fro
 const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
 
 /** Reads a member nobody declared by what its name says. The last short value of each name is kept: a streamed message
- *  repeats the same id on every piece of it. */
-function undeclaredReader(): (name: string, v: JsonValue) => JsonValue | undefined {
+ *  repeats the same id on every piece of it. A text in an address
+ *  counts for the limit of its own frame, so it is not kept. */
+function undeclaredReader(limitOf: () => ReadLimit): (name: string, v: JsonValue) => JsonValue | undefined {
   const lastRead = new Map<string, { readonly value: JsonValue; readonly read: JsonValue | undefined }>();
   return (name, v) => {
     const last = lastRead.get(name);
     if (last !== undefined && last.value === v) return last.read;
-    const all = publicNative({ [name]: v });
+    const all = publicNative({ [name]: v }, { limit: limitOf() });
     const read = isObject(all) ? all[name] : undefined;
-    if (typeof v !== "object" && String(v).length <= 200) lastRead.set(name, { value: v, read });
+    if (typeof v !== "object" && String(v).length <= 200 && !/^\s*data:/i.test(String(v))) lastRead.set(name, { value: v, read });
     return read;
   };
 }
@@ -154,8 +155,8 @@ function system(frame: Json): Json {
  * Cleans the words of a failure in the frames of one run. A frame that says
  * nothing of a failure comes back as it is.
  */
-export function createFailureCleaner(): (frame: JsonValue) => JsonValue {
-  const unread = undeclaredReader();
+export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValue) => JsonValue {
+  const unread = undeclaredReader(limitOf);
   /** Whether the last message of this run was the model's. If not, the result repeats words of Claude Code, also where it
    *  counts as successful. */
   let modelSpoke = false;

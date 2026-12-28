@@ -55,6 +55,7 @@ import {
   type ToolOutcome,
   NORMALIZER_ERROR_MESSAGE,
   publicNative,
+  readLimit,
 } from "@silverprotocol/core";
 import { createFailureCleaner } from "./failure-words.js";
 
@@ -1755,9 +1756,12 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   // core `error` event a frame says so, with the message and code core's guard
   // uses for a frame it cannot read at all; it ends no turn.
   let unread = 0;
-  const cleanFailureWords = createFailureCleaner();
-  /** A frame of a kind this package does not know, whole but for what its names say is an error's or a credential. */
-  const carryUnread = (frame: unknown): JsonValue => carryVerbatim(publicNative(frame));
+  const cleanFailureWords = createFailureCleaner(() => limit);
+  /** How much of long texts may still be read in the current frame, by all that cleans a piece of it. */
+  let limit = readLimit();
+  /** A frame of a kind this package does not know, whole but for what its names say is an error's or a credential. It has a
+   *  limit of its own: a part of it can have been read before, and would count a second time. */
+  const carryUnread = (frame: unknown): JsonValue => carryVerbatim(publicNative(frame, { limit: readLimit() }));
   const unreadable = (): void => {
     unread++;
   };
@@ -4162,6 +4166,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // A refusing hook's command and the words of a failure first, so that no copy of them is mapped below.
       const native = cleanFailureWords(withoutHookCommand(original));
       framesSeen++;
+      limit = readLimit();
       // `native` is already plain JSON: withAtomicPush (createClaudeNormalizer)
       // ran core's toJsonValueSafe on it before this push (SPEC:933; a JSON
       // frame is the same reference, anything else its JSON form).

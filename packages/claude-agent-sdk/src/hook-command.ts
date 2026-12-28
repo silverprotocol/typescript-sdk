@@ -14,21 +14,28 @@ const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" 
 /** Claude Code's own words before a quoted command or, for a hook that is a function or gives JSON, before its reason: one form for each kind of hook that can refuse. */
 const BEFORE =
   /^\s*(?:Error: |skipped: |<local-command-stderr>)?(?:\w+(?::\S+)? hook error: |\w+ hook feedback:\n|\w+ operation blocked by hook:\n|Compaction blocked by \w+ hook: )/;
+const END = "]: ";
+/** Which text in unknown words is held back. */
+type Unknown = (text: string) => boolean;
 /** The same in other words: its first line speaks of a hook, and then something is quoted. */
 const LIKE = /^[^\n]{0,200}\bhooks?\b[^[]{0,80}\[/i;
+const isLike: Unknown = (text) => LIKE.test(text);
 /** And what is quoted has a path in it or ends as a command does. A shell command's own error begins with its exit code. */
-const LIKE_COMMAND = /^[^\n]{0,200}\bhooks?\b[^[]{0,80}\[(?:[^\]\n]*\/|[\s\S]*\]: )/i;
-/** Something is quoted as a command is. */
-const QUOTED = /\[[\s\S]*\]: /;
-const END = "]: ";
+const LIKE_WITH_PATH = /^[^\n]{0,200}\bhooks?\b[^[]{0,80}\[[^\]\n]{0,4000}\//i;
+const isLikeCommand: Unknown = (text) => LIKE_WITH_PATH.test(text) || (isLike(text) && isQuoted(text));
+/** Something is quoted as a command is. Read by position: a pattern would start again at every bracket. */
+const isQuoted: Unknown = (text) => {
+  const start = text.indexOf("[");
+  return start >= 0 && text.indexOf(END, start) >= 0;
+};
 const REMOVED = "[removed]";
 /** What a person had written stands behind the reason, and can hold anything. */
 const PROMPT = "\n\nOriginal prompt: ";
 
 /** A command can hold the sign that ends it, so the last one counts: more goes, never less. */
-function withoutCommand(text: string, unknown: RegExp | undefined): string {
+function withoutCommand(text: string, unknown: Unknown | undefined): string {
   const before = BEFORE.exec(text)?.[0];
-  if (before === undefined) return unknown?.test(text) === true ? REMOVED : text;
+  if (before === undefined) return unknown?.(text) === true ? REMOVED : text;
   if (text[before.length] !== "[") return text; // the reason alone
   const prompt = text.indexOf(PROMPT);
   const inReason = prompt < 0 ? -1 : text.lastIndexOf(END, prompt - END.length);
@@ -40,11 +47,11 @@ function withoutCommand(text: string, unknown: RegExp | undefined): string {
 const over = (o: Json, name: string, by: (v: JsonValue) => JsonValue): Json => (Object.hasOwn(o, name) ? { ...o, [name]: by(o[name] ?? null) } : o);
 /** A text, or the texts of a list of blocks. `unknown` says which text in other words is held back. */
 const texts =
-  (unknown: RegExp | undefined) =>
+  (unknown: Unknown | undefined) =>
   (v: JsonValue): JsonValue =>
     typeof v === "string" ? withoutCommand(v, unknown) : Array.isArray(v) ? v.map((b) => (isObject(b) && b["type"] === "text" ? over(b, "text", texts(unknown)) : b)) : v;
 /** Claude Code wrote all of it. */
-const own = texts(LIKE);
+const own = texts(isLike);
 
 /** Whether a hook refused what a prompt's frame speaks of; undefined if no mark says it, as in older versions. */
 function isPromptRefused(frame: Json): boolean | undefined {
@@ -59,12 +66,12 @@ function isPromptRefused(frame: Json): boolean | undefined {
 function readerOf(frame: Json, toolCallId: JsonValue | undefined): ((v: JsonValue) => JsonValue) | undefined {
   const notes = frame["tool_result_meta"];
   const note = Array.isArray(notes) ? notes.find((n) => isObject(n) && n["id"] === toolCallId) : undefined;
-  if (!isObject(note)) return texts(LIKE_COMMAND);
-  if (note["refused_by"] !== undefined) return note["refused_by"] === "hook" ? (v) => texts(QUOTED)(texts(LIKE)(v)) : undefined;
+  if (!isObject(note)) return texts(isLikeCommand);
+  if (note["refused_by"] !== undefined) return note["refused_by"] === "hook" ? (v) => texts(isQuoted)(texts(isLike)(v)) : undefined;
   if (note["mcp_error_source"] !== undefined) return undefined; // the tool's own error
   const decision = note["permission_decision"];
   // The call was let through. A hook on a task can still refuse, in the known words.
-  return isObject(decision) && decision["decision"] === "accept" ? texts(undefined) : texts(LIKE_COMMAND);
+  return isObject(decision) && decision["decision"] === "accept" ? texts(undefined) : texts(isLikeCommand);
 }
 
 const textOf = (v: JsonValue | undefined): string =>
