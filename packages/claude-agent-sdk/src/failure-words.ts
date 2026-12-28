@@ -5,6 +5,7 @@
  */
 import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED } from "@silverprotocol/core";
 import { readPassedOn, readUndeclared, readUndeclaredMembers } from "./declared-members.js";
+import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
 
 type Json = { readonly [k: string]: JsonValue };
@@ -176,7 +177,16 @@ export function createFailureWords(carry: boolean): (frame: JsonValue) => JsonVa
     return changed(frame, { stop_reason: text, result: said, errors: texts, api_error_code: code, startup_failure_reason: code });
   }
 
-  function toolResults(frame: Json): Json {
+  function toolResults(given: Json): Json {
+    const said = given["message"];
+    // A refusal that is not marked as an error keeps its words, in every case without known forms of keys.
+    const isQuiet = isObject(said) && Array.isArray(said["content"]) && said["content"].some((b) => isUnmarkedRefusal(given, b));
+    const frame = isQuiet
+      ? changed(given, {
+          message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map((b) => (isUnmarkedRefusal(given, b) ? cleaned(b) : b)) : c) }) : m),
+          tool_use_result: cleaned,
+        })
+      : given;
     const message = frame["message"];
     const content = isObject(message) ? message["content"] : undefined;
     if (!isObject(message)) return frame;

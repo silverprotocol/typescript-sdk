@@ -67,16 +67,28 @@ function readerOf(frame: Json, toolCallId: JsonValue | undefined): ((v: JsonValu
   return isObject(decision) && decision["decision"] === "accept" ? texts(undefined) : texts(LIKE_COMMAND);
 }
 
+const textOf = (v: JsonValue | undefined): string =>
+  typeof v === "string" ? v : Array.isArray(v) ? v.flatMap((b) => (isObject(b) && typeof b["text"] === "string" ? [b["text"]] : [])).join("\n") : "";
+
+/**
+ * Whether a result tells of a refusal without being marked as an error: a hook did not let a task be completed. Beside a
+ * call of the main agent a report says so. Beside one of a subagent there is no report, and only the known words do.
+ */
+export function isUnmarkedRefusal(frame: Json, block: JsonValue): block is Json {
+  if (!isObject(block) || block["type"] !== "tool_result" || block["is_error"] === true) return false;
+  const report = frame["tool_use_result"];
+  return isObject(report) ? report["success"] === false : (report === undefined || report === null) && /^\s*TaskCompleted hook feedback:\n/.test(textOf(block["content"]));
+}
+
 function toolResult(frame: Json): Json {
   const message = frame["message"];
   const blocks = isObject(message) ? message["content"] : undefined;
   if (!isObject(message) || !Array.isArray(blocks)) return frame;
-  const report = frame["tool_use_result"];
-  // A refused task says it in its report alone.
-  const isReportOfNo = isObject(report) && report["success"] === false;
   let read: ((v: JsonValue) => JsonValue) | undefined;
   const content = blocks.map((b) => {
-    const by = isObject(b) && b["type"] === "tool_result" && (isReportOfNo || b["is_error"] === true) ? readerOf(frame, b["tool_use_id"]) : undefined;
+    const isFailure = isObject(b) && b["type"] === "tool_result" && b["is_error"] === true;
+    // Without a report nothing but the known words says that this is no tool's own result.
+    const by = isFailure || (isUnmarkedRefusal(frame, b) && isObject(frame["tool_use_result"])) ? readerOf(frame, isObject(b) ? b["tool_use_id"] : undefined) : isUnmarkedRefusal(frame, b) ? texts(undefined) : undefined;
     read ??= by;
     return by !== undefined && isObject(b) ? over(b, "content", by) : b;
   });

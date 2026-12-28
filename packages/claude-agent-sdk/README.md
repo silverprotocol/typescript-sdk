@@ -156,6 +156,10 @@ const forClient = (e: AgEvent): AgEvent =>
 This covers these two event types only. Text, tool calls, tool results and other
 `ext.anthropic.*` events pass through unchanged.
 
+With `includeHookEvents`, Claude Code's events about your hooks go to clients.
+They can hold paths and other details of your hooks; known forms of keys are
+removed from them. Turn it on only if every client may read them.
+
 Claude Code sends `auth_status` only if you start it with the CLI flag
 `enable-auth-status`, for example through the SDK's `extraArgs`; we checked this
 with claude-agent-sdk 0.3.282, 0.3.348 and 0.3.358. The package then carries the
