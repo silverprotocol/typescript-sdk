@@ -129,7 +129,7 @@ client:
 | `kind` | What it can hold |
 | --- | --- |
 | `auth_status` | the text of a sign-in, which can hold its URL and code |
-| `hook_progress`, `hook_response` | the output of your hook commands |
+| `hook_progress`, `hook_response` | the output of your hook commands, and what the shell says if one can't start, with its path |
 | `local_command_output` | the output of a slash command |
 | `memory_recall` | paths and text of memory files |
 | `task_started`, `task_updated`, `task_progress`, `task_notification`, `background_tasks_changed` | task descriptions and prompts, errors, summaries, and the local path of an output file |
@@ -173,7 +173,7 @@ push or directly inside it. Push each message as the object the SDK gives you, n
 as JSON text. A tool's result is sent as a result in any message, and what Claude
 Code says to the user, such as an error, is not meant here. A summary that the API
 writes keeps its block (`compaction`), without the text. This one option is for all
-of these texts, the summaries too.
+of these texts, the summaries too, and for the command of a hook that refused something.
 
 ### Files that Claude Code saves on your server
 
@@ -593,6 +593,18 @@ const n = createClaudeNormalizer({ carryErrorText: true });
 - **Known forms of keys, tokens and passwords are taken out** in both cases,
   also from your own `message`, a hook's output and a refusal's reason. A value
   without a known form, such as that of a custom header, is not found.
+- **When a command hook refuses something,** Claude Code quotes the hook's command
+  before the reason. The package sends `[removed]` in its place, and the reason.
+  Where Claude Code does not say that a hook refused, the package goes by Claude
+  Code's own sentence. We ran 99 of the 241 versions from 0.2.76 to 0.3.358, and
+  the package recognised it in all of them. With another version it can differ. If
+  it still speaks of a hook and quotes something as a command is quoted, all of it
+  is replaced by `[removed]`. On versions that do not say who refused, that can
+  also happen to a tool's own error, such as `hook failed in [src/a.ts]`; the
+  output of a failed shell command stays. In any other form, the command can still
+  be sent, most of all when a hook refuses a task: there Claude Code says that the
+  call was let through. A reason that begins with a bracket is taken for a
+  command. With `carryAgentInstructions` the command is sent.
 - **The answer of a subagent and of a built-in tool that asks a service** can hold
   the reason of a failure without a sign of it. Known forms of keys are taken out
   of every such answer, also out of an example in it that is no real key. The same

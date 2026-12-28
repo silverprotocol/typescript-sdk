@@ -61,6 +61,7 @@ import {
   NORMALIZER_ERROR_MESSAGE,
   publicNative,
 } from "@silverprotocol/core";
+import { withoutHookCommand } from "./hook-command.js";
 import { createFailureWords } from "./failure-words.js";
 
 // ─── types DERIVED from SDKMessage (version-correct) ──────────────────────────
@@ -4485,8 +4486,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   return {
     push(original: JsonValue): AgEvent[] {
       framesSeen++;
-      // The words of a failure first, so that no copy of them is mapped below.
-      const native = failureWords(original);
+      // A refusing hook's command and the words of a failure first, so that no copy of them is mapped below.
+      const native = failureWords(options.carryAgentInstructions === true ? original : withoutHookCommand(original));
       // `native` is already plain JSON: withAtomicPush (createClaudeNormalizer)
       // ran core's toJsonValueSafe on it before this push (SPEC:933; a JSON
       // frame is the same reference, anything else its JSON form).
