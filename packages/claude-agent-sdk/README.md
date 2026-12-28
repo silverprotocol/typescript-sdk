@@ -168,7 +168,8 @@ server. A client learns only that such a message came (`ext.anthropic.frame` wit
 the SDK's own mark, on the message you push or directly inside it. Push each message
 as the object the SDK gives you, not as JSON text. A tool's result is sent as a
 result in any message, and what Claude Code says to the user, such as an error, is
-not meant here.
+not meant here. A summary that the API writes keeps its block (`compaction`),
+without the text. There is no option for these texts.
 
 ### Files that Claude Code saves on your server
 

@@ -2991,8 +2991,9 @@ describe("createClaudeNormalizer — B1b: server blocks semantic homes", () => {
     const cb = evs.find((e) => e.type === "content.block");
     expect(cb).toMatchObject({
       type: "content.block",
-      block: { type: "compaction", text: "previous context summary", provider: "anthropic" },
+      block: { type: "compaction", provider: "anthropic" },
     });
+    expect(JSON.stringify(evs)).not.toContain("previous context summary");
     assertAllValid(evs);
   });
 
