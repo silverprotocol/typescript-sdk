@@ -82,7 +82,7 @@ const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => st
   // and reading on from every dash takes seconds for a long text.
   [new RegExp(`${BEFORE}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
   [new RegExp(`${BEFORE}(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\\w-]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
-  [new RegExp(`${BEFORE}(?:AIza[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
+  [new RegExp(`${BEFORE}(?:AIza[\\w-]{20,}|AQ\\.Ab(?=[\\w-]*\\d)[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
 ];
 
 const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
@@ -146,7 +146,7 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
 const COLOURS = /(?:(?:\x1b|\\(?:u001b|x1b|033|e))\[[0-9;]{0,20}[A-Za-z])+/gi;
 const WORD = /\w/;
 /** How a key begins that says what it is, and the words before one that doesn't. */
-const BEGINS = /eyJ|(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_]|AIza|ya29\.|1\/\/0|SG\.|AKIA|ASIA|bearer|basic/iy;
+const BEGINS = /eyJ|(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_]|AIza|AQ\.Ab|ya29\.|1\/\/0|SG\.|AKIA|ASIA|bearer|basic/iy;
 const BEFORE_ONE = /(?:key|token|secret|credential|password)s?$|(?:bearer|basic)$/i;
 /** The text without its signs: `joined`, since a sign can stand in the middle of a key, and `parted`, with a space for a
  *  sign where a key begins right after a word. */
