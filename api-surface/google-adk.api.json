@@ -45,7 +45,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface AdkNormalizerOptions {\n    hostCompletion?: boolean;\n    threadId?: string;\n    invokeId?: string;\n    carryErrorText?: boolean;\n    target?: string;\n}"
+      "export interface AdkNormalizerOptions {\n    hostCompletion?: boolean;\n    threadId?: string;\n    invokeId?: string;\n    carryErrorText?: boolean;\n    carrySummary?: boolean;\n    target?: string;\n}"
     ]
   },
   "AdkPart": {

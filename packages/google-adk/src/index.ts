@@ -115,6 +115,7 @@ import {
   withAtomicPush,
   AGJSON_VERSION,
   checkCarryErrorText,
+  UnsupportedOptionError,
   checkTargetRevision,
   publicErrorCode,
   publicErrorText,
@@ -2425,6 +2426,25 @@ interface StreamBlock {
   finished: boolean;
 }
 
+/** Whether a part holds the text of a summary ADK had written of older events. A chunk of one, which ADK
+ *  does not send, streams as any text does. */
+function isSummaryText(event: AdkEvent, part: AdkPart): part is AdkPart & { text: string } {
+  return event.isCompacted === true && event.partial !== true && part.thought !== true && typeof part.text === "string" && part.text !== "";
+}
+
+/** The text of a summary's event, as its compaction blocks hold it. */
+function summaryTextOf(event: AdkEvent): string {
+  return (event.content?.parts ?? []).flatMap((part) => (isSummaryText(event, part) ? [part.text] : [])).join("");
+}
+
+/** The text of a content whose parts hold nothing else; undefined for any other, and for none. */
+function plainText(content: JsonValue | undefined): string | undefined {
+  const parts = memberOf(content, "parts");
+  if (!Array.isArray(parts)) return undefined;
+  const texts = parts.flatMap((part) => (isJsonObject(part) && typeof part["text"] === "string" && Object.keys(part).length === 1 ? [part["text"]] : []));
+  return texts.length === parts.length && texts.join("") !== "" ? texts.join("") : undefined;
+}
+
 function driveAdkPart(
   a: StreamAssembler,
   part: AdkPart,
@@ -3036,7 +3056,11 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["setModelResponse"] = carried.value;
     }
     if (actions.compaction !== undefined) {
-      const carried = carryNodeValue(actions.compaction);
+      // The summary itself is a block; its times, and anything in it but text, ride as they came.
+      const summary = afterTurn ? undefined : plainText(memberOf(actions.compaction, "compactedContent"));
+      if (summary !== undefined) a.contentBlock(messageId, { type: "compaction", text: summary });
+      else if (!afterTurn && memberOf(actions.compaction, "compactedContent") === undefined) a.contentBlock(messageId, { type: "compaction" }); // its text stayed on the server
+      const carried = carryNodeValue(summary === undefined || !isJsonObject(actions.compaction) ? actions.compaction : Object.fromEntries(Object.entries(actions.compaction).filter(([key]) => snakeKey(key) !== "compacted_content")));
       if (carried !== undefined) unmappedActions["compaction"] = carried.value;
     }
     if (Object.keys(unmappedActions).length > 0) {
@@ -3097,14 +3121,23 @@ function driveAdkTopLevel(
   if (event.avgLogprobs !== undefined) unmappedEvent["avgLogprobs"] = JsonValue.parse(event.avgLogprobs);
   if (event.logprobsResult !== undefined) unmappedEvent["logprobsResult"] = JsonValue.parse(event.logprobsResult);
   // CompactedEvent subtype projection (1.5.0 peer bump; see the AdkEvent
-  // field docs): never on the runAsync boundary — session-replay tolerance
-  // only, so it can never fire on live-captured wire. `isScratchpad`
+  // field docs). A run of an agent with `contextCompactors` yields it (run on
+  // 2.6.0 and 2.7.0), its text in `content` and again in `compactedContent`:
+  // the second copy is left out when the blocks hold the same. `isScratchpad`
   // present-checks (never truthiness) so an explicit `false` still rides.
   if (event.isCompacted !== undefined) unmappedEvent["isCompacted"] = event.isCompacted;
   if (event.startTime !== undefined) unmappedEvent["startTime"] = event.startTime;
   if (event.endTime !== undefined) unmappedEvent["endTime"] = event.endTime;
-  if (event.compactedContent !== undefined)
-    unmappedEvent["compactedContent"] = event.compactedContent;
+  const record = event.actions?.compaction;
+  if (event.isCompacted === true && event.partial !== true && !afterTurn && event.compactedContent === undefined && summaryTextOf(event) === "" && (record === undefined || record === null)) a.contentBlock(messageId, { type: "compaction" });
+  if (event.compactedContent !== undefined) {
+    // ADK's own event for a summary made after a run holds it in its actions as well.
+    const inBlocks = summaryTextOf(event) || (afterTurn ? "" : plainText(memberOf(event.actions?.compaction, "compactedContent")) ?? "");
+    const copied = typeof event.compactedContent === "string" && event.compactedContent !== "" && event.isCompacted === true;
+    // The event of a stored session can hold the copy alone.
+    if (copied && inBlocks === "" && !afterTurn) a.contentBlock(messageId, { type: "compaction", text: event.compactedContent });
+    else if (!copied || event.compactedContent !== inBlocks) unmappedEvent["compactedContent"] = event.compactedContent;
+  }
   if (event.isScratchpad !== undefined) unmappedEvent["isScratchpad"] = event.isScratchpad;
   // Workflow-plane quartet (2.0.0 peer bump; see the AdkEvent field docs):
   // stamped only by dist/esm/workflow/* (and round-tripped by the Vertex
@@ -3212,6 +3245,14 @@ export interface AdkNormalizerOptions {
    * @beta
    */
   carryErrorText?: boolean;
+  /**
+   * Send clients the text of a summary that ADK had a model write of a long conversation. By default they get only
+   * the sign that there was one, and the times it covers. Anything but `true` or `false` throws an
+   * `UnsupportedOptionError` here.
+   *
+   * @beta
+   */
+  carrySummary?: boolean;
   /**
    * The schema revision to emit for, when a client reads an older one: a value of
    * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
@@ -3605,14 +3646,48 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
   const carry = checkCarryErrorText(options.carryErrorText);
+  const { carrySummary } = options;
+  if (carrySummary !== undefined && typeof carrySummary !== "boolean") throw new UnsupportedOptionError("carrySummary", "true or false");
   const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent, errorMessages: carry });
-  return { push: (native) => inner.push(thrownErrorAsNative(native, carry)), flush: () => inner.flush() };
+  return { push: (native) => inner.push(thrownErrorAsNative(carrySummary === true ? native : withoutSummary(native, carry), carry)), flush: () => inner.flush() };
 }
 
 /** A caught Error as a plain native: its message is what the runtime said, not a
  *  text the app wrote, so it goes out as ADK's own words do. Any other value
  *  comes back as it is. Read here, since core reads an Error as plain data before
  *  the inner normalizer sees it. */
+/**
+ * An event of a summary that ADK had a model write of older conversation, without the summary's text. It is taken out
+ * before anything reads the event, so it is in no block, in no event for an unreadable native and in no error. What
+ * stays says that there was a summary, and the times it covers. ADK marks such an event with `isCompacted` and a copy
+ * of the text, or with a record in its actions; it holds no answer. Any other event is passed on as it came.
+ */
+function withoutSummary(native: unknown, carryErrorText: boolean): unknown {
+  // A member that throws is no sign: the facet leaves it out too.
+  const read = (from: unknown, key: string): unknown => {
+    try {
+      return typeof from === "object" && from !== null ? Reflect.get(from, key) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const there = (value: unknown): boolean => (typeof value === "string" && value !== "") || (typeof value === "object" && value !== null); // a number or a yes holds no text
+  const isSummary = read(native, "isCompacted") === true || there(read(native, "compactedContent")) || there(read(native, "compacted_content")) || there(read(read(native, "actions"), "compaction"));
+  if (!isSummary) return native;
+  const event = toJsonValueSafe(native, { errorMessages: carryErrorText });
+  if (!isJsonObject(event)) return event;
+  const without = (value: { readonly [k: string]: JsonValue }): { [k: string]: JsonValue } => Object.fromEntries(Object.entries(value).filter(([key]) => snakeKey(key) !== "compacted_content"));
+  const { content, actions, ...rest } = without(event);
+  const record = isJsonObject(actions) ? actions["compaction"] : undefined;
+  const parts = isJsonObject(content) && Array.isArray(content["parts"]) ? content["parts"].filter((part) => isJsonObject(part) && !Object.hasOwn(part, "text")) : [];
+  return {
+    ...rest,
+    ...(isJsonObject(actions) ? { actions: record === undefined ? actions : { ...actions, compaction: isJsonObject(record) ? without(record) : {} } } : {}),
+    ...(isJsonObject(content) && parts.length > 0 ? { content: { ...content, parts } } : {}),
+    ...(isJsonObject(record) ? {} : { isCompacted: true }),
+  };
+}
+
 function thrownErrorAsNative(native: unknown, carry: boolean): unknown {
   const raw = native;
   if (typeof raw !== "object" || raw === null) return native;
@@ -3939,7 +4014,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const author = typeof event?.author === "string" && event.author !== "" && event.author !== "user" ? event.author : undefined;
     const onBranch = typeof event?.branch === "string" && event.branch !== "";
     // A Live transcription of the agent's speech is content too.
-    const speaks = author !== undefined && ((event?.content?.parts ?? []).length > 0 || typeof event?.outputTranscription?.text === "string");
+    const speaks = author !== undefined && ((event?.content?.parts ?? []).length > 0 || typeof event?.outputTranscription?.text === "string" || event?.isCompacted === true);
     const interrupted = streamingAuthor.get(turnId);
     // Its finished event ends an agent's stream, and so does a function call: the
     // agent waits for the result, and an agent that the tool runs speaks next.
@@ -4841,7 +4916,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         return;
       }
       const isText = typeof part.text === "string";
-      if (index === citedPartIndex) citationsPlaced = true;
+      // A summary of older conversation is no answer: its text is a compaction block (spec §2). What else its
+      // part holds goes on as it would without the text, and a citation of it as one no block holds.
+      if (isSummaryText(event, part)) {
+        a.contentBlock(messageId, { type: "compaction", text: part.text });
+        const { text: _text, ...others } = part;
+        if (Object.keys(others).length === 0) return;
+        part = others;
+      } else if (index === citedPartIndex) citationsPlaced = true;
       if (isPartial && !isText) endStreamBlock(ownKey);
       // ADK's repeat of thinking it streamed renders nothing, a longer one only
       // its tail. A signature only the repeat has still rides.

@@ -1707,7 +1707,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
   const namedReply = { name: "adk_request_credential", id: "k", response: { token: "SECRET_widen_reply" } };
   /** Raw natives, off the hand-typed contract on purpose (a host may push any shape). */
   const runRaw = (natives: unknown[]): AgEvent[] => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
+    const n = createAdkNormalizer({ invokeId: "adk", carrySummary: true });
     const out: AgEvent[] = [];
     for (const x of natives) out.push(...n.push(x as JsonValue));
     out.push(...n.flush());
@@ -3061,14 +3061,13 @@ describe("createAdkNormalizer — adk 1.5.0 CompactedEvent projection → provid
       isCompacted: true,
       startTime: 1754265600,
       endTime: 1754269200,
-      compactedContent: "User asked about X; agent answered Y.",
       isScratchpad: true,
     });
     // author:"system" is set on every compactor-produced event — the
     // silently-dropped disposition must hold for the subtype too.
     expect("author" in (raw?.block.raw ?? {})).toBe(false);
-    // The summary content itself still streams as ordinary text.
-    expect(out.some((e) => e.type === "text.delta")).toBe(true);
+    // The summary itself is a block of its own kind (context-compaction.test.ts), and no text of the agent.
+    expect(out.some((e) => e.type === "text.delta")).toBe(false);
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
@@ -3308,7 +3307,7 @@ describe("createAdkNormalizer — adk 2.6.0 LlmResponse and EventActions members
   it("carries setModelResponse and compaction in the actions provider-raw block", () => {
     const compaction = { startTimestamp: 1797390000000, endTimestamp: 1797390500000, compactedContent: { role: "model", parts: [{ text: "Earlier: the user asked for a refund." }] } };
     const out = run([final({ actions: { setModelResponse: { answer: "x", items: [1, 2] }, compaction } })]);
-    expect(findProviderRawWith(out, "setModelResponse")?.block.raw).toEqual({ setModelResponse: { answer: "x", items: [1, 2] }, compaction });
+    expect(findProviderRawWith(out, "setModelResponse")?.block.raw).toEqual({ setModelResponse: { answer: "x", items: [1, 2] }, compaction: { startTimestamp: 1797390000000, endTimestamp: 1797390500000 } });
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 

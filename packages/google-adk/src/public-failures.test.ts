@@ -17,7 +17,7 @@ const ev = (extra: Obj): Obj => ({ invocationId: "inv", author: "agent", ...extr
 const call = ev({ content: { role: "model", parts: [{ functionCall: { id: "c1", name: "look", args: {} } }] } });
 const answer = (response: Obj, id: Obj = { id: "c1" }): Obj => ev({ content: { role: "user", parts: [{ functionResponse: { ...id, name: "look", response } }] } });
 const run = (natives: unknown[], carryErrorText?: boolean): AgEvent[] => {
-  const n = createAdkNormalizer({ invokeId: "i", ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
+  const n = createAdkNormalizer({ invokeId: "i", carrySummary: true, ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
   const out = [...natives.flatMap((e) => n.push(structuredClone(e) as JsonValue)), ...n.flush()];
   for (const e of out) expect(AgEvent.safeParse(e).success, e.type).toBe(true);
   return out;
