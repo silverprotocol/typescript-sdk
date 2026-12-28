@@ -48,7 +48,7 @@ const RUN = "[\\w.~+/=%$!*@^|-]+";
 const BROKEN = `(?:\\s{0,5}(?:\\\\+[nr]|[\\r\\n])(?:\\\\+[nr]|\\s){0,5}(?![A-Za-z-]{1,60}["'\\\\]{0,4}\\s{0,3}(?::|=[^=\\s,;"']))${RUN}){0,20}`;
 
 /** Looks made by a machine: long enough, with a digit, a capital inside the word, or a sign no word has. */
-const partsOf = (s: string): string[] => s.split(/\\+[nr]|\s/);
+const partsOf = (s: string): string[] => s.split(/(?<!\\)\\+[nr]|\s/);
 const isMade = (s: string): boolean => partsOf(s).some((part) => part.length >= 8 && /\d|.[A-Z]|[_=+/]/.test(part));
 /** The same, or longer than a word: "authentication" has 14 letters. */
 const isValue = (s: string): boolean => isMade(s) || partsOf(s).some((part) => part.length >= 16);
@@ -75,7 +75,9 @@ function authorization(all: string, name: string, words: string, broken: string,
 
 /** Keys that say what they are. */
 const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
-  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g, REMOVED],
+  // It takes also a word without the dots, and leaves it as it is: each dash in it could be the place before a new one,
+  // and reading on from every dash takes seconds for a long text.
+  [/(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}(\.[\w-]{5,}(?:\.[\w-]*)?)?/g, (all, rest) => (rest === undefined ? all! : REMOVED)],
   [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\w-]{16,}/g, (all) => (/\d/.test(all!) ? REMOVED : all!)],
   [/(?<=^|[^A-Za-z0-9_]|\\[nrt])(?:AIza[\w-]{20,}|ya29\.[\w-]{10,}|1\/\/0[\w-]{20,}|SG\.[\w-]{10,}\.[\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})/g, REMOVED],
 ];
@@ -133,7 +135,12 @@ export function publicErrorText(text: string): string {
     if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
     if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
     let out = text;
-    for (const [shape, by] of RULES) out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
+    const hasUserinfo = text.includes("@") || text.includes("%40"); // most texts have none, and looking for it is slow
+    for (const rule of RULES) {
+      if (!hasUserinfo && USERINFO.includes(rule as (typeof USERINFO)[number])) continue;
+      const [shape, by] = rule;
+      out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
+    }
     return out;
   } catch {
     // Not known to happen. No text is better than one nobody looked at.
