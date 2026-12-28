@@ -11,6 +11,10 @@ const isText = (v: unknown): v is string => typeof v === "string" && v.length > 
 /** The SDK's sentence for a function tool that threw, with what it threw. */
 const SDK_SENTENCE = /^An error occurred while (?:running the tool|parsing tool arguments)\. Please try again[^:]{0,40}\. Error: /;
 
+/** An entry of a failed command: what it printed, without known forms of keys. */
+const cleanStreams = (entry: JsonValue): JsonValue =>
+  isObject(entry) ? Object.fromEntries(Object.entries(entry).map(([k, v]) => [k, k === "stdout" || k === "stderr" ? cleanTexts(v) : v])) : cleanTexts(entry);
+
 /** `value` with every text in it without known forms of keys. */
 export function cleanTexts(value: JsonValue): JsonValue {
   if (typeof value === "string") return publicErrorText(value);
@@ -31,11 +35,11 @@ export function functionText(text: string): string {
 }
 
 /** A shell result: a command that failed, or a tool that threw, loses known forms of keys. */
-export function shellOutput(output: JsonValue): JsonValue {
+export function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue): JsonValue {
   if (!Array.isArray(output)) return output;
   return output.map((entry) => {
     const outcome = isObject(entry) && isObject(entry["outcome"]) ? entry["outcome"] : undefined;
-    return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? entry : cleanTexts(entry);
+    return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? known(entry) : cleanStreams(known(entry));
   });
 }
 

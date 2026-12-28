@@ -411,6 +411,8 @@ known forms of keys, tokens and passwords.** Such a text is written for a develo
   keeps its name, its message and its codes, and members such as `authorization`, `apiKey` or `password` are left out.
   They are left out of everything else that is carried as it came, too: annotations, the
   details of a usage, the input of a hosted, shell, patch or computer call.
+- **A new member of such an object,** one that this package doesn't know, goes out without known forms of keys.
+  What a model, a tool or your app wrote goes out as it is.
 - **What your own code returns for a failed tool goes out as it is,** for example from a tool's
   `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
   tool failed. Write that text for your clients too.
