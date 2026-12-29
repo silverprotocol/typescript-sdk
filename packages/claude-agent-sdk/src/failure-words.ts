@@ -7,6 +7,7 @@
 import { type JsonValue, publicErrorCode, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
 import { isKnownKind, readPassedOn, readUndeclaredMembers } from "./declared-members.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
+import { createModelNames } from "./model-names.js";
 import { namesOwnFile } from "./own-file.js";
 import { readServedResult } from "./served-results.js";
 
@@ -222,6 +223,12 @@ function system(frame: Json): Json {
  * nothing of a failure comes back as it is.
  */
 export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValue) => JsonValue {
+  const modelNames = createModelNames();
+  /** The report that comes with the answer to `/usage` has the same table. */
+  const usageReport = (v: JsonValue): JsonValue => {
+    const session = isObject(v) ? v["session"] : undefined;
+    return isObject(v) && isObject(session) ? changed(v, { session: () => changed(session, { model_usage: modelNames([session["model_usage"]]) }) }) : v;
+  };
   /** What was read of the current frame because nobody declared it. */
   const done = new Set<JsonValue>();
   /** The short texts read last: a stream repeats the same few on every piece. */
@@ -252,7 +259,9 @@ export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValu
     }
   };
 
-  function result(frame: Json): Json {
+  function result(given: Json): Json {
+    const named = modelNames([given["modelUsage"], given["model_usage_since_last_result"]]);
+    const frame = changed(given, { modelUsage: named, model_usage_since_last_result: named });
     const repeated = !modelSpoke;
     modelSpoke = false;
     // Why the model stopped is no failure's text, and stays.
@@ -266,7 +275,7 @@ export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValu
         const message = frame["message"];
         noteCalls(isObject(message) ? message["content"] : undefined);
         if (typeof frame["parent_tool_use_id"] !== "string") modelSpoke = !isOwnWords(frame);
-        return assistant(frame);
+        return assistant(changed(frame, { usage_report: usageReport }));
       }
       case "stream_event": {
         const event = frame["event"];

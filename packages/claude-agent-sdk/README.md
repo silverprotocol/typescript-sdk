@@ -574,6 +574,9 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
   `query()` call (`cumulative: true`). They cover every model call in the query
   pipeline, subagents and internal calls such as compaction included, so they
   can exceed the turn's own counters.
+- **A model's name holds no known form of a key,** also where counts stand under it. Two names
+  that read alike without their keys get a number, such as `gateway/[removed] (2)`, the same one
+  for the whole run. Each keeps its own counts.
 - **Message-level usage** is the message stream's running total
   (`cumulative: true`). Without partial messages, an assistant message's
   `output_tokens` is a placeholder for a count the SDK reports on the result,
