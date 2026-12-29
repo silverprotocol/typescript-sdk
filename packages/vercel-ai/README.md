@@ -488,18 +488,20 @@ it is then the same, but the request is another one.
   writes a refusal for each call that waited: no model is asked, no tool runs, and the user's
   next message works. A no that you send through `streamText` instead gives the model a turn,
   and it can run tools that need no approval although the user pressed Stop. With nothing
-  stored, the next message fails (before ai 6.0.43, the model sees calls without results). A
-  run that you stop before it ends, or whose connection breaks, leaves no messages to store
-  and nothing to close.
+  stored, the next message fails (before ai 6.0.43, the model sees calls without results).
+- **A run that you stop before it ends, or whose connection breaks, still has its finished
+  steps.** Its `responseMessages` can fail, so collect them during the run (below). Without them the
+  model doesn't know which tools have run, and may run them again.
 - **`closeCalls()` leaves out a tool that the provider runs,** such as a hosted MCP tool: a
   refusal would reach the provider as a result without its call. The next request then doesn't
   mention that call. We saw this in the requests that the SDK makes for OpenAI; what the
   service itself does with a request left open, we have not run.
 - **If the run that you started with an answer fails or is stopped, keep its results.** The
-  approved tools have run by then, but unless the run ended with an error that the provider
-  reported, the SDK gives you no messages for it. Without them the model doesn't know that the
-  tool ran, and may ask for it again. Never report such a call as refused. Store your answers,
-  then `closeCalls(seen, answers)`: `seen` are the parts of that run's stream.
+  approved tools have run by then, and without their results the model may ask for them again.
+  Never report such a call as refused. If the run ended with an error that the provider
+  reported, `responseMessages` has them. Otherwise store your answers, then
+  `closeCalls(seen, answers)`, then `finished` from below: `seen` are the parts of that run's
+  stream. With ai 6, `finished` has these results already: use `closeCalls()` only if it is empty.
 - **The SDK accepts the same answer again,** also with the secret, and the tool then runs
   again. "Only once" is your check: remove the ask from your store before you start the run
   that answers it.
@@ -510,6 +512,24 @@ it is then the same, but the request is another one.
   `toolCall.input`.
 - **If two calls of one reply have the same `toolCallId`,** answer no to every request of
   that reply.
+
+**The finished steps of a run that was stopped or broke:** store `finished` if `responseMessages`
+fails. A step counts once its tools have run. What the model wrote in the step that was cut is
+not in it, nor a tool that ran there.
+
+```ts
+import { streamText, type ModelMessage } from "ai";
+
+const finished: ModelMessage[] = [];
+const result = streamText({
+  model, tools, messages: storedMessages,
+  onStepFinish: ({ response }) => {
+    finished.push(...response.messages); // with ai 6, first: finished.length = 0
+  },
+});
+```
+
+`onAbort` has the same steps, but only for a stop, not for a broken connection.
 
 `calls` are the `tool-call` parts of the reply that asked, `asks` its requests:
 
