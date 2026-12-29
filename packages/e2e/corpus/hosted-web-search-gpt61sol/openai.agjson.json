@@ -197,6 +197,11 @@
           "ttl_12h_tokens": 0,
           "ttl_30m_tokens": 4500
         }
+      },
+      "tool_usage": {
+        "web_search": {
+          "num_requests": 1
+        }
       }
     }
   },
