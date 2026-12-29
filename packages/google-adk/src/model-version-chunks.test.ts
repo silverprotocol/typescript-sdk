@@ -46,6 +46,20 @@ describe("createAdkNormalizer — modelVersion on a streamed response", () => {
     }
   });
 
+  it("a known form of a key or a login in a name does not go out, and a real name stays byte for byte", () => {
+    const key = `AIza${"Sy0madeup".repeat(4)}`;
+    for (const [name, secret] of [[`my-model ${key}`, key], ["my-model password=made-up-word", "made-up-word"], ["https://me:made-up-word@models.example/v1", "made-up-word"]] as const) {
+      const out = drive([chunk("a", name), final("a", name)]);
+      expect(JSON.stringify(out), name).not.toContain(secret);
+      expect(JSON.stringify(carried(out, "modelVersion")), name).toContain("[removed]");
+    }
+    for (const name of [
+      "gemini-3.8-flash", "models/gemini-3.8-flash-001", "projects/my-project/locations/us-central1/publishers/google/models/gemini-3.8-flash", "projects/123456789012/locations/us-central1/endpoints/1234567890123456789",
+      "tunedModels/my-tuned-model-a1b2c3d4e5f6", "apigee/vertex_ai/v1beta/gemini-3.8-flash", "ft:gpt-4.1-mini-2025-04-14:my-org:custom-suffix:BxYz1234", "vendor/model-7b-instruct:free", "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.vendor.model-v1:0", "gemma3:27b",
+      "gpt-6.2-sol", "vendor/claude-haiku-5-5", "google.generative-ai:gemini-3.8-flash", "hf.co/some/Model-GGUF:Q4_K_M", "@cf/meta/llama-4-8b-instruct",
+    ]) expect(carried(drive([chunk("a", name), final("a", name)]), "modelVersion")).toEqual([name, name]);
+  });
+
   it("a stream cut short before its closing event still carries it", () => {
     expect(carried(drive([chunk("a", "model-a"), chunk("b", "model-a")]), "modelVersion")).toEqual(["model-a"]);
   });

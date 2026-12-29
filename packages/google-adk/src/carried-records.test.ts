@@ -112,3 +112,41 @@ describe("what is never changed", () => {
     expect(wire.split(JSON.stringify(own)).length - 1).toBe(4);
   });
 });
+
+describe("what is carried because it can't be mapped", () => {
+  const odd: Obj = { aFutureField: `${WORD} ${KEY}`, deeper: { list: [`${WORD} ${KEY}`] } };
+  const reply = (functionResponse: Obj): Obj => part({ functionResponse });
+  const ask = (args: Obj): Obj => ev({ longRunningToolIds: ["k"], content: { role: "model", parts: [{ functionCall: { id: "k", name: "adk_request_confirmation", args } }] } });
+  const report = { response_type: "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN", error_type: "E", error_details: "d", retry_count: 1, reflection_guidance: "g" };
+  const live = (more: Obj): Obj[] => [
+    { invocationId: "i", author: "a", modelVersion: "m", usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2, promptTokensDetails: [{ modality: "AUDIO", tokenCount: 1, ...more }] } },
+    { invocationId: "i", author: "a", modelVersion: "m", turnComplete: true },
+  ];
+  const cases: [string, (more: Obj) => Obj[]][] = [
+    ["a call without a name", (more) => [part({ functionCall: { id: "c", args: { x: TEXT }, ...more } })]],
+    ["an image without its data", (more) => [part({ inlineData: { mimeType: "image/png", ...more } })]],
+    ["a file without its address", (more) => [part({ fileData: { mimeType: "a/b", ...more } })]],
+    ["code without its text", (more) => [part({ executableCode: { language: "PYTHON", ...more } })]],
+    ["a result that matches no call", (more) => [reply({ name: "f", response: { x: TEXT }, ...more })]],
+    ["a second result", (more) => [call, reply({ id: "c", name: "f", response: {} }), reply({ id: "c", name: "f", response: { x: TEXT }, ...more })]],
+    ["the tokens of a Live session", live],
+    ["ADK's question for a yes", (more) => [ask({ originalFunctionCall: { id: "c", name: "f", args: { x: TEXT }, ...more }, toolConfirmation: { hint: "?", confirmed: false, payload: { x: TEXT }, ...more }, ...more })]],
+    ["the report of ADK's retry plugin", (more) => [call, reply({ id: "c", name: "f", response: { ...report, ...more } })]],
+    ...["branch", "isolationScope", "interactionId", "modelVersion", "candidateIndex", "isScratchpad", "startTime", "endTime"].map((name): [string, (more: Obj) => Obj[]] => [`an object as ${name}`, (more) => [ev({ [name]: more })]]),
+    ...["endOfAgent", "rewindBeforeInvocationId"].map((name): [string, (more: Obj) => Obj[]] => [`an object as ${name}`, (more) => [ev({ actions: { [name]: more } })]]),
+    ["an object as a file's version", (more) => [ev({ actions: { artifactDelta: { "a.txt": more } } })]],
+  ];
+
+  it.each(cases)("%s: a member that this version does not know goes out without a key", (_name, natives) => {
+    const wire = JSON.stringify(run(natives(odd)));
+    expect(wire).toContain(`${WORD} [removed]`);
+    // The key is left only where the model or a tool wrote it.
+    expect(wire.split(KEY).length).toBe(JSON.stringify(run(natives({}))).split(KEY).length);
+  });
+
+  it("known members and an app's data in it stay byte for byte", () => {
+    const text = (natives: Obj[]): string => JSON.stringify(run(natives));
+    for (const [name, natives] of cases.slice(0, 9)) expect(text(natives({})), name).not.toContain("[removed]");
+    expect(text([ev({ branch: "a.b", interactionId: "x", route: ["l", 1, true], isolationScope: "s", actions: { artifactDelta: { "a.txt": 2 }, endOfAgent: true } })])).toContain(JSON.stringify({ "a.txt": 2 }));
+  });
+});

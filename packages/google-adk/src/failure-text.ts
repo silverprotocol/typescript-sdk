@@ -104,6 +104,11 @@ function cleaned(value: JsonValue, key?: string): JsonValue {
   return mapValues(value, (v, k) => cleaned(v, k ?? key));
 }
 
+/** A member that ADK's report is not known to have. */
+const unreadMember = (name: string | undefined, value: JsonValue): JsonValue | undefined => {
+  const read = unreadNative({ [name ?? ""]: value });
+  return isJsonObject(read) ? read[name ?? ""] : undefined;
+};
 const RETRY_PLUGIN = "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN";
 /** The tool ADK's retry plugin for the model calls itself: the model's failure is in the call's arguments. */
 const MODEL_RETRY_TOOL = "adk_handle_model_error";
@@ -133,7 +138,7 @@ export function publicResponse(response: JsonValue, rules: FailureRules): JsonVa
   // As classifyFunctionResponse reads it: these values, and ADK's pending text, are no failure.
   const failed = ![undefined, null, false, 0, "", ADK_CONFIRMATION_PENDING_ERROR].some((none) => response["error"] === none);
   if (response["response_type"] === RETRY_PLUGIN)
-    return mapValues(response, (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : v));
+    return mapValues(response, (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : k === "response_type" || k === "retry_count" ? v : unreadMember(k, v)));
   if (isOwnToolFailure(response, "ERROR", "error_details") || isOwnToolFailure(response, "error", "error_message"))
     return mapValues(response, (v, k) => (k === "status" ? v : replaced(v)));
   return mapValues(response, (v, k) => {

@@ -126,7 +126,6 @@ import {
   pickAllowed,
   isAdkReservedStateKey,
   scrubStateMap,
-  textWithoutLogin,
   scrubAdkAuthConfig,
   scrubbedResponse,
   carryNodeValue,
@@ -137,6 +136,7 @@ import {
   scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
+import { withoutLogin } from "./address-login.js";
 import { withReadRecords } from "./carried-records.js";
 import {
   ADK_CONFIRMATION_PENDING_ERROR,
@@ -1158,11 +1158,12 @@ function carryUnmappableArm(
     | "functionCall"
     | "functionResponse",
   arm: unknown,
+  limit: ReadLimit,
 ): void {
   a.contentBlock(messageId, {
     type: "provider-raw",
     vendor: "google",
-    raw: reduceCarried(JsonValue.parse({ [field]: arm })),
+    raw: withReadRecords(reduceCarried(JsonValue.parse({ [field]: arm })), limit),
   });
 }
 
@@ -1202,15 +1203,13 @@ function functionResponsePartsCarry(fr: NonNullable<AdkPart["functionResponse"]>
   };
 }
 
-/** A second result of a call as it is carried: whole, with its members beside the response read as in
- *  the first one. reduceCarried reduces the answer to a sign-in. */
-function repeatedResponse(fr: NonNullable<AdkPart["functionResponse"]>, limit: ReadLimit): JsonValue {
-  const whole = reduceCarried(JsonValue.parse(fr));
-  const beside = functionResponsePartsCarry(fr);
-  const read = beside === undefined ? undefined : withReadRecords(reduceCarried(beside), limit);
-  const members = isJsonObject(read) ? read["functionResponse"] : undefined;
-  return isJsonObject(whole) && isJsonObject(members) ? { ...whole, ...members } : whole;
-}
+/** One record by its declared members (see RECORDS). */
+const readAs = (name: string, value: JsonValue, limit: ReadLimit): JsonValue => {
+  const read = withReadRecords({ [name]: value }, limit);
+  return isJsonObject(read) ? (read[name] ?? {}) : {};
+};
+/** A result that is carried and not mapped, because it is a second one or matches no call. reduceCarried reduces the answer to a sign-in. */
+const carriedResult = (response: JsonValue, limit: ReadLimit): JsonValue => readAs("functionResponse", response, limit);
 
 // ─── executableCode.language → AgBlock.code.language (spec §2) ────────────────
 // Gemini ExecutableCode.language is a closed enum (LANGUAGE_UNSPECIFIED|PYTHON);
@@ -1263,6 +1262,9 @@ function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined
   return Object.hasOwn(v, snake) ? v[snake] : undefined;
 }
 
+/** ADK's sentence for a tool that says nothing itself (tools/tool_confirmation.js). It tells a programmer how to answer. */
+const isAdkHint = (hint: string): boolean => /^Please approve or reject the tool call [^\n]{0,300}\(\) by responding with a FunctionResponse with an expected ToolConfirmation payload\.$/.test(hint);
+
 /** The ask a reserved adk_request_* call yields (SPEC §8.0 item 26). */
 function reservedCallAsk(
   name: string,
@@ -1297,7 +1299,7 @@ function reservedCallAsk(
         kind: "auth",
         toolCallId: callId,
         resumeBinding: "id",
-        ...(message !== undefined ? { message: textWithoutLogin(message) } : {}),
+        ...(message !== undefined ? { message: withoutLogin(message) } : {}),
         ...(view !== undefined ? { authConfig: view } : {}),
         metadata: {
           authConfig: scrubAdkAuthConfig(authConfig),
@@ -1323,7 +1325,7 @@ function reservedCallAsk(
       kind: "approval",
       toolCallId: callId,
       resumeBinding: "id",
-      ...(hint !== undefined ? { message: hint } : {}),
+      ...(hint !== undefined && !isAdkHint(hint) ? { message: hint } : {}),
       ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
     },
     ...(originalId !== undefined ? { originalId } : {}),
@@ -1360,6 +1362,10 @@ function hasLiveContent(ev: AdkEvent): boolean {
 // ADK gives them by default; a member's other value, or any other member,
 // maps to something. The `actions` members are listed below.
 const NO_EMIT_EVENT_MEMBERS: ReadonlySet<string> = new Set(["invocationId", "author", "id", "timestamp"]);
+/** The saved files with their versions. Anything else than a plain version is a value the facet can't read. */
+const fileVersions = (delta: JsonValue, limit: ReadLimit): JsonValue =>
+  isJsonObject(delta) ? Object.fromEntries(Object.entries(delta).map(([file, version]) => [file, typeof version === "object" && version !== null ? unreadNative(version, limit) : version])) : unreadNative(delta, limit);
+
 const NO_EMIT_ACTION_MEMBERS: ReadonlySet<string> = new Set(["artifactDelta", "requestedAuthConfigs", "requestedToolConfirmations"]);
 
 function isEmptyObject(v: unknown): boolean {
@@ -1381,6 +1387,14 @@ function onlyStateChange(ev: AdkEvent): boolean {
     }
   }
   return true;
+}
+
+/** Whether an event is about the connection of a Live session and nothing else. */
+const OF_CONNECTION: ReadonlySet<string> = new Set(["liveSessionResumptionUpdate", "goAway", "liveSessionId"]);
+function isOfConnection(event: AdkEvent): boolean {
+  if (![...OF_CONNECTION].some((name) => Object.hasOwn(event, name))) return false;
+  const rest = Object.fromEntries(Object.entries(event).filter(([name]) => !OF_CONNECTION.has(name) && name !== "modelVersion"));
+  return onlyStateChange(rest) && Object.keys(event.actions?.stateDelta ?? {}).length === 0;
 }
 
 /** Whether an event is a usage report and nothing else, as ADK's Live aggregator
@@ -1430,14 +1444,15 @@ function stateRecordOnly(ev: AdkEvent): boolean {
 }
 
 /** Whether an event is a record ADK's Live aggregator yields between a message's
- *  streamed text and its repeat: a usage report, a transcription, or the
- *  grounding metadata of a message with no parts. One that also ends the
+ *  streamed text and its repeat: a usage report, a transcription, the
+ *  grounding metadata of a message with no parts, or an event about the
+ *  connection, at which ADK keeps the text it has. One that also ends the
  *  generation, or reports an error, is not. */
 function isLiveRecord(event: AdkEvent, parts: readonly AdkPart[]): boolean {
   if (parts.length > 0 || event.turnComplete === true || event.errorCode !== undefined || event.errorMessage !== undefined) return false;
   if (event.inputTranscription !== undefined || event.outputTranscription !== undefined) return true;
   if (event.partial !== undefined || event.finishReason !== undefined) return false;
-  if (event.groundingMetadata !== undefined) return true;
+  if (event.groundingMetadata !== undefined || isOfConnection(event)) return true;
   return (event.interrupted !== true && event.usageMetadata?.responseTokenCount !== undefined) || isBareUsageReport(event);
 }
 
@@ -2171,7 +2186,7 @@ function driveAdkPart(
   if (part.functionCall !== undefined) {
     // A call without a name is no call the wire can hold.
     if (!isJsonObject(part.functionCall) || typeof part.functionCall.name !== "string") {
-      carryUnmappableArm(a, messageId, "functionCall", part.functionCall);
+      carryUnmappableArm(a, messageId, "functionCall", part.functionCall, limit);
       return "";
     }
     const fc = part.functionCall;
@@ -2196,7 +2211,7 @@ function driveAdkPart(
     // them to the allowlist (see scrubAdkAuthConfig) before they reach
     // tool.args.* and the folded tool-call block.
     const rawInput: JsonValue = JsonValue.parse(fc.args ?? {});
-    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? scrubCredentialCallArgs(rawInput) : rawInput;
+    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? scrubCredentialCallArgs(rawInput) : fc.name === ADK_REQUEST_CONFIRMATION ? readAs("confirmationArgs", rawInput, limit) : rawInput;
     const longRunning =
       event.longRunningToolIds !== undefined && event.longRunningToolIds.includes(toolCallId)
         ? true
@@ -2224,7 +2239,7 @@ function driveAdkPart(
   // ── FUNCTION RESPONSE → tool.done ──
   if (part.functionResponse !== undefined) {
     if (!isJsonObject(part.functionResponse)) {
-      carryUnmappableArm(a, messageId, "functionResponse", part.functionResponse);
+      carryUnmappableArm(a, messageId, "functionResponse", part.functionResponse, limit);
       return "";
     }
     const fr = part.functionResponse;
@@ -2250,13 +2265,13 @@ function driveAdkPart(
         fr.name === ADK_REQUEST_CREDENTIAL
           ? (pickAllowed(JsonValue.parse(fr), { id: true, name: true, response: (v) => scrubbedResponse(v) }) ?? {})
           : reduceCarriedOrThrow(JsonValue.parse(fr));
-      a.emitExt("google", "unparsed", { functionResponse: carriedResponse, turnId });
+      a.emitExt("google", "unparsed", { functionResponse: carriedResult(carriedResponse, limit), turnId });
       return "";
     }
     // A call has one result in an invoke (spec §5.0 INV-BLOCK). A second one, as ADK before 2.5.0 yields
     // when progressive streaming makes it run a tool twice, rides whole in a block instead.
     if (answeredToolCalls.has(toolCallId)) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: { functionResponse: repeatedResponse(fr, limit) } });
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: { functionResponse: carriedResult(reduceCarried(JsonValue.parse(fr)), limit) } });
       return "";
     }
     answeredToolCalls.add(toolCallId);
@@ -2317,7 +2332,7 @@ function driveAdkPart(
         inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName } : {}) }),
       );
     } else {
-      carryUnmappableArm(a, messageId, "inlineData", part.inlineData);
+      carryUnmappableArm(a, messageId, "inlineData", part.inlineData, limit);
     }
     return "";
   }
@@ -2332,7 +2347,7 @@ function driveAdkPart(
         code,
       });
     } else {
-      carryUnmappableArm(a, messageId, "executableCode", part.executableCode);
+      carryUnmappableArm(a, messageId, "executableCode", part.executableCode, limit);
     }
     return "";
   }
@@ -2346,7 +2361,7 @@ function driveAdkPart(
         output: stringMember(part.codeExecutionResult, "output") ?? "",
       });
     } else {
-      carryUnmappableArm(a, messageId, "codeExecutionResult", part.codeExecutionResult);
+      carryUnmappableArm(a, messageId, "codeExecutionResult", part.codeExecutionResult, limit);
     }
     return "";
   }
@@ -2373,7 +2388,7 @@ function driveAdkPart(
         });
       }
     } else {
-      carryUnmappableArm(a, messageId, "fileData", part.fileData);
+      carryUnmappableArm(a, messageId, "fileData", part.fileData, limit);
     }
     return "";
   }
@@ -2598,7 +2613,7 @@ function driveAdkTopLevel(
           askId: `approval_${callId}`,
           kind: "approval",
           toolCallId: callId,
-          ...(conf.hint !== undefined ? { message: conf.hint } : {}),
+          ...(conf.hint !== undefined && !isAdkHint(conf.hint) ? { message: conf.hint } : {}),
           ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
         };
         a.emit({ type: "hitl.ask", ...ask });
@@ -2619,7 +2634,7 @@ function driveAdkTopLevel(
     // carried verbatim as before.
     const artifactDelta: unknown = actions.artifactDelta;
     if (artifactDelta !== undefined && !(isJsonObject(artifactDelta) && Object.keys(artifactDelta).length === 0))
-      unmappedActions["artifactDelta"] = JsonValue.parse(artifactDelta);
+      unmappedActions["artifactDelta"] = fileVersions(JsonValue.parse(artifactDelta), limit);
     if (actions.renderUiWidgets !== undefined)
       unmappedActions["renderUiWidgets"] = JsonValue.parse(actions.renderUiWidgets);
     // agentState is an OBJECT on the official 2.0.0 EventActions (a
@@ -2677,7 +2692,8 @@ function driveAdkTopLevel(
   // before, so each chunk of a stream gained a block. A stream cut short still
   // names its model, and chunks of two models that alternate each carry theirs.
   if (event.modelVersion !== undefined && !(event.partial === true && carriedModelVersion.get(turnId) === event.modelVersion)) {
-    unmappedEvent["modelVersion"] = event.modelVersion;
+    // It comes from the provider or from an app's own model class: a known form of a key or a login in it does not go out.
+    unmappedEvent["modelVersion"] = typeof event.modelVersion === "string" ? publicErrorText(event.modelVersion) : event.modelVersion;
     carriedModelVersion.set(turnId, event.modelVersion);
   }
   if (event.interactionId !== undefined) unmappedEvent["interactionId"] = event.interactionId;
@@ -3718,7 +3734,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     } else if (stateRecord && isAggregate && streamedSource.get(turnId) === eventSource(event)) {
       heldByStateRecord.set(turnId, eventSource(event));
     } else if (isAggregate && isLiveRecord(event, parts)) {
-      heldByLiveRecord.set(turnId, { turnId, since: "", shapeOnly: heldByLiveRecord.get(turnId)?.shapeOnly === true || isBareUsageReport(event) });
+      heldByLiveRecord.set(turnId, { turnId, since: "", shapeOnly: heldByLiveRecord.get(turnId)?.shapeOnly === true || isBareUsageReport(event) || isOfConnection(event) });
     } else if (isMediaInStream(event) && (!isAggregate || streamedSource.get(turnId) === eventSource(event))) {
       windowAtMedia.set(turnId, alreadyStreamed.length);
     } else if (isAggregate) {
@@ -3756,7 +3772,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // success close to the next generation, so this guards only the events
     // it keeps on a closed turn.
     if (event.interrupted === true && !closedTurns.has(turnId)) interruptPending.add(turnId);
-    carryLiveUsageDetails(event, turnId, messageId, isPartial);
+    carryLiveUsageDetails(event, turnId, messageId, isPartial, limit);
     if (parts.some((p) => p.functionResponse !== undefined)) awaitingReply.add(turnId);
     else if (hasModelOutput(event)) awaitingReply.delete(turnId);
     maybeCloseTurn(event, turnId, messageId, isPartial);
@@ -3774,7 +3790,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  with more than one message carries it on the later one. Live path only:
    *  generateContent streams are unchanged. From `@google/adk` 2.7.0 the value of
    *  `responseTokensDetails` comes from `candidatesTokensDetails`. */
-  function carryLiveUsageDetails(event: AdkEvent, turnId: string, messageId: string, isPartial: boolean): void {
+  function carryLiveUsageDetails(event: AdkEvent, turnId: string, messageId: string, isPartial: boolean, limit: ReadLimit): void {
     const um = event.usageMetadata;
     if (!isPartial && um !== undefined) {
       const bare = isBareUsageReport(event);
@@ -3782,10 +3798,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // A report with neither output counter says nothing about whose it is.
       if (um.candidatesTokenCount !== undefined || um.responseTokenCount !== undefined) liveReportsOnly.set(turnId, bare && liveReportsOnly.get(turnId) !== false);
       const response = bare ? um.candidatesTokensDetails : um.responseTokensDetails;
-      const entry: { [k: string]: JsonValue } = {
+      const read = withReadRecords({
         ...(um.promptTokensDetails !== undefined ? { promptTokensDetails: um.promptTokensDetails } : {}),
         ...(response !== undefined ? { responseTokensDetails: response } : {}),
-      };
+      }, limit);
+      const entry = isJsonObject(read) ? read : {};
       if ((bare || named) && Object.keys(entry).length > 0) pendingUsageDetails.set(turnId, [...(pendingUsageDetails.get(turnId) ?? []), entry]);
     }
     // A bare report's details wait until the invocation shows it is Live. The

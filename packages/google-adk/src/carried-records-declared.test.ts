@@ -46,12 +46,21 @@ const TYPES: { [record: string]: string } = {
   audioTranscription: "Transcription",
   nodeInfo: "NodeInfo",
   compactedContent: "Content",
+  fileData: "FileData",
+  executableCode: "ExecutableCode",
+  codeExecutionResult: "CodeExecutionResult",
+  promptTokensDetails: "ModalityTokenCount",
+  responseTokensDetails: "ModalityTokenCount",
 };
 /** Records that are not one type of these packages, and why. */
 const OTHER: { [record: string]: string } = {
   functionResponse: "only the members without an event of their own; its parts are compared below",
   mediaProcessing: "one word, not a record",
   renderUiWidgets: "declared by ADK for Python alone",
+  inlineData: "its type is named Blob_2 there; its members are those of a result's extra parts, compared below",
+  functionCall: "its arguments are the model's, and never changed",
+  confirmationArgs: "ADK builds them without a type (agents/functions.js)",
+  ...Object.fromEntries("branch isolationScope interactionId modelVersion candidateIndex isScratchpad startTime endTime endOfAgent rewindBeforeInvocationId".split(" ").map((name) => [name, "a plain value, not a record"])),
 };
 
 /** Where the list and the declared type differ, as paths. */

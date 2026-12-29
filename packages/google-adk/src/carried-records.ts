@@ -19,6 +19,7 @@ const whole = (names: string): RecordShape => Object.fromEntries(names.split(" "
 const PART: RecordShape = whole(
   "audioTranscription codeExecutionResult executableCode fileData functionCall functionResponse inlineData mediaProcessing mediaResolution partMetadata speechMetadata text thought thoughtSignature toolCall toolResponse videoMetadata",
 );
+const TOKENS = leaf("modality tokenCount");
 const MEDIA: RecordShape = { inlineData: leaf("data displayName mimeType"), fileData: leaf("displayName fileUri mimeType"), mediaProcessing: true };
 
 /**
@@ -36,8 +37,18 @@ export const RECORDS: RecordShape = {
   mediaResolution: leaf("level numTokens"),
   mediaProcessing: true,
   audioTranscription: { ...leaf("endOffset finished languageCode speakerLabel startOffset text"), words: leaf("endOffset startOffset word") },
-  functionResponse: { ...leaf("id name scheduling willContinue"), parts: MEDIA },
+  functionResponse: { ...leaf("id name scheduling thoughtSignature willContinue"), ...whole("response"), parts: MEDIA },
+  // A part that lacks a member it must have.
+  functionCall: { ...leaf("id name willContinue"), ...whole("args partialArgs") },
+  ...MEDIA,
+  executableCode: leaf("code id language"),
+  codeExecutionResult: leaf("id outcome output"),
+  promptTokensDetails: TOKENS,
+  responseTokensDetails: TOKENS,
+  ...leaf("branch isolationScope interactionId modelVersion candidateIndex isScratchpad startTime endTime endOfAgent rewindBeforeInvocationId"),
   // @google/adk 1.0.0 to 2.7.0
+  // The arguments with which ADK asks for a yes (agents/functions.js). They are its own, and hold those of the model's call.
+  confirmationArgs: { originalFunctionCall: { ...leaf("id name"), ...whole("args") }, toolConfirmation: { ...leaf("confirmed"), ...whole("hint payload") } },
   nodeInfo: leaf("messageAsOutput outputFor path"),
   compactedContent: { role: true, parts: PART },
   renderUiWidgets: { ...leaf("id provider"), ...whole("payload") },

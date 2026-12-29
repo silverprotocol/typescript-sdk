@@ -6,6 +6,7 @@
  * helpers directly.
  */
 import { JsonValue, type AgAuthConfig } from "@silverprotocol/core";
+import { addressWithoutLogin, withoutLogins } from "./address-login.js";
 import { isJsonObject, stringMember } from "./json-guards.js";
 
 // ─── ADK AuthConfig → flat AgAuthConfig view (SPEC §8.0 item 12) ─────────────
@@ -49,49 +50,18 @@ export function snakeKey(k: string): string {
   return k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 }
 
-const decoded = (text: string): string => text.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
-/** From where an address begins in a word, encoded or not; undefined: none does. */
-function addressIn(word: string): string | undefined {
-  const plain = !word.includes("://") && /%(?:25)*3A/i.test(word) ? decoded(decoded(decoded(word))) : word;
-  const at = plain.indexOf("://");
-  if (at === -1) return undefined;
-  const scheme = /[a-z][a-z0-9+.-]*$/i.exec(plain.slice(Math.max(0, at - 40), at))?.[0];
-  return scheme === undefined ? undefined : plain.slice(at - scheme.length);
-}
-/** An address as a browser reads it. One without a scheme is read as a part of some page. */
-const readAddress = (address: string): URL | undefined => (URL.canParse(address) ? new URL(address) : URL.canParse(address, "https://page.invalid") ? new URL(address, "https://page.invalid") : undefined);
-/** How deep one address may stand in another. */
-const DEPTH = 5;
-/** Whether an address has a user name or a password in it, or another one inside does. `URL` gives each value of the query by
- *  itself and decoded, so that an e-mail address in the next value is no login. */
-function hasLogin(address: string, inside = DEPTH): boolean {
-  const read = readAddress(address);
-  if (read === undefined) return address.includes("@"); // no browser opens it: a password with a "/" in it, for example
-  // Inside another address, "https://a.example|me@b.example" is a list.
-  if (read.password !== "" || (read.username !== "" && !(inside < DEPTH && read.username.includes("%7C")))) return true;
-  if (inside === 0) return false;
-  const values = [...read.searchParams, ...new URLSearchParams(read.hash.slice(1)), [read.pathname]].flat();
-  return values.some((value) => (URL.canParse(value) ? hasLogin(value, inside - 1) : wordsHoldLogin(value.split(/[\s"'<>&|;,]+/), inside - 1)));
-}
-const wordsHoldLogin = (words: readonly string[], inside: number): boolean =>
-  words.some((word) => {
-    const address = /^[/?]/.test(word) && inside === DEPTH ? word : addressIn(word);
-    return address !== undefined && hasLogin(address, inside);
-  });
-/** The same for any text: one that is an address, or the words of one that is not. */
-const holdsLogin = (text: string): boolean =>
-  (text.includes("@") || text.includes("%")) &&
-  (URL.canParse(text) && (!/\s/.test(text.trim()) || new URL(text).password !== "" || new URL(text).username !== "") ? hasLogin(text) : wordsHoldLogin(text.split(/[\s"'<>]+/), DEPTH));
-/** The text, or what stands for it when it holds such an address. */
-export const textWithoutLogin = (text: string): string => (holdsLogin(text) ? "[removed]" : text);
-/** A value of a sign-in request in which each text with such an address is replaced whole. Everything else stays as it is. */
-export function withoutLogins(v: JsonValue): JsonValue {
-  if (typeof v === "string") return textWithoutLogin(v);
-  if (Array.isArray(v)) return v.map(withoutLogins);
-  if (!isJsonObject(v)) return v;
-  const out: { [k: string]: JsonValue } = {};
-  for (const [key, one] of Object.entries(v)) if (key !== "__proto__") out[textWithoutLogin(key)] = withoutLogins(one);
-  return out;
+/** Whether a member of a sign-in request holds an address and nothing else, by its name, so that one a later ADK adds is read as
+ *  one too: `authUri`, `token_uri`, `openIdConnectUrl`, `revocationEndpoint`. */
+export const holdsAddress = (name: string): boolean => /(?:ur[il]|endpoint)$/i.test(name);
+/** {@link withoutLogins}, and in those members the stricter reading. Every sign-in request that goes out comes through here.
+ *  `name`: the member that holds the value. */
+function withoutAnyLogin(value: JsonValue, name = ""): JsonValue {
+  const addresses = (v: JsonValue, isAddress: boolean): JsonValue => {
+    if (typeof v === "string") return isAddress ? addressWithoutLogin(v) : v;
+    if (Array.isArray(v)) return v.map((x) => addresses(x, isAddress));
+    return isJsonObject(v) ? Object.fromEntries(Object.entries(v).flatMap(([k, x]) => (k === "__proto__" ? [] : [[k, addresses(x, holdsAddress(k))]]))) : v;
+  };
+  return withoutLogins(addresses(value, holdsAddress(name)));
 }
 
 /** Copy only the allowlisted members of `v` (camel or snake spelling), each
@@ -105,7 +75,7 @@ export function pickAllowed(v: JsonValue | undefined, spec: AllowSpec): JsonValu
       const member = v[key];
       if (member === undefined) continue;
       const kept = rule === true ? member : rule(member);
-      if (kept !== undefined) out[key] = withoutLogins(kept);
+      if (kept !== undefined) out[key] = withoutAnyLogin(kept, key);
     }
   }
   return out;
@@ -371,8 +341,10 @@ export function holdsCredentialMaterial(v: unknown): boolean {
 const isSchemeKey = (k: string): boolean => k === "authScheme" || k === "auth_scheme";
 /** Whether an ADK AuthConfig has a scheme with a login in one of its addresses. */
 function schemeHoldsLogin(o: { readonly [k: string]: unknown }): boolean {
-  const holds = (v: unknown): boolean => (typeof v === "string" ? holdsLogin(v) : typeof v === "object" && v !== null && Object.values(v).some(holds));
-  return Object.keys(o).some((k) => isSchemeKey(k) && holds(o[k]));
+  return Object.keys(o).some((k) => {
+    const scheme = isSchemeKey(k) ? JsonValue.safeParse(o[k]) : undefined;
+    return scheme?.success === true && JSON.stringify(withoutAnyLogin(scheme.data)) !== JSON.stringify(scheme.data);
+  });
 }
 
 function copyWithoutOauthEntries(v: JsonValue): JsonValue {
@@ -421,7 +393,7 @@ function reduceCredentialCarry(v: JsonValue): JsonValue {
   return Object.fromEntries(
     Object.entries(v)
       .filter(([k]) => !isReservedMapKey(k) && !isAdkOauthStateKey(k))
-      .map(([k, x]): [string, JsonValue] => [k, reduceCredentialCarry(isSchemeKey(k) ? withoutLogins(x) : x)]),
+      .map(([k, x]): [string, JsonValue] => [k, reduceCredentialCarry(isSchemeKey(k) ? withoutAnyLogin(x) : x)]),
   );
 }
 
@@ -502,7 +474,7 @@ export function scrubCredentialCallArgs(args: JsonValue): JsonValue {
 }
 
 export function adkAuthConfigView(given: JsonValue): AgAuthConfig | undefined {
-  const native = withoutLogins(given);
+  const native = withoutAnyLogin(given);
   if (!isJsonObject(native)) return undefined;
   const authScheme = native["authScheme"];
   const scheme = stringMember(authScheme, "type");
