@@ -977,7 +977,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         settleAsksOf(toolCallId);
         const given = withoutSignedRequests(safeJson(part["output"]));
         // What an MCP server returned as its failure is an error's text, too.
-        const output = mcpToolResult(part, given)?.isError === true ? cleanedResult(given) : withoutKeysInFailure(part, given, readLimit());
+        const output = mcpToolResult(part, given)?.isError === true ? cleanedResult(given) : withoutKeysInFailure(part, given);
         const preliminary = part["preliminary"] === true;
         // An MCP tool's result (@ai-sdk/mcp returns an isError CallToolResult
         // as the output instead of throwing): draft.4 §2.2 derives the outcome

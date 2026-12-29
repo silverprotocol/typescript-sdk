@@ -15,12 +15,39 @@ const isObj = (v: JsonValue | undefined): v is Obj => typeof v === "object" && v
  * A call to a tool server that OpenAI runs comes as a result that counts as successful, also when the call failed: the words
  * of the failure stand in its `error`. Only those are cleaned. The rest of the result is the tool's own.
  */
-export function withoutKeysInFailure(part: { [k: string]: unknown }, output: JsonValue, limit: ReadLimit): JsonValue {
-  if (part["providerExecuted"] !== true || !isObj(output)) return output;
-  // Any other tool that the provider runs, such as a search: its result is content, but not the words of a failure in it.
-  if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return output["error"] === undefined ? output : { ...output, error: withoutKnownKeys(output["error"], limit) };
+export function withoutKeysInFailure(part: { [k: string]: unknown }, output: JsonValue): JsonValue {
+  if (part["providerExecuted"] !== true) return output;
+  // Any other tool that the provider runs, such as a search: its result, or each of its results, is content, but not a failure in it.
+  if (Array.isArray(output)) return output.map(ownFailure);
+  if (!isObj(output)) return output;
+  if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return ownFailure(output);
   const { error } = output;
-  return error === undefined ? output : { ...output, error: isObj(error) ? publicErrorObject(error) : cleanedResult(error) };
+  if (error === undefined) return output;
+  // What the server answered beside the failure belongs to it.
+  const call: Obj = isNone(error) || output["output"] === undefined ? output : { ...output, output: withoutSecrets(output["output"]) };
+  return { ...call, error: isObj(error) ? publicErrorObject(error) : cleanedResult(error) };
+}
+
+/** Known forms of keys, and what its name alone says to be a credential. */
+const withoutSecrets = (v: JsonValue): JsonValue => publicNative(v);
+const isNone = (v: JsonValue | undefined): boolean => v === undefined || v === null || v === false || v === "";
+/** A program that the provider ran and that failed: by its exit code (Anthropic, OpenAI) or its outcome (OpenAI, Google). */
+function programFailed({ return_code: code, outcome }: Obj): boolean {
+  if (typeof code === "number") return code !== 0;
+  if (isObj(outcome)) return outcome["type"] === "timeout" || (typeof outcome["exitCode"] === "number" && outcome["exitCode"] !== 0);
+  return outcome === "OUTCOME_FAILED" || outcome === "OUTCOME_DEADLINE_EXCEEDED";
+}
+/** What it printed is its own answer and stays, without known forms of keys. */
+const printed = (v: Obj): Obj => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:stdout|stderr|output)$/.test(k) && typeof x === "string" ? publicErrorText(x) : x]));
+
+/** A result that says itself that it is a failure: as MCP and the providers mark one, or by its `error`. Not every provider's
+ *  package makes a `tool-error` of it. A failure without such a mark looks like any other result. */
+function ownFailure(v: JsonValue): JsonValue {
+  if (!isObj(v)) return v;
+  if (v["isError"] === true || v["is_error"] === true || (typeof v["type"] === "string" && /(?:^|_)error$/.test(v["type"]))) return withoutSecrets(v);
+  if (!isNone(v["error"])) return { ...v, error: withoutSecrets(v["error"]!) };
+  if (programFailed(v)) return printed(v);
+  return Array.isArray(v["output"]) ? { ...v, output: v["output"].map((one) => (isObj(one) && programFailed(one) ? printed(one) : one)) } : v;
 }
 
 /** What a tool server returned as its failure is its own answer: it stays, with known forms of keys taken out of every text. */
