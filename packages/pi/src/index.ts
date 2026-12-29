@@ -342,19 +342,43 @@ function withArgumentsError(c: JsonValue, carry: boolean): JsonValue {
     : c;
 }
 
+/** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package. */
+const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|encrypted(?:_|[A-Z]).*)$/.test(name);
+/** The bytes of a file. */
+const isBytes = (name: string, v: string): boolean => /^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v);
+
+/** `now`, the cleaned copy of `was`, with each such text in its place unchanged. */
+function withSeals(was: JsonValue, now: JsonValue): JsonValue {
+  if (Array.isArray(was) && Array.isArray(now)) return now.map((x, i) => (i < was.length ? withSeals(was[i]!, x) : x));
+  const [before, after] = [rec(was), rec(now)];
+  if (before === undefined || after === undefined) return now;
+  const out: Rec = { ...after };
+  for (const [k, x] of Object.entries(before)) {
+    if (typeof x === "string" && goesBack(k)) out[k] = x;
+    else if (Object.hasOwn(after, k)) out[k] = withSeals(x, after[k]!);
+  }
+  return out;
+}
+
+/** The content of a failed result. Every part of it: one that goes out whole can repeat the failure too. */
 function cleanContent(content: JsonValue | undefined): JsonValue {
   if (typeof content === "string") return publicErrorText(content);
+  const limit = readLimit(); // one for all parts
   return arr(content).map((c): JsonValue => {
     const b = rec(c);
-    return b?.["type"] === "text" && typeof b["text"] === "string" ? { ...b, text: publicErrorText(b["text"]) } : c;
+    if (b?.["type"] === "text" && typeof b["text"] === "string") {
+      return { ...b, text: publicErrorText(b["text"]), ...(typeof b["textSignature"] === "string" ? { textSignature: publicErrorText(b["textSignature"]) } : {}) };
+    }
+    if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") return c; // only its bytes go out
+    return withSeals(c, publicNative(c, { carryErrorText: true, limit })); // the caller decides whether the words go out
   });
 }
 
-/** Every text in `v`, at any depth. */
+/** Every text in `v`, at any depth, but for what goes back and for bytes. */
 function cleanTexts(v: JsonValue): JsonValue {
   if (typeof v === "string") return publicErrorText(v);
   if (Array.isArray(v)) return v.map(cleanTexts);
-  return isObj(v) ? Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, cleanTexts(x)])) : v;
+  return isObj(v) ? Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, typeof x === "string" && (goesBack(k) || isBytes(k, x)) ? x : cleanTexts(x)])) : v;
 }
 
 /** What Pi says in the same words each time, so it names nothing. */

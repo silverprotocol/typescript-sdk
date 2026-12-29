@@ -1414,6 +1414,81 @@ describe("what stays off the stream", () => {
   });
 });
 
+describe("a failed result: known forms of keys in its parts", () => {
+  const KEY = `sk-proj-${"Fake0".repeat(8)}`; // made up
+  /** With the form of a key at its beginning, by chance within a long run, and plain. */
+  const SEALS = [KEY, `gAAAAAB${"x7Yq-sk-proj-Fake0Fake1Fake2Fake3Fake4_".repeat(20)}`, `${"QUJDREVG".repeat(40)}==`];
+  const OPTIONS: PiNormalizerOptions[] = [{}, { carryErrorText: true }];
+  const PARTS: [string, unknown][] = [
+    ["a text", text(`see ${KEY}`)],
+    ["a text with a signature", { type: "text", text: "x", textSignature: KEY }],
+    ["a text that is none", { type: "text", text: { a: KEY } }],
+    ["a picture that is none", { type: "image", data: { a: KEY } }],
+    ["a part without a kind", { text: { a: KEY } }],
+    ["a part of MCP", { type: "resource", resource: { uri: `file:///a?api_key=${KEY}`, text: `see ${KEY}` } }],
+    ["a link of MCP", { type: "resource_link", uri: `https://a.test/?api_key=${KEY}`, name: "n" }],
+    ["a part of an unknown kind", { type: "new_part", list: [{ v: KEY }] }],
+    ["no object", KEY],
+  ];
+  /** The ways a failure comes: Pi's own mark, the tool's as well, a call that didn't run, and a message that the app brings. */
+  const failures = (result: Obj): Obj[] => [
+    toolEnd("c1", { isError: true }, result),
+    toolEnd("c1", { isError: true }, { ...result, isError: true }),
+    toolEnd("c1", { isError: true, durationMs: undefined }, { ...result, terminate: true }),
+    toolMsg("c1", { isError: true, ...result }),
+  ];
+  const go = (end: Obj, options: PiNormalizerOptions = {}) => run([...OPEN, ...callReply(call("c1")), end, CALL_END, CLOSE], options);
+  const own = (result: Obj, options: PiNormalizerOptions = {}) => go(failures(result)[1]!, options).of("tool.done")[0]!;
+
+  it.each(PARTS)("%s", (_, part) => {
+    for (const options of OPTIONS) {
+      for (const content of [[part], PARTS.map(([, p]) => p)]) {
+        for (const failure of failures({ content, details: {} })) {
+          const r = go(failure, options);
+          expect(r.of("tool.done")).toMatchObject([{ outcome: "error", isError: true }]);
+          expect(JSON.stringify(r.out)).not.toContain("Fake0");
+          expect(JSON.stringify(r.messages)).not.toContain("Fake0");
+        }
+      }
+    }
+  });
+
+  it("what stands beside it stays, and so do the bytes of a picture and of a file", () => {
+    const bytes = "QUJDREVG".repeat(20);
+    const parts = [{ type: "image", data: bytes, mimeType: "image/png" }, { type: "resource", resource: { uri: "file:///a.pdf", mimeType: "application/pdf", blob: bytes } }, { type: "new_part", n: 1, note: "all well", list: [true, null] }];
+    expect(own({ content: parts, details: {}, structuredContent: { data: bytes } })["content"]).toEqual(toolDone({ content: parts })["content"]);
+    expect(own({ content: parts, details: {}, structuredContent: { data: bytes } })["structuredContent"]).toEqual({ data: bytes });
+  });
+
+  it("what a provider signed or sealed stays byte for byte, by its name", () => {
+    const names = ["signature", "thoughtSignature", "thought_signature", "encrypted_content", "encryptedContent", "encrypted_stdout", "encryptedIndex"];
+    for (const seal of SEALS) {
+      const sealed = Object.fromEntries(names.map((name) => [name, seal]));
+      const part = { type: "new_part", ...sealed, error: { message: "no", ...sealed }, list: [sealed], note: `see ${KEY}` };
+      for (const options of OPTIONS) {
+        const done = own({ content: [part], details: {}, structuredContent: { ...sealed, list: [sealed], note: `see ${KEY}` } }, options);
+        expect(done["content"]).toMatchObject([{ raw: { ...sealed, error: sealed, list: [sealed], note: "see [removed]" } }]);
+        expect(done["structuredContent"]).toEqual({ ...sealed, list: [sealed], note: "see [removed]" });
+      }
+      // A name that only looks like one is none.
+      for (const name of ["encrypted", "encryptedly", "my_encrypted_content", "signatures"]) {
+        expect(JSON.stringify(own({ content: [{ type: "new_part", [name]: KEY }], details: {}, structuredContent: { [name]: KEY } }))).not.toContain("Fake0");
+      }
+    }
+  });
+
+  /** The result of a call that worked. */
+  const toolDone = (result: Obj) => go(toolEnd("c1", {}, result)).of("tool.done")[0]!;
+  it("control: a result that worked is the tool's own and goes out as it came", () => {
+    for (const [, part] of PARTS) {
+      const [block] = toolDone({ content: [part], structuredContent: { part } })["content"];
+      expect(JSON.stringify(block)).toContain(KEY);
+      expect(toolDone({ content: [part], structuredContent: { part } })["structuredContent"]).toEqual({ part });
+      if (block["type"] === "provider-raw") expect(block["raw"]).toEqual(part);
+    }
+  });
+});
+
 describe("push never throws", () => {
   it("carries unknown events and non-events", () => {
     const r = run([...OPEN, { type: "new_event", v: 1 }, end({ role: "note", text: "x" }), null, 7, "s", ...textReply(), CLOSE]);
