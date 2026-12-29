@@ -266,7 +266,9 @@ run and inside your tools:
 | The run or a reply | `error` and `turn.error` with "The request failed. Details are not shown." |
 | A tool throws, or its MCP server can't be reached | `tool.done` with "The tool call failed. Details are not shown." |
 | The model calls a tool in a way that can't be read | `ext.vercel.invalid-tool-call` with the same text |
-| A call to an MCP server that OpenAI runs | the result as usual, with "The tool call failed. Details are not shown." in its `error`. It counts as a success, as in the SDK |
+| A call to an MCP server that OpenAI runs | the result as usual, with "The tool call failed. Details are not shown." in its `error` and its `output`. It counts as a success, as in the SDK |
+| Another tool that the provider runs, if its result says that it failed: `isError` or `is_error` is `true`, its `type` ends in `error`, or it has an `error` | the result, with that sentence for each text of the failure. It counts as a success, too |
+| A program that the provider runs, by its exit code or outcome | what the program printed, without known forms of keys. It counts as a success, too |
 | A file can't be downloaded | "Failed to download a file", with the HTTP status |
 
 If the error has a code, such as `rate_limit_exceeded`, clients get that too, as `code` or
@@ -275,6 +277,10 @@ If the error has a code, such as `rate_limit_exceeded`, clients get that too, as
 - **To give your users a reason, return it.** What a tool or an MCP server returns goes out,
   also when it says that something failed. This package can't tell the error your own tool
   throws from one of the MCP client, so it hides both.
+- **Not every failure of such a tool can be told from a result.** Some versions of a provider's
+  package pass it on without a sign, and its words then go out as content: `@ai-sdk/google` before
+  4.0.138, with the Interactions API. For ai 6 no version has the repair
+  yet. So keep the providers' packages up to date.
 - **To send every reason,** create the normalizer with `carryErrorText: true`. Do that only if
   all clients of the stream may read what a provider writes.
 - **Known forms of keys and passwords are taken out of every such text,** with the option or

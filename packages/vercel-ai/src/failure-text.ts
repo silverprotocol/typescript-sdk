@@ -17,17 +17,50 @@ const isObj = (v: JsonValue | undefined): v is Obj => typeof v === "object" && v
  * A call to a tool server that OpenAI runs comes as a result that counts as successful, also when the call failed: the words
  * of the failure stand in its `error`. Only those follow the rule for failures. The rest of the result is the tool's own.
  */
-export function withoutFailureText(part: { [k: string]: unknown }, output: JsonValue, carryReason: boolean, limit: ReadLimit): JsonValue {
-  if (part["providerExecuted"] !== true || !isObj(output)) return output;
-  // Any other tool that the provider runs, such as a search: its result is content, but not the words of a failure in it.
-  if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return output["error"] === undefined ? output : { ...output, error: withoutKnownKeys(output["error"], limit) };
+export function withoutFailureText(part: { [k: string]: unknown }, output: JsonValue, carryReason: boolean): JsonValue {
+  if (part["providerExecuted"] !== true) return output;
+  // Any other tool that the provider runs, such as a search: its result, or each of its results, is content, but not a failure in it.
+  if (Array.isArray(output)) return output.map((one) => ownFailure(one, carryReason));
+  if (!isObj(output)) return output;
+  if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return ownFailure(output, carryReason);
   const { error } = output;
-  if (typeof error === "string") return { ...output, error: failure("tool", error, undefined, carryReason).message };
+  // What the server answered beside the failure belongs to it.
+  const call = isNone(error) || output["output"] === undefined ? output : { ...output, output: failedTexts(withoutSecrets(output["output"]), carryReason) };
+  if (typeof error === "string") return { ...call, error: failure("tool", error, undefined, carryReason).message };
   if (error === undefined || error === null || error === false) return output;
-  if (!isObj(error)) return { ...output, error: failure("tool", "", undefined, carryReason).message };
+  if (!isObj(error)) return { ...call, error: failure("tool", "", undefined, carryReason).message };
   const { message, code } = failure("tool", typeof error["message"] === "string" ? error["message"] : "", error["code"], carryReason);
   const type = publicErrorCode(error["type"]);
-  return { ...output, error: { ...(type !== undefined ? { type } : {}), message, ...(code !== undefined ? { code } : {}) } };
+  return { ...call, error: { ...(type !== undefined ? { type } : {}), message, ...(code !== undefined ? { code } : {}) } };
+}
+
+/** Known forms of keys, and what its name alone says to be a credential. */
+const withoutSecrets = (v: JsonValue): JsonValue => publicNative(v, { carryErrorText: true });
+const isNone = (v: JsonValue | undefined): boolean => v === undefined || v === null || v === false || v === "";
+/** A program that the provider ran and that failed: by its exit code (Anthropic, OpenAI) or its outcome (OpenAI, Google). */
+function programFailed({ return_code: code, outcome }: Obj): boolean {
+  if (typeof code === "number") return code !== 0;
+  if (isObj(outcome)) return outcome["type"] === "timeout" || (typeof outcome["exitCode"] === "number" && outcome["exitCode"] !== 0);
+  return outcome === "OUTCOME_FAILED" || outcome === "OUTCOME_DEADLINE_EXCEEDED";
+}
+/** What it printed is its own answer and stays, without known forms of keys. */
+const printed = (v: Obj): Obj => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:stdout|stderr|output)$/.test(k) && typeof x === "string" ? publicErrorText(x) : x]));
+
+/** A result that says itself that it is a failure: as MCP and the providers mark one, or by its `error`. Not every provider's
+ *  package makes a `tool-error` of it. A failure without such a mark looks like any other result. */
+function ownFailure(v: JsonValue, carryReason: boolean): JsonValue {
+  if (!isObj(v)) return v;
+  if (v["isError"] === true || v["is_error"] === true || (typeof v["type"] === "string" && /(?:^|_)error$/.test(v["type"]))) return failedTexts(withoutSecrets(v), carryReason);
+  if (!isNone(v["error"])) return { ...v, error: failedTexts(withoutSecrets(v["error"]!), carryReason) };
+  if (programFailed(v)) return printed(v);
+  return Array.isArray(v["output"]) ? { ...v, output: v["output"].map((one) => (isObj(one) && programFailed(one) ? printed(one) : one)) } : v;
+}
+/** Each text of a failure by the rule for failures, in its place. What kind it is and its code stay, if they are plain words. */
+function failedTexts(v: JsonValue, carryReason: boolean): JsonValue {
+  if (typeof v === "string") return failure("tool", v, undefined, carryReason).message;
+  if (Array.isArray(v)) return v.map((x) => failedTexts(x, carryReason));
+  if (!isObj(v)) return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:type|status|(?:error_?)?code)$/i.test(k) && publicErrorCode(x) === x ? x : failedTexts(x, carryReason)]));
 }
 
 /** What a tool server returned as its failure is its own answer: it stays, with known forms of keys taken out of every text. */

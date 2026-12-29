@@ -1101,7 +1101,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         if (toolCallId === undefined) break;
         settleAsksOf(toolCallId);
         const given = withoutSignedRequests(safeJson(part["output"], carryReason));
-        const output = isFromMcp(part) && isFailedMcpResult(given) ? cleanedResult(given) : withoutFailureText(part, given, carryReason, readLimit());
+        const output = isFromMcp(part) && isFailedMcpResult(given) ? cleanedResult(given) : withoutFailureText(part, given, carryReason);
         const preliminary = part["preliminary"] === true;
         // An MCP result's isError sets the outcome (§2.2): @ai-sdk/mcp returns such a result, it does not throw.
         const mcp = mcpToolResult(part, output, carryReason);

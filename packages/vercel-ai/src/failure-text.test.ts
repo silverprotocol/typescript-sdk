@@ -127,12 +127,12 @@ describe("a failure inside a result that counts as successful", () => {
     return done["structuredContent"] as { output: string; error: unknown };
   };
 
-  it("only the words of the failure are replaced; the tool's own output and the outcome stay", () => {
-    expect(sent(server(REASON))).toEqual({ type: "call", serverLabel: "s", name: "look", arguments: "{}", output: REASON, error: TOOL });
-    expect(sent(server({ type: "http_error", code: 401, message: REASON, headers: { a: KEY } }))).toMatchObject({ output: REASON, error: { type: "http_error", message: TOOL, code: "401" } });
-    expect(sent(server(REASON), WITH_REASONS)).toMatchObject({ output: REASON, error: CLEANED });
+  it("the words of the failure are replaced, and what the server said beside them; the outcome stays", () => {
+    expect(sent(server(REASON))).toEqual({ type: "call", serverLabel: "s", name: "look", arguments: "{}", output: TOOL, error: TOOL });
+    expect(sent(server({ type: "http_error", code: 401, message: REASON, headers: { a: KEY } }))).toMatchObject({ output: TOOL, error: { type: "http_error", message: TOOL, code: "401" } });
+    expect(sent(server(REASON), WITH_REASONS)).toMatchObject({ output: CLEANED, error: CLEANED });
     expect(sent(server({ type: REASON, message: REASON }), WITH_REASONS)).toMatchObject({ error: { message: CLEANED } });
-    for (const other of [[REASON], 7, true]) expect(sent(server(other))).toMatchObject({ output: REASON, error: TOOL });
+    for (const other of [[REASON], 7, true]) expect(sent(server(other))).toMatchObject({ output: TOOL, error: TOOL });
     expect(JSON.stringify(sent(server({ type: "x", message: REASON, headers: { a: KEY } })).error)).toBe(JSON.stringify({ type: "x", message: TOOL }));
   });
 
@@ -452,12 +452,71 @@ describe("known forms of keys in what a provider writes beside the answer", () =
     }
   });
 
-  it("the words of a failure in the result of a search that the provider runs; the rest of the result is content", () => {
-    const [key] = FORMS as [string];
-    const output = { action: { type: "search", query: key }, sources: [{ type: "url", url: `https://a.example/${key}` }], error: `no: ${key}` };
-    const done = run([call({ providerExecuted: true }), { type: "tool-result", toolCallId: "c", toolName: "t", providerExecuted: true, output }]).of("tool.done")!;
-    expect(done["structuredContent"]).toEqual({ ...output, error: "no: [removed]" });
-    expect(run([call(), { type: "tool-result", toolCallId: "c", toolName: "t", output }]).of("tool.done")!["structuredContent"]).toEqual(output); // the app's own tool
+  describe("a tool that the provider runs, whose failure comes as a result", () => {
+    const [KEY] = FORMS as [string];
+    const FIXED = "The tool call failed. Details are not shown.";
+    /** What the SDK gives when the provider's package doesn't mark the failure. */
+    const result = (output: unknown, more: object = { providerExecuted: true }, options = {}) => {
+      const { all, of } = run([call({ ...more }), { type: "tool-result", toolCallId: "c", toolName: "t", input: {}, ...more, output }], options);
+      return { all, done: of("tool.done")! };
+    };
+    const words = { message: `no access with ${KEY}`, password: "hunter2" };
+    const FAILURES: [string, object | object[]][] = [
+      ["marked as MCP does", { isError: true, content: [{ type: "text", text: words.message }], ...words }],
+      ["marked as Google's API does", { is_error: true, ...words }],
+      ["named an error by its type", { type: "web_search_tool_result_error", errorCode: "unavailable", ...words }],
+      ["with an `error` that is a text", { error: words.message, items: [] }],
+      ["with an `error` that is an object", { error: { type: "http_error", code: 500, ...words }, items: [] }],
+      ["one of several results", [{ url: "https://a.example" }, { url: "https://b.example", error: { ...words } }]],
+    ];
+
+    it.each(FAILURES)("%s: clients get the fixed text; with the option the words, less keys and named credentials", (_, output) => {
+      const [plain, full] = [result(output), result(output, undefined, { carryErrorText: true })];
+      for (const { all } of [plain, full]) for (const secret of [KEY, "hunter2"]) expect(all).not.toContain(secret);
+      expect(plain.all).not.toContain("no access");
+      expect(plain.all).toContain(FIXED);
+      expect(full.all).toContain("no access with [removed]");
+      expect([plain.done["outcome"], full.done["outcome"]]).toEqual(["ok", "ok"]);
+      expect(Object.keys(plain.done["structuredContent"] as object)).toEqual(Object.keys(full.done["structuredContent"] as object));
+    });
+
+    it("keeps its kind and its code, and a failure that has no words stays as it is", () => {
+      expect(result(FAILURES[2]![1]).done["structuredContent"]).toMatchObject({ type: "web_search_tool_result_error", errorCode: "unavailable", message: FIXED });
+      const bash = { type: "bash_code_execution_tool_result_error", error_code: "unavailable" };
+      expect(result(bash).done["structuredContent"]).toEqual(bash);
+    });
+
+    it.each([
+      ["Anthropic", { type: "bash_code_execution_result", stdout: `out KEY`, stderr: `err KEY`, return_code: 1, content: [] }, { return_code: 0 }],
+      ["OpenAI, an exit code", { output: [{ stdout: "out KEY", stderr: "", outcome: { type: "exit", exitCode: 2 } }] }, { output: [{ stdout: "out KEY", stderr: "", outcome: { type: "exit", exitCode: 0 } }] }],
+      ["OpenAI, out of time", { output: [{ stdout: "", stderr: "err KEY", outcome: { type: "timeout" } }] }, { output: [{ stdout: "", stderr: "err KEY", outcome: { type: "exit", exitCode: 0 } }] }],
+      ["Google", { outcome: "OUTCOME_FAILED", output: "err KEY" }, { outcome: "OUTCOME_OK" }],
+      ["Google, out of time", { outcome: "OUTCOME_DEADLINE_EXCEEDED", output: "err KEY" }, { outcome: "OUTCOME_OK" }],
+    ] as [string, object, object][])("a program that failed (%s): what it printed stays, less keys; one that ran well is not touched", (_, failed, well) => {
+      const [bad, good] = [failed, { ...failed, ...well }].map((o) => JSON.parse(JSON.stringify(o).replaceAll("KEY", KEY)) as object) as [object, object];
+      expect(JSON.stringify(result(bad).done["structuredContent"])).toBe(JSON.stringify(failed).replaceAll("KEY", "[removed]"));
+      expect(result(good).done["structuredContent"]).toEqual(good);
+    });
+
+    it("sealed output of a failed program goes back unchanged", () => {
+      const output = { type: "encrypted_code_execution_result", encrypted_stdout: `gAAAA${KEY}`, stderr: "", return_code: 1, content: [] };
+      expect(result(output).done["structuredContent"]).toEqual(output);
+    });
+
+    it("a result without such a mark stays byte for byte, a failure that nothing marks among them", () => {
+      for (const output of [{ action: { type: "search", query: KEY }, sources: [{ type: "url", url: `https://a.example/${KEY}` }] }, { error: null, a: KEY }, { error: "", isError: false }, { type: "code_execution_result", stdout: KEY, stderr: "", return_code: 0 }, [{ url: "https://a.example", status: "error" }], `failed: ${KEY}`, null, 7])
+        expect(JSON.stringify(result(output).done["structuredContent"])).toBe(JSON.stringify(output));
+    });
+
+    it("the app's own tool is not touched", () => {
+      for (const [, output] of FAILURES) expect(result(output, {}).done["structuredContent"]).toEqual(output);
+    });
+
+    it("the same failure that the SDK knows for one closes as an error", () => {
+      const { all, of } = run([call({ providerExecuted: true }), { type: "tool-error", toolCallId: "c", toolName: "t", input: {}, providerExecuted: true, error: words }]);
+      expect(of("tool.done")).toMatchObject({ outcome: "error", errorText: FIXED });
+      expect(all).not.toContain("hunter2");
+    });
   });
 
   it("what the app, the model and a page wrote stays in such a frame", () => {
