@@ -461,6 +461,8 @@ describe("known forms of keys in what a provider writes beside the answer", () =
       return { all, done: of("tool.done")! };
     };
     const words = { message: `no access with ${KEY}`, password: "hunter2" };
+    /** With the form of a key at its beginning, by chance within a long run, and plain. */
+    const SEALS = [`sk-proj-${"Fake0".repeat(8)}`, `gAAAAAB${"x7Yq-sk-proj-Fake0Fake1Fake2Fake3Fake4_".repeat(20)}`, `${"QUJDREVG".repeat(40)}==`];
     const FAILURES: [string, object | object[]][] = [
       ["marked as MCP does", { isError: true, content: [{ type: "text", text: words.message }], ...words }],
       ["marked as Google's API does", { is_error: true, ...words }],
@@ -478,6 +480,25 @@ describe("known forms of keys in what a provider writes beside the answer", () =
       expect(full.all).toContain("no access with [removed]");
       expect([plain.done["outcome"], full.done["outcome"]]).toEqual(["ok", "ok"]);
       expect(Object.keys(plain.done["structuredContent"] as object)).toEqual(Object.keys(full.done["structuredContent"] as object));
+    });
+
+    it.each(FAILURES)("%s: what the provider signed or sealed in it stays byte for byte", (_, output) => {
+      for (const seal of SEALS) {
+        const sealed = { signature: seal, thoughtSignature: seal, encrypted_content: seal, thought_signature: seal, encrypted_index: seal, encryptedStdout: seal, nested: [{ encryptedContent: seal, note: KEY }] };
+        const with_ = Array.isArray(output) ? output.map((one: { error?: object }) => (one.error === undefined ? one : { ...one, error: { ...one.error, ...sealed } })) : "error" in output && typeof (output as { error: unknown }).error === "object" ? { ...output, error: { ...(output as { error: object }).error, ...sealed } } : "error" in output ? { ...output, error: { ...sealed, message: words.message } } : { ...output, ...sealed };
+        for (const options of [{}, { carryErrorText: true }]) {
+          const { done, all } = result(with_, undefined, options);
+          const at = done["structuredContent"] as { [k: string]: unknown } & { error?: object }[];
+          const got = (Array.isArray(at) ? at[1]!.error : ("error" in at ? at["error"] : at)) as { [k: string]: unknown };
+          expect(got).toMatchObject({ signature: seal, thoughtSignature: seal, encrypted_content: seal, thought_signature: seal, encrypted_index: seal, encryptedStdout: seal, nested: [{ encryptedContent: seal }] });
+          expect(all).not.toContain("hunter2");
+          expect((got["nested"] as { note: string }[])[0]!.note).not.toContain(KEY);
+        }
+      }
+    });
+
+    it("a hosted server's failure keeps its sealed values, too", () => {
+      for (const seal of SEALS) expect(result({ type: "call", serverLabel: "s", name: "look", arguments: "{}", output: { signature: seal, text: KEY }, error: { message: words.message, signature: seal } }).done["structuredContent"]).toMatchObject({ output: { signature: seal, text: FIXED }, error: { signature: seal } });
     });
 
     it("keeps its kind and its code, and a failure that has no words stays as it is", () => {
@@ -498,9 +519,11 @@ describe("known forms of keys in what a provider writes beside the answer", () =
       expect(result(good).done["structuredContent"]).toEqual(good);
     });
 
-    it("sealed output of a failed program goes back unchanged", () => {
-      const output = { type: "encrypted_code_execution_result", encrypted_stdout: `gAAAA${KEY}`, stderr: "", return_code: 1, content: [] };
+    it("sealed output of a failed program goes back unchanged, and so does what is sealed in its error", () => {
+      const sealed = { signature: SEALS[0], encrypted_stdout: SEALS[0], encryptedIndex: SEALS[1] };
+      const output = { type: "encrypted_code_execution_result", ...sealed, stderr: "", return_code: 1, content: [sealed] };
       expect(result(output).done["structuredContent"]).toEqual(output);
+      expect(result({ ...output, error: { message: KEY, ...sealed } }).done["structuredContent"]).toMatchObject({ ...sealed, content: [sealed], error: sealed });
     });
 
     it("a result without such a mark stays byte for byte, a failure that nothing marks among them", () => {

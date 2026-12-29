@@ -25,15 +25,28 @@ export function withoutFailureText(part: { [k: string]: unknown }, output: JsonV
   if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return ownFailure(output, carryReason);
   const { error } = output;
   // What the server answered beside the failure belongs to it.
-  const call = isNone(error) || output["output"] === undefined ? output : { ...output, output: failedTexts(withoutSecrets(output["output"]), carryReason) };
+  const call = isNone(error) || output["output"] === undefined ? output : { ...output, output: asFailure(output["output"], carryReason) };
   if (typeof error === "string") return { ...call, error: failure("tool", error, undefined, carryReason).message };
   if (error === undefined || error === null || error === false) return output;
   if (!isObj(error)) return { ...call, error: failure("tool", "", undefined, carryReason).message };
   const { message, code } = failure("tool", typeof error["message"] === "string" ? error["message"] : "", error["code"], carryReason);
   const type = publicErrorCode(error["type"]);
-  return { ...call, error: { ...(type !== undefined ? { type } : {}), message, ...(code !== undefined ? { code } : {}) } };
+  return { ...call, error: withSeals(error, { ...(type !== undefined ? { type } : {}), message, ...(code !== undefined ? { code } : {}) }) };
 }
 
+/** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package. */
+const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|encrypted(?:_|[A-Z]).*)$/.test(name);
+/** `now`, with each such text of `was` in its place unchanged, also in a failure. */
+function withSeals(was: JsonValue, now: JsonValue): JsonValue {
+  if (Array.isArray(was) && Array.isArray(now)) return now.map((x, i) => (i < was.length ? withSeals(was[i]!, x) : x));
+  if (!isObj(was) || !isObj(now)) return now;
+  const out: Obj = { ...now };
+  for (const [k, x] of Object.entries(was)) {
+    if (typeof x === "string" && goesBack(k)) out[k] = x;
+    else if (Object.hasOwn(now, k)) out[k] = withSeals(x, now[k]!);
+  }
+  return out;
+}
 /** Known forms of keys, and what its name alone says to be a credential. */
 const withoutSecrets = (v: JsonValue): JsonValue => publicNative(v, { carryErrorText: true });
 const isNone = (v: JsonValue | undefined): boolean => v === undefined || v === null || v === false || v === "";
@@ -50,11 +63,12 @@ const printed = (v: Obj): Obj => Object.fromEntries(Object.entries(v).map(([k, x
  *  package makes a `tool-error` of it. A failure without such a mark looks like any other result. */
 function ownFailure(v: JsonValue, carryReason: boolean): JsonValue {
   if (!isObj(v)) return v;
-  if (v["isError"] === true || v["is_error"] === true || (typeof v["type"] === "string" && /(?:^|_)error$/.test(v["type"]))) return failedTexts(withoutSecrets(v), carryReason);
-  if (!isNone(v["error"])) return { ...v, error: failedTexts(withoutSecrets(v["error"]!), carryReason) };
+  if (v["isError"] === true || v["is_error"] === true || (typeof v["type"] === "string" && /(?:^|_)error$/.test(v["type"]))) return asFailure(v, carryReason);
+  if (!isNone(v["error"])) return { ...v, error: asFailure(v["error"]!, carryReason) };
   if (programFailed(v)) return printed(v);
   return Array.isArray(v["output"]) ? { ...v, output: v["output"].map((one) => (isObj(one) && programFailed(one) ? printed(one) : one)) } : v;
 }
+const asFailure = (v: JsonValue, carryReason: boolean): JsonValue => withSeals(v, failedTexts(withoutSecrets(v), carryReason));
 /** Each text of a failure by the rule for failures, in its place. What kind it is and its code stay, if they are plain words. */
 function failedTexts(v: JsonValue, carryReason: boolean): JsonValue {
   if (typeof v === "string") return failure("tool", v, undefined, carryReason).message;
