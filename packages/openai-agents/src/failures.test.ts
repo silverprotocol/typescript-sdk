@@ -318,3 +318,77 @@ describe("one native with many long texts that nobody knows", () => {
     }
   });
 });
+
+/** A hosted call as the SDK's converter makes it from the API's item. */
+const call = (name: string, status: string, output: string | undefined, own: Json = {}): Json[] => [
+  created,
+  completed,
+  item("tool_called", {
+    providerData: { type: name, id: "h1", ...(name === "mcp_call" ? { name: "find", server_label: "crm", arguments: "{}", status } : { code: "1/0", container_id: "cntr" }), ...own },
+    id: "h1",
+    type: "hosted_tool_call",
+    name,
+    status: name === "mcp_call" ? "completed" : status,
+    ...(output !== undefined ? { output } : {}),
+  }),
+];
+/** Keys that nobody has: one of a known form, one that only its name marks, one in a header. */
+const SECRETS = [`sk-proj-${KEY}${KEY}${KEY}`, `password=${KEY}`, `Authorization: Bearer ${KEY}`];
+/** One run, with nothing checked of what it holds. */
+const plain = (natives: Json[]): AgEvent[] => {
+  const n = createOpenaiNormalizer({ invokeId: "i" });
+  return [...natives.flatMap((native) => n.push(native)), ...n.flush()];
+};
+
+describe("what a hosted call that failed gave back", () => {
+  const printed = (logs: string): Json => ({ outputs: [{ type: "logs", logs }, { type: "image", url: "https://x.example/plot.png" }] });
+  const content = (events: AgEvent[]): unknown => (one(events, "tool.done") as { content?: unknown } | undefined)?.content;
+
+  for (const status of ["failed", "incomplete"]) {
+    it(`${status}: the fixed text stands for its words, and with carryErrorText they come without known forms of keys`, () => {
+      for (const secret of SECRETS) {
+        const words = `db7 said no: ${secret} is over its limit`;
+        for (const [natives, by] of [
+          [call("mcp_call", status, words), (text: string) => [{ type: "text", text }]],
+          [call("code_interpreter_call", status, undefined, printed(words)), (logs: string) => [{ type: "data", name: "code_interpreter_outputs", data: [{ type: "logs", logs }, { type: "image", url: "https://x.example/plot.png" }] }]],
+        ] as const) {
+          const { events, all } = run(natives);
+          expect(one(events, "tool.done")).toMatchObject({ outcome: "error", isError: true });
+          expect(content(events)).toEqual(by(TOOL_FAILED));
+          expect(all).not.toContain("db7");
+          expect(JSON.stringify(content(run(natives, true).events))).toMatch(/db7 said no: .*\[removed\]/);
+        }
+      }
+    });
+  }
+
+  it("the same beside an error, and with an error alone as the sign", () => {
+    for (const status of ["failed", "completed"]) {
+      const natives = call("mcp_call", status, REASON, { error: { type: "http_error", code: 500, message: REASON } });
+      expect(one(run(natives).events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: TOOL_FAILED }], errorText: TOOL_FAILED });
+      expect(one(run(natives, true).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: CLEAN }], errorText: CLEAN });
+    }
+  });
+
+  it("nothing given back stays nothing", () => {
+    expect(content(run(call("mcp_call", "failed", "")).events)).toEqual([]);
+    expect(content(run(call("code_interpreter_call", "failed", undefined, printed(""))).events)).toMatchObject([{ data: [{ logs: "" }, {}] }]);
+    expect(content(run(call("code_interpreter_call", "failed", undefined, { outputs: null })).events)).toEqual([]);
+  });
+
+  it("the data of an image that was cut short stays, and a text in its place is a reason", () => {
+    const data = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+    expect(content(run(call("image_generation_call", "incomplete", data)).events)).toMatchObject([{ type: "file", source: { data } }]);
+    expect(content(run(call("image_generation_call", "failed", REASON)).events)).toEqual([{ type: "text", text: TOOL_FAILED }]);
+  });
+
+  it("control: what a call that went well gave back is untouched, and so is one in a state that is no failure", () => {
+    for (const status of ["completed", "calling"]) {
+      for (const secret of SECRETS) {
+        const text = `the page says: ${secret}\n`;
+        expect(content(plain(call("mcp_call", status, text)))).toEqual([{ type: "text", text }]);
+        expect(content(plain(call("code_interpreter_call", status, undefined, printed(text))))).toEqual([{ type: "data", name: "code_interpreter_outputs", data: [{ type: "logs", logs: text }, { type: "image", url: "https://x.example/plot.png" }] }]);
+      }
+    }
+  });
+});

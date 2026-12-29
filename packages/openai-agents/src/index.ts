@@ -4189,11 +4189,19 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     providerMetadata?: AgProviderMeta;
   } {
     const pd = rawItem.providerData;
+    const status: unknown = hostedMcpKind(rawItem) === "mcp_call" ? (pd?.status ?? rawItem.status) : rawItem.status;
+    // An mcp_call's `error` is an object on the wire (openai-node 7.22.0
+    // McpToolCallError: a protocol or HTTP error {code, message, type}, or a
+    // tool execution error {content, type}). failures.ts says what of it goes out.
+    // An empty string is an error too, and rides providerMetadata.
+    const error: unknown = pd?.error;
+    const hasFailed = status === "failed" || status === "incomplete" || (error !== undefined && error !== null);
     const content: AgBlock[] = [];
-    const output: unknown = rawItem.output;
+    const isImage = rawItem.name === "image_generation_call" && (!hasFailed || isBase64(String(rawItem.output)));
+    const output: unknown = typeof rawItem.output === "string" && hasFailed && !isImage ? failures.failedOutput(rawItem.output) : rawItem.output;
     if (typeof output === "string" && output.length > 0) {
       content.push(
-        rawItem.name === "image_generation_call"
+        isImage
           ? { type: "file", source: { type: "base64", mediaType: imageResultMediaType(pd, output), data: output } }
           : { type: "text", text: output },
       );
@@ -4212,15 +4220,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     }
     const outputs = pd?.outputs;
     if (rawItem.name === "code_interpreter_call" && Array.isArray(outputs)) {
-      content.push({ type: "data", name: "code_interpreter_outputs", data: withoutNew("programOutputs", JsonValue.parse(outputs)) });
+      const known = withoutNew("programOutputs", JsonValue.parse(outputs));
+      content.push({ type: "data", name: "code_interpreter_outputs", data: hasFailed ? failures.failedPrint(known) : known });
     }
-    const status: unknown = hostedMcpKind(rawItem) === "mcp_call" ? (pd?.status ?? rawItem.status) : rawItem.status;
-    // An mcp_call's `error` is an object on the wire (openai-node 7.22.0
-    // McpToolCallError: a protocol or HTTP error {code, message, type}, or a
-    // tool execution error {content, type}). failures.ts says what of it goes out.
-    // An empty string is an error too, and rides providerMetadata.
-    const error: unknown = pd?.error;
-    const hasError = error !== undefined && error !== null;
     const { text: errorText, code: errorCode, object: errorObject } = failures.hostedError(error);
     // An image_generation result's own fields (revised prompt, size, quality,
     // background, action, format) ride tool.done providerMetadata verbatim.
@@ -4240,7 +4242,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       output_format: imageField("output_format"),
     });
     const meta = providerMetadata !== undefined ? { providerMetadata } : {};
-    if (status === "failed" || status === "incomplete" || hasError) {
+    if (hasFailed) {
       return {
         content,
         outcome: "error",

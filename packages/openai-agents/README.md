@@ -359,7 +359,8 @@ text is one of two, exported by `@silverprotocol/core`:
   `turn.error`, in `ext.openai.error`, and in the notice of a blocked reply that has no
   explanation.
 - `TOOL_FAILED`, "The tool call failed. Details are not shown.": a call to a hosted MCP server
-  that failed, a failed image, and a function, shell or patch tool of yours that threw.
+  that failed or was cut short, also what it gave back; what a program of the code interpreter printed before it
+  failed; a failed image, and a function, shell or patch tool of yours that threw.
 
 **Log the reason on your server:** the SDK's events and the error it throws have it. To send it to
 your clients, turn it on. Known forms of keys, tokens and passwords are removed from it:

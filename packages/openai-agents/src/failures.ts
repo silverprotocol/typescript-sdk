@@ -75,6 +75,13 @@ export function failureTexts(carry: boolean) {
     return { text, ...(code !== undefined ? { code } : {}), ...(Object.keys(object).length > 0 ? { object } : {}) };
   }
 
+  /** What a hosted call that failed or was cut short gave back: nobody can tell the server's words from OpenAI's. */
+  const failedOutput = (output: string): string => (output.length > 0 ? failureOf("tool", { text: output }, carry).message : output);
+
+  /** What a program printed before it failed; its pictures stay. */
+  const failedPrint = (outputs: JsonValue): JsonValue =>
+    Array.isArray(outputs) ? outputs.map((entry) => (isObject(entry) && typeof entry["logs"] === "string" ? { ...entry, logs: failedOutput(entry["logs"]) } : entry)) : outputs;
+
   /** What the SDK wrote for a tool of the app that threw, wherever it stands in a value. Core
    *  can't know these forms: nothing in them is named for an error. */
   function toolFailures(value: JsonValue): JsonValue {
@@ -101,6 +108,6 @@ export function failureTexts(carry: boolean) {
     return output === undefined ? item : { ...item, output: Array.isArray(output) ? output.map(said) : said(output) };
   }
 
-  return { functionText, shellOutput, patchText, hostedError, carried, lateResult, request: (text: unknown, code: unknown) => failureOf("request", { text, code }, carry) };
+  return { functionText, shellOutput, patchText, hostedError, failedOutput, failedPrint, carried, lateResult, request: (text: unknown, code: unknown) => failureOf("request", { text, code }, carry) };
 }
 
