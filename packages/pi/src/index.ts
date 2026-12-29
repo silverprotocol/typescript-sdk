@@ -342,8 +342,9 @@ function withArgumentsError(c: JsonValue, carry: boolean): JsonValue {
     : c;
 }
 
-/** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package. */
-const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|encrypted(?:_|[A-Z]).*)$/.test(name);
+/** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package, and Pi's own
+ *  two names for a signature. */
+const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|textSignature|thinkingSignature|encrypted(?:_|[A-Z]).*)$/.test(name);
 /** The bytes of a file. */
 const isBytes = (name: string, v: string): boolean => /^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v);
 
@@ -366,9 +367,7 @@ function cleanContent(content: JsonValue | undefined): JsonValue {
   const limit = readLimit(); // one for all parts
   return arr(content).map((c): JsonValue => {
     const b = rec(c);
-    if (b?.["type"] === "text" && typeof b["text"] === "string") {
-      return { ...b, text: publicErrorText(b["text"]), ...(typeof b["textSignature"] === "string" ? { textSignature: publicErrorText(b["textSignature"]) } : {}) };
-    }
+    if (b?.["type"] === "text" && typeof b["text"] === "string") return { ...b, text: publicErrorText(b["text"]) };
     if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") return c; // only its bytes go out
     return withSeals(c, publicNative(c, { carryErrorText: true, limit })); // the caller decides whether the words go out
   });

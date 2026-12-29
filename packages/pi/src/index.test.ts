@@ -1421,7 +1421,6 @@ describe("a failed result: known forms of keys in its parts", () => {
   const OPTIONS: PiNormalizerOptions[] = [{}, { carryErrorText: true }];
   const PARTS: [string, unknown][] = [
     ["a text", text(`see ${KEY}`)],
-    ["a text with a signature", { type: "text", text: "x", textSignature: KEY }],
     ["a text that is none", { type: "text", text: { a: KEY } }],
     ["a picture that is none", { type: "image", data: { a: KEY } }],
     ["a part without a kind", { text: { a: KEY } }],
@@ -1461,7 +1460,7 @@ describe("a failed result: known forms of keys in its parts", () => {
   });
 
   it("what a provider signed or sealed stays byte for byte, by its name", () => {
-    const names = ["signature", "thoughtSignature", "thought_signature", "encrypted_content", "encryptedContent", "encrypted_stdout", "encryptedIndex"];
+    const names = ["signature", "thoughtSignature", "thought_signature", "textSignature", "thinkingSignature", "encrypted_content", "encryptedContent", "encrypted_stdout", "encryptedIndex"];
     for (const seal of SEALS) {
       const sealed = Object.fromEntries(names.map((name) => [name, seal]));
       const part = { type: "new_part", ...sealed, error: { message: "no", ...sealed }, list: [sealed], note: `see ${KEY}` };
@@ -1469,6 +1468,8 @@ describe("a failed result: known forms of keys in its parts", () => {
         const done = own({ content: [part], details: {}, structuredContent: { ...sealed, list: [sealed], note: `see ${KEY}` } }, options);
         expect(done["content"]).toMatchObject([{ raw: { ...sealed, error: sealed, list: [sealed], note: "see [removed]" } }]);
         expect(done["structuredContent"]).toEqual({ ...sealed, list: [sealed], note: "see [removed]" });
+        const signed = own({ content: [{ type: "text", text: `see ${KEY}`, textSignature: seal }], details: {} }, options);
+        expect(signed["content"]).toEqual([{ type: "text", text: "see [removed]", providerMetadata: { textSignature: seal } }]);
       }
       // A name that only looks like one is none.
       for (const name of ["encrypted", "encryptedly", "my_encrypted_content", "signatures"]) {
