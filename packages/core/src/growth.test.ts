@@ -1,6 +1,11 @@
+import { addressWithoutLogin, withoutLogins } from "./address-login.js";
+import { publicAsk } from "./public-ask.js";
+import { availableParallelism, loadavg } from "node:os";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { AGJSON_VERSION } from "./agjson.js";
 import { publicErrorCode, publicErrorText } from "./error-text.js";
+import { checkAgInput } from "./input-check.js";
 import { publicNative } from "./public-native.js";
 
 /**
@@ -90,7 +95,7 @@ const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
   const isSlow = (short: number, long: number): boolean => {
     for (let slow = 0, tried = 1; tried <= 6; tried++) {
       const took = time(read, text(form, long));
-      if (took > 100 && took > 24 * time(read, text(form, short)) && ++slow === 3) return isSquare(long) && isSquare(long);
+      if (took > 100 && took > 24 * time(read, text(form, short)) && ++slow === 3) return isSquare(long) && isSquare(long); // two measurements, on purpose
       if (tried === 2 && slow === 0) return false;
     }
     return false;
@@ -100,12 +105,22 @@ const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
   return middle > 12 * time(read, text(form, 4_000)) && isSlow(32_000, 256_000);
 };
 
-describe("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
+const COUNT = 64;
+
+/**
+ * More than four programs waiting for each processor: then a time says nothing, however often it is taken. On CI the
+ * tests always run.
+ */
+const isBusy = process.env["CI"] === undefined && loadavg()[0]! > 4 * availableParallelism();
+
+describe.skipIf(isBusy)("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
   it("collects the patterns, and finds a slow one", () => {
     // Work beside it can hide a slow pattern in one try, so here it has some. A good pattern gets only one: there it
     // can only be the other way round.
     const finds = (read: Read, form: readonly [string, string]): boolean => [1, 2, 3, 4, 5].some(() => growsTooFast(read, form));
-    expect(patterns.size).toBeGreaterThan(30);
+    // A pattern that none of the texts above reaches is not tested. With one more or one less: change the number, and
+    // look whether a text for it is missing.
+    expect(patterns.size).toBe(COUNT);
     const released = /(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g;
     expect(finds(anew(released.source, "g", "replace", ""), ["", "eyJ-"])).toBe(true);
     expect(finds(anew("\\\\+[nr]|\\s", "", "split"), ["", "\\"])).toBe(true);
@@ -144,5 +159,62 @@ describe("many long texts in one event", { timeout: 240_000 }, () => {
     expect(best(() => read(twenty))).toBeLessThan(5 * one + 20);
     // Control: read one by one, each has the limit for itself.
     expect(best(() => twenty.map((each) => read([each])))).toBeGreaterThan(5 * one + 20);
+  });
+});
+
+describe.skipIf(isBusy)("what reading a text costs", { timeout: 240_000 }, () => {
+  /** The quickest of many: what is left when nothing else ran. */
+  const quickest = (what: () => unknown): number => Math.min(...Array.from({ length: 25 }, () => {
+    const from = performance.now();
+    what();
+    return performance.now() - from;
+  }));
+  it.each([["words", "the quick brown fox jumps over the lazy dog, again. ", 90], ["JSON", '{"name":"Ann","id":12345,"ok":true},', 30]])("%s: no more than so many times what it costs to parse it", (_, unit, times) => {
+    const text = unit.repeat(20_000);
+    const asJson = JSON.stringify({ text });
+    // On Node 22: 52 and 17 when this was written, 101 and 37 before the patterns looked for a key's beginning first.
+    expect(quickest(() => publicErrorText(text)) / quickest(() => JSON.parse(asJson))).toBeLessThan(times);
+  });
+});
+
+/** The least processor time of five runs, in milliseconds: other programs don't count in it. */
+const best = (what: () => unknown): number => Math.min(...Array.from({ length: 5 }, () => {
+  const from = process.cpuUsage();
+  what();
+  const { user, system } = process.cpuUsage(from);
+  return (user + system) / 1_000;
+}));
+
+describe.skipIf(isBusy)("an input with many answers", { timeout: 240_000 }, () => {
+  it("is checked in a time that grows with their number", () => {
+    const send = (n: number): object => ({ protocol: "agjson", version: AGJSON_VERSION, threadId: "h", turnId: "t", kind: "send", inputId: "i", forInputId: "j", answers: Array.from({ length: n }, (_, i) => ({ askId: `a${i}`, status: "resolved" })) });
+    const [few, many] = [send(4_000), send(32_000)];
+    expect(checkAgInput(many).ok).toBe(true);
+    // Eight times as many: twenty is room for a busy machine, and one pass for each answer took sixty times as long.
+    expect(best(() => checkAgInput(many))).toBeLessThan(20 * best(() => checkAgInput(few)) + 20);
+  });
+});
+
+describe.skipIf(isBusy)("a text with a long run of one mark, and an address in it", { timeout: 240_000 }, () => {
+  it.each([..." !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~\n", "|;", ",(", "a,", "a;", "a|", "@,", "a:", ":/", "a%3A", ",a:", "a.", "http:", "https:,"])("%j", (unit) => {
+    for (const first of ["me@b.example ", "https://a.example/?x=me@b.example"]) {
+      const of = (n: number): string => first + unit.repeat(n);
+      expect(best(() => withoutLogins(of(64_000)))).toBeLessThan(20 * best(() => withoutLogins(of(8_000))) + 40);
+      expect(best(() => addressWithoutLogin(of(64_000)))).toBeLessThan(20 * best(() => addressWithoutLogin(of(8_000))) + 40);
+    }
+  });
+});
+
+describe.skipIf(isBusy)("a question with many names that hold a login", { timeout: 240_000 }, () => {
+  it("is read in a time that grows with their number", () => {
+    const ask = (n: number): object => ({ askId: "q", kind: "form", schema: { properties: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a://u${i}@e`, i])) } });
+    const [few, many] = [ask(2_000), ask(16_000)];
+    for (const unit of ["://a:", ":%2F%2Fa:b@", "%25", "?&a=", "https%253A%252F%252Fa%253Ab%2540c&", "https%3A%2F%2Fa.example%2F&", "//a:", "x%40 ", "/a@b ", "a://b:c ", "a://b c:d@e "]) {
+      const of = (n: number): object => ({ askId: "q", kind: "url", url: `https://a.example/?${unit.repeat(n)}@%40`, metadata: { at: `https://a.example/?${unit.repeat(n)}@%40`, text: `see ${unit.repeat(n)}@%40` } });
+      expect(best(() => publicAsk(of(64_000))), unit).toBeLessThan(20 * best(() => publicAsk(of(8_000))) + 40);
+    }
+    expect(Object.keys((publicAsk(many) as { schema: { properties: object } }).schema.properties)).toHaveLength(16_000);
+    // Eight times as many. Counting from two for each name took sixty times as long.
+    expect(best(() => publicAsk(many))).toBeLessThan(20 * best(() => publicAsk(few)) + 20);
   });
 });

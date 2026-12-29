@@ -3,11 +3,15 @@ import { isDeepStrictEqual } from "node:util";
 import { readStoredAgMessage, readStoredAgMessages, readStoredAgMemoryRecords, type AgRecordReport } from "./record.js";
 import type { JsonValue } from "./agjson.js";
 
-/** Splice each report's raw back at its index (the reconstruction MUST, SPEC §0.2). */
+/** Puts each report's raw back at its place, in the order reported (the reconstruction MUST, SPEC §0.2). */
 function reconstructContent(view: { content: JsonValue[] }, reports: AgRecordReport[]): JsonValue[] {
-  const content = [...view.content];
-  for (const r of reports) content.splice(r.path[1] as number, 0, r.raw);
-  return content;
+  const root = { content: structuredClone(view.content) };
+  for (const { path, raw } of reports) {
+    let at: unknown = root;
+    for (const key of path.slice(0, -1)) at = (at as Record<string | number, unknown>)[key];
+    (at as JsonValue[]).splice(path.at(-1) as number, 0, raw);
+  }
+  return root.content;
 }
 function reconstructArray(view: JsonValue[], reports: AgRecordReport[]): JsonValue[] {
   const out = [...view];
@@ -24,20 +28,21 @@ function plainPrototypes(v: unknown): boolean {
 describe("readStoredAgMessage — draft.4 §0.2, workspace#20 decision 6 (§10 item N, record leg)", () => {
   const T1 = { type: "text", text: "a", zzKey: "k" };
   const U = { type: "zz" };
-  const TR = { type: "tool-result", toolCallId: "c1", content: [{ type: "text", text: "r" }, { type: "zz" }] };
+  const T3 = { type: "text", text: "r" };
+  const TR = { type: "tool-result", toolCallId: "c1", outcome: "error", zzOwn: 1, content: [T3, { type: "zz" }] };
   const T2 = { type: "text", text: "b" };
   const FIXTURE = { id: "m", role: "assistant", zzTop: 1, usage: { inputTokens: 10, outputTokens: 5, zzCounter: 3 }, content: [T1, U, TR, T2] };
 
   it("(1)(2) omits the unreadable elements whole, keeps order and unknown fields at every depth, reports each with index, type and verbatim value", () => {
     const r = readStoredAgMessage(structuredClone(FIXTURE));
-    expect(isDeepStrictEqual(r.value?.content, [T1, T2])).toBe(true);
+    expect(r.value?.content).toEqual([T1, { ...TR, content: [T3] }, T2]);
     const v = r.value as unknown as typeof FIXTURE;
     expect(v.zzTop).toBe(1);
     expect(v.usage.zzCounter).toBe(3);
     expect((v.content[0] as typeof T1).zzKey).toBe("k");
     expect(r.reports).toEqual([
       { path: ["content", 1], ignoredType: "zz", raw: U },
-      { path: ["content", 2], ignoredType: "tool-result", raw: TR },
+      { path: ["content", 2, "content", 1], ignoredType: "zz", raw: { type: "zz" } },
     ]);
     expect(r.reports).toHaveLength(2);
   });
@@ -46,6 +51,34 @@ describe("readStoredAgMessage — draft.4 §0.2, workspace#20 decision 6 (§10 i
     const r = readStoredAgMessage(structuredClone(FIXTURE));
     const rebuilt = { ...(r.value as unknown as typeof FIXTURE), content: reconstructContent(r.value as unknown as { content: JsonValue[] }, r.reports) };
     expect(isDeepStrictEqual(rebuilt, FIXTURE)).toBe(true);
+  });
+
+  it("a tool result that fails in any other member is omitted whole", () => {
+    const odd = { ...TR, outcome: "zz" };
+    const r = readStoredAgMessage({ ...FIXTURE, content: [T1, odd, T2] });
+    expect(r.value?.content).toEqual([T1, T2]);
+    expect(r.reports).toEqual([{ path: ["content", 1], ignoredType: "tool-result", raw: odd }]);
+  });
+
+  it("a string outside the usual values in an open member is kept, without a report", () => {
+    const one = { id: "m", role: "assistant", content: [{ type: "text", text: "a", phase: "zz", zzKey: 1 }] };
+    expect(readStoredAgMessage(one)).toEqual({ value: one, reports: [] });
+  });
+
+  it("tool results in tool results are read the same way at each level, and each element is checked once", () => {
+    let nested: JsonValue = { type: "zz", big: "x".repeat(200_000) };
+    for (let i = 0; i < 300; i++) nested = { type: "tool-result", toolCallId: `c${i}`, content: [{ type: "zz", i }, nested, { type: "text", text: `${i}` }] };
+    const one = { id: "m", role: "assistant", content: [nested] };
+    const start = performance.now();
+    const r = readStoredAgMessage(one);
+    const took = performance.now() - start;
+    expect(r.reports).toHaveLength(301);
+    expect(r.reports.at(-1)!.path).toHaveLength(2 * 301);
+    expect(reconstructContent(r.value as unknown as { content: JsonValue[] }, r.reports)).toEqual(one.content);
+    const flat = { id: "m", role: "assistant", content: Array.from({ length: 300 }, () => ({ type: "zz", big: "x".repeat(700) })) };
+    const again = performance.now();
+    readStoredAgMessage(flat);
+    expect(took).toBeLessThan((performance.now() - again + 5) * 200); // not once per level
   });
 
   it("(4) never mutates its input, and the view shares no object with it", () => {

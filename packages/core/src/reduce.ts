@@ -1,6 +1,11 @@
+import { UnsupportedOptionError } from "./failure.js";
+import { type AgOmission, type Folded, omittedFrom, Omissions, unreadSnapshot } from "./omitted.js";
+import type { AgRecordReport } from "./record.js";
 import type {
   AgEvent,
   AgClosedEventType,
+  AgInputRecord,
+  AgLateResult,
   AgReduceResult,
   AgMessage,
   AgBlock,
@@ -112,6 +117,13 @@ function isClosedEvent(ev: AgEvent): ev is AgClosedEventType {
 const HELD_TURNS_CAP = 64;
 const HELD_LANDINGS_CAP = 1024;
 
+/** What a nested turn's record keeps of its `subagent.start`: each link from the first one that has it (INV-TURN). */
+function linkNested(record: AgTurnRecord, ev: Pick<AgTurnRecord, "parentTurnId" | "toolCallId" | "agentId" | "agentName">): void {
+  for (const link of ["parentTurnId", "toolCallId", "agentId", "agentName"] as const) {
+    if (record[link] === undefined && ev[link] !== undefined) record[link] = ev[link];
+  }
+}
+
 /**
  * The deepest node of a state or memory value a patch may leave, counted from
  * the value's root: the depth at which a state.snapshot's `snapshot` or a
@@ -120,6 +132,10 @@ const HELD_LANDINGS_CAP = 1024;
 const STORED_VALUE_MAX_DEPTH = AG_EVENT_MAX_DEPTH - 1;
 
 export class Reducer {
+  /** What `input.update` reported, by `inputId`. */
+  #inputs = new Map<string, AgInputRecord>();
+  #lateResults = new Map<string, AgLateResult>();
+
   // ── keyed accumulators ──────────────────────────────────────────────────────
   // Messages, keyed by message id (insertion-ordered).
   #messages: Map<string, AgMessage> = new Map();
@@ -135,6 +151,9 @@ export class Reducer {
   // ── open-message tracking ──────────────────────────────────────────────────
   // Partition key `${turnId} ${candidateIndex}` → open message id.
   #openMsg: Map<string, string> = new Map();
+  // The messages that a start event may name: opened by a message.start, or the target again after a message.remove, and
+  // not yet ended, removed or carried by a snapshot since. Whether their turn is closed is asked apart (#isClosedTurn).
+  #open: Set<string> = new Set();
   // Message ids sealed by message.end.
   #sealed: Set<string> = new Set();
   // turnIds legitimately opened via turn.start / subagent.start (or restored
@@ -188,12 +207,18 @@ export class Reducer {
   // ── streaming scratch ──────────────────────────────────────────────────────
   // toolCallId → raw partial-JSON scratch.
   #toolArgs: Map<string, string> = new Map();
-  // reasoning id → signature scratch.
-  #opaque: Map<string, string> = new Map();
 
   // ── gap detection ──────────────────────────────────────────────────────────
   #lastSeq: number = -1;
+  /** The two parts of the resync condition (INV-SEQ). `#resync`, the message part: only a `messages.snapshot` clears it,
+   *  and until then nothing else folds. `#stateWaits`, the state part: only a `state.snapshot` clears it, and until then
+   *  no `state.delta` is applied. */
   #resync: boolean = false;
+  #stateWaits: boolean = false;
+  /** Where the fold lacks something. It parks nothing. */
+  #omissions = new Omissions();
+  /** What the current event did, for `#omissions`; undefined where it was not folded. */
+  #did: Folded | undefined;
 
   // ── INV-BLOCK (invoke-scoped) ─────────────────────────────────────────
   // Block ids created in the current invoke, and toolCallIds whose FINAL
@@ -207,8 +232,35 @@ export class Reducer {
    * R1: lifecycle handlers (turn/message/subagent/step).
    * R2: text + reasoning blocks (APPEND deltas, REPLACE opaque).
    * R3–R10 fill remaining content types.
+   *
+   * `omitted` is what the reader left out of this event. It is known for an
+   * event that {@link ingestAgEvent} returned; give it for one that came from
+   * another process. So is `unread`, the kind of snapshot that the reader
+   * could not read and that this event stands in for ({@link unreadSnapshot}).
+   *
+   * `unread` is beta. It is your word about your own reader, and the fold takes
+   * it for any event: it then waits for another such snapshot. `null` is as if
+   * there was none. For any other value it throws an
+   * {@link UnsupportedOptionError}, because a client that passes over a
+   * misspelt one would wait for nothing.
    */
-  push(ev: AgEvent): void {
+  push(ev: AgEvent, omitted: readonly AgRecordReport[] = omittedFrom(ev), unread: "messages.snapshot" | "state.snapshot" | null | undefined = unreadSnapshot(ev)): void {
+    if (unread != null && unread !== "messages.snapshot" && unread !== "state.snapshot") throw new UnsupportedOptionError("unread", '"messages.snapshot", "state.snapshot" or nothing');
+    if (omitted.length === 0 && this.#omissions.size === 0) return this.#push(ev, unread);
+    const errors = this.#resync;
+    this.#did = undefined;
+    this.#push(ev, unread);
+    if (this.#did !== undefined && (errors || !this.#resync)) this.#omissions.after(ev, omitted, this.#did);
+  }
+
+  /** A change of the shared state that is not applied: the copy is no longer current, unless the change would have left
+   *  it as it is. An empty object makes a copy where there is none. */
+  #discardDelta(patch: unknown): void {
+    const isObject = (v: unknown): v is object => typeof v === "object" && v !== null && !Array.isArray(v);
+    if (Array.isArray(patch) ? patch.length > 0 : isObject(patch) && !(Object.keys(patch).length === 0 && isObject(this.#state))) this.#stateWaits = true;
+  }
+
+  #push(ev: AgEvent, unread: "messages.snapshot" | "state.snapshot" | null | undefined): void {
     // One pass before anything reads the event: whether a node sits deeper
     // than AG_EVENT_MAX_DEPTH, and whether an own `__proto__` member is held
     // (the delete walk below runs only on an event that holds one). A
@@ -226,28 +278,35 @@ export class Reducer {
     // seq slot, so skipping it here would let the NEXT closed event look like
     // a forward gap that never happened (found in review — the false-park
     // this fixes voided every fold with an ext emission between closed events).
-    // After the first event (#lastSeq >= 0), a forward gap sets #resync (park)
-    // — including when an ext/live-only event is the one revealing the gap.
-    if (this.#lastSeq >= 0 && ev.seq > this.#lastSeq + 1) {
+    // After the first event (#lastSeq >= 0), a forward gap sets the message part
+    // — including when an ext/live-only event is the one revealing the gap — and
+    // so does a repeated or backward seq ABOVE 0: only seq 0 (a new invoke's
+    // restart) may go backward, so a re-delivery can never fold twice. Nobody can
+    // tell what was in the gap, so a fold that holds shared state doubts that too.
+    const repeats = this.#lastSeq >= 0 && ev.seq > 0 && ev.seq <= this.#lastSeq;
+    if (repeats || (this.#lastSeq >= 0 && ev.seq > this.#lastSeq + 1)) {
       this.#resync = true;
-    }
-    // INV-SEQ (draft.4): a repeated or backward seq ABOVE 0
-    // parks exactly like a forward gap. Only seq 0 (a new invoke's restart) may go
-    // backward (SPEC INV-SEQ), so a re-delivery can never fold twice.
-    if (this.#lastSeq >= 0 && ev.seq > 0 && ev.seq <= this.#lastSeq) {
-      this.#resync = true;
+      if (this.#state !== undefined) this.#stateWaits = true;
     }
 
+    // A snapshot that could not be read, by the reader's own word, or that is too deep to fold: only another one ends
+    // the wait for it. It takes its number also while the fold waits, else the next good one would look like a gap.
+    const isSnapshot = ev.type === "messages.snapshot" || ev.type === "state.snapshot";
+    const lost = unread ?? (isSnapshot && scan.tooDeep ? ev.type : undefined);
+    if (lost === "messages.snapshot") this.#resync = true;
+    if (lost === "state.snapshot" || (ev.type === "state.snapshot" && repeats)) this.#stateWaits = true;
+
     // ── Park-gate (R9) ───────────────────────────────────────────────────────
-    // While parked, process ONLY the two snapshot kinds; all else is ignored.
-    // Both snapshots REPLACE + clear #resync inside their handlers.
-    if (this.#resync) {
-      if (ev.type === "messages.snapshot" || ev.type === "state.snapshot") {
-        // Fall through to the switch — these handlers clear #resync.
-      } else {
-        // Parked: ignore. Do NOT update #lastSeq for ignored events.
-        return;
-      }
+    // What the fold does follows from which parts are set, whatever set them. While the message part is set, it takes
+    // only the two snapshots; each clears its own part in its handler. While the state part alone is set, everything
+    // folds but a state.delta, which keeps its number.
+    if (repeats) {
+      if (ev.type === "state.delta") this.#discardDelta(ev.patch);
+      return;
+    }
+    if (this.#resync && !isSnapshot && lost === undefined) {
+      if (ev.type === "state.delta") this.#discardDelta(ev.patch);
+      return; // it does not advance #lastSeq
     }
 
     // Update #lastSeq for every processed event (including snapshots and
@@ -258,7 +317,7 @@ export class Reducer {
       this.#invokeBlockIds.clear();
       this.#finalToolDone.clear();
     }
-    if (scan.tooDeep) return;
+    if (scan.tooDeep || lost !== undefined) return;
 
     // Store-time isolation: the handlers below keep references into the event
     // (a block, a providerMetadata or _meta bag, a tool result, an outcome, a
@@ -292,12 +351,14 @@ export class Reducer {
     // AgClosedEventType and avoids the AgExtEvent.catchall(JsonValue)
     // index-signature field widening.
     if (!isClosedEvent(ev)) return;
+    this.#did = {};
 
     switch (ev.type) {
       // ── TURN lifecycle ─────────────────────────────────────────────────────
       case "turn.start": {
         // draft.5 INV-MSG: a turn.start naming a closed turn opens its paused refresh.
         if (this.#isClosedTurn(ev.turnId)) this.#restartedSinceClose.add(ev.turnId);
+        const firstStart = !this.#seenOpened.has(ev.turnId);
         // A turn.start always counts as a legitimately opened turn.
         this.#openedTurns.add(ev.turnId);
         this.#seenOpened.set(ev.turnId, ev.threadId);
@@ -309,11 +370,14 @@ export class Reducer {
             turnId: ev.turnId,
             threadId: ev.threadId,
             ...(ev.trigger !== undefined ? { trigger: ev.trigger } : {}),
+            ...(ev.inputIds !== undefined ? { inputIds: ev.inputIds } : {}),
           });
         } else {
           // Merge (INV-TURN) — a turn.start gives the thread; other fields only
           // overwrite with defined values (idempotent re-delivery).
           existing.threadId = ev.threadId;
+          // What a turn was opened for does not change: the first turn.start that says it counts.
+          if (existing.inputIds === undefined && ev.inputIds !== undefined) existing.inputIds = ev.inputIds;
           if (ev.trigger !== undefined) {
             existing.trigger = ev.trigger;
           }
@@ -360,6 +424,7 @@ export class Reducer {
         this.#messages.set(ev.id, msg);
         // Register partition pointer: (turnId, candidateIndex ?? 0) → message id.
         this.#openMsg.set(partKey(ev.turnId, ev.candidateIndex ?? 0), ev.id);
+        this.#open.add(ev.id);
         this.#rootThread ??= ev.threadId;
         this.#releaseHeldNested();
         break;
@@ -367,6 +432,7 @@ export class Reducer {
 
       case "message.end": {
         this.#sealed.add(ev.id);
+        this.#open.delete(ev.id);
         // INV-MSG: sealing removes the open-message pointer so a post-seal
         // block-creating event degrades loudly (resync), never a silent attach.
         for (const [pk, msgId] of this.#openMsg) {
@@ -386,12 +452,11 @@ export class Reducer {
         // A subagent.start always counts as a legitimately
         // opened turn, even on the idempotent-duplicate early return below.
         this.#openedTurns.add(ev.turnId);
-        // Idempotent: a second open of a turn the fold already holds merges fields and never duplicates it (§5
-        // turn-open idempotency): a record with no parentTurnId takes this one; a record that has one keeps it, and
-        // a known thread stays.
+        // Idempotent: a second open of a turn the fold already holds never duplicates it (§5 turn-open idempotency):
+        // the record takes each link that it doesn't have yet, and a known thread stays.
         const existingNested = this.#turns.get(ev.turnId);
         if (existingNested !== undefined) {
-          if (existingNested.parentTurnId === undefined) existingNested.parentTurnId = ev.parentTurnId;
+          linkNested(existingNested, ev);
           this.#seenOpened.set(ev.turnId, existingNested.threadId);
           break;
         }
@@ -410,7 +475,7 @@ export class Reducer {
             held = { record: { turnId: ev.turnId, threadId: "" }, landings: 0, dr: 0 };
             this.#held.set(ev.turnId, held);
           }
-          held.record.parentTurnId ??= ev.parentTurnId;
+          linkNested(held.record, ev);
           this.#heldNested.set(ev.turnId, held.record.parentTurnId ?? ev.parentTurnId);
           // Seen opened, its thread not known yet: a terminal for it lands on the held record.
           this.#seenOpened.set(ev.turnId, undefined);
@@ -418,13 +483,12 @@ export class Reducer {
         }
         // A record held for this nested turn takes the thread and the
         // parentTurnId here; otherwise a new record opens.
-        if (this.#adoptHeld(ev.turnId, threadId, ev.parentTurnId) === undefined) {
-          this.#turns.set(ev.turnId, {
-            turnId: ev.turnId,
-            parentTurnId: ev.parentTurnId,
-            threadId,
-          });
+        let record = this.#adoptHeld(ev.turnId, threadId, ev.parentTurnId);
+        if (record === undefined) {
+          record = { turnId: ev.turnId, parentTurnId: ev.parentTurnId, threadId };
+          this.#turns.set(ev.turnId, record);
         }
+        linkNested(record, ev);
         this.#seenOpened.set(ev.turnId, threadId);
         this.#releaseHeldNested();
         break;
@@ -451,7 +515,7 @@ export class Reducer {
       // ── TEXT blocks ───────────────────────────────────────────────────────────
       case "text.start": {
         if (this.#dupBlock(ev.id)) break; // INV-BLOCK
-        const msg = this.openMessage(ev.turnId, ev.candidateIndex ?? 0);
+        const msg = this.#targetOf(ev);
         if (msg === undefined) { this.#resync = true; break; }
         const block: AgBlock = {
           type: "text",
@@ -505,7 +569,7 @@ export class Reducer {
       // ── REASONING blocks ──────────────────────────────────────────────────────
       case "reasoning.start": {
         if (this.#dupBlock(ev.id)) break; // INV-BLOCK
-        const msg = this.openMessage(ev.turnId, ev.candidateIndex ?? 0);
+        const msg = this.#targetOf(ev);
         if (msg === undefined) { this.#resync = true; break; }
         const block: AgBlock = {
           type: "reasoning",
@@ -556,18 +620,6 @@ export class Reducer {
         break;
       }
 
-      case "reasoning.opaque.delta": {
-        // APPEND to per-id opaque scratch buffer (sealed by the following reasoning.opaque).
-        // INV-MSG (SPEC.md:745): a straggler into a block of a sealed message
-        // parks. The block is resolved by id; with no known block the delta
-        // stays scratch-only, as before.
-        const opaquePos = this.#blockPos.get(ev.id);
-        if (opaquePos !== undefined && this.#isClosedTarget(opaquePos.messageId)) { this.#resync = true; break; } // INV-MSG delta guard
-        const existing = this.#opaque.get(ev.id) ?? "";
-        this.#opaque.set(ev.id, existing + ev.delta);
-        break;
-      }
-
       case "reasoning.opaque": {
         // REPLACE: set opaque on the reasoning block named by id (replay-load-bearing).
         const pos = this.#blockPos.get(ev.id);
@@ -579,15 +631,11 @@ export class Reducer {
         if (this.#isClosedTarget(msg.id)) { this.#resync = true; break; } // INV-MSG finalizer guard
         const block = msg.content[pos.index];
         if (block === undefined || block.type !== "reasoning") break;
-        // Use accumulated opaque scratch if present; otherwise use ev.value directly.
-        const value = this.#opaque.has(ev.id) ? (this.#opaque.get(ev.id) ?? ev.value) : ev.value;
         block.opaque = {
           kind: ev.kind,
-          value,
+          value: ev.value,
           ...(ev.provider !== undefined ? { provider: ev.provider } : {}),
         };
-        // Clear the scratch buffer now that it's been sealed.
-        this.#opaque.delete(ev.id);
         if (ev.itemId !== undefined) {
           block.itemId = ev.itemId;
         }
@@ -597,7 +645,7 @@ export class Reducer {
       // ── TOOL-CALL blocks ──────────────────────────────────────────────────────
       case "tool.start": {
         if (this.#dupBlock(ev.toolCallId)) break; // INV-BLOCK
-        const msg = this.openMessage(ev.turnId, ev.candidateIndex ?? 0);
+        const msg = this.#targetOf(ev);
         if (msg === undefined) { this.#resync = true; break; }
         const block: AgBlock = {
           type: "tool-call",
@@ -611,6 +659,7 @@ export class Reducer {
           ...(ev.toolMetadata !== undefined ? { toolMetadata: ev.toolMetadata } : {}),
           ...(ev.itemId !== undefined ? { itemId: ev.itemId } : {}),
           ...(ev.uiVisibility !== undefined ? { uiVisibility: ev.uiVisibility } : {}),
+          ...(ev.approvalCallId !== undefined ? { approvalCallId: ev.approvalCallId } : {}),
           ...(ev.providerMetadata !== undefined ? { providerMetadata: ev.providerMetadata } : {}),
         };
         const index = msg.content.length;
@@ -695,6 +744,7 @@ export class Reducer {
           // view data"), never a retraction; a view's identity that must outlive a
           // snapshot lives on `_meta.ui.resourceUri`, a descriptor below.
           block.content = ev.content;
+          this.#did = { landedIn: msg.id, replaced: true };
           replaceOrClear(block, "outcome", ev.outcome);
           replaceOrClear(block, "isError", ev.isError);
           replaceOrClear(block, "structuredContent", ev.structuredContent);
@@ -710,6 +760,8 @@ export class Reducer {
           // own (workspace#9). providerMetadata merges by key.
           if (ev.toolMetadata !== undefined) block.toolMetadata = ev.toolMetadata;
           if (ev.dynamic !== undefined) block.dynamic = ev.dynamic;
+          // What the call ran with is no part of the payload: a later event that doesn't say it again takes nothing back.
+          if (ev.executedInput !== undefined) block.executedInput = ev.executedInput;
           if (ev._meta !== undefined) block._meta = ev._meta;
           setProviderMeta(block, ev.providerMetadata);
           // Typed preliminary flag mirrors the block's `more` state:
@@ -793,6 +845,7 @@ export class Reducer {
             ...(ev.toolMetadata !== undefined ? { toolMetadata: ev.toolMetadata } : {}),
             ...(ev.dynamic !== undefined ? { dynamic: ev.dynamic } : {}),
             ...(ev.pendingInput !== undefined ? { pendingInput: ev.pendingInput } : {}),
+            ...(ev.executedInput !== undefined ? { executedInput: ev.executedInput } : {}),
             ...(ev.providerMetadata !== undefined ? { providerMetadata: ev.providerMetadata } : {}),
             // workspace#9: the §0.4 host side-channel (MCP-Apps `_meta.ui` /
             // A2UI bootstraps) — mirrors the text.start/reasoning.start carriage.
@@ -801,6 +854,7 @@ export class Reducer {
           };
           const index = msg.content.length;
           msg.content.push(block);
+          this.#did = { landedIn: msg.id };
           // If more:true, keep the block open for subsequent merge.
           if (ev.more) {
             this.#blockPos.set(resultKey, { messageId: msg.id, index });
@@ -818,7 +872,7 @@ export class Reducer {
         // Transient at block level (data block): skip.
         if (ev.block.type === "data" && ev.block.transient === true) break;
 
-        const msg = this.openMessage(ev.turnId, ev.candidateIndex ?? 0);
+        const msg = this.#targetOf(ev);
         if (msg === undefined) { this.#resync = true; break; }
 
         // Same-id REPLACE-in-place: only data blocks carry id?.
@@ -1102,14 +1156,15 @@ export class Reducer {
 
       case "state.snapshot": {
         // REPLACE #state wholesale with the incoming snapshot value.
-        // Also clears #resync if set — state.snapshot is one of the two valid
-        // resync-recovery paths (the R9 park-gate will route it here while parked).
+        // It clears the state part, and never the message part: it holds no message.
         this.#state = ev.snapshot;
-        this.#resync = false;
+        this.#stateWaits = false;
         break;
       }
 
       case "state.delta": {
+        // The copy is not current, so a change of it says nothing. A state.snapshot comes in its place.
+        if (this.#stateWaits) break;
         // Apply patch to #state using a tightened discriminator:
         //
         //   Array.isArray(patch)                 → RFC-6902 via applyPatch (R6)
@@ -1126,14 +1181,14 @@ export class Reducer {
             if (patch.length === 0) break;
             // No document to apply the patch to — signal resync (same semantics
             // as memory.write patch against a never-seeded record).
-            this.#resync = true;
+            this.#stateWaits = true;
             break;
           }
           const result = applyPatch(this.#state, patch);
           if (!result.ok || exceedsDepth(result.value, STORED_VALUE_MAX_DEPTH)) {
             // applyPatch failed, or its result nests deeper than a
             // state.snapshot could carry — signal resync; leave #state unchanged.
-            this.#resync = true;
+            this.#stateWaits = true;
             break;
           }
           this.#state = result.value;
@@ -1223,6 +1278,7 @@ export class Reducer {
               toRemove.push(msgId);
             }
           }
+          this.#did = { removed: toRemove };
           // Zero matches = deterministic no-op (not an error).
           for (const msgId of toRemove) {
             this.#removeMessage(msgId);
@@ -1234,6 +1290,28 @@ export class Reducer {
       }
 
       // ── MESSAGES.SNAPSHOT (R9) ───────────────────────────────────────────────
+      // ── REPORTS ABOUT WORK ── side-channels; no owning turn, and no message, block or turn record moves.
+      case "input.update": {
+        for (const one of ev.inputs) {
+          const held = this.#inputs.get(one.inputId);
+          if (held === undefined || one.reportNumber > held.reportNumber) this.#inputs.set(one.inputId, { ...one, threadId: ev.threadId });
+        }
+        break;
+      }
+      case "tool.late.result": {
+        const { threadId, toolCallId, resultMessageId, status, statusRaw, content } = ev;
+        const one: AgLateResult = {
+          threadId,
+          toolCallId,
+          ...(resultMessageId !== undefined ? { resultMessageId } : {}),
+          status,
+          ...(statusRaw !== undefined ? { statusRaw } : {}),
+          ...(content !== undefined ? { content } : {}),
+        };
+        this.#lateResults.set(lateKey(one), one);
+        break;
+      }
+
       case "messages.snapshot": {
         // cloneValue each incoming array at store time so a later in-place
         // mutation (turn.done/source/text.delta/memory.write patch onto a
@@ -1286,6 +1364,18 @@ export class Reducer {
           this.#memory = new Map([...nonThread, ...snapshotThread]);
         }
 
+        if (ev.lateResults !== undefined) this.#lateResults = new Map(cloneValue(ev.lateResults).map((one) => [lateKey(one), one]));
+        // A report the fold holds with a greater number is newer than the snapshot's.
+        if (ev.inputs !== undefined) {
+          const held = this.#inputs;
+          this.#inputs = new Map();
+          for (const one of cloneValue(ev.inputs)) {
+            const before = held.get(one.inputId);
+            if (before !== undefined && before.reportNumber > one.reportNumber) this.#inputs.set(one.inputId, before);
+            else if (!(Number(this.#inputs.get(one.inputId)?.reportNumber) >= one.reportNumber)) this.#inputs.set(one.inputId, one);
+          }
+        }
+
         // Clear the transient scratch (draft.5 §5 messages.snapshot row): per-
         // toolCallId arg scratch, reasoning signature scratch, open-message
         // pointers, message seals and block positions; open/un-sealed blocks go
@@ -1295,8 +1385,8 @@ export class Reducer {
         // (INV-MSG, #isClosedTurn), so carried turns bring their outcomes and a
         // turns-omitting snapshot keeps every record, and with it every closure.
         this.#toolArgs = new Map();
-        this.#opaque = new Map();
         this.#openMsg = new Map();
+        this.#open = new Set();
         this.#sealed = new Set();
         this.#blockPos = new Map();
         // #restartedSinceClose is NOT cleared: a snapshot folds no terminal (draft.5 INV-MSG).
@@ -1363,20 +1453,10 @@ export class Reducer {
 
       // ── LIVE-ONLY / NON-FOLDING (R9) ─────────────────────────────────────────
       // These events produce NO change to the fold result.
-      // `error` (bare advisory), `host.context`, `hitl.ask`, and ALL `ui.*` events.
+      // `error` (bare advisory) and `hitl.ask`.
       // (Note: `turn.error` and `turn.abort` are NOT here — they fold in R5.)
       case "error":
-      case "host.context":
       case "hitl.ask":
-      case "ui.call":
-      case "ui.result":
-      case "ui.action-result":
-      case "ui.widget.result":
-      case "ui.display-mode":
-      case "ui.surface.start":
-      case "ui.surface.update":
-      case "ui.surface.end":
-      case "ui.data-model":
         // Live-only: deliberate no-op. No accumulator mutation.
         break;
 
@@ -1403,12 +1483,11 @@ export class Reducer {
     for (const [blockId, pos] of this.#blockPos) {
       if (pos.messageId === msgId) {
         this.#blockPos.delete(blockId);
-        // Clear the per-block scratch buffers too (same block-id / toolCallId key),
-        // else a stale opaque-signature / arg buffer leaks into a LATER message that
+        // Clear the per-block scratch buffer too (same block-id / toolCallId key),
+        // else a stale arg buffer leaks into a LATER message that
         // reuses the same id (cross-task scratch leak — byte-identity can't catch it
         // because it corrupts batch AND incremental identically).
         this.#toolArgs.delete(blockId);
-        this.#opaque.delete(blockId);
         // INV-BLOCK is about ids PRESENT in the fold (SPEC INV-BLOCK): a removed
         // block's id is no longer present, so a later *.start may reuse it.
         this.#invokeBlockIds.delete(blockId);
@@ -1419,6 +1498,7 @@ export class Reducer {
     this.#messages.delete(msgId);
     // Remove from #sealed if sealed.
     this.#sealed.delete(msgId);
+    this.#open.delete(msgId);
 
     // ── Pointer-revert ────────────────────────────────────────────────────────
     // Determine the partition key for this message.
@@ -1442,6 +1522,7 @@ export class Reducer {
 
     if (revertTo !== undefined) {
       this.#openMsg.set(pk, revertTo);
+      this.#open.add(revertTo);
     } else {
       // No valid prior message: delete the pointer (none).
       this.#openMsg.delete(pk);
@@ -1475,6 +1556,19 @@ export class Reducer {
   }
 
   /**
+   * The message that a start of a block attaches to (§5 Message partitioning). A `messageId` that names an open message of the
+   * event's turn decides, whatever `candidateIndex` the event carries. One that names a message which isn't that finds
+   * nothing, and the fold waits for a snapshot. One that nobody holds says nothing.
+   */
+  #targetOf(ev: { turnId?: string | undefined; messageId?: string | undefined; candidateIndex?: number | undefined }): AgMessage | undefined {
+    const id = ev.messageId;
+    if (id === undefined || (!this.#messages.has(id) && !this.#sealed.has(id))) return this.openMessage(ev.turnId, ev.candidateIndex ?? 0);
+    const named = this.#messages.get(id);
+    const turnId = this.#resolveTurnId(ev.turnId);
+    return named !== undefined && this.#open.has(id) && turnId !== undefined && named.turnId === turnId && !this.#isClosedTurn(turnId) ? named : undefined;
+  }
+
+  /**
    * Delete every open-message pointer belonging to a closed turn (INV-MSG).
    * Closure itself is the record's `outcome`, set by the terminal arm before
    * this runs (#isClosedTurn); this only evicts the turn's open-message pointers.
@@ -1483,13 +1577,14 @@ export class Reducer {
     const resolved = this.#resolveTurnId(turnId);
     if (resolved === undefined) return;
     for (const [pk] of this.#openMsg) {
-      if (pk.startsWith(`${resolved} `)) this.#openMsg.delete(pk);
+      // An id can hold a space, so the whole of it has to be the same.
+      if (pk.slice(0, pk.lastIndexOf(" ")) === resolved) this.#openMsg.delete(pk);
     }
   }
 
   /**
    * Evict dangling per-block streaming scratch owned by a closed turn:
-   * #toolArgs/#opaque entries are otherwise reclaimed only on
+   * #toolArgs entries are otherwise reclaimed only on
    * assembled/seal/snapshot — an errored/aborted turn leaks them and a reused
    * per-invoke block id in a LATER turn would concatenate stale scratch.
    */
@@ -1500,7 +1595,6 @@ export class Reducer {
       const msg = this.#messages.get(pos.messageId);
       if (msg?.turnId === resolved) {
         this.#toolArgs.delete(blockId);
-        this.#opaque.delete(blockId);
       }
     }
   }
@@ -1737,15 +1831,36 @@ export class Reducer {
       ...(this.#state !== undefined
         ? { state: cloneValue(this.#state) }
         : {}),
+      ...(this.#inputs.size > 0 ? { inputs: cloneValue([...this.#inputs.values()]) } : {}),
+      ...(this.#lateResults.size > 0 ? { lateResults: cloneValue([...this.#lateResults.values()]) } : {}),
     };
   }
 
   /**
-   * True when a sequence gap was detected and the consumer should
-   * resync from a snapshot before pushing further events.
+   * True when an event is missing or could not be applied. The fold then takes
+   * only snapshots; {@link resync} says which it waits for.
    */
   get needsResync(): boolean {
-    return this.#resync;
+    return this.#resync || this.#stateWaits;
+  }
+
+  /**
+   * What the fold waits for. `messages`: it stands still until a `messages.snapshot`; ask for one, and in a conversation
+   * with shared state for a `state.snapshot` after it. `state`: the messages go on, but the shared state is not current
+   * until a `state.snapshot`. After a gap a fold that holds shared state waits for both.
+   */
+  get resync(): { messages: boolean; state: boolean } {
+    return { messages: this.#resync, state: this.#stateWaits };
+  }
+
+  /**
+   * The places from which the fold lacks something, because the reader's
+   * version could not read it. `needsResync` says nothing of it, and a reload
+   * from the same server brings the same. While it holds an entry, don't store
+   * the fold in place of what was received, and don't send it as a snapshot.
+   */
+  get omissions(): readonly AgOmission[] {
+    return this.#omissions.list();
   }
 }
 
@@ -1754,10 +1869,13 @@ export class Reducer {
  * is never a silent truncation (INV-SEQ: "a conformant reducer MUST
  * expose its resync condition to the caller").
  */
-export function reduce(events: AgEvent[]): { result: AgReduceResult; needsResync: boolean } {
+export function reduce(events: AgEvent[]): { result: AgReduceResult; needsResync: boolean; resync: { messages: boolean; state: boolean }; omissions: readonly AgOmission[] } {
   const r = new Reducer();
   for (const ev of events) {
     r.push(ev);
   }
-  return { result: r.result(), needsResync: r.needsResync };
+  return { result: r.result(), needsResync: r.needsResync, resync: r.resync, omissions: r.omissions };
 }
+
+/** An absent `resultMessageId` is a key of its own. */
+const lateKey = ({ toolCallId, resultMessageId }: AgLateResult): string => JSON.stringify([toolCallId, resultMessageId ?? null]);

@@ -76,13 +76,16 @@ function authorization(all: string, name: string, words: string, broken: string,
   return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
 }
 
-/** Keys that say what they are. */
+/** How many providers begin their keys. */
+const PREFIX = "(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_]";
+/** Keys that say what they are. Each pattern first looks for the beginning of one, and only there for what stands before it:
+ *  that look back at every place of a text takes longer than all the rest. */
 const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // It takes also a word without the dots, and leaves it as it is: each dash in it could be the place before a new one,
   // and reading on from every dash takes seconds for a long text.
-  [new RegExp(`${BEFORE}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
-  [new RegExp(`${BEFORE}(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\\w-]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
-  [new RegExp(`${BEFORE}(?:AIza[\\w-]{20,}|AQ\\.Ab(?=[\\w-]*\\d)[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
+  [new RegExp(`(?=eyJ)${BEFORE}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
+  [new RegExp(`(?=${PREFIX})${BEFORE}${PREFIX}[\\w-]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
+  [new RegExp(`(?=AIza|AQ\\.Ab|ya29|1//0|SG\\.|AKIA|ASIA)${BEFORE}(?:AIza[\\w-]{20,}|AQ\\.Ab(?=[\\w-]*\\d)[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
 ];
 
 const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
@@ -136,7 +139,7 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   [/(cookie\s{0,5}[:=]\s{0,5})(?!\[removed\])([^\s"'\\=]{1,200}=[^\r\n"'\\]*)/gi, `$1${REMOVED}`],
   [new RegExp(`(pass(?:word|wd|phrase)|pwd)(=)(?!\\[removed\\])[^\\s,;"'<>\\\\]+${BROKEN}`, "gi"), `$1$2${REMOVED}`],
   [new RegExp(`(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
-  [new RegExp(`${BEFORE}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
+  [new RegExp(`(?=Bearer|Basic)${BEFORE}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
   // A long value right after the word: "unknown key 7f3a…".
   [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
   ...KEYS,
@@ -196,11 +199,14 @@ export function publicErrorText(text: string): string {
   }
 }
 
+/** Most texts have none, and looking for it is slow. */
+const mayHaveUserinfo = (text: string): boolean => text.includes("@") || text.includes("%40");
+
 function read(text: string): string {
   if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
   if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
   let out = text;
-  const hasUserinfo = text.includes("@") || text.includes("%40"); // most texts have none, and looking for it is slow
+  const hasUserinfo = mayHaveUserinfo(text);
   for (const rule of RULES) {
     if (!hasUserinfo && USERINFO.includes(rule as (typeof USERINFO)[number])) continue;
     const [shape, by] = rule;
@@ -210,7 +216,7 @@ function read(text: string): string {
 }
 
 /** An address without its user and password, the rest as it is. */
-export const withoutUserinfo = (address: string): string => USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), address);
+export const withoutUserinfo = (address: string): string => (!mayHaveUserinfo(address) ? address : USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), address));
 
 /** A text without the keys that say what they are, the rest as it is. */
 export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => out.replace(shape, by as string), text);

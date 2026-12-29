@@ -140,7 +140,7 @@ describe("withAtomicPush (per-native atomicity; the 2026-09-24 guard ruling, opt
       { t: "sub", id: "S", parent: "T" },
       { t: "msg", id: "M2", turn: "S" },
       { t: "end", msg: "M2" },
-      { t: "msg", id: "M3", turn: "T" }, // a parent-turn message while S is open: the backfill moves to T
+      { t: "msg", id: "M3", turn: "T" }, // a parent-turn message while S is open: S stays the one opened last
       { t: "end", msg: "M3" },
       { t: "subdone", id: "S", parent: "T" },
       { t: "end", msg: "M1" },
@@ -158,7 +158,7 @@ describe("withAtomicPush (per-native atomicity; the 2026-09-24 guard ruling, opt
       expect(JSON.stringify(b), `after ${k} natives`).toBe(JSON.stringify(a));
       owners.push((b as { turnId?: string }).turnId ?? "(none)");
     }
-    expect(owners).toEqual(["(none)", "T", "T", "S", "S", "S", "T", "T", "T", "T", "T", "U", "U"]);
+    expect(owners).toEqual(["(none)", "T", "T", "S", "S", "S", "S", "S", "T", "T", "T", "U", "U"]);
   });
 
   it("the error serializes byte-for-byte like an assembler-emitted guard error (vercel-ai's; google-adk's in 0.6.x)", () => {
@@ -364,13 +364,13 @@ describe("withAtomicPush: what the journal remembers", () => {
   };
 
   it("a fault in the middle of a turn that has been open for long: the same events as with a full journal, and the rebuild got the short natives", () => {
-    const natives = [...script(300), boom, ...script(3).slice(1).map((n) => ({ ...n, ...(typeof n["id"] === "string" ? { id: `z${n["id"]}` } : {}), ...(typeof n["msg"] === "string" ? { msg: `z${n["msg"]}` } : {}) })), END];
+    const natives = [...script(120), boom, ...script(3).slice(1).map((n) => ({ ...n, ...(typeof n["id"] === "string" ? { id: `z${n["id"]}` } : {}), ...(typeof n["msg"] === "string" ? { msg: `z${n["msg"]}` } : {}) })), END];
     const full: unknown[] = [], kept: unknown[] = [];
     const want = run(watched(full), natives);
     expect(run(watched(kept, short), natives)).toEqual(want);
     expect(want.filter((e) => e.type === "error")).toHaveLength(1);
     expect(full.length).toBe(kept.length);
-    expect(JSON.stringify(full).length).toBeGreaterThan(3_000_000);
+    expect(JSON.stringify(full).length).toBeGreaterThan(1_200_000);
     expect(JSON.stringify(kept).length).toBeLessThan(100_000);
   });
 
@@ -437,5 +437,55 @@ describe("withAtomicPush: a thrown error that the app marked as its host error",
   });
   it("without the words when they stay behind", () => {
     expect(seen(false)[0]).toEqual({ type: "__host_error__", message: REQUEST_FAILED, code: "E1", usage: { inputTokens: 3, outputTokens: 4 }, guardrail: { name: "g" } });
+  });
+});
+
+describe("withAtomicPush: a flush that throws ends the stream", () => {
+  it("closes what is open once, and sends nothing for what comes later", () => {
+    let throws = true;
+    const n = withAtomicPush(() => {
+      const toy = createToy();
+      return {
+        push: (native) => toy.push(native),
+        flush: () => {
+          if (throws) throw new Error("x");
+          return toy.flush();
+        },
+      };
+    });
+    const before = [...n.push({ t: "turn", id: "t1" }), ...n.push({ t: "msg", id: "m1", turn: "t1" }), ...n.flush()];
+    throws = false;
+    const later = [...n.push({ t: "msg", id: "m2", turn: "t1" }), ...n.push({ t: "turn", id: "t2" }), ...n.flush()];
+    expect(before.map((e) => [e.seq, e.type])).toEqual([[0, "turn.start"], [1, "message.start"], [2, "error"], [3, "message.end"], [4, "turn.abort"]]);
+    expect(later).toEqual([]);
+  });
+});
+
+describe("withAtomicPush: something comes after the flush", () => {
+  const FLUSHED = "flush";
+  type Step = Toy | typeof FLUSHED;
+  // A reply that ends, a turn of its own after it, one that the flush has to close, and a last one.
+  const STEPS: Step[] = [
+    { t: "turn", id: "t1" }, { t: "msg", id: "m1", turn: "t1" }, { t: "text", id: "b1", msg: "m1", s: "a" }, { t: "end", msg: "m1" }, { t: "done", turn: "t1" }, FLUSHED,
+    { t: "turn", id: "t2" }, { t: "done", turn: "t2" }, FLUSHED,
+    { t: "turn", id: "t3" }, { t: "msg", id: "m3", turn: "t3" }, FLUSHED, FLUSHED,
+    { t: "turn", id: "t4" }, { t: "done", turn: "t4" },
+  ];
+  const drive = (n: Normalizer, steps: readonly Step[]): AgEvent[] => steps.flatMap((s) => (s === FLUSHED ? n.flush() : n.push(s)));
+  const withoutGuard = (evs: AgEvent[]): object[] => evs.filter((e) => e.type !== "error").map(({ seq: _, ...e }) => e);
+  const clean = withoutGuard(drive(withAtomicPush(() => createToy()), STEPS));
+
+  it.each([["with the whole journal", 0], ["with spares, after the journal is gone", 9_000]])("a native at which the package itself throws changes nothing else, at any place, %s", (_, before) => {
+    // The package has to throw: only then is it built anew. A member that throws on reading is read around, and proves nothing.
+    const long = Array.from({ length: before }, (): Toy => ({ t: "nothing" }));
+    for (let at = 0; at <= STEPS.length; at++) {
+      const steps: Step[] = [...STEPS.slice(0, at), { t: "boom" }, ...STEPS.slice(at)];
+      const n = withAtomicPush(() => createToy());
+      for (const native of long) n.push(native);
+      const evs = drive(n, steps);
+      expect(evs.map((e) => e.seq), `at ${at}`).toEqual(evs.map((_, i) => i));
+      expect(evs.filter((e) => e.type === "error"), `at ${at}`).toHaveLength(1);
+      expect(withoutGuard(evs), `at ${at}`).toEqual(clean);
+    }
   });
 });

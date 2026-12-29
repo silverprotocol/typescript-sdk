@@ -17,9 +17,13 @@
  */
 
 import { NORMALIZER_ERROR_MESSAGE } from "./atomic-push.js";
-import { fitsSchema, INVALID_EVENT_CODE, subjectsOf, withFittingExtras } from "./emit-check.js";
+import { KEPT, Remembered, Shared, type RememberedState } from "./remembered.js";
+import { fitsSchema, INVALID_EVENT_CODE, subjectsOf, TOO_LATE_CODE, withFittingExtras } from "./emit-check.js";
 import type { AgEvent, AgClosedEventType, AgTrigger, AgUsage, AgRole, AgNoticeSource, AgBlock, AgOpaqueKind, AgProviderMeta, AgCitation, JsonValue } from "./agjson.js";
 import { withoutOwnProtoMember } from "./copy-json.js";
+import { HOST_INPUT_REPORT } from "./host-names.js";
+import { readInputReport } from "./input-report.js";
+import { type UnreadNative, unreadNotice } from "./unread.js";
 
 // Extracted closed-event arm types (no `as` casts — Extract keeps types typed at source).
 type TurnStartEvent    = Extract<AgClosedEventType, { type: "turn.start" }>;
@@ -131,14 +135,18 @@ const RESERVED_EXT_KEYS = new Set<string>([
  */
 export interface AssemblerCheckpoint {
   readonly seq: number;
-  readonly seenTurns: ReadonlySet<string>;
+  readonly seenTurns: RememberedState<true>;
   readonly openTurns: ReadonlySet<string>;
-  readonly closedTurns: ReadonlySet<string>;
+  readonly closedTurns: RememberedState<true>;
+  readonly nestedTurns: ReadonlyMap<string, boolean>;
+  readonly closedTopLevel: boolean;
   readonly openMessages: ReadonlyMap<string, { turnId: string }>;
-  readonly msgTurn: ReadonlyMap<string, string>;
+  readonly msgTurn: RememberedState<string>;
   readonly lastTurn: string | undefined;
-  readonly turnStack: readonly (string | undefined)[];
-  readonly cumulative: ReadonlyMap<string, string>;
+  readonly cumulative: ReadonlyMap<string, number>;
+  readonly endedCumulative: RememberedState<number>;
+  readonly callTurn: RememberedState<string>;
+  readonly tooLate: boolean;
   readonly unsent: ReadonlySet<string>;
   readonly bufferLength: number;
 }
@@ -154,55 +162,58 @@ export class StreamAssembler {
 
   // turnIds already introduced (via openTurn, subagentStart, or synthesized by openMessage).
   // Once a turn is seen, openMessage will NOT synthesize a duplicate turn.start.
-  #seenTurns = new Set<string>();
+  #seenTurns = new Remembered<true>(KEPT);
 
   // turnIds currently OPEN (opened, not yet closed) — insertion order (JS Sets
   // iterate in insertion order). Bookkept in the single emit funnel `#emit` so
   // EVERY turn-lifecycle event (sugar primitives + raw `emit()`) keeps it correct.
   // Drives `flush()`'s INV-FLUSH turn.abort closure.
-  #openTurns = new Set<string>();
+  #openTurns = new Shared(new Set<string>());
 
   // turnIds whose terminal (turn.done / turn.error / turn.abort, or a nested
   // turn's subagent.done) has been emitted. A closed turn stays closed: a later
   // merging turn.start or subagent.start naming it never puts it back in
   // #openTurns (the reducer's INV-MSG rule: such a start merges fields and does
   // not reopen the turn), so flush() can never emit a second terminal for it.
-  #closedTurns = new Set<string>();
+  #closedTurns = new Remembered<true>(KEPT);
+
+  // Nested turns until their subagent.done, and whether their own terminal has been emitted.
+  #nestedTurns = new Shared(new Map<string, boolean>());
+
+  // Whether a top-level turn has been closed.
+  #closedTopLevel = false;
 
   // Insertion-ordered map of open messageId → its owning turnId.
   // Used by flush() to close dangling messages in the order they were opened.
-  #openMessages = new Map<string, { turnId: string }>();
+  #openMessages = new Shared(new Map<string, { turnId: string }>());
 
   // messageId → turnId map (populated in openMessage): used by content/tool events
   // to backfill turnId from the owning message when the event carries no turnId.
   // Mirrors a reference host's StreamAssembler #msgTurn.
-  #msgTurn = new Map<string, string>();
+  #msgTurn = new Remembered<string>(KEPT);
 
-  // The most recent turnId introduced by any turn-opening event (openTurn,
-  // openMessage, subagentStart). Fallback for content events that carry neither
-  // turnId nor messageId (e.g. an orphan tool.done). Mirrors a reference host's #lastTurn.
+  // The turn that was last-opened when the last open one closed. It owns what carries neither turnId nor messageId while
+  // no turn is open: some frameworks send events after the end of their run.
   #lastTurn: string | undefined = undefined;
 
-  // Stack of #lastTurn snapshots, one pushed per subagentStart and popped by
-  // the matching subagentDone. The OLD owner-fallback (a reference host found
-  // its defect) reused the wire-visible `parentTurnId` argument directly
-  // as the restored owner, but a facet's `parentTurnId` label (e.g. claude's
-  // synthetic `turn_${toolCallId}` Task-tool cross-ref) MAY never have been
-  // opened as a real turn — reusing it fabricated a phantom turn and corrupted
-  // the subagent's own threadId derivation downstream. The stack instead
-  // restores the ENCLOSING turn that was actually current when the subagent
-  // opened, independent of whatever label the wire carries.
-  #turnStack: (string | undefined)[] = [];
-
-  // Per-id cumulative delta buffer: tracks the last full incoming string per
+  // How long the last full incoming string was, per
   // content stream id. `textDelta`/`reasoningDelta`/`toolArgsDelta` with
   // `{cumulative:true}` slice off the prior to emit only the new suffix.
   // Claude never sends cumulative on Slice 0 — exercised by unit tests only.
-  #cumulative = new Map<string, string>();
+  #cumulative = new Shared(new Map<string, number>());
+
+  // The same for streams that have ended. An open one is never forgotten: its next text would come whole again.
+  #endedCumulative = new Remembered<number>(KEPT);
+
+  // toolCallId → turnId, for every call until the run ends.
+  #callTurn = new Remembered<string>();
+
+  // Set by #resolveTurnId for the event that is emitted next.
+  #tooLate = false;
 
   // What was opened by an event that didn't fit the schema: messages, tool calls
   // and blocks no client has heard of.
-  #unsent = new Set<string>();
+  #unsent = new Shared(new Set<string>());
 
   // Internal buffer that collects emitted events until drain() is called.
   #buffer: AgEvent[] = [];
@@ -216,6 +227,13 @@ export class StreamAssembler {
 
   /** Emit one closed event into the buffer. False when an `error` event took its place. */
   #emit(given: AgClosedEventType): boolean {
+    if (this.#tooLate) {
+      // Better left out with a sign than put on another turn.
+      this.#tooLate = false;
+      const owner = this.#owner();
+      this.#buffer.push({ type: "error", message: NORMALIZER_ERROR_MESSAGE, code: TOO_LATE_CODE, ...(owner !== undefined ? { turnId: owner } : {}), seq: given.seq });
+      return false;
+    }
     // §13.7: an emitted event holds no own `__proto__` member at any depth. The
     // copy rebuilds only when a node holds one, and never mutates the caller's
     // values; a class instance rides by reference.
@@ -225,23 +243,37 @@ export class StreamAssembler {
     // single funnel every primitive (and the raw `emit()` base primitive) routes
     // through, so this is the one place that can never miss a turn open/close.
     switch (ev.type) {
-      case "turn.start":
       case "subagent.start":
-        if (!this.#closedTurns.has(ev.turnId)) this.#openTurns.add(ev.turnId);
+        if (this.#closedTurns.get(ev.turnId) === undefined && !this.#nestedTurns.now.has(ev.turnId)) this.#nestedTurns.own.set(ev.turnId, false);
+      // falls through
+      case "turn.start":
+        if (this.#closedTurns.get(ev.turnId) === undefined) this.#openTurns.own.add(ev.turnId);
         break;
       case "turn.done":
       case "turn.error":
       case "turn.abort": {
-        const closed = ev.turnId ?? this.#lastTurn;
+        const closed = ev.turnId ?? this.#owner();
         if (closed !== undefined) {
-          this.#openTurns.delete(closed);
-          this.#closedTurns.add(closed);
+          if (this.#nestedTurns.now.has(closed)) this.#nestedTurns.own.set(closed, true);
+          else this.#closedTopLevel = true;
+          this.#closed(closed);
         }
         break;
       }
       case "subagent.done":
-        this.#openTurns.delete(ev.turnId);
-        this.#closedTurns.add(ev.turnId);
+        if (this.#nestedTurns.now.has(ev.turnId)) this.#nestedTurns.own.delete(ev.turnId);
+        this.#closed(ev.turnId);
+        break;
+      case "tool.start":
+        if (ev.turnId !== undefined) this.#callTurn.set(ev.toolCallId, ev.turnId);
+        break;
+      case "text.end":
+      case "reasoning.end":
+        this.#endStream(ev.id);
+        break;
+      case "tool.args.assembled":
+      case "tool.done":
+        this.#endStream(ev.toolCallId);
         break;
       default:
         break;
@@ -269,21 +301,21 @@ export class StreamAssembler {
    */
   #buffered<E extends AgEvent>(ev: E): E | undefined {
     const { opens, names } = subjectsOf(ev);
-    if (names.some((s) => this.#unsent.has(s))) {
+    if (names.some((s) => this.#unsent.now.has(s))) {
       // It goes on with something that was never sent, and would stop a client.
       // The `error` event in the place of the opening is its sign too.
-      if (opens !== undefined) this.#unsent.add(opens);
+      if (opens !== undefined) this.#leftOut(opens);
       this.#seq = ev.seq;
       return undefined;
     }
     if (fitsSchema(ev)) {
-      if (opens !== undefined) this.#unsent.delete(opens);
+      if (opens !== undefined && this.#unsent.now.has(opens)) this.#unsent.own.delete(opens);
       this.#buffer.push(ev);
       return ev;
     }
     const fit = withFittingExtras(ev);
     if (fit === undefined) {
-      if (opens !== undefined) this.#unsent.add(opens);
+      if (opens !== undefined) this.#leftOut(opens);
       this.#buffer.push(this.#invalidEvent(ev, ev.seq));
       return undefined;
     }
@@ -298,16 +330,49 @@ export class StreamAssembler {
     return later;
   }
 
+  #leftOut(id: string): void {
+    const all = this.#unsent.own.add(id);
+    const oldest = all.values().next();
+    if (all.size > KEPT && oldest.done !== true) all.delete(oldest.value);
+  }
+
   /** Says that something didn't fit, and nothing of what it was. */
   #invalidEvent(ev: AgEvent, seq: number): AgEvent {
     const turnId: unknown = "turnId" in ev ? ev.turnId : undefined;
     return { type: "error", message: NORMALIZER_ERROR_MESSAGE, code: INVALID_EVENT_CODE, ...(typeof turnId === "string" ? { turnId } : {}), seq };
   }
 
+  /**
+   * The owner of an event that names none (INV-OWNER): of the turns still open, the one opened last, so a helper's
+   * turn before its parent's. A closed turn only while none is open.
+   */
+  #owner(): string | undefined {
+    let last = this.#lastTurn;
+    for (const turnId of this.#openTurns.now) last = turnId; // in the order in which they were opened
+    return last;
+  }
+
+  #closed(turnId: string): void {
+    if (this.#openTurns.now.has(turnId)) {
+      if (this.#openTurns.now.size === 1) this.#lastTurn = turnId;
+      this.#openTurns.own.delete(turnId);
+    }
+    this.#closedTurns.set(turnId, true);
+  }
+
+  #sawTurn(turnId: string): void {
+    this.#seenTurns.set(turnId, true);
+  }
+
+  /** What is open is never forgotten, however long ago it was opened. */
+  #isSeen(turnId: string): boolean {
+    return this.#seenTurns.get(turnId) !== undefined || this.#openTurns.now.has(turnId) || turnId === this.#lastTurn;
+  }
+
   /** Ensure a turn.start has been emitted for `turnId`. If not seen, synthesize one. */
   #ensureTurn(turnId: string, threadId: string, opts?: { trigger?: AgTrigger }): void {
-    if (this.#seenTurns.has(turnId)) return;
-    this.#seenTurns.add(turnId);
+    if (this.#isSeen(turnId)) return;
+    this.#sawTurn(turnId);
     const ev: TurnStartEvent = {
       type: "turn.start",
       seq: this.#nextSeq(),
@@ -320,16 +385,28 @@ export class StreamAssembler {
 
   /**
    * Resolve a turnId for a content/tool event: explicit field → owning message's
-   * turnId (#msgTurn) → current open turn (#lastTurn).
-   * Mirrors a reference host's `withTurnId` + `#msgTurn`/`#lastTurn` resolution order.
+   * turnId (#msgTurn) → the turn opened last of those still open (#owner).
    */
-  #resolveTurnId(explicitTurnId: string | undefined, messageId: string | undefined): string | undefined {
+  #resolveTurnId(explicitTurnId: string | undefined, messageId: string | undefined, resultOf?: string): string | undefined {
     if (explicitTurnId !== undefined) return explicitTurnId;
     if (messageId !== undefined) {
-      const fromMsg = this.#msgTurn.get(messageId);
+      const fromMsg = this.#msgTurn.get(messageId) ?? this.#openMessages.now.get(messageId)?.turnId;
       if (fromMsg !== undefined) return fromMsg;
+      if (this.#msgTurn.forgot) { // from then on "unknown" can mean "too old"
+        // A tool result mostly names a new message of its own. There the call says which turn it is.
+        const fromCall = resultOf === undefined ? undefined : this.#callTurn.get(resultOf);
+        if (fromCall === undefined) this.#tooLate = true;
+        return fromCall;
+      }
     }
-    return this.#lastTurn;
+    return this.#owner();
+  }
+
+  #endStream(id: string): void {
+    const length = this.#cumulative.now.get(id);
+    if (length === undefined) return;
+    if (this.#cumulative.now.has(id)) this.#cumulative.own.delete(id);
+    this.#endedCumulative.set(id, length);
   }
 
   /**
@@ -339,9 +416,8 @@ export class StreamAssembler {
    */
   #deCumulate(id: string, incoming: string, cumulative: boolean | undefined): string {
     if (!cumulative) return incoming;
-    const prior = this.#cumulative.get(id) ?? "";
-    const delta = incoming.slice(prior.length);
-    this.#cumulative.set(id, incoming);
+    const delta = incoming.slice(this.#cumulative.now.get(id) ?? this.#endedCumulative.get(id) ?? 0);
+    this.#cumulative.own.set(id, incoming.length);
     return delta;
   }
 
@@ -353,7 +429,7 @@ export class StreamAssembler {
    * Delegates to `#ensureTurn` so the synthesis path lives in one place.
    */
   openTurn(turnId: string, threadId: string, opts?: { trigger?: AgTrigger }): void {
-    if (this.#seenTurns.has(turnId) && opts?.trigger !== undefined) {
+    if (this.#isSeen(turnId) && opts?.trigger !== undefined) {
       // A trigger for a turn already introduced is not dropped: a later
       // turn.start naming a seen turn merges its fields (INV-TURN), so the
       // trigger reaches the turn record. A closed turn stays closed (#emit).
@@ -362,7 +438,6 @@ export class StreamAssembler {
     } else {
       this.#ensureTurn(turnId, threadId, opts);
     }
-    this.#lastTurn = turnId;
   }
 
   /** Close a turn successfully. */
@@ -387,14 +462,13 @@ export class StreamAssembler {
 
   /**
    * Open a message stream. Auto-synthesizes `turn.start` iff `turnId` is unseen (I1).
-   * Records turnId in #msgTurn and updates #lastTurn for downstream backfill.
+   * Records turnId in #msgTurn for downstream backfill.
    */
   openMessage(fields: OpenMessageFields): void {
     const { id, turnId, threadId, ...rest } = fields;
     // I1: synthesize turn.start if this turn hasn't been opened yet.
     this.#ensureTurn(turnId, threadId);
-    // Update #lastTurn and #msgTurn for content/tool backfill.
-    this.#lastTurn = turnId;
+    // For content/tool backfill.
     this.#msgTurn.set(id, turnId);
     // Emit message.start.
     const ev: MessageStartEvent = {
@@ -406,12 +480,12 @@ export class StreamAssembler {
       ...rest,
     };
     // Track as an open message.
-    if (this.#emit(ev)) this.#openMessages.set(id, { turnId });
+    if (this.#emit(ev)) this.#openMessages.own.set(id, { turnId });
   }
 
   /** Close a message stream. */
   closeMessage(id: string, usage?: AgUsage): void {
-    this.#openMessages.delete(id);
+    if (this.#openMessages.now.has(id)) this.#openMessages.own.delete(id);
     const ev: MessageEndEvent = {
       type: "message.end",
       seq: this.#nextSeq(),
@@ -425,19 +499,18 @@ export class StreamAssembler {
    * Record a subagent turn start. Emits `subagent.start` AND seeds `#seenTurns`
    * so a following `openMessage` for the same turnId does NOT produce a spurious
    * `turn.start` (fix: subagent-turn-double-open / subagent-turnstart-ordering).
+   * `links.toolCallId` is the tool call that started the nested turn.
    */
-  subagentStart(turnId: string, parentTurnId: string): void {
-    // Snapshot the CURRENT owner before switching into the
-    // nested turn, so the matching subagentDone can restore it verbatim —
-    // never the (possibly synthetic) `parentTurnId` wire label.
-    this.#turnStack.push(this.#lastTurn);
-    this.#seenTurns.add(turnId);
-    this.#lastTurn = turnId;
+  subagentStart(turnId: string, parentTurnId: string, links: { toolCallId?: string; agentName?: string; agentId?: string } = {}): void {
+    this.#sawTurn(turnId);
     const ev: SubagentStartEvent = {
       type: "subagent.start",
       seq: this.#nextSeq(),
       turnId,
       parentTurnId,
+      ...(links.toolCallId !== undefined ? { toolCallId: links.toolCallId } : {}),
+      ...(links.agentId !== undefined ? { agentId: links.agentId } : {}),
+      ...(links.agentName !== undefined ? { agentName: links.agentName } : {}),
     };
     this.#emit(ev);
   }
@@ -451,13 +524,6 @@ export class StreamAssembler {
       parentTurnId,
     };
     this.#emit(ev);
-    // INV-OWNER (this supersedes the earlier reuse of the parentTurnId argument):
-    // restored to the ENCLOSING turn that was current when the subagent
-    // opened — never the wire parentTurnId label, which MAY be a synthetic
-    // cross-ref (e.g. claude's `turn_${toolCallId}`) that was never opened as
-    // a real turn. Fall back to the parentTurnId arg only when the stack is
-    // empty (defensive — should not happen for a well-formed start/done pair).
-    this.#lastTurn = this.#turnStack.length > 0 ? this.#turnStack.pop() : parentTurnId;
   }
 
   // ── TEXT primitives ─────────────────────────────────────────────────────────
@@ -606,7 +672,7 @@ export class StreamAssembler {
 
   /**
    * Emit `tool.start`. `fields` is `Omit<ToolStartEvent, "type"|"seq"|"turnId">`;
-   * turnId is backfilled from the owning message (via fields.messageId) or #lastTurn.
+   * turnId is backfilled from the owning message (via fields.messageId) or #owner().
    */
   toolStart(fields: ToolStartFields): void {
     const turnId = this.#resolveTurnId(undefined, fields.messageId);
@@ -656,11 +722,11 @@ export class StreamAssembler {
   /**
    * Emit `tool.done`. `fields` may include an optional `turnId` (for the orphan
    * case where no owning message is known). When absent, backfills from
-   * fields.messageId → #msgTurn → #lastTurn.
+   * fields.messageId → #msgTurn → #owner().
    */
   toolDone(fields: ToolDoneFields): void {
     const { turnId: explicitTurnId, ...rest } = fields;
-    const turnId = this.#resolveTurnId(explicitTurnId, fields.messageId);
+    const turnId = this.#resolveTurnId(explicitTurnId, fields.messageId, fields.toolCallId);
     const ev: ToolDoneEvent = {
       type: "tool.done",
       seq: this.#nextSeq(),
@@ -674,7 +740,7 @@ export class StreamAssembler {
 
   /**
    * Emit `content.block`. `messageId` may be undefined; turnId is backfilled
-   * from #msgTurn or #lastTurn. `opts.transient` passes through to the event.
+   * from #msgTurn or #owner(). `opts.transient` passes through to the event.
    */
   contentBlock(
     messageId: string | undefined,
@@ -755,8 +821,14 @@ export class StreamAssembler {
    */
   emit(ev: SeqlessEvent): void {
     // INV-OWNER (SPEC §5.0): every emit path applies the same owner backfill
-    // as the sugar primitives — explicit turnId → owning message → last turn.
-    const turnId = ev.turnId ?? this.#resolveTurnId(undefined, ev.messageId);
+    // as the sugar primitives — explicit turnId → owning message → the last opened of the open turns.
+    // A report about work has no owning turn, and carries none.
+    if (ev.type === "input.update" || ev.type === "tool.late.result") {
+      const { turnId: _none, ...report } = ev;
+      this.#emit({ ...report, seq: this.#nextSeq() } as AgClosedEventType);
+      return;
+    }
+    const turnId = ev.turnId ?? this.#resolveTurnId(undefined, ev.messageId, ev.type === "tool.done" ? ev.toolCallId : undefined);
     // seq-reconstruction: TS cannot prove `{...Omit<T,"seq">, seq}` is `T` across
     // a distributed union (spread-over-union limitation). The single assertion
     // below re-attaches the engine-owned field; it is NOT type erasure.
@@ -768,8 +840,46 @@ export class StreamAssembler {
   }
 
   /**
+   * Reads a native that may be a {@link HOST_INPUT_REPORT}, and says whether it is one: then nothing else in the package reads
+   * it. The report goes out as one `input.update`, or is refused with one `ext.<vendor>.unparsed` notice that holds nothing of
+   * it. Nothing is kept for later.
+   *
+   * It has its place where a top-level turn has been closed and none is open. The assembler knows that by itself, but for
+   * one thing: a question can have a turn of its own that belongs to no run. For a report that can be read,
+   * `closeQuestion` is called when a top-level turn is open. Close it there if it is such a turn, as at the
+   * next native that doesn't belong to it, and do nothing if a run has it, also when a question opened it.
+   *
+   * `ended`: the package has ended its stream early, and the report leaves nothing.
+   */
+  inputReport(native: unknown, { vendor, threadId, closeQuestion, ended = false }: { vendor: string; threadId: string; closeQuestion: () => void; ended?: boolean }): boolean {
+    const report = readInputReport(native);
+    if (report === undefined) return false;
+    if (ended) return true;
+    const sign = (what: UnreadNative): void => this.emitExt(vendor, "unparsed", { ...unreadNotice(what, { carryOriginal: false, carryErrorText: false }) } as JsonValue);
+    if (report === "malformed") {
+      sign({ unit: "event", reason: "malformed", name: HOST_INPUT_REPORT });
+      return true;
+    }
+    // A report that is refused changes nothing, so what a question can't change comes first.
+    const isOwed = [...this.#nestedTurns.now.values()].includes(true);
+    if (!isOwed && this.#hasOpenTopLevel()) closeQuestion();
+    if (isOwed || this.#hasOpenTopLevel() || !this.#closedTopLevel) {
+      sign({ unit: "event", reason: "unplaced", name: HOST_INPUT_REPORT });
+      return true;
+    }
+    this.emit({ type: "input.update", threadId, inputs: report.inputs });
+    if (report.unknown !== undefined) sign({ unit: "member", reason: "unknown", name: report.unknown.name });
+    return true;
+  }
+
+  #hasOpenTopLevel(): boolean {
+    for (const turnId of this.#openTurns.now) if (!this.#nestedTurns.now.has(turnId)) return true;
+    return false;
+  }
+
+  /**
    * A restorable snapshot of this assembler's whole state: the seq counter,
-   * the turn / message trackers, the turn stack, the cumulative-delta
+   * the turn / message trackers, the cumulative-delta
    * buffers and how many events sit undrained. It exists for a facet's
    * per-native transaction (the no-throw guard ruling, 2026-09-24): take a
    * checkpoint before driving one native, and {@link rollback} to it if
@@ -777,26 +887,26 @@ export class StreamAssembler {
    * (INV-SEQ), and no turn, message or block it half-opened survives.
    * Treat the value as opaque.
    *
-   * Cost: O(state) per call. The message→turn map and the seen-turn set keep
-   * every message and turn of the invoke, so a facet that checkpoints per
-   * native pays O(natives × messages) per invoke. Measured 2026-09-24 on
-   * vercel-ai (the cost over a constant-size checkpoint, per invoke):
-   * 0.006 ms for the largest corpus native (50 parts), 1.6 ms for a synthetic
-   * 100-step run (702 parts), 41 ms for 500 steps (3,502 parts). Copy-on-write
-   * is the fix if that ever matters.
+   * Cost: nothing is copied here. The first change of a list after a
+   * checkpoint copies that list, so a native that opens or closes nothing costs
+   * the same in a long run as in a short one.
    */
   checkpoint(): AssemblerCheckpoint {
     return {
       seq: this.#seq,
-      seenTurns: new Set(this.#seenTurns),
-      openTurns: new Set(this.#openTurns),
-      closedTurns: new Set(this.#closedTurns),
-      openMessages: new Map([...this.#openMessages].map(([k, v]) => [k, { ...v }])),
-      msgTurn: new Map(this.#msgTurn),
+      seenTurns: this.#seenTurns.share(),
+      openTurns: this.#openTurns.share(),
+      closedTurns: this.#closedTurns.share(),
+      nestedTurns: this.#nestedTurns.share(),
+      closedTopLevel: this.#closedTopLevel,
+      openMessages: this.#openMessages.share(),
+      msgTurn: this.#msgTurn.share(),
       lastTurn: this.#lastTurn,
-      turnStack: [...this.#turnStack],
-      cumulative: new Map(this.#cumulative),
-      unsent: new Set(this.#unsent),
+      cumulative: this.#cumulative.share(),
+      endedCumulative: this.#endedCumulative.share(),
+      callTurn: this.#callTurn.share(),
+      tooLate: this.#tooLate,
+      unsent: this.#unsent.share(),
       bufferLength: this.#buffer.length,
     };
   }
@@ -808,15 +918,19 @@ export class StreamAssembler {
    */
   rollback(cp: AssemblerCheckpoint): void {
     this.#seq = cp.seq;
-    this.#seenTurns = new Set(cp.seenTurns);
-    this.#openTurns = new Set(cp.openTurns);
-    this.#closedTurns = new Set(cp.closedTurns);
-    this.#openMessages = new Map([...cp.openMessages].map(([k, v]) => [k, { ...v }]));
-    this.#msgTurn = new Map(cp.msgTurn);
+    this.#seenTurns = new Remembered(KEPT, cp.seenTurns);
+    this.#openTurns = new Shared(cp.openTurns as Set<string>, true);
+    this.#closedTurns = new Remembered(KEPT, cp.closedTurns);
+    this.#nestedTurns = new Shared(cp.nestedTurns as Map<string, boolean>, true);
+    this.#closedTopLevel = cp.closedTopLevel;
+    this.#openMessages = new Shared(cp.openMessages as Map<string, { turnId: string }>, true);
+    this.#msgTurn = new Remembered(KEPT, cp.msgTurn);
     this.#lastTurn = cp.lastTurn;
-    this.#turnStack = [...cp.turnStack];
-    this.#cumulative = new Map(cp.cumulative);
-    this.#unsent = new Set(cp.unsent);
+    this.#cumulative = new Shared(cp.cumulative as Map<string, number>, true);
+    this.#endedCumulative = new Remembered(KEPT, cp.endedCumulative);
+    this.#callTurn = new Remembered(undefined, cp.callTurn);
+    this.#tooLate = cp.tooLate;
+    this.#unsent = new Shared(cp.unsent as Set<string>, true);
     this.#buffer = this.#buffer.slice(0, cp.bufferLength);
   }
 
@@ -836,12 +950,12 @@ export class StreamAssembler {
    * success close; (3) nothing else.
    */
   flush(): AgEvent[] {
-    for (const [id] of this.#openMessages) {
+    for (const [id] of this.#openMessages.now) {
       const ev: MessageEndEvent = { type: "message.end", seq: this.#nextSeq(), id };
       this.#emit(ev);
     }
-    this.#openMessages.clear();
-    for (const turnId of [...this.#openTurns].reverse()) {
+    this.#openMessages.own.clear();
+    for (const turnId of [...this.#openTurns.now].reverse()) {
       const ev: TurnAbortEvent = {
         type: "turn.abort",
         seq: this.#nextSeq(),

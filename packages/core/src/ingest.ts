@@ -23,10 +23,15 @@
  * assigning it would run Object.prototype's setter).
  *
  * Forward-compatible ingest (draft.4 §0.2, workspace#20 stage 2). Every input
- * lands in exactly one of three places:
+ * lands in exactly one of four places:
  *  - a WELL-FORMED ENVELOPE (a JSON object whose `type` is a string and whose
  *    `seq` is a finite number) that validates → the event, as above;
- *  - a well-formed envelope that does NOT validate (an undefined type, an
+ *  - a `messages.snapshot` or a `tool.done` that fails only in records of its
+ *    arrays, in `parts` of its artifacts or in elements of its `content` → the
+ *    event without those, read as record.ts reads a stored record. What was left
+ *    out is reported by `omittedFrom(event)` and through `onOmit`. A snapshot
+ *    with messages of which none can be read is the next case;
+ *  - any other well-formed envelope that does NOT validate (an undefined type, an
  *    unknown enum value or block, a malformed known type) → IN PLACE, the
  *    stub `{type: "ext.agjson.ignored", seq, ignoredType, raw}`. It is a
  *    typed ext event: it never folds, but a Reducer counts its `seq` slot,
@@ -45,6 +50,8 @@
 import { AgEvent, type JsonValue } from "./agjson.js";
 import { copyJson } from "./copy-json.js";
 import { exceedsDepth } from "./depth.js";
+import { setOmitted, setUnread } from "./omitted.js";
+import { type AgRecordReport, readBlocks, readStoredAgMemoryRecords, readStoredAgMessages, withMember } from "./record.js";
 import { AG_EVENT_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, toJsonValueSafe } from "./wire.js";
 
 /** Why an input is not a well-formed envelope (draft.4 §0.2). */
@@ -59,6 +66,9 @@ export interface AgIngestReject {
 export interface IngestOptions {
   /** Called once per non-envelope input. It occupies no seq slot. A throw is swallowed. */
   onReject?: (reject: AgIngestReject) => void;
+  /** Called once for an event that is folded without some of its records or blocks, with what {@link omittedFrom}
+   *  gives. A throw is swallowed. */
+  onOmit?: (event: AgEvent, omitted: readonly AgRecordReport[]) => void;
 }
 
 /** The in-place report for an ignored well-formed envelope. `raw` is live-only. */
@@ -99,6 +109,49 @@ function validates(v: JsonValue): boolean {
   }
 }
 
+type Members = { [k: string]: JsonValue };
+const isObject = (v: JsonValue | undefined): v is Members => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** A failing `messages.snapshot` or `tool.done` without what can't be read in it, or undefined where the whole event
+ *  fails. */
+function readInParts(v: Members, type: string): { event: Members; omitted: AgRecordReport[] } | undefined {
+  if (type === "tool.done") {
+    const content = v["content"];
+    if (!Array.isArray(content) || !validates({ ...v, content: [] })) return undefined;
+    const read = readBlocks(content, ["content"]);
+    return { event: withMember(v, "content", read.value), omitted: read.reports };
+  }
+  if (type !== "messages.snapshot") return undefined;
+  const { messages, memory, artifacts } = v;
+  const omitted: AgRecordReport[] = [];
+  let event = v;
+  const shell: Members = { ...v }; // the rest of the event, whose arrays are read one by one
+  const put = (name: string, value: readonly unknown[], empty: JsonValue): void => {
+    event = withMember(event, name, value as JsonValue);
+    shell[name] = empty;
+  };
+  const read = (name: string, { value, reports }: { value: readonly unknown[]; reports: readonly AgRecordReport[] }): void => {
+    for (const one of reports) omitted.push({ ...one, path: [name, ...one.path] });
+    put(name, value, []);
+  };
+  if (Array.isArray(messages)) {
+    const found = readStoredAgMessages(messages);
+    if (messages.length > 0 && found.value.length === 0) return undefined; // nothing readable: nothing is folded
+    read("messages", found);
+  }
+  if (Array.isArray(memory)) read("memory", readStoredAgMemoryRecords(memory));
+  if (Array.isArray(artifacts)) {
+    const kept = artifacts.map((artifact, i): JsonValue => {
+      if (!isObject(artifact) || !Array.isArray(artifact["parts"])) return artifact;
+      const parts = readBlocks(artifact["parts"], ["artifacts", i, "parts"]);
+      for (const one of parts.reports) omitted.push(one);
+      return withMember(artifact, "parts", parts.value);
+    });
+    put("artifacts", kept, kept.map((one) => (isObject(one) && Array.isArray(one["parts"]) ? { ...one, parts: [] } : one)));
+  }
+  return validates(shell) ? { event, omitted } : undefined;
+}
+
 export function ingestAgEvent(v: JsonValue, opts?: IngestOptions): AgEvent | undefined {
   const envelope = readEnvelope(v);
   if (typeof envelope === "string") {
@@ -117,6 +170,24 @@ export function ingestAgEvent(v: JsonValue, opts?: IngestOptions): AgEvent | und
       // It threw when it was read again: the stub takes its slot.
     }
   }
+  if (!tooDeep) {
+    let read: ReturnType<typeof readInParts>;
+    try {
+      read = readInParts(v as Members, envelope.type);
+    } catch {
+      // It threw while it was read: the stub takes its slot.
+    }
+    if (read !== undefined && read.omitted.length > 0) {
+      const event = read.event as unknown as AgEvent;
+      setOmitted(event, read.omitted);
+      try {
+        opts?.onOmit?.(event, read.omitted);
+      } catch {
+        // never-throw contract, as for onReject
+      }
+      return event;
+    }
+  }
   // toJsonValueSafe recurses once per level up to its cut-off, so under a deep
   // enough host stack even the cut-off copy can throw; the stub then carries
   // the depth mark as its raw and still takes the event's slot.
@@ -132,7 +203,9 @@ export function ingestAgEvent(v: JsonValue, opts?: IngestOptions): AgEvent | und
     ignoredType: envelope.type,
     raw,
   };
-  return stub as unknown as AgEvent;
+  const event = stub as unknown as AgEvent;
+  setUnread(event, envelope.type);
+  return event;
 }
 
 export function ingestAgEvents(vs: JsonValue[], opts?: IngestOptions): AgEvent[] {

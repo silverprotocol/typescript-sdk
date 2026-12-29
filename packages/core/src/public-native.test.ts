@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { type JsonValue } from "./agjson.js";
-import { REQUEST_FAILED, TOOL_FAILED } from "./failure.js";
-import { publicNative, readLimit } from "./public-native.js";
+import { REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED } from "./failure.js";
+import { isSealed, publicNative, readLimit } from "./public-native.js";
 
 const KEY = "Fake7739";
 const WHY = "the lantern is out";
@@ -76,6 +76,7 @@ describe("publicNative: an error in it, whatever its place", () => {
   });
   it("a fixed text that stands there already stays, and an error without words gets one", () => {
     expect(closed({ error: { message: TOOL_FAILED }, errorText: TOOL_FAILED })).toEqual({ error: { message: TOOL_FAILED }, errorText: TOOL_FAILED });
+    expect(closed({ errorText: RESULT_UNKNOWN })).toEqual({ errorText: RESULT_UNKNOWN });
     expect(closed({ error: { detail: WHY, code: "E9" } })).toEqual({ error: { code: "E9", message: REQUEST_FAILED } });
   });
   it("a member the package names stays with the error, cleaned", () => {
@@ -89,14 +90,16 @@ describe("publicNative: a member named for a credential", () => {
     ...["authorization", "Authorization", "Proxy-Authorization", "api_key", "apiKey", "x-api-key", "x-goog-api-key", "access_token", "accessToken", "refresh_token", "idToken", "auth_token", "bearerToken", "session_token",
       "client_secret", "secretKey", "secret_access_key", "private_key", "password", "passwd", "Cookie", "OPENAI_API_KEY", "openaiApiKey", "requestAPIKey", "db_password", "Ocp-Apim-Subscription-Key", "ANTHROPIC_AUTH_TOKEN"].map((name) => ({ [name]: KEY })),
     { authorization: { scheme: "bearer", value: KEY } }, { apiKey: { value: KEY } }, { password: { a: [KEY] } }, { headers: [{ name: "db_password", value: { v: KEY } }] },
-    { token: `${KEY}0123456789abcdef0123` }, { secret: `${KEY}0123456789abcdef0123` },
+    { token: `${KEY}0123456789abcdef0123` }, { secret: `${KEY}0123456789abcdef0123` }, ...["auth", "credential", "credentials", "bearer"].map((name) => ({ [name]: `${KEY}0123456789abcdef0123` })),
     { line: `data: {"error":{"message":"denied: sk-proj-${KEY}abcdefghijklmnop"}}` }, { line: `data: x-api-key: ${KEY}abcdefgh1` },
     { url: `https://h.example/?q=sk-proj-${KEY}abcdefghijklmnop&b=1` }, { url: `https://h.example/sk-proj-${KEY}abcdefghijklmnop/a` }, { url: `https://h.example/?jwt=eyJhbGciOiJ.${KEY}abc.abc` }, { url: `https://h.example/?key=AIza${KEY}abcdefghijklmnopqrst` },
     { url: `https://h.example/?token=sk-proj-${KEY}abcdefghijklmnop` }, { url: `https://h.example/#access_token=${KEY}` }, { "set-cookie": [KEY] }, { nested: [{ headers: { authorization: KEY } }] }, { headers: [["accept", "x"], ["x-api-key", KEY]] }, { rawHeaders: ["accept", "x", "x-api-key", KEY] },
     { headers: [{ name: "authorization", value: KEY }] }, { headers: [{ key: "x-api-key", value: [KEY] }] }, { url: `https://bob:${KEY}@h.example/x` }, { url: `https://h.example/x?a=1&api_key=${KEY}&b=2` },
     { note: `data:text/plain,sk-proj-${KEY}abcdefghijklmnop` }, { note: `data:text/plain;base64,sk-proj-${KEY}abcdefghijklmnop` }, { note: `data:application/json,{"apiKey":"${KEY}abcdef"}` },
     { url: `https://h.example/x?token=${KEY}&b=1` }, { url: `https://h.example/#token=${KEY}` }, { parameters: { apiKey: KEY, path: "a" } }, { inputSchema: { properties: { password: KEY } } },
-    ...["signature", "thoughtSignature", "thought_signature", "encrypted_content", "redactedThinking"].flatMap((name) => [`sk-proj-${KEY}abcdefghijklmnop`, `AIza${KEY}abcdefghijklmnop`].flatMap((key) => ["", "=", "=="].map((end) => ({ part: { [name]: key + end } })))),
+    ...["signature", "thoughtSignature", "thought_signature", "encrypted_content", "encrypted_stdout", "encryptedIndex", "redactedThinking"].flatMap((name) => [`sk-proj-${KEY}abcdefghijklmnop`, `AIza${KEY}abcdefghijklmnop`].flatMap((key) => ["", "=", "==", "==="].map((end) => ({ part: { [name]: key + end } })))),
+    // A name that only looks like a sealed one, a sealed one with words in it, and a password that somebody encrypted.
+    ...["encrypted", "encryptedly", "my_encrypted_content", "Encrypted_content2", "encrypted_token", "encryptedSecret"].map((name) => ({ [name]: `gAAA/sk-proj-${KEY}abcdefghijklmnop` })), { encrypted_note: `not one: Bearer ${KEY}abcdefgh1` }, { encrypted_password: `gAAA${KEY}` }, { encryptedApiKey: `gAAA${KEY}` },
     { data: `authorization: ${KEY}abcdefgh1` }, { signature: `not one: Bearer ${KEY}abcdefgh1` },
     { note: `sent authorization: ${KEY}abcdefgh1` }, { body: JSON.stringify({ apiKey: KEY }) },
   ];
@@ -114,7 +117,7 @@ describe("publicNative: what stays as it is", () => {
   it.each<[string, unknown]>([
     ["a schema that defines such names", { tools: [{ type: "function", name: "f", parameters: schema }, { name: "ReportError", description: "Tells us about it", input_schema: schema }] }],
     ["a call of a tool named like an error", { name: "LogError", args: { text: "all good" } }],
-    ["names that only look like it", { tokens: 3, max_tokens: 9, token_count: 1, key: "k", token: "hello", secret: "a surprise party", secret_santa: "Ann", passwordless: "yes", cookies_accepted: "all of them" }],
+    ["names that only look like it", { tokens: 3, max_tokens: 9, token_count: 1, key: "k", token: "hello", secret: "a surprise party", auth: "oauth2", credential: "a passport", credentials: "include", bearer: "Ann", secret_santa: "Ann", passwordless: "yes", cookies_accepted: "all of them" }],
     ["a cause of something else", { weather: { cause: "heavy rain today" }, storm: { cause: { kind: "wind", note: "from the west" } } }],
     ["no value", { password: null, authorization: false, cookie: true, error: null }],
     ["words beside a status that is fine", { status: "completed", details: WHY, message: WHY }],
@@ -124,8 +127,8 @@ describe("publicNative: what stays as it is", () => {
     ["data of a drawing", { image: "data:image/svg+xml,%3Csvg%20a='b'%3E", font: "data:;base64,AAAA" }],
     ["data of a picture", { image: `data:image/png;base64,${"iVBORw0KGgo/token+Bearer".repeat(40)}` }],
     ["a signature and sealed text", { thoughtSignature: "AIza/sk-ant-api03-abcdefghijklmnopqrstu+AKIAFAKEFAKEFAKEFAKE=", part: { thought_signature: "eyJhbGciOiJ/sk-abcdefghijklmnopqrstuvwxyz0123", signature: "a+sk-abcdefghijklmnopqrstuvwxyz0123", encrypted_content: "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123" } }],
+    ["a member that a provider sealed under a name of its own", { encrypted_stdout: "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123", part: { encrypted_index: "Zz/sk-abcdefghijklmnopqrstuvwxyz0123", encryptedIndex: "a+sk-abcdefghijklmnopqrstuvwxyz0123"}, parameters: { encryptedStderr: "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123" } }],
     ["a signature that begins or ends like a key", { signature: `sk-${"aB3-_".repeat(80)}`, part: { thoughtSignature: "AIzaSyD0abcdefghijklmnopqrstuvwxyz01+/Zz==", thought_signature: "Zz/sk-abcdefghijklmnopqrstuvwxyz0123" } }],
-    ["a sealed text that is filled up", { signature: "aB3/xyZ0+abcdefghijklmnopqrstuvw==", part: { encrypted_content: "gAAAAABabcdefghijklmnopqrstuvwxyz0123456789=", thoughtSignature: `sk-${"aB3-_".repeat(80)}==` } }],
     ["the bytes of a file", { inlineData: { mimeType: "image/png", data: `${"iVBORw0KGgo".repeat(8)}/AKIAFAKEFAKEFAKEFAKE/${"A".repeat(20)}` } }],
     ["a plain list", { names: ["password", "api_key", "token", "oauth"], pairs: [["a", "b"], ["c", "d"]] }],
     ["values of every kind", { a: [1, null, true, "", {}, []], b: { c: 0.5 } }],
@@ -231,14 +234,13 @@ describe("publicNative: a text in an address, and more names for a token", () =>
       const ten = Array.from({ length: 10 }, () => `data:text/csv,key%20${KEY}%20${"a%2C".repeat(210_000)}`);
       expect((closed({ ten }) as { ten: string[] }).ten.map((v) => (v === "[removed]" ? v : v.slice(0, 32)))).toEqual(["data:text/csv,key%20[removed]%20", ...Array.from({ length: 9 }, () => "[removed]")]);
     });
-    it("a file that is no text stays, whatever its size", () => {
-      const file = btoa(`PK\x03\x04${"\x00\x9f\xe2".repeat(300_000)}`);
-      const office = ["wordprocessingml.document", "spreadsheetml.sheet", "presentationml.presentation"].map((kind) => `application/vnd.openxmlformats-officedocument.${kind}`);
-      for (const type of [...office, "application/msword", "application/pdf", "application/zip", "application/octet-stream", "image/png", "image/jpeg", "audio/wav", "video/mp4"]) {
-        const address = `data:${type};base64,${file}`;
-        expect(publicNative({ u: address }, { carryErrorText: false }), type).toEqual({ u: address });
-      }
-      for (const type of ["application/xml", "application/atom+xml", "image/svg+xml", "text/html"]) expect(publicNative({ u: `data:${type};base64,${file}` }, { carryErrorText: false }), type).toEqual({ u: "[removed]" });
+    it("reads every format that is a text, and leaves every file that is none", () => {
+      const text = btoa(`<a>sk-proj-${KEY}abcdefghijklmnop</a>`);
+      const isRead = (type: string): boolean => JSON.stringify(publicNative({ u: `data:${type};base64,${text}` }, { carryErrorText: false })) !== JSON.stringify({ u: `data:${type};base64,${text}` });
+      const texts = ["text/plain", "text/html", "text/csv", "message/rfc822", "image/svg+xml", "APPLICATION/XML", "application/xhtml+xml", "application/ld+json", "application/geo+json", "application/json-seq", "application/x-ndjson", "application/yaml", "application/x-yaml", "application/toml", "application/sql", "application/x-sql", "application/javascript", "application/x-sh", "application/x-pem-file", "application/x-shellscript", "application/jsonc", "application/json-lines", "application/x-json-stream", "application/x-mysql", "application/xmlrpc", "application/x-yaml-config", "application/vnd.acme.newjsonthing", "application/vnd.recordare.musicxml+xml", "application/x-www-form-urlencoded", "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"];
+      expect(texts.filter((type) => !isRead(type))).toEqual([]);
+      const files = ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.sun.xml.writer", "application/vnd.sqlite3", "application/x-sqlite3", "application/geopackage+sqlite3", "application/vnd.recordare.musicxml", "application/vnd.wap.wbxml", "application/x-shockwave-flash", "application/ubjson", "application/x-mssql-backup", "application/vnd.oasis.opendocument.text", "application/msword", "application/x-tar", "model/step-xml+zip", "application/pdf", "application/zip", "application/epub+zip", "image/png", "audio/mpeg", "video/mp4", "font/woff2"];
+      expect(files.filter(isRead)).toEqual([]);
     });
     it("the pieces of one event share a limit if the package gives them one", () => {
       const pieces = Array.from({ length: 4 }, () => long(330_000));
@@ -271,4 +273,21 @@ describe("publicNative: a text in an address, and more names for a token", () =>
     for (const name of ["page_token", "nextPageToken", "NextToken", "prev_page_token", "continuation-token", "$skiptoken", "%24deltatoken", "pagination_token", "paginationToken", "start_token", "resumeToken", "scroll_token", "syncToken", "tokens"]) expect(u(`https://h.example/?${name}=abc`)).toBe(`https://h.example/?${name}=abc`);
     expect(u("https://h.example/?q=a%20b&x=100%")).toBe("https://h.example/?q=a%20b&x=100%");
   });
+});
+
+describe("isSealed", () => {
+  const LOOKS = "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123==";
+  it("goes by the name and by the look of the value", () => {
+    for (const name of ["signature", "thoughtSignature", "thought_signature", "textSignature", "thinkingSignature", "encrypted_content", "encryptedContent", "encrypted_stdout", "encryptedIndex", "redactedThinking", "redacted_content"]) {
+      expect(isSealed(name, LOOKS), name).toBe(true);
+      expect(isSealed(name, `sk-${"aB3-_".repeat(80)}`), name).toBe(true);
+      for (const value of ["password=hunter2pass", "token=abc", "a=b=", "abc===", `sk-proj-${KEY}abcdefghijklmnop`, `sk-proj-${KEY}abcdefghijklmnop==`, "a text with words", "", 1, null, [LOOKS]]) expect(isSealed(name, value), `${name} ${String(value)}`).toBe(false);
+    }
+    for (const name of ["encrypted", "encryptedly", "my_encrypted_content", "signatures", "data", "encrypted_password", "encryptedApiKey", "encrypted_token", "encryptedToken", "encrypted_secret", "encryptedCredentials", "encrypted_tokens", "encryptedApiKeys", "encrypted_cookies", "encrypted_key", "encryptedKeys", "__proto__", ""]) expect(isSealed(name, LOOKS), name).toBe(false);
+  });
+});
+
+it("`pwd` stays only if it begins like a full path", () => {
+  for (const pwd of ["/home/me", "C:\\Users\\me", "c:/work", "~", "~/work", "\\\\server\\share", true, null]) expect(publicNative({ a: { pwd } }, { carryErrorText: true })).toEqual({ a: { pwd } });
+  for (const pwd of ["hunter2", "Ab9/xK2", "a\\b", "", 1234, ["x"]]) for (const name of ["pwd", "PWD", "Pwd"]) expect(publicNative({ a: { [name]: pwd, b: 1 } }, { carryErrorText: true })).toEqual({ a: { b: 1 } });
 });

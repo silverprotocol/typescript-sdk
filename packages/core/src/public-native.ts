@@ -5,7 +5,7 @@
  */
 import type { JsonValue } from "./agjson.js";
 import { publicErrorCode, publicErrorObject, publicErrorText, withoutKeys, withoutKeysInAddress, withoutUserinfo } from "./error-text.js";
-import { failureOf, REQUEST_FAILED, TOOL_FAILED } from "./failure.js";
+import { failureOf, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED } from "./failure.js";
 import { toJsonValueSafe } from "./wire.js";
 
 type Members = { readonly [k: string]: JsonValue };
@@ -37,18 +37,36 @@ function isCredential(name: JsonValue | undefined): boolean {
   const words = name.replace(/([a-z0-9])(?=[A-Z])/g, "$1_").toLowerCase().split(/[-_.]+/);
   return words.some((_, i) => i > 0 && CREDENTIALS.has(words.slice(i).join("")));
 }
-/** `token` and `secret` are ordinary words, so only what no person writes counts under them. */
-const isMadeSecret = (name: string, v: JsonValue): boolean => (name === "token" || name === "secret") && isText(v) && /^(?=.*\d)[\w.~+/=-]{24,}$/.test(v);
+/** Ordinary words too, so only what no person writes counts under them. */
+const CAN_NAME_ONE: ReadonlySet<string> = new Set(["token", "secret", "auth", "credential", "credentials", "bearer"]);
+const isMadeSecret = (name: string, v: JsonValue): boolean => CAN_NAME_ONE.has(name) && isText(v) && /^(?=.*\d)[\w.~+/=-]{24,}$/.test(v);
+/** `pwd` is a password, and also what a shell calls the current folder. A folder begins like a full path; so can a password, but
+ *  hardly any does. */
+const isPassword = (name: string, v: JsonValue): boolean => name === "pwd" && holds(v) && !(isText(v) && /^(?:[/~]|[a-z]:[\\/]|\\\\)/i.test(v));
 /** Whatever it holds, but for a setting that is on, off or not there. */
 const holds = (v: JsonValue): boolean => v !== null && typeof v !== "boolean";
 
 const REMOVED = "[removed]";
-/** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer.
- *  The signs that fill up base64 make a key no sealed text. */
-const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v.replace(/={1,2}$/, "")) === REMOVED;
-/** What a provider signed or sealed and needs back unchanged, and the bytes of a file. */
-const isSealed = (name: string, v: JsonValue): boolean =>
-  isText(v) && !isKey(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && /^[\w+/=-]+$/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v)));
+/** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer: above 300
+ *  characters a value is a signature, whatever it begins with. Signs that fill up base64 make a key no sealed text. */
+const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v.replace(/=+$/, "")) === REMOVED;
+/** `encrypted_stdout`, `encryptedIndex`: providers seal new members under new names. */
+const SAYS_SEALED = /^encrypted[_A-Z]/;
+/** An encrypted password or token is still one. */
+const OF_A_LOGIN = /(?:password|passwd|passphrase|secret|token|credential|cookie|authorization|api_?key|(?:private|secret|access)_?key|^encrypted_?key)s?$/i;
+const SEALED_NAMES = /^(?:thought|text|thinking)?signature$|^encryptedcontent$|^redacted(?:thinking|content|data)$/;
+/**
+ * Whether a member holds what a provider signed or sealed and needs back byte for byte. Its name has to say so, for
+ * example `signature`, `thoughtSignature`, or any that begins with `encrypted_` and doesn't end like a login's (`encrypted_token`), and the value has to look like it: one run of
+ * letters, digits and `_ + / -` with at most two `=` at its end, and not just a key of a known form. For a package that cleans a value itself, as
+ * the result of a failed call.
+ *
+ * @beta
+ */
+export const isSealed = (member: string, value: unknown): value is string =>
+  isText(value) && !isKey(value) && /^[\w+/-]+={0,2}$/.test(value) && (SEALED_NAMES.test(plain(member)) || (SAYS_SEALED.test(member) && !isCredential(member) && !OF_A_LOGIN.test(member)));
+/** The same for the bytes of a file. */
+const isBytes = (name: string, v: JsonValue): boolean => isText(v) && !isKey(v) && /^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v);
 /** What a tool or a call of one has beside its name: such a name is not an error's. */
 const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments", "input", "callid", "toolcallid"]);
 
@@ -80,8 +98,20 @@ function unescaped(v: string, clean: (plain: string) => string): string {
   return cleaned === plain ? v : encodeURIComponent(cleaned).replaceAll(encodeURIComponent(REMOVED), REMOVED);
 }
 
-/** The types whose content is a text, also when it stands there as base64. */
-const TEXT_TYPE = /^\s*data:(?:text\/|message\/|[;,]|[^,;]{0,100}(?:json|xml(?!formats)|yaml|toml|sql|javascript|x-sh|urlencoded))/i;
+/** A type with one of these in its name is a text, also when it stands there as base64: "application/ld+json",
+ *  "application/x-yaml-config". It counts anywhere, so that a type which nobody has thought of is read. */
+const TEXT_WORD = /json|xml|yaml|toml|sql|javascript|x-sh|urlencoded/i;
+/** More of them, only as a whole word: they are short, or stand inside other words. */
+const TEXT_NAME = /[/+.-](?:yml|graphql|ecmascript|typescript|csh|perl|python|ruby|httpd-php|tex|latex|rtf|postscript|pem-file|pgp-keys)$/i;
+/** Files that are no text and have such a word in their name: those of Office and of older office programs, SQLite, archives and
+ *  a few binary formats. A part inside an Office file is XML, and says so at its end. */
+const BINARY = /(?:openxmlformats|\.sun\.xml|musicxml)(?!.*\+xml$)|sqlite|mssql-backup|wbxml|shockwave|ubjson|xml-crypt|titrax-sheet|[+-](?:zip|gzip)$/i;
+const isTextType = (v: string): boolean => {
+  const type = /^\s*data:([^,;]{0,300})[,;]/i.exec(v)?.[1]?.trim();
+  if (type === undefined) return false;
+  if (type === "" || /^(?:text|message|x-shader)\//i.test(type) || TEXT_NAME.test(type)) return true;
+  return TEXT_WORD.test(type) && !BINARY.test(type);
+};
 /** The type of anything, so its content has to say whether it is a text: one has none of these signs. A coloured log has
  *  the sign for "escape". */
 const ANY_TYPE = /^\s*data:(?:application|binary)\/octet-stream[;,]/i;
@@ -174,7 +204,7 @@ export interface PublicNativeOptions {
  * - A provider's signature or sealed text and the bytes of a file stay byte for
  *   byte.
  *
- * What a schema defines under such a name stays. Returns a copy, never throws.
+ * What a schema defines under such a name stays. Returns a copy, and never throws, whatever `native` is.
  *
  * @beta
  */
@@ -183,7 +213,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
   const keep = new Set(options.keepInErrors ?? []);
 
   /** `isCode`: something says that this text is a code, not a word that a failure left behind. */
-  const words = (v: string, isCode: boolean): string => (v === "" || v === REQUEST_FAILED || v === TOOL_FAILED ? v : failureOf("request", { text: v, code: isCode ? v : undefined }, carry).message);
+  const words = (v: string, isCode: boolean): string => (v === "" || v === REQUEST_FAILED || v === TOOL_FAILED || v === RESULT_UNKNOWN ? v : failureOf("request", { text: v, code: isCode ? v : undefined }, carry).message);
 
   /** What stands under the name of an error, or is one. `beside`: the code of the object it stands in. */
   const error = (v: JsonValue, under: string, beside?: JsonValue): JsonValue => {
@@ -214,7 +244,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
   };
 
   const budget = options.limit ?? readLimit();
-  const text = (v: string): string => (isData(v) && (TEXT_TYPE.test(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
+  const text = (v: string): string => (isData(v) && (isTextType(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
    *  call can have the same name as a schema. */
@@ -226,7 +256,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
     for (const [k, x] of Object.entries(v)) {
       const name = plain(k);
       if (k === "__proto__" || (isCredential(k) && isText(x) && /^(?=.*\d)\S{8,}$/.test(x))) continue;
-      if (isSealed(name, x)) out[k] = x;
+      if (isSealed(k, x) || isBytes(name, x)) out[k] = x;
       else if (NAMES_AN_ERROR.test(name) && ((isText(x) && /\s/.test(x)) || isTexts(x) || (isObject(x) && isText(x["message"])))) out[k] = error(x, name);
       else out[k] = texts(x);
     }
@@ -251,9 +281,9 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
     for (const [k, x] of Object.entries(v)) {
       if (k === "__proto__") continue;
       const name = plain(k);
-      if (isSealed(name, x)) out[k] = x;
+      if (isSealed(k, x) || isBytes(name, x)) out[k] = x;
       else if (SCHEMAS.has(name)) out[k] = texts(x);
-      else if ((isCredential(k) && holds(x)) || isMadeSecret(name, x)) continue;
+      else if ((isCredential(k) && holds(x)) || isPassword(name, x) || isMadeSecret(name, x)) continue;
       else if (named && name === "value" && holds(x)) out[k] = REMOVED;
       else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[k] = error(x, name, v["code"]); // "cause" alone is an ordinary word
       else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x, name, v["code"]);

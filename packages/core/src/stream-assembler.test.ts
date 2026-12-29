@@ -699,9 +699,10 @@ describe("StreamAssembler.checkpoint / rollback (option A, used by vercel-ai)", 
     // Source reflection (a review nit): a data field added later without a
     // checkpoint()/rollback() line would make rollback partial with no other
     // test failing. Methods (`#name(`) are not state.
-    const src = readFileSync(join(import.meta.dirname, "stream-assembler.ts"), "utf8");
+    const file = readFileSync(join(import.meta.dirname, "stream-assembler.ts"), "utf8");
+    const src = file.slice(file.indexOf("\nexport class StreamAssembler "));
     const fields = [...src.matchAll(/^  #(\w+)\s*[:=]/gm)].map((m) => m[1]!);
-    expect(fields).toEqual(["seq", "seenTurns", "openTurns", "closedTurns", "openMessages", "msgTurn", "lastTurn", "turnStack", "cumulative", "unsent", "buffer"]);
+    expect(fields).toEqual(["seq", "seenTurns", "openTurns", "closedTurns", "nestedTurns", "closedTopLevel", "openMessages", "msgTurn", "lastTurn", "cumulative", "endedCumulative", "callTurn", "tooLate", "unsent", "buffer"]);
     const body = (signature: string): string => {
       const i = src.indexOf(signature);
       expect(i, signature).toBeGreaterThan(0);
@@ -912,5 +913,47 @@ describe("the emit path's own __proto__ scan decides as the remembering walk doe
   it("the cases cover both answers, and the budget cases run past the fast pass's node budget", () => {
     const answers = new Set(cases.map(([, make]) => referenceHasMember(make())));
     expect(answers).toEqual(new Set([true, false]));
+  });
+});
+
+describe("subagentStart", () => {
+  it("names the helper when it is known, and is as before when not", () => {
+    const a = new StreamAssembler();
+    a.openTurn("t", "h");
+    a.subagentStart("n1", "t", { agentName: "Reader", agentId: "a1" });
+    a.subagentStart("n2", "n1");
+    expect(a.drain().slice(1)).toEqual([{ type: "subagent.start", seq: 1, turnId: "n1", parentTurnId: "t", agentId: "a1", agentName: "Reader" }, { type: "subagent.start", seq: 2, turnId: "n2", parentTurnId: "n1" }]);
+  });
+});
+
+describe("the owner of an event that names none", () => {
+  type Step = (a: StreamAssembler) => void;
+  const open = (id: string): Step => (a) => a.openTurn(id, "th");
+  const close = (id: string): Step => (a) => a.closeTurnDone(id, { finishReason: "stop", outcome: { type: "success" } });
+  const helper = (id: string, parent = "T"): Step => (a) => a.subagentStart(id, parent);
+  const done = (id: string, parent = "T"): Step => (a) => (close(id)(a), a.subagentDone(id, parent));
+  const say = (turnId: string): Step => (a) => a.openMessage({ id: `m-${turnId}-${Math.random()}`, role: "assistant", turnId, threadId: "th" });
+  const owner = (...steps: Step[]): string | undefined => {
+    const a = new StreamAssembler();
+    for (const step of steps) step(a);
+    a.emit({ type: "handoff" });
+    return (a.drain().at(-1) as { turnId?: string }).turnId;
+  };
+  it.each<[string, Step[], string | undefined]>([
+    ["no turn yet", [], undefined],
+    ["while a helper runs", [open("T"), helper("S")], "S"],
+    ["after it, the parent", [open("T"), helper("S"), done("S")], "T"],
+    ["of two helpers the first one ends", [open("T"), helper("A"), helper("B"), done("A")], "B"],
+    ["then the second", [open("T"), helper("A"), helper("B"), done("A"), done("B")], "T"],
+    ["the parent closed while the helper ran, and a new turn opened", [open("T"), helper("S"), close("T"), open("U"), done("S")], "U"],
+    ["the helper started after its parent had closed, beside a new turn", [open("T"), close("T"), open("U"), helper("S"), done("S")], "U"],
+    ["a new turn opened while the helper ran", [open("T"), helper("S"), open("U"), done("S")], "U"],
+    ["a message for the parent changes nothing", [open("T"), helper("S"), say("T")], "S"],
+    ["nor does a start of a turn that is open", [open("T"), open("U"), open("T")], "U"],
+    ["no turn is open any more: the last one that was", [open("T"), close("T")], "T"],
+    ["also after a helper that outlived its parent", [open("T"), helper("S"), close("T"), done("S")], "S"],
+    ["a closed turn is not opened again by a start", [open("T"), close("T"), open("U"), close("U"), open("T")], "U"],
+  ])("%s", (_, steps, expected) => {
+    expect(owner(...steps)).toBe(expected);
   });
 });

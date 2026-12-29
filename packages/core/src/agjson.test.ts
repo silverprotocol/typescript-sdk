@@ -11,6 +11,8 @@ import {
   AgCapabilities,
   AgClientCapabilities,
   AgInput,
+  EARLIER_INPUTS,
+  AgInputReceipt,
   AgInputEnvelope,
   AgMessage,
   AgReasoningConfig,
@@ -116,7 +118,6 @@ describe("AgEvent (EXTENDED)", () => {
         provider: "anthropic",
         itemId: "rs_1",
       },
-      { type: "reasoning.opaque.delta", seq: 5, id: "r1", delta: "sigfrag" },
       { type: "step.start", seq: 6, id: "s1", stepName: "plan", turnId: "t1" },
       {
         type: "step.done",
@@ -171,12 +172,19 @@ describe("AgEvent (EXTENDED)", () => {
       metadata: { foo: "bar" },
       requestState: "blob",
       inputKey: "k1",
-      resumeBinding: "positional",
-      ordinal: 0,
       token: "tok",
       expiresAt: "2026-01-01",
     });
     expect(ev.type).toBe("hitl.ask");
+  });
+
+  it("the two members that an ask and an answer had before are unknown now: no schema names them, and nothing with them is refused", () => {
+    const old = { askId: "a", kind: "approval", resumeBinding: "id", ordinal: 0 };
+    for (const [schema, value] of [[AgEvent, { type: "hitl.ask", seq: 0, ...old }], [AgPausedAsk, old], [AgHitlAnswer, { askId: "a", status: "resolved", ordinal: 0 }]] as const) {
+      const read = schema.safeParse(value);
+      expect(read.success).toBe(true);
+      expect(Object.keys(read.data as object).filter((k) => k === "resumeBinding" || k === "ordinal")).toEqual([]);
+    }
   });
 
   it("accepts usage on turn.done and step.done; safety on turn.done", () => {
@@ -532,10 +540,7 @@ describe("AgBlock / AgEvent field coverage (spec §2 / §4)", () => {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADVANCED profile (spec §9). Adds state.snapshot/delta, artifact.*,
-// messages.snapshot, host.context, message.metadata, display.required,
-// agent.capabilities, the agent↔surface RPC events (ui.call / ui.result /
-// ui.action-result / ui.widget.result / ui.display-mode), the A2UI surface-stream
-// events (ui.surface.start / ui.surface.update / ui.surface.end / ui.data-model);
+// messages.snapshot, message.metadata, display.required, agent.capabilities;
 // the 4-channel tool-result (uiData + sideData + structuredContent) on the
 // tool-result block AND the tool.done event; and the AgArtifact /
 // AgTurnRecord / AgReduceResult / AgCapabilities /
@@ -575,14 +580,6 @@ describe("AgEvent (ADVANCED)", () => {
         turns: [{ turnId: "t1", threadId: "th1" }],
         artifacts: [{ artifactId: "art1", turnId: "t1", threadId: "th1", parts: [] }],
       },
-      // ── HOST DISPLAY/RUNTIME HINT ──
-      {
-        type: "host.context",
-        seq: 7,
-        theme: { mode: "dark" },
-        capabilities: { canFullscreen: true },
-        container: { width: 800 },
-      },
       // ── MESSAGE METADATA ──
       { type: "message.metadata", seq: 8, messageId: "m1", metadata: { totalTokens: 42 } },
       // ── MANDATORY DISPLAY (ToS) ──
@@ -593,87 +590,8 @@ describe("AgEvent (ADVANCED)", () => {
         seq: 10,
         capabilities: { streaming: { partialMessages: true }, profile: "ADVANCED" },
       },
-      // ── AGENT ↔ SURFACE RPC ──
-      {
-        type: "ui.call",
-        seq: 11,
-        surfaceId: "s1",
-        callId: "call1",
-        method: "doThing",
-        args: { x: 1 },
-        wantResponse: true,
-        callableFrom: "clientOnly",
-      },
-      {
-        type: "ui.result",
-        seq: 12,
-        surfaceId: "s1",
-        callId: "call1",
-        method: "doThing",
-        value: { ok: true },
-      },
-      {
-        type: "ui.action-result",
-        seq: 13,
-        surfaceId: "s1",
-        actionId: "act1",
-        value: { done: true },
-      },
-      { type: "ui.widget.result", seq: 14, surfaceId: "s1", callId: "call1", result: "ok" },
-      {
-        type: "ui.display-mode",
-        seq: 15,
-        mode: "fullscreen",
-        granted: "fullscreen",
-        surfaceId: "s1",
-        toolCallId: "tc1",
-      },
-      // ── A2UI SURFACE LIFECYCLE + DATA-MODEL PUSH ──
-      {
-        type: "ui.surface.start",
-        seq: 16,
-        surfaceId: "s1",
-        catalogId: "cat1",
-        surfaceProperties: { title: "X" },
-        sendDataModel: true,
-        components: { root: { id: "root" } },
-        dataModel: { a: 1 },
-        toolCallId: "tc1",
-      },
-      { type: "ui.surface.update", seq: 17, surfaceId: "s1", components: { root: { id: "root" } } },
-      { type: "ui.surface.end", seq: 18, surfaceId: "s1" },
-      { type: "ui.data-model", seq: 19, surfaceId: "s1", path: "/a/b", value: 7 },
     ];
     for (const s of samples) expect(AgEvent.parse(s).type).toBe(s.type);
-  });
-
-  it("accepts the ui.display-mode enum (inline/pip/fullscreen) and rejects modal", () => {
-    for (const mode of ["inline", "pip", "fullscreen"]) {
-      const ev = AgEvent.parse({ type: "ui.display-mode", seq: 0, mode, granted: mode });
-      expect(ev.type).toBe("ui.display-mode");
-    }
-    expect(() =>
-      AgEvent.parse({ type: "ui.display-mode", seq: 0, mode: "modal", granted: "modal" }),
-    ).toThrow();
-  });
-
-  it("accepts a ui.result / ui.action-result error with a JSON-Pointer path", () => {
-    const r = AgEvent.parse({
-      type: "ui.result",
-      seq: 0,
-      surfaceId: "s1",
-      callId: "c1",
-      error: { code: "VALIDATION_FAILED", message: "bad", path: "/fields/name" },
-    });
-    expect(r.type).toBe("ui.result");
-    const ar = AgEvent.parse({
-      type: "ui.action-result",
-      seq: 1,
-      surfaceId: "s1",
-      actionId: "a1",
-      error: { code: "VALIDATION_FAILED", message: "bad", path: "/x" },
-    });
-    expect(ar.type).toBe("ui.action-result");
   });
 
   it("accepts state.delta carrying an RFC-6902 JSON Patch array (opaque)", () => {
@@ -934,7 +852,7 @@ describe("AgInput (§3)", () => {
   });
 
   it("parses the kind:resume variant (HITL answers + surface uiActions)", () => {
-    const inp = AgInput.parse({
+    const inp = EARLIER_INPUTS["1.0.0-rc.8"]!.parse({
       ...envelope,
       parentTurnId: "t0",
       kind: "resume",
@@ -955,7 +873,7 @@ describe("AgInput (§3)", () => {
   });
 
   it("parses the kind:tool-result variant (client-executed results)", () => {
-    const inp = AgInput.parse({
+    const inp = EARLIER_INPUTS["1.0.0-rc.8"]!.parse({
       ...envelope,
       kind: "tool-result",
       results: [
@@ -990,13 +908,15 @@ describe("AgInput (§3)", () => {
   it("carries the LangGraph checkpoint replay handles on envelope.metadata", () => {
     const inp = AgInput.parse({
       ...envelope,
-      kind: "resume",
+      kind: "send",
+      inputId: "i2",
+      forInputId: "i1",
       answers: [{ askId: "a1", status: "resolved" }],
       capabilities: { hitl: { ask: true } },
       state: { shared: { k: "v" } },
       metadata: { "langgraph/threadId": "lg-th", "langgraph/checkpointId": "ckpt1" },
     });
-    expect(inp.kind).toBe("resume");
+    expect(inp.kind).toBe("send");
   });
 
   it("rejects an unknown AgInput kind", () => {
@@ -1422,7 +1342,7 @@ describe("AGJSON_VERSION + wire-version validation", () => {
   };
 
   it("exports the spec version literal", () => {
-    expect(AGJSON_VERSION).toBe("1.0.0-rc.9");
+    expect(AGJSON_VERSION).toBe("1.0.0-rc.10");
   });
 
   it("accepts the current version and any same-major version", () => {
@@ -1596,18 +1516,16 @@ describe("AgSurfaceInteraction: discriminated on surface first accepts exactly w
 });
 
 
-describe("ui.call callableFrom carries no default (spec §14, A2UI)", () => {
-  const call = { type: "ui.call", seq: 1, surfaceId: "s1", callId: "c1", method: "doThing", args: { x: 1 }, wantResponse: true } as const;
-
-  it("a ui.call without callableFrom parses with no own callableFrom key and re-serializes without one", () => {
-    const parsed = AgEvent.parse(call) as Record<string, unknown>;
-    expect(Object.prototype.hasOwnProperty.call(parsed, "callableFrom")).toBe(false);
-    expect(JSON.stringify(parsed)).not.toContain("callableFrom");
-    expect(JSON.parse(JSON.stringify(parsed))).toEqual(call);
+describe("AgInputReceipt", () => {
+  it.each([{ status: "accepted", inputId: "i" }, { status: "held", inputId: "i", notApplied: [{ path: ["run", "model"] }] }, { status: "duplicate", inputId: "i", stopped: [{ inputId: "a", running: false }, { inputId: "b", takenBack: true }] }, { status: "rejected", rejection: { class: "not-implemented", path: ["require"], entries: ["x"] } }])("%j", (receipt) => {
+    expect(AgInputReceipt.parse(receipt)).toEqual(receipt);
   });
-
-  it("a ui.call carrying callableFrom remoteOnly round-trips deep-equal", () => {
-    const withBoundary = { ...call, callableFrom: "remoteOnly" } as const;
-    expect(JSON.parse(JSON.stringify(AgEvent.parse(withBoundary)))).toEqual(withBoundary);
+  it("has a rejection exactly when it is rejected", () => {
+    for (const receipt of [{ status: "rejected" }, { status: "accepted", rejection: { class: "not-open" } }, { status: "done" }, { status: "rejected", rejection: { class: "x" } }]) expect(AgInputReceipt.safeParse(receipt).success).toBe(false);
+  });
+  it("says where, for each class that is about a place in the input, and need not for the others", () => {
+    const rejected = (rejection: object) => AgInputReceipt.safeParse({ inputId: "i", status: "rejected", rejection }).success;
+    for (const c of ["malformed", "unknown-value", "major-mismatch", "not-implemented"]) expect([rejected({ class: c }), rejected({ class: c, path: [] })], c).toEqual([false, true]);
+    for (const c of ["not-open", "id-reused", "not-now"]) expect([rejected({ class: c }), rejected({ class: c, path: ["answers", 0] })], c).toEqual([true, true]);
   });
 });

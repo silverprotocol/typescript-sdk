@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import * as core from "./index.js";
-import { AGJSON_VERSION, AgA2uiSurfaceAction, AgBlock, AgClosedEvent, AgEvent, AgInput, AgMemoryRecord, AgMessage, AgMeta, AgUsage, JsonValue } from "./agjson.js";
+import { AGJSON_VERSION, EARLIER_INPUTS, AgA2uiSurfaceAction, AgBlock, AgClosedEvent, AgEvent, AgInput, AgMemoryRecord, AgMessage, AgMeta, AgUsage, JsonValue } from "./agjson.js";
 import { boundRecord, boundRecordSkipReason, isBoundRecord } from "./bound-record.js";
 import { checkAgInput } from "./input-check.js";
 import { ingestAgEvent } from "./ingest.js";
+import { omittedFrom } from "./omitted.js";
 import { readStoredAgMemoryRecords, readStoredAgMessage } from "./record.js";
 
 // The bounded-parse gate. `validate` (zod >= 4.6.0) stops a collection at the
@@ -118,25 +119,29 @@ const ENV = { protocol: "agjson", version: AGJSON_VERSION, threadId: "th", turnI
 const TD = { type: "tool.done", seq: 3, turnId: "t1", toolCallId: "c1", outcome: "ok", isError: false, messageId: "c1:result" };
 const vf = { surfaceId: "s", surface: "a2ui", a2uiMessage: "error", message: "m" };
 const validate = (s: unknown, v: unknown) => (s as { validate: (x: unknown) => boolean }).validate(v);
+/** An input of an earlier revision, whose kinds hold what this one's no longer do. */
+const AgEarlier = EARLIER_INPUTS["1.0.0-rc.8"]!;
+const OLD = { ...ENV, version: "1.0.0-rc.8" };
+const serves = { serves: ["1.0.0-rc.8"] };
 const start = (content: unknown) => ({ ...ENV, kind: "start", messages: [{ id: "m", role: "user", content }] });
 
 describe("bounded parse: one failing element per issue kind stops the check", () => {
   const ev = (a: unknown[]) => ({ ...TD, content: a });
-  const ui = (a: unknown[]) => ({ ...ENV, kind: "resume", uiActions: a });
+  const ui = (a: unknown[]) => ({ ...OLD, kind: "resume", uiActions: a });
   const cases: [string, unknown, unknown, (arr: unknown[]) => unknown, number][] = [
     ["resource-link size past the safe-integer range (AgEvent)", { type: "resource-link", uri: "u", size: 1e99 }, AgEvent, ev, N + 1],
     ["resource-link size past the safe-integer range (AgEvent, closed arm)", { type: "resource-link", uri: "u", size: 1e99 }, AgClosedEvent, ev, 1],
     ["resource-link size past the safe-integer range (AgInput start)", { type: "resource-link", uri: "u", size: 1e99 }, AgInput, start, 1],
     ["resource-link size past the safe-integer range (AgMessage)", { type: "resource-link", uri: "u", size: 1e99 }, AgMessage, (a) => ({ id: "m", role: "user", content: a }), 1],
-    ["A2UI error VALIDATION_FAILED without path", { ...vf, code: "VALIDATION_FAILED" }, AgInput, ui, 1],
-    ["A2UI error with both surfaceId and functionCallId", { ...vf, code: "X", functionCallId: "f" }, AgInput, ui, 1],
-    ["grantModeId on an answer that is not resolved", { askId: "a", status: "declined", grantModeId: "g" }, AgInput, (a) => ({ ...ENV, kind: "resume", answers: a }), 1],
+    ["A2UI error VALIDATION_FAILED without path", { ...vf, code: "VALIDATION_FAILED" }, AgEarlier, ui, 1],
+    ["A2UI error with both surfaceId and functionCallId", { ...vf, code: "X", functionCallId: "f" }, AgEarlier, ui, 1],
+    ["grantModeId on an answer that is not resolved", { askId: "a", status: "declined", grantModeId: "g" }, AgEarlier, (a) => ({ ...OLD, kind: "resume", answers: a }), 1],
     ["a non-JSON number in a block's _meta (closed arm)", { type: "text", text: "x", _meta: { k: Infinity } }, AgClosedEvent, ev, 1],
     ["a wrong-type element (closed arm)", 0, AgClosedEvent, ev, 1],
   ];
   // 1.0: AgA2uiSurfaceAction carries the wantResponse refinement.
   if (((AgA2uiSurfaceAction as unknown as Node)._zod.def.checks ?? []).length > 0)
-    cases.push(["A2UI action wantResponse without actionId", { surfaceId: "s", surface: "a2ui", a2uiMessage: "action", name: "n", sourceComponentId: "c", timestamp: "t", context: {}, wantResponse: true }, AgInput, ui, 1]);
+    cases.push(["A2UI action wantResponse without actionId", { surfaceId: "s", surface: "a2ui", a2uiMessage: "action", name: "n", sourceComponentId: "c", timestamp: "t", context: {}, wantResponse: true }, AgEarlier, ui, 1]);
   for (const [name, el, schema, wrap, bound] of cases) {
     it(name, () => {
       const { arr, reads } = counted(el);
@@ -149,7 +154,8 @@ describe("bounded parse: one failing element per issue kind stops the check", ()
     const spies = [vi.spyOn(AgEvent, "safeParse"), vi.spyOn(AgMessage, "safeParse"), vi.spyOn(AgInput, "safeParse")];
     try {
       const bad = new Array(N).fill({ type: "resource-link", uri: "u", size: 1e99 });
-      expect(ingestAgEvent({ ...TD, content: bad } as unknown as Parameters<typeof ingestAgEvent>[0])?.type).toBe("ext.agjson.ignored");
+      const seen = ingestAgEvent({ ...TD, content: bad } as unknown as Parameters<typeof ingestAgEvent>[0]);
+      expect([seen?.type, omittedFrom(seen!).length]).toEqual(["tool.done", N]);
       expect(readStoredAgMessage({ id: "m", threadId: "th", turnId: "t1", role: "assistant", content: bad }).reports?.length).toBe(N);
       expect(checkAgInput(start(bad))).toEqual({ ok: false, code: "malformed", path: ["messages", 0, "content", 0, "size"] });
       for (const s of spies) expect(s).not.toHaveBeenCalled();
@@ -493,13 +499,13 @@ describe("checkAgInput: a record's values are classed before its symbol keys, as
 describe("checkAgInput: the rules a mutation of the classifier would bend", () => {
   it("an object's refinement runs when that object has no unknown-value of its own, whatever came before it", () => {
     // answers[0] is unknown-value; answers[1] fails its refinement: malformed wins, at answers[1]
-    expect(checkAgInput({ ...ENV, kind: "resume", answers: [{ askId: "a", status: "zz" }, { askId: "b", status: "declined", grantModeId: "g" }] })).toEqual({ ok: false, code: "malformed", path: ["answers", 1] });
+    expect(checkAgInput({ ...OLD, kind: "resume", answers: [{ askId: "a", status: "zz" }, { askId: "b", status: "declined", grantModeId: "g" }] }, serves)).toEqual({ ok: false, code: "malformed", path: ["answers", 1] });
   });
 
   it("an A2UI error that breaks both rules is placed by the one-of rule first, as the reference orders them", () => {
     const vf = { surfaceId: "s", surface: "a2ui", a2uiMessage: "error", message: "m" };
-    expect(checkAgInput({ ...ENV, kind: "resume", uiActions: [{ ...vf, code: "VALIDATION_FAILED", functionCallId: "f" }] })).toEqual({ ok: false, code: "malformed", path: ["uiActions", 0, "surfaceId"] });
-    expect(checkAgInput({ ...ENV, kind: "resume", uiActions: [{ ...vf, code: "VALIDATION_FAILED" }] })).toEqual({ ok: false, code: "malformed", path: ["uiActions", 0, "path"] });
+    expect(checkAgInput({ ...OLD, kind: "resume", uiActions: [{ ...vf, code: "VALIDATION_FAILED", functionCallId: "f" }] }, serves)).toEqual({ ok: false, code: "malformed", path: ["uiActions", 0, "surfaceId"] });
+    expect(checkAgInput({ ...OLD, kind: "resume", uiActions: [{ ...vf, code: "VALIDATION_FAILED" }] }, serves)).toEqual({ ok: false, code: "malformed", path: ["uiActions", 0, "path"] });
   });
 
   it("a rejection the walk cannot place is malformed at [], never an acceptance", () => {

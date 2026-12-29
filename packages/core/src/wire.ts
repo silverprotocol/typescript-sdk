@@ -6,6 +6,7 @@
  * boundary — never a cast. The wire.test round-trip suite is the executable
  * proof that the projection is byte-faithful.
  */
+import { HOST_ERROR } from "./host-names.js";
 import { publicErrorObject } from "./error-text.js";
 import { REQUEST_FAILED } from "./failure.js";
 import type { AgEvent, JsonValue } from "./agjson.js";
@@ -234,7 +235,6 @@ export interface JsonSafeOptions {
   errorMessages?: boolean;
 }
 
-const HOST_ERROR = "__host_error__";
 /** What the app tells with a host error beside its message. */
 const OF_A_HOST_ERROR = ["usage", "guardrail", "invocationId"];
 

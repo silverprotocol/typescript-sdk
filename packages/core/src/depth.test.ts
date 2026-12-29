@@ -372,8 +372,20 @@ describe("a parse at the bound never throws, however deep the caller's stack", (
   const under = <T>(frames: number, f: () => T): T => (frames === 0 ? f() : under(frames - 1, f));
   const payload = (d: number) => ({ type: "ext.acme.note", seq: 0, payload: nest(d - 1) });
 
+  /** Whether the frames alone overflow the stack, with a few more for a call. Then a throw says nothing about core. Node 22
+   *  overflows at 8000 of them until its engine has optimized `under`. */
+  const overflows = (frames: number): boolean => {
+    try {
+      under(frames + 200, () => undefined);
+      return false;
+    } catch {
+      return true;
+    }
+  };
+
   for (const frames of [2000, 4000, 6000, 8000]) {
-    it(`under ${frames} host frames: an event at the bound is ingested as itself, and one past it as the stub in its slot`, () => {
+    it(`under ${frames} host frames: an event at the bound is ingested as itself, and one past it as the stub in its slot`, ({ skip }) => {
+      skip(frames > 4000 && overflows(frames), `${frames} frames alone overflow the stack of Node ${process.versions.node}`);
       const at = payload(AG_EVENT_MAX_DEPTH), past = payload(AG_EVENT_MAX_DEPTH + 1);
       expect(depthOf(at)).toBe(AG_EVENT_MAX_DEPTH);
       let a: AgEvent | undefined, b: AgEvent | undefined;

@@ -10,6 +10,9 @@ import { AG_EVENT_MAX_DEPTH, isJsonValue } from "./wire.js";
 /** The `code` of the `error` event that says an event did not fit the schema. */
 export const INVALID_EVENT_CODE = "InvalidEvent";
 
+/** The code of the `error` event in the place of one that came for a message closed so long ago that its turn is no longer known. */
+export const TOO_LATE_CODE = "too_late";
+
 /** Members that only add to what an event says. Without one of these it still says the same. */
 const EXTRAS = ["usage", "model", "providerMetadata", "_meta", "citations", "itemId", "title"];
 

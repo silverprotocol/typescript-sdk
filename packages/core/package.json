@@ -36,12 +36,15 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./agjson.schema.json": "./schema/agjson.schema.json",
+    "./vectors.json": "./schema/vectors.json"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "schema",
     "src",
     "!src/**/*.test.ts",
     "!dist/**/*.test.*"

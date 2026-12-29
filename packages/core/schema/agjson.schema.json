@@ -1,0 +1,5764 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "AgJSON 1.0.0-rc.10",
+ "description": "The types of AgJSON by name, under $defs. It is as strict as a producer has to be. A consumer ignores an event that does not fit and keeps its place in the order; see the specification, section 0.2. One rule cannot be said in a JSON Schema: no two answers of an input have the same askId.",
+ "$defs": {
+  "AgA2uiError": {
+   "type": "object",
+   "properties": {
+    "surfaceId": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "surface": {
+     "type": "string",
+     "const": "a2ui"
+    },
+    "a2uiMessage": {
+     "type": "string",
+     "const": "error"
+    },
+    "functionCallId": {
+     "type": "string"
+    },
+    "code": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "path": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "surface",
+    "a2uiMessage",
+    "code",
+    "message"
+   ],
+   "oneOf": [
+    {
+     "required": [
+      "surfaceId"
+     ]
+    },
+    {
+     "required": [
+      "functionCallId"
+     ]
+    }
+   ],
+   "if": {
+    "properties": {
+     "code": {
+      "const": "VALIDATION_FAILED"
+     }
+    },
+    "required": [
+     "code"
+    ]
+   },
+   "then": {
+    "required": [
+     "path"
+    ]
+   }
+  },
+  "AgA2uiFunctionResponse": {
+   "type": "object",
+   "properties": {
+    "surfaceId": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "surface": {
+     "type": "string",
+     "const": "a2ui"
+    },
+    "a2uiMessage": {
+     "type": "string",
+     "const": "function-response"
+    },
+    "functionCallId": {
+     "type": "string"
+    },
+    "call": {
+     "type": "string"
+    },
+    "value": {}
+   },
+   "required": [
+    "surfaceId",
+    "surface",
+    "a2uiMessage",
+    "functionCallId",
+    "call",
+    "value"
+   ]
+  },
+  "AgA2uiSurfaceAction": {
+   "type": "object",
+   "properties": {
+    "surfaceId": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "surface": {
+     "type": "string",
+     "const": "a2ui"
+    },
+    "a2uiMessage": {
+     "type": "string",
+     "const": "action"
+    },
+    "name": {
+     "type": "string"
+    },
+    "sourceComponentId": {
+     "type": "string"
+    },
+    "timestamp": {
+     "type": "string"
+    },
+    "context": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {}
+    },
+    "wantResponse": {
+     "type": "boolean"
+    },
+    "actionId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "surfaceId",
+    "surface",
+    "a2uiMessage",
+    "name",
+    "sourceComponentId",
+    "timestamp",
+    "context"
+   ],
+   "if": {
+    "properties": {
+     "wantResponse": {
+      "const": true
+     }
+    },
+    "required": [
+     "wantResponse"
+    ]
+   },
+   "then": {
+    "required": [
+     "actionId"
+    ]
+   }
+  },
+  "AgAnnotations": {
+   "type": "object",
+   "properties": {
+    "audience": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "user",
+       "assistant"
+      ]
+     }
+    },
+    "priority": {
+     "type": "number"
+    },
+    "lastModified": {
+     "type": "string"
+    }
+   }
+  },
+  "AgArtifact": {
+   "type": "object",
+   "properties": {
+    "artifactId": {
+     "type": "string"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "parts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgBlock"
+     }
+    },
+    "extensions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    }
+   },
+   "required": [
+    "artifactId",
+    "turnId",
+    "threadId",
+    "parts"
+   ]
+  },
+  "AgAskKind": {
+   "type": "string",
+   "enum": [
+    "approval",
+    "form",
+    "text",
+    "choice",
+    "auth",
+    "url"
+   ]
+  },
+  "AgAuthConfig": {
+   "type": "object",
+   "properties": {
+    "scheme": {
+     "type": "string"
+    },
+    "scopes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "authorizationUrl": {
+     "type": "string"
+    },
+    "tokenUrl": {
+     "type": "string"
+    },
+    "clientId": {
+     "type": "string"
+    },
+    "audience": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "scheme"
+   ]
+  },
+  "AgBlock": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "text"
+      },
+      "text": {
+       "type": "string"
+      },
+      "citations": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgCitation"
+       }
+      },
+      "phase": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "text"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "image"
+      },
+      "source": {
+       "$ref": "#/$defs/AgSource"
+      }
+     },
+     "required": [
+      "type",
+      "source"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "audio"
+      },
+      "source": {
+       "$ref": "#/$defs/AgSource"
+      }
+     },
+     "required": [
+      "type",
+      "source"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "file"
+      },
+      "source": {
+       "$ref": "#/$defs/AgSource"
+      },
+      "filename": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "source"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "document"
+      },
+      "source": {
+       "$ref": "#/$defs/AgSource"
+      },
+      "title": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "source"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "resource"
+      },
+      "resource": {
+       "$ref": "#/$defs/AgEmbeddedResource"
+      }
+     },
+     "required": [
+      "type",
+      "resource"
+     ]
+    },
+    {
+     "$ref": "#/$defs/AgResourceLinkBlock"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "code"
+      },
+      "language": {
+       "type": "string"
+      },
+      "code": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "language",
+      "code"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "code-result"
+      },
+      "outcome": {
+       "type": "string",
+       "enum": [
+        "ok",
+        "failed",
+        "deadline_exceeded"
+       ]
+      },
+      "output": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "outcome",
+      "output"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "reasoning"
+      },
+      "text": {
+       "type": "string"
+      },
+      "phase": {
+       "type": "string"
+      },
+      "opaque": {
+       "$ref": "#/$defs/AgOpaque"
+      },
+      "provider": {
+       "type": "string"
+      },
+      "providerDetails": {},
+      "itemId": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "compaction"
+      },
+      "text": {
+       "type": "string"
+      },
+      "opaque": {
+       "$ref": "#/$defs/AgOpaque"
+      },
+      "provider": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "search-result"
+      },
+      "url": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "opaque": {
+       "$ref": "#/$defs/AgOpaque"
+      },
+      "pageAge": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "tool-call"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "input": {},
+      "serverName": {
+       "type": "string"
+      },
+      "providerExecuted": {
+       "type": "boolean"
+      },
+      "signature": {
+       "type": "string"
+      },
+      "provider": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "toolMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "itemId": {
+       "type": "string"
+      },
+      "approvalCallId": {
+       "type": "string"
+      },
+      "providerCallIndex": {
+       "type": "number"
+      },
+      "uiVisibility": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "model",
+         "app"
+        ]
+       }
+      }
+     },
+     "required": [
+      "type",
+      "toolCallId",
+      "name",
+      "input"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "tool-result"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "content": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgBlock"
+       }
+      },
+      "outcome": {
+       "type": "string",
+       "enum": [
+        "ok",
+        "error",
+        "denied",
+        "input_required"
+       ]
+      },
+      "structuredContent": {},
+      "uiData": {},
+      "sideData": {},
+      "errorText": {
+       "type": "string"
+      },
+      "errorCode": {
+       "type": "string"
+      },
+      "toolMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "dynamic": {
+       "type": "boolean"
+      },
+      "pendingInput": {
+       "$ref": "#/$defs/AgPendingInput"
+      },
+      "executedInput": {},
+      "preliminary": {
+       "type": "boolean"
+      },
+      "isError": {
+       "type": "boolean"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "type",
+      "toolCallId",
+      "content"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "data"
+      },
+      "name": {
+       "type": "string"
+      },
+      "id": {
+       "type": "string"
+      },
+      "data": {},
+      "transient": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "type",
+      "name",
+      "data"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "annotations": {
+       "$ref": "#/$defs/AgAnnotations"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "provider-raw"
+      },
+      "vendor": {
+       "type": "string"
+      },
+      "raw": {},
+      "partial": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "type",
+      "vendor",
+      "raw"
+     ]
+    }
+   ]
+  },
+  "AgCapabilities": {
+   "type": "object",
+   "properties": {
+    "streaming": {
+     "type": "object",
+     "properties": {
+      "partialMessages": {
+       "type": "boolean"
+      }
+     }
+    },
+    "pushNotifications": {
+     "type": "boolean"
+    },
+    "securitySchemes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgAuthConfig"
+     }
+    },
+    "extensions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "uiCatalogs": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "profile": {
+     "type": "string",
+     "enum": [
+      "CORE",
+      "EXTENDED",
+      "ADVANCED"
+     ]
+    },
+    "memoryScopes": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "agent",
+       "user",
+       "skill"
+      ]
+     }
+    }
+   }
+  },
+  "AgChoice": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "value": {}
+   },
+   "required": [
+    "id",
+    "label"
+   ]
+  },
+  "AgCitation": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "citedText": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "confidence": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       ]
+      },
+      "confidenceScores": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "encryptedIndex": {
+       "type": "string"
+      },
+      "indexFrame": {
+       "type": "string",
+       "enum": [
+        "source",
+        "response"
+       ]
+      },
+      "kind": {
+       "type": "string",
+       "const": "char"
+      },
+      "documentIndex": {
+       "type": "number"
+      },
+      "startCharIndex": {
+       "type": "number"
+      },
+      "endCharIndex": {
+       "type": "number"
+      },
+      "unit": {
+       "type": "string",
+       "enum": [
+        "char",
+        "byte",
+        "utf16"
+       ]
+      },
+      "bounds": {
+       "type": "string",
+       "enum": [
+        "[start,end)",
+        "[start,end]"
+       ]
+      }
+     },
+     "required": [
+      "citedText",
+      "kind",
+      "documentIndex",
+      "startCharIndex",
+      "endCharIndex"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "citedText": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "confidence": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       ]
+      },
+      "confidenceScores": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "encryptedIndex": {
+       "type": "string"
+      },
+      "indexFrame": {
+       "type": "string",
+       "enum": [
+        "source",
+        "response"
+       ]
+      },
+      "kind": {
+       "type": "string",
+       "const": "page"
+      },
+      "documentIndex": {
+       "type": "number"
+      },
+      "startPage": {
+       "type": "number"
+      },
+      "endPage": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "citedText",
+      "kind",
+      "documentIndex",
+      "startPage",
+      "endPage"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "citedText": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "confidence": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       ]
+      },
+      "confidenceScores": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "encryptedIndex": {
+       "type": "string"
+      },
+      "indexFrame": {
+       "type": "string",
+       "enum": [
+        "source",
+        "response"
+       ]
+      },
+      "kind": {
+       "type": "string",
+       "const": "block"
+      },
+      "documentIndex": {
+       "type": "number"
+      },
+      "startBlockIndex": {
+       "type": "number"
+      },
+      "endBlockIndex": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "citedText",
+      "kind",
+      "documentIndex",
+      "startBlockIndex",
+      "endBlockIndex"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "citedText": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "confidence": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       ]
+      },
+      "confidenceScores": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "encryptedIndex": {
+       "type": "string"
+      },
+      "indexFrame": {
+       "type": "string",
+       "enum": [
+        "source",
+        "response"
+       ]
+      },
+      "kind": {
+       "type": "string",
+       "const": "url"
+      },
+      "url": {
+       "type": "string"
+      },
+      "startIndex": {
+       "type": "number"
+      },
+      "endIndex": {
+       "type": "number"
+      },
+      "unit": {
+       "type": "string",
+       "enum": [
+        "char",
+        "byte",
+        "utf16"
+       ]
+      },
+      "bounds": {
+       "type": "string",
+       "enum": [
+        "[start,end)",
+        "[start,end]"
+       ]
+      }
+     },
+     "required": [
+      "citedText",
+      "kind",
+      "url"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "citedText": {
+       "type": "string"
+      },
+      "source": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "confidence": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         }
+        }
+       ]
+      },
+      "confidenceScores": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       }
+      },
+      "encryptedIndex": {
+       "type": "string"
+      },
+      "indexFrame": {
+       "type": "string",
+       "enum": [
+        "source",
+        "response"
+       ]
+      },
+      "kind": {
+       "type": "string",
+       "const": "offset"
+      },
+      "startIndex": {
+       "type": "number"
+      },
+      "endIndex": {
+       "type": "number"
+      },
+      "sourceIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "partIndex": {
+       "type": "number"
+      },
+      "unit": {
+       "type": "string",
+       "enum": [
+        "char",
+        "byte",
+        "utf16"
+       ]
+      },
+      "bounds": {
+       "type": "string",
+       "enum": [
+        "[start,end)",
+        "[start,end]"
+       ]
+      }
+     },
+     "required": [
+      "citedText",
+      "kind",
+      "startIndex",
+      "endIndex",
+      "sourceIds",
+      "unit",
+      "bounds"
+     ]
+    }
+   ]
+  },
+  "AgClientCapabilities": {
+   "type": "object",
+   "properties": {
+    "frontendTools": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgFrontendTool"
+     }
+    },
+    "hitl": {
+     "type": "object",
+     "properties": {
+      "ask": {
+       "type": "boolean"
+      },
+      "approveWithEdits": {
+       "type": "boolean"
+      },
+      "form": {
+       "type": "boolean"
+      },
+      "auth": {
+       "type": "boolean"
+      },
+      "grantModes": {
+       "type": "boolean"
+      }
+     }
+    },
+    "streaming": {
+     "type": "object",
+     "properties": {
+      "partialMessages": {
+       "type": "boolean"
+      }
+     }
+    },
+    "uiResources": {
+     "type": "object",
+     "properties": {
+      "catalogs": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "htmlResources": {
+       "type": "boolean"
+      },
+      "viewMessageTurns": {
+       "type": "boolean"
+      }
+     }
+    },
+    "state": {
+     "type": "object",
+     "properties": {
+      "jsonPatch": {
+       "type": "boolean"
+      }
+     }
+    }
+   }
+  },
+  "AgClosedEvent": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "turn.start"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "trigger": {
+       "$ref": "#/$defs/AgTrigger"
+      },
+      "inputIds": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "turnId",
+      "type",
+      "threadId"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "turn.done"
+      },
+      "outcome": {
+       "$ref": "#/$defs/AgOutcome"
+      },
+      "finishReason": {
+       "$ref": "#/$defs/AgFinishReason"
+      },
+      "finishReasonRaw": {
+       "type": "string"
+      },
+      "usage": {
+       "$ref": "#/$defs/AgUsage"
+      },
+      "safety": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgSafety"
+       }
+      },
+      "messageMetadata": {},
+      "taskState": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "turnId",
+      "type",
+      "outcome",
+      "finishReason"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "turn.error"
+      },
+      "message": {
+       "type": "string"
+      },
+      "code": {
+       "type": "string"
+      },
+      "retriable": {
+       "type": "boolean"
+      },
+      "usage": {
+       "$ref": "#/$defs/AgUsage"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "message"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "turn.abort"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "error"
+      },
+      "message": {
+       "type": "string"
+      },
+      "code": {
+       "type": "string"
+      },
+      "retriable": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "message"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "message.start"
+      },
+      "role": {
+       "$ref": "#/$defs/AgRole"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "stepId": {
+       "type": "string"
+      },
+      "extensions": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "candidateIndex": {
+       "type": "number"
+      },
+      "agentId": {
+       "type": "string"
+      },
+      "agentName": {
+       "type": "string"
+      },
+      "agentRole": {
+       "type": "string"
+      },
+      "noticeSource": {
+       "$ref": "#/$defs/AgNoticeSource"
+      },
+      "model": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "turnId",
+      "type",
+      "role",
+      "threadId"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "message.end"
+      },
+      "usage": {
+       "$ref": "#/$defs/AgUsage"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "text.start"
+      },
+      "role": {
+       "type": "string",
+       "const": "assistant"
+      },
+      "phase": {
+       "type": "string"
+      },
+      "index": {
+       "type": "number"
+      },
+      "previousPartKind": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "candidateIndex": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "text.delta"
+      },
+      "delta": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type",
+      "delta"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "text.end"
+      },
+      "phase": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "citations": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgCitation"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "content.block"
+      },
+      "block": {
+       "$ref": "#/$defs/AgBlock"
+      },
+      "transient": {
+       "type": "boolean"
+      },
+      "candidateIndex": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "block"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "tool.start"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "index": {
+       "type": "number"
+      },
+      "dynamic": {
+       "type": "boolean"
+      },
+      "serverName": {
+       "type": "string"
+      },
+      "providerExecuted": {
+       "type": "boolean"
+      },
+      "requiresApproval": {
+       "type": "boolean"
+      },
+      "approvalCallId": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "toolMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "uiVisibility": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "model",
+         "app"
+        ]
+       }
+      },
+      "itemId": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "candidateIndex": {
+       "type": "number"
+      },
+      "longRunning": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "toolCallId",
+      "name"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "tool.args.delta"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "delta": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "toolCallId",
+      "delta"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "tool.args.assembled"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "input": {},
+      "signature": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "toolMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "toolCallId",
+      "input"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "tool.done"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "content": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgBlock"
+       }
+      },
+      "outcome": {
+       "type": "string",
+       "enum": [
+        "ok",
+        "error",
+        "denied",
+        "input_required"
+       ]
+      },
+      "isError": {
+       "type": "boolean"
+      },
+      "structuredContent": {},
+      "uiData": {},
+      "sideData": {},
+      "errorText": {
+       "type": "string"
+      },
+      "errorCode": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "toolMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "dynamic": {
+       "type": "boolean"
+      },
+      "pendingInput": {
+       "$ref": "#/$defs/AgPendingInput"
+      },
+      "executedInput": {},
+      "skipSummarization": {
+       "type": "boolean"
+      },
+      "more": {
+       "type": "boolean"
+      },
+      "preliminary": {
+       "type": "boolean"
+      },
+      "candidateIndex": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "toolCallId",
+      "content"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "reasoning.start"
+      },
+      "mode": {
+       "type": "string",
+       "enum": [
+        "summarized",
+        "full"
+       ]
+      },
+      "phase": {
+       "type": "string"
+      },
+      "partIndex": {
+       "type": "number"
+      },
+      "previousPartKind": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "itemId": {
+       "type": "string"
+      },
+      "candidateIndex": {
+       "type": "number"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "reasoning.delta"
+      },
+      "delta": {
+       "type": "string"
+      },
+      "partIndex": {
+       "type": "number"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type",
+      "delta"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "reasoning.end"
+      },
+      "provider": {
+       "type": "string"
+      },
+      "phase": {
+       "type": "string"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "reasoning.opaque"
+      },
+      "kind": {
+       "$ref": "#/$defs/AgOpaqueKind"
+      },
+      "value": {
+       "type": "string"
+      },
+      "provider": {
+       "type": "string"
+      },
+      "itemId": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type",
+      "kind",
+      "value"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "step.start"
+      },
+      "stepName": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "step.done"
+      },
+      "stepName": {
+       "type": "string"
+      },
+      "usage": {
+       "$ref": "#/$defs/AgUsage"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "subagent.start"
+      },
+      "parentTurnId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "agentId": {
+       "type": "string"
+      },
+      "agentName": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "turnId",
+      "type",
+      "parentTurnId"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "subagent.done"
+      },
+      "parentTurnId": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "turnId",
+      "type",
+      "parentTurnId"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "handoff"
+      },
+      "kind": {
+       "type": "string",
+       "enum": [
+        "transfer",
+        "escalate"
+       ]
+      },
+      "fromAgentId": {
+       "type": "string"
+      },
+      "toAgentId": {
+       "type": "string"
+      },
+      "toAgentName": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "source"
+      },
+      "sourceId": {
+       "type": "string"
+      },
+      "source": {
+       "$ref": "#/$defs/AgSourcePayload"
+      },
+      "chunkIndex": {
+       "type": "number"
+      },
+      "providerMetadata": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "sourceId",
+      "source"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "prompt.blocked"
+      },
+      "reason": {
+       "type": "string",
+       "enum": [
+        "safety",
+        "blocklist",
+        "prohibited",
+        "other"
+       ]
+      },
+      "reasonRaw": {
+       "type": "string"
+      },
+      "safety": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgSafety"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "reason"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "string",
+         "const": "*"
+        }
+       ]
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "message.remove"
+      }
+     },
+     "required": [
+      "seq",
+      "id",
+      "type"
+     ],
+     "if": {
+      "properties": {
+       "id": {
+        "const": "*"
+       }
+      },
+      "required": [
+       "id"
+      ]
+     },
+     "then": {
+      "required": [
+       "turnId"
+      ]
+     }
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "memory.write"
+      },
+      "scope": {
+       "type": "string",
+       "enum": [
+        "agent",
+        "user",
+        "skill",
+        "thread"
+       ]
+      },
+      "key": {
+       "type": "string"
+      },
+      "value": {},
+      "patch": {},
+      "reason": {
+       "type": "string"
+      },
+      "durable": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "scope"
+     ],
+     "oneOf": [
+      {
+       "required": [
+        "value"
+       ]
+      },
+      {
+       "required": [
+        "patch"
+       ]
+      }
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "guardrail.result"
+      },
+      "target": {
+       "type": "string",
+       "enum": [
+        "input",
+        "output",
+        "tool"
+       ]
+      },
+      "passed": {
+       "type": "boolean"
+      },
+      "action": {
+       "type": "string",
+       "enum": [
+        "block",
+        "retry",
+        "rewrite",
+        "override",
+        "terminate"
+       ]
+      },
+      "reason": {
+       "type": "string"
+      },
+      "guardrailName": {
+       "type": "string"
+      },
+      "safety": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgSafety"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "target",
+      "passed"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "hitl.ask"
+      },
+      "askId": {
+       "type": "string"
+      },
+      "kind": {
+       "$ref": "#/$defs/AgAskKind"
+      },
+      "message": {
+       "type": "string"
+      },
+      "schema": {},
+      "choices": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgChoice"
+       }
+      },
+      "grantModes": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgGrantMode"
+       }
+      },
+      "authConfig": {
+       "$ref": "#/$defs/AgAuthConfig"
+      },
+      "url": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "continuation": {
+       "type": "string",
+       "enum": [
+        "resume",
+        "turn"
+       ]
+      },
+      "reason": {
+       "type": "string"
+      },
+      "metadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "requestState": {
+       "type": "string"
+      },
+      "inputKey": {
+       "type": "string"
+      },
+      "duringRun": {
+       "type": "boolean"
+      },
+      "token": {
+       "type": "string"
+      },
+      "expiresAt": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "askId",
+      "kind"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "state.snapshot"
+      },
+      "snapshot": {}
+     },
+     "required": [
+      "seq",
+      "type",
+      "snapshot"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "state.delta"
+      },
+      "patch": {}
+     },
+     "required": [
+      "seq",
+      "type",
+      "patch"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "artifact.start"
+      },
+      "artifactId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "name": {
+       "type": "string"
+      },
+      "description": {
+       "type": "string"
+      },
+      "extensions": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "turnId",
+      "type",
+      "artifactId",
+      "threadId"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "artifact.delta"
+      },
+      "artifactId": {
+       "type": "string"
+      },
+      "part": {
+       "$ref": "#/$defs/AgBlock"
+      },
+      "append": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "artifactId",
+      "part",
+      "append"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "artifact.end"
+      },
+      "artifactId": {
+       "type": "string"
+      },
+      "lastChunk": {
+       "type": "boolean",
+       "const": true
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "artifactId",
+      "lastChunk"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "messages.snapshot"
+      },
+      "messages": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgMessage"
+       }
+      },
+      "turns": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgTurnRecord"
+       }
+      },
+      "artifacts": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgArtifact"
+       }
+      },
+      "memory": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgMemoryRecord"
+       }
+      },
+      "inputs": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgInputRecord"
+       }
+      },
+      "lateResults": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgLateResult"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "messages"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "input.update"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "inputs": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgInputStanding"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "threadId",
+      "inputs"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "tool.late.result"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "resultMessageId": {
+       "type": "string"
+      },
+      "status": {
+       "type": "string",
+       "enum": [
+        "completed",
+        "failed",
+        "stopped",
+        "unknown"
+       ]
+      },
+      "statusRaw": {
+       "type": "string"
+      },
+      "content": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgBlock"
+       }
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "threadId",
+      "toolCallId",
+      "status"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "agent.capabilities"
+      },
+      "capabilities": {
+       "$ref": "#/$defs/AgCapabilities"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "capabilities"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "message.metadata"
+      },
+      "metadata": {
+       "$ref": "#/$defs/AgMeta"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "metadata"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "seq": {
+       "type": "number"
+      },
+      "id": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "messageId": {
+       "type": "string"
+      },
+      "parentId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "type": {
+       "type": "string",
+       "const": "display.required"
+      },
+      "provider": {
+       "type": "string"
+      },
+      "html": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "seq",
+      "type",
+      "provider",
+      "html"
+     ]
+    }
+   ]
+  },
+  "AgDisplayMode": {
+   "type": "string",
+   "enum": [
+    "inline",
+    "pip",
+    "fullscreen"
+   ]
+  },
+  "AgDisplayRequired": {
+   "type": "object",
+   "properties": {
+    "provider": {
+     "type": "string"
+    },
+    "html": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "provider",
+    "html"
+   ]
+  },
+  "AgEmbeddedResource": {
+   "type": "object",
+   "properties": {
+    "uri": {
+     "type": "string"
+    },
+    "mimeType": {
+     "type": "string"
+    },
+    "text": {
+     "type": "string"
+    },
+    "blob": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    }
+   },
+   "required": [
+    "uri"
+   ]
+  },
+  "AgEvent": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/AgClosedEvent"
+    },
+    {
+     "$ref": "#/$defs/AgExtEvent"
+    }
+   ]
+  },
+  "AgExtEvent": {
+   "type": "object",
+   "properties": {
+    "seq": {
+     "type": "number"
+    },
+    "id": {
+     "type": "string"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "messageId": {
+     "type": "string"
+    },
+    "parentId": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "type": {
+     "type": "string",
+     "pattern": "^ext\\.[^.]+\\..+$"
+    }
+   },
+   "required": [
+    "seq",
+    "type"
+   ],
+   "additionalProperties": {}
+  },
+  "AgFinishReason": {
+   "type": "string",
+   "enum": [
+    "stop",
+    "token_limit",
+    "context_window_exceeded",
+    "tool_call",
+    "paused",
+    "pause_turn",
+    "refusal",
+    "safety_blocked",
+    "malformed_tool_call",
+    "unexpected_tool_call",
+    "rejected",
+    "other",
+    "unknown"
+   ]
+  },
+  "AgFrontendTool": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "inputSchema": {}
+   },
+   "required": [
+    "name",
+    "inputSchema"
+   ]
+  },
+  "AgGrantMode": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "label": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
+  "AgHandoffRecord": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "transfer",
+      "escalate"
+     ]
+    },
+    "fromAgentId": {
+     "type": "string"
+    },
+    "toAgentId": {
+     "type": "string"
+    },
+    "toAgentName": {
+     "type": "string"
+    }
+   }
+  },
+  "AgHitlAnswer": {
+   "type": "object",
+   "properties": {
+    "askId": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "resolved",
+      "declined",
+      "cancelled"
+     ]
+    },
+    "reply": {},
+    "grantModeId": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "token": {
+     "type": "string"
+    },
+    "requestState": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "askId",
+    "status"
+   ],
+   "if": {
+    "required": [
+     "grantModeId"
+    ]
+   },
+   "then": {
+    "properties": {
+     "status": {
+      "const": "resolved"
+     }
+    }
+   }
+  },
+  "AgInput": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "protocol": {
+       "type": "string",
+       "const": "agjson"
+      },
+      "version": {
+       "type": "string",
+       "pattern": "^1\\."
+      },
+      "threadId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "parentTurnId": {
+       "type": "string"
+      },
+      "capabilities": {
+       "$ref": "#/$defs/AgClientCapabilities"
+      },
+      "state": {},
+      "metadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "require": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      },
+      "kind": {
+       "type": "string",
+       "const": "start"
+      },
+      "inputId": {
+       "$ref": "#/$defs/AgInputId"
+      },
+      "messages": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgMessage"
+       }
+      },
+      "run": {
+       "$ref": "#/$defs/AgRunConfig"
+      }
+     },
+     "required": [
+      "protocol",
+      "version",
+      "threadId",
+      "turnId",
+      "kind",
+      "messages"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "protocol": {
+       "type": "string",
+       "const": "agjson"
+      },
+      "version": {
+       "type": "string",
+       "pattern": "^1\\."
+      },
+      "threadId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "parentTurnId": {
+       "type": "string"
+      },
+      "capabilities": {
+       "$ref": "#/$defs/AgClientCapabilities"
+      },
+      "state": {},
+      "metadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "require": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      },
+      "kind": {
+       "type": "string",
+       "const": "send"
+      },
+      "inputId": {
+       "$ref": "#/$defs/AgInputId"
+      },
+      "forInputId": {
+       "$ref": "#/$defs/AgInputId"
+      },
+      "messages": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgMessage"
+       }
+      },
+      "answers": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgHitlAnswer"
+       }
+      },
+      "results": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgInputToolResult"
+       }
+      }
+     },
+     "required": [
+      "protocol",
+      "version",
+      "threadId",
+      "turnId",
+      "kind",
+      "inputId"
+     ],
+     "anyOf": [
+      {
+       "required": [
+        "messages"
+       ],
+       "properties": {
+        "messages": {
+         "minItems": 1
+        }
+       }
+      },
+      {
+       "required": [
+        "answers"
+       ],
+       "properties": {
+        "answers": {
+         "minItems": 1
+        }
+       }
+      },
+      {
+       "required": [
+        "results"
+       ],
+       "properties": {
+        "results": {
+         "minItems": 1
+        }
+       }
+      }
+     ],
+     "if": {
+      "anyOf": [
+       {
+        "required": [
+         "answers"
+        ],
+        "properties": {
+         "answers": {
+          "minItems": 1
+         }
+        }
+       },
+       {
+        "required": [
+         "results"
+        ],
+        "properties": {
+         "results": {
+          "minItems": 1
+         }
+        }
+       }
+      ]
+     },
+     "then": {
+      "required": [
+       "forInputId"
+      ]
+     },
+     "else": {
+      "not": {
+       "required": [
+        "forInputId"
+       ]
+      }
+     }
+    },
+    {
+     "type": "object",
+     "properties": {
+      "protocol": {
+       "type": "string",
+       "const": "agjson"
+      },
+      "version": {
+       "type": "string",
+       "pattern": "^1\\."
+      },
+      "threadId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "parentTurnId": {
+       "type": "string"
+      },
+      "capabilities": {
+       "$ref": "#/$defs/AgClientCapabilities"
+      },
+      "state": {},
+      "metadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "require": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      },
+      "kind": {
+       "type": "string",
+       "const": "stop"
+      },
+      "inputId": {
+       "$ref": "#/$defs/AgInputId"
+      },
+      "target": {
+       "oneOf": [
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "inputs"
+          },
+          "inputIds": {
+           "minItems": 1,
+           "type": "array",
+           "items": {
+            "$ref": "#/$defs/AgInputId"
+           }
+          }
+         },
+         "required": [
+          "type",
+          "inputIds"
+         ]
+        },
+        {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "thread"
+          }
+         },
+         "required": [
+          "type"
+         ]
+        }
+       ]
+      }
+     },
+     "required": [
+      "protocol",
+      "version",
+      "threadId",
+      "turnId",
+      "kind",
+      "inputId",
+      "target"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "protocol": {
+       "type": "string",
+       "const": "agjson"
+      },
+      "version": {
+       "type": "string",
+       "pattern": "^1\\."
+      },
+      "threadId": {
+       "type": "string",
+       "minLength": 1
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "parentTurnId": {
+       "type": "string"
+      },
+      "capabilities": {
+       "$ref": "#/$defs/AgClientCapabilities"
+      },
+      "state": {},
+      "metadata": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "require": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "minLength": 1
+       },
+       "minItems": 1,
+       "uniqueItems": true
+      },
+      "kind": {
+       "type": "string",
+       "const": "interject"
+      },
+      "inputId": {
+       "$ref": "#/$defs/AgInputId"
+      },
+      "intoInputId": {
+       "$ref": "#/$defs/AgInputId"
+      },
+      "messages": {
+       "minItems": 1,
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgMessage"
+       }
+      }
+     },
+     "required": [
+      "protocol",
+      "version",
+      "threadId",
+      "turnId",
+      "kind",
+      "inputId",
+      "intoInputId",
+      "messages"
+     ]
+    }
+   ]
+  },
+  "AgInputEnvelope": {
+   "type": "object",
+   "properties": {
+    "protocol": {
+     "type": "string",
+     "const": "agjson"
+    },
+    "version": {
+     "type": "string",
+     "pattern": "^1\\."
+    },
+    "threadId": {
+     "type": "string",
+     "minLength": 1
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "parentTurnId": {
+     "type": "string"
+    },
+    "capabilities": {
+     "$ref": "#/$defs/AgClientCapabilities"
+    },
+    "state": {},
+    "metadata": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "require": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "minItems": 1,
+     "uniqueItems": true
+    }
+   },
+   "required": [
+    "protocol",
+    "version",
+    "threadId",
+    "turnId"
+   ]
+  },
+  "AgInputId": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9._-]{1,128}$"
+  },
+  "AgInputReceipt": {
+   "type": "object",
+   "properties": {
+    "inputId": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "accepted",
+      "held",
+      "duplicate",
+      "rejected"
+     ]
+    },
+    "rejection": {
+     "type": "object",
+     "properties": {
+      "class": {
+       "$ref": "#/$defs/AgInputRejectionClass"
+      },
+      "path": {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number"
+        ]
+       }
+      },
+      "entries": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "message": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "class"
+     ],
+     "if": {
+      "properties": {
+       "class": {
+        "enum": [
+         "malformed",
+         "unknown-value",
+         "major-mismatch",
+         "not-implemented"
+        ]
+       }
+      },
+      "required": [
+       "class"
+      ]
+     },
+     "then": {
+      "required": [
+       "path"
+      ]
+     }
+    },
+    "notApplied": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "array",
+        "items": {
+         "type": [
+          "string",
+          "number"
+         ]
+        }
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    },
+    "stopped": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "inputId": {
+        "type": "string"
+       },
+       "running": {
+        "type": "boolean"
+       },
+       "takenBack": {
+        "type": "boolean",
+        "const": true
+       }
+      },
+      "required": [
+       "inputId"
+      ]
+     }
+    }
+   },
+   "required": [
+    "status"
+   ],
+   "if": {
+    "properties": {
+     "status": {
+      "const": "rejected"
+     }
+    },
+    "required": [
+     "status"
+    ]
+   },
+   "then": {
+    "required": [
+     "rejection"
+    ]
+   },
+   "else": {
+    "not": {
+     "required": [
+      "rejection"
+     ]
+    }
+   }
+  },
+  "AgInputRecord": {
+   "type": "object",
+   "properties": {
+    "inputId": {
+     "type": "string"
+    },
+    "reportNumber": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "turnIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "running": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgRunningWork"
+     }
+    },
+    "asks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgOpenAsk"
+     }
+    },
+    "read": {
+     "type": "boolean"
+    },
+    "threadId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "inputId",
+    "reportNumber",
+    "threadId"
+   ]
+  },
+  "AgInputRejectionClass": {
+   "type": "string",
+   "enum": [
+    "unknown-value",
+    "major-mismatch",
+    "malformed",
+    "not-implemented",
+    "not-open",
+    "id-reused",
+    "not-now"
+   ]
+  },
+  "AgInputStanding": {
+   "type": "object",
+   "properties": {
+    "inputId": {
+     "type": "string"
+    },
+    "reportNumber": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "turnIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "running": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgRunningWork"
+     }
+    },
+    "asks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgOpenAsk"
+     }
+    },
+    "read": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "inputId",
+    "reportNumber"
+   ]
+  },
+  "AgInputToolResult": {
+   "type": "object",
+   "properties": {
+    "toolCallId": {
+     "type": "string"
+    },
+    "content": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgBlock"
+     }
+    },
+    "outcome": {
+     "type": "string",
+     "enum": [
+      "ok",
+      "error",
+      "denied",
+      "input_required"
+     ]
+    },
+    "structuredContent": {},
+    "uiData": {},
+    "sideData": {},
+    "errorText": {
+     "type": "string"
+    },
+    "errorCode": {
+     "type": "string"
+    },
+    "providerMetadata": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "toolMetadata": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "dynamic": {
+     "type": "boolean"
+    },
+    "pendingInput": {
+     "$ref": "#/$defs/AgPendingInput"
+    },
+    "isError": {
+     "type": "boolean"
+    },
+    "willContinue": {
+     "type": "boolean"
+    },
+    "scheduling": {
+     "type": "string",
+     "enum": [
+      "when_idle",
+      "preempt",
+      "silent"
+     ]
+    },
+    "annotations": {
+     "$ref": "#/$defs/AgAnnotations"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    }
+   },
+   "required": [
+    "toolCallId",
+    "content"
+   ]
+  },
+  "AgLateResult": {
+   "type": "object",
+   "properties": {
+    "threadId": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "resultMessageId": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string",
+     "enum": [
+      "completed",
+      "failed",
+      "stopped",
+      "unknown"
+     ]
+    },
+    "statusRaw": {
+     "type": "string"
+    },
+    "content": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgBlock"
+     }
+    }
+   },
+   "required": [
+    "threadId",
+    "toolCallId",
+    "status"
+   ]
+  },
+  "AgMcpAppViewMessage": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "mcp-app"
+      },
+      "method": {
+       "type": "string",
+       "const": "ui/update-model-context"
+      },
+      "params": {
+       "type": "object",
+       "properties": {
+        "content": {
+         "type": "array",
+         "items": {
+          "$ref": "#/$defs/AgBlock"
+         }
+        },
+        "structuredContent": {}
+       }
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "params"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "mcp-app"
+      },
+      "method": {
+       "type": "string",
+       "const": "ui/message"
+      },
+      "params": {
+       "type": "object",
+       "properties": {
+        "role": {
+         "type": "string",
+         "const": "user"
+        },
+        "content": {
+         "type": "object",
+         "properties": {
+          "type": {
+           "type": "string",
+           "const": "text"
+          },
+          "text": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "type",
+          "text"
+         ]
+        }
+       },
+       "required": [
+        "role",
+        "content"
+       ]
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "params"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "mcp-app"
+      },
+      "method": {
+       "type": "string",
+       "const": "ui/request-display-mode"
+      },
+      "params": {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "enum": [
+          "inline",
+          "pip",
+          "fullscreen"
+         ]
+        }
+       },
+       "required": [
+        "mode"
+       ]
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "params"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "mcp-app"
+      },
+      "method": {
+       "type": "string",
+       "const": "ui/open-link"
+      },
+      "params": {
+       "type": "object",
+       "properties": {
+        "url": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "url"
+       ]
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "params"
+     ]
+    }
+   ]
+  },
+  "AgMemoryRecord": {
+   "type": "object",
+   "properties": {
+    "scope": {
+     "type": "string",
+     "enum": [
+      "agent",
+      "user",
+      "skill",
+      "thread"
+     ]
+    },
+    "key": {
+     "type": "string"
+    },
+    "value": {},
+    "reason": {
+     "type": "string"
+    },
+    "durable": {
+     "type": "boolean"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    }
+   },
+   "required": [
+    "scope",
+    "value"
+   ]
+  },
+  "AgMessage": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "role": {
+     "$ref": "#/$defs/AgRole"
+    },
+    "content": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgBlock"
+     }
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "candidateIndex": {
+     "type": "number"
+    },
+    "referenceTurnIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "messageMetadata": {},
+    "extensions": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "metadata": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "agentId": {
+     "type": "string"
+    },
+    "agentName": {
+     "type": "string"
+    },
+    "agentRole": {
+     "type": "string"
+    },
+    "noticeSource": {
+     "$ref": "#/$defs/AgNoticeSource"
+    },
+    "model": {
+     "type": "string"
+    },
+    "usage": {
+     "$ref": "#/$defs/AgUsage"
+    }
+   },
+   "required": [
+    "id",
+    "role",
+    "content"
+   ]
+  },
+  "AgMeta": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string"
+   },
+   "additionalProperties": {}
+  },
+  "AgNoticeSource": {
+   "type": "string",
+   "enum": [
+    "host",
+    "adapter",
+    "framework"
+   ]
+  },
+  "AgOpaque": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "$ref": "#/$defs/AgOpaqueKind"
+    },
+    "value": {
+     "type": "string"
+    },
+    "provider": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "value"
+   ]
+  },
+  "AgOpaqueKind": {
+   "type": "string",
+   "enum": [
+    "signature",
+    "ciphertext",
+    "encrypted",
+    "redacted"
+   ]
+  },
+  "AgOpenAiWidgetAction": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "openai-app"
+      },
+      "toolResponseMetadata": {},
+      "method": {
+       "type": "string",
+       "const": "setWidgetState"
+      },
+      "widgetState": {}
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "widgetState"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "openai-app"
+      },
+      "toolResponseMetadata": {},
+      "method": {
+       "type": "string",
+       "const": "callTool"
+      },
+      "name": {
+       "type": "string"
+      },
+      "args": {},
+      "callId": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "name",
+      "args",
+      "callId"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "openai-app"
+      },
+      "toolResponseMetadata": {},
+      "method": {
+       "type": "string",
+       "const": "sendFollowUpMessage"
+      },
+      "prompt": {
+       "type": "string"
+      },
+      "scrollToBottom": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "prompt"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "surfaceId": {
+       "type": "string"
+      },
+      "toolCallId": {
+       "type": "string"
+      },
+      "turnId": {
+       "type": "string"
+      },
+      "threadId": {
+       "type": "string"
+      },
+      "_meta": {
+       "$ref": "#/$defs/AgMeta"
+      },
+      "surface": {
+       "type": "string",
+       "const": "openai-app"
+      },
+      "toolResponseMetadata": {},
+      "method": {
+       "type": "string",
+       "const": "requestDisplayMode"
+      },
+      "mode": {
+       "type": "string",
+       "enum": [
+        "inline",
+        "pip",
+        "fullscreen"
+       ]
+      },
+      "requestId": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "surfaceId",
+      "surface",
+      "method",
+      "mode",
+      "requestId"
+     ]
+    }
+   ]
+  },
+  "AgOpenAsk": {
+   "type": "object",
+   "properties": {
+    "askId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "askId"
+   ]
+  },
+  "AgOpenCall": {
+   "type": "object",
+   "properties": {
+    "toolCallId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "toolCallId"
+   ]
+  },
+  "AgOutcome": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "success"
+      },
+      "result": {}
+     },
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "error"
+      },
+      "message": {
+       "type": "string"
+      },
+      "code": {
+       "type": "string"
+      },
+      "retriable": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "type",
+      "message"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "rejected"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "aborted"
+      },
+      "reason": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "paused"
+      },
+      "asks": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgPausedAsk"
+       }
+      },
+      "openCalls": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgOpenCall"
+       }
+      },
+      "result": {}
+     },
+     "required": [
+      "type",
+      "asks"
+     ]
+    }
+   ]
+  },
+  "AgPausedAsk": {
+   "type": "object",
+   "properties": {
+    "askId": {
+     "type": "string"
+    },
+    "kind": {
+     "$ref": "#/$defs/AgAskKind"
+    },
+    "message": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "schema": {},
+    "choices": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgChoice"
+     }
+    },
+    "grantModes": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgGrantMode"
+     }
+    },
+    "authConfig": {
+     "$ref": "#/$defs/AgAuthConfig"
+    },
+    "url": {
+     "type": "string"
+    },
+    "reason": {
+     "type": "string"
+    },
+    "metadata": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "requestState": {
+     "type": "string"
+    },
+    "inputKey": {
+     "type": "string"
+    },
+    "duringRun": {
+     "type": "boolean"
+    },
+    "token": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "askId",
+    "kind"
+   ]
+  },
+  "AgPendingInput": {
+   "type": "object",
+   "properties": {
+    "requestState": {
+     "type": "string"
+    },
+    "inputKeys": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "AgReasoningConfig": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "type": "string",
+     "enum": [
+      "enabled",
+      "disabled"
+     ]
+    },
+    "effort": {
+     "type": "string"
+    },
+    "budgetTokens": {
+     "type": "number"
+    }
+   },
+   "required": [
+    "mode"
+   ]
+  },
+  "AgReduceResult": {
+   "type": "object",
+   "properties": {
+    "messages": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgMessage"
+     }
+    },
+    "artifacts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgArtifact"
+     }
+    },
+    "memory": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgMemoryRecord"
+     }
+    },
+    "turns": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgTurnRecord"
+     }
+    },
+    "state": {},
+    "inputs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgInputRecord"
+     }
+    },
+    "lateResults": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgLateResult"
+     }
+    }
+   },
+   "required": [
+    "messages",
+    "artifacts",
+    "memory",
+    "turns"
+   ]
+  },
+  "AgResourceLinkBlock": {
+   "type": "object",
+   "properties": {
+    "providerMetadata": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "annotations": {
+     "$ref": "#/$defs/AgAnnotations"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    },
+    "type": {
+     "type": "string",
+     "const": "resource-link"
+    },
+    "uri": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "mimeType": {
+     "type": "string"
+    },
+    "size": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "type",
+    "uri"
+   ]
+  },
+  "AgRole": {
+   "type": "string",
+   "enum": [
+    "user",
+    "assistant",
+    "tool",
+    "system",
+    "notice"
+   ]
+  },
+  "AgRunConfig": {
+   "type": "object",
+   "properties": {
+    "model": {
+     "type": "string"
+    },
+    "system": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgBlock"
+       }
+      }
+     ]
+    },
+    "tools": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgToolDef"
+     }
+    },
+    "toolChoice": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "auto",
+        "none",
+        "required"
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "const": "tool"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "name"
+       ]
+      }
+     ]
+    },
+    "responseFormat": {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "json_schema"
+      },
+      "name": {
+       "type": "string"
+      },
+      "schema": {},
+      "strict": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "type",
+      "schema"
+     ]
+    },
+    "reasoning": {
+     "$ref": "#/$defs/AgReasoningConfig"
+    },
+    "maxTokens": {
+     "type": "number"
+    },
+    "temperature": {
+     "type": "number"
+    },
+    "topP": {
+     "type": "number"
+    },
+    "stopSequences": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "context": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgBlock"
+     }
+    },
+    "pushNotification": {
+     "type": "object",
+     "properties": {
+      "url": {
+       "type": "string"
+      },
+      "token": {
+       "type": "string"
+      },
+      "auth": {
+       "type": "object",
+       "properties": {
+        "scheme": {
+         "type": "string"
+        },
+        "credentials": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "scheme"
+       ]
+      }
+     },
+     "required": [
+      "url"
+     ]
+    }
+   }
+  },
+  "AgRunningWork": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id"
+   ]
+  },
+  "AgSafety": {
+   "type": "object",
+   "properties": {
+    "category": {
+     "type": "string"
+    },
+    "score": {
+     "type": "number"
+    },
+    "probability": {
+     "type": "string"
+    },
+    "blocked": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "category"
+   ]
+  },
+  "AgSource": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "base64"
+      },
+      "mediaType": {
+       "type": "string"
+      },
+      "data": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "mediaType",
+      "data"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "url"
+      },
+      "url": {
+       "type": "string"
+      },
+      "mediaType": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "url"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "file"
+      },
+      "fileId": {
+       "type": "string"
+      },
+      "mediaType": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type",
+      "fileId"
+     ]
+    }
+   ]
+  },
+  "AgSourcePayload": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/AgSource"
+    },
+    {
+     "type": "object",
+     "properties": {
+      "url": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "url"
+     ]
+    },
+    {
+     "type": "object",
+     "properties": {
+      "type": {
+       "type": "string",
+       "const": "document"
+      },
+      "mediaType": {
+       "type": "string"
+      },
+      "title": {
+       "type": "string"
+      },
+      "filename": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "type"
+     ]
+    }
+   ]
+  },
+  "AgSurfaceEnvelope": {
+   "type": "object",
+   "properties": {
+    "surface": {
+     "type": "string",
+     "enum": [
+      "a2ui",
+      "mcp-app",
+      "openai-app"
+     ]
+    },
+    "surfaceId": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "turnId": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    }
+   },
+   "required": [
+    "surface",
+    "surfaceId"
+   ]
+  },
+  "AgSurfaceInteraction": {
+   "oneOf": [
+    {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/AgA2uiSurfaceAction"
+      },
+      {
+       "$ref": "#/$defs/AgA2uiFunctionResponse"
+      },
+      {
+       "$ref": "#/$defs/AgA2uiError"
+      }
+     ]
+    },
+    {
+     "$ref": "#/$defs/AgMcpAppViewMessage"
+    },
+    {
+     "$ref": "#/$defs/AgOpenAiWidgetAction"
+    }
+   ]
+  },
+  "AgToolDef": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string"
+    },
+    "description": {
+     "type": "string"
+    },
+    "inputSchema": {},
+    "strict": {
+     "type": "boolean"
+    },
+    "providerExecuted": {
+     "type": "boolean"
+    },
+    "uiVisibility": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "model",
+       "app"
+      ]
+     }
+    },
+    "source": {
+     "oneOf": [
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "const": "mcp"
+        },
+        "serverName": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "type",
+        "serverName"
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "const": "function"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "type": {
+         "type": "string",
+         "const": "frontend"
+        }
+       },
+       "required": [
+        "type"
+       ]
+      }
+     ]
+    },
+    "_meta": {
+     "$ref": "#/$defs/AgMeta"
+    }
+   },
+   "required": [
+    "name",
+    "inputSchema"
+   ]
+  },
+  "AgTrigger": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "user",
+      "resume",
+      "schedule",
+      "webhook",
+      "email",
+      "agent",
+      "cron",
+      "unknown"
+     ]
+    },
+    "ref": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind"
+   ]
+  },
+  "AgTurnRecord": {
+   "type": "object",
+   "properties": {
+    "turnId": {
+     "type": "string"
+    },
+    "parentTurnId": {
+     "type": "string"
+    },
+    "toolCallId": {
+     "type": "string"
+    },
+    "agentId": {
+     "type": "string"
+    },
+    "agentName": {
+     "type": "string"
+    },
+    "threadId": {
+     "type": "string"
+    },
+    "outcome": {
+     "$ref": "#/$defs/AgOutcome"
+    },
+    "finishReason": {
+     "$ref": "#/$defs/AgFinishReason"
+    },
+    "finishReasonRaw": {
+     "type": "string"
+    },
+    "usage": {
+     "$ref": "#/$defs/AgUsage"
+    },
+    "safety": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgSafety"
+     }
+    },
+    "handoffs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgHandoffRecord"
+     }
+    },
+    "sourceIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "sources": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "sourceId": {
+        "type": "string"
+       },
+       "source": {
+        "$ref": "#/$defs/AgSourcePayload"
+       },
+       "chunkIndex": {
+        "type": "number"
+       },
+       "providerMetadata": {
+        "$ref": "#/$defs/AgMeta"
+       }
+      },
+      "required": [
+       "sourceId",
+       "source"
+      ]
+     }
+    },
+    "promptBlocked": {
+     "type": "object",
+     "properties": {
+      "reason": {
+       "type": "string",
+       "enum": [
+        "safety",
+        "blocklist",
+        "prohibited",
+        "other"
+       ]
+      },
+      "reasonRaw": {
+       "type": "string"
+      },
+      "safety": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/AgSafety"
+       }
+      }
+     },
+     "required": [
+      "reason"
+     ]
+    },
+    "asks": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgPausedAsk"
+     }
+    },
+    "taskState": {
+     "type": "string"
+    },
+    "displayRequired": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/AgDisplayRequired"
+     }
+    },
+    "trigger": {
+     "$ref": "#/$defs/AgTrigger"
+    },
+    "guardrails": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "target": {
+        "type": "string",
+        "enum": [
+         "input",
+         "output",
+         "tool"
+        ]
+       },
+       "passed": {
+        "type": "boolean"
+       },
+       "action": {
+        "type": "string",
+        "enum": [
+         "block",
+         "retry",
+         "rewrite",
+         "override",
+         "terminate"
+        ]
+       },
+       "reason": {
+        "type": "string"
+       },
+       "guardrailName": {
+        "type": "string"
+       },
+       "safety": {
+        "type": "array",
+        "items": {
+         "$ref": "#/$defs/AgSafety"
+        }
+       }
+      },
+      "required": [
+       "target",
+       "passed"
+      ]
+     }
+    },
+    "capabilities": {
+     "$ref": "#/$defs/AgCapabilities"
+    },
+    "inputIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   },
+   "required": [
+    "turnId",
+    "threadId"
+   ]
+  },
+  "AgUsage": {
+   "type": "object",
+   "properties": {
+    "inputTokens": {
+     "type": "number"
+    },
+    "outputTokens": {
+     "type": "number"
+    },
+    "cacheReadTokens": {
+     "type": "number"
+    },
+    "cacheWriteTokens": {
+     "type": "number"
+    },
+    "reasoningTokens": {
+     "type": "number"
+    },
+    "toolUseInputTokens": {
+     "type": "number"
+    },
+    "totalTokens": {
+     "type": "number"
+    },
+    "totalTokensRaw": {
+     "type": "number"
+    },
+    "costUsd": {
+     "type": "number"
+    },
+    "costScope": {
+     "type": "string"
+    },
+    "cumulative": {
+     "type": "boolean"
+    },
+    "byModel": {
+     "type": "object",
+     "propertyNames": {
+      "type": "string"
+     },
+     "additionalProperties": {
+      "$ref": "#/$defs/AgUsage"
+     }
+    },
+    "serverToolRequests": {
+     "type": "number"
+    }
+   }
+  }
+ }
+}

@@ -19,8 +19,10 @@
  * snapshot instead (the vercel-ai facet does).
  */
 import type { AgEvent, JsonValue } from "./agjson.js";
+import { UnsupportedOptionError } from "./failure.js";
+import { KEPT, Remembered } from "./remembered.js";
 import type { Normalizer } from "./stream-assembler.js";
-import { isJsonValue, toJsonValue, toJsonValueSafe } from "./wire.js";
+import { ownIfJsonValue, ownJsonValue } from "./own-copy.js";
 
 /**
  * The constant `message` of the guard's core `error` event.
@@ -62,8 +64,11 @@ export interface AtomicPushOptions {
    *  {@link toJsonValueSafe}). Default true: the message without known forms of
    *  keys. */
   errorMessages?: boolean;
+  /** How many faults a run survives after its journal has reached its limit (default 2, at most 16). Each one costs, from
+   *  the limit on, the work and the state of one more inner. */
+  spares?: number;
   /** What a rebuild has to know of a native that went through (default: all of
-   *  it). The journal keeps what this returns, for the life of the instance.
+   *  it). The journal keeps what this returns, up to its limit.
    *  A rebuild drops its output, so large content that no later event is
    *  compared with (sound, for example) can be left out. The rebuilt inner
    *  must emit for every later native exactly what it would have emitted.
@@ -71,6 +76,46 @@ export interface AtomicPushOptions {
    *  handed over as it is). If it throws, the whole native is kept. */
   remember?: (native: unknown) => unknown;
 }
+
+/**
+ * What an inner of {@link withAtomicPush} is at the moment. It changes: a spare that takes over is the working one from
+ * then on.
+ *
+ * @beta
+ */
+export interface InnerRole {
+  /** Its events reach the consumer. False for a spare, and while an inner is driven through what happened before. */
+  readonly working: boolean;
+}
+
+/** The most natives that the journal keeps. */
+const JOURNAL_NATIVES = 5_000;
+/** The most it keeps of them, in characters as JSON, roughly. An ordinary run with some pictures stays far below it: past
+ *  the limit a run survives only as many faults as there are spares. */
+const JOURNAL_SIZE = 20_000_000;
+/** How many natives of the journal each spare is driven through with one push. */
+const FILL_PER_PUSH = 8;
+
+/** The length of a value as JSON, roughly; it stops counting at `most`. */
+function sizeOf(value: unknown, most: number): number {
+  let size = 0;
+  const open: unknown[] = [value];
+  while (open.length > 0 && size < most) {
+    const v = open.pop();
+    size += typeof v === "string" ? v.length + 2 : 8;
+    if (typeof v === "object" && v !== null) {
+      for (const key of Object.keys(v)) {
+        if (!Array.isArray(v)) size += key.length;
+        open.push((v as Record<string, unknown>)[key]);
+      }
+    }
+  }
+  return size;
+}
+
+/** Stands in the journal where the stream was flushed. No native is this object. */
+const FLUSH: unique symbol = Symbol("flush");
+const step = (inner: Normalizer, native: unknown): unknown => (native === FLUSH ? inner.flush() : inner.push(native));
 
 /**
  * Wrap a Normalizer factory so each push() (and flush()) is atomic:
@@ -82,77 +127,91 @@ export interface AtomicPushOptions {
  * - Throw: the partial batch is discarded, the inner is rebuilt and re-driven
  *   from the journal with its output dropped (a throw during that re-drive is
  *   caught too), and ONE core `error {message: "normalizer error", code}`
- *   takes the next seq. Its `turnId` is the owner INV-OWNER backfills
- *   (SPEC.md:766), resolved exactly as StreamAssembler.emit() resolves it:
- *   the last-opened turn, restored to the parent when a subagent turn
- *   closes, so after the last turn closed it is still that turn, and before
- *   any turn there is none. It is replayed from the delivered events, which
- *   show every move of the assembler's last turn except one: a facet
- *   re-calling openTurn() on an already-seen turn, which emits nothing. The
- *   e2e corpus leg asserts no committed native reaches that move
- *   (atomic-guard.corpus.test.ts).
+ *   takes the next seq. Its `turnId` is the owner that StreamAssembler.emit()
+ *   would give it (INV-OWNER): the last opened of the turns still open, and
+ *   after the last one closed, still that turn; before any turn there is none.
  *   From then on every inner event is
  *   renumbered by +1 per error emitted, so seq stays ascending and gap-free
  *   and no seq repeats.
  * - flush() throwing: inner.flush() is NOT retried (so it cannot throw a
- *   second time). The wrapper rebuilds, emits the same `error`, then
+ *   second time). The wrapper emits the same `error`, then
  *   synthesizes the INV-FLUSH closes from its own tracker of what the
  *   consumer has seen open: a message.end for each open message, then
  *   turn.abort{stream-truncated} for each open turn, innermost first.
+ *   Nothing follows after that: a later push() or flush() gives no event.
  *
- * Costs, by design (caps deferred):
- * - Memory: O(invoke). The journal keeps the COPY each accepted native was
+ * Costs, by design:
+ * - Memory: the journal keeps the COPY each accepted native was
  *   pushed as (a JSON deep copy when normalizing, never the host's reference;
- *   the inner and the journal share it, and a facet never mutates its input)
- *   for the life
- *   of the instance, i.e. one invoke, since hosts build a fresh Normalizer per
- *   invoke (§8.0 obligation 3). A long session with sound or large results
+ *   the inner and the journal share it, and a facet never mutates its input),
+ *   up to {@link JOURNAL_NATIVES} natives or about {@link JOURNAL_SIZE} characters.
+ *   A long session with sound or large results
  *   should pass {@link AtomicPushOptions}'s `remember`.
+ *   The copy shares its texts with the native. A short text that the host cut out of a huge one can keep the huge one in
+ *   memory as long as the journal or a stored event has it; one that came from `JSON.parse` stands by itself.
  * - Time: O(bad × prefix). Each throw re-drives the invoke so far, output
  *   dropped. Nothing is paid when nothing throws, beyond the copy.
  *
+ * Past the limit (a voice session that lasts for hours) the journal can't grow
+ * on, and a rebuild from only its end would count ids and seq anew. So spare
+ * inners are driven through the journal, some natives with each push, and then
+ * the journal is dropped. From there each accepted native goes to the spares
+ * too, and at a throw a spare takes over: it never saw the bad native. When a
+ * native throws and no spare is left, the stream ends: the `error`, the closes
+ * of flush() with the reason `normalizer-stopped`, since it is the package that
+ * stops and not the framework, and nothing more. An inner whose state may hold half of a native
+ * would go on with events that only look valid.
+ *
+ * Filling the spares takes one push for each 7 natives of the journal, so some
+ * 700 pushes, each a little slower than usual; then a push costs as much as one
+ * for each inner.
+ *
+ * `createInner` is called for a rebuild and for the spares too, so a callback of
+ * the host would hear everything several times. It gets an {@link InnerRole}: an
+ * inner calls out only while `working` is true.
+ *
  * @beta
  */
-export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOptions = {}): Normalizer {
+export function withAtomicPush(createInner: (role: InnerRole) => Normalizer, opts: AtomicPushOptions = {}): Normalizer {
   const normalize = opts.normalize ?? true;
-  let inner = createInner();
-  const journal: unknown[] = [];
+  interface Inner extends Normalizer {
+    role: { working: boolean };
+  }
+  const make = (working: boolean): Inner => {
+    const role = { working };
+    const made = createInner(role);
+    return { role, push: (native) => made.push(native), flush: () => made.flush() };
+  };
+  let inner = make(true);
+  // The natives, and FLUSH where the stream was flushed: a package can take something after that, such as a question that the
+  // app reports while no run is going, and a rebuilt inner has to know that its turns are closed.
+  let journal: unknown[] = [];
+  let justFlushed = false;
+  let journalSize = 0;
+  // Undefined while the journal is within its limit. `driven`: how many natives of the journal the spares have seen;
+  // undefined once they have seen them all and the journal is gone.
+  let spares: { inners: Inner[]; driven: number | undefined } | undefined;
+  let ended = false;
+  const spareCount = opts.spares ?? 2;
+  if (!Number.isInteger(spareCount) || spareCount < 0 || spareCount > 16) throw new UnsupportedOptionError("spares", "a whole number from 0 to 16");
   let offset = 0; // errors emitted so far = the seq shift applied to inner output
   let lastSeq = -1; // the last seq returned to the caller
   // What the consumer has seen open, for flush()'s fallback INV-FLUSH close.
   const openMessages = new Map<string, true>();
   const openTurns = new Set<string>();
-  let lastTurn: string | undefined;
 
-  // The guard error's owner, per INV-OWNER (SPEC.md:766: every emit path,
-  // the generic emit() included, applies the same owner backfill): the
-  // StreamAssembler's last-turn rule (#resolveTurnId, stream-assembler.ts),
-  // replayed from the events the consumer has seen. turn.start and
-  // message.start set it, subagent.start saves it and moves in,
-  // subagent.done restores the saved one (the parent), and no close clears it.
-  let ownerTurn: string | undefined;
-  const ownerStack: (string | undefined)[] = [];
-  const trackOwner = (ev: AgEvent): void => {
-    const turnId = (ev as { turnId?: string }).turnId;
-    switch (ev.type) {
-      case "turn.start":
-      case "message.start":
-        if (turnId !== undefined) ownerTurn = turnId;
-        break;
-      case "subagent.start":
-        ownerStack.push(ownerTurn);
-        ownerTurn = turnId;
-        break;
-      case "subagent.done":
-        ownerTurn = ownerStack.length > 0 ? ownerStack.pop() : (ev as { parentTurnId?: string }).parentTurnId;
-        break;
-      default:
-        break;
-    }
+  // The guard error's owner (INV-OWNER), as StreamAssembler finds it: the last opened of the turns still open, and while
+  // none is open, the one that was last-opened before. Replayed from the events that the consumer has seen.
+  const closedTurns = new Remembered<true>(KEPT);
+  let lastOpened: string | undefined;
+  const ownerTurn = (): string | undefined => [...openTurns].at(-1) ?? lastOpened;
+  const close = (turnId: string): void => {
+    if (openTurns.size === 1 && openTurns.has(turnId)) lastOpened = turnId;
+    openTurns.delete(turnId);
+    closedTurns.set(turnId, true);
   };
 
   const track = (ev: AgEvent): void => {
-    trackOwner(ev);
     const turnId = (ev as { turnId?: string }).turnId;
     const id = (ev as { id?: string }).id;
     switch (ev.type) {
@@ -164,20 +223,18 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
         break;
       case "turn.start":
       case "subagent.start":
-        if (turnId !== undefined) {
-          openTurns.add(turnId);
-          lastTurn = turnId;
-        }
+        // A turn that is closed stays closed: such a start only adds to its record.
+        if (turnId !== undefined && closedTurns.get(turnId) === undefined) openTurns.add(turnId);
         break;
       case "turn.done":
       case "turn.error":
       case "turn.abort": {
-        const closed = turnId ?? lastTurn;
-        if (closed !== undefined) openTurns.delete(closed);
+        const closed = turnId ?? ownerTurn();
+        if (closed !== undefined) close(closed);
         break;
       }
       case "subagent.done":
-        if (turnId !== undefined) openTurns.delete(turnId);
+        if (turnId !== undefined) close(turnId);
         break;
       default:
         break;
@@ -196,23 +253,81 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
   const remember = (native: unknown): unknown => {
     if (opts.remember === undefined) return native;
     try {
-      return opts.remember(isJsonValue(native) ? toJsonValue(native) : native);
+      return opts.remember(ownIfJsonValue(native));
     } catch {
       return native;
     }
   };
 
-  const rebuild = (): void => {
+  /** One native, or as many of the journal as belong to one push, for the spares. Their events are dropped. */
+  const driveSpares = (natives: readonly unknown[]): void => {
+    if (spares === undefined) return;
+    spares.inners = spares.inners.filter((spare) => {
+      try {
+        for (const n of natives) step(spare, n);
+        return true;
+      } catch {
+        return false; // the working inner took it, so this one is no true copy
+      }
+    });
+  };
+
+  const accepted = (native: unknown): void => {
+    if (spares !== undefined && spares.driven === undefined) return driveSpares([native]);
+    journal.push(native);
     try {
-      inner = createInner();
-      for (const n of journal) inner.push(n);
+      journalSize += sizeOf(native, JOURNAL_SIZE);
     } catch {
-      // Double fault: keep the partly rebuilt inner; the error is still emitted.
+      // A value by reference (`normalize: false`) with a getter that throws. The number of natives still limits it.
+    }
+    if (spares === undefined) {
+      if (journal.length < JOURNAL_NATIVES && journalSize < JOURNAL_SIZE) return;
+      spares = { inners: Array.from({ length: spareCount }, () => make(false)), driven: 0 };
+    }
+    const from = spares.driven ?? 0;
+    const to = Math.min(from + FILL_PER_PUSH, journal.length);
+    driveSpares(journal.slice(from, to));
+    // What all of them have seen is still needed until the end: a rebuild before that starts at the first native.
+    spares.driven = to;
+    if (to === journal.length) {
+      spares.driven = undefined;
+      journal = [];
+      journalSize = 0;
     }
   };
 
+  /** False: there is nothing left to go on with. */
+  const rebuild = (): boolean => {
+    if (spares !== undefined && spares.driven === undefined) {
+      const spare = spares.inners.shift();
+      if (spare === undefined) return false;
+      inner = spare;
+      inner.role.working = true;
+      return true;
+    }
+    try {
+      inner = make(false);
+      for (const n of journal) step(inner, n);
+    } catch {
+      // Double fault: keep the partly rebuilt inner; the error is still emitted.
+    }
+    inner.role.working = true;
+    return true;
+  };
+
+  /** The closes of INV-FLUSH, from what the consumer has seen open. The reason says who ended the stream: the package,
+   *  which can no longer map it, or its own end. */
+  const closeAll = (reason: "normalizer-stopped" | "stream-truncated"): AgEvent[] => {
+    const out: AgEvent[] = [];
+    for (const id of openMessages.keys()) out.push({ type: "message.end", seq: ++lastSeq, id });
+    for (const turnId of [...openTurns].reverse()) out.push({ type: "turn.abort", seq: ++lastSeq, turnId, reason });
+    openMessages.clear();
+    openTurns.clear();
+    return out;
+  };
+
   const guardError = (err: unknown): AgEvent => {
-    const turnId = ownerTurn;
+    const turnId = ownerTurn();
     // Key order as StreamAssembler.emit() builds it ({...ev, turnId, seq}), so
     // this error serializes byte-for-byte like an assembler-emitted guard
     // error (vercel-ai's, and google-adk's in 0.6.x).
@@ -230,35 +345,33 @@ export function withAtomicPush(createInner: () => Normalizer, opts: AtomicPushOp
 
   return {
     push(native: unknown): AgEvent[] {
+      if (ended) return [];
       try {
-        const n: unknown = normalize ? toJsonValueSafe(native, opts.errorMessages === false ? { errorMessages: false } : {}) : native;
-        // One copy, taken BEFORE the inner sees it: toJsonValueSafe hands plain
-        // JSON back as the host's own object, so without it an event the inner
+        // One copy, taken BEFORE the inner sees it: without it an event the inner
         // builds could share a node with the native, and a host mutating its
         // native after push() would change an event already delivered. The
         // journal keeps the same copy for a rebuild.
-        const owned: unknown = normalize || isJsonValue(n) ? toJsonValue(n as JsonValue) : n;
+        const owned: unknown = normalize ? ownJsonValue(native, opts.errorMessages === false ? { errorMessages: false } : {}) : ownIfJsonValue(native);
         const evs = inner.push(owned);
-        journal.push(remember(owned));
+        accepted(remember(owned));
+        justFlushed = false;
         return deliver(evs);
       } catch (err) {
-        rebuild();
-        return [guardError(err)];
+        if (rebuild()) return [guardError(err)];
+        ended = true;
+        return [guardError(err), ...closeAll("normalizer-stopped")];
       }
     },
     flush(): AgEvent[] {
+      if (ended) return [];
       try {
-        return deliver(inner.flush());
+        const evs = inner.flush();
+        if (!justFlushed) accepted(FLUSH);
+        justFlushed = true;
+        return deliver(evs);
       } catch (err) {
-        rebuild();
-        const out: AgEvent[] = [guardError(err)];
-        for (const id of openMessages.keys()) out.push({ type: "message.end", seq: ++lastSeq, id });
-        for (const turnId of [...openTurns].reverse()) {
-          out.push({ type: "turn.abort", seq: ++lastSeq, turnId, reason: "stream-truncated" });
-        }
-        openMessages.clear();
-        openTurns.clear();
-        return out;
+        ended = true;
+        return [guardError(err), ...closeAll("stream-truncated")];
       }
     },
   };

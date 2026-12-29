@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { isDeepStrictEqual } from "node:util";
-import { checkAgInput } from "./input-check.js";
-import { AGJSON_VERSION } from "./agjson.js";
+import { checkAgInput as check } from "./input-check.js";
+import { AgInput, AGJSON_VERSION, type JsonValue } from "./agjson.js";
 
-const ENV = { protocol: "agjson", version: AGJSON_VERSION, threadId: "th", turnId: "t" };
+/** Every input in this file is one of an earlier revision, which a receiver serves by that revision's own rules. */
+const EARLIER = "1.0.0-rc.8";
+const checkAgInput = (raw: unknown) => check(raw, { serves: [EARLIER] });
+
+const ENV = { protocol: "agjson", version: EARLIER, threadId: "th", turnId: "t" };
 const start = (extra: Record<string, unknown>) => ({ ...ENV, kind: "start", messages: [], ...extra });
 const reject = (raw: unknown) => {
   const r = checkAgInput(raw);
@@ -60,7 +64,7 @@ describe("checkAgInput — draft.4 §0.2, workspace#20 decision 6 (§10 item N, 
   it("(8) another major version → major-mismatch at [version], checked before anything else", () => {
     expect(reject({ ...ENV, version: "2.0.0", kind: "start", messages: [] })).toEqual({ code: "major-mismatch", path: ["version"] });
     expect(reject({ ...ENV, version: "2.0.0", kind: "zz" })).toEqual({ code: "major-mismatch", path: ["version"] });
-    expect(checkAgInput({ ...ENV, version: "1.9.0", kind: "start", messages: [] }).ok).toBe(true);
+    expect(check({ ...ENV, version: "1.9.0", kind: "start", messages: [] }).ok).toBe(true);
     expect(reject({ ...ENV, version: "latest", kind: "start", messages: [] })).toEqual({ code: "malformed", path: ["version"] });
   });
 
@@ -293,7 +297,7 @@ function revoked(target: object): object {
 }
 
 describe("checkAgInput never throws, whatever it is given", () => {
-  const input = { protocol: "agjson", version: AGJSON_VERSION, threadId: "th", turnId: "t", kind: "start", messages: [{ id: "m", role: "user", content: [{ type: "text", text: "a" }] }] };
+  const input = { protocol: "agjson", version: EARLIER, threadId: "th", turnId: "t", kind: "start", messages: [{ id: "m", role: "user", content: [{ type: "text", text: "a" }] }] };
 
   it("an input that can't be read is malformed", () => {
     for (const v of [revoked({}), revoked([]), breaksAtRead(input, 0)]) expect(checkAgInput(v)).toMatchObject({ ok: false, code: "malformed", path: [] });
@@ -307,5 +311,117 @@ describe("checkAgInput never throws, whatever it is given", () => {
       if (r.ok) expect(r.input).toEqual(input);
     }
     expect([...seen].sort()).toEqual([false, true]);
+  });
+});
+
+describe("an input of this revision", () => {
+  const NOW = { ...ENV, version: AGJSON_VERSION };
+  const text = { id: "m", role: "user", content: [{ type: "text", text: "x" }] };
+  const answer = { askId: "a", status: "resolved" };
+  const result = { toolCallId: "c", content: [] };
+  const verdict = (raw: object, known: string[] = []): string => {
+    const r = check({ ...NOW, ...raw }, { implements: known });
+    return r.ok ? "ok" : `${r.code} ${r.path.join(".")}${r.entries ? ` [${r.entries}]` : ""}`;
+  };
+  it.each<[string, object]>([
+    ["ok", { kind: "start", messages: [text] }],
+    ["ok", { kind: "start", inputId: "A-1_b.c", messages: [text], run: { model: "m" } }],
+    ["ok", { kind: "send", inputId: "i", messages: [text] }],
+    ["ok", { kind: "send", inputId: "i", forInputId: "h", answers: [answer], results: [result], messages: [text] }],
+    ["ok", { kind: "stop", inputId: "i", target: { type: "inputs", inputIds: ["a", "b"] } }],
+    ["ok", { kind: "stop", inputId: "i", target: { type: "thread" } }],
+    ["ok", { kind: "interject", inputId: "i", intoInputId: "h", messages: [text] }],
+    ["malformed ", { kind: "send", inputId: "i" }],
+    ["malformed forInputId", { kind: "send", inputId: "i", answers: [answer] }],
+    ["malformed forInputId", { kind: "send", inputId: "i", results: [result], messages: [text] }],
+    ["malformed inputId", { kind: "send", messages: [text] }],
+    ["malformed inputId", { kind: "start", inputId: "", messages: [] }],
+    ["malformed inputId", { kind: "start", inputId: "a b", messages: [] }],
+    ["malformed inputId", { kind: "start", inputId: "a\n", messages: [] }],
+    ["malformed inputId", { kind: "start", inputId: "x".repeat(129), messages: [] }],
+    ["malformed forInputId", { kind: "send", inputId: "i", forInputId: "é", answers: [answer] }],
+    ["malformed target.inputIds", { kind: "stop", inputId: "i", target: { type: "inputs", inputIds: [] } }],
+    ["malformed target.inputIds.1", { kind: "stop", inputId: "i", target: { type: "inputs", inputIds: ["a", "b/c"] } }],
+    ["unknown-value target.type", { kind: "stop", inputId: "i", target: { type: "all" } }],
+    ["malformed target", { kind: "stop", inputId: "i" }],
+    ["malformed messages", { kind: "interject", inputId: "i", intoInputId: "h", messages: [] }],
+    ["malformed intoInputId", { kind: "interject", inputId: "i", messages: [text] }],
+    ["malformed threadId", { kind: "start", threadId: "", messages: [] }],
+    ["unknown-value kind", { kind: "resume", answers: [answer] }],
+    ["unknown-value kind", { kind: "tool-result", results: [result] }],
+    ["unknown-value answers.0.status", { kind: "send", inputId: "i", forInputId: "h", answers: [{ askId: "a", status: "maybe" }] }],
+  ])("%s: %j", (expected, raw) => {
+    expect(verdict(raw)).toBe(expected);
+  });
+  it("comes back with every member, also one that nobody knows", () => {
+    const raw = { ...NOW, kind: "send", inputId: "i", forInputId: "h", answers: [{ ...answer, later: 1 }], uiActions: [7] };
+    expect(check(raw)).toEqual({ ok: true, input: raw });
+  });
+  it("a send with an empty list of messages and neither answers nor results is malformed there", () => {
+    for (const more of [{}, { answers: [] }, { results: [] }, { answers: [], results: [] }]) expect(verdict({ kind: "send", inputId: "i", messages: [], ...more })).toBe("malformed messages");
+    expect(verdict({ kind: "send", inputId: "i", forInputId: "h", messages: [], answers: [answer] })).toBe("ok");
+    for (const list of ["answers", "results"]) {
+      expect(verdict({ kind: "send", inputId: "i", [list]: [] })).toBe(`malformed ${list}`);
+      expect(verdict({ kind: "send", inputId: "i", forInputId: "h", [list]: [] })).toBe("malformed forInputId");
+    }
+  });
+  it("two answers to one question are malformed at the later one's askId", () => {
+    const send = (...ids: string[]) => ({ kind: "send", inputId: "i", forInputId: "h", answers: ids.map((askId) => ({ askId, status: "resolved" })) });
+    expect(verdict(send("a", "a"))).toBe("malformed answers.1.askId");
+    expect(verdict(send("a", "b", "c", "b", "a"))).toBe("malformed answers.3.askId");
+    expect(verdict(send("a", "b"))).toBe("ok");
+  });
+  it("the schema and the check agree", () => {
+    for (const raw of [{ kind: "send", inputId: "i" }, { kind: "send", inputId: "i", answers: [answer] }, { kind: "send", inputId: "i", messages: [] }, { kind: "start", messages: [], require: [] }]) expect(AgInput.safeParse({ ...NOW, ...raw }).success, JSON.stringify(raw)).toBe(verdict(raw, ["x"]) === "ok");
+  });
+
+  describe("what the sender requires", () => {
+    const send = { kind: "send", inputId: "i", messages: [text] };
+    it("is judged in three steps: the list, what is not implemented, what is not there", () => {
+      for (const require of [[], "answers", [""], ["a", "a"], [1], {}, null]) expect(verdict({ ...send, require })).toBe("malformed require");
+      expect(verdict({ ...send, require: ["messages", "answers", "ext.acme.x"] }, ["messages"])).toBe("not-implemented require [answers,ext.acme.x]");
+      expect(verdict({ ...send, require: ["messages", "answers"] }, ["messages", "answers"])).toBe("malformed require.1");
+      expect(verdict({ ...send, require: ["messages", "ext.acme.x"] }, ["messages", "ext.acme.x"])).toBe("ok");
+    });
+    it("a receiver that says nothing of itself implements nothing", () => {
+      expect(check({ ...NOW, ...send, require: ["messages"] })).toEqual({ ok: false, code: "not-implemented", path: ["require"], entries: ["messages"] });
+    });
+    it("comes before the rest of the input, and after the version", () => {
+      expect(verdict({ kind: "zz", require: ["later"] })).toBe("not-implemented require [later]");
+      expect(verdict({ kind: "zz", version: "2.0.0", require: ["later"] })).toBe("major-mismatch version");
+    });
+  });
+
+  it("an earlier revision is served only by its exact name, and by its own rules", () => {
+    const old = { ...ENV, kind: "resume", threadId: "", answers: [answer], require: ["later"] };
+    expect(check(old, { serves: [EARLIER] })).toEqual({ ok: true, input: old, revision: EARLIER });
+    expect(check(old)).toMatchObject({ ok: false, code: "not-implemented" });
+    for (const version of ["1.0.0-rc.7", "1.0.0", "constructor"]) expect(check({ ...old, version, require: undefined }, { serves: [EARLIER, "1.0.0", "constructor"] })).toMatchObject({ ok: false });
+    expect(check({ ...ENV, kind: "send", inputId: "i", messages: [text] }, { serves: [EARLIER] })).toMatchObject({ code: "unknown-value", path: ["kind"] });
+    const action: JsonValue = { surface: "a2ui", surfaceId: "s", a2uiMessage: "action", name: "n", sourceComponentId: "c", timestamp: "t", context: {}, wantResponse: true };
+    const ui = { ...ENV, kind: "resume", uiActions: [action] };
+    expect(check({ ...ui, version: "1.0.0-draft.8" }, { serves: ["1.0.0-draft.8"] }).ok).toBe(true);
+    expect(check(ui, { serves: [EARLIER] })).toMatchObject({ ok: false, path: ["uiActions", 0, "actionId"] });
+  });
+});
+
+describe("an input of the revision before this one", () => {
+  const before = { protocol: "agjson", version: "1.0.0-rc.9", turnId: "t2" };
+  const says = [{ id: "m1", role: "user", content: [{ type: "text", text: "Hi" }] }];
+  const serves = ["1.0.0-rc.9"];
+  // An app with its older client has to be served until everybody has the new one.
+  it.each<[string, object, object]>([
+    ["a start with an empty `threadId`", { ...before, threadId: "", kind: "start", messages: says }, { code: "malformed", path: ["threadId"] }],
+    ["a resume with answers", { ...before, threadId: "t", kind: "resume", answers: [{ askId: "q", status: "resolved" }] }, { code: "unknown-value", path: ["kind"] }],
+    ["a tool's result", { ...before, threadId: "t", kind: "tool-result", results: [{ toolCallId: "c", content: [] }] }, { code: "unknown-value", path: ["kind"] }],
+  ])("%s is taken where the app serves it, and refused where it doesn't", (_name, body, refusal) => {
+    expect(check(body, { serves })).toMatchObject({ ok: true, revision: "1.0.0-rc.9" });
+    expect(check(body)).toMatchObject({ ok: false, ...refusal });
+  });
+  it("a plain start is taken either way, and as its own revision where the app serves that", () => {
+    const body = { ...before, threadId: "t", kind: "start", messages: says };
+    expect(check(body)).toMatchObject({ ok: true });
+    expect(check(body)).not.toHaveProperty("revision");
+    expect(check(body, { serves })).toMatchObject({ ok: true, revision: "1.0.0-rc.9" });
   });
 });

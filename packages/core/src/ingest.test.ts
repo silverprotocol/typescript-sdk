@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AgEvent, JsonValue } from "./agjson.js";
 import { ingestAgEvent, ingestAgEvents, type AgIngestReject } from "./ingest.js";
+import { omittedFrom } from "./omitted.js";
+import { type AgRecordReport, readStoredAgMessages } from "./record.js";
 import { Reducer } from "./reduce.js";
 
 describe("ingestAgEvent — consumer-lenient posture (SPEC §0.2)", () => {
@@ -403,4 +405,112 @@ describe("ingest never throws, whatever it is given", () => {
     }
     expect([...seen].sort()).toEqual(["ext.agjson.ignored", "message.metadata", "none"]);
   });
+});
+
+describe("ingest reads a snapshot and a tool result element by element", () => {
+  const odd = { type: "hologram", beam: [1] };
+  const text = (words: string, more: object = {}): object => ({ type: "text", text: words, ...more });
+  const message = (id: string, ...content: object[]): object => ({ id, role: "assistant", content, zzTop: 1 });
+  const read = (event: object): AgEvent => ingestAgEvent(event as unknown as JsonValue)!;
+  const places = (event: AgEvent): string[] => omittedFrom(event).map(({ path }) => path.join("."));
+  /** Puts each value back at its place, in the order given. */
+  const rebuilt = (event: AgEvent): unknown => {
+    const root = structuredClone(event);
+    for (const { path, raw } of omittedFrom(event)) {
+      let at: unknown = root;
+      for (const key of path.slice(0, -1)) at = (at as Record<string | number, unknown>)[key];
+      (at as unknown[]).splice(path.at(-1) as number, 0, raw);
+    }
+    return root;
+  };
+  const snapshot = {
+    type: "messages.snapshot", seq: 3, zzOwn: { a: 1 },
+    messages: [message("m1", text("a", { zz: 1 }), odd, { type: "tool-result", toolCallId: "c", content: [odd, text("r")] }), { id: "m2", role: "robot", content: [] }, message("m3", odd)],
+    memory: [{ id: "x", scope: "zz", value: 1 }, { id: "y", scope: "thread", value: 1 }],
+    artifacts: [{ artifactId: "a1", turnId: "t", threadId: "h", parts: [text("p"), odd] }, { artifactId: "a2", turnId: "t", threadId: "h", parts: [] }],
+  };
+
+  it("a snapshot keeps all that can be read, and says what is missing and where", () => {
+    const event = read(snapshot);
+    expect(event).toEqual({
+      ...snapshot,
+      messages: [message("m1", text("a", { zz: 1 }), { type: "tool-result", toolCallId: "c", content: [text("r")] }), message("m3")],
+      memory: [snapshot.memory[1]],
+      artifacts: [{ artifactId: "a1", turnId: "t", threadId: "h", parts: [text("p")] }, { artifactId: "a2", turnId: "t", threadId: "h", parts: [] }],
+    });
+    expect(Object.keys(event)).toEqual(Object.keys(snapshot));
+    expect(places(event)).toEqual(["messages.0.content.1", "messages.0.content.2.content.0", "messages.1", "messages.2.content.0", "memory.0", "artifacts.0.parts.1"]);
+    expect(rebuilt(event)).toEqual(snapshot);
+  });
+  it("a tool result keeps its other blocks", () => {
+    const event = { type: "tool.done", seq: 4, toolCallId: "c", outcome: "error", content: [odd, text("r"), odd], structuredContent: { a: 1 }, zz: 1 };
+    expect(read(event)).toEqual({ ...event, content: [text("r")] });
+    expect(rebuilt(read(event))).toEqual(event);
+    expect(read({ ...event, content: [odd] })).toMatchObject({ type: "tool.done", content: [] });
+  });
+  it("what can be read whole has no omissions, and neither has a copy", () => {
+    expect(omittedFrom(read({ type: "tool.done", seq: 1, toolCallId: "c", outcome: "ok", content: [text("r")] }))).toEqual([]);
+    expect(omittedFrom(structuredClone(read(snapshot)))).toEqual([]);
+  });
+  it.each<[string, object]>([
+    ["messages of which none can be read", { ...snapshot, messages: [{ id: "m2", role: "robot", content: [] }, 7] }],
+    ["messages that is no list", { ...snapshot, messages: { 0: snapshot.messages[0] } }],
+    ["memory that is no list", { ...snapshot, memory: "x" }],
+    ["artifacts that is no list", { ...snapshot, artifacts: {} }],
+    ["a turn that can't be read", { ...snapshot, turns: [{ turnId: 7 }] }],
+    ["an artifact without its id", { ...snapshot, artifacts: [{ turnId: "t", threadId: "h", parts: [odd] }] }],
+    ["parts that is no list", { ...snapshot, artifacts: [{ artifactId: "a", turnId: "t", threadId: "h", parts: 1 }] }],
+    ["another member of a tool result", { type: "tool.done", seq: 3, toolCallId: "c", outcome: "zz", content: [odd] }],
+    ["a tool result without content", { type: "tool.done", seq: 3, toolCallId: "c", outcome: "ok" }],
+    ["a block in an event of its own", { type: "content.block", seq: 3, messageId: "m", block: { type: "tool-result", toolCallId: "c", content: [odd] } }],
+    ["a part of an artifact's own event", { type: "artifact.delta", seq: 3, artifactId: "a", parts: [odd] }],
+  ])("%s: the whole event is ignored", (_, event) => {
+    expect(read(event)).toEqual({ type: "ext.agjson.ignored", seq: 3, ignoredType: (event as { type: string }).type, raw: event });
+    expect(omittedFrom(read(event))).toEqual([]);
+  });
+  it("messages that is empty, and a message that lost all its blocks, are read", () => {
+    expect(read({ ...snapshot, messages: [] })).toMatchObject({ type: "messages.snapshot", messages: [] });
+    expect(read({ ...snapshot, messages: [message("m", odd)] })).toMatchObject({ messages: [{ id: "m", content: [] }] });
+  });
+  it("tells the caller once, and a callback that throws does no harm", () => {
+    const told: [AgEvent, readonly AgRecordReport[]][] = [];
+    const events = ingestAgEvents([snapshot, { type: "x", seq: 4 }] as unknown as JsonValue[], { onOmit: (event, omitted) => { told.push([event, omitted]); throw new Error("host"); } });
+    expect(events).toHaveLength(2);
+    expect(told).toEqual([[events[0], omittedFrom(events[0]!)]]);
+  });
+  it("shares nothing with what it was given, and changes nothing of it", () => {
+    const before = structuredClone(snapshot);
+    const event = read(snapshot) as unknown as { messages: { content: { text: string }[] }[]; zzOwn: { a: number } };
+    event.messages[0]!.content[0]!.text = "changed";
+    event.zzOwn.a = 2;
+    (omittedFrom(event as unknown as AgEvent)[0]!.raw as { beam: number[] }).beam.push(2);
+    expect(snapshot).toEqual(before);
+  });
+  it("a client that waits for a reload goes on with such a snapshot", () => {
+    const client = new Reducer();
+    for (const one of [{ type: "turn.start", seq: 0, turnId: "t", threadId: "h" }, { type: "state.delta", seq: 2, delta: [] }]) client.push(read(one));
+    expect(client.needsResync).toBe(true);
+    client.push(read({ type: "messages.snapshot", seq: 3, messages: snapshot.messages }));
+    expect(client.needsResync).toBe(false);
+    expect(client.result().messages.map(({ id }) => id)).toEqual(["m1", "m3"]);
+  });
+  it("a value that throws when it is read, and one that is too deep, are ignored whole", () => {
+    let calls = 0;
+    const evil = { ...snapshot, get memory(): unknown { if (++calls > 1) throw new Error("no"); return [odd]; } };
+    expect(read(evil).type).toBe("ext.agjson.ignored");
+    let deep: object = odd;
+    for (let i = 0; i < 2000; i++) deep = { type: "tool-result", toolCallId: "c", content: [deep] };
+    expect(read({ type: "tool.done", seq: 1, toolCallId: "c", outcome: "ok", content: [deep] }).type).toBe("ext.agjson.ignored");
+  });
+});
+
+describe("a very long list", () => {
+  it("of unreadable parts is reported part by part, and doesn't throw", () => {
+    const parts = Array.from({ length: 150_000 }, () => ({ type: "later" }));
+    const { value, reports } = readStoredAgMessages([{ id: "m", role: "assistant", content: [{ type: "tool-result", toolCallId: "c", content: parts }] }]);
+    expect(value).toHaveLength(1);
+    expect(reports).toHaveLength(150_000);
+    const event = ingestAgEvent({ type: "messages.snapshot", seq: 0, messages: [{ id: "m", role: "assistant", content: parts }] });
+    expect(event).toBeDefined();
+  }, 60_000);
 });

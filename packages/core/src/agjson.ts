@@ -324,8 +324,7 @@ export const AgPausedAsk = z.object({
   metadata: AgMeta.optional(),
   requestState: z.string().optional(),
   inputKey: z.string().optional(),
-  resumeBinding: z.enum(["id", "positional"]).optional(),
-  ordinal: z.number().optional(),
+  duringRun: z.boolean().optional(), // the host takes the answer while the run goes on (spec §7)
   token: z.string().optional(),
   expiresAt: z.string().optional(),
 });
@@ -344,7 +343,6 @@ export const AgHitlAnswer = z
     reply: JsonValue.optional(),
     grantModeId: z.string().optional(),
     reason: z.string().optional(),
-    ordinal: z.number().optional(),
     token: z.string().optional(),
     requestState: z.string().optional(),
   })
@@ -444,14 +442,16 @@ export type AgBlock =
       description?: string;
       mimeType?: string;
       size?: number;
+      providerMetadata?: AgProviderMeta;
       annotations?: AgAnnotations;
       _meta?: AgMeta;
     }
-  | { type: "code"; language: string; code: string; annotations?: AgAnnotations; _meta?: AgMeta }
+  | { type: "code"; language: string; code: string; providerMetadata?: AgProviderMeta; annotations?: AgAnnotations; _meta?: AgMeta }
   | {
       type: "code-result";
       outcome: "ok" | "failed" | "deadline_exceeded";
       output: string;
+      providerMetadata?: AgProviderMeta;
       annotations?: AgAnnotations;
       _meta?: AgMeta;
     }
@@ -490,6 +490,7 @@ export type AgBlock =
       title?: string; // provider/model-supplied tool title (Vercel)
       toolMetadata?: AgMeta; // per-tool metadata bag (Vercel)
       itemId?: string; // OpenAI Responses fc_ item id; DISTINCT from toolCallId (replay-load-bearing)
+      approvalCallId?: string; // the toolCallId of the call that carried the approval request whose approval released this one; it can name a call the fold does not hold
       providerCallIndex?: number; // Gemini null-id parallel-call positional index (replay-load-bearing, §8)
       uiVisibility?: ("model" | "app")[]; // MCP Apps access-control scope (from tool's _meta.ui.visibility)
     } & BlockMeta)
@@ -507,6 +508,7 @@ export type AgBlock =
       toolMetadata?: AgMeta; // per-tool metadata bag (Vercel)
       dynamic?: boolean; // Vercel dynamic-vs-static tool distinction
       pendingInput?: AgPendingInput; // MCP MRTR carrier when outcome==="input_required"
+      executedInput?: JsonValue; // the arguments that the call ran with, where the framework's result states them
       preliminary?: boolean; // set when the result is partial/kept-open (tool.done.more:true); cleared by the final tool.done
       isError?: boolean; // MCP-frozen field, kept verbatim (derived: outcome==="error")
       providerMetadata?: AgProviderMeta;
@@ -514,7 +516,9 @@ export type AgBlock =
       _meta?: AgMeta;
     }
   | { type: "data"; name: string; id?: string; data: JsonValue; transient?: boolean; annotations?: AgAnnotations; _meta?: AgMeta }
-  | { type: "provider-raw"; vendor: string; raw: JsonValue; annotations?: AgAnnotations; _meta?: AgMeta };
+  // LAST-resort carry of a native value without a typed target. `partial: true`: `raw` is the normalizer's notice for a
+  // part of a kind it does not know, and not that part; an absent `partial` never says that `raw` is the original.
+  | ({ type: "provider-raw"; vendor: string; raw: JsonValue; partial?: boolean } & BlockMeta);
 
 // Per-block optional side-channel fields, spread into each arm (spec §2).
 const blockMeta = {
@@ -539,7 +543,7 @@ const blockAnno = {
  * element, while `safeParse` lists every one.
  */
 export const AgResourceLinkBlock = z.object({
-  ...blockAnno,
+  ...blockMeta,
   type: z.literal("resource-link"),
   uri: z.string(),
   name: z.string().optional(),
@@ -564,9 +568,9 @@ export const AgBlock: z.ZodType<AgBlock> = z.lazy(() =>
     z.object({ ...blockMeta, type: z.literal("document"), source: AgSource, title: z.string().optional() }),
     z.object({ ...blockAnno, type: z.literal("resource"), resource: AgEmbeddedResource }),
     AgResourceLinkBlock,
-    z.object({ ...blockAnno, type: z.literal("code"), language: z.string(), code: z.string() }),
+    z.object({ ...blockMeta, type: z.literal("code"), language: z.string(), code: z.string() }),
     z.object({
-      ...blockAnno,
+      ...blockMeta,
       type: z.literal("code-result"),
       outcome: z.enum(["ok", "failed", "deadline_exceeded"]),
       output: z.string(),
@@ -609,6 +613,7 @@ export const AgBlock: z.ZodType<AgBlock> = z.lazy(() =>
       title: z.string().optional(),
       toolMetadata: AgMeta.optional(),
       itemId: z.string().optional(),
+      approvalCallId: z.string().optional(),
       providerCallIndex: z.number().optional(),
       uiVisibility: z.array(z.enum(["model", "app"])).optional(),
     }),
@@ -626,6 +631,7 @@ export const AgBlock: z.ZodType<AgBlock> = z.lazy(() =>
       toolMetadata: AgMeta.optional(),
       dynamic: z.boolean().optional(),
       pendingInput: AgPendingInput.optional(),
+      executedInput: JsonValue.optional(),
       preliminary: z.boolean().optional(),
       isError: z.boolean().optional(),
       providerMetadata: AgProviderMeta.optional(),
@@ -640,7 +646,7 @@ export const AgBlock: z.ZodType<AgBlock> = z.lazy(() =>
       data: JsonValue,
       transient: z.boolean().optional(),
     }),
-    z.object({ ...blockAnno, type: z.literal("provider-raw"), vendor: z.string(), raw: JsonValue }),
+    z.object({ ...blockMeta, type: z.literal("provider-raw"), vendor: z.string(), raw: JsonValue, partial: z.boolean().optional() }),
   ]),
 );
 
@@ -649,13 +655,17 @@ export const AgBlock: z.ZodType<AgBlock> = z.lazy(() =>
 // (a partial value emitted before parking). `{type:"aborted"}` is turn.abort's
 // dedicated marker (symmetric with the error arm) — taskState is verbatim-A2A
 // only and is NEVER reducer-invented.
+/** A call of the turn that has no result and that the framework left to its caller. A member that a later revision adds is
+ *  no fault here, as in the other shapes. */
+export const AgOpenCall = z.object({ toolCallId: z.string() });
+export type AgOpenCall = z.infer<typeof AgOpenCall>;
 export const AgOutcome = z.discriminatedUnion("type", [
   z.object({ type: z.literal("success"), result: JsonValue.optional() }),
   // retriable (draft.5): the producer's judgement, recorded from turn.error; absent = unstated, not false.
   z.object({ type: z.literal("error"), message: z.string(), code: z.string().optional(), retriable: z.boolean().optional() }),
   z.object({ type: z.literal("rejected"), reason: z.string().optional() }),
   z.object({ type: z.literal("aborted"), reason: z.string().optional() }),
-  z.object({ type: z.literal("paused"), asks: z.array(AgPausedAsk), result: JsonValue.optional() }),
+  z.object({ type: z.literal("paused"), asks: z.array(AgPausedAsk), openCalls: z.array(AgOpenCall).optional(), result: JsonValue.optional() }),
 ]);
 export type AgOutcome = z.infer<typeof AgOutcome>;
 
@@ -761,6 +771,10 @@ export type AgCapabilities = z.infer<typeof AgCapabilities>;
 export const AgTurnRecord = z.object({
   turnId: z.string(),
   parentTurnId: z.string().optional(),
+  // A nested turn only, from its subagent.start: the tool call that started it, and its agent.
+  toolCallId: z.string().optional(),
+  agentId: z.string().optional(),
+  agentName: z.string().optional(),
   threadId: z.string(),
   outcome: AgOutcome.optional(),
   finishReason: AgFinishReason.optional(),
@@ -793,6 +807,7 @@ export const AgTurnRecord = z.object({
     safety: z.array(AgSafety).optional(),
   })).optional(), // guardrail evaluations folded from guardrail.result events (A2-additive)
   capabilities: AgCapabilities.optional(), // agent's AgCapabilities folded from agent.capabilities (first-turn negotiation; spec §5)
+  inputIds: z.array(z.string()).optional(), // the inputs this turn was opened for, folded from turn.start.inputIds
 });
 export type AgTurnRecord = z.infer<typeof AgTurnRecord>;
 
@@ -813,6 +828,37 @@ export const AgMemoryRecord = z.object({
 });
 export type AgMemoryRecord = z.infer<typeof AgMemoryRecord>;
 
+// How an input stands (spec §4): a host's report on one input. An omitted list is not reported, never empty.
+// `running` and `asks` name work and asks, and carry no state.
+export const AgRunningWork = z.object({ id: z.string(), toolCallId: z.string().optional() });
+export type AgRunningWork = z.infer<typeof AgRunningWork>;
+export const AgOpenAsk = z.object({ askId: z.string() });
+export type AgOpenAsk = z.infer<typeof AgOpenAsk>;
+export const AgInputStanding = z.object({
+  inputId: z.string(),
+  reportNumber: z.number().int({ abort: true }).nonnegative({ abort: true }), // orders the reports on this input; it is no seq
+  turnIds: z.array(z.string()).optional(),
+  running: z.array(AgRunningWork).optional(),
+  asks: z.array(AgOpenAsk).optional(),
+  read: z.boolean().optional(), // an `interject` only: whether the run took its messages, as far as the framework says (spec §3.7)
+});
+export type AgInputStanding = z.infer<typeof AgInputStanding>;
+/** The landing record of `input.update`, keyed by `inputId`. */
+export const AgInputRecord = z.object({ ...AgInputStanding.shape, threadId: z.string() });
+export type AgInputRecord = z.infer<typeof AgInputRecord>;
+
+/** The landing record of `tool.late.result`, keyed by (`toolCallId`, `resultMessageId`): how work that a call started
+ *  ended, after the call's own result. */
+export const AgLateResult = z.object({
+  threadId: z.string(),
+  toolCallId: z.string(),
+  resultMessageId: z.string().optional(),
+  status: z.enum(["completed", "failed", "stopped", "unknown"]),
+  statusRaw: z.string().optional(),
+  content: z.array(AgBlock).optional(),
+});
+export type AgLateResult = z.infer<typeof AgLateResult>;
+
 // reduce() landing container (spec §2 / §5) — the well-typed return of the fold.
 export const AgReduceResult = z.object({
   messages: z.array(AgMessage),
@@ -820,6 +866,8 @@ export const AgReduceResult = z.object({
   memory: z.array(AgMemoryRecord), // memory side-channel (parallel to artifacts; required)
   turns: z.array(AgTurnRecord),
   state: JsonValue.optional(), // shared-state working copy (opaque, §11.1)
+  inputs: z.array(AgInputRecord).optional(), // input.update side-channel; omitted while the fold holds none
+  lateResults: z.array(AgLateResult).optional(), // tool.late.result side-channel; omitted while the fold holds none
 });
 export type AgReduceResult = z.infer<typeof AgReduceResult>;
 
@@ -926,7 +974,7 @@ export type AgRunConfig = z.infer<typeof AgRunConfig>;
 
 // The spec version this SDK implements (SPEC.md status line + §12). Consumers
 // reject a MAJOR mismatch and accept any same-major version (§12 negotiation).
-export const AGJSON_VERSION = "1.0.0-rc.9";
+export const AGJSON_VERSION = "1.0.0-rc.10";
 
 const agjsonWireVersion = z
   .string()
@@ -937,18 +985,7 @@ const agjsonWireVersion = z
 // Shared envelope fields on EVERY AgInput variant (spec §3). `state` = shared-
 // state echo (opaque, §11.1); `metadata` may carry namespaced runtime-replay
 // handles (LangGraph `langgraph/threadId` / `langgraph/checkpointId`, A50).
-export const AgInputEnvelope = z.object({
-  protocol: z.literal("agjson"),
-  version: agjsonWireVersion,
-  threadId: z.string(),
-  turnId: z.string(),
-  parentTurnId: z.string().optional(),
-  capabilities: AgClientCapabilities.optional(),
-  state: JsonValue.optional(),
-  metadata: AgMeta.optional(),
-});
-export type AgInputEnvelope = z.infer<typeof AgInputEnvelope>;
-const inputEnvelope = {
+const earlierEnvelope = {
   protocol: z.literal("agjson"),
   version: agjsonWireVersion,
   threadId: z.string(),
@@ -958,12 +995,29 @@ const inputEnvelope = {
   state: JsonValue.optional(),
   metadata: AgMeta.optional(),
 };
+const inputEnvelope = {
+  ...earlierEnvelope,
+  threadId: z.string().min(1, { abort: true }), // a receiver keys its record by it
+  // What the receiver has to apply for the input to be accepted at all (§3.3). input-check.ts judges it first.
+  require: z
+    .array(z.string())
+    .refine((entries) => entries.length > 0 && !entries.includes("") && new Set(entries).size === entries.length, { abort: true, message: "require is a list of one or more distinct names (spec §3.3)" })
+    .optional(),
+};
+export const AgInputEnvelope = z.object(inputEnvelope);
+export type AgInputEnvelope = z.infer<typeof AgInputEnvelope>;
+
+/** The id a sender gives an input: 1 to 128 of `A-Z a-z 0-9 . _ -`, such as a UUID. */
+export const AgInputId = z.string().regex(/^[A-Za-z0-9._-]{1,128}$/, { abort: true });
+export type AgInputId = z.infer<typeof AgInputId>;
 
 // ─── SURFACE INTERACTION (spec §3 / §6 / §11.8 un-merge) ─────────────────────
 // There is NO merged AgUiAction. A shared AgSurfaceEnvelope carries the
 // correlation fields at the AgJSON layer (§1.3, §4 surface addressing) and five
 // per-spec-faithful constructs (A2UI ×3, MCP Apps, OpenAI Apps) — each keeping
 // its OWN frozen field names — form AgSurfaceInteraction.
+// They stand only in `uiActions` of the earlier input kind `resume` (EARLIER_INPUTS), which a receiver still serves by
+// the schema of its own revision. No event of the output holds one.
 
 // Shared correlation envelope for ALL surface interactions (spec §3).
 export const AgSurfaceEnvelope = z.object({
@@ -989,19 +1043,18 @@ const surfaceEnvelope = {
 // = the A2UI resolved data-bindings — the SOLE sanctioned Record<string, unknown>
 // (map shape known: string keys; each value opaque per §0.1). `actionId` is
 // REQUIRED when `wantResponse` is true (§3).
-export const AgA2uiSurfaceAction = z
-  .object({
-    ...surfaceEnvelope,
-    surface: z.literal("a2ui"),
-    a2uiMessage: z.literal("action"),
-    name: z.string(),
-    sourceComponentId: z.string(),
-    timestamp: z.string(),
-    context: z.record(z.string(), z.unknown()),
-    wantResponse: z.boolean().optional(),
-    actionId: z.string().optional(),
-  })
-  .refine((v) => !(v.wantResponse === true && v.actionId === undefined), {
+const a2uiSurfaceAction = z.object({
+  ...surfaceEnvelope,
+  surface: z.literal("a2ui"),
+  a2uiMessage: z.literal("action"),
+  name: z.string(),
+  sourceComponentId: z.string(),
+  timestamp: z.string(),
+  context: z.record(z.string(), z.unknown()),
+  wantResponse: z.boolean().optional(),
+  actionId: z.string().optional(),
+});
+export const AgA2uiSurfaceAction = a2uiSurfaceAction.refine((v) => !(v.wantResponse === true && v.actionId === undefined), {
     abort: true,
     message: "wantResponse: true requires actionId (A2UI v1.0 action)",
     path: ["actionId"],
@@ -1133,6 +1186,11 @@ export const AgSurfaceInteraction = z.discriminatedUnion("surface", [
   AgOpenAiWidgetAction,
 ]);
 export type AgSurfaceInteraction = z.infer<typeof AgSurfaceInteraction>;
+const looseSurfaceInteraction = z.discriminatedUnion("surface", [
+  z.discriminatedUnion("a2uiMessage", [a2uiSurfaceAction, AgA2uiFunctionResponse, AgA2uiError]),
+  AgMcpAppViewMessage,
+  AgOpenAiWidgetAction,
+]);
 
 // A single client-executed tool-result flowing back IN (spec §3 `tool-result`
 // kind `results[]`). The INPUT-side counterpart of the tool-result block; carries
@@ -1158,28 +1216,104 @@ export const AgInputToolResult = z.object({
 });
 export type AgInputToolResult = z.infer<typeof AgInputToolResult>;
 
-// AgInput — the input envelope (spec §3): a discriminated union on `kind`
-// (start | resume | tool-result) over the shared AgInputEnvelope.
+// A list that a send can carry. An empty one carries nothing, as one that isn't there (spec §3).
+const sent = <T extends z.ZodType>(one: T) => z.array(one).optional();
+const hasAny = (...lists: (readonly unknown[] | undefined)[]): boolean => lists.some((list) => list !== undefined && list.length > 0);
+
+// AgInput — what a sender gives a host (spec §3): a discriminated union on `kind`
+// over the shared AgInputEnvelope.
 export const AgInput = z.discriminatedUnion("kind", [
   z.object({
     ...inputEnvelope,
     kind: z.literal("start"),
-    messages: z.array(AgMessage),
+    inputId: AgInputId.optional(), // the host supplies one when it is absent
+    messages: z.array(AgMessage), // new messages only, never the history
     run: AgRunConfig.optional(),
   }),
+  z
+    .object({
+      ...inputEnvelope,
+      kind: z.literal("send"),
+      inputId: AgInputId,
+      forInputId: AgInputId.optional(), // the input whose questions and calls `answers` and `results` are for
+      messages: sent(AgMessage),
+      answers: sent(AgHitlAnswer),
+      results: sent(AgInputToolResult),
+    })
+    .refine((v) => (v.forInputId !== undefined) === hasAny(v.answers, v.results), { abort: true, message: "an answer or a result names the input it is for, and nothing else does (spec §3)", path: ["forInputId"] })
+    .superRefine((v, ctx) => {
+      if (hasAny(v.messages, v.answers, v.results)) return;
+      // The first list that is there and empty.
+      const empty = (["messages", "answers", "results"] as const).filter((name) => v[name] !== undefined).slice(0, 1);
+      ctx.addIssue({ code: "custom", message: "a send carries a message, an answer or a result (spec §3)", path: empty, continue: false });
+    })
+    // Each answer is for another question. The later one of two is named, so that a sender knows which to take out.
+    .superRefine(({ answers = [] }, ctx) => {
+      const seen = new Set<string>();
+      const again = answers.findIndex(({ askId }) => seen.size === seen.add(askId).size);
+      if (again >= 0) ctx.addIssue({ code: "custom", message: "two answers to one question (spec §3)", path: ["answers", again, "askId"] });
+    }),
+  // Asks that work ends. Opens no turn.
   z.object({
     ...inputEnvelope,
-    kind: z.literal("resume"),
-    answers: z.array(AgHitlAnswer).optional(),
-    uiActions: z.array(AgSurfaceInteraction).optional(),
+    kind: z.literal("stop"),
+    inputId: AgInputId,
+    target: z.discriminatedUnion("type", [
+      z.object({ type: z.literal("inputs"), inputIds: z.array(AgInputId).min(1, { abort: true }) }),
+      z.object({ type: z.literal("thread") }), // every open input of the thread that this sender may stop
+    ]),
   }),
+  // A message into a run that is going on. Opens no turn.
   z.object({
     ...inputEnvelope,
-    kind: z.literal("tool-result"),
-    results: z.array(AgInputToolResult),
+    kind: z.literal("interject"),
+    inputId: AgInputId,
+    intoInputId: AgInputId,
+    messages: z.array(AgMessage).min(1, { abort: true }),
   }),
 ]);
 export type AgInput = z.infer<typeof AgInput>;
+
+// AgInput as it was through 1.0.0-rc.9, for a receiver that serves earlier
+// revisions (spec §12). `strict: false` is 1.0.0-draft.8, which had no rule
+// that an A2UI action with `wantResponse` has an `actionId`.
+const earlierInput = (strict: boolean) =>
+  z.discriminatedUnion("kind", [
+    z.object({ ...earlierEnvelope, kind: z.literal("start"), messages: z.array(AgMessage), run: AgRunConfig.optional() }),
+    z.object({ ...earlierEnvelope, kind: z.literal("resume"), answers: z.array(AgHitlAnswer).optional(), uiActions: z.array(strict ? AgSurfaceInteraction : looseSurfaceInteraction).optional() }),
+    z.object({ ...earlierEnvelope, kind: z.literal("tool-result"), results: z.array(AgInputToolResult) }),
+  ]);
+export type AgEarlierInput = z.infer<ReturnType<typeof earlierInput>>;
+/** The earlier revisions whose inputs {@link checkAgInput} can serve, each by its own schema. */
+export const EARLIER_INPUTS: { readonly [revision: string]: z.ZodType<AgEarlierInput> } = Object.freeze({
+  "1.0.0-draft.8": earlierInput(false),
+  ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`1.0.0-rc.${i + 1}`, earlierInput(true)])),
+});
+
+// AgInputReceipt — what a receiver returns for every input (spec §3.4). It is no
+// event: the host's own transport carries it.
+export const AgInputRejectionClass = z.enum(["unknown-value", "major-mismatch", "malformed", "not-implemented", "not-open", "id-reused", "not-now"]);
+export type AgInputRejectionClass = z.infer<typeof AgInputRejectionClass>;
+const inputPath = z.array(z.union([z.string(), z.number()]));
+const PLACED: ReadonlySet<AgInputRejectionClass> = new Set(["malformed", "unknown-value", "major-mismatch", "not-implemented"]);
+export const AgInputReceipt = z.object({
+  inputId: z.string().optional(), // absent only when a rejected input carried none
+  status: z.enum(["accepted", "held", "duplicate", "rejected"]),
+  rejection: z
+    .object({
+      class: AgInputRejectionClass,
+      path: inputPath.optional(),
+      entries: z.array(z.string()).optional(), // not-implemented only: every `require` entry the receiver does not implement
+      message: z.string().optional(), // one fixed text per class, never a framework's
+    })
+    .optional(),
+  notApplied: z.array(z.object({ path: inputPath })).optional(),
+  // On the receipt of a stop: each input it was applied to. `running: false` is seen, never assumed.
+  stopped: z.array(z.object({ inputId: z.string(), running: z.boolean().optional(), takenBack: z.literal(true).optional() })).optional(),
+}).refine((v) => (v.status === "rejected") === (v.rejection !== undefined), { abort: true, message: "a receipt has a rejection exactly when it is rejected (spec §3.4)", path: ["rejection"] })
+  // Where the fault stands. The other classes are about the state of a conversation, and not about a place in the input.
+  .refine(({ rejection }) => rejection === undefined || rejection.path !== undefined || !PLACED.has(rejection.class), { abort: true, message: "a rejection of this class says where (spec §3.4)", path: ["rejection", "path"] });
+export type AgInputReceipt = z.infer<typeof AgInputReceipt>;
 
 // Surface display-mode enum (spec §4 `ui.display-mode`). Upstream OpenAI Apps
 // DisplayMode = pip | inline | fullscreen; MCP Apps ui/request-display-mode has
@@ -1187,15 +1321,6 @@ export type AgInput = z.infer<typeof AgInput>;
 // requestModal API, not carried here).
 export const AgDisplayMode = z.enum(["inline", "pip", "fullscreen"]);
 export type AgDisplayMode = z.infer<typeof AgDisplayMode>;
-
-// Surface-RPC error (spec §4 `ui.result` / `ui.action-result`): `path` =
-// JSON-Pointer for an A2UI VALIDATION_FAILED reciprocal rejection.
-export const AgSurfaceError = z.object({
-  code: z.string(),
-  message: z.string(),
-  path: z.string().optional(),
-});
-export type AgSurfaceError = z.infer<typeof AgSurfaceError>;
 
 // Event base (spec §4): `seq` = per-invoke gap-free ordinal from 0 (INV-SEQ: backward only as a new invoke's 0-restart); `turnId` names the owning turn;
 // `messageId` (when present) names the open message the event attaches to.
@@ -1215,7 +1340,7 @@ const base = {
 // template-literal, not a fixed literal), so it is a sibling `AgExtEvent` joined
 // via `.or()` below. Kept as a named const for clarity.
 export const AgClosedEvent = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("turn.start"), threadId: z.string(), turnId: z.string(), trigger: AgTrigger.optional() }),
+  z.object({ ...base, type: z.literal("turn.start"), threadId: z.string(), turnId: z.string(), trigger: AgTrigger.optional(), inputIds: z.array(z.string()).optional() }),
   z.object({
     ...base,
     type: z.literal("turn.done"),
@@ -1308,6 +1433,7 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
     serverName: z.string().optional(),
     providerExecuted: z.boolean().optional(),
     requiresApproval: z.boolean().optional(),
+    approvalCallId: z.string().optional(), // the call that carried the request whose approval released this one; an empty one names no call
     title: z.string().optional(),
     toolMetadata: AgMeta.optional(),
     uiVisibility: z.array(z.enum(["model", "app"])).optional(),
@@ -1350,6 +1476,7 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
     toolMetadata: AgMeta.optional(),
     dynamic: z.boolean().optional(),
     pendingInput: AgPendingInput.optional(),
+    executedInput: JsonValue.optional(), // output-only: the arguments that the call ran with
     skipSummarization: z.boolean().optional(), // output-only async flag (§2.2)
     more: z.boolean().optional(), // output-only async flag — more:true SETS preliminary (§2.2)
     preliminary: z.boolean().optional(), // vestigial; unread by reduce() — the block flag derives from `more` (§2.2)
@@ -1396,8 +1523,6 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
     provider: z.string().optional(),
     itemId: z.string().optional(),
   }),
-  // APPENDS to a per-id signature scratch buffer (Pydantic signature_delta).
-  z.object({ ...base, type: z.literal("reasoning.opaque.delta"), id: z.string(), delta: z.string() }),
   // ── STEP ──
   z.object({
     ...base,
@@ -1419,6 +1544,7 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
     type: z.literal("subagent.start"),
     turnId: z.string(),
     parentTurnId: z.string(),
+    toolCallId: z.string().optional(), // the tool call that started the nested turn
     agentId: z.string().optional(),
     agentName: z.string().optional(),
   }),
@@ -1489,8 +1615,7 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
     metadata: AgMeta.optional(),
     requestState: z.string().optional(),
     inputKey: z.string().optional(),
-    resumeBinding: z.enum(["id", "positional"]).optional(),
-    ordinal: z.number().optional(),
+    duringRun: z.boolean().optional(),
     token: z.string().optional(),
     expiresAt: z.string().optional(),
   }),
@@ -1531,14 +1656,20 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
     turns: z.array(AgTurnRecord).optional(),
     artifacts: z.array(AgArtifact).optional(),
     memory: z.array(AgMemoryRecord).optional(),
+    inputs: z.array(AgInputRecord).optional(),
+    lateResults: z.array(AgLateResult).optional(),
   }),
-  // ── HOST DISPLAY/RUNTIME HINT ── live-only; `capabilities` here = HOST surface render hint.
+  // ── REPORTS ABOUT WORK ── neither has an owning turn (§5.0 INV-OWNER).
+  z.object({ ...base, type: z.literal("input.update"), threadId: z.string(), inputs: z.array(AgInputStanding) }), // a host's event, never a normalizer's
   z.object({
     ...base,
-    type: z.literal("host.context"),
-    theme: JsonValue.optional(),
-    capabilities: JsonValue.optional(),
-    container: JsonValue.optional(),
+    type: z.literal("tool.late.result"),
+    threadId: z.string(),
+    toolCallId: z.string(),
+    resultMessageId: z.string().optional(),
+    status: z.enum(["completed", "failed", "stopped", "unknown"]),
+    statusRaw: z.string().optional(),
+    content: z.array(AgBlock).optional(),
   }),
   // ── CAPABILITY NEGOTIATION (agent→client, first turn) ──
   z.object({ ...base, type: z.literal("agent.capabilities"), capabilities: AgCapabilities }),
@@ -1546,68 +1677,6 @@ export const AgClosedEvent = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("message.metadata"), messageId: z.string().optional(), metadata: AgMeta }),
   // ── MANDATORY DISPLAY (ToS) ── recorded on the turn, MUST NOT be dropped (§5).
   z.object({ ...base, type: z.literal("display.required"), provider: z.string(), html: z.string() }),
-  // ── AGENT ↔ SURFACE RPC (A2UI v1.0 + OpenAI Apps SDK) — live-only / non-folding (§5) ──
-  z.object({
-    ...base,
-    type: z.literal("ui.call"),
-    surfaceId: z.string(),
-    callId: z.string(),
-    method: z.string(),
-    args: JsonValue.optional(),
-    wantResponse: z.boolean().optional(),
-    callableFrom: z.enum(["clientOnly", "remoteOnly", "clientOrRemote"]).optional(),
-  }),
-  z.object({
-    ...base,
-    type: z.literal("ui.result"),
-    surfaceId: z.string(),
-    callId: z.string(),
-    method: z.string().optional(),
-    value: JsonValue.optional(),
-    error: AgSurfaceError.optional(),
-  }),
-  z.object({
-    ...base,
-    type: z.literal("ui.action-result"),
-    surfaceId: z.string(),
-    actionId: z.string(),
-    value: JsonValue.optional(),
-    error: AgSurfaceError.optional(),
-  }),
-  // OpenAI Apps SDK window.openai.callTool reply leg — `result` is a string returned to the widget.
-  z.object({ ...base, type: z.literal("ui.widget.result"), surfaceId: z.string(), callId: z.string(), result: z.string() }),
-  z.object({
-    ...base,
-    type: z.literal("ui.display-mode"),
-    mode: AgDisplayMode,
-    granted: AgDisplayMode.optional(), // authoritative reply leg
-    surfaceId: z.string().optional(),
-    toolCallId: z.string().optional(),
-  }),
-  // ── A2UI SURFACE LIFECYCLE + DATA-MODEL PUSH (server→renderer; opaque) ──
-  // catalogId carried BY REFERENCE; components/dataModel/surfaceProperties OPAQUE (zero component schema).
-  z.object({
-    ...base,
-    type: z.literal("ui.surface.start"),
-    surfaceId: z.string(),
-    catalogId: z.string(),
-    surfaceProperties: JsonValue.optional(),
-    sendDataModel: z.boolean().optional(),
-    components: JsonValue.optional(),
-    dataModel: JsonValue.optional(),
-    toolCallId: z.string().optional(),
-  }),
-  // A2UI updateComponents — the streamed adjacency-list passes through VERBATIM.
-  z.object({ ...base, type: z.literal("ui.surface.update"), surfaceId: z.string(), components: JsonValue }),
-  z.object({ ...base, type: z.literal("ui.surface.end"), surfaceId: z.string() }),
-  // A2UI updateDataModel push; path = JSON-Pointer (default "/"); absent value = delete-at-path; value OPAQUE.
-  z.object({
-    ...base,
-    type: z.literal("ui.data-model"),
-    surfaceId: z.string(),
-    path: z.string().optional(),
-    value: JsonValue.optional(),
-  }),
 ]);
 
 // AgClosedEventType — the TypeScript-level discriminated union of all closed event

@@ -2284,8 +2284,8 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
     expect(() => AgReduceResult.parse(r)).not.toThrow();
   });
 
-  // (e3) seq-gap; state.snapshot recovery ALSO clears #resync
-  it("(e3) seq-gap → state.snapshot recovery ALSO clears needsResync (both recovery paths)", () => {
+  // (e3) after a gap a state.snapshot replaces the state, and the wait for the messages goes on
+  it("(e3) seq-gap → a state.snapshot is folded and does not end the wait; a messages.snapshot does", () => {
     const acc = new Reducer();
     acc.push({ type: "turn.start", seq: 0, threadId: "th1", turnId: "t1" });
     // Gap: seq 2 (skipped seq 1)
@@ -2294,14 +2294,16 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
 
     // state.snapshot recovery
     acc.push({ type: "state.snapshot", seq: 5, snapshot: { recovered: true } });
+    expect(acc.resync).toEqual({ messages: true, state: false });
+    acc.push({ type: "messages.snapshot", seq: 6, messages: [] });
     expect(acc.needsResync).toBe(false);
     const r = acc.result();
     expect(r.state).toEqual({ recovered: true });
     expect(() => AgReduceResult.parse(r)).not.toThrow();
   });
 
-  // (e4) while parked, non-snapshot events are ignored; state.snapshot resumes normal processing
-  it("(e4) parked reducer ignores non-snapshot events; resumes after state.snapshot", () => {
+  // (e4) while parked, non-snapshot events are ignored; messages.snapshot resumes normal processing
+  it("(e4) parked reducer ignores non-snapshot events; resumes after messages.snapshot", () => {
     const acc = new Reducer();
     acc.push({ type: "turn.start", seq: 0, threadId: "th1", turnId: "t1" });
     // Gap triggers park
@@ -2312,8 +2314,8 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
     acc.push({ type: "turn.start", seq: 3, threadId: "th1", turnId: "t2" });
     acc.push({ type: "message.start", seq: 4, id: "m-also-ignored", role: "assistant", turnId: "t2", threadId: "th1" });
 
-    // Recovery via state.snapshot
-    acc.push({ type: "state.snapshot", seq: 5, snapshot: { ok: true } });
+    // Recovery via messages.snapshot
+    acc.push({ type: "messages.snapshot", seq: 5, messages: [] });
     expect(acc.needsResync).toBe(false);
 
     // After recovery, normal events resume
@@ -2369,7 +2371,7 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
   // ── (f) live-only sweep ─────────────────────────────────────────────────────
 
   // (f) live-only events produce NO change to the fold result
-  it("(f) live-only events (error/host.context/hitl.ask/ui.surface.start/ext.x.y) produce NO change", () => {
+  it("(f) live-only events (error/hitl.ask/ext.x.y) produce NO change", () => {
     const baseEvents = [
       { type: "turn.start" as const, seq: 0, threadId: "th1", turnId: "t1" },
       { type: "message.start" as const, seq: 1, id: "m1", role: "assistant" as const, turnId: "t1", threadId: "th1" },
@@ -2384,12 +2386,6 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
     ]).result;
     expect(withError).toEqual(baseline);
 
-    const withHostContext = reduce([
-      ...baseEvents,
-      { type: "host.context" as const, seq: 2, theme: { dark: true } },
-    ]).result;
-    expect(withHostContext).toEqual(baseline);
-
     const withHitlAsk = reduce([
       ...baseEvents,
       {
@@ -2403,19 +2399,6 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
       },
     ]).result;
     expect(withHitlAsk).toEqual(baseline);
-
-    const withUiSurface = reduce([
-      ...baseEvents,
-      {
-        type: "ui.surface.start" as const,
-        seq: 2,
-        surfaceId: "s1",
-        kind: "panel",
-        turnId: "t1",
-        threadId: "th1",
-      },
-    ]).result;
-    expect(withUiSurface).toEqual(baseline);
 
     // ext.<vendor>.<key> — live-only: each ext event occupies its seq slot and folds nothing, for any vendor.
     const extEvents = [
@@ -2433,9 +2416,7 @@ describe("reduce — R9 new-ops + resync + snapshot + live-only", () => {
 
     expect(() => AgReduceResult.parse(baseline)).not.toThrow();
     expect(() => AgReduceResult.parse(withError)).not.toThrow();
-    expect(() => AgReduceResult.parse(withHostContext)).not.toThrow();
     expect(() => AgReduceResult.parse(withHitlAsk)).not.toThrow();
-    expect(() => AgReduceResult.parse(withUiSurface)).not.toThrow();
   });
 });
 
@@ -2490,10 +2471,10 @@ const CAPSTONE_EVENTS: AgEvent[] = [
   // seq 6: reasoning delta → text = "I think"
   { type: "reasoning.delta" as const, seq: 6, id: "br1", delta: "I think" },
 
-  // seq 7: opaque delta → scratch accumulates "SIG"
-  { type: "reasoning.opaque.delta" as const, seq: 7, id: "br1", delta: "SIG" },
+  // seq 7: an advisory error folds nothing
+  { type: "error" as const, seq: 7, message: "advisory" },
 
-  // seq 8: reasoning.opaque → seals opaque from scratch buffer
+  // seq 8: reasoning.opaque sets the opaque value
   { type: "reasoning.opaque" as const, seq: 8, id: "br1", kind: "signature" as const, value: "SIG" },
 
   // seq 9: reasoning end
@@ -2806,29 +2787,20 @@ describe("reduce — R10 capstone: byte-identity + live-SSE↔history invariant"
     expect(JSON.stringify(events[0])).not.toContain("sourceIds");
   });
 
-  // message.remove must clear the per-block #opaque/#toolArgs scratch,
-  // else a stale reasoning signature leaks into a LATER message that reuses the id.
-  // (byte-identity can't catch this — it corrupts batch AND incremental identically.)
-  it("message.remove clears #opaque so a reused reasoning id is not contaminated", () => {
-    const events: AgEvent[] = [
+  // message.remove must clear the per-block #toolArgs scratch, else a stale value leaks into a LATER message that
+  // reuses the id. (byte-identity can't catch this — it corrupts batch AND incremental identically.)
+  it("a reasoning id that is used again after message.remove takes nothing of the first block", () => {
+    const { result, needsResync } = reduce([
       { type: "turn.start", seq: 0, threadId: "th", turnId: "t" },
       { type: "message.start", seq: 1, id: "m1", role: "assistant", turnId: "t", threadId: "th" },
       { type: "reasoning.start", seq: 2, id: "r1" },
-      { type: "reasoning.opaque.delta", seq: 3, id: "r1", delta: "STALESIG" },
+      { type: "reasoning.opaque", seq: 3, id: "r1", kind: "signature", value: "STALE" },
       { type: "message.remove", seq: 4, id: "m1" },
       { type: "message.start", seq: 5, id: "m2", role: "assistant", turnId: "t", threadId: "th" },
-      { type: "reasoning.start", seq: 6, id: "r1" }, // reuse id r1 in the new message
-      { type: "reasoning.opaque.delta", seq: 7, id: "r1", delta: "FRESHSIG" },
-      { type: "reasoning.opaque", seq: 8, id: "r1", kind: "signature", value: "" },
-    ];
-    const r = reduce(events).result;
-    const m2 = r.messages[0];
-    expect(m2?.id).toBe("m2");
-    const rblock = m2?.content[0];
-    expect(rblock?.type).toBe("reasoning");
-    // must be the fresh signature only — NOT "STALESIGFRESHSIG"
-    if (rblock?.type === "reasoning") expect(rblock.opaque?.value).toBe("FRESHSIG");
-    expect(() => AgReduceResult.parse(r)).not.toThrow();
+      { type: "reasoning.start", seq: 6, id: "r1" },
+    ] as AgEvent[]);
+    expect(needsResync).toBe(false);
+    expect(result.messages.map((m) => [m.id, m.content])).toEqual([["m2", [{ type: "reasoning", text: "" }]]]);
   });
 });
 
@@ -3029,7 +3001,6 @@ describe("INV-MSG: a straggler delta into a sealed message parks (SPEC.md:745)",
   const stragglers: Array<[string, AgEvent]> = [
     ["text.delta", { type: "text.delta", seq: 9, id: "x1", delta: " LATE" }],
     ["reasoning.delta", { type: "reasoning.delta", seq: 9, id: "r1", delta: " LATE" }],
-    ["reasoning.opaque.delta", { type: "reasoning.opaque.delta", seq: 9, id: "r1", delta: "LATE" }],
     ["tool.args.delta", { type: "tool.args.delta", seq: 9, toolCallId: "c1", delta: "LATE" }],
   ];
 
@@ -3048,9 +3019,9 @@ describe("INV-MSG: a straggler delta into a sealed message parks (SPEC.md:745)",
 
   it("control: the same deltas BEFORE the seal fold clean", () => {
     const r = withBlocks();
-    // same four events, re-sequenced contiguously (seq 8-11) ahead of the seal
+    // the same events, re-sequenced contiguously ahead of the seal
     stragglers.forEach(([, e], i) => r.push({ ...e, seq: 8 + i } as AgEvent));
-    r.push({ ...seal, seq: 12 } as AgEvent);
+    r.push({ ...seal, seq: 8 + stragglers.length } as AgEvent);
     expect(r.needsResync).toBe(false);
     const m1 = r.result().messages.find((m) => m.id === "m1")!;
     expect(m1.content.find((b) => b.type === "text")).toMatchObject({ text: "on time LATE" });
@@ -3672,7 +3643,7 @@ describe("tool.done.messageId adoption (SPEC §5 fold row)", () => {
 });
 
 describe("reducer scratch eviction at turn terminals", () => {
-  it("an errored turn's dangling opaque scratch cannot corrupt a later turn's same-id block", () => {
+  it("what an errored turn left open cannot corrupt a later turn's same-id block", () => {
     const r = new Reducer();
     r.push({ type: "turn.start", seq: 0, threadId: "th1", turnId: "t1" });
     r.push({
@@ -3684,8 +3655,8 @@ describe("reducer scratch eviction at turn terminals", () => {
       threadId: "th1",
     });
     r.push({ type: "reasoning.start", seq: 2, id: "r0", turnId: "t1" });
-    r.push({ type: "reasoning.opaque.delta", seq: 3, id: "r0", delta: "STALE" });
-    r.push({ type: "turn.error", seq: 4, turnId: "t1", message: "boom" }); // dangling scratch
+    r.push({ type: "reasoning.opaque", seq: 3, id: "r0", kind: "signature", value: "STALE" });
+    r.push({ type: "turn.error", seq: 4, turnId: "t1", message: "boom" });
     // next invoke reuses the per-invoke id r0 (backward seq jump tolerated)
     r.push({ type: "turn.start", seq: 0, threadId: "th1", turnId: "t2" });
     r.push({
@@ -4876,27 +4847,32 @@ describe("§5 fold rows at N≥2 and the members each row lands", () => {
     expect(fold([{ type: "turn.start", seq: 0, threadId: "th0", turnId: "t0" }, ...tail]).needsResync).toBe(true);
   });
 
-  it("each of the other ui.* types is live-only: it occupies its seq slot and changes no fold result", () => {
-    const baseline = fold(open).result();
-    const ui = [
+  it("the event types that are gone: no schema takes them, and in an old stream each is an ignored event that keeps its seq slot", () => {
+    const gone = [
       { type: "ui.call", surfaceId: "s1", callId: "c1", method: "m", args: { a: 1 }, wantResponse: true },
       { type: "ui.result", surfaceId: "s1", callId: "c1", value: { ok: true } },
       { type: "ui.action-result", surfaceId: "s1", actionId: "a1", value: 1 },
       { type: "ui.widget.result", surfaceId: "s1", callId: "c1", result: "done" },
       { type: "ui.display-mode", mode: "fullscreen", surfaceId: "s1" },
+      { type: "ui.surface.start", surfaceId: "s1", catalogId: "cat" },
       { type: "ui.surface.update", surfaceId: "s1", components: [{ id: "c" }] },
       { type: "ui.surface.end", surfaceId: "s1" },
       { type: "ui.data-model", surfaceId: "s1", path: "/a", value: 2 },
+      { type: "host.context", theme: { mode: "dark" } },
+      { type: "reasoning.opaque.delta", id: "r1", delta: "frag" },
     ];
-    for (const u of ui) expect(AgEvent.safeParse({ ...u, seq: 2 }).success, u.type).toBe(true);
-    for (const u of ui) {
-      const r = fold([...open, { ...u, seq: 2 }]);
-      expect(r.needsResync, u.type).toBe(false);
-      expect(r.result(), u.type).toEqual(baseline);
-    }
-    const all = fold([...open, ...ui.map((u, i) => ({ ...u, seq: 2 + i }))]);
-    expect(all.needsResync).toBe(false);
-    expect(all.result()).toEqual(baseline);
+    expect(gone).toHaveLength(11);
+    for (const ev of gone) expect(AgEvent.safeParse({ ...ev, seq: 2 }).success, ev.type).toBe(false);
+    const reasoning = [...open, { type: "reasoning.start", seq: 2, id: "r1", turnId: "t1" }];
+    const last = { type: "reasoning.opaque", id: "r1", kind: "signature", value: "whole" };
+    const rejected: unknown[] = [];
+    const read = (events: object[]): Reducer => fold(ingestAgEvents(events as JsonValue[], { onReject: (reject) => rejected.push(reject) }));
+    const r = read([...reasoning, ...gone.map((ev, i) => ({ ...ev, seq: 3 + i })), { ...last, seq: 14 }]);
+    expect(r.needsResync).toBe(false);
+    expect(rejected).toEqual([]);
+    // Only the value of `reasoning.opaque` counts, no fragment before it.
+    expect(r.result()).toEqual(read([...reasoning, { ...last, seq: 3 }]).result());
+    expect(blockOf(r, "reasoning")).toMatchObject({ opaque: { value: "whole" } });
   });
 
   it("tool.start lands title, toolMetadata, uiVisibility and serverName on the tool-call block; tool.args.assembled sets title and toolMetadata when present", () => {
@@ -4934,27 +4910,17 @@ describe("§5 fold rows at N≥2 and the members each row lands", () => {
     expect(b["providerMetadata"]).toEqual({ first: { a: 1 }, shared: { b: 2 }, last: { c: 3 } });
   });
 
-  it("a second reasoning.opaque replaces the first; opaque deltas interleaved across two reasoning ids assemble per id", () => {
+  it("a second reasoning.opaque replaces the first, each on its own block", () => {
     const r = fold([...open,
       { type: "reasoning.start", seq: 2, id: "r1", turnId: "t1" },
       { type: "reasoning.start", seq: 3, id: "r2", turnId: "t1" },
       { type: "reasoning.opaque", seq: 4, id: "r1", kind: "signature", value: "first", provider: "anthropic" },
-      { type: "reasoning.opaque", seq: 5, id: "r1", kind: "signature", value: "second", provider: "anthropic" },
-      { type: "reasoning.opaque.delta", seq: 6, id: "r2", delta: "x" },
-      { type: "reasoning.opaque.delta", seq: 7, id: "r1", delta: "a" },
-      { type: "reasoning.opaque.delta", seq: 8, id: "r2", delta: "y" },
-      { type: "reasoning.opaque.delta", seq: 9, id: "r1", delta: "b" },
-      { type: "reasoning.opaque", seq: 10, id: "r2", kind: "signature", value: "", provider: "pydantic" },
+      { type: "reasoning.opaque", seq: 5, id: "r2", kind: "signature", value: "other", provider: "pydantic" },
+      { type: "reasoning.opaque", seq: 6, id: "r1", kind: "signature", value: "second", provider: "anthropic" },
     ]);
     expect(r.needsResync).toBe(false);
-    // blocks in creation order: r1, then r2
-    const blocks = () => r.result().messages.flatMap((m) => m.content).filter((x) => x.type === "reasoning") as Array<{ opaque?: { value: string; provider?: string } }>;
-    expect(blocks()[0]?.opaque).toMatchObject({ value: "second", provider: "anthropic" });
-    expect(blocks()[1]?.opaque).toMatchObject({ value: "xy", provider: "pydantic" });
-    r.push({ type: "reasoning.opaque", seq: 11, id: "r1", kind: "signature", value: "", provider: "pydantic" } as AgEvent);
-    expect(r.needsResync).toBe(false);
-    expect(blocks()[0]?.opaque).toMatchObject({ value: "ab", provider: "pydantic" });
-    expect(blocks()[1]?.opaque).toMatchObject({ value: "xy" });
+    const blocks = r.result().messages.flatMap((m) => m.content).filter((x) => x.type === "reasoning") as Array<{ opaque?: { value: string; provider?: string } }>;
+    expect(blocks.map((b) => b.opaque)).toEqual([{ kind: "signature", value: "second", provider: "anthropic" }, { kind: "signature", value: "other", provider: "pydantic" }]);
   });
 
   it("two guardrail.result events on one turn both land, in order", () => {
@@ -5506,17 +5472,17 @@ describe("fold rules (rc.1): a repeated message id, a more:true after the final,
     });
 
     it("a parked repeat sets no root thread: a later nested turn is held, where a fresh id would have placed it", () => {
-      const r = fold(seqd([snap([smsg("M", "T")]), ms("M", "T", "R2"), { type: "state.snapshot", snapshot: {} }, sub("N", "P")]));
+      const r = fold(seqd([snap([smsg("M", "T")]), ms("M", "T", "R2"), snap([]), sub("N", "P")]));
       expect(r.needsResync).toBe(false);
       expect(placed(r)).toEqual([]);
-      const fresh = fold(seqd([snap([smsg("M", "T")]), ms("M2", "T", "R2"), { type: "state.snapshot", snapshot: {} }, sub("N", "P")]));
+      const fresh = fold(seqd([snap([smsg("M", "T")]), ms("M2", "T", "R2"), snap([]), sub("N", "P")]));
       expect(placed(fresh)).toEqual(["N@R2^P"]);
     });
 
     it("a parked repeat releases no held nested record", () => {
-      const r = fold(seqd([sub("N", "P"), snap([smsg("M", "T")]), ms("M", "T", "R2"), { type: "state.snapshot", snapshot: {} }]));
+      const r = fold(seqd([sub("N", "P"), snap([smsg("M", "T")]), ms("M", "T", "R2"), snap([])]));
       expect(placed(r)).toEqual([]);
-      const fresh = fold(seqd([sub("N", "P"), snap([smsg("M", "T")]), ms("M2", "T", "R2"), { type: "state.snapshot", snapshot: {} }]));
+      const fresh = fold(seqd([sub("N", "P"), snap([smsg("M", "T")]), ms("M2", "T", "R2"), snap([])]));
       expect(placed(fresh)).toEqual(["N@R2^P"]);
     });
   });
@@ -5768,5 +5734,41 @@ describe("fold rules (rc.1): a repeated message id, a more:true after the final,
       const r = fold([open(0, "A", "R"), msg(1, "M", "B", "R"), { type: "turn.error", seq: 2, message: "boom" }]);
       expect(r.needsResync).toBe(true);
     });
+  });
+});
+
+describe("the message that a block's start names", () => {
+  const turn = (turnId: string) => ({ type: "turn.start", turnId, threadId: "h" });
+  const message = (id: string, turnId = "t") => ({ type: "message.start", id, turnId, threadId: "h", role: "assistant" });
+  const starts = (at: object): object[] => [
+    { type: "text.start", id: "x", ...at },
+    { type: "reasoning.start", id: "x", ...at },
+    { type: "tool.start", toolCallId: "x", name: "f", ...at },
+    { type: "content.block", block: { type: "data", name: "d", data: 1 }, ...at },
+  ];
+  const fold = (events: readonly object[]) => {
+    const { result, resync } = reduce(events.map((e, seq) => ({ ...e, seq })) as AgEvent[]);
+    return { waits: resync.messages, blocks: result.messages.map(({ id, content }) => `${id}:${content.length}`) };
+  };
+  it("gets it if it is open and of the event's turn, whatever the candidate and whichever message is the newest", () => {
+    for (const start of starts({ messageId: "a", candidateIndex: 3 })) expect(fold([turn("t"), message("a"), message("b"), start])).toEqual({ waits: false, blocks: ["a:1", "b:0"] });
+    // Also where a removal has made it the target again.
+    for (const start of starts({ messageId: "a" })) expect(fold([turn("t"), message("a"), message("b"), { type: "message.remove", id: "b", turnId: "t" }, start])).toEqual({ waits: false, blocks: ["a:1"] });
+  });
+  it.each<[string, object[]]>([
+    ["has ended", [turn("t"), message("a"), { type: "message.end", id: "a" }, message("b")]],
+    ["ended without a start", [turn("t"), { type: "message.end", id: "a" }, message("b")]],
+    ["is of another turn", [turn("u"), message("a", "u"), turn("t"), message("b")]],
+    ["came with a snapshot", [{ type: "messages.snapshot", messages: [{ id: "a", role: "assistant", turnId: "t", content: [] }], turns: [{ turnId: "t", threadId: "h" }] }, message("b")]],
+    ["was built by a result", [turn("t"), message("b"), { type: "tool.done", toolCallId: "c", messageId: "a", turnId: "t", content: [] }]],
+  ])("nothing gets it if the named one %s", (_, before) => {
+    const { blocks } = fold(before);
+    for (const start of starts({ messageId: "a", turnId: "t" })) expect(fold([...before, start])).toEqual({ waits: true, blocks });
+  });
+  it("the newest open one gets it if nobody holds the name", () => {
+    for (const start of starts({ messageId: "zz" })) expect(fold([turn("t"), message("a"), message("b"), start])).toEqual({ waits: false, blocks: ["a:0", "b:1"] });
+  });
+  it("a turn that closes leaves the messages of one whose id begins like its own", () => {
+    for (const start of starts({ turnId: "t 1" })) expect(fold([turn("t"), turn("t 1"), message("a", "t 1"), { type: "turn.done", turnId: "t", outcome: { type: "success" }, finishReason: "stop" }, start])).toEqual({ waits: false, blocks: ["a:1"] });
   });
 });

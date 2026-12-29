@@ -1,0 +1,2940 @@
+{
+ "description": "Cases as data for a program in another language. An event that does not fit the schema is given to the fold as it came: a consumer ignores it and keeps its place in the order.",
+ "version": "1.0.0-rc.10",
+ "fold": [
+  {
+   "name": "an answer in pieces",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "text.start",
+     "id": "b1",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "text.delta",
+     "id": "b1",
+     "delta": "Hel"
+    },
+    {
+     "seq": 4,
+     "type": "text.delta",
+     "id": "b1",
+     "delta": "lo"
+    },
+    {
+     "seq": 5,
+     "type": "text.end",
+     "id": "b1"
+    },
+    {
+     "seq": 6,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 7,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "text",
+        "text": "Hello"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a tool with a result",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "tool.start",
+     "toolCallId": "c1",
+     "name": "search",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "tool.args.assembled",
+     "toolCallId": "c1",
+     "input": {
+      "q": "x"
+     }
+    },
+    {
+     "seq": 4,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 5,
+     "type": "tool.done",
+     "toolCallId": "c1",
+     "messageId": "m2",
+     "outcome": "ok",
+     "content": [
+      {
+       "type": "text",
+       "text": "found"
+      }
+     ]
+    },
+    {
+     "seq": 6,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "c1",
+        "name": "search",
+        "input": {
+         "q": "x"
+        }
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     },
+     {
+      "id": "m2",
+      "role": "tool",
+      "content": [
+       {
+        "type": "tool-result",
+        "toolCallId": "c1",
+        "content": [
+         {
+          "type": "text",
+          "text": "found"
+         }
+        ],
+        "outcome": "ok"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a result that is replaced",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "tool.start",
+     "toolCallId": "c1",
+     "name": "search",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "tool.done",
+     "toolCallId": "c1",
+     "outcome": "ok",
+     "content": [
+      {
+       "type": "text",
+       "text": "half"
+      }
+     ],
+     "more": true,
+     "structuredContent": {
+      "n": 1
+     }
+    },
+    {
+     "seq": 4,
+     "type": "tool.done",
+     "toolCallId": "c1",
+     "outcome": "ok",
+     "content": [
+      {
+       "type": "text",
+       "text": "all"
+      }
+     ]
+    },
+    {
+     "seq": 5,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 6,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "c1",
+        "name": "search",
+        "input": {}
+       },
+       {
+        "type": "tool-result",
+        "toolCallId": "c1",
+        "content": [
+         {
+          "type": "text",
+          "text": "all"
+         }
+        ],
+        "outcome": "ok"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a question",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "tool.start",
+     "toolCallId": "c1",
+     "name": "search",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 4,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "tool-calls",
+     "outcome": {
+      "type": "paused",
+      "asks": [
+       {
+        "askId": "a1",
+        "kind": "approval",
+        "toolCallId": "c1"
+       }
+      ]
+     }
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "c1",
+        "name": "search",
+        "input": {}
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a failure",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "turn.error",
+     "turnId": "t1",
+     "message": "no"
+    }
+   ],
+   "result": {
+    "messages": [],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "outcome": {
+       "type": "error",
+       "message": "no"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a stop",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "text.start",
+     "id": "b1",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "text.delta",
+     "id": "b1",
+     "delta": "Hel"
+    },
+    {
+     "seq": 4,
+     "type": "text.end",
+     "id": "b1"
+    },
+    {
+     "seq": 5,
+     "type": "turn.abort",
+     "turnId": "t1",
+     "reason": "cancelled"
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "text",
+        "text": "Hel"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "outcome": {
+       "type": "aborted",
+       "reason": "cancelled"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "shared state",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "state.snapshot",
+     "snapshot": {
+      "a": 1,
+      "b": {
+       "c": 1
+      }
+     }
+    },
+    {
+     "seq": 2,
+     "type": "state.delta",
+     "patch": {
+      "b": {
+       "d": 2
+      }
+     }
+    },
+    {
+     "seq": 3,
+     "type": "state.delta",
+     "patch": [
+      {
+       "op": "replace",
+       "path": "/a",
+       "value": 2
+      }
+     ]
+    }
+   ],
+   "result": {
+    "messages": [],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "state": {
+     "a": 2,
+     "b": {
+      "d": 2
+     }
+    }
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a change to the state that fails",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "state.snapshot",
+     "snapshot": {}
+    },
+    {
+     "seq": 2,
+     "type": "state.delta",
+     "patch": [
+      {
+       "op": "remove",
+       "path": "/none"
+      }
+     ]
+    },
+    {
+     "seq": 3,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "state": {}
+   },
+   "needsResync": true
+  },
+  {
+   "name": "an event of a later version",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "later.event",
+     "x": 1
+    },
+    {
+     "seq": 2,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 3,
+     "type": "text.start",
+     "id": "b1",
+     "messageId": "m1"
+    },
+    {
+     "seq": 4,
+     "type": "text.delta",
+     "id": "b1",
+     "delta": "a"
+    },
+    {
+     "seq": 5,
+     "type": "text.end",
+     "id": "b1"
+    },
+    {
+     "seq": 6,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 7,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "text",
+        "text": "a"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "an event is missing",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 3,
+     "type": "message.end",
+     "id": "m1"
+    }
+   ],
+   "result": {
+    "messages": [],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ]
+   },
+   "needsResync": true
+  },
+  {
+   "name": "an event comes twice",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ]
+   },
+   "needsResync": true
+  },
+  {
+   "name": "a snapshot after a gap",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 5,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 6,
+     "type": "messages.snapshot",
+     "messages": [
+      {
+       "id": "m1",
+       "role": "assistant",
+       "content": [
+        {
+         "type": "text",
+         "text": "whole"
+        }
+       ],
+       "turnId": "t1",
+       "threadId": "h1"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "text",
+        "text": "whole"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a state alone after a gap",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 5,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 6,
+     "type": "state.snapshot",
+     "snapshot": {
+      "a": 1
+     }
+    }
+   ],
+   "result": {
+    "messages": [],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "state": {
+     "a": 1
+    }
+   },
+   "needsResync": true
+  },
+  {
+   "name": "a snapshot with a block of a later version",
+   "events": [
+    {
+     "seq": 0,
+     "type": "messages.snapshot",
+     "messages": [
+      {
+       "id": "m1",
+       "role": "assistant",
+       "content": [
+        {
+         "type": "text",
+         "text": "a"
+        },
+        {
+         "type": "hologram",
+         "beam": 1
+        },
+        {
+         "type": "tool-result",
+         "toolCallId": "c1",
+         "content": [
+          {
+           "type": "hologram",
+           "beam": 1
+          },
+          {
+           "type": "text",
+           "text": "b"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "text",
+        "text": "a"
+       },
+       {
+        "type": "tool-result",
+        "toolCallId": "c1",
+        "content": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": []
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a result with a block of a later version",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "tool.start",
+     "toolCallId": "c1",
+     "name": "search",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "tool.done",
+     "toolCallId": "c1",
+     "outcome": "ok",
+     "content": [
+      {
+       "type": "hologram",
+       "beam": 1
+      },
+      {
+       "type": "text",
+       "text": "b"
+      }
+     ]
+    },
+    {
+     "seq": 4,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 5,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "c1",
+        "name": "search",
+        "input": {}
+       },
+       {
+        "type": "tool-result",
+        "toolCallId": "c1",
+        "content": [
+         {
+          "type": "text",
+          "text": "b"
+         }
+        ],
+        "outcome": "ok"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "a report on inputs, and an older one after it",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1",
+     "inputIds": [
+      "i1"
+     ]
+    },
+    {
+     "seq": 1,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    },
+    {
+     "seq": 2,
+     "type": "input.update",
+     "threadId": "h1",
+     "inputs": [
+      {
+       "inputId": "i1",
+       "reportNumber": 2,
+       "asks": [],
+       "running": []
+      }
+     ]
+    },
+    {
+     "seq": 3,
+     "type": "input.update",
+     "threadId": "h1",
+     "inputs": [
+      {
+       "inputId": "i1",
+       "reportNumber": 1,
+       "running": [
+        {
+         "id": "w1"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "result": {
+    "messages": [],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "inputIds": [
+       "i1"
+      ],
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ],
+    "inputs": [
+     {
+      "inputId": "i1",
+      "reportNumber": 2,
+      "asks": [],
+      "running": [],
+      "threadId": "h1"
+     }
+    ]
+   },
+   "needsResync": false
+  },
+  {
+   "name": "work that ends after its call",
+   "events": [
+    {
+     "seq": 0,
+     "type": "turn.start",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 1,
+     "type": "message.start",
+     "id": "m1",
+     "role": "assistant",
+     "turnId": "t1",
+     "threadId": "h1"
+    },
+    {
+     "seq": 2,
+     "type": "tool.start",
+     "toolCallId": "c1",
+     "name": "search",
+     "messageId": "m1"
+    },
+    {
+     "seq": 3,
+     "type": "tool.done",
+     "toolCallId": "c1",
+     "outcome": "ok",
+     "content": [
+      {
+       "type": "text",
+       "text": "started"
+      }
+     ]
+    },
+    {
+     "seq": 4,
+     "type": "message.end",
+     "id": "m1"
+    },
+    {
+     "seq": 5,
+     "type": "turn.done",
+     "turnId": "t1",
+     "finishReason": "stop",
+     "outcome": {
+      "type": "success"
+     }
+    },
+    {
+     "seq": 6,
+     "type": "tool.late.result",
+     "threadId": "h1",
+     "toolCallId": "c1",
+     "status": "completed",
+     "content": [
+      {
+       "type": "text",
+       "text": "ready"
+      }
+     ]
+    }
+   ],
+   "result": {
+    "messages": [
+     {
+      "id": "m1",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "c1",
+        "name": "search",
+        "input": {}
+       },
+       {
+        "type": "tool-result",
+        "toolCallId": "c1",
+        "content": [
+         {
+          "type": "text",
+          "text": "started"
+         }
+        ],
+        "outcome": "ok"
+       }
+      ],
+      "turnId": "t1",
+      "threadId": "h1"
+     }
+    ],
+    "artifacts": [],
+    "memory": [],
+    "turns": [
+     {
+      "turnId": "t1",
+      "threadId": "h1",
+      "finishReason": "stop",
+      "outcome": {
+       "type": "success"
+      }
+     }
+    ],
+    "lateResults": [
+     {
+      "threadId": "h1",
+      "toolCallId": "c1",
+      "status": "completed",
+      "content": [
+       {
+        "type": "text",
+        "text": "ready"
+       }
+      ]
+     }
+    ]
+   },
+   "needsResync": false
+  }
+ ],
+ "input": [
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ],
+    "results": [
+     {
+      "toolCallId": "c1",
+      "content": []
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "stop",
+    "inputId": "i1",
+    "target": {
+     "type": "inputs",
+     "inputIds": [
+      "i0"
+     ]
+    }
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "stop",
+    "inputId": "i1",
+    "target": {
+     "type": "thread"
+    }
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "interject",
+    "inputId": "i1",
+    "intoInputId": "i0",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "later": 1
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "capabilities": {
+     "later": 1
+    },
+    "metadata": {
+     "a": 1
+    }
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1"
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": []
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "messages": []
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "messages"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "messages": [],
+    "answers": []
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "forInputId"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "messages": [],
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "forInputId"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "answers": []
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "answers"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "answers": [],
+    "results": []
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "answers"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "answers": []
+   },
+   "verdict": {
+    "ok": true
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0"
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "forInputId"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "forInputId"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": []
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "forInputId"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i 1",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "inputId"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "stop",
+    "inputId": "i1",
+    "target": {
+     "type": "inputs",
+     "inputIds": []
+    }
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "target",
+     "inputIds"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "resume",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "unknown-value",
+    "path": [
+     "kind"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "maybe"
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "unknown-value",
+    "path": [
+     "answers",
+     0,
+     "status"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "declined",
+      "grantModeId": "g"
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "answers",
+     0
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "hologram",
+        "beam": 1
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "unknown-value",
+    "path": [
+     "messages",
+     0,
+     "content",
+     0,
+     "type"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "require": [
+     "messages"
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "not-implemented",
+    "path": [
+     "require"
+    ],
+    "entries": [
+     "messages"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "require": []
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "require"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "require": [
+     "later",
+     "later"
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "require"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "2.0.0",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "major-mismatch",
+    "path": [
+     "version"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "other",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "protocol"
+    ]
+   }
+  },
+  {
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     },
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "verdict": {
+    "ok": false,
+    "code": "malformed",
+    "path": [
+     "answers",
+     1,
+     "askId"
+    ]
+   }
+  }
+ ],
+ "read": [
+  {
+   "records": [
+    {
+     "id": "m1",
+     "role": "assistant",
+     "later": 1,
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      },
+      {
+       "type": "hologram",
+       "beam": 1
+      },
+      {
+       "type": "tool-result",
+       "toolCallId": "c1",
+       "outcome": "error",
+       "content": [
+        {
+         "type": "text",
+         "text": "b"
+        },
+        {
+         "type": "hologram",
+         "beam": 1
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "c"
+      }
+     ]
+    },
+    {
+     "id": "m2",
+     "role": "robot",
+     "content": []
+    },
+    {
+     "id": "m3",
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "a",
+       "phase": "later"
+      }
+     ]
+    }
+   ],
+   "messages": [
+    {
+     "id": "m1",
+     "role": "assistant",
+     "later": 1,
+     "content": [
+      {
+       "type": "text",
+       "text": "a"
+      },
+      {
+       "type": "tool-result",
+       "toolCallId": "c1",
+       "outcome": "error",
+       "content": [
+        {
+         "type": "text",
+         "text": "b"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "c"
+      }
+     ]
+    },
+    {
+     "id": "m3",
+     "role": "user",
+     "content": [
+      {
+       "type": "text",
+       "text": "a",
+       "phase": "later"
+      }
+     ]
+    }
+   ],
+   "reports": [
+    {
+     "path": [
+      0,
+      "content",
+      1
+     ],
+     "ignoredType": "hologram",
+     "raw": {
+      "type": "hologram",
+      "beam": 1
+     }
+    },
+    {
+     "path": [
+      0,
+      "content",
+      2,
+      "content",
+      1
+     ],
+     "ignoredType": "hologram",
+     "raw": {
+      "type": "hologram",
+      "beam": 1
+     }
+    },
+    {
+     "path": [
+      1
+     ],
+     "raw": {
+      "id": "m2",
+      "role": "robot",
+      "content": []
+     }
+    }
+   ]
+  }
+ ],
+ "schema": [
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "message.remove",
+    "seq": 0,
+    "id": "*"
+   },
+   "valid": false
+  },
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "message.remove",
+    "seq": 0,
+    "id": "*",
+    "turnId": "t"
+   },
+   "valid": true
+  },
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "memory.write",
+    "seq": 0,
+    "scope": "thread",
+    "value": 1
+   },
+   "valid": true
+  },
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "memory.write",
+    "seq": 0,
+    "scope": "thread",
+    "value": 1,
+    "patch": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "memory.write",
+    "seq": 0,
+    "scope": "thread"
+   },
+   "valid": false
+  },
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "ext.acme.note",
+    "seq": 0,
+    "anything": [
+     1
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgEvent",
+   "value": {
+    "type": "ext.acme",
+    "seq": 0
+   },
+   "valid": false
+  },
+  {
+   "type": "AgSurfaceInteraction",
+   "value": {
+    "surface": "a2ui",
+    "surfaceId": "s",
+    "a2uiMessage": "action",
+    "name": "n",
+    "sourceComponentId": "c",
+    "timestamp": "t",
+    "context": {}
+   },
+   "valid": true
+  },
+  {
+   "type": "AgSurfaceInteraction",
+   "value": {
+    "surface": "a2ui",
+    "surfaceId": "s",
+    "a2uiMessage": "action",
+    "name": "n",
+    "sourceComponentId": "c",
+    "timestamp": "t",
+    "context": {},
+    "wantResponse": true
+   },
+   "valid": false
+  },
+  {
+   "type": "AgSurfaceInteraction",
+   "value": {
+    "surface": "a2ui",
+    "surfaceId": "s",
+    "a2uiMessage": "action",
+    "name": "n",
+    "sourceComponentId": "c",
+    "timestamp": "t",
+    "context": {},
+    "wantResponse": true,
+    "actionId": "a"
+   },
+   "valid": true
+  },
+  {
+   "type": "AgSurfaceInteraction",
+   "value": {
+    "surface": "a2ui",
+    "a2uiMessage": "error",
+    "code": "VALIDATION_FAILED",
+    "message": "m",
+    "path": "/a",
+    "surfaceId": "s"
+   },
+   "valid": true
+  },
+  {
+   "type": "AgSurfaceInteraction",
+   "value": {
+    "surface": "a2ui",
+    "a2uiMessage": "error",
+    "code": "VALIDATION_FAILED",
+    "message": "m",
+    "path": "/a",
+    "surfaceId": "s",
+    "functionCallId": "f"
+   },
+   "valid": false
+  },
+  {
+   "type": "AgHitlAnswer",
+   "value": {
+    "askId": "a",
+    "status": "resolved",
+    "grantModeId": "g"
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInputReceipt",
+   "value": {
+    "status": "rejected",
+    "rejection": {
+     "class": "not-open"
+    }
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInputReceipt",
+   "value": {
+    "status": "rejected",
+    "rejection": {
+     "class": "malformed",
+     "path": []
+    }
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInputReceipt",
+   "value": {
+    "status": "rejected",
+    "rejection": {
+     "class": "malformed"
+    }
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInputReceipt",
+   "value": {
+    "status": "held",
+    "rejection": {
+     "class": "not-open"
+    }
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInputReceipt",
+   "value": {
+    "status": "accepted",
+    "inputId": "i1",
+    "stopped": [
+     {
+      "inputId": "a",
+      "takenBack": true
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ],
+    "results": [
+     {
+      "toolCallId": "c1",
+      "content": []
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "stop",
+    "inputId": "i1",
+    "target": {
+     "type": "inputs",
+     "inputIds": [
+      "i0"
+     ]
+    }
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "stop",
+    "inputId": "i1",
+    "target": {
+     "type": "thread"
+    }
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "interject",
+    "inputId": "i1",
+    "intoInputId": "i0",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "later": 1
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "capabilities": {
+     "later": 1
+    },
+    "metadata": {
+     "a": 1
+    }
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1"
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "messages": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "messages": [],
+    "answers": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "messages": [],
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "answers": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "answers": [],
+    "results": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "answers": []
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0"
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i 1",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "stop",
+    "inputId": "i1",
+    "target": {
+     "type": "inputs",
+     "inputIds": []
+    }
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "resume",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "resolved"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "maybe"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "send",
+    "inputId": "i1",
+    "forInputId": "i0",
+    "answers": [
+     {
+      "askId": "a1",
+      "status": "declined",
+      "grantModeId": "g"
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "hologram",
+        "beam": 1
+       }
+      ]
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "require": [
+     "messages"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "require": []
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ],
+    "require": [
+     "later",
+     "later"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "agjson",
+    "version": "2.0.0",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": false
+  },
+  {
+   "type": "AgInput",
+   "value": {
+    "protocol": "other",
+    "version": "1.0.0-rc.10",
+    "threadId": "h1",
+    "turnId": "t1",
+    "kind": "start",
+    "messages": [
+     {
+      "id": "u1",
+      "role": "user",
+      "content": [
+       {
+        "type": "text",
+        "text": "hi"
+       }
+      ]
+     }
+    ]
+   },
+   "valid": false
+  }
+ ]
+}

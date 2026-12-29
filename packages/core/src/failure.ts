@@ -19,6 +19,15 @@ export const REQUEST_FAILED = "The request failed. Details are not shown.";
 export const TOOL_FAILED = "The tool call failed. Details are not shown.";
 
 /**
+ * The result of a call that may have run before its run was stopped, and that
+ * doesn't run again. It is ours and holds no secret, so it goes out also where
+ * the words of a failure don't.
+ *
+ * @beta
+ */
+export const RESULT_UNKNOWN = "It is not known whether this call ran.";
+
+/**
  * A package was given a value for an option that it does not accept. It is
  * thrown when the normalizer is created, never out of `push()`.
  *

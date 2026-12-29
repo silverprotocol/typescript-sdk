@@ -78,7 +78,7 @@ for a gap. `raw` is for live inspection only; don't persist it. Input that is no
 an event at all (not an object, no string `type`, no number `seq`) returns
 nothing and goes to the optional `onReject` callback. `Reducer` folds the
 validated stream into the normative snapshot; `AGJSON_VERSION` is the wire
-version this build implements (`1.0.0-rc.9`).
+version this build implements (`1.0.0-rc.10`).
 
 ### Before a client opens an address
 
@@ -114,18 +114,41 @@ It holds wherever an address stands, for example:
 
 ### When a client has lost events
 
-`reducer.needsResync` is `true` when an event is missing or could not be applied. The reader
-then ignores every event until it gets a snapshot, so the client asks your server for one.
+`reducer.needsResync` is `true` when an event is missing or could not be applied, and
+`reducer.resync` says what the client has to ask your server for:
 
-**Send two snapshots, one directly after the other: the messages, then the shared state.** The
-reader goes on after either of them. With the messages alone, its shared state can stay old,
-and nothing says so. Without shared state the messages are enough.
+- **`messages`:** the reader stands still and ignores every event until it gets a
+  `messages.snapshot`.
+- **`state`:** the messages go on, but the shared state isn't current. No change to it is
+  applied until a `state.snapshot` comes. `result().state` still gives the last one the reader
+  had, so check `resync.state` before you show it as current.
+
+After a gap a reader that holds shared state waits for both. **Send two snapshots, one directly
+after the other: the messages first, then the shared state.** In the other order the state can
+stay marked as not current. Without shared state the messages are enough.
+
+**If a `state.snapshot` came and `resync.state` is still `true`,** this version of the client
+can't read it. Asking again brings the same.
+
+**A server that passes events on sends each one as it received it,** not as `ingestAgEvent` gave
+it. What stands in for a snapshot that couldn't be read doesn't say so after it was sent, and a
+client that gets it would wait for nothing. If you have to send that one on, send
+`unreadSnapshot(event)` with it, and give the client's `reducer.push(event, undefined, unread)`
+its answer.
+
+**A client can lack something without waiting.** A block that its version doesn't know is left
+out of a snapshot or a tool result, and the rest is folded. `needsResync` doesn't say so;
+`reducer.omissions` lists the places. Don't store such a fold in place of what you received,
+and don't send it on as a snapshot: a server reads its own events with the newest version.
 
 **Send them on every reconnect, too.** When the last events of a run are lost, nothing shows
 the gap, not even the next run, which counts from 0 again. So the client doesn't ask.
 
 ```ts
 import { type AgEvent, Reducer } from "@silverprotocol/core";
+
+// A client keeps what a snapshot doesn't name, so name all of it: after you clear or shorten a conversation, too.
+const none = { turns: [], artifacts: [], memory: [], inputs: [], lateResults: [] };
 
 /** One conversation. Make it before its first run, and keep it for all runs and clients. */
 function createConversation() {
@@ -157,9 +180,9 @@ function createConversation() {
       function sendSnapshots() {
         if (!waits || open.size > 0) return; // in the middle of a message: wait for its end
         waits = false;
-        const { state, ...rest } = fold.result();
-        send({ type: "messages.snapshot", seq: next++, ...rest });
-        if (state !== undefined) send({ type: "state.snapshot", seq: next++, snapshot: state });
+        const { state = {}, ...rest } = fold.result();
+        send({ type: "messages.snapshot", seq: next++, ...none, ...rest });
+        send({ type: "state.snapshot", seq: next++, snapshot: state });
       }
       function client(event: AgEvent) {
         if (event.seq === 0) next = reloads = 0;
@@ -187,18 +210,80 @@ function createConversation() {
 - **Wait until no message is open.** After a snapshot in the middle of a text, the rest of
   that text has no place in the record. It is lost, and nothing says so. A client that joins
   then sees nothing until the message has ended.
-- **Give each snapshot a number of its own in the client's stream,** never that of a lost
-  event: it would hide the gap.
+- **Give each snapshot the next number of the client's stream,** or 0. One at a number that was
+  there before is ignored, and that of a lost event would hide the gap.
 - **A snapshot can be lost, too.** The client asks again when the first thing on a new
   connection is not a `messages.snapshot`, when a `state.snapshot` comes without one directly
   before it, and when `needsResync` is still `true` after a few seconds.
-- **A snapshot must hold only blocks that the client's version knows.** Otherwise the client
-  ignores all of it and stays stopped, however often it asks. So `reload()` gives up after
-  five in one run. Tell the client then, so that it can say that the app needs an update.
+- **A client whose version of this package has no `omittedFrom`** ignores a whole snapshot that
+  holds one block its version doesn't know, and stays stopped, however often it asks. So `reload()`
+  gives up after five in one run. Tell the client then, so that it can say that the app needs
+  an update. A later client leaves such a block out and goes on; `omittedFrom(event)` says
+  what is missing.
+- **When you clear or shorten a conversation,** build its record anew and send both snapshots,
+  with the empty lists and an empty state as above. Without them a client keeps what you have
+  deleted.
 - **Memory:** a snapshot replaces only records of scope `thread`. Send a record of another
   scope again as a `memory.write`.
 - **A `display.required` that comes before its turn starts** is in no snapshot until then.
   Reload once more after that turn.
+
+### For a program in another language
+
+Two files in this package say as data what the code does:
+
+- `@silverprotocol/core/agjson.schema.json`: every type by name, as a JSON Schema
+  (draft 2020-12). It is as strict as a producer has to be, but for one rule that a JSON
+  Schema can't say: no two answers of an input have the same `askId`.
+- `@silverprotocol/core/vectors.json`: cases for a client or a server. Events with the
+  result of the fold, inputs with the verdict of `checkAgInput`, stored messages with
+  what remains of them, and values that fit a type or don't.
+
+### How an input stands
+
+What became of an input is something only your server knows, so your server tells the
+clients, with `input.update`. No framework package sends it.
+
+```ts
+import type { AgEvent, AgInputStanding } from "@silverprotocol/core";
+
+// `seq`: one more than the last event of `flush()`, or 0 where you send the report as a run of its own.
+function inputUpdate(threadId: string, seq: number, report: AgInputStanding): AgEvent {
+  return { type: "input.update", seq, threadId, inputs: [report] };
+}
+
+// After the last event of `flush()`: the run paused and waits for an answer.
+const paused = inputUpdate("chat-1", 8, {
+  inputId: "in-1", // the client's own id for what it sent
+  reportNumber: 1, // counts up with every report on this input
+  turnIds: ["t-1"], // every turn of it so far, the earlier ones too
+  running: [], // nothing runs for it
+  asks: [{ askId: "ask-1" }], // the questions that are open now
+});
+```
+
+- **When:** after a run has ended or paused; when you accept an answer, before the first
+  event of the run that it starts, and if another run of the thread is being sent just
+  then, after its last event; and when you stop or lose a run, or work ends that went on
+  after its turn.
+- **An empty list says that there is none. A list you leave out says that you don't know.**
+  Without `running` and `asks`, a client never learns that the input has ended.
+- **Each report replaces the one before.** Read what it says from your record and count
+  `reportNumber` up there in one step, so that the newer report has the greater number,
+  with several servers too.
+- **Never between two events of a run.** Name a question only after the client has got it,
+  and drop it as soon as you accept its answer. The answer is an input too: report on both.
+
+A client reads it from the fold: `inputStanding(result, inputId)` gives `working`,
+`waiting`, `unknown` or `ended`, with the turns of the input. Only `ended` says that
+an input has ended: a closed stream, or a list that nobody reported, does not.
+
+Your server can send the event itself. While a normalizer writes the stream, push the report into it instead, so that
+it gets its place and its number: `{ type: "__host_input_report__", inputs }`, after a run's turn has ended. While a run's
+turn is open, the report is refused: an `ext.<vendor>.unparsed` event says so, nothing is kept, and you push it again later.
+
+`tool.late.result` says how work ended that a call had started and that went on after
+the call's own result. It stands in `result.lateResults`, not in the messages.
 
 ### Stored records and inputs
 
@@ -212,25 +297,29 @@ const { value: messages, reports } = readStoredAgMessages(rowsFromYourStore);
 for (const r of reports) console.warn("unreadable", r.path, r.ignoredType, r.raw);
 
 const checked = checkAgInput(requestBody);
-if (!checked.ok) return reply(400, { code: checked.code, path: checked.path }); // "unknown-value" | "malformed" | "major-mismatch"
+if (!checked.ok) return reply(400, { code: checked.code, path: checked.path }); // "unknown-value" | "malformed" | "major-mismatch" | "not-implemented"
 ```
 
 - `readStoredAgMessage(s)` and `readStoredAgMemoryRecords` omit what they
   cannot read and report it: a `content` element that fails at any depth is
   omitted whole, and a record that fails is omitted from its array. Each report
   carries its `path`, the element's `type` when it has one, and the verbatim
-  value, so inserting every report back at its index rebuilds the stored
-  record. Unknown fields pass through at every depth, less an own `__proto__`
+  value, so inserting every report back at its place, in the order given,
+  rebuilds the stored record. A tool result that holds an unreadable block
+  loses only that block. Unknown fields pass through at every depth, less an own `__proto__`
   member; nothing is coerced. What
   they return is a view: keep storing and forwarding the record as received,
-  never the view. A record carried inside an event keeps the event rule above:
-  a `messages.snapshot` with one unknown block is ignored whole, so it cannot
-  resync a parked live fold, while the same message read from storage keeps its
-  readable blocks.
+  never the view. `ingestAgEvent` reads the messages, memory and artifacts of a
+  `messages.snapshot` and the content of a `tool.done` in the same way, and
+  `omittedFrom(event)` gives the reports. A snapshot with messages of which none
+  can be read is ignored whole, and so is any other event that fails.
+- **An id of a provider or a framework is sent as it is.** Your server must never
+  fetch, cancel or delete by an id that a client sent without checking that the id
+  belongs to that client's conversation.
 - Nothing in a stored message says which package wrote it. Each framework
   package exports `PACKAGE`, its `{ name, version }`, and so does core, for
-  messages your app writes itself. Store that beside the messages of a run if
-  you may want to know it later.
+  messages your app writes itself. Store that beside each message: the function
+  below asks for it.
 - `checkAgInput` rejects the whole input, before you act on any of it, when it
   fails the schema in any way other than an unknown field, and names one path
   and one class. `unknown-value`: a string outside a closed set this version
@@ -243,8 +332,42 @@ if (!checked.ok) return reply(400, { code: checked.code, path: checked.path }); 
   the rest has both kinds of problem the class is `malformed`. An accepted
   input comes back with its unknown fields intact, less an own `__proto__`
   member.
+- **What a sender requires.** `require` in an input names what you must apply for it
+  to be accepted at all, such as `"answers"`. Say what you apply:
+  `checkAgInput(requestBody, { implements: ["messages", "answers"] })`. Anything else
+  in the list rejects the input with `not-implemented`, and `entries` names it. If
+  you say nothing, every input with a `require` is rejected.
+- **Clients of an earlier version.** `resume` and `tool-result` are no kinds of an
+  input any more; `send` carries answers, results and new messages. Until your
+  clients are updated, take their inputs too:
+  `checkAgInput(requestBody, { serves: ["1.0.0-rc.9"] })`. Such an input is judged by
+  its own version's rules and comes back with `revision`. It has no `inputId`, so give
+  it one. The names that work are the keys of `EARLIER_INPUTS`.
 - `validateHitlAnswer` rejects an answer whose `status` is not a defined one
   (`unknown-status`), so an unrecognized status is never read as a grant.
+
+**For a client on an older schema,** `readStoredAgMessagesFor` leaves out what that schema does not
+know and tells you what. Such a client has to tell you its revision when it loads a chat; an input
+states it in `version`.
+
+```ts
+import { PACKAGE, readStoredAgMessagesFor, type AgStoredMessage } from "@silverprotocol/core";
+
+const records: AgStoredMessage[] = [
+  { message: { id: "m1", role: "assistant", content: [{ type: "text", text: "Hello" }] }, writer: PACKAGE },
+  { message: { id: "m2", role: "user", content: [] }, writer: "not-known" }, // nobody noted it
+];
+const { value, reports, writerNotKnown } = readStoredAgMessagesFor(records, { target: "1.0.0-draft.8" });
+```
+
+- `target` is one of `STORED_TARGET_REVISIONS`. A missing or unlisted one is refused.
+- `writer` is the `PACKAGE` that stored the message, or `"not-known"` on purpose; one stored before
+  you noted it may name the version that your deployment records show. `isListedStoredWriter` checks
+  it before you store it. A message without a listed one is refused with an `UnsupportedWriterError`.
+- **Today it changes nothing** for any revision on its list, because their message schemas are the
+  same. Messages passed as `"not-known"` may be left out once a rule needs the writer.
+- It does not turn a message into what an older package version would have stored, and it does not
+  remove secrets that one stored. Never store the result in place of the message.
 
 Bound the size of untrusted input before it reaches the SDK. Then validate it
 with core's entry points (`ingestAgEvent`, `ingestAgEvents`, `checkAgInput`,
@@ -378,7 +501,8 @@ publicErrorText("denied: Authorization: Bearer abc123def456"); // "denied: Autho
 It removes **known shapes** only: the user and password of an address, the value of a header or
 setting with a known name, also at the end of a longer one (`authorization`, `x-api-key`,
 `OPENAI_API_KEY`, `password`, …), what follows `Bearer`
-or `Basic`, tokens in a link, and keys in the form of a few large providers. When Node itself
+or `Basic`, tokens in a link, and keys in the form of a few large providers. A login without the
+scheme in front, such as `name:password@host`, can stay. When Node itself
 repeats a header or an address, `INVALID_REQUEST_TEXT` takes the place of the whole text.
 
 For an error that you carry as an object, use `publicErrorObject`. It keeps `name`, `message`,
@@ -390,8 +514,10 @@ value this way. `publicErrorCode` lets a code through only when it is a short na
 **An event nobody can read** is carried whole, so what its own names say is all there is to go
 by. `publicNative` returns a copy in which an error is reduced to its codes and a fixed text,
 a member named for a credential (`authorization`, `apiKey`, `password`, …) is gone, and every
-other text went through `publicErrorText`. A secret under any other name, in a form of its own,
-stays in it. A link keeps what signs it (`X-Amz-Signature`, `sig`), but loses a parameter named
+other text went through `publicErrorText`. Under a name that is an ordinary word too, like
+`token`, `secret` or `credentials`, only a long value without spaces and with a digit goes. A secret under any other name, in a form of its own,
+stays in it. A signature, or another value that a provider needs back unchanged, stays as it is;
+only one that is nothing but a key, of at most 300 characters, goes. A link keeps what signs it (`X-Amz-Signature`, `sig`), but loses a parameter named
 `token`, also at the end of a longer name, because nothing here tells whether that one signs a
 link or a user in. A mark that says where a list goes on, like `page_token` or `$skiptoken`,
 stays. Such marks are known by name: a paging parameter with another name that ends in `token`
@@ -401,6 +527,12 @@ the text of an error is only read. A value that is a `data:` address with a text
 too, also in base64, in the usual forms. What goes beyond a million characters in one event is
 left out, and a text in another form is passed on as it is, so don't put keys where a text can
 repeat them. A link in content that a package does know, like a tool's result, is sent as it is.
+
+A question can hold the address that a person is to open. `publicAsk` gives back a question whose `url` is a web address
+without a user name or a password in it, or has none; the refused one is taken out of its texts, too. An address with a
+login in it goes out in no member. For a question that your app reports, every package does this itself. `withoutLogins` takes
+such addresses out of any other value, and leaves every other address as it is, also a sign-in link with an e-mail address in it.
+For a member that holds one address and no text, use `addressWithoutLogin`, which is stricter.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
@@ -424,6 +556,107 @@ failureOf("request", failure, false); // { message: "The request failed. Details
 If a text must not reach your clients at all, replace it whole. Don't use it for what a tool or
 a model wrote: that is content, and a word in it could be removed by mistake.
 
+### The view of a tool
+
+A tool's server can declare a view for it, for example a weather card. Most frameworks don't
+pass that on. Every framework package takes the option `toolView` for it, and a client finds the
+answer in the call's `toolMetadata["agjson/view"]`:
+
+```ts
+const views: Record<string, string> = { get_weather: "ui://weather/card" };
+
+const toolView = (toolName: string, serverName: string | undefined) => {
+  const resourceUri = serverName === "weather" ? views[toolName] : undefined;
+  return resourceUri === undefined ? undefined : { resourceUri };
+};
+```
+
+This is your app's word, the tool's server hasn't declared it. **A client mounts what you
+answer**, so a wrong entry shows a wrong view. If the framework names a view itself, that one
+goes out. Some frameworks name it only with the result; then the call's start has your answer
+and the result the framework's, and **the result's view is the one to mount.** What a result says
+about its own view, in `_meta.ui`, is never changed.
+
+The function is asked once for each call in a run, with the name of the tool and of its MCP
+server where the framework names one. So it can answer from a list of tools that is still
+growing. Give the same answer for a tool throughout a conversation, and answer at once: a
+promise counts as no view. If the function fails or its answer is no address of 1 to 2,048
+characters, the call goes out without a view, and `console.warn` names the tool. With the option
+`onToolViewProblem` your app gets that report instead.
+
+If you write a normalizer, wrap the finished one: `withToolViews(normalizer, options)`.
+
+### "Once" or "always": the modes of an approval
+
+An app can let a person choose how far a yes reaches. It takes three steps, and every framework package has the same
+three. Leave all of them out unless **every** client of the stream says `hitl.grantModes: true` in its capabilities:
+another client sends a yes without a mode, and that is refused.
+
+**1. Name the modes**, with the option `grantModes` of the normalizer. They go out on the question, and again in the
+paused turn's `asks`:
+
+```ts
+const grantModes = (toolName: string, serverName: string | undefined) =>
+  serverName === "weather" && toolName === "get_weather"
+    ? [
+        { id: "once", label: "Allow once" },
+        { id: "always", label: "Always allow the weather tool for me" },
+      ]
+    : undefined;
+```
+
+The label is all that the person goes by, so it has to say how far the yes reaches: this tool or all of them, these
+arguments or any. No package can check that. Your function has to answer at once. If it fails, the question takes a plain
+yes, and `console.warn` names the tool, or `onGrantModesProblem` if you give that.
+
+If your app reports a question itself, with `__host_ask__`, the stream may not have named its call yet. Then name the tool
+beside the `ask`: `{ type: "__host_ask__", ask, toolName, serverName }`. No client sees the two names.
+
+**2. Hand the stored question over with the answer.** Make the input converter with `grantModes: true`, and give
+`answers()` the paused turn's `asks` as `host.asks`. **Take them from your store, never from the client:** a client that
+sends its own list chooses its own modes. The answer is checked against what the person was offered, not against what your
+function would say now. A yes without its stored question is refused with a `reason`, and nothing runs. A no always goes
+through.
+
+**3. Store your own rule** from the `granted` that `answers()` gives back, after the framework has taken the answers:
+
+```ts
+import type { AgGranted } from "@silverprotocol/core";
+
+const rules = new Set<string>(); // yours, for each user
+
+function remember(granted: readonly AgGranted[]): void {
+  for (const { mode, toolName, serverName } of granted) {
+    // Your own table of modes decides what an id means. An id that you don't know is no rule.
+    if (mode.id === "always" && serverName !== undefined) rules.add(JSON.stringify([serverName, toolName]));
+  }
+}
+```
+
+A tool's name alone is not one tool: two servers can each have a `search`, and an "always" for one would reach both. **A
+framework that names no server can't tell them apart.** There, give such tools different names, or offer no "always" for
+them. The package keeps no rule and never uses a framework's own memory of a yes: your app asks its rules before the
+next call.
+
+If you write a normalizer, wrap the finished one: `withGrantModes(normalizer, options)`. If you write an input converter,
+give `checkAnswerSet` its fourth argument when `usesGrantModes(setup)` says so, and return its `granted`.
+
+## Very long runs
+
+A run with no natural end, such as a voice session of many hours, does not make a package's memory grow without end:
+
+- **What is closed is forgotten after a while.** A package remembers its newest 5,000 closed turns, and as many
+  messages and ended text streams. What is still open is never forgotten, and the ids of tool calls stay until the run
+  ends. A result that comes later than that for a message is left out, and an `error` event with the code `too_late`
+  stands in its place. It names no call; it comes back from the `push()` that was given the result, so an app that
+  needs the result finds it there. So the same late result can arrive in a short run and be left out in a very long one: that is
+  meant so. Never use the id of an old turn for a new one: a client then asks for a snapshot.
+- **A native event that can't be read** is taken back, and the run goes on. For that a package keeps the run's events,
+  up to 5,000 of them or about 20 million characters. After that it keeps two spare copies of itself up to date instead,
+  so each event costs about three times the work. The next 700 events, while the copies are filled, take a little
+  longer still. Past that point the run survives two unreadable events; at the third the stream ends, with the `error`
+  event and a `turn.abort` for each open turn. Connecting again to the same run brings nothing more then.
+
 ## API stability
 
 Symbols tagged `@beta` in the type declarations are outside the 1.x promise:
@@ -434,9 +667,15 @@ they may change in a minor release. Two kinds are tagged:
   `*Fields` types), `withAtomicPush` with its options and its error pair
   (`NORMALIZER_ERROR_MESSAGE`, `normalizerErrorCode`), the error-text helpers
   (`publicErrorText`, `publicErrorObject`, `publicErrorCode`,
-  `publicNative`,
-  `INVALID_REQUEST_TEXT`), the fixed texts of a failure (`REQUEST_FAILED`, `TOOL_FAILED`,
-  `failureOf`, `checkCarryErrorText`, `UnsupportedOptionError`), and the JSON-safety
+  `publicNative`, `isSealed`, `publicAsk`, `withoutLogins`, `addressWithoutLogin`, `unreadNotice`, `unreadBlock`,
+  `HOST_COMPLETE`, `HOST_CANCELLED`, `HOST_ERROR`, `HOST_ASK`, `HOST_ASK_END`, `HOST_TOOL_RESULT`, `HOST_INPUT_REPORT`, `HOST_DENIED`, `HOST_STARTED`,
+  `readHostReport`, `checkAnswerSet`, `AgInputRefusedError`,
+  `INVALID_REQUEST_TEXT`), the fixed texts of a failure (`REQUEST_FAILED`, `TOOL_FAILED`, `RESULT_UNKNOWN`,
+  `failureOf`, `checkCarryErrorText`, `UnsupportedOptionError`), the names of the options that
+  carry something and their check (`CARRY_OPTIONS`, `checkCarryOptions`), the views of tools
+  (`withToolViews`, `TOOL_VIEW_KEY`, `ToolView`, `ToolViewOptions`,
+  `ToolViewProblem`), the modes of an approval (`withGrantModes`, `usesGrantModes`, `GrantModeOptions`,
+  `GrantModesProblem`, `AgGranted`), and the JSON-safety
   helpers with their issue types and markers (`toJsonValue*`, `isJsonValue`,
   `JsonSafeIssue*`, `JSON_SAFE_*`).
 - **In the framework packages, an exported type or value that restates the
