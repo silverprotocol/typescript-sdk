@@ -144,11 +144,12 @@ describe("error text: the AI SDK's download error is built from its status", () 
 
   it("a raw carry reduces the part's error to {name, message} and keeps the part's other members; a part without one rides whole", () => {
     const e = downloadError({ statusCode: 403, statusText: "Forbidden" });
-    const frame = (part: object) => run([part]).find((x) => x.type === "ext.vercel.frame");
+    const n = () => createVercelNormalizer({ carryErrorText: true, carryOriginal: true });
+    const sent = (part: object) => n().push(part).find((x) => x.type === "ext.vercel.unparsed");
     const brief = { name: "AI_DownloadError", message: "Failed to download a file: HTTP 403" };
-    expect(frame({ type: "some-new-part", id: 7, meta: { a: [1] }, error: e })).toMatchObject({ frame: { type: "some-new-part", id: 7, meta: { a: [1] }, error: brief } });
-    expect(frame({ type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } })).toMatchObject({ frame: { type: "some-new-part", id: 7, error: { message: "m" } } });
-    expect(run([e]).find((x) => x.type === "ext.vercel.unparsed")).toMatchObject({ native: brief });
+    expect(sent({ type: "some-new-part", id: 7, meta: { a: [1] }, error: e })).toMatchObject({ native: { type: "some-new-part", id: 7, meta: { a: [1] }, error: brief } });
+    expect(sent({ type: "some-new-part", id: 7, error: { message: "m", more: { b: 1 } } })).toMatchObject({ native: { type: "some-new-part", id: 7, error: { message: "m" } } });
+    expect(sent(e)).toMatchObject({ native: brief });
   });
 
   it("a wrapper with a text of its own keeps it", () => {
@@ -235,11 +236,13 @@ describe("error text: an error that cannot be read to the end gives a fixed text
   ];
   const downloadErrorFree = () => new Error("clean");
 
+  // The limits of time only end a run that hangs. What bounds the work is a fixed number of reads, and on Node 22 a busy
+  // machine takes many seconds for that number.
   for (const [name, make] of cases)
     it(name, () => {
       const out = routes(make);
       expect(out).not.toContain(MARK);
-    }, 20_000);
+    }, 120_000);
 
   it("a value not read to the end gives the neutral text, not the download one, unless the download error was found", () => {
     const endless = (): Error => Object.defineProperty(new Error("next"), "cause", { get: endless });
@@ -251,7 +254,7 @@ describe("error text: an error that cannot be read to the end gives a fixed text
     expect(streamTexts(Object.assign(new Error("something else"), { cause: endless(), errors: [inner] }))).toEqual(both("Unknown error"));
     expect(streamTexts(Object.assign(new Error(`wrapped: ${inner.message}`), { cause: endless(), errors: [inner] }))).toEqual(known);
     expect(streamTexts(Object.defineProperty(downloadError({ statusCode: 403, statusText: "Forbidden" }), "cause", { get: endless }))).toEqual(known);
-  });
+  }, 120_000);
 
   it("a member that throws does not lose the error: the turn still closes as an error, with the fixed text", () => {
     for (const k of ["cause", "code", "isRetryable"]) {

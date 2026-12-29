@@ -1,5 +1,5 @@
 /** What this package adds to core's rules for the words of a failure (failureOf, publicErrorText) and for known forms of keys. */
-import { failureOf, publicErrorCode, publicErrorText, publicNative, type JsonValue, type ReadLimit } from "@silverprotocol/core";
+import { failureOf, isSealed as isSealedValue, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, TOOL_FAILED, type AgEvent, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 
 /** This package's own words for a file that could not be loaded. They name nothing, so they always go out. */
 export const downloadFailed = (status: number | undefined): string => (status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`);
@@ -25,13 +25,58 @@ export function withoutFailureText(part: { [k: string]: unknown }, output: JsonV
   if (output["type"] !== "call" || typeof output["serverLabel"] !== "string") return ownFailure(output, carryReason);
   const { error } = output;
   // What the server answered beside the failure belongs to it.
-  const call = isNone(error) || output["output"] === undefined ? output : { ...output, output: asFailure(output["output"], carryReason) };
+  const call = !isFailedServerCall(part, output) || output["output"] === undefined ? output : { ...output, output: asFailure(output["output"], carryReason) };
   if (typeof error === "string") return { ...call, error: failure("tool", error, undefined, carryReason).message };
-  if (error === undefined || error === null || error === false) return output;
+  if (error === undefined || error === null) return output;
   if (!isObj(error)) return { ...call, error: failure("tool", "", undefined, carryReason).message };
   const { message, code } = failure("tool", typeof error["message"] === "string" ? error["message"] : "", error["code"], carryReason);
   const type = publicErrorCode(error["type"]);
   return { ...call, error: withSeals(error, { ...(type !== undefined ? { type } : {}), message, ...(code !== undefined ? { code } : {}) }) };
+}
+
+/** Whether a provider's record of a call that it ran on a tool server says that the call failed. The SDK gives it as a result
+ *  like any other (`@ai-sdk/openai`: `type: "call"` with the server's label). A tool of the app's own can use the same words. */
+export const isFailedServerCall = (part: { [k: string]: unknown }, output: JsonValue): output is Obj =>
+  part["providerExecuted"] === true && isObj(output) && output["type"] === "call" && typeof output["serverLabel"] === "string" && output["error"] !== undefined && output["error"] !== null;
+/** What the call's end says of such a failure: `output` is the record after {@link withoutFailureText}. */
+export function serverCallFailure(output: Obj): { errorText: string; errorCode?: string } {
+  const { error } = output;
+  const { message, code } = isObj(error) ? error : { message: error, code: undefined };
+  return { errorText: typeof message === "string" && message !== "" ? message : failure("tool", "", undefined, false).message, ...(typeof code === "string" ? { errorCode: code } : {}) };
+}
+
+/** Whether a failure's text has the form of a code, such as `failed` or `http_503`: an equal text elsewhere is an ordinary value
+ *  and no copy of it. A key of a known form is none, however short. */
+export const isLikeCode = (text: string): boolean => /^[A-Za-z0-9_-]{1,24}$/.test(text) && publicErrorText(text) === text;
+
+/** The texts of `was` in whose place `now` has the fixed one. */
+export function replacedTexts(was: JsonValue, now: JsonValue | undefined): string[] {
+  if (typeof was === "string") return now === TOOL_FAILED && was !== TOOL_FAILED ? [was] : [];
+  if (Array.isArray(was)) return Array.isArray(now) ? was.flatMap((x, i) => replacedTexts(x, now[i])) : [];
+  if (!isObj(was)) return [];
+  return Object.entries(was).flatMap(([k, x]) => replacedTexts(x, isObj(now) ? now[k] : k === "message" ? now : undefined));
+}
+
+/** What an event carries of the framework's or a provider's without reading it; `ext` events carry nothing else. */
+const CARRIERS = new Set(["providerMetadata", "_meta", "metadata", "messageMetadata"]);
+const EXT_CARRIERS = new Set(["frame", "warnings", "citations", "native"]);
+/** An event in which nothing that is only passed on repeats the words of a failure: neither whole nor as a longer value's
+ *  member. A sealed value stays, and so does a finish reason, which is no text of a failure. */
+export function withoutCopies(event: AgEvent, said: ReadonlySet<string>): AgEvent {
+  if (said.size === 0) return event;
+  const clean = (v: JsonValue, name = ""): JsonValue =>
+    typeof v === "string" ? (said.has(v) && name !== "rawFinishReason" && !isSealedValue(name, v) ? REQUEST_FAILED : v)
+    : Array.isArray(v) ? v.map((x) => clean(x, name))
+    : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x, k)])) : v;
+  // A provider's sealed value, in the members that have it alone: plain words there are no such value.
+  const seal = (v: JsonValue): JsonValue => clean(v, "signature");
+  const block = (b: JsonValue): JsonValue => (isObj(b) ? Object.fromEntries(Object.entries(b).map(([k, x]) => [k, k === "opaque" && isObj(x) ? { ...x, value: seal(x["value"] ?? null) } : CARRIERS.has(k) || (k === "raw" && b["type"] === "provider-raw") ? clean(x) : x])) : b);
+  const isExt = event.type.startsWith("ext.");
+  // A message that the app adds during a run is the app's own, and goes out whole.
+  const { kind, frame } = event as unknown as Obj;
+  if (kind === "steering-message" && isObj(frame)) return { ...event, frame: { ...(clean(frame) as Obj), message: frame["message"] ?? null } } as unknown as AgEvent;
+  const sealed = event.type === "reasoning.opaque" ? "value" : event.type === "tool.args.assembled" ? "signature" : undefined;
+  return Object.fromEntries(Object.entries(event as unknown as Obj).map(([k, v]) => [k, k === sealed ? seal(v) : (isExt ? EXT_CARRIERS : CARRIERS).has(k) ? clean(v) : k === "content" && Array.isArray(v) ? v.map(block) : k === "block" ? block(v) : v])) as unknown as AgEvent;
 }
 
 /** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package. */
@@ -126,7 +171,7 @@ const QUOTES = new Set(["cited_text", "citedText", "document_title", "title", "f
 const isCitation = (v: Obj): boolean => v["cited_text"] !== undefined || v["citedText"] !== undefined || (typeof v["type"] === "string" && /citation$|_location$|^source$/.test(v["type"]));
 /** Where the providers of the AI SDK put what they signed or sealed and need back unchanged. The name alone decides: such a
  *  text is random or a record of its own, so nothing in it can be told from a key by its look. */
-const SEALED = new Set(["signature", "thoughtsignature", "encryptedcontent", "reasoningencryptedcontent", "encryptedindex", "redacteddata"]);
+const SEALED = new Set(["signature", "thoughtsignature", "encryptedcontent", "reasoningencryptedcontent", "encryptedindex", "redacteddata", "redactedcontent"]);
 const isSealed = (name: string, beside: Obj): boolean =>
   SEALED.has(name.toLowerCase().replace(/[-_]/g, "")) || (name === "data" && typeof beside["type"] === "string" && /encrypted|redacted/.test(beside["type"]));
 
@@ -139,9 +184,21 @@ export function withoutKnownKeys(v: JsonValue, limit: ReadLimit): JsonValue {
   if (Array.isArray(v)) return v.map((x) => withoutKnownKeys(x, limit));
   if (isObj(v)) {
     const quotes = isCitation(v);
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)]));
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === "string" && ((quotes && QUOTES.has(k)) || isSealed(k, v)) ? x : withoutKnownKeys(x, limit)]));
   }
   return typeof v !== "string" ? v : publicNative(v, { carryErrorText: true, limit });
+}
+
+/** Core's rule for a member that its name alone says to be a credential: `client_secret`, `password`. */
+function isCredential(name: string, v: JsonValue): boolean {
+  const tried = (name === "token" || name === "secret") && typeof v === "string" && v.length <= 300 ? v : "x"; // ordinary words: what stands there decides
+  return typeof v !== "boolean" && v !== null && (publicNative({ [name]: tried }, { carryErrorText: true }) as Obj)[name] !== tried;
+}
+/** What goes back to a provider whole, less such members, at any depth. */
+export function withoutCredentials(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(withoutCredentials);
+  if (!isObj(v)) return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, isCredential(k, x) ? "[removed]" : withoutCredentials(x)]));
 }
 
 /** `true`: content of the app, the model, a tool or a page. An object: some of its members are. */
@@ -158,30 +215,40 @@ const FRAMES: { readonly [type: string]: Content } = {
   "tool-approval-response": { type: true, approvalId: true, toolCallId: true, toolCall: CALL, reason: true, error: true },
 };
 
+function readBeside(v: JsonValue, content: Content, limit: ReadLimit): JsonValue {
+  if (Array.isArray(v)) return v.map((x) => readBeside(x, content, limit));
+  if (!isObj(v)) return withoutKnownKeys(v, limit);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => {
+    const known = Object.hasOwn(content, k) ? content[k] : undefined;
+    return [k, known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : readBeside(x, known, limit)];
+  }));
+}
+
 /** Such a frame without known forms of keys in what the provider or the SDK wrote: its metadata, and any member not named above. */
 export function withoutKnownKeysInFrame(frame: JsonValue, limit: ReadLimit): JsonValue {
-  const read = (v: JsonValue, content: Content): JsonValue =>
-    !isObj(v) ? withoutKnownKeys(v, limit) : Object.fromEntries(Object.entries(v).map(([k, x]) => {
-      const known = Object.hasOwn(content, k) ? content[k] : undefined;
-      return [k, known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : read(x, known)];
-    }));
   const type = isObj(frame) ? frame["type"] : undefined;
-  return typeof type === "string" && Object.hasOwn(FRAMES, type) ? read(frame, FRAMES[type]!) : frame;
+  return typeof type === "string" && Object.hasOwn(FRAMES, type) ? readBeside(frame, FRAMES[type]!, limit) : frame;
 }
+
+/** The same for what Google says of the sources of an answer. What the model searched for and the piece of its answer are content. */
+const GROUNDING: Content = { webSearchQueries: true, imageSearchQueries: true, retrievalQueries: true, groundingSupports: { segment: { text: true } } };
+export const withoutKnownKeysInGrounding = (v: JsonValue, limit: ReadLimit): JsonValue => readBeside(v, GROUNDING, limit);
 
 /** What a tool got and gave is content, whatever its members are called. */
 const TOOL_MEMBERS = new Set(["input", "output", "toolCall", "delta", "inputTextDelta"]);
+
+/** A download error in this package's own words, for core's rules. */
+export const ownError = (e: JsonValue): JsonValue | undefined => {
+  if (!isObj(e) || e["name"] !== "AI_DownloadError") return undefined;
+  const said = e["message"];
+  return { name: "AI_DownloadError", message: typeof said === "string" && DOWNLOAD_FAILED.test(said) ? said : downloadFailed(undefined) };
+};
 
 /**
  * What this package can't read, by core's rules for such a native: errors, credentials by name, known forms of keys. Of a tool
  * part that is not complete, what the tool got and gave is content and stays. `limit`: for one of several pieces of an event.
  */
 export function unreadable(native: JsonValue, carryErrorText: boolean, limit?: ReadLimit): JsonValue {
-  const ownError = (e: JsonValue): JsonValue | undefined => {
-    if (!isObj(e) || e["name"] !== "AI_DownloadError") return undefined;
-    const said = e["message"];
-    return { name: "AI_DownloadError", message: typeof said === "string" && DOWNLOAD_FAILED.test(said) ? said : downloadFailed(undefined) };
-  };
   const clean = (v: JsonValue): JsonValue => publicNative(v, { carryErrorText, ownError, ...(limit !== undefined ? { limit } : {}) });
   if (!isObj(native) || typeof native["type"] !== "string" || !native["type"].startsWith("tool-")) return clean(native);
   const members = Object.entries(native);

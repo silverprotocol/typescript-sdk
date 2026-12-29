@@ -34,11 +34,75 @@
       "export declare const VERCEL_HOST_ERROR = \"__host_error__\";"
     ]
   },
+  "VercelInput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelInput<Model = unknown> extends AgInputConverter<VercelUserMessage, VercelSettings<Model>, VercelPause, VercelStep, VercelStop, VercelPause> {\n    askAgain<Message>(pause: VercelPause<Message>, keys: readonly string[]): AgConverted<VercelPause<Message>>;\n    answers<Message>(pause: VercelPause<Message>, given: readonly AgGiven[], host: AgHostWord<VercelToolOutput>): AgConverted<VercelStep<Message>>;\n    close<Message>(pause: VercelPause<Message>, host: AgHostWord<VercelToolOutput>): AgConverted<VercelPause<Message | VercelToolMessage>>;\n}"
+    ]
+  },
+  "VercelInputSetup": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelInputSetup<Model = unknown> {\n    clientTools?: readonly string[];\n    resultFiles?: \"file\" | \"file-data\";\n    checkEdit?: (toolName: string, input: JsonValue) => unknown;\n    grantModes?: boolean;\n    steering?: boolean;\n    model?: (name: string) => Model | undefined;\n    reasoning?: boolean;\n}"
+    ]
+  },
   "VercelNormalizerOptions": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface VercelNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    carrySummary?: boolean;\n    carryToolList?: boolean;\n}"
+      "export interface VercelNormalizerOptions extends ToolViewOptions, GrantModeOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    carrySummary?: boolean;\n    carryToolList?: boolean;\n    carryCost?: boolean;\n    carryOriginal?: boolean;\n    hostCompletion?: boolean;\n    modelId?: string;\n    stepLimit?: VercelStepLimit;\n}"
+    ],
+    "uses": {
+      "GrantModeOptions": [
+        "export interface GrantModeOptions {\n    readonly grantModes?: ((toolName: string, serverName: string | undefined) => readonly AgGrantMode[] | undefined) | undefined;\n    readonly onGrantModesProblem?: ((problem: GrantModesProblem) => void) | undefined;\n}"
+      ],
+      "ToolViewOptions": [
+        "export interface ToolViewOptions {\n    readonly toolView?: ((toolName: string, serverName: string | undefined) => ToolView | undefined) | undefined;\n    readonly onToolViewProblem?: ((problem: ToolViewProblem) => void) | undefined;\n}"
+      ]
+    }
+  },
+  "VercelPause": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelPause<Message = unknown> {\n    messages: readonly Message[];\n}"
+    ]
+  },
+  "VercelReasoning": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type VercelReasoning = (typeof EFFORTS)[number];"
+    ]
+  },
+  "VercelSettings": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelSettings<Model = unknown> {\n    model?: Model;\n    temperature?: number;\n    topP?: number;\n    maxOutputTokens?: number;\n    stopSequences?: string[];\n    toolChoice?: \"auto\" | \"none\" | \"required\" | {\n        type: \"tool\";\n        toolName: string;\n    };\n    reasoning?: VercelReasoning;\n}"
+    ]
+  },
+  "VercelStep": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelStep<Message = unknown> {\n    messages: (Message | VercelToolMessage)[];\n    steer: VercelUserMessage[];\n}"
+    ]
+  },
+  "VercelStepLimit": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelStepLimit {\n    stopWhen: (options: {\n        steps: readonly unknown[];\n    }) => boolean;\n    wasReached: () => boolean;\n}"
+    ]
+  },
+  "VercelStop": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelStop {\n    abort: \"abortSignal\";\n}"
     ]
   },
   "VercelStreamPart": {
@@ -46,6 +110,41 @@
     "tag": "public",
     "decl": [
       "export interface VercelStreamPart {\n    type: string;\n    [k: string]: unknown;\n}"
+    ]
+  },
+  "VercelToolFile": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type VercelToolFile = {\n    type: \"file\";\n    data: {\n        type: \"data\";\n        data: string;\n    };\n    mediaType: string;\n    filename?: string;\n} | {\n    type: \"file-data\";\n    data: string;\n    mediaType: string;\n    filename?: string;\n} | {\n    type: \"image-data\";\n    data: string;\n    mediaType: string;\n};"
+    ]
+  },
+  "VercelToolMessage": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelToolMessage {\n    role: \"tool\";\n    content: ({\n        type: \"tool-approval-response\";\n        approvalId: string;\n        approved: boolean;\n        reason?: string;\n    } | {\n        type: \"tool-result\";\n        toolCallId: string;\n        toolName: string;\n        output: VercelToolOutput;\n    })[];\n}"
+    ]
+  },
+  "VercelToolOutput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type VercelToolOutput = {\n    type: \"text\";\n    value: string;\n} | {\n    type: \"json\";\n    value: JsonValue;\n} | {\n    type: \"error-text\";\n    value: string;\n} | {\n    type: \"content\";\n    value: ({\n        type: \"text\";\n        text: string;\n    } | VercelToolFile)[];\n} | {\n    type: \"execution-denied\";\n    reason?: string;\n};"
+    ]
+  },
+  "VercelUserMessage": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface VercelUserMessage {\n    role: \"user\";\n    content: ({\n        type: \"text\";\n        text: string;\n    } | {\n        type: \"file\";\n        data: string;\n        mediaType: string;\n        filename?: string;\n    })[];\n}"
+    ]
+  },
+  "createVercelInput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export declare function createVercelInput<Model = unknown>(setup?: VercelInputSetup<Model>): VercelInput<Model>;"
     ]
   },
   "createVercelNormalizer": {
@@ -60,6 +159,13 @@
     "tag": "public",
     "decl": [
       "export declare function createVercelNormalizer(options?: VercelNormalizerOptions): Normalizer;"
+    ]
+  },
+  "stepLimit": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare function stepLimit(maxSteps: number): VercelStepLimit;"
     ]
   }
 }
