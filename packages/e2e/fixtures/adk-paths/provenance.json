@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*.native.json"
+      ],
+      "filesHash": "4fe48ca765922bee",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.7.0",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/adk-paths-fixtures.gen.test.ts": "5c4b91829fae87ad"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

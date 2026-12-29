@@ -39,7 +39,12 @@
     "type": "tool.args.assembled",
     "seq": 5,
     "toolCallId": "call_64996673f92340988b63f428226bb252",
-    "input": {}
+    "input": {},
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_0c7d08f514ce1373006b238aa472c087d0ab3846cba24bf081"
+      }
+    }
   },
   {
     "type": "tool.done",
@@ -109,10 +114,15 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 13,
     "id": "rs_004a7ff7f1280656006b238aa7600887d0ba2a7bdd63817580:0",
     "messageId": "msg_turn_vercel_1_s2",
-    "turnId": "turn_vercel_1"
+    "providerMetadata": {
+      "openai": {
+        "itemId": "rs_004a7ff7f1280656006b238aa7600887d0ba2a7bdd63817580"
+      }
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 13
   },
   {
     "type": "reasoning.opaque",

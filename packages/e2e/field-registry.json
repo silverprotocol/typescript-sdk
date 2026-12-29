@@ -1406,5 +1406,15 @@
   "[*].groundingMetadata.groundingSupports[*].segment.text",
   "[*].groundingMetadata.groundingSupports[*].groundingChunkIndices[*]",
   "[*].groundingMetadata.groundingSupports[*].segment.startIndex",
-  "[*].groundingMetadata.webSearchQueries[*]"
+  "[*].groundingMetadata.webSearchQueries[*]",
+  "[*].inputTranscription.text",
+  "[*].inputTranscription.finished",
+  "[*].content.parts[*].functionCall.args.city",
+  "[*].content.parts[*].functionResponse.response.weather",
+  "[*].content.parts[*].functionResponse.response.degrees",
+  "[*].content.parts[*].functionCall.args.people",
+  "[*].content.parts[*].functionResponse.response.error",
+  "[*].actions.requestedToolConfirmations.{id}.hint",
+  "[*].actions.requestedToolConfirmations.{id}.confirmed",
+  "[*].actions.skipSummarization"
 ]

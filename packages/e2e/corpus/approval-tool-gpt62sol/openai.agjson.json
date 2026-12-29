@@ -119,8 +119,7 @@
   },
   {
     "seq": 17,
-    "type": "ext.openai.unparsed",
-    "name": "usage-details",
+    "type": "ext.openai.usage-details",
     "raw": {
       "input_tokens_details": {
         "cache_write_tokens_details": {
@@ -141,7 +140,16 @@
   {
     "type": "message.end",
     "seq": 19,
-    "id": "msg_turn_resp_066ed09278b33f96006b238b12bd2c87d09ce35fd1e0bb2f14"
+    "id": "msg_turn_resp_066ed09278b33f96006b238b12bd2c87d09ce35fd1e0bb2f14",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 106,
+      "outputTokens": 45,
+      "totalTokens": 151,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 21
+    }
   },
   {
     "type": "turn.done",
@@ -157,7 +165,7 @@
         }
       ]
     },
-    "finishReason": "stop",
+    "finishReason": "paused",
     "usage": {
       "cumulative": false,
       "inputTokens": 106,

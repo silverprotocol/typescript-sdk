@@ -1,0 +1,89 @@
+[
+  {
+    "invocationId": "e-48d12fde-c7f6-4da6-add4-db981973520b",
+    "author": "agent",
+    "id": "qOYUqknm",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632949,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-pay",
+            "name": "pay",
+            "args": {}
+          }
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-48d12fde-c7f6-4da6-add4-db981973520b",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-pay",
+            "name": "pay",
+            "response": {
+              "error": "This tool call requires confirmation, please approve or reject."
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call-pay": {
+          "hint": "Please approve or reject the tool call pay() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+          "confirmed": false
+        }
+      },
+      "skipSummarization": true
+    },
+    "id": "0CljrubA",
+    "longRunningToolIds": [],
+    "timestamp": 1798474632949
+  },
+  {
+    "invocationId": "e-48d12fde-c7f6-4da6-add4-db981973520b",
+    "author": "agent",
+    "id": "iqkrdZjt",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632949,
+    "errorCode": "INTERNAL",
+    "errorMessage": "The connection failed."
+  },
+  {
+    "invocationId": "e-48d12fde-c7f6-4da6-add4-db981973520b",
+    "author": "agent",
+    "id": "fBQsYwuX",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632949,
+    "turnComplete": true
+  }
+]

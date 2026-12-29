@@ -7,6 +7,13 @@
  *   node scripts/nightly-peer-leg.mjs <peer> <version> --out <dir>
  *   e.g. node scripts/nightly-peer-leg.mjs @openai/agents 0.14.0 --out leg-result
  *
+ * For the candidate check, where the version is the LOWEST a package supports:
+ *   --lowest          the siblings are the newest ones that fit that version, and a
+ *                     combination that can't be installed fails the leg. In the nightly
+ *                     check it is passing publish skew; here it would never pass.
+ *   --only <package>  runs that package's own tests and nothing else, for a package
+ *                     whose e2e tests need a newer version than its lowest.
+ *
  * What it does, in order (CI-only; it MUTATES pnpm-workspace.yaml and the
  * lockfile — run it on a throwaway checkout, never commit the result):
  *   1. add the forced <peer>@<version> (plus lockstep siblings) to the
@@ -121,6 +128,19 @@ function providerUtilsPinOf(name, ver) {
   return typeof deps["@ai-sdk/provider-utils"] === "string" ? deps["@ai-sdk/provider-utils"] : null;
 }
 
+/** The newest release of `pkg` that pins this `@ai-sdk/provider-utils`. */
+function newestFitting(pkg, pin) {
+  // One request for the whole range answers with the pin of each version: `pkg@1.2.3 '4.0.0'`.
+  const lines = npmView([`${pkg}@>=0.0.0`, "dependencies.@ai-sdk/provider-utils"]).split("\n");
+  const fitting = lines.flatMap((l) => {
+    const m = /@(\d+\.\d+\.\d+) '([^']+)'$/.exec(l.trim());
+    return m !== null && m[2] === pin ? [m[1]] : [];
+  });
+  const newest = fitting.at(-1);
+  if (newest === undefined) throw new Error(`no release of ${pkg} fits @ai-sdk/provider-utils ${pin}`);
+  return newest;
+}
+
 /**
  * Resolve the full forced combination: the peer plus its lockstep siblings
  * at their own latests — then verify the combination is COHERENT (every
@@ -130,10 +150,10 @@ function providerUtilsPinOf(name, ver) {
  * noise class the family force exists to silence. A skewed
  * combination is reported as `skew`, not tested.
  */
-function resolveFamilyOverrides(peer, version) {
+function resolveFamilyOverrides(peer, version, lowest) {
   const overrides = { [peer]: version };
   const family = LOCKSTEP_FAMILIES[peer]?.() ?? [];
-  for (const sibling of family) overrides[sibling] = latestOf(sibling);
+  for (const sibling of family) overrides[sibling] = lowest ? newestFitting(sibling, providerUtilsPinOf(peer, version)) : latestOf(sibling);
   for (const sibling of sameVersionSiblings(peer)) {
     overrides[sibling] = version;
     if (!isPublished(sibling, version)) return { overrides, skew: `${sibling}@${version} is not published yet` };
@@ -232,9 +252,13 @@ function run(cmd, args, { capture = false, extraEnv = {} } = {}) {
 function main() {
   const argv = process.argv.slice(2);
   const outFlag = argv.indexOf("--out");
-  const positional = argv.filter((_, i) => i !== outFlag && i !== outFlag + 1);
-  if (outFlag === -1 || !argv[outFlag + 1] || positional.length !== 2) {
-    console.error("usage: node scripts/nightly-peer-leg.mjs <peer> <version> --out <dir>");
+  const lowest = argv.includes("--lowest");
+  const onlyFlag = argv.indexOf("--only");
+  const only = onlyFlag === -1 ? undefined : argv[onlyFlag + 1];
+  const values = new Set([outFlag, onlyFlag].filter((i) => i !== -1).map((i) => i + 1));
+  const positional = argv.filter((a, i) => !a.startsWith("--") && !values.has(i));
+  if (outFlag === -1 || !argv[outFlag + 1] || positional.length !== 2 || (onlyFlag !== -1 && !/^[a-z-]+$/.test(only ?? ""))) {
+    console.error("usage: node scripts/nightly-peer-leg.mjs <peer> <version> --out <dir> [--lowest] [--only <package>]");
     process.exit(2);
   }
   const outDir = resolve(process.cwd(), argv[outFlag + 1]);
@@ -245,7 +269,7 @@ function main() {
 
   let resolved;
   try {
-    resolved = resolveFamilyOverrides(peer, version);
+    resolved = resolveFamilyOverrides(peer, version, lowest);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     writeAborted(outDir, peer, version, "leg-infra", detail);
@@ -256,6 +280,10 @@ function main() {
     // Benign transient (upstream mid-publish) — surfaced in the report
     // summary, never filed, and the leg stays green: red must mean evidence.
     writeAborted(outDir, peer, version, "lockstep-skew", resolved.skew);
+    if (lowest) {
+      console.error(`✖ the lowest supported version can't be installed with its siblings: ${resolved.skew}`);
+      process.exit(1);
+    }
     console.log(`− leg skipped (lockstep publish skew): ${resolved.skew}`);
     return;
   }
@@ -287,12 +315,9 @@ function main() {
     pnpm_config_strict_dep_builds: "false",
   };
 
-  const stages = [
-    {
-      key: "install",
-      cmd: ["pnpm", "install", "--no-frozen-lockfile"],
-      required: true,
-    },
+  const install = { key: "install", cmd: ["pnpm", "install", "--no-frozen-lockfile"], required: true };
+  const stages = only !== undefined ? [install, { key: "test", cmd: ["pnpm", "exec", "vitest", "run", `packages/${only}/`], required: true }] : [
+    install,
     { key: "typecheck", cmd: ["pnpm", "typecheck"], required: true },
     { key: "test", cmd: ["pnpm", "test"], required: true },
     { key: "replay", cmd: ["pnpm", "e2e:replay"], required: true },

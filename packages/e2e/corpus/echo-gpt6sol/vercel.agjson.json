@@ -29,10 +29,15 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 4,
     "id": "rs_0fdde260d59d2665006ab2e2de875887d08083bc68be7719ed:0",
     "messageId": "msg_turn_vercel_1_s1",
-    "turnId": "turn_vercel_1"
+    "providerMetadata": {
+      "openai": {
+        "itemId": "rs_0fdde260d59d2665006ab2e2de875887d08083bc68be7719ed"
+      }
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 4
   },
   {
     "type": "reasoning.opaque",
@@ -131,6 +136,11 @@
     "toolCallId": "call_hrw2tnkxpx76mYH0hCHuxLy8",
     "input": {
       "message": "conformance-probe-gpt6sol"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_0fdde260d59d2665006ab2e2ded52c87d0a5224071af74f049"
+      }
     }
   },
   {

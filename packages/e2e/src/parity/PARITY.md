@@ -9,27 +9,41 @@ difference from the expected view it finds.
 scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
 says `paused` as its finish reason, and a reply names its model. Text that only the framework writes, such as the
 result of a refused tool, is not compared. With a second agent, only its answer is compared, and whose it is: each
-framework has its own way back to the first agent. For Claude that takes the SDK's forwardSubagentText option.
+framework has its own way back to the first agent. For Claude that takes the SDK's forwardSubagentText option. With a
+question to the user, only the request and the texts are compared: each framework asks with a tool of its own.
 
 **What this does not cover.** One setup for each framework. Runs without streaming are here only where the framework
-offers them in its event stream. The AI SDK and Pi run on the Anthropic format only. The client takes one user
+offers them in its event stream. The AI SDK and Pi run on the Anthropic format only, but for a picture that the model
+makes, where the AI SDK runs on Google's. The client takes one user
 message for each run, and it shows text, not data. "not run": without streaming there is no middle to stop an answer
-in, and the AI SDK and Pi have no second agent of their own. "same" means the same for what this client shows, not for every field.
+in, the AI SDK and Pi have no second agent of their own, only the Claude Agent SDK goes on by itself when work in the
+background is done, and Anthropic's models make no pictures. "same" means the same for what this client shows, not for every field.
 
 | Scenario | claude-agent-sdk | claude-agent-sdk, not streaming | openai-agents | google-adk | google-adk, not streaming | vercel-ai | pi |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A plain answer | same | same | same | 1 | 1 | 1 | same |
-| A tool, then the answer | 1 | 1 | 1 | 2 | 2 | 1 | same |
-| A tool that fails, then the answer | 1 | 1 | 3 | 2 | 2 | 1 | same |
-| A tool that needs a yes: the run waits, the user approves, the run goes on | 1 | 1 | 1 | 5 | 5 | 1 | same |
-| Two tools at once, then the answer | 1 | 1 | 1 | 2 | 2 | 1 | same |
-| A tool that needs a yes: the user says no, the run goes on | 1 | 1 | 2 | 4 | 4 | 1 | same |
-| The model thinks, then answers | same | same | same | 1 | 1 | 1 | same |
-| The model's server refuses the request | 3 | 3 | same | same | same | same | same |
-| The user stops the answer in the middle | same | not run | same | 1 | not run | 1 | same |
-| A tool that returns a picture, then the answer | 2 | 2 | 1 | 1 | 1 | 1 | same |
-| An answer that names its source | same | same | same | 1 | 1 | 1 | 1 |
-| The agent gives the work to a second agent | same | same | 2 | same | same | not run | not run |
+| A plain answer | same | same | same | same | same | same | same |
+| A tool, then the answer | 1 | 1 | same | same | same | same | same |
+| A tool that fails, then the answer | 1 | 1 | 2 | 1 | 1 | same | same |
+| A tool that needs a yes: the run waits, the user approves, the run goes on | 1 | 1 | same | same | same | same | same |
+| Two tools at once, then the answer | 1 | 1 | same | same | same | same | same |
+| A tool that needs a yes: the user says no, the run goes on | 1 | 1 | same | same | same | same | same |
+| The model thinks, then answers | same | same | same | same | same | same | same |
+| The model's server refuses the request | same | same | same | same | same | same | same |
+| The user stops the answer in the middle | same | not run | same | same | not run | same | same |
+| A tool that returns a picture, then the answer | 2 | 2 | same | same | same | same | same |
+| An answer that names its source | same | same | same | same | same | same | same |
+| The agent gives the work to a second agent | same | same | same | same | same | not run | not run |
+| The agent asks the user a question: the run waits, the user answers, the run goes on | same | same | 1 | 1 | 1 | 1 | same |
+| The second agent's tool needs a yes: the run waits, the user approves, the run goes on | 3 | 3 | 1 | same | same | not run | not run |
+| The agent starts work in the background, answers at once, and tells the result when the work is done | 1 | 1 | not run | not run | not run | not run | not run |
+| A tool says that it has started; its result comes after the answer, in a second run | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| A tool that needs a yes: the user changes the city and says yes | 2 | 2 | 1 | 1 | 1 | same | 1 |
+| A tool, then the answer, in an app that hands over the events and says nothing itself | 1 | 1 | same | same | same | same | same |
+| An answer with a picture that the model made | not run | not run | 2 | same | same | same | not run |
+| The answer is cut off, because the model may write no more | 4 | 4 | 3 | same | same | same | same |
+| The app allows one step, and the agent needs two | 1 | 1 | same | same | same | same | not run |
+| A second message in the same conversation | 1 | 1 | same | same | same | same | same |
+| The user writes while the tool works, and the same run takes it in | 1 | 1 | same | not run | not run | same | same |
 
 ## The differences
 
@@ -39,22 +53,34 @@ gives us nothing to do it with.
 
 | Framework | What | What it means | Who can change it | Why |
 | --- | --- | --- | --- | --- |
-| claude-agent-sdk | tool name | The card shows mcp__app__weather where the other frameworks show weather. | our choice | The Claude Agent SDK puts the server's name in front of every custom tool, and we pass it on as it is, because apps match on it. AgJSON has fields for the server's name and a title, which we don't fill. The SDK sends both. |
-| claude-agent-sdk | error message | The app cannot show what went wrong: the failed turn only holds the SDK's error code, here "unknown". | our choice | We put the error code there for every kind of failure. The SDK sends the message too. |
-| claude-agent-sdk | texts | The error appears as if the assistant had said it. Nothing on the message says that it is an error; an app has to look at how the turn ended. | our choice | The SDK sends the error as a message of the assistant and marks it as an API error. We carry the text and not the mark. |
-| claude-agent-sdk | order | The same: a text block where the model said nothing. | our choice | See the row above. |
+| claude-agent-sdk | tool name | The card shows mcp__app__weather where the other frameworks show weather. | our choice | The Claude Agent SDK puts the server's name in front of every custom tool, and we pass it on as it is, because apps match on it. The call also has the server's name and, where the SDK sends one, a title. An app can show those. |
 | claude-agent-sdk | tool result | The tool's text has one line more, which names the file where the picture was saved. | framework limit | The Claude Agent SDK saves the picture and adds the line, and we carry the tool's text as it arrives. An app that does not want to show the line can take it out. In picture, the SDK's own tool result has the line, after the picture. |
-| openai-agents | told finished too early | After each tool step a turn closes as a success, and then the agent goes on. An app that stops its spinner there is wrong; it should stop when the stream ends. | specification | We make one turn per model call, as the specification describes it for this framework (section 8.0, item 14). The others have one turn per answer. |
+| claude-agent-sdk | runs | The run doesn't stop for the second agent's tool. The app has to get the yes while the run waits, over a channel of its own. | framework limit | A second agent's call can't be put off for a later run. The app answers in its canUseTool function. With a PreToolUse hook that answers defer, the call ends without a result, the second agent ends, and the first one goes on. No request comes. |
+| claude-agent-sdk | how the run ended | See the row above: the run goes on to its end. | framework limit | See the row above. See the row above. |
+| claude-agent-sdk | waiting for the user | The stream doesn't say that a person is asked. | framework limit | See the row above. The SDK asks the app's function and sends no message about it. See the row above. |
+| claude-agent-sdk | told finished too early | The answer closes as a success while the second agent still works in the background, and its result then comes in a turn of its own. An app that stops its spinner at the first one is wrong. | specification | A closed turn means that the answer is over, not that all work is. The second agent's own turn closes when it is done. That nothing runs any more is for the app's server to say, with `input.update`; the app of this run doesn't send it. |
+| claude-agent-sdk | the tool's card | The card keeps the first result. The late one is only in the answer's words. | specification | A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it. |
+| claude-agent-sdk | tool input | The card still shows what the model asked for, and beside it the result for what the user wrote. | our choice | AgJSON has a place for the arguments that a tool ran with, `executedInput` on its result, and this package doesn't fill it. The app changes them in its PreToolUse hook. |
+| claude-agent-sdk | one text in one block | The answer stands in two messages. | framework limit | Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop. In token-limit, the SDK sends a second request that asks the model to go on, and its result says success. |
+| claude-agent-sdk | texts | The user reads the whole answer, not only its first part. | framework limit | Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop. In token-limit, the SDK sends a second request that asks the model to go on, and its result says success. |
+| claude-agent-sdk | finish reason | The app doesn't learn that a limit was reached, because the answer is whole. | framework limit | Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop. In token-limit, the SDK sends a second request that asks the model to go on, and its result says success. |
+| claude-agent-sdk | tokens | The second request costs tokens too. | framework limit | Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop. In token-limit, the SDK sends a second request that asks the model to go on, and its result says success. |
 | openai-agents | tool status | A tool that failed looks like one that worked. | framework limit | The SDK catches the error and reports the call as completed and executed. Nothing in its stream tells it from a tool that worked. With errorFunction set to null, the SDK throws to the app instead, and no result arrives. In tool-error, the SDK's item has status completed and executionStatus executed. |
 | openai-agents | tool result | The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction. | framework limit | The SDK replaces the error's text before it reports the result. (@openai/agents-core 0.25.0, dist/tool.mjs) |
-| openai-agents | finish reason | While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them. | specification | We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH). |
-| openai-agents | tool status | A tool the user refused looks like one that worked. An app that sent the answer itself knows better. | specification | The specification closes a refused function tool as ok (section 8.0, item 20). The SDK marks a tool that ran, so an app can see on the result's extra data that this one did not. It gives the same picture when a guardrail refused the tool, so it does not say that the user did. |
-| openai-agents | who the second agent's answer is from | The app sees that the work went to a second agent, but the answer does not say that it is from that agent. | our choice | We put the second agent's name on the hand-over, not on the messages after it. The SDK names that agent before its first message, and AgJSON has a field for it. The first agent is different: the SDK names it only after its first reply. |
-| google-adk | tool result | The card of a tool that returned plain text shows no text, because this client shows only text and not data. | our choice | ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it. |
-| google-adk | tool result | The error's text has a few words in front. | our choice | ADK adds them. An app can return the tool's own text from a plugin's onToolErrorCallback; our README does not say so yet. |
-| google-adk | waiting for the user | The approval points to a helper call of ADK's, not to the tool the user is asked about. | specification | The specification asks for the id that ADK accepts as the answer (section 8.0, item 26), which is the helper call's. The real call's id is carried as extra data only. |
-| google-adk | waiting for the user | After the answer, the approval still looks open in the stored conversation. | our choice | ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The app has the answer and could hand it to our package, which offers no way for that yet. The row also goes away if we stop showing that call. |
-| google-adk | extra tool cards | An approval shows a second card, adk_request_confirmation, which the user never asked for. | our choice | ADK asks through a tool call of its own, and we pass it on like any other. |
-| google-adk | model named | The app cannot show which model answered, except from extra data. | our choice | ADK names the model on the first event of the answer, and we carry it as extra data only. AgJSON has a field for it on the message. |
-| vercel-ai | model named | The app cannot show which model answered, except from extra data. | specification | The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one. |
-| pi | sources | The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent). | framework limit | Pi leaves out the model's citations. Its finished message holds only the text. In sources, the server cites a page, and no event of Pi names it. |
+| openai-agents | who the second agent's answer is from | In a run that goes on after a yes, the answer doesn't say that it is from the second agent. | our choice | The SDK names an agent only when it takes over. In a resumed run it doesn't, and the app can give the name as `agentName`; the app of this run doesn't. |
+| openai-agents | the request is a question | The question arrives as a request for a yes. The words are in the input of the app's tool. | framework limit | The SDK has no question of its own. A tool that needs a yes is its way to stop for a person, and the app's tool then returns the answer. The run stops with an interruption of the type tool_approval_item. |
+| openai-agents | the tool's card | The card keeps the first result. The late one is only in the answer's words. | specification | A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it. |
+| openai-agents | tool input | The call runs with the changed city, and the card still shows the model's. | our choice | The SDK's result doesn't say with which arguments the call ran, and we don't add them yet. |
+| openai-agents | order | The picture stands on the card of OpenAI's image tool, not in the answer. | our choice | The SDK reports it as a call of OpenAI's own image tool. We send it as an image in that call's result. |
+| openai-agents | extra tool cards | The picture comes with a card for OpenAI's image tool. | our choice | See the row above. |
+| openai-agents | how the run ended | An answer that was cut off reads as a failure. Its text stays on the screen. | our choice | The turn closes with an error and says that a limit was reached. The SDK then throws, and the app of this run reports that error as well, so the client sees a second, failed turn. |
+| openai-agents | finish reason | The last turn has none; the turn before it says `token_limit`. | our choice | See the row above. The app must not report an error when the turn has its reason already; the README's first example checks that. |
+| openai-agents | error message | The user reads a technical sentence of the SDK. | our choice | The app of this run passes on the SDK's own sentence. An app should write its own. |
+| google-adk | tool result | The error's text has a few words in front. | our choice | ADK adds them. From `@google/adk` 2.6.0 on, a plugin's `onToolErrorCallback` finds the tool's own error as the `cause` of the error that it gets, and can return its text; our README says how. |
+| google-adk | the tool's card | The card keeps the first result. The late one is only in the answer's words. | specification | A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it. ADK takes the late result as an answer to the same call; the others get it in a message. |
+| google-adk | open requests | After the answer, the question still looks open in the stored conversation. | our choice | The answer to ADK's requestInputTool goes back as the user's next message, because a plain agent's model never sees a function response to it. So its call never gets a result, and we don't close it. |
+| google-adk | tool input | The card still shows what the model asked for, and beside it the result for what the user wrote. | our choice | AgJSON has a place for the arguments that a tool ran with, `executedInput` on its result, and this package doesn't fill it. The app changes them in a callback before the tool. |
+| vercel-ai | open requests | The client gets an open call of a tool, not a question. It can ask only if it knows the tool, whose input has the words. | specification | The AI SDK asks with a tool that has no execute function. AgJSON names such a call among the open calls of the pause, and not among its questions. |
+| vercel-ai | the tool's card | The card keeps the first result. The late one is only in the answer's words. | specification | A finished card doesn't change in AgJSON, and the app of this run doesn't send `tool.late.result`, which tells clients of a result that comes later. |
+| pi | the tool's card | The card keeps the first result. The late one is only in the answer's words. | specification | A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it. |
+| pi | tool input | The card still shows what the model asked for, and beside it the result for what the user wrote. | framework limit | AgJSON has a place for the arguments that a tool ran with, `executedInput` on its result. Pi's result doesn't state them, so this package can't fill it. The app of this run runs the call itself and knows them. (@earendil-works/pi-agent-core 1.12.0, dist/agent-loop.js) |

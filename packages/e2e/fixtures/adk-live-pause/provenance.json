@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*.native.json"
+      ],
+      "filesHash": "70c59a5700c2b16d",
+      "kind": "scripted",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.7.0",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/adk-live-pause-fixtures.gen.test.ts": "030d8834c22fd4c4"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

@@ -28,7 +28,7 @@
  * CAPTURE=1 set by the operator.
  */
 import { describe, expect, it } from "vitest";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { JsonValue } from "@silverprotocol/core";
@@ -48,6 +48,7 @@ import {
   resumeRunStateFrom,
   runStatePath,
   assertSameAsLeg1,
+  captureDir,
   runCaptureAndWrite,
   runCaptureCli,
 } from "./capture-cli.js";
@@ -905,5 +906,26 @@ describe("adkLive with tools: the ADK_LIVE_TOOLS guard", () => {
   it("does not apply without mcpServers or without adkLive", () => {
     expect(() => assertLiveToolsHonored(Scenario.parse({ name: "b", prompt: "x", adkLive: { bargeIn: "stop" } }), {})).not.toThrow();
     expect(() => assertLiveToolsHonored(Scenario.parse({ name: "e", prompt: "x", mcpServers: [{ key: "t", kind: "text" }] }), {})).not.toThrow();
+  });
+});
+
+describe("a run with a web search never gets into the corpus", () => {
+  const plain = { name: "s", prompt: "x" };
+  it("is written to a folder that git ignores; any other run goes into the corpus", () => {
+    for (const knob of ["openaiWebSearch", "vercelWebSearch", "adkGoogleSearch"]) expect(captureDir(Scenario.parse({ ...plain, [knob]: true }))).toMatch(/\/\.tmp\/capture-private\/s$/);
+    expect(captureDir(Scenario.parse(plain))).toMatch(/\/packages\/e2e\/corpus\/s$/);
+  });
+
+  it("no run writes over a recording with invented content, and none is started", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "invented-"));
+    try {
+      await writeFile(join(dir, "openai.provenance.json"), JSON.stringify({ kind: "capture-invented" }));
+      const deps = { runAgentCapture: () => { throw new Error("it was started"); } } as unknown as Parameters<typeof runCaptureAndWrite>[1];
+      const run = (framework: "openai" | "adk") => runCaptureAndWrite(Scenario.parse(plain), deps, { ports: [], framework }, dir, { sdkVersion: null, model: null });
+      await expect(run("openai")).rejects.toThrow(/invented content.*No capture attempted/);
+      await expect(run("adk")).rejects.not.toThrow(/invented content/); // another framework's file
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

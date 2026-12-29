@@ -15,14 +15,8 @@
     "agentName": "classify"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 2
-  },
-  {
     "type": "content.block",
-    "seq": 3,
+    "seq": 2,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
@@ -42,21 +36,22 @@
   },
   {
     "type": "message.end",
-    "seq": 4,
+    "seq": 3,
     "id": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf"
   },
   {
     "type": "message.start",
-    "seq": 5,
+    "seq": 4,
     "id": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m2",
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-flash",
     "agentName": "spike"
   },
   {
     "type": "tool.start",
-    "seq": 6,
+    "seq": 5,
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
     "toolCallId": "call_13649661303984852046",
     "name": "echo",
@@ -64,13 +59,13 @@
   },
   {
     "type": "tool.args.delta",
-    "seq": 7,
+    "seq": 6,
     "toolCallId": "call_13649661303984852046",
     "delta": "{\"message\":\"conformance-probe-wf-pause\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 8,
+    "seq": 7,
     "toolCallId": "call_13649661303984852046",
     "input": {
       "message": "conformance-probe-wf-pause"
@@ -78,19 +73,12 @@
     "signature": "EsoDCscDAVjVB3uqO0rx/ha+AgubaxrPGJd1cOpIY7/ZnnW+Suw65uW4s/3TGGBz220cl+cTXSGv+sDwslNafHo+8f8P/yDSCQmVAiayvAuMOXES/FHk482KFl0GUUVjKCmpk7gybZ6z4GPUiVNPqyDSxwXOR1x4ID+t5vDjtPLDgpbUE09++ml4BLJ8LfMfhiyZRbEvnbA7gKbnmzpNGoFPeTfoKWgN47BGRDMNmaidI2hIeovPWZH38bnp31r4Pp8HDMo5L0zkROJvKbFuJrr7j1883T5WvRHGqGV/JZ+veflM0whKTdxvjtVsPxjSA8Rj3mHT1m9A6P0m8K0/nA5X4aJ5IFH71Im+WiDgXxglrwG1+72+sfmkgEsKdVwNSIMVsjGcew5Dg+RVzp+10Xx0fKCzE9Tkr8JozAUG2bdtfAmGocd8I9p8Xox7IOVbdWFeu42AcVupkdl91R6ccy0qZriIeB6Zle8p3W+AqJsGHYZxFZloo+5Nws8jptjufELnivTWR/zQbRE5dzNGL1eYzIlne/VIqlDrfG/zek+iBIROweR86QU3d6WBNwZAFMGG24w1TpifDY8bdTR/GzU9EtKdd58c+HC2Rqs="
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 9
-  },
-  {
     "type": "content.block",
-    "seq": 10,
+    "seq": 8,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
       "raw": {
-        "modelVersion": "gemini-3.8-flash",
         "nodeInfo": {
           "path": "spike_workflow.spike"
         },
@@ -102,7 +90,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 11,
+    "seq": 9,
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
     "toolCallId": "call_13649661303984852046",
     "content": [
@@ -114,14 +102,8 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 12
-  },
-  {
     "type": "content.block",
-    "seq": 13,
+    "seq": 10,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
@@ -137,7 +119,7 @@
   },
   {
     "type": "text.start",
-    "seq": 14,
+    "seq": 11,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m2",
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
@@ -149,7 +131,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 15,
+    "seq": 12,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m2",
     "delta": "conformance-probe-wf-pause",
@@ -157,7 +139,7 @@
   },
   {
     "type": "text.end",
-    "seq": 16,
+    "seq": 13,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m2",
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
@@ -168,20 +150,12 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 17
-  },
-  {
     "type": "content.block",
-    "seq": 18,
+    "seq": 14,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
       "raw": {
-        "modelVersion": "gemini-3.8-flash",
-        "output": "conformance-probe-wf-pause",
         "nodeInfo": {
           "messageAsOutput": true,
           "path": "spike_workflow.spike",
@@ -197,12 +171,12 @@
   },
   {
     "type": "message.end",
-    "seq": 19,
+    "seq": 15,
     "id": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m2"
   },
   {
     "type": "message.start",
-    "seq": 20,
+    "seq": 16,
     "id": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m3",
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
     "threadId": "google",
@@ -211,7 +185,7 @@
   },
   {
     "type": "tool.start",
-    "seq": 21,
+    "seq": 17,
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
     "toolCallId": "approve-1",
     "name": "adk_request_input",
@@ -220,13 +194,13 @@
   },
   {
     "type": "tool.args.delta",
-    "seq": 22,
+    "seq": 18,
     "toolCallId": "approve-1",
     "delta": "{\"interruptId\":\"approve-1\",\"payload\":null,\"message\":\"Approve the echo result?\",\"response_schema\":null}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 23,
+    "seq": 19,
     "toolCallId": "approve-1",
     "input": {
       "interruptId": "approve-1",
@@ -240,23 +214,16 @@
     "askId": "approve-1",
     "kind": "text",
     "toolCallId": "approve-1",
-    "resumeBinding": "id",
     "message": "Approve the echo result?",
     "metadata": {
       "payload": null
     },
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 24
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 25
+    "seq": 20
   },
   {
     "type": "content.block",
-    "seq": 26,
+    "seq": 21,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
@@ -271,7 +238,7 @@
   },
   {
     "type": "content.block",
-    "seq": 27,
+    "seq": 22,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
@@ -285,14 +252,8 @@
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
-    "seq": 28
-  },
-  {
     "type": "content.block",
-    "seq": 29,
+    "seq": 23,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
@@ -307,7 +268,7 @@
   },
   {
     "type": "content.block",
-    "seq": 30,
+    "seq": 24,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
@@ -322,12 +283,12 @@
   },
   {
     "type": "message.end",
-    "seq": 31,
+    "seq": 25,
     "id": "msg_turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf_m3"
   },
   {
     "type": "turn.done",
-    "seq": 32,
+    "seq": 26,
     "turnId": "turn_adk_e-de8f9d1a-6781-4344-ab00-fde05d1ebabf",
     "outcome": {
       "type": "paused",
@@ -336,7 +297,6 @@
           "askId": "approve-1",
           "kind": "text",
           "toolCallId": "approve-1",
-          "resumeBinding": "id",
           "message": "Approve the echo result?",
           "metadata": {
             "payload": null

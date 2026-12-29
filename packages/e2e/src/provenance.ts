@@ -9,7 +9,7 @@
  * distinguish real-provider evidence from hand-authored fixtures" blast).
  *
  * Shape (locked):
- *   { kind: "capture"|"fixture"|"authored", capturedAt: string|null,
+ *   { kind: "capture"|"capture-invented"|"fixture"|"authored", capturedAt: string|null,
  *     sdkVersion: string|null, model: string|null, note?: string }
  *
  * Unknown metadata is `null`, never invented: each committed sidecar's fields
@@ -17,7 +17,7 @@
  * task write-ups, NOT guesswork.
  */
 
-export type ProvenanceKind = "capture" | "fixture" | "authored";
+export type ProvenanceKind = "capture" | "capture-invented" | "fixture" | "authored";
 
 export interface ProvenanceSidecar {
   kind: ProvenanceKind;
@@ -27,11 +27,15 @@ export interface ProvenanceSidecar {
   note?: string;
 }
 
+// "capture-invented" — a live run gave the shape, the order, the ids and the counts; what a third party wrote in it, and the
+// answer that rests on it, is invented. The `note` says what is which. It shows how a stream looks, and is no evidence of what
+// a provider or a page said.
+//
 // "authored" — FIXTURES.md Layer B (workspace#10): an authored-from-real-shapes
 // transcript whose provenance is a per-frame sourceMap instead of a capture
 // date/model; admitted only under the Layer-B conditions and gated by
 // transcript-contract.test.ts, never by the replay machinery.
-const PROVENANCE_KINDS: readonly string[] = ["capture", "fixture", "authored"] satisfies ProvenanceKind[];
+const PROVENANCE_KINDS: readonly string[] = ["capture", "capture-invented", "fixture", "authored"] satisfies ProvenanceKind[];
 
 /** Type-predicate guard — narrows a parsed JSON value to the literal
  *  `ProvenanceKind` union by membership (mirrors replay.ts's isFramework /

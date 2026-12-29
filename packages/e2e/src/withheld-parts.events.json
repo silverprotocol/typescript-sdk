@@ -1,0 +1,440 @@
+{
+  "a key inside the provider's own stop reason": [
+    {
+      "type": "turn.start",
+      "seq": 0,
+      "turnId": "turn_i1_1",
+      "threadId": "t"
+    },
+    {
+      "type": "step.start",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "seq": 1
+    },
+    {
+      "type": "message.start",
+      "seq": 2,
+      "id": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "threadId": "t",
+      "role": "assistant",
+      "stepId": "step_turn_i1_1_1",
+      "model": "m"
+    },
+    {
+      "type": "text.start",
+      "seq": 3,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.delta",
+      "seq": 4,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "delta": "Hello.",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.end",
+      "seq": 5,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "message.metadata",
+      "messageId": "msg_turn_i1_1_1",
+      "metadata": {
+        "api": "a",
+        "provider": "p",
+        "stopReason": "stop",
+        "rawStopReason": "vendor/[removed]",
+        "timestamp": 1
+      },
+      "turnId": "turn_i1_1",
+      "seq": 6
+    },
+    {
+      "type": "message.end",
+      "seq": 7,
+      "id": "msg_turn_i1_1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    },
+    {
+      "type": "step.done",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      },
+      "seq": 8
+    },
+    {
+      "type": "turn.done",
+      "seq": 9,
+      "turnId": "turn_i1_1",
+      "outcome": {
+        "type": "success"
+      },
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    }
+  ],
+  "a login in the address of a question": [
+    {
+      "type": "turn.start",
+      "seq": 0,
+      "turnId": "turn_i1_1",
+      "threadId": "t"
+    },
+    {
+      "type": "step.start",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "seq": 1
+    },
+    {
+      "type": "message.start",
+      "seq": 2,
+      "id": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "threadId": "t",
+      "role": "assistant",
+      "stepId": "step_turn_i1_1_1",
+      "model": "m"
+    },
+    {
+      "type": "text.start",
+      "seq": 3,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.delta",
+      "seq": 4,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "delta": "Hello.",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.end",
+      "seq": 5,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "message.metadata",
+      "messageId": "msg_turn_i1_1_1",
+      "metadata": {
+        "api": "a",
+        "provider": "p",
+        "stopReason": "stop",
+        "timestamp": 1
+      },
+      "turnId": "turn_i1_1",
+      "seq": 6
+    },
+    {
+      "type": "message.end",
+      "seq": 7,
+      "id": "msg_turn_i1_1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    },
+    {
+      "type": "step.done",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      },
+      "seq": 8
+    },
+    {
+      "type": "hitl.ask",
+      "turnId": "turn_i1_1",
+      "askId": "q1",
+      "kind": "form",
+      "message": "Which one?",
+      "seq": 9
+    },
+    {
+      "type": "turn.done",
+      "seq": 10,
+      "turnId": "turn_i1_1",
+      "outcome": {
+        "type": "paused",
+        "asks": [
+          {
+            "askId": "q1",
+            "kind": "form",
+            "message": "Which one?"
+          }
+        ]
+      },
+      "finishReason": "paused",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    }
+  ],
+  "a login in the words of a question": [
+    {
+      "type": "turn.start",
+      "seq": 0,
+      "turnId": "turn_i1_1",
+      "threadId": "t"
+    },
+    {
+      "type": "step.start",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "seq": 1
+    },
+    {
+      "type": "message.start",
+      "seq": 2,
+      "id": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "threadId": "t",
+      "role": "assistant",
+      "stepId": "step_turn_i1_1_1",
+      "model": "m"
+    },
+    {
+      "type": "text.start",
+      "seq": 3,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.delta",
+      "seq": 4,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "delta": "Hello.",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.end",
+      "seq": 5,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "message.metadata",
+      "messageId": "msg_turn_i1_1_1",
+      "metadata": {
+        "api": "a",
+        "provider": "p",
+        "stopReason": "stop",
+        "timestamp": 1
+      },
+      "turnId": "turn_i1_1",
+      "seq": 6
+    },
+    {
+      "type": "message.end",
+      "seq": 7,
+      "id": "msg_turn_i1_1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    },
+    {
+      "type": "step.done",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      },
+      "seq": 8
+    },
+    {
+      "type": "hitl.ask",
+      "turnId": "turn_i1_1",
+      "askId": "q1",
+      "kind": "form",
+      "message": "Pay at [removed]",
+      "seq": 9
+    },
+    {
+      "type": "turn.done",
+      "seq": 10,
+      "turnId": "turn_i1_1",
+      "outcome": {
+        "type": "paused",
+        "asks": [
+          {
+            "askId": "q1",
+            "kind": "form",
+            "message": "Pay at [removed]"
+          }
+        ]
+      },
+      "finishReason": "paused",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    }
+  ],
+  "a member named for a credential in an event of an unknown kind": [
+    {
+      "type": "turn.start",
+      "seq": 0,
+      "turnId": "turn_i1_1",
+      "threadId": "t"
+    },
+    {
+      "type": "step.start",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "seq": 1
+    },
+    {
+      "seq": 2,
+      "type": "ext.silverprotocol.unparsed",
+      "unit": "event",
+      "reason": "unknown",
+      "name": "later",
+      "native": {
+        "type": "later",
+        "note": "kept"
+      }
+    },
+    {
+      "type": "message.start",
+      "seq": 3,
+      "id": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "threadId": "t",
+      "role": "assistant",
+      "stepId": "step_turn_i1_1_1",
+      "model": "m"
+    },
+    {
+      "type": "text.start",
+      "seq": 4,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.delta",
+      "seq": 5,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "delta": "Hello.",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "text.end",
+      "seq": 6,
+      "id": "msg_turn_i1_1_1_b0",
+      "messageId": "msg_turn_i1_1_1",
+      "turnId": "turn_i1_1"
+    },
+    {
+      "type": "message.metadata",
+      "messageId": "msg_turn_i1_1_1",
+      "metadata": {
+        "api": "a",
+        "provider": "p",
+        "stopReason": "stop",
+        "timestamp": 1
+      },
+      "turnId": "turn_i1_1",
+      "seq": 7
+    },
+    {
+      "type": "message.end",
+      "seq": 8,
+      "id": "msg_turn_i1_1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    },
+    {
+      "type": "step.done",
+      "id": "step_turn_i1_1_1",
+      "turnId": "turn_i1_1",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      },
+      "seq": 9
+    },
+    {
+      "type": "turn.done",
+      "seq": 10,
+      "turnId": "turn_i1_1",
+      "outcome": {
+        "type": "success"
+      },
+      "finishReason": "stop",
+      "usage": {
+        "inputTokens": 3,
+        "outputTokens": 2,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "totalTokens": 5
+      }
+    }
+  ]
+}

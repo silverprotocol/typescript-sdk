@@ -52,6 +52,9 @@ export interface CaptureRunInput {
    * Throws a clear error at iteration time (not at import time) when absent.
    */
   apiKey?: string;
+  /** The relay that stands before Anthropic's address, with the file of its certificate; see parity/proxy.ts. It holds the
+   *  key, so `apiKey` is then only a word. */
+  modelProxy?: { url: string; caFile: string };
   /** Optional abort signal — bridged to the AbortController the SDK requires. */
   abortSignal?: AbortSignal;
   /**
@@ -251,6 +254,13 @@ export async function stripAgentIsolation(hookInput: unknown): Promise<
   for (const [k, v] of Object.entries(toolInput)) if (k !== "isolation") updatedInput[k] = v;
   return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "allow", updatedInput } };
 }
+
+/**
+ * What sends Claude Code through the relay. It keeps its normal address: with another one (`ANTHROPIC_BASE_URL`) it leaves
+ * out betas, the streaming of a call's arguments and more, and a recording would differ from all earlier ones.
+ */
+export const modelEnv = (input: Pick<CaptureRunInput, "modelProxy">): Record<string, string> =>
+  input.modelProxy !== undefined ? { HTTPS_PROXY: input.modelProxy.url, NODE_EXTRA_CA_CERTS: input.modelProxy.caFile } : {};
 
 /**
  * Every capture runs with Claude's AUTO-MEMORY OFF. CLI 2.1.280 enables it by
@@ -574,7 +584,7 @@ export async function* runClaudeCapture(input: CaptureRunInput): AsyncIterable<J
       strictMcpConfig: true,
       maxTurns: input.maxTurns ?? 8,
       ...(input.maxBudgetUsd !== undefined ? { maxBudgetUsd: input.maxBudgetUsd } : {}),
-      env: { ANTHROPIC_API_KEY: apiKey, ...isolation.env },
+      env: { ANTHROPIC_API_KEY: apiKey, ...modelEnv(input), ...isolation.env },
       settings: isolation.settings,
       ...(input.systemPrompt !== undefined ? { systemPrompt: input.systemPrompt } : {}),
       ...(input.includePartialMessages === true ? { includePartialMessages: true } : {}),

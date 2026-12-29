@@ -1,0 +1,94 @@
+[
+  {
+    "invocationId": "e-e1c783b2-1eab-41d0-aa5d-a7fbaad6952a",
+    "author": "agent",
+    "id": "KLxeDJjf",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632944,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-book",
+            "name": "book",
+            "args": {}
+          }
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-e1c783b2-1eab-41d0-aa5d-a7fbaad6952a",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-book",
+            "name": "book",
+            "response": {
+              "status": "waiting"
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call-book": {
+          "hint": "Book it?",
+          "confirmed": false
+        }
+      }
+    },
+    "id": "966FOB3m",
+    "longRunningToolIds": [],
+    "timestamp": 1798474632944
+  },
+  {
+    "invocationId": "e-e1c783b2-1eab-41d0-aa5d-a7fbaad6952a",
+    "author": "agent",
+    "id": "uvvat7RF",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632944,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "I could not do it."
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-e1c783b2-1eab-41d0-aa5d-a7fbaad6952a",
+    "author": "agent",
+    "id": "aNIKXciU",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632944,
+    "turnComplete": true
+  }
+]

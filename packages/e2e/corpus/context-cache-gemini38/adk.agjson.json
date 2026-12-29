@@ -12,6 +12,7 @@
     "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-flash",
     "agentName": "spike"
   },
   {
@@ -38,19 +39,12 @@
     "signature": "Et0DCtoDAVjVB3vhcAJyEczfOYyZDIKxhf2elj57UE4tnOFBDyxfbXW2zNtNXJhFIkIqzXoKSDCOfmOWmgOnMi3nWDcNoh/kRjteXtRF8ydnbJuVKHpDTgjyQr+jASEBrb0SyViMxOfyTpRk8MbblTCKXzGCt133Txff1tm1RSGFUrowYp3UoM9VJMrc85sjv4r0+6q7+GjQ2RMmivcieVHR8ZhtMMyOjAYr+bDxWnjBdBheOZQbCqd6WdU+MAjmfP+R2Wd21Pdowhi74tO38ObKthJk/GNGuhr0yIHT5tN+jWE54doWENf3NpMJMrwdZFxqQ6NuW0asJv48BPICVlHpYCPx32p3kIbs34VDu2Z5ts+mF/3BPeR+ddixEROkFlUI5yrUEH7Q+K9ptB0qynWX1hh9ZEL32lz8ZUfafIK1oZXQJN8kgC/bE8guXGtrHtlDRiZkltPZVwu+DRPwEXtvau2uDoe/EilL1LQbGQDX5dbWSFqHLVbb+GjLDcNWnKCEkVgLk0wGOALO15+6//eeSERvdbSvdF2zgZisY2pgzdSt8RQekqf2asZT+6D/5BQhZ/vYYskJo2L3Ji1Qd3KtqMGUccpRYQcOWI4ijrBGpyJT6x2WN9Y3OiamJj2l"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
-    "seq": 5
-  },
-  {
     "type": "content.block",
-    "seq": 6,
+    "seq": 5,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
       "raw": {
-        "modelVersion": "gemini-3.8-flash",
         "cacheMetadata": {
           "fingerprint": "25b1389f6439e03d",
           "contentsCount": 0
@@ -62,7 +56,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 7,
+    "seq": 6,
     "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "toolCallId": "call_12193075326411822284",
     "content": [
@@ -74,14 +68,8 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
-    "seq": 8
-  },
-  {
     "type": "text.start",
-    "seq": 9,
+    "seq": 7,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
@@ -93,7 +81,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 10,
+    "seq": 8,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "delta": "The echo tool returned: `'conformance-probe-cache'`.",
@@ -101,7 +89,7 @@
   },
   {
     "type": "text.end",
-    "seq": 11,
+    "seq": 9,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
@@ -112,19 +100,12 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
-    "seq": 12
-  },
-  {
     "type": "content.block",
-    "seq": 13,
+    "seq": 10,
     "block": {
       "type": "provider-raw",
       "vendor": "google",
       "raw": {
-        "modelVersion": "gemini-3.8-flash",
         "cacheMetadata": {
           "fingerprint": "141c07bcfedf5cb9",
           "contentsCount": 2,
@@ -140,12 +121,12 @@
   },
   {
     "type": "message.end",
-    "seq": 14,
+    "seq": 11,
     "id": "msg_turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3"
   },
   {
     "type": "turn.done",
-    "seq": 15,
+    "seq": 12,
     "turnId": "turn_adk_e-9d75ce0a-6c56-48d4-923b-9ae36aa8faa3",
     "outcome": {
       "type": "success"

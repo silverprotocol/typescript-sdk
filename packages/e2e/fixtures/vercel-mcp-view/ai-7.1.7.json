@@ -1,0 +1,416 @@
+{
+ "on the tool": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather",
+    "app": {
+     "resourceUri": "ui://weather/card.html",
+     "mimeType": "text/html;profile=mcp-app"
+    }
+   },
+   "dynamic": true
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "output": {
+    "content": [
+     {
+      "type": "text",
+      "text": "21 degrees"
+     }
+    ],
+    "structuredContent": {
+     "degrees": 21
+    },
+    "isError": false
+   },
+   "dynamic": true,
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather",
+    "app": {
+     "resourceUri": "ui://weather/card.html",
+     "mimeType": "text/html;profile=mcp-app"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "It is warm."
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "stoppedBy": "model",
+   "totalUsage": {
+    "inputTokens": 2,
+    "inputTokenDetails": {},
+    "outputTokens": 2,
+    "outputTokenDetails": {},
+    "totalTokens": 4
+   }
+  }
+ ],
+ "on the tool and the result": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather",
+    "app": {
+     "resourceUri": "ui://weather/card.html",
+     "mimeType": "text/html;profile=mcp-app"
+    }
+   },
+   "dynamic": true
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "output": {
+    "_meta": {
+     "ui": {
+      "resourceUri": "ui://weather/card.html"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "21 degrees"
+     }
+    ],
+    "structuredContent": {
+     "degrees": 21
+    },
+    "isError": false
+   },
+   "dynamic": true,
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather",
+    "app": {
+     "resourceUri": "ui://weather/card.html",
+     "mimeType": "text/html;profile=mcp-app"
+    }
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "It is warm."
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "stoppedBy": "model",
+   "totalUsage": {
+    "inputTokens": 2,
+    "inputTokenDetails": {},
+    "outputTokens": 2,
+    "outputTokenDetails": {},
+    "totalTokens": 4
+   }
+  }
+ ],
+ "on the result": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather"
+   },
+   "dynamic": true
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "output": {
+    "_meta": {
+     "ui": {
+      "resourceUri": "ui://weather/card.html"
+     }
+    },
+    "content": [
+     {
+      "type": "text",
+      "text": "21 degrees"
+     }
+    ],
+    "structuredContent": {
+     "degrees": 21
+    },
+    "isError": false
+   },
+   "dynamic": true,
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather"
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "It is warm."
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "stoppedBy": "model",
+   "totalUsage": {
+    "inputTokens": 2,
+    "inputTokenDetails": {},
+    "outputTokens": 2,
+    "outputTokenDetails": {},
+    "totalTokens": 4
+   }
+  }
+ ],
+ "nowhere": [
+  {
+   "type": "start"
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "tool-call",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather"
+   },
+   "dynamic": true
+  },
+  {
+   "type": "tool-result",
+   "toolCallId": "call_1",
+   "toolName": "weather",
+   "input": {},
+   "output": {
+    "content": [
+     {
+      "type": "text",
+      "text": "21 degrees"
+     }
+    ],
+    "structuredContent": {
+     "degrees": 21
+    },
+    "isError": false
+   },
+   "dynamic": true,
+   "toolMetadata": {
+    "clientName": "app",
+    "toolName": "weather"
+   }
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "tool-calls",
+   "rawFinishReason": "tool-calls",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "start-step",
+   "warnings": []
+  },
+  {
+   "type": "text-start",
+   "id": "0"
+  },
+  {
+   "type": "text-delta",
+   "id": "0",
+   "text": "It is warm."
+  },
+  {
+   "type": "text-end",
+   "id": "0"
+  },
+  {
+   "type": "finish-step",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "usage": {
+    "inputTokens": 1,
+    "inputTokenDetails": {},
+    "outputTokens": 1,
+    "outputTokenDetails": {},
+    "totalTokens": 2
+   }
+  },
+  {
+   "type": "finish",
+   "finishReason": "stop",
+   "rawFinishReason": "stop",
+   "stoppedBy": "model",
+   "totalUsage": {
+    "inputTokens": 2,
+    "inputTokenDetails": {},
+    "outputTokens": 2,
+    "outputTokenDetails": {},
+    "totalTokens": 4
+   }
+  }
+ ]
+}

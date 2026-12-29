@@ -92,6 +92,8 @@ export interface CaptureRunOptions {
   framework: Framework;
   /** Provider API key (live captures only). */
   apiKey?: string;
+  /** The relay that holds the key. See CaptureRunInput.modelProxy. */
+  modelProxy?: { url: string; caFile: string };
   /** Resume this session (resolved by capture-cli from scenario.resumeFrom). */
   resumeSessionId?: string;
   /** Resume this RunState (openai; resolved by capture-cli from scenario.resumeFrom). */
@@ -165,6 +167,7 @@ export async function runCapture(
       allowedTools,
       ...(systemPrompt !== undefined ? { systemPrompt } : {}),
       ...(opts.apiKey !== undefined ? { apiKey: opts.apiKey } : {}),
+      ...(opts.modelProxy !== undefined ? { modelProxy: opts.modelProxy } : {}),
       ...(opts.model !== undefined ? { model: opts.model } : {}),
       ...(scenario.includePartialMessages === true ? { includePartialMessages: true } : {}),
       ...(scenario.thinkingLevel !== undefined ? { thinkingLevel: scenario.thinkingLevel } : {}),

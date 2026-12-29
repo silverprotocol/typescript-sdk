@@ -90,6 +90,11 @@
     "input": {
       "title": "Hello",
       "body": "World"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_0d877544f9991218006ab5fe525fb887d09bb6b8c7290a8fdb"
+      }
     }
   },
   {
@@ -185,10 +190,15 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 21,
     "id": "rs_044387a8ed7748e1006ab5fe53b0d487d0a7e788e46996a545:0",
     "messageId": "msg_turn_vercel_1_s2",
-    "turnId": "turn_vercel_1"
+    "providerMetadata": {
+      "openai": {
+        "itemId": "rs_044387a8ed7748e1006ab5fe53b0d487d0a7e788e46996a545"
+      }
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 21
   },
   {
     "type": "reasoning.opaque",

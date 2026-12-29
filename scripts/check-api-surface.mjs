@@ -10,7 +10,8 @@
  * else public) and its declaration text AS EMITTED to .d.ts (declaration emit runs
  * in memory; nothing is written). The declaration text carries a zod schema's
  * shape and a function's signature, so a renamed field or parameter is a change,
- * not only a renamed symbol. Snapshots live in api-surface/<package>.api.json.
+ * not only a renamed symbol. Snapshots live in api-surface/<package>.api.json,
+ * and in <package>.<entry>.api.json for a further entry of a package.
  *
  * A public declaration can take members from one that is not public: it extends a
  * `@beta` interface, or intersects a type the package does not export. Those
@@ -169,7 +170,7 @@ selfTest();
 
 /** { name: { module, tag, decl: [text], uses?: { name: [text] } } } for one package's entry exports. `siblings`
  *  holds the surfaces of the packages before it, for a declaration that inherits from another package's. */
-function surfaceOf(pkg, siblings) {
+function surfaceOf(pkg, siblings, file) {
   const pkgDir = join(root, "packages", pkg);
   const parsed = ts.getParsedCommandLineOfConfigFile(join(pkgDir, "tsconfig.json"), {}, {
     ...ts.sys,
@@ -229,7 +230,7 @@ function surfaceOf(pkg, siblings) {
     byModule.set(mod, names);
   }
 
-  const entry = program.getSourceFile(join(pkgDir, "src", "index.ts"));
+  const entry = program.getSourceFile(join(pkgDir, "src", `${file}.ts`));
   const moduleSymbol = checker.getSymbolAtLocation(entry);
   const surface = {};
   const tagOf = (decls) => {
@@ -278,9 +279,15 @@ let promised = 0;
 let stale = 0;
 const lines = [];
 const surfaces = {};
-for (const pkg of PACKAGES) {
-  const now = surfaceOf(pkg, surfaces);
-  surfaces[pkg] = now;
+/** A package can have further entries: "./plugin" is built from src/plugin.ts. */
+const entriesOf = (pkg) => {
+  const { exports = {} } = JSON.parse(readFileSync(join(root, "packages", pkg, "package.json"), "utf8"));
+  return ["index", ...Object.keys(exports).map((e) => e.slice(2)).filter((e) => existsSync(join(root, "packages", pkg, "src", `${e}.ts`)))];
+};
+for (const [dir, file] of PACKAGES.flatMap((p) => entriesOf(p).map((e) => [p, e]))) {
+  const pkg = file === "index" ? dir : `${dir}.${file}`;
+  const now = surfaceOf(dir, surfaces, file);
+  if (file === "index") surfaces[pkg] = now;
   const snapPath = join(SNAP_DIR, `${pkg}.api.json`);
   if (write) {
     mkdirSync(SNAP_DIR, { recursive: true });

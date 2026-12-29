@@ -14,8 +14,8 @@
  * Dependency-free by the same no-install discipline as every script here
  * (see vitest.config.ts): instead of the `semver` package this file carries
  * a STRICT evaluator for the only range grammar this repo uses —
- * whitespace-ANDed comparators (`>=A <B`). Anything else (`^`, `~`, `||`,
- * x-ranges) is a hard error, never a guess: extend `parseComparator`
+ * whitespace-ANDed comparators (`>=A <B`), one set or several joined by `||`.
+ * Anything else (`^`, `~`, x-ranges) is a hard error, never a guess: extend `parseComparator`
  * consciously if a facet ever needs richer ranges. npm's prerelease rule is
  * preserved (a prerelease only satisfies a range when a comparator carries a
  * prerelease on the SAME [major.minor.patch] tuple), so `2.0.0-rc.1` does
@@ -118,11 +118,15 @@ function parseComparator(raw) {
   return { op, version: parseVersion(ver) };
 }
 
-/** Whitespace-ANDed comparators only; `||` and range sugar are hard errors. */
+/** The parts of a range that `||` joins: `>=6.0.260 <7 || >=7.0.70 <8` leaves out what is between them. */
+export const partsOf = (range) => {
+  if (typeof range !== "string") throw new Error(`not a range: ${JSON.stringify(range)}`);
+  return range.split("||");
+};
+
+/** One part: whitespace-ANDed comparators only; range sugar is a hard error. */
 export function parseRange(range) {
-  if (typeof range !== "string" || range.includes("||")) {
-    throw new Error(`unsupported range (\`||\` alternatives): ${JSON.stringify(range)}`);
-  }
+  if (typeof range !== "string" || range.includes("||")) throw new Error(`not one part of a range: ${JSON.stringify(range)}`);
   if (/[~^*]|[\d.]x(\b|$)/i.test(range)) {
     throw new Error(
       `unsupported range sugar in ${JSON.stringify(range)} — ` +
@@ -137,7 +141,11 @@ export function parseRange(range) {
 /** npm-compatible satisfaction, including the prerelease gate. */
 export function satisfies(version, range) {
   const v = parseVersion(version);
-  const comparators = parseRange(range);
+  // Every part is read, so that a bad one is an error also where an earlier one fits.
+  return partsOf(range).map((part) => satisfiesPart(v, parseRange(part))).some(Boolean);
+}
+
+function satisfiesPart(v, comparators) {
   if (
     v.prerelease.length > 0 &&
     !comparators.some(
@@ -209,6 +217,20 @@ function selfTest() {
     }
     if (!threw) throw new Error(`self-test: parseRange(${JSON.stringify(bad)}) should have thrown`);
   }
+  // several parts: what is between them is out, and a part nobody can read is an error in any place
+  const parts = ">=6.0.260 <7 || >=7.0.70 <8";
+  for (const [version, want] of [["6.0.259", false], ["6.0.260", true], ["6.9.0", true], ["7.0.0", false], ["7.0.69", false], ["7.0.70", true], ["7.1.21", true], ["8.0.0", false], ["7.1.0-beta.1", false]]) {
+    if (satisfies(version, parts) !== want) throw new Error(`self-test: satisfies(${version}, ${parts}) should be ${want}`);
+  }
+  for (const bad of [">=1.0.0 <2 || ^3.0.0", ">=1.0.0 <2 ||", "|| >=1.0.0"]) {
+    let threw = false;
+    try {
+      satisfies("1.5.0", bad);
+    } catch {
+      threw = true;
+    }
+    if (!threw) throw new Error(`self-test: satisfies(…, ${JSON.stringify(bad)}) should have thrown`);
+  }
   // partial padding for the two supported operators
   if (!satisfies("1.9.9", ">=1 <2")) throw new Error("self-test: >=1 <2 should admit 1.9.9");
   if (satisfies("2.0.0", ">=1 <2")) throw new Error("self-test: >=1 <2 should exclude 2.0.0");
@@ -275,7 +297,7 @@ async function discoverPeers(root = typescriptRoot) {
     );
     for (const [name, range] of peers) {
       if (!isValidPackageName(name)) throw new Error(`${facet}: suspicious peer name ${JSON.stringify(name)}`);
-      parseRange(range); // fail fast on a range the evaluator can't hold
+      for (const part of partsOf(range)) parseRange(part); // fail fast on a range the evaluator can't hold
       let newestVerified = null;
       try {
         const surface = await readJson(resolve(packagesDir, facet, "sdk-surface.json"));
@@ -319,9 +341,13 @@ async function main() {
     return;
   }
   if (process.argv[2] === "--lowest") {
-    // `<peer> <lowest version of its range>` for one package: what the candidate check forces.
+    // `<peer> <lowest version of its range>` for one package: what the candidate check forces. A range of several
+    // parts has a lowest version in each, and the check has to run every one, so there the part must be named.
     const item = (await discoverPeers()).find((i) => i.facet === process.argv[3]);
-    const lowest = /^>=(\S+)/.exec(item?.range ?? "")?.[1];
+    const all = partsOf(item?.range ?? "");
+    const part = Number(process.argv[4] ?? 1);
+    if (all.length > 1 && process.argv[4] === undefined) throw new Error(`${process.argv[3]} supports ${all.length} ranges of versions: name the part, 1 to ${all.length}`);
+    const lowest = /^\s*>=(\S+)/.exec(all[part - 1] ?? "")?.[1];
     if (lowest === undefined || !isValidVersion(lowest)) throw new Error(`no lowest version for ${process.argv[3]}`);
     console.log(`${item.name} ${lowest}`);
     return;

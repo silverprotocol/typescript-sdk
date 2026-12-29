@@ -1,0 +1,22 @@
+[
+  {
+    "invocationId": "e-547d62ac-0352-4d82-b856-cc4d180b1dea",
+    "author": "agent",
+    "id": "5Yfxqwrs",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468707140,
+    "errorCode": "MAX_TOKENS",
+    "usageMetadata": {
+      "promptTokenCount": 10,
+      "thoughtsTokenCount": 100,
+      "totalTokenCount": 110
+    },
+    "finishReason": "MAX_TOKENS"
+  }
+]

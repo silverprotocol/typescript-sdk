@@ -41,6 +41,11 @@
     "toolCallId": "call_qArt84IooJcgikWLOu4PirsH",
     "input": {
       "message": "parallel-probe-echo"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_06e0030c47ae3965006ab3bf2bd48087d0b10ae31cf4839f8f"
+      }
     }
   },
   {
@@ -64,6 +69,11 @@
     "toolCallId": "call_QmpYdIoXRZeBbsclQBRDrpzb",
     "input": {
       "topic": "parallel probes"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_06e0030c47ae3965006ab3bf2bd49087d09af995914219a10e"
+      }
     }
   },
   {

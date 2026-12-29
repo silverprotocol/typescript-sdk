@@ -14,40 +14,8 @@
     "role": "assistant"
   },
   {
-    "type": "text.start",
-    "seq": 2,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "turnId": "turn_openai_r1",
-    "role": "assistant"
-  },
-  {
-    "type": "text.delta",
-    "seq": 3,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": "We calculate 17 * 23 step by step as (17 *",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 4,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " 20) + (17 * 3) = 340 + 51 = 3",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 5,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": "91.",
-    "turnId": "turn_openai_r1"
-  },
-  {
     "type": "reasoning.start",
-    "seq": 6,
+    "seq": 2,
     "id": "openai_r1_rs1",
     "messageId": "msg_turn_openai_r1",
     "turnId": "turn_openai_r1"
@@ -56,24 +24,80 @@
     "type": "reasoning.delta",
     "id": "openai_r1_rs1",
     "messageId": "msg_turn_openai_r1",
-    "delta": "**Multiplying the two numbers**\n\nI am breaking down the multiplication of seventeen and twenty-three by computing partial products, specifically multiplying seventeen by twenty and seventeen by three, before combining them to find the final arithmetic solution that I will transmit via the tool.\n\n**Executing the required tool**\n\nI am now invoking the designated echo tool as mandated by the system prompt, ensuring I include the prescribed sentences before and after the execution to complete the task accurately.\n\n**Configuring the tool call**\n\nI am preparing the schema for the echo function, strictly adhering to the requirement for a single preceding and succeeding sentence while formatting the output string as requested.\n\n",
+    "delta": "**Multiplying the two numbers**\n\nI am breaking down the multiplication of seventeen and twenty-three by computing partial products, specifically multiplying seventeen by twenty and seventeen by three, before combining them to find the final arithmetic solution that I will transmit via the tool.\n\n",
     "partIndex": 0,
     "providerMetadata": {
       "reasoningText": "full"
     },
     "turnId": "turn_openai_r1",
-    "seq": 7
+    "seq": 3
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "**Executing the required tool**\n\nI am now invoking the designated echo tool as mandated by the system prompt, ensuring I include the prescribed sentences before and after the execution to complete the task accurately.\n\n",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 4
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "**Configuring the tool call**\n\nI am preparing the schema for the echo function, strictly adhering to the requirement for a single preceding and succeeding sentence while formatting the output string as requested.\n\n",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 5
+  },
+  {
+    "type": "text.start",
+    "seq": 6,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "turnId": "turn_openai_r1",
+    "role": "assistant"
+  },
+  {
+    "type": "text.delta",
+    "seq": 7,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "We calculate 17 * 23 step by step as (17 *",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 8,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " 20) + (17 * 3) = 340 + 51 = 3",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 9,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "91.",
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "reasoning.end",
-    "seq": 8,
+    "seq": 10,
     "id": "openai_r1_rs1",
     "messageId": "msg_turn_openai_r1",
     "turnId": "turn_openai_r1"
   },
   {
     "type": "tool.start",
-    "seq": 9,
+    "seq": 11,
     "turnId": "turn_openai_r1",
     "toolCallId": "call_11273715358345693591",
     "name": "echo",
@@ -81,16 +105,15 @@
   },
   {
     "type": "tool.args.assembled",
-    "seq": 10,
+    "seq": 12,
     "toolCallId": "call_11273715358345693591",
     "input": {
       "message": "conformance-probe-adapter-gemini38-391"
     }
   },
   {
-    "seq": 11,
-    "type": "ext.openai.unparsed",
-    "name": "usage-details",
+    "seq": 13,
+    "type": "ext.openai.usage-details",
     "raw": {
       "output_tokens_details": {
         "text_tokens": 72
@@ -99,7 +122,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 12,
+    "seq": 14,
     "turnId": "turn_openai_r1",
     "toolCallId": "call_11273715358345693591",
     "content": [
@@ -116,24 +139,15 @@
   },
   {
     "type": "text.end",
-    "seq": 13,
+    "seq": 15,
     "id": "openai_r1_m1",
     "messageId": "msg_turn_openai_r1",
     "turnId": "turn_openai_r1"
   },
   {
     "type": "message.end",
-    "seq": 14,
-    "id": "msg_turn_openai_r1"
-  },
-  {
-    "type": "turn.done",
-    "seq": 15,
-    "turnId": "turn_openai_r1",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "seq": 16,
+    "id": "msg_turn_openai_r1",
     "usage": {
       "cumulative": false,
       "inputTokens": 133,
@@ -144,16 +158,10 @@
     }
   },
   {
-    "type": "turn.start",
-    "seq": 16,
-    "turnId": "turn_openai_r2",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
     "seq": 17,
     "id": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2",
+    "turnId": "turn_openai_r1",
     "threadId": "openai",
     "role": "assistant"
   },
@@ -162,7 +170,7 @@
     "seq": 18,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2",
+    "turnId": "turn_openai_r1",
     "role": "assistant"
   },
   {
@@ -171,7 +179,7 @@
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": "The tool confirmed and",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
@@ -179,12 +187,11 @@
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": " returned the message 'conformance-probe-adapter-gemini38-391'.",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "seq": 21,
-    "type": "ext.openai.unparsed",
-    "name": "usage-details",
+    "type": "ext.openai.usage-details",
     "raw": {
       "output_tokens_details": {
         "text_tokens": 24
@@ -196,21 +203,12 @@
     "seq": 22,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "message.end",
     "seq": 23,
-    "id": "msg_turn_openai_r2"
-  },
-  {
-    "type": "turn.done",
-    "seq": 24,
-    "turnId": "turn_openai_r2",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "id": "msg_turn_openai_r2",
     "usage": {
       "cumulative": false,
       "inputTokens": 1335,
@@ -218,6 +216,23 @@
       "totalTokens": 1428,
       "cacheReadTokens": 0,
       "reasoningTokens": 69
+    }
+  },
+  {
+    "type": "turn.done",
+    "seq": 24,
+    "turnId": "turn_openai_r1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 1468,
+      "outputTokens": 1129,
+      "totalTokens": 2597,
+      "cacheReadTokens": 0,
+      "reasoningTokens": 1033
     }
   }
 ]

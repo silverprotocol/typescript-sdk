@@ -69,6 +69,8 @@ describe.each(VERSIONS)("ai %s: a run that waits for a person", (v) => {
     expect(want.map((a) => a.toolCallId)).toEqual(calls);
     expect(asksOf(evs)).toMatchObject(want);
     expect(pausedAsks(evs)).toEqual(want);
+    // The client's tool beside the question is no question: it stands beside the asks.
+    const open = name === "beside-frontend" ? { openCalls: [{ toolCallId: expect.any(String) }] } : {};
     expect(close(evs)).toMatchObject({ type: "turn.done", finishReason, usage: { totalTokens: expect.any(Number) } });
     expect(close(evs)).not.toHaveProperty("finishReasonRaw");
     for (const a of asksOf(evs)) {
@@ -80,7 +82,7 @@ describe.each(VERSIONS)("ai %s: a run that waits for a person", (v) => {
     for (const e of evs) expect(AgEvent.safeParse(toWire(e)).success, e.type).toBe(true);
     const { r, result } = fold(evs);
     expect(r.needsResync).toBe(false);
-    expect(result.turns.map((t) => t.outcome)).toEqual([{ type: "paused", asks: want }]);
+    expect(result.turns.map((t) => t.outcome)).toEqual([{ type: "paused", asks: want, ...open }]);
   });
 
   it("no recorded stream that ends with a request unanswered closes as success", () => {
@@ -95,13 +97,13 @@ describe.each(VERSIONS)("ai %s: a run that waits for a person", (v) => {
     expect(seen).toBeGreaterThanOrEqual(cases.length);
   });
 
-  it("nobody waits: a frontend tool, and a request the host's policy answered, close as before with no ask", () => {
-    for (const [name, finishReason] of [["frontend-only", "tool_call"], ["policy-denied", "stop"], ["policy-approved", "stop"]] as const) {
+  it("nobody is asked: a frontend tool waits for its result, and a request the host's policy answered closes as a success", () => {
+    for (const [name, finishReason] of [["frontend-only", "paused"], ["policy-denied", "stop"], ["policy-approved", "stop"]] as const) {
       const parts = stream(v, name);
       if (parts.length === 0) continue;
       const evs = run(parts);
       expect(asksOf(evs), name).toEqual([]);
-      expect(close(evs), name).toMatchObject({ type: "turn.done", outcome: { type: "success" }, finishReason });
+      expect(close(evs), name).toMatchObject({ type: "turn.done", outcome: name === "frontend-only" ? { type: "paused", asks: [], openCalls: [{ toolCallId: expect.any(String) }] } : { type: "success" }, finishReason });
       expect(frames(evs), name).toHaveLength(parts.filter((p) => /approval/.test(p["type"] as string)).length);
     }
   });
@@ -236,7 +238,8 @@ describe("a request that is answered, repeated or malformed", () => {
       expect(close(evs), end.type).toMatchObject({ type: "turn.done", outcome: { type: "success" }, finishReason: "stop" });
     }
     const again = run([...OPEN, CALL, REQUEST(), FINISH(), ...OPEN, REQUEST(), FINISH()]);
-    expect(asksOf(again).map((a) => a.turnId)).toEqual(["turn_a_1", "turn_a_2"]);
+    expect(asksOf(again).map((a) => a.turnId)).toEqual(["turn_a_1"]); // the same request again: one question, and both turns wait for it
+    expect(close(again)).toMatchObject({ outcome: { type: "paused", asks: [{}] } });
   });
 
   it("an error, an abort, a host error or a stream that just stops keeps its own close", () => {

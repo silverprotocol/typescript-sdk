@@ -1,0 +1,303 @@
+[
+ {
+  "data": {
+   "type": "response_started",
+   "providerData": {
+    "type": "response.created",
+    "response": {
+     "id": "resp_1",
+     "object": "response",
+     "created_at": 1,
+     "model": "scripted",
+     "parallel_tool_calls": true,
+     "tools": [],
+     "tool_choice": "auto",
+     "status": "in_progress",
+     "output": []
+    },
+    "sequence_number": 0
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.created",
+    "response": {
+     "id": "resp_1",
+     "object": "response",
+     "created_at": 1,
+     "model": "scripted",
+     "parallel_tool_calls": true,
+     "tools": [],
+     "tool_choice": "auto",
+     "status": "in_progress",
+     "output": []
+    },
+    "sequence_number": 0
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.added",
+    "output_index": 0,
+    "item": {
+     "type": "computer_call",
+     "id": "cu_1",
+     "call_id": "call_cu_1",
+     "status": "completed",
+     "action": {
+      "type": "wait"
+     },
+     "pending_safety_checks": [
+      {
+       "id": "sc_1",
+       "code": "malicious_instructions",
+       "message": "Check this."
+      }
+     ]
+    },
+    "sequence_number": 1
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.done",
+    "output_index": 0,
+    "item": {
+     "type": "computer_call",
+     "id": "cu_1",
+     "call_id": "call_cu_1",
+     "status": "completed",
+     "action": {
+      "type": "wait"
+     },
+     "pending_safety_checks": [
+      {
+       "id": "sc_1",
+       "code": "malicious_instructions",
+       "message": "Check this."
+      }
+     ]
+    },
+    "sequence_number": 2
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "response_done",
+   "response": {
+    "id": "resp_1",
+    "output": [
+     {
+      "type": "computer_call",
+      "id": "cu_1",
+      "callId": "call_cu_1",
+      "status": "completed",
+      "action": {
+       "type": "wait"
+      },
+      "providerData": {
+       "type": "computer_call",
+       "id": "cu_1",
+       "pending_safety_checks": [
+        {
+         "id": "sc_1",
+         "code": "malicious_instructions",
+         "message": "Check this."
+        }
+       ]
+      }
+     }
+    ],
+    "usage": {
+     "inputTokens": 10,
+     "outputTokens": 5,
+     "totalTokens": 15,
+     "inputTokensDetails": {
+      "cached_tokens": 0
+     },
+     "outputTokensDetails": {
+      "reasoning_tokens": 0
+     },
+     "requestUsageEntries": [
+      {
+       "inputTokens": 10,
+       "outputTokens": 5,
+       "totalTokens": 15,
+       "inputTokensDetails": {
+        "cached_tokens": 0
+       },
+       "outputTokensDetails": {
+        "reasoning_tokens": 0
+       },
+       "endpoint": "responses.create"
+      }
+     ]
+    },
+    "providerData": {
+     "object": "response",
+     "created_at": 1,
+     "model": "scripted",
+     "parallel_tool_calls": true,
+     "tools": [],
+     "tool_choice": "auto",
+     "status": "completed"
+    }
+   },
+   "providerData": {
+    "type": "response.completed",
+    "sequence_number": 3
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.completed",
+    "response": {
+     "id": "resp_1",
+     "object": "response",
+     "created_at": 1,
+     "model": "scripted",
+     "parallel_tool_calls": true,
+     "tools": [],
+     "tool_choice": "auto",
+     "status": "completed",
+     "output": [
+      {
+       "type": "computer_call",
+       "id": "cu_1",
+       "call_id": "call_cu_1",
+       "status": "completed",
+       "action": {
+        "type": "wait"
+       },
+       "pending_safety_checks": [
+        {
+         "id": "sc_1",
+         "code": "malicious_instructions",
+         "message": "Check this."
+        }
+       ]
+      }
+     ],
+     "usage": {
+      "input_tokens": 10,
+      "output_tokens": 5,
+      "total_tokens": 15,
+      "input_tokens_details": {
+       "cached_tokens": 0
+      },
+      "output_tokens_details": {
+       "reasoning_tokens": 0
+      }
+     }
+    },
+    "sequence_number": 3
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "name": "tool_called",
+  "item": {
+   "type": "tool_call_item",
+   "rawItem": {
+    "providerData": {
+     "type": "computer_call",
+     "id": "cu_1",
+     "pending_safety_checks": [
+      {
+       "id": "sc_1",
+       "code": "malicious_instructions",
+       "message": "Check this."
+      }
+     ]
+    },
+    "id": "cu_1",
+    "type": "computer_call",
+    "callId": "call_cu_1",
+    "status": "completed",
+    "action": {
+     "type": "wait"
+    }
+   },
+   "agent": {
+    "name": "main"
+   }
+  },
+  "type": "run_item_stream_event"
+ },
+ {
+  "name": "tool_output",
+  "item": {
+   "type": "tool_call_output_item",
+   "rawItem": {
+    "type": "computer_call_result",
+    "callId": "call_cu_1",
+    "output": {
+     "type": "computer_screenshot",
+     "data": "data:image/png;base64,iVBORw0KGgo="
+    }
+   },
+   "agent": {
+    "name": "main"
+   },
+   "output": "data:image/png;base64,iVBORw0KGgo=",
+   "executionStatus": "executed"
+  },
+  "type": "run_item_stream_event"
+ },
+ {
+  "name": "message_output_created",
+  "item": {
+   "type": "message_output_item",
+   "rawItem": {
+    "type": "message",
+    "role": "assistant",
+    "content": [
+     {
+      "type": "output_text",
+      "text": "I stopped here."
+     }
+    ],
+    "status": "completed"
+   },
+   "agent": {
+    "name": "main"
+   }
+  },
+  "type": "run_item_stream_event"
+ }
+]

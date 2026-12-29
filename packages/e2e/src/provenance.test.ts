@@ -16,14 +16,20 @@ import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { JsonValue } from "@silverprotocol/core";
+import { captureDir } from "./capture-cli.js";
 import { isProvenanceKind } from "./provenance.js";
 import { LABEL, labelProblems } from "./recording-labels.js";
+import { Scenario } from "./scenario.js";
 
 const CORPUS_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "corpus");
 
 describe("isProvenanceKind", () => {
   it("accepts \"capture\"", () => {
     expect(isProvenanceKind("capture")).toBe(true);
+  });
+
+  it("accepts \"capture-invented\"", () => {
+    expect(isProvenanceKind("capture-invented")).toBe(true);
   });
 
   it("accepts \"fixture\"", () => {
@@ -107,6 +113,27 @@ describe("provenance growth-guard — every native cassette has a valid sidecar"
     }
 
     expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  it("a recording with invented content says after which run it was made and what is invented; every run with a web search is one", () => {
+    const labels = readdirSync(CORPUS_ROOT).flatMap((scenario) =>
+      readdirSync(join(CORPUS_ROOT, scenario)).filter((f) => f.endsWith(".provenance.json")).map((f) => ({ at: `${scenario}/${f}`, scenario, label: JSON.parse(readFileSync(join(CORPUS_ROOT, scenario, f), "utf8")) as { kind: string; capturedAt: string | null; note?: string } })),
+    );
+    const invented = labels.filter(({ label }) => label.kind === "capture-invented");
+    expect(invented.length).toBeGreaterThan(0);
+    for (const { at, label } of invented) {
+      expect(label.capturedAt, at).toMatch(/^\d{4}-\d\d-\d\dT/); // the run that gave the shape
+      expect(label.note, at).toMatch(/^made up after a live run: .+ are invented\./);
+    }
+    for (const { at, label } of labels) if (label.kind === "capture") expect(label.note ?? "", at).not.toMatch(/invented|made up after/);
+    const searches = labels.filter(({ scenario }) => {
+      try {
+        return captureDir(Scenario.parse(JSON.parse(readFileSync(join(CORPUS_ROOT, "..", "scenarios", scenario, "scenario.json"), "utf8")))) !== join(CORPUS_ROOT, scenario);
+      } catch {
+        return false; // no scenario file: hand-made
+      }
+    });
+    expect(searches.map(({ at }) => at).sort()).toEqual(invented.map(({ at }) => at).sort());
   });
 });
 

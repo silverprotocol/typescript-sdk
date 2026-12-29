@@ -115,12 +115,12 @@ describe("openai built-in tools: the calls stay in their response's round", () =
 });
 
 describe("openai client-executed built-in tool, then a second model round", () => {
-  it("shell-call-second-round: each response is its own round, the first closing after the shell call, and nothing is aborted", () => {
+  it("shell-call-second-round: one turn, the first message ending after the shell call, and nothing is aborted", () => {
     const { tagged, needsResync } = drive("shell-call-second-round");
     const starts = tagged.filter((t) => t.ev.type === "turn.start").map((t) => t.ev["turnId"]);
-    expect(starts).toEqual(["turn_resp_c1", "turn_resp_c2"]);
+    expect(starts).toEqual(["turn_resp_c1"]);
     const shellDone = tagged.findIndex((t) => t.ev.type === "tool.done" && t.ev["toolCallId"] === "call_sh_1");
-    const firstDone = tagged.findIndex((t) => t.ev.type === "turn.done" && t.ev["turnId"] === "turn_resp_c1");
+    const firstDone = tagged.findIndex((t) => t.ev.type === "message.end" && t.ev["id"] === "msg_turn_resp_c1");
     expect(shellDone).toBeGreaterThanOrEqual(0);
     expect(firstDone).toBeGreaterThan(shellDone);
     expect(tagged.filter((t) => t.ev.type === "turn.abort")).toEqual([]);
@@ -129,35 +129,35 @@ describe("openai client-executed built-in tool, then a second model round", () =
 
   it("shell-call-second-round: the second round's message.start carries the model", () => {
     const { tagged } = drive("shell-call-second-round");
-    const second = tagged.find((t) => t.ev.type === "message.start" && t.ev["turnId"] === "turn_resp_c2")?.ev;
+    const second = tagged.find((t) => t.ev.type === "message.start" && t.ev["id"] === "msg_turn_resp_c2")?.ev;
     expect(second?.["model"]).toBe("fake");
   });
 });
 
 describe("openai hosted-MCP approvals answered in the same invoke and on resume", () => {
-  it("hosted-mcp-onapproval: each answer closes the request it answers with one tool.done in the first round, which closes before the second round opens", () => {
+  it("hosted-mcp-onapproval: each answer closes the request it answers with one tool.done in the first message, which ends before the second begins", () => {
     const { tagged, needsResync } = drive("hosted-mcp-onapproval");
     expect(tagged.filter((t) => String(t.ev["toolCallId"] ?? "").includes(":approval-response"))).toEqual([]);
     const answers = tagged.filter((t) => t.ev.type === "tool.done" && ["mcpr_1", "mcpr_2"].includes(String(t.ev["toolCallId"]))).map((t) => t.ev);
     expect(answers.map((a) => [a["toolCallId"], a["outcome"], a["turnId"]])).toEqual([["mcpr_1", "ok", "turn_resp_d1"], ["mcpr_2", "ok", "turn_resp_d1"]]);
-    const firstDone = tagged.findIndex((t) => t.ev.type === "turn.done" && t.ev["turnId"] === "turn_resp_d1");
-    const secondStart = tagged.findIndex((t) => t.ev.type === "turn.start" && t.ev["turnId"] === "turn_resp_d2");
+    const firstDone = tagged.findIndex((t) => t.ev.type === "message.end" && t.ev["id"] === "msg_turn_resp_d1");
+    const secondStart = tagged.findIndex((t) => t.ev.type === "message.start" && t.ev["id"] === "msg_turn_resp_d2");
     const lastAnswerDone = Math.max(...tagged.map((t, k) => (t.ev.type === "tool.done" && ["mcpr_1", "mcpr_2"].includes(String(t.ev["toolCallId"])) ? k : -1)));
     expect(firstDone).toBeGreaterThan(lastAnswerDone);
     expect(secondStart).toBeGreaterThan(firstDone);
-    const calls = tagged.filter((t) => t.ev.type === "tool.start" && (t.ev["providerMetadata"] as { type?: string } | undefined)?.type === "mcp_call").map((t) => [t.ev["toolCallId"], t.ev["turnId"]]);
-    expect(calls).toEqual([["mcp_1", "turn_resp_d2"], ["mcp_2", "turn_resp_d2"]]);
+    const calls = tagged.filter((t) => t.ev.type === "tool.start" && (t.ev["providerMetadata"] as { type?: string } | undefined)?.type === "mcp_call").map((t) => [t.ev["toolCallId"], t.ev["messageId"]]);
+    expect(calls).toEqual([["mcp_1", "msg_turn_resp_d2"], ["mcp_2", "msg_turn_resp_d2"]]);
     expect(tagged.filter((t) => t.ev.type === "turn.abort")).toEqual([]);
     expect(needsResync).toBe(false);
   });
 
-  it("hosted-mcp-onapproval-reject: a rejection closes the request denied with its reason in providerMetadata, in the first round, which closes before the second round opens", () => {
+  it("hosted-mcp-onapproval-reject: a rejection closes the request denied with its reason in providerMetadata, in the first message, which ends before the second begins", () => {
     const { tagged, needsResync } = drive("hosted-mcp-onapproval-reject");
     const done = tagged.filter((t) => t.ev.type === "tool.done" && t.ev["toolCallId"] === "mcpr_1").map((t) => t.ev);
     expect(done.map((d) => [d["outcome"], d["turnId"]])).toEqual([["denied", "turn_resp_f1"]]);
     expect(done[0]!["providerMetadata"]).toMatchObject({ reason: "not this server" });
-    const firstDone = tagged.findIndex((t) => t.ev.type === "turn.done" && t.ev["turnId"] === "turn_resp_f1");
-    const secondStart = tagged.findIndex((t) => t.ev.type === "turn.start" && t.ev["turnId"] === "turn_resp_f2");
+    const firstDone = tagged.findIndex((t) => t.ev.type === "message.end" && t.ev["id"] === "msg_turn_resp_f1");
+    const secondStart = tagged.findIndex((t) => t.ev.type === "message.start" && t.ev["id"] === "msg_turn_resp_f2");
     expect(firstDone).toBeGreaterThan(tagged.findIndex((t) => t.ev.type === "tool.done" && t.ev["toolCallId"] === "mcpr_1"));
     expect(secondStart).toBeGreaterThan(firstDone);
     expect(tagged.filter((t) => t.ev.type === "tool.start" && (t.ev["providerMetadata"] as { type?: string } | undefined)?.type === "mcp_call")).toEqual([]);

@@ -12,6 +12,7 @@
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-flash",
     "agentName": "spike"
   },
   {
@@ -30,22 +31,19 @@
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 4
+    "type": "text.delta",
+    "seq": 4,
+    "id": "text:0",
+    "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
+    "delta": " about 2,850 kilometres long, which makes it Europe's second-",
+    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
-    "type": "content.block",
+    "type": "text.delta",
     "seq": 5,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-flash"
-      }
-    },
+    "id": "text:0",
     "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
+    "delta": "longest river. From its source to the Black Sea",
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
@@ -53,60 +51,20 @@
     "seq": 6,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "delta": " about 2,850 kilometres long, which makes it Europe's second-",
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 7
-  },
-  {
-    "type": "text.delta",
-    "seq": 8,
-    "id": "text:0",
-    "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "delta": "longest river. From its source to the Black Sea",
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 9
-  },
-  {
-    "type": "text.delta",
-    "seq": 10,
-    "id": "text:0",
-    "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
     "delta": " it passes ten countries, from Germany",
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 11
-  },
-  {
     "type": "text.delta",
-    "seq": 12,
+    "seq": 7,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
     "delta": " to Ukraine.",
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 13
-  },
-  {
     "type": "text.end",
-    "seq": 14,
+    "seq": 8,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
@@ -153,7 +111,7 @@
       "title": "rivers.example"
     },
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 15
+    "seq": 9
   },
   {
     "type": "source",
@@ -163,42 +121,23 @@
       "title": "waterways.example"
     },
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 16
+    "seq": 10
   },
   {
     "type": "display.required",
     "provider": "google",
     "html": "<div class=\"made-up\"><a class=\"chip\" href=\"https://search.example/?q=how+long+is+the+Danube+and+which+countries+has+it\">how long is the Danube and which countries has it</a></div>",
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 17
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "seq": 18
-  },
-  {
-    "type": "content.block",
-    "seq": 19,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-flash"
-      }
-    },
-    "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
-    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
+    "seq": 11
   },
   {
     "type": "message.end",
-    "seq": 20,
+    "seq": 12,
     "id": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
     "type": "turn.done",
-    "seq": 21,
+    "seq": 13,
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
     "outcome": {
       "type": "success"

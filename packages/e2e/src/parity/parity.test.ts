@@ -30,7 +30,7 @@ describe("one client on every framework", () => {
     for (const [scenario, s] of Object.entries(SCENARIOS)) {
       if (!runsOn(framework, scenario)) continue;
       it(`${framework}: ${s.title}`, async () => {
-        const model = await serveModel(s.replies, "helperReplies" in s ? s.helperReplies : undefined);
+        const model = await serveModel(s.replies, "helperReplies" in s ? s.helperReplies : undefined, "whenDone" in s ? s.whenDone : undefined);
         try {
           const runs = await engine(model.url, s.conversation);
           for (const e of runs.flat()) expect(AgEvent.safeParse(toWire(e)).success, JSON.stringify(e)).toBe(true);

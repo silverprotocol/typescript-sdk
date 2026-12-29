@@ -98,7 +98,16 @@
   {
     "type": "message.end",
     "seq": 11,
-    "id": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "id": "msg_turn_resume_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 224,
+      "outputTokens": 9,
+      "totalTokens": 233,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",

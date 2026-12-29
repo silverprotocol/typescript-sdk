@@ -1,5 +1,5 @@
 {
-  "kind": "capture",
+  "kind": "capture-invented",
   "capturedAt": "2026-12-26T09:14:10.210Z",
   "sdkVersion": "2.7.0",
   "model": "gemini-3.8-flash",

@@ -9,8 +9,9 @@
  * The generator neither writes nor deletes either kept directory, and the oracle gate does not read them: this file
  * reads the 2.4.0 one.
  *
- * What it holds, while the peer range admits 2.4.0:
- * - at 2.4.0 seven of the nine fold with a park, bare and host-completed; at 2.5.0 they fold clean;
+ * What it holds, for events that an app stored under 2.4.0 (the peer range begins at 2.7.0):
+ * - seven of the nine run a tool twice at 2.4.0 and yield two results under one call id. The first is the call's
+ *   result, the second one provider-raw block, and all seven fold clean, as they do at 2.5.0, where a tool runs once;
  * - two (fc-mid-stream-*) score MATCH at both, so the text oracle cannot see them, but their tool lifecycle differs:
  *   at 2.4.0 the partial call c1 runs and closes with tool.done ok; at 2.5.0 ADK does not run it, and the fold leaves
  *   tool.start c1 with no tool.done.
@@ -26,7 +27,7 @@ const KEPT_250 = new URL("../fixtures/adk-oracle-2.5.0/", import.meta.url);
 const kept250 = new Set(readdirSync(KEPT_250));
 const OLD = new URL("../fixtures/adk-oracle-2.4.0/", import.meta.url);
 
-const PARKS = [
+const TWICE = [
   "nodetool-retry",
   "strip-flush-before-fc-fresh-empty",
   "strip-flush-before-fc-fresh-usage",
@@ -36,7 +37,7 @@ const PARKS = [
   "text-fc-then-answer",
 ];
 const TOOL = ["fc-mid-stream-strip-first", "fc-mid-stream-then-429-loop"];
-const LEGS = [...TOOL, ...PARKS].sort();
+const LEGS = [...TOOL, ...TWICE].sort();
 
 const oldName = (leg: string, kind: "native" | "oracle") => `${leg}.prog.2.4.0.${kind}.json`;
 const read = <T>(dir: URL, name: string) => JSON.parse(readFileSync(new URL(name, dir), "utf8")) as T;
@@ -97,11 +98,16 @@ describe("adk oracle fixtures: what differs between 2.4.0 and 2.5.0", () => {
     expect(got).toEqual(want);
   });
 
-  it("at 2.4.0 this fold parks: seven leg-modes, bare and host-completed; at 2.5.0 the same seven fold clean", () => {
-    for (const l of PARKS) {
+  it("seven leg-modes yield two results for one call at 2.4.0: one tool.done, one block, and a clean fold, bare and host-completed, as at 2.5.0", () => {
+    for (const l of TWICE) {
       const { o, natives } = at("2.4.0", l);
       const { bare, hc } = scoreLeg(o, natives);
-      expect([bare.park, hc.park], `${l} at 2.4.0`).toEqual([true, true]);
+      expect([bare.status, hc.status], `${l} at 2.4.0`).toEqual(["clean", "clean"]);
+      for (const host of [false, true]) {
+        const events = emit(natives, host, o.threw);
+        const second = events.filter((e) => e.type === "content.block" && JSON.stringify(e.block).includes('"raw":{"functionResponse":'));
+        expect([events.filter((e) => e.type === "tool.done").length, second.length], `${l} at 2.4.0, host ${host}`).toEqual([1, 1]);
+      }
       const now = scoreLeg(at("2.5.0", l).o, at("2.5.0", l).natives);
       expect([now.bare.status, now.hc.status], `${l} at 2.5.0`).toEqual(["clean", "clean"]);
     }

@@ -113,6 +113,11 @@
     "toolCallId": "call_ssu46oLRkkZ0VaNFnhXvFWQX",
     "input": {
       "message": "conformance-probe-gpt6luna"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_0318a54a427e6c73006ab2e2ebda4887d0856e34b0dcd792aa"
+      }
     }
   },
   {

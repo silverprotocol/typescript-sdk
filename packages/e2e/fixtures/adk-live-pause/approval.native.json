@@ -1,0 +1,95 @@
+[
+  {
+    "invocationId": "e-20ef9da5-1e7f-45fe-9479-a6df89f0158b",
+    "author": "agent",
+    "id": "jPTdQYQd",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632937,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-pay",
+            "name": "pay",
+            "args": {}
+          }
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-20ef9da5-1e7f-45fe-9479-a6df89f0158b",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-pay",
+            "name": "pay",
+            "response": {
+              "error": "This tool call requires confirmation, please approve or reject."
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call-pay": {
+          "hint": "Please approve or reject the tool call pay() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+          "confirmed": false
+        }
+      },
+      "skipSummarization": true
+    },
+    "id": "UxPc7SPk",
+    "longRunningToolIds": [],
+    "timestamp": 1798474632940
+  },
+  {
+    "invocationId": "e-20ef9da5-1e7f-45fe-9479-a6df89f0158b",
+    "author": "agent",
+    "id": "MNYyApE6",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632940,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "I could not do it."
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-20ef9da5-1e7f-45fe-9479-a6df89f0158b",
+    "author": "agent",
+    "id": "tEbSWvw4",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632940,
+    "turnComplete": true
+  }
+]

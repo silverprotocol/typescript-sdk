@@ -78,16 +78,7 @@
   {
     "type": "message.end",
     "seq": 10,
-    "id": "msg_turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f"
-  },
-  {
-    "type": "turn.done",
-    "seq": 11,
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "id": "msg_turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f",
     "usage": {
       "cumulative": false,
       "inputTokens": 65,
@@ -98,69 +89,71 @@
     }
   },
   {
-    "type": "turn.start",
-    "seq": 12,
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
-    "seq": 13,
+    "seq": 11,
     "id": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
+    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f",
     "threadId": "openai",
     "role": "assistant",
     "model": "gpt-4o-mini-2024-07-18"
   },
   {
     "type": "text.start",
-    "seq": 14,
+    "seq": 12,
     "id": "msg_0e10e9968fce76e4006a3bdcf54704819bafdc8b96c0a494c6",
     "messageId": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
+    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f",
     "role": "assistant"
   },
   {
     "type": "text.delta",
-    "seq": 15,
+    "seq": 13,
     "id": "msg_0e10e9968fce76e4006a3bdcf54704819bafdc8b96c0a494c6",
     "messageId": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
     "delta": "Done",
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5"
+    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f"
   },
   {
     "type": "text.delta",
-    "seq": 16,
+    "seq": 14,
     "id": "msg_0e10e9968fce76e4006a3bdcf54704819bafdc8b96c0a494c6",
     "messageId": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
     "delta": ".",
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5"
+    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f"
   },
   {
     "type": "text.end",
-    "seq": 17,
+    "seq": 15,
     "id": "msg_0e10e9968fce76e4006a3bdcf54704819bafdc8b96c0a494c6",
     "messageId": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5"
+    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f"
   },
   {
     "type": "message.end",
-    "seq": 18,
-    "id": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5"
+    "seq": 16,
+    "id": "msg_turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 89,
+      "outputTokens": 4,
+      "totalTokens": 93,
+      "cacheReadTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",
-    "seq": 19,
-    "turnId": "turn_resp_0e10e9968fce76e4006a3bdcf3b5c4819b858c4b9381bfe2c5",
+    "seq": 17,
+    "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
       "cumulative": false,
-      "inputTokens": 89,
-      "outputTokens": 4,
-      "totalTokens": 93,
+      "inputTokens": 154,
+      "outputTokens": 18,
+      "totalTokens": 172,
       "cacheReadTokens": 0,
       "reasoningTokens": 0
     }

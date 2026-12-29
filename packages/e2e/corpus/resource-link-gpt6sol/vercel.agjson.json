@@ -77,6 +77,11 @@
     "toolCallId": "call_aldTyqZhGroidY98XdBbymc9",
     "input": {
       "topic": "conformance probes"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_005a6c60433cabf4006ab5faa1b24487d094b23da1d1b2a12c"
+      }
     }
   },
   {

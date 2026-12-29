@@ -119,8 +119,7 @@
   },
   {
     "seq": 13,
-    "type": "ext.openai.unparsed",
-    "name": "usage-details",
+    "type": "ext.openai.usage-details",
     "raw": {
       "input_tokens_details": {
         "cache_write_tokens_details": {
@@ -140,7 +139,16 @@
   {
     "type": "message.end",
     "seq": 15,
-    "id": "msg_turn_resume_call_9f0b49a0e2c9481cbc042f2ac89e7e90"
+    "id": "msg_turn_resume_call_9f0b49a0e2c9481cbc042f2ac89e7e90",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 167,
+      "outputTokens": 36,
+      "totalTokens": 203,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 24
+    }
   },
   {
     "type": "turn.done",

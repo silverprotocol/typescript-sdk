@@ -107,6 +107,11 @@
     "toolCallId": "call_6011bd5dc8db4c7f865f5fa264ea5bdf",
     "input": {
       "message": "conformance-probe-gpt63astra"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_0d2e82f98ef16a8e006b238ad6869c87d0b25c4b2eca5e980c"
+      }
     }
   },
   {

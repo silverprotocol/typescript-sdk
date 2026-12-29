@@ -255,6 +255,8 @@ const scenarios: Array<{ scenario: string; framework: "claude" | "openai" | "adk
   // 2026-09-26: the Live tool-call session (capture-time coverage was computed
   // against empty guard maps).
   { scenario: "live-tool-gemini38live", framework: "adk" },
+  // 2026-12-29: the session by voice with two tools and an interruption.
+  { scenario: "live-voice-tools-gemini38live", framework: "adk" },
   // 2026-09-26: a Claude assistant message ends at its own complete frame,
   // not at a tool result. Each partials tool round's message.end moves past the
   // round's tool.done; in narration-opus55 the round's streamed message_delta

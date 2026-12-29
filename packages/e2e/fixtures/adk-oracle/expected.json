@@ -1105,9 +1105,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "live-goaway-resume-no-usage.live.hc": {
@@ -1118,9 +1118,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "live-goaway-resume.live.bare": {
@@ -1131,9 +1131,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "live-goaway-resume.live.hc": {
@@ -1144,9 +1144,9 @@
   "status": "clean",
   "alt": {
    "reading": "callback",
-   "verdict": "OVER",
-   "over": 5,
-   "under": 0
+   "verdict": "OVER+UNDER",
+   "over": 13,
+   "under": 8
   }
  },
  "live-goaway-resumption-mid-text.live.bare": {

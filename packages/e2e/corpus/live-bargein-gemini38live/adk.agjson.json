@@ -12,17 +12,12 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-live",
     "agentName": "spike"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 2
-  },
-  {
     "type": "content.block",
-    "seq": 3,
+    "seq": 2,
     "block": {
       "type": "audio",
       "source": {
@@ -35,27 +30,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 4
-  },
-  {
     "type": "content.block",
-    "seq": 5,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
-  },
-  {
-    "type": "content.block",
-    "seq": 6,
+    "seq": 3,
     "block": {
       "type": "text",
       "text": "Arthur had tended ",
@@ -70,14 +46,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 7
-  },
-  {
     "type": "content.block",
-    "seq": 8,
+    "seq": 4,
     "block": {
       "type": "audio",
       "source": {
@@ -90,96 +60,14 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 9
-  },
-  {
     "type": "content.block",
-    "seq": 10,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
-  },
-  {
-    "type": "content.block",
-    "seq": 11,
+    "seq": 5,
     "block": {
       "type": "audio",
       "source": {
         "type": "base64",
         "mediaType": "audio/pcm;rate=24000",
         "data": "<audio-elided:20480 chars>"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 12
-  },
-  {
-    "type": "content.block",
-    "seq": 13,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 14
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 15
-  },
-  {
-    "type": "content.block",
-    "seq": 16,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 17
-  },
-  {
-    "type": "content.block",
-    "seq": 18,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
       }
     },
     "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
@@ -211,30 +99,11 @@
       ]
     },
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 19
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "seq": 20
-  },
-  {
-    "type": "content.block",
-    "seq": 21,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946"
+    "seq": 6
   },
   {
     "type": "message.end",
-    "seq": 22,
+    "seq": 7,
     "id": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
     "usage": {
       "inputTokens": 1221,
@@ -248,26 +117,27 @@
     "type": "turn.abort",
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946",
     "reason": "interrupted",
-    "seq": 23
+    "seq": 8
   },
   {
     "type": "turn.start",
-    "seq": 24,
+    "seq": 9,
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
     "threadId": "google"
   },
   {
     "type": "message.start",
-    "seq": 25,
+    "seq": 10,
     "id": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-live",
     "agentName": "spike"
   },
   {
     "type": "content.block",
-    "seq": 26,
+    "seq": 11,
     "block": {
       "type": "audio",
       "source": {
@@ -280,27 +150,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 27
-  },
-  {
     "type": "content.block",
-    "seq": 28,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 29,
+    "seq": 12,
     "block": {
       "type": "text",
       "text": "The lighthouse ",
@@ -315,14 +166,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 30
-  },
-  {
     "type": "content.block",
-    "seq": 31,
+    "seq": 13,
     "block": {
       "type": "audio",
       "source": {
@@ -335,27 +180,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 32
-  },
-  {
     "type": "content.block",
-    "seq": 33,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 34,
+    "seq": 14,
     "block": {
       "type": "audio",
       "source": {
@@ -368,27 +194,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 35
-  },
-  {
     "type": "content.block",
-    "seq": 36,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 37,
+    "seq": 15,
     "block": {
       "type": "audio",
       "source": {
@@ -401,27 +208,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 38
-  },
-  {
     "type": "content.block",
-    "seq": 39,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 40,
+    "seq": 16,
     "block": {
       "type": "audio",
       "source": {
@@ -434,27 +222,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 41
-  },
-  {
     "type": "content.block",
-    "seq": 42,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 43,
+    "seq": 17,
     "block": {
       "type": "audio",
       "source": {
@@ -467,27 +236,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 44
-  },
-  {
     "type": "content.block",
-    "seq": 45,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 46,
+    "seq": 18,
     "block": {
       "type": "audio",
       "source": {
@@ -500,27 +250,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 47
-  },
-  {
     "type": "content.block",
-    "seq": 48,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 49,
+    "seq": 19,
     "block": {
       "type": "text",
       "text": "is fine.",
@@ -535,14 +266,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 50
-  },
-  {
     "type": "content.block",
-    "seq": 51,
+    "seq": 20,
     "block": {
       "type": "audio",
       "source": {
@@ -555,27 +280,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 52
-  },
-  {
     "type": "content.block",
-    "seq": 53,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 54,
+    "seq": 21,
     "block": {
       "type": "audio",
       "source": {
@@ -588,27 +294,8 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 55
-  },
-  {
     "type": "content.block",
-    "seq": 56,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 57,
+    "seq": 22,
     "block": {
       "type": "audio",
       "source": {
@@ -621,77 +308,14 @@
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 58
-  },
-  {
     "type": "content.block",
-    "seq": 59,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 60,
+    "seq": 23,
     "block": {
       "type": "audio",
       "source": {
         "type": "base64",
         "mediaType": "audio/pcm;rate=24000",
         "data": "<audio-elided:5120 chars>"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 61
-  },
-  {
-    "type": "content.block",
-    "seq": 62,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 63
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 64
-  },
-  {
-    "type": "content.block",
-    "seq": 65,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
       }
     },
     "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
@@ -723,35 +347,16 @@
       ]
     },
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 66
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "seq": 67
-  },
-  {
-    "type": "content.block",
-    "seq": 68,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-live"
-      }
-    },
-    "messageId": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
-    "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
+    "seq": 24
   },
   {
     "type": "message.end",
-    "seq": 69,
+    "seq": 25,
     "id": "msg_turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1"
   },
   {
     "type": "turn.done",
-    "seq": 70,
+    "seq": 26,
     "turnId": "turn_adk_e-d1e230a7-9d45-44fd-8d44-4d4454586946_g1",
     "outcome": {
       "type": "success"

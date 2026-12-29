@@ -11,7 +11,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Agent, hostedMcpTool, OpenAIProvider, RunState, Runner, tool, type Model, type StreamedRunResult } from "@openai/agents";
 import { z } from "zod";
 import { AgEvent, Reducer, toJsonValue } from "@silverprotocol/core";
-import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+import { createOpenaiNormalizer, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 
 type AnyAgent = Agent<any, any>;
 type Stream = StreamedRunResult<any, AnyAgent>;
@@ -24,7 +24,7 @@ function example(marker: string): string {
   return stripTypeScriptTypes(found[0] ?? "");
 }
 const ANSWER = example("async function resume(");
-const WAITING = example("_waiting`");
+const WAITING = example("ask: { askId:").replace(/^import .*\n/m, "");
 /** The first form of the example read the id from two places only, and refused nothing. */
 const oldForm = (code: string): string =>
   code.replace(/function requestIdOf[\s\S]*?\n}\n/, "function requestIdOf({ rawItem }) { return rawItem.callId ?? rawItem.id; }\n").replace(/ {2}if \(new Set\(open[^\n]*\n/, "");
@@ -93,9 +93,9 @@ describe("the approval examples in the OpenAI README", () => {
       // Nothing has run or been released that the user did not say yes to.
       expect([...ran, ...[...sent].flatMap(([id, ok]) => (ok ? [id] : []))].filter((id) => !yes.has(id))).toEqual([]);
       const { resume, pause } = new Function(
-        ...["agent", "run", "RunState", "Reducer", "stream", "n", "agEvents", "sessionId", "runId", "threadId"],
+        ...["agent", "run", "RunState", "OPENAI_HOST_ASK", "OPENAI_HOST_COMPLETE", "stream", "n", "agEvents", "sessionId", "runId"],
         `${answer}\n${WAITING}\nreturn { resume, pause };`,
-      )(agent, run, RunState, Reducer, stream, n, agEvents, "s", runId, "t") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
+      )(agent, run, RunState, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE, stream, n, agEvents, "s", runId) as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
       agEvents.forEach((ev) => reducer.push(AgEvent.parse(ev)));
       // What waits: the asks of every turn of this run that closed as paused.
       const own = new Set(agEvents.map((ev) => ev.turnId));

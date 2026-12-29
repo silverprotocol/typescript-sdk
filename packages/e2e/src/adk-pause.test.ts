@@ -19,7 +19,7 @@
  * event targets a turn after its terminal.
  *
  * Step 2 (draft.4 §8.0 item 26 + host obligation 4) adds:
- *  - the answer-id rule: each ask's toolCallId is its adk_request_* call id;
+ *  - the answer-id rule: each ask names its adk_request_* call id, a confirmation's and a credential's in metadata.requestCallId;
  *  - credential → auth / confirmation → approval (wf-functionnode-credential
  *    is now a PAUSE);
  *  - the sentinel-fed close: with `createAdkNormalizer({ hostCompletion: true })`
@@ -161,11 +161,12 @@ describe("ADK pause / completion closure (§10 item 25, step-1 scope)", () => {
       expect((term!.ev as { finishReason?: string }).finishReason).toBe("paused");
       expect(outcomeOf(term!.ev).asks).toHaveLength(1);
       expect(tagged.filter((t) => t.ev.type === "hitl.ask")).toHaveLength(1);
-      // item 26 answer-id rule: the ask is keyed by the reserved call's id.
+      // item 26 answer-id rule: the ask holds the reserved call's id.
       const natives = load(name);
       const ids = reservedCallIds(natives);
       expect(ids).toHaveLength(1);
-      expect((outcomeOf(term!.ev).asks?.[0] as { toolCallId?: string }).toolCallId).toBe(ids[0]);
+      const asked = outcomeOf(term!.ev).asks?.[0] as { toolCallId?: string; metadata?: { requestCallId?: string } };
+      expect(asked.metadata?.requestCallId ?? asked.toolCallId).toBe(ids[0]);
       // With the sentinel fed the pause closes paused from push() on it, exactly once.
       const hc = foldWith(true, natives);
       expect(hc.r.needsResync).toBe(false);
@@ -411,10 +412,12 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
       expect(closes(plain.agjson), d).toEqual(["abort"]);
       expect(closes(marked.agjson), d).toEqual(["done:success"]);
       // The census sees the difference too: the abort has no home for the
-      // model's native finishReason "STOP"; the marker's success close maps it.
+      // model's native finishReason "STOP", nor for a structured answer; the
+      // marker's success close maps both.
       expect(marked.report, d).toEqual({ drops: [], newFields: [] });
       expect([...new Set(plain.report.drops.map((x) => `${x.norm}=${String(x.value)}`))], d).toEqual([
         "[*].finishReason=STOP",
+        ...(d === "structured-output-gemini38" ? ["[*].actions.setModelResponse.answer=structured", "[*].actions.setModelResponse.length=10"] : []),
       ]);
       const golden = JSON.parse(readFileSync(join(CORPUS, d, "adk.agjson.json"), "utf8")) as JsonValue[];
       expect(JSON.stringify(marked.agjson), d).toBe(JSON.stringify(golden));
@@ -432,7 +435,7 @@ describe("replay: the recorded host-completion marker (draft.4 §8.0 host obliga
  *  so that pair's fold holds two tool-result blocks for the id, one per turn. */
 const RESUME_DIR = join(E2E, "fixtures", "adk-resume");
 const RESUME_PAIRS = [
-  { name: "credential-resume", tool: "read_mail", results: 2 },
+  { name: "credential-resume", tool: "read_mail", results: 1 },
   { name: "confirmation-resume", tool: "delete_file", results: 1 },
 ] as const;
 type Ev = AgEvent & { [k: string]: unknown };
@@ -523,18 +526,7 @@ describe("§10 item 47 (ADK): a cross-invoke tool result over the live resume pa
       expect(resumed[0]!.turnId, p.name).not.toBe(calls[0]!.turnId);
 
       const pausingDones = first.filter((e) => e.type === "tool.done" && e["toolCallId"] === id);
-      if (p.results === 2) {
-        // The credential run's interim result: exactly one final tool.done in the pausing
-        // turn, kept beside the call in that turn's assistant message (its messageId unpinned).
-        expect(pausingDones, p.name).toHaveLength(1);
-        expect(pausingDones[0]!["more"], p.name).not.toBe(true);
-        expect(pausingDones[0]!["turnId"], p.name).toBe(pausingTurn);
-        const placeholder = results.filter((b) => b.messageId !== done["messageId"]);
-        expect(placeholder, p.name).toHaveLength(1);
-        expect(placeholder[0], p.name).toEqual({ turnId: pausingTurn, messageId: calls[0]!.messageId, role: "assistant" });
-      } else {
-        expect(pausingDones, p.name).toHaveLength(0);
-      }
+      expect(pausingDones, p.name).toHaveLength(0);
 
       // The resume leaves the pausing invoke's turn record as it was.
       expect(res.turns.find((t) => t.turnId === pausingTurn), p.name).toEqual(r1.result().turns.find((t) => t.turnId === pausingTurn));

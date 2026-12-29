@@ -1,0 +1,46 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "ai-7.1.7.json"
+      ],
+      "filesHash": "484f7d43846f4519",
+      "kind": "scripted",
+      "framework": "ai",
+      "frameworkVersion": "7.1.7",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/vercel-mcp-view-fixtures.gen.test.ts": "4179d3148fdb87f3"
+        },
+        "changedSince": true
+      },
+      "note": "The MCP client is @ai-sdk/mcp 2.0.116. The MCP server is real and ran on the same machine.",
+      "knownFaults": [
+        "`performance`, the request and the response are removed"
+      ]
+    },
+    {
+      "files": [
+        "ai-7.1.21.json"
+      ],
+      "filesHash": "37bb6bcefe42aff5",
+      "kind": "scripted",
+      "framework": "ai",
+      "frameworkVersion": "7.1.21",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/vercel-mcp-view-fixtures.gen.test.ts": "4179d3148fdb87f3"
+        },
+        "changedSince": true
+      },
+      "note": "The MCP client is @ai-sdk/mcp 2.0.122. The MCP server is real and ran on the same machine.",
+      "knownFaults": [
+        "`performance`, the request and the response are removed"
+      ]
+    }
+  ]
+}

@@ -128,7 +128,7 @@ function factsTable(item) {
     "| --- | --- |",
     ...(item.line ? [`| release line | **${item.line}** (branch \`${item.ref}\`), not the current one |`] : []),
     `| facet | \`packages/${item.facet}\` (\`${item.facetPkg}\`) |`,
-    `| declared peer range | \`${item.range}\` |`,
+    `| declared peer range | \`${item.range.replaceAll("|", "\\|")}\` |`,
     `| latest upstream | \`${item.latest}\` |`,
     `| e2e devDependency pin | \`${item.pinned ?? "—"}\` |`,
     `| newest verified (\`sdk-surface.json\`) | \`${item.newestVerified?.sdkVersion ?? "—"}\` (${item.newestVerified?.date ?? "never"}) |`,

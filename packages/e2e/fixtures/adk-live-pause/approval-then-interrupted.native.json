@@ -1,0 +1,88 @@
+[
+  {
+    "invocationId": "e-5afe5e43-4da8-482e-bc9a-33fae9594786",
+    "author": "agent",
+    "id": "FEpciAlF",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632948,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-pay",
+            "name": "pay",
+            "args": {}
+          }
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-5afe5e43-4da8-482e-bc9a-33fae9594786",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-pay",
+            "name": "pay",
+            "response": {
+              "error": "This tool call requires confirmation, please approve or reject."
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call-pay": {
+          "hint": "Please approve or reject the tool call pay() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+          "confirmed": false
+        }
+      },
+      "skipSummarization": true
+    },
+    "id": "8FheqkQ3",
+    "longRunningToolIds": [],
+    "timestamp": 1798474632948
+  },
+  {
+    "invocationId": "e-5afe5e43-4da8-482e-bc9a-33fae9594786",
+    "author": "agent",
+    "id": "Z47PJkXK",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632948,
+    "interrupted": true
+  },
+  {
+    "invocationId": "e-5afe5e43-4da8-482e-bc9a-33fae9594786",
+    "author": "agent",
+    "id": "WIykDJlW",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632948,
+    "turnComplete": true
+  }
+]

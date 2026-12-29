@@ -1,0 +1,159 @@
+[
+  {
+    "data": {
+      "type": "response_started"
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.created",
+        "response": {
+          "id": "resp_1",
+          "model": "scripted"
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.added",
+        "item": {
+          "type": "apply_patch_call",
+          "id": "ap_1",
+          "call_id": "call_1",
+          "status": "completed",
+          "operation": {
+            "type": "delete_file",
+            "path": "a.txt"
+          }
+        },
+        "output_index": 0
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.output_item.done",
+        "item": {
+          "type": "apply_patch_call",
+          "id": "ap_1",
+          "call_id": "call_1",
+          "status": "completed",
+          "operation": {
+            "type": "delete_file",
+            "path": "a.txt"
+          }
+        },
+        "output_index": 0
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "model",
+      "event": {
+        "type": "response.completed",
+        "response": {
+          "id": "resp_1",
+          "status": "completed",
+          "output": [
+            {
+              "type": "apply_patch_call",
+              "id": "ap_1",
+              "call_id": "call_1",
+              "status": "completed",
+              "operation": {
+                "type": "delete_file",
+                "path": "a.txt"
+              }
+            }
+          ],
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5,
+            "total_tokens": 15
+          }
+        }
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "data": {
+      "type": "response_done",
+      "response": {
+        "id": "resp_1",
+        "usage": {
+          "requests": 1,
+          "inputTokens": 10,
+          "outputTokens": 5,
+          "totalTokens": 15
+        },
+        "output": [
+          {
+            "type": "apply_patch_call",
+            "id": "ap_1",
+            "callId": "call_1",
+            "status": "completed",
+            "operation": {
+              "type": "delete_file",
+              "path": "a.txt"
+            }
+          }
+        ]
+      }
+    },
+    "type": "raw_model_stream_event"
+  },
+  {
+    "name": "tool_called",
+    "item": {
+      "type": "tool_call_item",
+      "rawItem": {
+        "id": "ap_1",
+        "type": "apply_patch_call",
+        "callId": "call_1",
+        "status": "completed",
+        "operation": {
+          "type": "delete_file",
+          "path": "a.txt"
+        }
+      },
+      "agent": {
+        "name": "A"
+      }
+    },
+    "type": "run_item_stream_event"
+  },
+  {
+    "name": "tool_approval_requested",
+    "item": {
+      "type": "tool_approval_item",
+      "rawItem": {
+        "id": "ap_1",
+        "type": "apply_patch_call",
+        "callId": "call_1",
+        "status": "completed",
+        "operation": {
+          "type": "delete_file",
+          "path": "a.txt"
+        }
+      },
+      "agent": {
+        "name": "A"
+      },
+      "toolName": "apply_patch"
+    },
+    "type": "run_item_stream_event"
+  }
+]

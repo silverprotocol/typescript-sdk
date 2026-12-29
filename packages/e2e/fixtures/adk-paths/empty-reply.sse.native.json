@@ -1,0 +1,43 @@
+[
+  {
+    "invocationId": "e-8e751420-7766-4848-a240-26c231d02d07",
+    "author": "agent",
+    "id": "lFWyNXke",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468707139,
+    "errorCode": "MAX_TOKENS",
+    "usageMetadata": {
+      "promptTokenCount": 10,
+      "thoughtsTokenCount": 100,
+      "totalTokenCount": 110
+    },
+    "finishReason": "MAX_TOKENS"
+  },
+  {
+    "invocationId": "e-8e751420-7766-4848-a240-26c231d02d07",
+    "author": "agent",
+    "id": "V99mWbRi",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468707139,
+    "errorCode": "MAX_TOKENS",
+    "usageMetadata": {
+      "promptTokenCount": 10,
+      "thoughtsTokenCount": 100,
+      "totalTokenCount": 110
+    },
+    "finishReason": "MAX_TOKENS",
+    "partial": false
+  }
+]

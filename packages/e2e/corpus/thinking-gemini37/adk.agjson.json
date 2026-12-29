@@ -61,14 +61,8 @@
     "signature": "EukDCuYDARFNMg+LJocML+29VE1ZfV+7uydt1BHs3vtubor9MLIDdtBV2y8FsBLqRDPBmYsyQfZc0jrPsybiIy+5GLzUgL5ujwAxG0Tdfzkgh+/DW+P6iWGvFbIQp29InTmG/BEFAda368TzZ6wgkc9na8mvg4W26VlvvWZoecZFUvxlPEdgj8k0yss62UjujEoEVvd3hOcQrCRSJQhNmK1IeewHiRQxY+rwSh1H3VHyFI5LLcbN8EsjaCdgiQY2iONIaknCu2CDlqMjXQD/mxHJqIh5I/10hO5UqDKMw4lo40C5DTI9AuE+ePMKHOEEurJTNJIiZHq//JxMtHUIWwkNx35baR1wkaQt53ijNa0o0pZjZa4R+ok3vEX95qGwlF4JFJDgpUizKGfbsZi46knfuLhyGcYpAOgW7WJ+N3TwxwryfxSVTo/Jsj/b6Y4h/CIYC5H1/gA7W6Xc1SJB/+fkb/1AsJdnP+iYuaOdJTuE3f8tMJz17o5L1r9EsG4ljT5EXdKi7ImkQX20dHSY2+9lkIavQOIhSjXDDduyLQm52rnDFFj95z8/6WJNoT/ySQO9KkkNfhanARLgDqyOORXOc9p9bx72bcz30Wz+A89aMAsluDf2H57+0o+vrO52ZKqV+mDHozBREQcM"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
-    "seq": 8
-  },
-  {
     "type": "tool.done",
-    "seq": 9,
+    "seq": 8,
     "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "toolCallId": "call_757106",
     "content": [
@@ -80,21 +74,15 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
-    "seq": 10
-  },
-  {
     "type": "reasoning.start",
-    "seq": 11,
+    "seq": 9,
     "id": "reasoning:1",
     "messageId": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e"
   },
   {
     "type": "reasoning.delta",
-    "seq": 12,
+    "seq": 10,
     "id": "reasoning:1",
     "messageId": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "delta": "Here's my attempt at summarizing the thought process, tailored for an expert user:\n\n**Generating the Final Response**\n\nOkay, so the tool has identified itself as 'thinking-probe-gemini37'. That gives me some valuable context, even if the user isn't explicitly told. It suggests we're working with an internal, potentially experimental model. Now, I need to synthesize the information, assumptions, and implicit goals of the interaction and craft a final response. The key here is to leverage my understanding of the user's expertise. I need to assume a high degree of technical understanding and precision in their field. The output needs to be concise, accurate, and provide a clear, unambiguous answer based on the preceding prompts. Furthermore, I need to make sure to remain in line with the implied expectations of the model.\n\n\n",
@@ -102,7 +90,7 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 13,
+    "seq": 11,
     "id": "reasoning:1",
     "messageId": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
@@ -110,7 +98,7 @@
   },
   {
     "type": "text.start",
-    "seq": 14,
+    "seq": 12,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
@@ -122,7 +110,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 15,
+    "seq": 13,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "delta": "thinking-probe-gemini37",
@@ -130,7 +118,7 @@
   },
   {
     "type": "text.end",
-    "seq": 16,
+    "seq": 14,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
@@ -141,19 +129,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
-    "seq": 17
-  },
-  {
     "type": "message.end",
-    "seq": 18,
+    "seq": 15,
     "id": "msg_turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e"
   },
   {
     "type": "turn.done",
-    "seq": 19,
+    "seq": 16,
     "turnId": "turn_adk_e-c6b13ca9-ed1c-4180-ab99-fb43b4959f1e",
     "outcome": {
       "type": "success"

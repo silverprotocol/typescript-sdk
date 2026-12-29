@@ -29,10 +29,15 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 4,
     "id": "rs_06da736203a4d4c8006ab2e2d049b887d0adb285c0597815ee:0",
     "messageId": "msg_turn_vercel_1_s1",
-    "turnId": "turn_vercel_1"
+    "providerMetadata": {
+      "openai": {
+        "itemId": "rs_06da736203a4d4c8006ab2e2d049b887d0adb285c0597815ee"
+      }
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 4
   },
   {
     "type": "reasoning.opaque",
@@ -131,6 +136,11 @@
     "toolCallId": "call_Abn31S9rAELInzXH6EXmt8eA",
     "input": {
       "message": "conformance-probe-gpt6astra"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_06da736203a4d4c8006ab2e2d10d9087d0a1385525573b18d3"
+      }
     }
   },
   {

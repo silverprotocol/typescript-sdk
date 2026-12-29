@@ -107,6 +107,11 @@
     "toolCallId": "call_a7828e1107c14e8b933685e9440adc86",
     "input": {
       "message": "conformance-probe-gpt61sol"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_06fa5c47e92148a6006b238af8f65c87d0bdf7af7bf92945dc"
+      }
     }
   },
   {

@@ -1,0 +1,42 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "0.15.0/*"
+      ],
+      "filesHash": "33cf90bbf4b74040",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.15.0",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/openai-one-turn-fixtures.gen.test.ts": "c12a1b0f1b983317"
+        },
+        "changedSince": false
+      },
+      "note": "No run is live: the API's events are the script's, and what the SDK makes of them is its own. runs.sidecar.json says how each run ended.",
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "0.25.0/*"
+      ],
+      "filesHash": "c24d456d4085f882",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.25.0",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/openai-one-turn-fixtures.gen.test.ts": "c12a1b0f1b983317"
+        },
+        "changedSince": false
+      },
+      "note": "No run is live: the API's events are the script's, and what the SDK makes of them is its own. runs.sidecar.json says how each run ended.",
+      "knownFaults": []
+    }
+  ]
+}

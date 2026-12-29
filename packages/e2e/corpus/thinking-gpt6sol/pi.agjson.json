@@ -116,7 +116,6 @@
       "timestamp": 1798256408932,
       "durationMs": 2449,
       "thinkingLevel": "high",
-      "providerThinkingLevel": "high",
       "cost": {
         "input": 0.00044199999999999996,
         "output": 0.00023,
@@ -1057,7 +1056,6 @@
       "timestamp": 1798256411386,
       "durationMs": 2981,
       "thinkingLevel": "high",
-      "providerThinkingLevel": "high",
       "cost": {
         "input": 0.000522,
         "output": 0.00096,

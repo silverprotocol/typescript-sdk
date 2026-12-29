@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
-import { type AgEvent, type AgReduceResult, ingestAgEvent, ingestAgEvents, type JsonValue, Reducer } from "@silverprotocol/core";
+import { type AgEvent, type AgReduceResult, ingestAgEvent, ingestAgEvents, type JsonValue, omittedFrom, Reducer } from "@silverprotocol/core";
 
 type Conversation = { live(event: AgEvent): void; connect(send: (event: AgEvent) => void): { reload(): boolean; close(): void } };
 type Create = () => Conversation;
@@ -21,7 +21,7 @@ function example(from = "", to = ""): Create {
   const code = printed[0]!.replace(from, to).replace(/^import .*$/gm, "");
   return new Function("Reducer", `${stripTypeScriptTypes(code)}\nreturn createConversation;`)(Reducer) as Create;
 }
-const MESSAGES_ONLY = example("if (state !== undefined) send(", "if (false) send(");
+const MESSAGES_ONLY = example("send({ type: \"state.snapshot\"", "if (false) send({ type: \"state.snapshot\"");
 const AT_ONCE = example("if (!waits || open.size > 0) return;", "if (!waits) return;");
 
 const CORPUS = join(import.meta.dirname, "..", "corpus");
@@ -69,7 +69,8 @@ function run(create: Create, events: AgEvent[], o: Case): { same: boolean; waits
   });
   if (asking) { asked++; connection?.reload(); }
   if (o.comesBack) { connection?.close(); conversation.connect(send); }
-  const held = ({ memory, ...rest }: AgReduceResult): unknown => JSON.parse(JSON.stringify({ ...rest, memory: memory.filter((m) => m.scope === "thread") }));
+  // No shared state and an empty one are the same to an app.
+  const held = ({ memory, state = {}, ...rest }: AgReduceResult): unknown => JSON.parse(JSON.stringify({ ...rest, state, memory: memory.filter((m) => m.scope === "thread") }));
   return { same: isDeepStrictEqual(held(server.result()), held(client.result())), waits: client.needsResync, asked, lost };
 }
 /** Up to `most` of the numbers from 1 to `end`, evenly spread. */
@@ -88,8 +89,8 @@ function count(create: Create, cases: (events: AgEvent[]) => Case[]): Count {
   }
   return out;
 }
-// The first thing that a client gets is an empty snapshot, so event `i` has the number `i + 1`.
-const oneLost = (events: AgEvent[]): Case[] => spread(events.length - 1).filter((i) => shows(events, i)).map((i) => ({ loses: i + 1 }));
+// The first things that a client gets are two empty snapshots, so event `i` has the number `i + 2`.
+const oneLost = (events: AgEvent[]): Case[] => spread(events.length - 1).filter((i) => shows(events, i)).map((i) => ({ loses: i + 2 }));
 const joins = (events: AgEvent[]): Case[] => spread(events.length - 1).map((joinsAt) => ({ joinsAt }));
 
 describe("core's README: a client that has lost events", () => {
@@ -106,7 +107,7 @@ describe("core's README: a client that has lost events", () => {
   });
 
   it("holds it after coming back when the last event was lost, which it cannot notice", () => {
-    const last = (comesBack: boolean) => (events: AgEvent[]): Case[] => [{ loses: events.length, comesBack }];
+    const last = (comesBack: boolean) => (events: AgEvent[]): Case[] => [{ loses: events.length + 1, comesBack }];
     expect(count(example(), last(false)).wrong).toBeGreaterThan(0);
     expect(count(example(), last(true)).wrong).toBe(0);
   });
@@ -128,15 +129,44 @@ describe("core's README: a client that has lost events", () => {
     expect(count(AT_ONCE, oneLost).wrong).toBeGreaterThan(0);
     expect(count(AT_ONCE, joins).wrong).toBeGreaterThan(0);
   });
-  it("control: with one number for both snapshots the client has to ask again", () => {
-    const { runs, asked } = count(example('type: "messages.snapshot", seq: next++', 'type: "messages.snapshot", seq: next'), (events) => (events.some((e) => e.type.startsWith("state.")) ? [] : oneLost(events)));
+  it("control: when a snapshot takes no number of its own the client has to ask again", () => {
+    const { runs, asked } = count(example('type: "state.snapshot", seq: next++', 'type: "state.snapshot", seq: next'), (events) => (events.some((e) => e.type.startsWith("state.")) ? [] : oneLost(events)));
     expect(asked).toBeGreaterThan(runs);
+  });
+});
+
+describe("a conversation that the server clears", () => {
+  const ONE_OF_EACH: AgEvent[] = ingestAgEvents([
+    { type: "turn.start", seq: 0, turnId: "t", threadId: "th" },
+    { type: "message.start", seq: 1, id: "m", role: "assistant", turnId: "t" },
+    { type: "message.end", seq: 2, id: "m" },
+    { type: "state.snapshot", seq: 3, snapshot: { secret: "kept" } },
+    { type: "turn.done", seq: 4, turnId: "t", outcome: { type: "success" } },
+    { type: "tool.late.result", seq: 5, threadId: "th", toolCallId: "c", status: "completed", content: [{ type: "text", text: "kept" }] },
+    { type: "input.update", seq: 6, threadId: "th", inputs: [{ inputId: "kept", reportNumber: 1, running: [], asks: [], turnIds: ["t"] }] },
+  ]);
+  /** What a client still holds after the server has built its record anew, empty, and sent its snapshots. */
+  const after = (create: Create): string => {
+    const client = new Reducer();
+    for (const event of ONE_OF_EACH) client.push(event);
+    const before = client.result();
+    expect([before.state, before.lateResults?.length, before.inputs?.length]).toEqual([{ secret: "kept" }, 1, 1]);
+    create().connect((event) => client.push(event));
+    expect(client.needsResync).toBe(false);
+    return JSON.stringify(client.result());
+  };
+  it("leaves nothing of it at a client", () => {
+    expect(after(example())).not.toContain("kept");
+  });
+  it("control: without the empty lists, and without the empty state, something stays", () => {
+    expect(after(example("...none, ...rest", "...rest"))).toContain('"inputId":"kept"');
+    expect(after(MESSAGES_ONLY)).toContain('"secret":"kept"');
   });
 });
 
 describe("a snapshot with a block that the client's version does not know", () => {
   /** A client that asks whenever it is stopped, until it hears that it is no use. */
-  function stopped(create: Create, block: object): { given: number; refused: number; waits: boolean } {
+  function stopped(create: Create, block: object, version: "earlier" | "this" = "earlier"): { given: number; refused: number; waits: boolean } {
     const events = Array.from({ length: 30 }, (_, i) => ({ type: "message.metadata", seq: i + 3, messageId: "m", metadata: { i } }));
     const all = [{ type: "turn.start", seq: 0, turnId: "u", threadId: "t" }, { type: "message.start", seq: 1, id: "m", role: "assistant", turnId: "u" }, { type: "content.block", seq: 2, messageId: "m", block }, { type: "message.end", seq: 3, id: "m" }, ...events.map((e) => ({ ...e, seq: e.seq + 1 }))] as unknown as AgEvent[];
     const client = new Reducer();
@@ -145,7 +175,8 @@ describe("a snapshot with a block that the client's version does not know", () =
     const connection = conversation.connect((event) => {
       if (sent++ === 5) return; // one is lost
       const read = ingestAgEvent(JSON.parse(JSON.stringify(event)) as JsonValue);
-      if (read !== undefined) client.push(read);
+      // An earlier version ignores an event whole when it can't read all of it.
+      if (read !== undefined) client.push(version === "earlier" && omittedFrom(read).length > 0 ? ({ type: "ext.agjson.ignored", seq: read.seq } as AgEvent) : read);
     });
     for (const event of all) {
       conversation.live(event);
@@ -155,7 +186,10 @@ describe("a snapshot with a block that the client's version does not know", () =
     }
     return { given, refused, waits: client.needsResync };
   }
-  it("keeps the client stopped, and the server stops sending it", () => {
+  it("a client of this version leaves the block out and goes on", () => {
+    expect(stopped(example(), { type: "future", x: 1 }, "this")).toMatchObject({ refused: 0, waits: false });
+  });
+  it("keeps a client of an earlier version stopped, and the server stops sending it", () => {
     expect(stopped(example(), { type: "future", x: 1 })).toEqual({ given: 5, refused: 1, waits: true });
   });
   it("control: with a block it knows, it goes on; without the limit there is no end", () => {

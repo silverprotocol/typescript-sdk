@@ -1,0 +1,1271 @@
+[
+ {
+  "name": "tool_called",
+  "item": {
+   "type": "tool_call_item",
+   "rawItem": {
+    "type": "hosted_tool_call",
+    "name": "mcp_approval_response",
+    "providerData": {
+     "approve": false,
+     "approval_request_id": "mcpr_1"
+    }
+   },
+   "agent": {
+    "name": "assistant"
+   }
+  },
+  "type": "run_item_stream_event"
+ },
+ {
+  "data": {
+   "type": "response_started",
+   "providerData": {
+    "type": "response.created",
+    "response": {
+     "id": "resp_2",
+     "object": "response",
+     "created_at": 1798444228,
+     "status": "in_progress",
+     "background": false,
+     "completed_at": null,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "auto",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": null,
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 0
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.created",
+    "response": {
+     "id": "resp_2",
+     "object": "response",
+     "created_at": 1798444228,
+     "status": "in_progress",
+     "background": false,
+     "completed_at": null,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "auto",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": null,
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 0
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.in_progress",
+    "response": {
+     "id": "resp_2",
+     "object": "response",
+     "created_at": 1798444228,
+     "status": "in_progress",
+     "background": false,
+     "completed_at": null,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "auto",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": null,
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 1
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.added",
+    "item": {
+     "id": "rs_1",
+     "type": "reasoning",
+     "content": [],
+     "encrypted_content": "SEALED",
+     "summary": []
+    },
+    "output_index": 0,
+    "sequence_number": 2
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.done",
+    "item": {
+     "id": "rs_1",
+     "type": "reasoning",
+     "content": [],
+     "encrypted_content": "SEALED",
+     "summary": []
+    },
+    "output_index": 0,
+    "sequence_number": 3
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.added",
+    "item": {
+     "id": "msg_1",
+     "type": "message",
+     "status": "in_progress",
+     "content": [],
+     "phase": "final_answer",
+     "role": "assistant"
+    },
+    "output_index": 1,
+    "sequence_number": 4
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.content_part.added",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "output_index": 1,
+    "part": {
+     "type": "output_text",
+     "annotations": [],
+     "logprobs": [],
+     "text": ""
+    },
+    "sequence_number": 5
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": "I",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 6
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": "I",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 6
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " couldn",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 7
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " couldn",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 7
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": "’t",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 8
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": "’t",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 8
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " access",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 9
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " access",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 9
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " the",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 10
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " the",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 10
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " tool",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 11
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " tool",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 11
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " because",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 12
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " because",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 12
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " the",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 13
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " the",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 13
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " call",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 14
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " call",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 14
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " was",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 15
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " was",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 15
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " not",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 16
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " not",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 16
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": " approved",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 17
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": " approved",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 17
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "output_text_delta",
+   "delta": ".",
+   "itemId": "msg_1",
+   "providerData": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 18
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.delta",
+    "content_index": 0,
+    "delta": ".",
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 18
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_text.done",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "logprobs": [],
+    "output_index": 1,
+    "sequence_number": 19,
+    "text": "I couldn’t access the tool because the call was not approved."
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.content_part.done",
+    "content_index": 0,
+    "item_id": "msg_1",
+    "output_index": 1,
+    "part": {
+     "type": "output_text",
+     "annotations": [],
+     "logprobs": [],
+     "text": "I couldn’t access the tool because the call was not approved."
+    },
+    "sequence_number": 20
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.done",
+    "item": {
+     "id": "msg_1",
+     "type": "message",
+     "status": "completed",
+     "content": [
+      {
+       "type": "output_text",
+       "annotations": [],
+       "logprobs": [],
+       "text": "I couldn’t access the tool because the call was not approved."
+      }
+     ],
+     "phase": "final_answer",
+     "role": "assistant"
+    },
+    "output_index": 1,
+    "sequence_number": 21
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "response_done",
+   "response": {
+    "id": "resp_2",
+    "output": [
+     {
+      "type": "reasoning",
+      "id": "rs_1",
+      "content": [],
+      "providerData": {
+       "id": "rs_1",
+       "type": "reasoning",
+       "content": [],
+       "encrypted_content": "SEALED"
+      }
+     },
+     {
+      "id": "msg_1",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+       {
+        "type": "output_text",
+        "text": "I couldn’t access the tool because the call was not approved.",
+        "providerData": {
+         "annotations": [],
+         "logprobs": []
+        }
+       }
+      ],
+      "status": "completed",
+      "phase": "final_answer",
+      "providerData": {
+       "phase": "final_answer"
+      }
+     }
+    ],
+    "usage": {
+     "inputTokens": 266,
+     "outputTokens": 34,
+     "totalTokens": 300,
+     "inputTokensDetails": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+       "ttl_12h_tokens": 0,
+       "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+     },
+     "outputTokensDetails": {
+      "reasoning_tokens": 15
+     },
+     "requestUsageEntries": [
+      {
+       "inputTokens": 266,
+       "outputTokens": 34,
+       "totalTokens": 300,
+       "inputTokensDetails": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": {
+         "ttl_12h_tokens": 0,
+         "ttl_30m_tokens": 0
+        },
+        "cached_tokens": 0
+       },
+       "outputTokensDetails": {
+        "reasoning_tokens": 15
+       },
+       "endpoint": "responses.create"
+      }
+     ]
+    },
+    "providerData": {
+     "object": "response",
+     "created_at": 1798444228,
+     "status": "completed",
+     "background": false,
+     "completed_at": 1798444230,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "default",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "user": null,
+     "metadata": {}
+    }
+   },
+   "providerData": {
+    "type": "response.completed",
+    "sequence_number": 22
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.completed",
+    "response": {
+     "id": "resp_2",
+     "object": "response",
+     "created_at": 1798444228,
+     "status": "completed",
+     "background": false,
+     "completed_at": 1798444230,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [
+      {
+       "id": "rs_1",
+       "type": "reasoning",
+       "content": [],
+       "encrypted_content": "SEALED",
+       "summary": []
+      },
+      {
+       "id": "msg_1",
+       "type": "message",
+       "status": "completed",
+       "content": [
+        {
+         "type": "output_text",
+         "annotations": [],
+         "logprobs": [],
+         "text": "I couldn’t access the tool because the call was not approved."
+        }
+       ],
+       "phase": "final_answer",
+       "role": "assistant"
+      }
+     ],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "default",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": {
+      "input_tokens": 266,
+      "input_tokens_details": {
+       "cache_write_tokens": 0,
+       "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+       },
+       "cached_tokens": 0
+      },
+      "output_tokens": 34,
+      "output_tokens_details": {
+       "reasoning_tokens": 15
+      },
+      "total_tokens": 300
+     },
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 22
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "name": "reasoning_item_created",
+  "item": {
+   "type": "reasoning_item",
+   "rawItem": {
+    "providerData": {
+     "id": "rs_1",
+     "type": "reasoning",
+     "content": [],
+     "encrypted_content": "SEALED"
+    },
+    "id": "rs_1",
+    "type": "reasoning",
+    "content": []
+   },
+   "agent": {
+    "name": "assistant"
+   }
+  },
+  "type": "run_item_stream_event"
+ },
+ {
+  "name": "message_output_created",
+  "item": {
+   "type": "message_output_item",
+   "rawItem": {
+    "providerData": {
+     "phase": "final_answer"
+    },
+    "id": "msg_1",
+    "type": "message",
+    "role": "assistant",
+    "phase": "final_answer",
+    "status": "completed",
+    "content": [
+     {
+      "providerData": {
+       "annotations": [],
+       "logprobs": []
+      },
+      "type": "output_text",
+      "text": "I couldn’t access the tool because the call was not approved."
+     }
+    ]
+   },
+   "agent": {
+    "name": "assistant"
+   }
+  },
+  "type": "run_item_stream_event"
+ }
+]

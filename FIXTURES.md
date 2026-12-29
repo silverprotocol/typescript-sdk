@@ -5,7 +5,8 @@ each `<scenario>/<framework>` pair, a cassette of native events
 (`<framework>.native.json`), the golden normalized AgJSON stream produced from it
 (`<framework>.agjson.json`), a coverage sidecar (`<framework>.coverage.json`,
 harness-internal), and a provenance sidecar (`<framework>.provenance.json` —
-which SDK version, model, and date produced the capture). A scenario that
+which SDK version, model, and date produced the capture, and its `kind`, see
+"Invented content"). A scenario that
 scripts framework shared state also carries a session-state sidecar
 (`<framework>.session-state.json`): the framework's own state, read back after
 the run. It is ground truth for the `reduce()` state fold and is never
@@ -22,6 +23,20 @@ keeps `user:` keys per user and `app:` keys per app) and is never replayed.
 
 Downstream projects may consume these cassettes for testing. This document is
 the contract for doing that.
+
+## Invented content
+
+A few cassettes hold a run in which a model searched the web. The pages in such an answer
+are other people's, so they are not in this corpus. Their `kind` is `capture-invented`: a
+live run gave the shape, the order, the ids, the times and the token counts; the pages, the
+links, the queries and the answer are invented, and the `note` says exactly what. They show
+how such a stream looks. They are no evidence of what a provider answered, so don't count
+them as live captures. The live streams behind them were not kept, so their shape can't be
+checked again without a new run. The `kind` of every other captured cassette is `capture`.
+
+An address in the corpus or in a fixture names only a host listed in
+`packages/e2e/src/corpus-hosts.json`, or one that belongs to nobody, such as
+`rivers.example`.
 
 ## Non-normative
 
@@ -89,6 +104,27 @@ capture discipline is the point.
 paths you need (a lockfile-style pin plus a small sync script). Git SHAs are
 content-addressed and immutable; refreshing your pin is an explicit, reviewable
 change on your side.
+
+## Sealed values of the providers
+
+Some recordings hold values that a provider sealed or signed: OpenAI's encrypted reasoning, the signatures of
+Anthropic's thinking, Google's thought signatures. They came from runs on our own accounts, and they are here because
+such a value has to travel unchanged.
+
+- **Nothing here needs what is in them.** Our packages carry these values and never open them. Don't try to open one,
+  and don't put one into a request of your own.
+- **Recordings made since 29 December 2026 hold made-up values in their place,** and so do six older ones of Gemini.
+  A made-up value has the length and the letters of the real one, decoded it says that it is made up, and the
+  recording's label says so. The other older ones stay as they are.
+- **A model wrote the answers in these recordings.** The terms of OpenAI, Anthropic and Google can also bind whoever
+  uses what their models wrote, for example to train another model. Read them before you do.
+- **To make them up in a new recording,** run this in `packages/e2e` after the last run of the conversation, because a
+  second run needs the real values. Name all runs of one conversation together. A test is red for a new recording
+  that still holds a real one.
+
+  ```sh
+  MAKE_UP="echo-gpt7/openai echo-gpt7-resume/openai" npx vitest run --config ../../vitest.config.ts src/made-up-seals.test.ts
+  ```
 
 ## Scenario acceptance filter
 
@@ -427,6 +463,13 @@ version can't produce is absent: ai 6 has no approval policy or signature, and
 6.0.0 reports no approval for a tool the provider runs.
 `vercel-approval.test.ts` gates them.
 
+`packages/e2e/fixtures/vercel-mcp-view/` holds AI SDK runs with an MCP tool that has a
+view (MCP Apps): the REAL `streamText` and the REAL MCP client against a real MCP
+server on the same machine, with a scripted model. The server names the view on the
+tool, on the result, on both or nowhere. `performance`, request and response are removed.
+`vercel-mcp-view-fixtures.gen.test.ts` writes them, compares them with a new run and
+gates them.
+
 `packages/e2e/fixtures/adk-a2a-relay/` holds a remote A2A peer's stream as
 `@google/adk` relays it: the REAL `RemoteA2AAgent`, run by an `InMemoryRunner`,
 with a stub A2A `client` that streams the peer's chunks (no model, no key, no
@@ -592,6 +635,34 @@ each fixture's hash beside its recording. The runs are live and not
 byte-reproducible. No generator gate rewrites these files. `adk-pause.test.ts`
 gates them against AgJSON §10 item 47.
 
+**ADK's Interactions route, live.** `packages/e2e/fixtures/adk-interactions-live/` holds four
+LIVE runs with `useInteractionsApi`, on ADK 1.4.0 and 2.7.0, with streaming (`-sse`) and
+without (`-none`). The model asks for one call of a counting tool; with streaming, ADK runs
+the tool three times for it. `events` are ADK's events, `raw` Google's answers beside them.
+Ids are numbered, signatures replaced, headers removed. Gated by
+`adk-interactions-live.test.ts`.
+
+**ADK runs on paths that no other recording reaches.** `packages/e2e/fixtures/adk-paths/`
+holds runs of the REAL `@google/adk` engine with a scripted model (no key, no network
+beyond a tool server on the same machine): a server that stops after a person's yes, once
+with the app's result for the call and once without (`restart-*`); a tool result with
+embedded resources (`embedded-resource`); and a reply that ends at its token limit without
+content, streamed and not (`empty-reply.*`). In a `restart-*` pair, `.invoke2` begins with
+the entry that `createAdkInput().answers()` reports, as an app gives it to the normalizer
+before ADK's events. They are regenerated only by
+`GEN_ADK_PATHS=1 … adk-paths-fixtures.gen.test.ts`; the header of that file says what a
+client should see for each. Gated by `adk-paths.test.ts`.
+
+**ADK live sessions in which a tool asks a person.**
+`packages/e2e/fixtures/adk-live-pause/` holds runs of the REAL `@google/adk` engine's
+`runLive()` over a scripted connection (no key, no network, no live model): a tool that
+needs an approval, a tool that asks for it itself, a tool that asks for a sign-in, an
+approval beside a sign-in, and an approval followed by an interruption or by an error.
+On a live session ADK does not wait for the person: it names the call as waiting, gives
+the model a first response for it, and goes on. They are regenerated only by
+`GEN_ADK_LIVE_PAUSE=1 … adk-live-pause-fixtures.gen.test.ts` and gated by
+`adk-live-pause.test.ts`.
+
 **ADK confirmation batch engine fixtures.** `packages/e2e/fixtures/adk-confirm-batch/`
 holds runs built by the REAL `@google/adk` engine over a stub model that asks for every tool in one response, with
 no key and no network. Each run is two invokes on one session, as in
@@ -712,6 +783,32 @@ second call gets no run item of any kind. It is regenerated only by
 `openai-handoff.test.ts`, which pins the bytes by sha256 (first 16 hex
 digits), the stream's run items, and the shipped facet's events and fold over
 it.
+
+**OpenAI hosted MCP calls, live.** `packages/e2e/fixtures/openai-hosted-live/`
+holds two LIVE conversations with a hosted MCP tool that needs a person's approval,
+`@openai/agents` 0.25.0: `yes.invoke1`/`yes.invoke2` and `no.invoke1`/`no.invoke2`. Ids are
+short, the server's answer is made up. Gated by `openai-hosted-live.test.ts`.
+
+**OpenAI refused-call engine fixtures.** `packages/e2e/fixtures/openai-refused/`
+holds a shell call and a patch call that a person refused, two invokes each,
+built the same way by the REAL `@openai/agents` streamed `run()` over a scripted
+model, with no key, no network and tracing off. Each SDK version has a folder of
+its name: 0.15.0, the lowest one that the package supports, and 0.25.0. Invoke 1
+pauses at the approval; invoke 2 goes on from the saved text of the run, with the
+call refused and no text of the app's own. They are regenerated only by
+`GEN_OPENAI_REFUSED=1 … openai-refused-fixtures.gen.test.ts`, whose header says
+how to name another version, and gated by `openai-refused-fixtures.test.ts`.
+
+**OpenAI end-of-run engine fixtures.** `packages/e2e/fixtures/openai-one-turn/`
+holds 52 kinds of run that end in different ways (a text, a tool that ends the
+run, an answer in a form of the app's own that fits or doesn't, a reply that is
+cut off, a failure and more), each made by the REAL `@openai/agents` `run()` at
+0.15.0 and at 0.25.0. The Responses API is a scripted server on the same machine:
+no key, no provider, tracing off. `runs.sidecar.json` in each version's folder
+says how each run ended and how many replies it asked for. They are regenerated
+only by `GEN_OPENAI_ONE_TURN=1 … openai-one-turn-fixtures.gen.test.ts`, whose
+header says how to name another version, and gated by
+`openai-one-turn-fixtures.test.ts`.
 
 `packages/e2e/fixtures/adk-oracle/` is ground truth for the google-adk
 facet's text rendering. It holds streams built by the REAL `@google/adk`

@@ -1,0 +1,230 @@
+{
+ "adk": "1.4.0",
+ "model": "gemini-3.8-flash",
+ "stream": false,
+ "raw": [
+  {
+   "call": 1,
+   "answer": {
+    "id": "interaction_1",
+    "status": "requires_action",
+    "usage": {
+     "total_tokens": 98,
+     "total_input_tokens": 82,
+     "input_tokens_by_modality": [
+      {
+       "modality": "text",
+       "tokens": 82
+      }
+     ],
+     "total_cached_tokens": 0,
+     "total_output_tokens": 16,
+     "total_tool_use_tokens": 0,
+     "total_thought_tokens": 0,
+     "initial_input_tokens": 82
+    },
+    "created": "2026-12-28T07:45:59Z",
+    "updated": "2026-12-28T07:45:59Z",
+    "service_tier": "standard",
+    "steps": [
+     {
+      "signature": "c2NydWJiZWQ=",
+      "type": "thought"
+     },
+     {
+      "id": "call_1",
+      "type": "function_call",
+      "name": "count_up",
+      "arguments": {
+       "label": "x"
+      }
+     }
+    ],
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "continuation_ids": [
+     "interaction_1"
+    ]
+   }
+  },
+  {
+   "call": 2,
+   "answer": {
+    "id": "interaction_2",
+    "status": "completed",
+    "usage": {
+     "total_tokens": 127,
+     "total_input_tokens": 125,
+     "input_tokens_by_modality": [
+      {
+       "modality": "text",
+       "tokens": 125
+      }
+     ],
+     "total_cached_tokens": 0,
+     "total_output_tokens": 2,
+     "total_tool_use_tokens": 0,
+     "total_thought_tokens": 0,
+     "initial_input_tokens": 125
+    },
+    "created": "2026-12-28T07:46:03Z",
+    "updated": "2026-12-28T07:46:03Z",
+    "service_tier": "standard",
+    "steps": [
+     {
+      "signature": "c2NydWJiZWQ=",
+      "type": "thought"
+     },
+     {
+      "content": [
+       {
+        "text": "Done.",
+        "type": "text"
+       }
+      ],
+      "type": "model_output"
+     }
+    ],
+    "object": "interaction",
+    "model": "gemini-3.8-flash",
+    "continuation_ids": [
+     "interaction_2"
+    ],
+    "output_text": "Done."
+   }
+  }
+ ],
+ "events": [
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_1",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443957004,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "thought": true,
+      "thoughtSignature": "c2NydWJiZWQ="
+     },
+     {
+      "functionCall": {
+       "id": "call_1",
+       "name": "count_up",
+       "args": {
+        "label": "x"
+       }
+      }
+     }
+    ]
+   },
+   "usageMetadata": {
+    "promptTokenCount": 82,
+    "candidatesTokenCount": 16,
+    "totalTokenCount": 98
+   },
+   "finishReason": "STOP",
+   "turnComplete": true,
+   "interactionId": "interaction_1"
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "content": {
+    "role": "user",
+    "parts": [
+     {
+      "functionResponse": {
+       "id": "call_1",
+       "name": "count_up",
+       "response": {
+        "counter": 1
+       }
+      }
+     }
+    ]
+   },
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "id": "event_2",
+   "longRunningToolIds": [],
+   "timestamp": 1798443961248
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_3",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443961248,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "thought": true,
+      "thoughtSignature": "c2NydWJiZWQ="
+     },
+     {
+      "text": "Done."
+     }
+    ]
+   },
+   "usageMetadata": {
+    "promptTokenCount": 125,
+    "candidatesTokenCount": 2,
+    "totalTokenCount": 127
+   },
+   "finishReason": "STOP",
+   "turnComplete": true,
+   "interactionId": "interaction_2"
+  }
+ ],
+ "usage": [
+  {
+   "total_tokens": 98,
+   "total_input_tokens": 82,
+   "input_tokens_by_modality": [
+    {
+     "modality": "text",
+     "tokens": 82
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 16,
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 82
+  },
+  {
+   "total_tokens": 127,
+   "total_input_tokens": 125,
+   "input_tokens_by_modality": [
+    {
+     "modality": "text",
+     "tokens": 125
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 2,
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 125
+  }
+ ]
+}

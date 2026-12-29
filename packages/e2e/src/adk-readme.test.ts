@@ -7,8 +7,10 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { describe, expect, it } from "vitest";
-import { AgentTool, BaseLlm, createEvent, type Event, FunctionTool, InMemorySessionService, LlmAgent, type LlmRequest, type LlmResponse, LogLevel, ParallelAgent, Runner, SequentialAgent, setLogLevel } from "@google/adk";
+import { AgentTool, BaseLlm, createEvent, type Event, FunctionTool, InMemoryRunner, InMemorySessionService, LlmAgent, type LlmRequest, type LlmResponse, LogLevel, LongRunningFunctionTool, ParallelAgent, Runner, SequentialAgent, setLogLevel } from "@google/adk";
 import { type Content, type Part, Type } from "@google/genai";
+import { type AgEvent, type AgGiven, type AgMessage, AgOutcome } from "@silverprotocol/core";
+import { createAdkInput, createAdkNormalizer } from "@silverprotocol/google-adk";
 
 setLogLevel(LogLevel.ERROR);
 
@@ -75,7 +77,7 @@ async function app(agents: Part[][][], { together = false, asTool = false }: { t
     for await (const event of runner.runAsync({ userId: "u", sessionId, newMessage })) events.push(event);
     return events;
   };
-  return { ran, seen, run, sessions, key: { appName: "a", userId: "u", sessionId } };
+  return { ran, seen, run, runner, sessions, key: { appName: "a", userId: "u", sessionId } };
 }
 
 /** Whether every call in what the model reads has a result right after it. */
@@ -166,5 +168,93 @@ describe("the approval example in the ADK README", () => {
     savePause(a.key.sessionId, await a.run(text("go")));
     expect(await endPauses(a.sessions, a.key)).toHaveLength(1);
     expect(pauses.size).toBe(0);
+  });
+});
+
+describe("the first example in the ADK README", () => {
+  const first = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").find((code) => code.includes("runner.runAsync("));
+  /** The example as printed, but for its model, which is scripted. */
+  const run = async (model: BaseLlm): Promise<{ closes: string[]; error?: unknown }> => {
+    if (first === undefined) throw new Error("no example runs an agent");
+    const agEvents: AgEvent[] = [];
+    const body = stripTypeScriptTypes(first)
+      .replace(/^import .*$/gm, "")
+      .replace('model: "gemini-3.8-flash"', "model")
+      .replace("const agEvents = [];", "");
+    expect(body).toContain("model,");
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const example = new Function("LlmAgent", "InMemoryRunner", "createAdkNormalizer", "model", "agEvents", `return (async () => {${body}})();`) as (...given: unknown[]) => Promise<void>;
+    const error = await example(LlmAgent, InMemoryRunner, createAdkNormalizer, model, agEvents).then(
+      () => undefined,
+      (e: unknown) => e,
+    );
+    return { closes: agEvents.flatMap((e) => (e.type === "turn.done" ? [AgOutcome.parse(e.outcome).type] : e.type === "turn.abort" || e.type === "turn.error" ? [e.type] : [])), ...(error !== undefined ? { error } : {}) };
+  };
+  class Replies extends BaseLlm {
+    constructor(private readonly reply: () => LlmResponse) {
+      super({ model: "scripted" });
+    }
+    async *generateContentAsync(): AsyncGenerator<LlmResponse, void> {
+      yield this.reply();
+    }
+    async connect(): Promise<never> {
+      throw new Error("not live");
+    }
+  }
+
+  it("closes a run that returned as a success, also one whose answer has no finish reason", async () => {
+    expect(await run(new Replies(() => ({ content: { role: "model", parts: [{ text: "Hi." }] } })))).toEqual({ closes: ["success"] });
+  });
+
+  it("closes a run that threw, and not as a success", async () => {
+    const { closes } = await run(new Replies(() => { throw new Error("the model failed"); }));
+    expect(closes).toHaveLength(1);
+    expect(closes).not.toContain("success");
+  });
+});
+
+describe("the example for an input in the ADK README", () => {
+  const blockWith = (word: string): string => {
+    const found = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").filter((code) => code.includes(word));
+    if (found.length !== 1) throw new Error(`${found.length} README examples contain ${word}`);
+    return stripTypeScriptTypes(found[0] ?? "").replace(/^import .*$/gm, "");
+  };
+  const AsyncFunction = (async () => undefined).constructor as new (...given: string[]) => (...given: unknown[]) => Promise<Record<string, unknown>>;
+  /** The example as printed, with the names that stand for the reader's own app. */
+  const printedRun = (word: string, names: Record<string, unknown>, back: string): Promise<Record<string, unknown>> =>
+    new AsyncFunction(...Object.keys(names), `${blockWith(word)}\nreturn { ${back} };`)(...Object.values(names));
+
+  it("the answers: the step is noted before anything is stored, the call runs once, and the turn ends well", async () => {
+    const log: string[] = [];
+    const pay = new FunctionTool({ name: "pay", description: "pay", parameters: { type: Type.OBJECT, properties: { amount: { type: Type.NUMBER } } }, requireConfirmation: true, execute: () => (log.push("pay"), { done: true }) });
+    const pick = new LongRunningFunctionTool({ name: "pick_file", description: "pick", parameters: { type: Type.OBJECT, properties: {} }, execute: () => null });
+    class Model extends BaseLlm {
+      calls = 0;
+      constructor() {
+        super({ model: "scripted" });
+      }
+      async *generateContentAsync(): AsyncGenerator<LlmResponse, void> {
+        yield { content: { role: "model", parts: this.calls++ === 0 ? [call("c1", 1), { functionCall: { id: "p1", name: "pick_file", args: {} } }] : [{ text: "ok" }] }, finishReason: "STOP" } as LlmResponse;
+      }
+      connect(): never {
+        throw new Error("not used");
+      }
+    }
+    const sessionService = new InMemorySessionService();
+    const { id: sessionId } = await sessionService.createSession({ appName: "a", userId: "u" });
+    const runner = new Runner({ appName: "a", agent: new LlmAgent({ name: "a", model: new Model(), tools: [pay, pick] }), sessionService });
+    for await (const _ of runner.runAsync({ userId: "u", sessionId, newMessage: text("go") }));
+    const append = sessionService.appendEvent.bind(sessionService);
+    sessionService.appendEvent = (request) => (log.push("append"), append(request));
+    const session = await sessionService.getSession({ appName: "a", userId: "u", sessionId });
+    const asked = createAdkInput({ clientTools: ["pick_file"] }).openAsks(session!).find(({ ask }) => ask.kind === "approval");
+    const messages: AgMessage[] = [{ id: "m1", role: "user", content: [{ type: "text", text: "Hello" }] }];
+    const saved: AgGiven[] = [{ answers: [{ askId: asked!.ask.askId, status: "resolved" }] }, { results: [{ toolCallId: "p1", content: [{ type: "text", text: "a.txt" }] }] }];
+    const names = { createEvent, createAdkInput, createAdkNormalizer, messages, sessionService, runner, appName: "a", userId: "u", sessionId, saved, started: [], noteStepBegun: () => log.push("begun"), noteStepDone: () => log.push("done") };
+    const { events, missing, newMessage } = await printedRun("noteStepBegun(", names, "events, missing, newMessage");
+    expect([missing, newMessage]).toEqual([[], { role: "user", parts: [{ text: "Hello" }] }]);
+    expect((events as AgEvent[]).flatMap((e) => (e.type === "turn.done" ? [AgOutcome.parse(e.outcome).type] : []))).toEqual(["success"]);
+    expect([log[0], log[1], log.at(-1)]).toEqual(["begun", "append", "done"]);
+    expect(log.filter((one) => one === "pay")).toHaveLength(1);
   });
 });

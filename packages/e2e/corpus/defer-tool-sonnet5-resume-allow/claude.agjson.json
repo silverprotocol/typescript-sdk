@@ -12,34 +12,14 @@
     }
   },
   {
-    "seq": 1,
-    "type": "ext.anthropic.frame",
-    "kind": "attachment",
-    "frame": {
-      "attachment": {
-        "type": "hook_success",
-        "hookName": "PreToolUse:Callback",
-        "toolUseID": "toolu_01UZh8kiadsigq2D13pbPdou",
-        "hookEvent": "PreToolUse",
-        "content": "",
-        "command": "callback"
-      },
-      "type": "attachment",
-      "uuid": "eda25376-db4b-4c34-9c2e-a3c02cf86a82",
-      "timestamp": "2026-11-28T02:41:32.507Z",
-      "session_id": "0d556d6b-f590-4b7d-bb72-972b65020540",
-      "parent_tool_use_id": null
-    }
-  },
-  {
     "type": "turn.start",
-    "seq": 2,
+    "seq": 1,
     "turnId": "turn_558c793a-0140-47c6-9036-cacc1014083f",
     "threadId": "0d556d6b-f590-4b7d-bb72-972b65020540"
   },
   {
     "type": "tool.done",
-    "seq": 3,
+    "seq": 2,
     "turnId": "turn_558c793a-0140-47c6-9036-cacc1014083f",
     "toolCallId": "toolu_01UZh8kiadsigq2D13pbPdou",
     "content": [
@@ -60,6 +40,181 @@
           "reason_type": "hook"
         }
       }
+    }
+  },
+  {
+    "seq": 3,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "0d556d6b-f590-4b7d-bb72-972b65020540",
+      "tools": [
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-sonnet-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "advisor",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "goal",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "e3c2f50c-4c42-4988-b9c1-0d1cae2453a5",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": false,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default"
     }
   },
   {
@@ -159,8 +314,7 @@
     "seq": 10,
     "turnId": "turn_558c793a-0140-47c6-9036-cacc1014083f",
     "outcome": {
-      "type": "success",
-      "result": "The message **'conformance-probe-defer'** was echoed back successfully using the echo tool."
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {
@@ -200,14 +354,189 @@
     }
   },
   {
-    "type": "turn.start",
     "seq": 12,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "0d556d6b-f590-4b7d-bb72-972b65020540",
+      "tools": [
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-sonnet-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "advisor",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "goal",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.332",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "silent_resend_files_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "e5e3761e-c38d-4137-987e-2399ed8ee64d",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": false,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 13,
     "turnId": "turn_msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "threadId": "0d556d6b-f590-4b7d-bb72-972b65020540"
   },
   {
     "type": "message.start",
-    "seq": 13,
+    "seq": 14,
     "id": "msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "turnId": "turn_msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "threadId": "0d556d6b-f590-4b7d-bb72-972b65020540",
@@ -216,14 +545,14 @@
   },
   {
     "type": "text.start",
-    "seq": 14,
+    "seq": 15,
     "id": "msg_011ChUZ7pHAWHwe5oGcKvqCK:text:0",
     "messageId": "msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "turnId": "turn_msg_011ChUZ7pHAWHwe5oGcKvqCK"
   },
   {
     "type": "text.delta",
-    "seq": 15,
+    "seq": 16,
     "id": "msg_011ChUZ7pHAWHwe5oGcKvqCK:text:0",
     "messageId": "msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "delta": "There's nothing further to continue — the task was to echo 'conformance-probe-defer' using the available tool, which I've already completed successfully in my earlier response. The tool returned the exact message back as requested.\n\nIf you have a new task or need me to perform another action, please let me know.",
@@ -231,14 +560,14 @@
   },
   {
     "type": "text.end",
-    "seq": 16,
+    "seq": 17,
     "id": "msg_011ChUZ7pHAWHwe5oGcKvqCK:text:0",
     "messageId": "msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "turnId": "turn_msg_011ChUZ7pHAWHwe5oGcKvqCK"
   },
   {
     "type": "message.end",
-    "seq": 17,
+    "seq": 18,
     "id": "msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "usage": {
       "inputTokens": 1419,
@@ -248,7 +577,7 @@
     }
   },
   {
-    "seq": 18,
+    "seq": 19,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "queuedTurnCount": 0,
@@ -299,11 +628,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 19,
+    "seq": 20,
     "turnId": "turn_msg_011ChUZ7pHAWHwe5oGcKvqCK",
     "outcome": {
-      "type": "success",
-      "result": "There's nothing further to continue — the task was to echo 'conformance-probe-defer' using the available tool, which I've already completed successfully in my earlier response. The tool returned the exact message back as requested.\n\nIf you have a new task or need me to perform another action, please let me know."
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {

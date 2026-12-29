@@ -1,0 +1,98 @@
+[
+  {
+    "invocationId": "e-c4b4f8f0-b1ba-4769-9b10-6a117d3933cc",
+    "author": "agent",
+    "id": "Fq3E6QI6",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468707054,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-files",
+            "name": "read_files",
+            "args": {}
+          }
+        }
+      ]
+    },
+    "turnComplete": true
+  },
+  {
+    "invocationId": "e-c4b4f8f0-b1ba-4769-9b10-6a117d3933cc",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-files",
+            "name": "read_files",
+            "response": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Two files."
+                },
+                {
+                  "type": "resource",
+                  "resource": {
+                    "uri": "file:///notes.txt",
+                    "mimeType": "text/plain",
+                    "text": "Buy milk."
+                  }
+                },
+                {
+                  "type": "resource",
+                  "resource": {
+                    "uri": "file:///dot.bin",
+                    "mimeType": "application/octet-stream",
+                    "blob": "AAEC"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "id": "ndsWlDIm",
+    "longRunningToolIds": [],
+    "timestamp": 1798468707066
+  },
+  {
+    "invocationId": "e-c4b4f8f0-b1ba-4769-9b10-6a117d3933cc",
+    "author": "agent",
+    "id": "oKLaXy7w",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468707095,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Done."
+        }
+      ]
+    },
+    "turnComplete": true
+  }
+]

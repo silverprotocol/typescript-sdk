@@ -1,0 +1,7 @@
+{
+  "kind": "capture",
+  "capturedAt": "2026-12-29T08:10:41.216Z",
+  "sdkVersion": "2.7.0",
+  "model": "gemini-3.8-live",
+  "note": "One live session by voice. A machine spoke the person's two sentences (macOS `say`), the second one into the model's answer. The two tools were made for this run and reach no service; one needs an approval. The sound itself and the resumption handles are taken out; the length of 0 in the marks for the sound means nothing, since the lengths were not kept."
+}

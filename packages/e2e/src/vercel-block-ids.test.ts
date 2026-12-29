@@ -98,7 +98,7 @@ describe("block ids that repeat across steps", () => {
   });
 
   it("a citation carried beside its block names the id the block was emitted under", () => {
-    const cited = [{ type: "text-start", id: "0" }, { type: "text-delta", id: "0", text: "b" }, { type: "text-end", id: "0", citations: [{ type: "odd" }] }];
+    const cited = [{ type: "text-start", id: "0" }, { type: "text-delta", id: "0", text: "b" }, { type: "text-end", id: "0", citations: [{ source: { type: "source", sourceType: "document", id: "d", title: "T", mediaType: "text/plain" } }] }];
     const evs = run(whole(step(...text("0", "a")), step(...cited)));
     expect(evs.filter((e) => e.type === "ext.vercel.citations")).toMatchObject([{ textId: "msg_turn_a_1_s2:0" }]);
   });

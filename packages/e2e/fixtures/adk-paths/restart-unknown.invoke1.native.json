@@ -1,0 +1,75 @@
+[
+  {
+    "invocationId": "e-ebb23dc6-4a9f-40f6-a77d-52a20dac5393",
+    "author": "agent",
+    "id": "2RjBCGHP",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468706866,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-pay",
+            "name": "pay",
+            "args": {
+              "amount": 5
+            }
+          }
+        }
+      ]
+    },
+    "turnComplete": true
+  },
+  {
+    "invocationId": "e-ebb23dc6-4a9f-40f6-a77d-52a20dac5393",
+    "author": "agent",
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_confirmation",
+            "args": {
+              "originalFunctionCall": {
+                "id": "call-pay",
+                "name": "pay",
+                "args": {
+                  "amount": 5
+                }
+              },
+              "toolConfirmation": {
+                "hint": "Please approve or reject the tool call pay() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+                "confirmed": false
+              }
+            },
+            "id": "adk-1a4c8c3f-008a-4d1f-9196-a83eecd5f1cf"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {
+        "call-pay": {
+          "hint": "Please approve or reject the tool call pay() by responding with a FunctionResponse with an expected ToolConfirmation payload.",
+          "confirmed": false
+        }
+      },
+      "skipSummarization": true
+    },
+    "longRunningToolIds": [
+      "adk-1a4c8c3f-008a-4d1f-9196-a83eecd5f1cf"
+    ],
+    "id": "LrQRl2IC",
+    "timestamp": 1798468706867
+  }
+]

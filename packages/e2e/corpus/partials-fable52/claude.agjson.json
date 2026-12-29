@@ -2,6 +2,193 @@
   {
     "seq": 0,
     "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "510dc368-8f2e-4358-8b58-87676e9b96d8",
+      "tools": [
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-fable-5-2",
+      "permissionMode": "default",
+      "slash_commands": [
+        "compact",
+        "clear",
+        "goal",
+        "usage",
+        "code-review",
+        "advisor",
+        "context",
+        "loop",
+        "reload-skills",
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "color",
+        "config",
+        "output-style",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "rename",
+        "security-review",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.348",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "file_attachments_keep_existing_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "ask_remote_control_permission_v1",
+        "rewind_replaces_restart_v1",
+        "rewind_replaces_restart_v2",
+        "draft_activity_no_model_request_v1",
+        "lifecycle_idle_v1",
+        "comment_images_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "f8ae2d43-a610-49c6-8c4f-3f7b7425726b",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "written_at": "2026-12-17T07:13:24.259Z"
+    }
+  },
+  {
+    "seq": 1,
+    "type": "ext.anthropic.frame",
     "kind": "status",
     "frame": {
       "type": "system",
@@ -14,13 +201,13 @@
   },
   {
     "type": "turn.start",
-    "seq": 1,
+    "seq": 2,
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
     "threadId": "510dc368-8f2e-4358-8b58-87676e9b96d8"
   },
   {
     "type": "message.start",
-    "seq": 2,
+    "seq": 3,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
     "threadId": "510dc368-8f2e-4358-8b58-87676e9b96d8",
@@ -34,21 +221,13 @@
       "ttft_ms": 869
     },
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "seq": 3
+    "seq": 4
   },
   {
     "type": "text.start",
-    "seq": 4,
-    "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
-    "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
-  },
-  {
-    "type": "text.delta",
     "seq": 5,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": "An echo tool takes an",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -56,7 +235,7 @@
     "seq": 6,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " input message and returns that",
+    "delta": "An echo tool takes an",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -64,7 +243,7 @@
     "seq": 7,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " same message",
+    "delta": " input message and returns that",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -72,7 +251,7 @@
     "seq": 8,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " back",
+    "delta": " same message",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -80,7 +259,7 @@
     "seq": 9,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " unchanged. It's",
+    "delta": " back",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -88,7 +267,7 @@
     "seq": 10,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " commonly used to verify that",
+    "delta": " unchanged. It's",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -96,7 +275,7 @@
     "seq": 11,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " a tool-",
+    "delta": " commonly used to verify that",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -104,7 +283,7 @@
     "seq": 12,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": "calling pipeline is working",
+    "delta": " a tool-",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -112,7 +291,7 @@
     "seq": 13,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": " end to end.\n\nNow I",
+    "delta": "calling pipeline is working",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -120,7 +299,7 @@
     "seq": 14,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": "'ll ech",
+    "delta": " end to end.\n\nNow I",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -128,7 +307,7 @@
     "seq": 15,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "delta": "o the requ",
+    "delta": "'ll ech",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -136,67 +315,78 @@
     "seq": 16,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
+    "delta": "o the requ",
+    "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
+  },
+  {
+    "type": "text.delta",
+    "seq": 17,
+    "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
+    "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
     "delta": "ested message.",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
     "type": "text.end",
-    "seq": 17,
+    "seq": 18,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T:text:0",
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
     "type": "tool.start",
-    "seq": 18,
+    "seq": 19,
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "name": "mcp__t__echo",
+    "serverName": "t",
     "index": 1,
     "messageId": "msg_011Ci6tDYFGzFv88yHEb9B2T",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
-    "seq": 19,
+    "seq": 20,
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "delta": ""
   },
   {
     "type": "tool.args.delta",
-    "seq": 20,
+    "seq": 21,
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "delta": "{\"message\": \"conformance-"
   },
   {
     "type": "tool.args.delta",
-    "seq": 21,
+    "seq": 22,
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "delta": "probe-partials-fable"
   },
   {
     "type": "tool.args.delta",
-    "seq": 22,
+    "seq": 23,
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "delta": "52"
   },
   {
     "type": "tool.args.delta",
-    "seq": 23,
+    "seq": 24,
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "delta": "\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 24,
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "input": {
       "message": "conformance-probe-partials-fable52"
-    }
+    },
+    "title": "Echo",
+    "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
+    "seq": 25
   },
   {
     "type": "tool.done",
-    "seq": 25,
+    "seq": 26,
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
     "toolCallId": "toolu_01CiSakyTk32iiseQdcfvotb",
     "content": [
@@ -220,7 +410,7 @@
     }
   },
   {
-    "seq": 26,
+    "seq": 27,
     "type": "ext.anthropic.frame",
     "kind": "status",
     "frame": {
@@ -234,7 +424,7 @@
   },
   {
     "type": "message.end",
-    "seq": 27,
+    "seq": 28,
     "id": "msg_011Ci6tDYFGzFv88yHEb9B2T",
     "usage": {
       "inputTokens": 1235,
@@ -247,7 +437,7 @@
   },
   {
     "type": "message.start",
-    "seq": 28,
+    "seq": 29,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
     "threadId": "510dc368-8f2e-4358-8b58-87676e9b96d8",
@@ -261,21 +451,13 @@
       "ttft_ms": 1107
     },
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
-    "seq": 29
+    "seq": 30
   },
   {
     "type": "text.start",
-    "seq": 30,
-    "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
-    "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
-    "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
-  },
-  {
-    "type": "text.delta",
     "seq": 31,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
-    "delta": "The tool returned `",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -283,7 +465,7 @@
     "seq": 32,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
-    "delta": "conformance-probe-part",
+    "delta": "The tool returned `",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -291,7 +473,7 @@
     "seq": 33,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
-    "delta": "ials-fable52`, which",
+    "delta": "conformance-probe-part",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -299,7 +481,7 @@
     "seq": 34,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
-    "delta": " matches the message I",
+    "delta": "ials-fable52`, which",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -307,7 +489,7 @@
     "seq": 35,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
-    "delta": " sent exactly — the",
+    "delta": " matches the message I",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
@@ -315,19 +497,27 @@
     "seq": 36,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
+    "delta": " sent exactly — the",
+    "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
+  },
+  {
+    "type": "text.delta",
+    "seq": 37,
+    "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
+    "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
     "delta": " echo worked as expected.",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
     "type": "text.end",
-    "seq": 37,
+    "seq": 38,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z:text:0",
     "messageId": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T"
   },
   {
     "type": "message.end",
-    "seq": 38,
+    "seq": 39,
     "id": "msg_011Ci6tDftQXGm5PwgZKbg5Z",
     "usage": {
       "inputTokens": 1379,
@@ -339,7 +529,7 @@
     }
   },
   {
-    "seq": 39,
+    "seq": 40,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "queuedTurnCount": 0,
@@ -405,11 +595,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 40,
+    "seq": 41,
     "turnId": "turn_msg_011Ci6tDYFGzFv88yHEb9B2T",
     "outcome": {
-      "type": "success",
-      "result": "The tool returned `conformance-probe-partials-fable52`, which matches the message I sent exactly — the echo worked as expected."
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {

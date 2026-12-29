@@ -38,14 +38,8 @@
     "signature": "EoMECoAEARFNMg+rJvGWZ8kHmiAG5lbAKx9tnso3b01ioDrCqtjKc/1g8f6cTHfzd/BZfFE/pXAun2rYL1cxJcxcZ9DNWxn+MFzGwMzt44LXQQ6fdcTndNcKQFMRNfdXkYWc+6s8OHB+suZoVHCGZKs0TwMUNe977JX8DWnWDQtutp36ysxPvCJhUPhC+yfOHLBo8yFLdtqJ+qFN//LOJoW4hMVgrQ1Hn85eqlfIVzCsfGz3ND7R/MMEtOY8m6QVyMGDlpIrTyqiZdI5dgnqpGYRy7eRRHsimNJQigpiD8zsZhkhX84T646RLJpBedte3NCwcblknnWErqS+x/lTbfga9O51ptBvUp3KxJE9cKJQUY08HfGRygjFH9Q5u48e8AXNhSJe6PhPBCj+pmBBAK8lSBSypiFKl9rBAR3aJ5a9LgPYneTJEaADeCjT+PxYAuE/ldNwIfkRY2SaSF9exaC6U6i2IUY6YlCJJo/5ay/yBy3X4t7mJF9vSyO1u8Pk+SfIyHty/0Fh2QyTWN3lmhUgP/0HLULn5XkSTTiY5nyfNDmeOhieI+gBf4kjkbbTfwb68OPBPo2+dUi6tZadw+xCirUKFrUT383R/UPY/At5MLedXK4jMoqwW45hgVnKaV6Irkmd/kmh8HmUsUAvDbUsr5/1fwY2yKxZc4SMD0cw3ea3/Ms="
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
-    "seq": 5
-  },
-  {
     "type": "tool.done",
-    "seq": 6,
+    "seq": 5,
     "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
     "toolCallId": "3a8u7ref",
     "content": [
@@ -57,14 +51,8 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
-    "seq": 7
-  },
-  {
     "type": "text.start",
-    "seq": 8,
+    "seq": 6,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
     "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
@@ -76,7 +64,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 9,
+    "seq": 7,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
     "delta": "conformance-probe-gemini35",
@@ -84,7 +72,7 @@
   },
   {
     "type": "text.end",
-    "seq": 10,
+    "seq": 8,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
     "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
@@ -95,19 +83,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
-    "seq": 11
-  },
-  {
     "type": "message.end",
-    "seq": 12,
+    "seq": 9,
     "id": "msg_turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93"
   },
   {
     "type": "turn.done",
-    "seq": 13,
+    "seq": 10,
     "turnId": "turn_adk_e-43268a65-a9f8-4d38-9aea-5594693b6c93",
     "outcome": {
       "type": "success"

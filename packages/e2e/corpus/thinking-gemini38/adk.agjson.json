@@ -12,6 +12,7 @@
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-flash",
     "agentName": "spike"
   },
   {
@@ -61,27 +62,8 @@
     "signature": "EvkECvYEAVjVB3t5okwsgdScSWoEa1LYJLX43jhcFgXEdPWY8ZcuRKZi+9O6fuQFiUFgYU0nPQYQFItUQQX1jEEVEtlDtLkQHq14Vp+4UWvr1bueRWL5jxez/fJ+gDMxcL33VYueQrtnkxsSMibDwN0wvauqDFDKTQXwaKEk2oPlc4LbbXRcdWM9i81lgKyH8WDhecF3/Z1aRi4vaGnOazYzQ52Nn0iZ1vYaWnPJ6p1unveKVtstVQjucch9xh+WB5d/AQI6rIZYpFISgCms4emOwSARiVAeHOMUVWAzw3u70/8imRtQ6cbej/Sz79iGb8n1A64taVMfBEEoesEHMGgcTYmPRmoSZ1fbXe1Wv3qCnirq6YZ2rW4IIvWt5WysjZFBSfy3iVxkS2x8P9Rkfhpi1udIjHpD8+42osHJEpHQ5o+/qfMmmvgGzOLqafzCvpbKhFaxdvaKmAphyqbNtejMsj3ClSxduXxJ7p/dVkaZL8oFeOkPzFN+EGHZ6YUxIgV6XRI5JPy6JuGPVbx4IR8EnZtK/ggSPH5QMM4E2dMG2UIFY46b5FfatRdBmAY3i8uL33l0hwR2OGS7Pi3oHk9qmOk3azAuyhRDQfX+YZ6SQFP0LloMvvyVn3vMOdsiXClHC4bKz5xaCXXT1t6MmaiWJCpBYkiQkidDvlmx2nlXk8d0J4pvwlLpp6fkhITaMwzf6LIKd0IXjuMHuMCYfX68neYzaK3sBnGSbj1Wre4z+dRKzQ3cfS63ZOjuwUob38iibAYC32qXDu/HS+U87EG8QX+Xxi12oKA2wVISbCwQfjLSzE1QHFyL+aScCpE4a8cVPkJ/SEyXt2BM"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
-    "seq": 8
-  },
-  {
-    "type": "content.block",
-    "seq": 9,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-flash"
-      }
-    },
-    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
-    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
-  },
-  {
     "type": "tool.done",
-    "seq": 10,
+    "seq": 8,
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "toolCallId": "call_16495049745014258004",
     "content": [
@@ -93,21 +75,15 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
-    "seq": 11
-  },
-  {
     "type": "reasoning.start",
-    "seq": 12,
+    "seq": 9,
     "id": "reasoning:1",
     "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "reasoning.delta",
-    "seq": 13,
+    "seq": 10,
     "id": "reasoning:1",
     "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "delta": "**Processing Tool Output and Formulating the Final Response**\n\nI have just received the tool output labeled 'thinking-probe-gemini38'. My immediate focus is to synthesize this information and structure a precise, high-value final response tailored to the user's advanced level of expertise. I am ensuring that the output is both technically rigorous and directly addresses the underlying objectives without unnecessary elaboration.\n\n",
@@ -115,7 +91,7 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 14,
+    "seq": 11,
     "id": "reasoning:1",
     "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
@@ -123,7 +99,7 @@
   },
   {
     "type": "text.start",
-    "seq": 15,
+    "seq": 12,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
@@ -135,7 +111,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 16,
+    "seq": 13,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "delta": "thinking-probe-gemini38",
@@ -143,7 +119,7 @@
   },
   {
     "type": "text.end",
-    "seq": 17,
+    "seq": 14,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
@@ -154,32 +130,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
-    "seq": 18
-  },
-  {
-    "type": "content.block",
-    "seq": 19,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-flash"
-      }
-    },
-    "messageId": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
-    "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
-  },
-  {
     "type": "message.end",
-    "seq": 20,
+    "seq": 15,
     "id": "msg_turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f"
   },
   {
     "type": "turn.done",
-    "seq": 21,
+    "seq": 16,
     "turnId": "turn_adk_e-46356038-b826-42f4-b040-8685f419eb3f",
     "outcome": {
       "type": "success"

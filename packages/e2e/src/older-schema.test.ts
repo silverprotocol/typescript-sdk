@@ -46,12 +46,27 @@ function unreadBy(core: typeof oldest, events: JsonValue[]): string[] {
   return out;
 }
 
+/** What was added since, which such a client loses without harm: a member of an event that it reads as before, or an event of its own that it skips. Each has to occur in a recording. */
+const ADDED: { readonly [fw: string]: readonly string[] } = {
+  // Which call started the subagent; the turn that it belongs to is there as before. And how work
+  // ended that a call had left running: the call and its own result are there as before.
+  claude: ["subagent.start.toolCallId", "tool.late.result: refused"],
+  openai: ["subagent.start.toolCallId"], // which call handed over; the nested turn and the handoff are there as before
+};
+
 describe("a client on 1.0.0-draft.8", () => {
   for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) {
     it(`${fw}: reads every event of every recording`, async () => {
       const files = cassettes(fw);
       expect(files.length).toBeGreaterThan(5);
-      for (const f of files) expect(unread((await replayCassette(f)).agjson), f).toEqual([]);
+      const added = ADDED[fw] ?? [];
+      const seen = new Set<string>();
+      for (const f of files) {
+        const lost = unread((await replayCassette(f)).agjson);
+        for (const one of lost) seen.add(one);
+        expect(lost.filter((one) => !added.includes(one)), f).toEqual([]);
+      }
+      expect(added.filter((one) => !seen.has(one))).toEqual([]);
     });
   }
 
@@ -83,7 +98,7 @@ describe("the option target", () => {
   });
   it.each(PACKAGES)("%s: anything else throws when the normalizer is created", (_, accepted, create) => {
     for (const target of ["1.0.0-draft.8", "1.0", "", ` ${AGJSON_VERSION}`, AGJSON_VERSION.toUpperCase(), null, 1, {}, [AGJSON_VERSION]]) {
-      expect(() => create({ invokeId: "x", target: target as string })).toThrow(expect.objectContaining({ name: "UnsupportedRevisionError", requested: target, accepted }) as Error);
+      expect(() => create({ invokeId: "x", target: target as string })).toThrow(expect.objectContaining({ name: "UnsupportedRevisionError", requested: typeof target === "string" ? target : target === null ? "null" : typeof target, accepted }) as Error);
     }
   });
 

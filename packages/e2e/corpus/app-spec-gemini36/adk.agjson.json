@@ -39,14 +39,8 @@
     "signature": "EroCCrcCARFNMg+ut+wXTUwBrFl9blzEehMd1y9tJF1GaEtDkdbP4VbURTWU8Uc4ocWvIpgGzwSnKZcgk7aS/OpM3KuwDr0ewDtFRgfNo535+SkhNqG02uUk+pqDzzObwNAnIvTjodVp8Frhj5jziyedYUVqIHEfX+8dOC6Z5L1NtgNRQuTzkxHSfB5ApRYbETHbQY3WX0DXjryf5O15kG+V+SHH3X0nTyxTrTWtMG8mxlRwXsUnNB/7wJ6iT0n2EkluQGrJez79CRMqk4uy3fxO/3+GOMFl2S5Bi49KELWfvZQe40+ihshRxszqXNrqOKZ7/G81DgTt6rqHpReLlD2EYIOs+TWCphH9bz6pMHGZGExlrlbnEAL1ZNrPHdnGfm474n5Gy+gGaSE/Etur1Kr2w1NO1p/W+65Rhv0="
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
-    "seq": 5
-  },
-  {
     "type": "tool.done",
-    "seq": 6,
+    "seq": 5,
     "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
     "toolCallId": "a78c62GF",
     "content": [
@@ -56,6 +50,15 @@
       }
     ],
     "structuredContent": {
+      "title": "Hello",
+      "body": "World",
+      "cache": {
+        "hit": false,
+        "llmCallsAvoided": 0,
+        "kind": "cold"
+      }
+    },
+    "uiData": {
       "title": "Hello",
       "body": "World",
       "cache": {
@@ -75,14 +78,8 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
-    "seq": 7
-  },
-  {
     "type": "text.start",
-    "seq": 8,
+    "seq": 6,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
     "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
@@ -94,7 +91,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 9,
+    "seq": 7,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
     "delta": "I have called the `render_card` tool. Here is the structured payload returned by the tool:\n\n- **Title**: Hello\n- **Body**: World\n- **Cache**: Cold hit (`hit`: `false`, `kind`: `cold`, `llmCallsAvoided`: `0`)",
@@ -102,7 +99,7 @@
   },
   {
     "type": "text.end",
-    "seq": 10,
+    "seq": 8,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
     "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
@@ -113,19 +110,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
-    "seq": 11
-  },
-  {
     "type": "message.end",
-    "seq": 12,
+    "seq": 9,
     "id": "msg_turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b"
   },
   {
     "type": "turn.done",
-    "seq": 13,
+    "seq": 10,
     "turnId": "turn_adk_e-2290a102-02de-402e-80cb-a2243ac4332b",
     "outcome": {
       "type": "success"

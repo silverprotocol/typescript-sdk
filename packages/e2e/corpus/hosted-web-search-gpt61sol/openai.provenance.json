@@ -1,6 +1,7 @@
 {
-  "kind": "capture",
+  "kind": "capture-invented",
   "capturedAt": "2026-12-26T08:05:16.869Z",
   "sdkVersion": "0.21.0",
-  "model": "gpt-6.1-sol"
+  "model": "gpt-6.1-sol",
+  "note": "made up after a live run: the live run of that date gave the shape, the order, the ids, the times and the token counts. The answer's text, the pages with their titles and links, the search queries and the sealed reasoning are invented. No search result is in this file."
 }

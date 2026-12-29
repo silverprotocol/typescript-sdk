@@ -41,7 +41,16 @@
   {
     "type": "message.end",
     "seq": 5,
-    "id": "msg_turn_openai_r1"
+    "id": "msg_turn_openai_r1",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 187,
+      "outputTokens": 21,
+      "totalTokens": 208,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",
@@ -57,7 +66,7 @@
         }
       ]
     },
-    "finishReason": "stop",
+    "finishReason": "paused",
     "usage": {
       "cumulative": false,
       "inputTokens": 187,

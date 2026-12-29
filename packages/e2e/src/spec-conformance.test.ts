@@ -1,3 +1,4 @@
+import { CARRY_ALL } from "./carry-all.js";
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import {
@@ -29,7 +30,7 @@ import type { JsonValue } from "@silverprotocol/core";
 import { createAdkNormalizer, ADK_HOST_COMPLETE_TYPE, ADK_HOST_ERROR_TYPE } from "@silverprotocol/google-adk";
 import { replayNatives, HOST_COMPLETE_MARKER, splitHostCompleteMarker } from "./replay.js";
 import type { AdkEvent, AdkPart } from "@silverprotocol/google-adk";
-import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+import { createOpenaiNormalizer, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 import { createPiNormalizer } from "@silverprotocol/pi";
@@ -71,11 +72,17 @@ import { overPiRecords } from "./pi-record.js";
 //               framework, §10 item 72); the citation names the §8 clause, the
 //               §10 preamble carve-out or the item's own binding sentence.
 //
+//   NO TEST YET a claim of the item that binds this SDK and that no test here
+//               runs. It is no limit of a package and says nothing of how one
+//               behaves; the citation says what is missing. An item that has
+//               such a row has a row of another kind for the rest of its claims.
+//
 //   evidence    what backs the disposition, separately from it: "corpus" (a
 //               committed capture or replay golden), "fixture-only" (a hand-
 //               built vector or an engine-built fixture), "none" (every N/A
-//               row, by construction — a covered sub-claim stays in the
-//               citation or becomes its own COVERED-BY leg).
+//               and every NO TEST YET row, by construction — a covered
+//               sub-claim stays in the citation or becomes its own
+//               COVERED-BY leg).
 //
 //   A COVERED-BY row cites the covering test by its it()/describe() TITLE,
 //   never a line number: the accounting test greps the cited file for the
@@ -91,7 +98,7 @@ import { overPiRecords } from "./pi-record.js";
 // the set of §10 item numbers SPEC.md declares.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type Disposition = "RUNNABLE" | "COVERED-BY" | "N/A";
+type Disposition = "RUNNABLE" | "COVERED-BY" | "N/A" | "NO TEST YET";
 type Evidence = "corpus" | "fixture-only" | "none";
 
 interface Section10Item {
@@ -99,7 +106,7 @@ interface Section10Item {
   leg?: string; // sub-leg label when the item's own text splits its claim
   title: string;
   disposition: Disposition;
-  evidence: Evidence; // what backs the disposition; "none" for every N/A row
+  evidence: Evidence; // what backs the disposition; "none" for every N/A and every NO TEST YET row
   citation: string;
 }
 
@@ -110,7 +117,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 1, leg: "tool-args-provider-metadata", title: "reduce() invariant (§5 tool.args.assembled row, rc.1): providerMetadata merges onto the tool-call block (REPLACE-by-key)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.1 \"tool.args.assembled row: tool.start{providerMetadata:{a:1}} then tool.args.assembled{providerMetadata:{b:2}} lands the tool-call block's providerMetadata deep-equal {a:1, b:2}, and a repeated key takes the later value\"" },
   { n: 1, leg: "nested-turn-thread", title: "reduce() invariant (§5 subagent.start row + INV-OWNER, rc.1 fold rules): a nested turn's threadId is its parent's known thread (a parent known through a message.start's threadId included), else the fold's root thread; a subagent.start with an unopened parentTurnId fabricates no parent record and no record carries a parentTurnId as its threadId (§8.0 item 16); a nested record whose thread is not known is held — result() omits it, no resync — and is released on the first thread known, a terminal folded while held kept; a turns-carrying messages.snapshot discards a held nested record keeping only its held display.required landings, which join the carried record unless an entry with the same provider and html stands for it, stay held for a turn the snapshot omits, and land when that turn is opened again; on every corpus golden carrying a subagent.start the fold needs no resync and no nested record's threadId is its parentTurnId", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.1 (a)–(f) under \"§10.1 — §5 subagent.start row and INV-OWNER (rc.1 fold rules): a nested turn's thread, the held nested record and the snapshot's discard\"; (f) scans every corpus/*/*.agjson.json carrying a subagent.start" },
   { n: 1, leg: "artifact-rows", title: "reduce() invariant (§5 artifact.start/delta/end rows, rc.1 fold rules): name and description land on the record; a second artifact.start for a held artifactId replaces the artifact whole, parts included; append:true concatenates only a text delta onto a last text part, else starts a new part; a delta for an unheld artifactId folds to nothing and occupies its seq slot; a delta after artifact.end still lands", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.1 (v1), (w1), (w2) under \"§10.1 — §5 artifact rows (rc.1 fold rules): name and description on the record, a second artifact.start replaces whole, text-only concatenation, a delta for an unheld artifact folds to nothing\"" },
-  { n: 2, title: "Reconnect (forward-gap park + snapshot-resync; backward jump folds normally)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "reduce.test.ts describe \"reduce — R9 new-ops + resync + snapshot + live-only\": the forward-gap / park / snapshot-recovery legs \"(e1) seq-gap sets needsResync; events after gap are ignored until snapshot\", \"(e2) seq-gap → messages.snapshot recovery clears needsResync\", \"(e3) seq-gap → state.snapshot recovery ALSO clears needsResync (both recovery paths)\", \"(e4) parked reducer ignores non-snapshot events; resumes after state.snapshot\", \"(e5) an ext event occupying a seq slot between two closed events does NOT false-park\", \"(e6) a genuine forward gap revealed BY an ext event still parks (gap detection works through ext events)\" and the conditional-replace legs \"(d1) messages.snapshot without turns/artifacts PRESERVES prior artifacts + turns\", \"(d2) full messages.snapshot REPLACEs all three containers + clears transient\", \"(d3) messages.snapshot memory replaces only scope:thread records; non-thread survives\", \"(d4) messages.snapshot clears needsResync (un-parks)\"" },
+  { n: 2, title: "Reconnect (forward-gap park + snapshot-resync; backward jump folds normally)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "reduce.test.ts describe \"reduce — R9 new-ops + resync + snapshot + live-only\": the forward-gap / park / snapshot-recovery legs \"(e1) seq-gap sets needsResync; events after gap are ignored until snapshot\", \"(e2) seq-gap → messages.snapshot recovery clears needsResync\", \"(e3) seq-gap → a state.snapshot is folded and does not end the wait; a messages.snapshot does\", \"(e4) parked reducer ignores non-snapshot events; resumes after messages.snapshot\", \"(e5) an ext event occupying a seq slot between two closed events does NOT false-park\", \"(e6) a genuine forward gap revealed BY an ext event still parks (gap detection works through ext events)\" and the conditional-replace legs \"(d1) messages.snapshot without turns/artifacts PRESERVES prior artifacts + turns\", \"(d2) full messages.snapshot REPLACEs all three containers + clears transient\", \"(d3) messages.snapshot memory replaces only scope:thread records; non-thread survives\", \"(d4) messages.snapshot clears needsResync (un-parks)\"" },
   { n: 3, title: "Tool-result routing matrix (content/structuredContent/uiData/sideData): channel separation only — structuredContent is model-facing, delivery host-determined, model receipt not asserted (draft.4)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.3" },
   { n: 4, leg: "a", title: "Gemini signature loop — tool-call signature (ingest leg)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.4(a), facet-driven via createAdkNormalizer" },
   { n: 4, leg: "b", title: "Gemini signature loop — thinking-only turn", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.4(b), facet-driven via createAdkNormalizer" },
@@ -118,7 +125,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 4, leg: "openai", title: "OpenAI stateless reasoning loop (rs_/encrypted_content)", disposition: "N/A", evidence: "none", citation: "§10 preamble emit/re-input carve-out (the ingest-capture sub-claim is COVERED by openai-agents/src/index.test.ts describe \"createOpenaiNormalizer — reasoning_item_created (Task 3, audit M48)\" and describe \"createOpenaiNormalizer — reasoning sourced from the response.completed output\" › \"fold: content[0] is the reasoning block (rs_ itemId + final opaque), content[1] the fc_ tool-call — the §10.4 stateless-replay order\")" },
   { n: 5, title: "Source round-trips (MCP base64 + Anthropic url/file)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.5" },
   { n: 6, title: "Mandatory display (display.required not dropped)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "reduce.test.ts \"(h) display.required appends to AgTurnRecord.displayRequired[]\"" },
-  { n: 7, title: "safety_blocked category", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"content_filter incomplete → turn.done error outcome + safety (NOT turn.error)\" (in describe \"createOpenaiNormalizer — response.incomplete error arm (T5c)\"); on @google/adk 2.1.0 no ADK-built event carries safety ratings at either block level (createLlmResponse copies none), so the source provides no category, item 7's SHOULD does not arise there, and safety[] is absent" },
+  { n: 7, title: "safety_blocked category", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"content_filter incomplete → turn.done error outcome + safety (NOT turn.error)\" (in describe \"createOpenaiNormalizer — a reply that the length limit cut\"); on @google/adk 2.1.0 no ADK-built event carries safety ratings at either block level (createLlmResponse copies none), so the source provides no category, item 7's SHOULD does not arise there, and safety[] is absent" },
   { n: 8, title: "Cumulative-usage verbatim fold (INV-DELTA)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "reduce.test.ts \"(a) turn.done sets finishReason/usage(verbatim)/safety/outcome; paused → asks[]\" + \"(b2) message.end.usage lands verbatim on AgMessage.usage\"" },
   { n: 8, leg: "turn-terminal", title: "Cumulative-usage verbatim fold (draft.5): a Claude turn terminal's per-turn counters fold with cumulative false and its costUsd, costScope and byModel verbatim; nothing subtracts", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.8(turn-terminal), reduce-level through the consumer ingest" },
   { n: 9, title: "ADK aggregate suppression", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.9, facet-driven via createAdkNormalizer" },
@@ -130,10 +137,10 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 14, title: "A2UI RPC round-trips (per-arm)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "agjson.test.ts describe \"AgSurfaceInteraction (§3 / §6 / §11.8 un-merge)\"" },
   { n: 15, title: "Gemini parallel ordering", disposition: "N/A", evidence: "none", citation: "§10 preamble emit/re-input carve-out; §8 item 7 scoping" },
   { n: 16, title: "A2A initial-Task (no double-seed on artifact update)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.16, reduce-level" },
-  { n: 17, leg: "a", title: "Signature reassembly — reasoning.opaque.delta fragments", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.17(a), reduce-level" },
+  { n: 17, leg: "a", title: "Signature reassembly — a signature in two native fragments leaves the normalizer as one reasoning.opaque", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.17(a), facet-driven via createClaudeNormalizer" },
   { n: 17, leg: "b", title: "Signature reassembly — id-fragmented tool call (Pydantic AI: name and arguments before the id)", disposition: "N/A", evidence: "none", citation: "§10 item 17 binding sentence (id-fragmented leg) — the reference SDK ships none" },
   { n: 18, title: "MCP MRTR requestState round-trip", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.18, wire/schema-level" },
-  { n: 19, title: "A2UI component streaming", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.19, wire round-trip" },
+  { n: 19, title: "Withdrawn: the item tested the A2UI surface-stream events that left the schema", disposition: "N/A", evidence: "none", citation: "§10 item 19: it binds no implementation; that a consumer passes over an event of a withdrawn type is run in spec-conformance.test.ts §10.19" },
   { n: 20, title: "Malformed input at a trust boundary", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.20" },
   { n: 21, leg: "fold", title: "Reasoning-inclusive usage identity — the Gemini fold (thoughts added; absent ⇒ draft.2 bytes; already-inclusive not double-added)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.21(fold), facet-driven via createAdkNormalizer" },
   { n: 21, leg: "replay", title: "Reasoning-inclusive usage identity — input + output (+ toolUseInput) == total on every replay golden with a provider total; a totalTokensRaw beside a totalTokens that differs from it (draft.5)", disposition: "COVERED-BY", evidence: "corpus", citation: "replay.test.ts \"usage obeys the draft.3 inclusion identity (input + output (+ toolUseInput) == total; reasoning <= output)\" (assertUsageIdentity, in each of the four replay CI gates: claude, openai, adk, vercel); the raw-present ⇒ total-present-and-different check rides inside it — a provider's own total rides totalTokensRaw only where it differs from totalTokens" },
@@ -153,8 +160,8 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 23, leg: "adk-continuation-partless", title: "§10.23(adk) CONTINUATION part-less, no finishMessage: the ADK 2.2.1 part-less shape {errorCode, finishReason, usageMetadata} with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded, no error event", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): part-less errorCode CONTINUATION with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded; with an errorMessage the same event follows §8.0 item 35 unchanged (one error, then turn.error at flush, no turn.done)\" via createAdkNormalizer (synthetic)" },
   { n: 35, leg: "adk-continuation-finishmessage", title: "§10.35(adk) CONTINUATION part-less with finishMessage — today's route: the same part-less event with an errorMessage → one in-band error {code CONTINUATION}, then turn.error {code CONTINUATION} at flush(), no turn.done", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.23(adk): part-less errorCode CONTINUATION with no errorMessage → one turn.done success, finishReason unknown + finishReasonRaw CONTINUATION, usage folded; with an errorMessage the same event follows §8.0 item 35 unchanged (one error, then turn.error at flush, no turn.done)\" — the control half (synthetic)" },
   { n: 24, leg: "scan", title: "Tool-result errorText scoping (draft.4): no replay golden carries errorText on a non-error result", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.24(scan), a scan of every corpus/*/*.agjson.json" },
-  { n: 24, leg: "adk", title: "ADK failure envelope (draft.4, §8.0 item 25; rc.1 scoping): the error/denied/placeholder/negative vectors; a response already classified by isError:true carries neither errorText nor errorCode even beside error and error_code; a rejection literal in error, or CONFIRMATION_REJECTED in the string error_code, else in the string errorCode, folds to denied with no errorText, no isError and no errorCode; with both siblings present, error_code decides; ADK's confirmation-pending literal is the pause placeholder on whichever event it arrives (rc.7): on an event that names no call it is no error, beside a settled response and before the confirmation request, beside a credential placeholder, and with no request following; beside CONFIRMATION_REJECTED in either spelling it stays denied; beside isError:true, without its full stop, with text after it, or under message, it is an error", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk) via createAdkNormalizer (4fa8ba4), incl. \"isError:true beside error x and error_code E → outcome error with isError and neither errorText nor errorCode: the isError classification comes first (rc.1, §8.0 item 25's scoped rule)\" and \"a rejection literal in error, or CONFIRMATION_REJECTED in error_code/errorCode, → outcome denied with no errorText, no isError and no errorCode (rc.1, §8.0 item 25 (b))\", \"the pending literal on an event that names no call, beside a settled response and followed by the confirmation request → no error for the gated call, one approval ask on the request call's id, paused close …\", \"the pending literal beside a credential placeholder whose event names only the other call → no outcome error for either call\", \"the pending literal with no confirmation request following → no error for that call …\", \"the pending literal beside CONFIRMATION_REJECTED in error_code, and in errorCode, on an event that names no call → denied with no errorText, no isError and no errorCode (rc.7, §8.0 item 25 (b))\", \"the pending literal beside isError:true → error with isError and no errorText; the literal without its full stop, or with text after it → error with errorText; the literal under message beside error x → error with errorText x\"" },
-  { n: 24, leg: "adk-pending-literal-engine", title: "ADK failure envelope, the confirmation-pending literal on engine-built natives (rc.7, §8.0 item 25 (a)): driven with each engine-built batch native in which one event answers a confirmation-gated call beside another call, with and without the host-completion event, no tool.done for the gated call carries outcome error, isError true or errorText, no tool.done is an error, the approval ask names the adk_request_confirmation call, the turn closes paused naming the asks in order, and the fold does not resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk-pending-literal-engine) \"(adk-pending-literal-engine) …\" over fixtures/adk-confirm-batch/{gated-beside-plain,credential-beside-gated}.invoke1.native.json" },
+  { n: 24, leg: "adk", title: "ADK failure envelope (draft.4, §8.0 item 25; rc.1 scoping): the error/denied/placeholder/negative vectors; a response already classified by isError:true carries neither errorText nor errorCode even beside error and error_code; a rejection literal in error, or CONFIRMATION_REJECTED in the string error_code, else in the string errorCode, folds to denied with no errorText, no isError and no errorCode; with both siblings present, error_code decides; ADK's confirmation-pending literal is the pause placeholder on whichever event it arrives (rc.7): on an event that names no call it is no error, beside a settled response and before the confirmation request, beside a credential placeholder, and with no request following; beside CONFIRMATION_REJECTED in either spelling it stays denied; beside isError:true, without its full stop, with text after it, or under message, it is an error", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk) via createAdkNormalizer (4fa8ba4), incl. \"isError:true beside error x and error_code E → outcome error with isError and neither errorText nor errorCode: the isError classification comes first (rc.1, §8.0 item 25's scoped rule)\" and \"a rejection literal in error, or CONFIRMATION_REJECTED in error_code/errorCode, → outcome denied with no errorText, no isError and no errorCode (rc.1, §8.0 item 25 (b))\", \"the pending literal on an event that names no call, beside a settled response and followed by the confirmation request → no result for the gated call while its ask waits, one approval ask on that call, which names the request call, paused close …\", \"the pending literal beside a credential placeholder whose event names only the other call → no outcome error for either call\", \"the pending literal in a response that carries no id, with no confirmation request following → no error for that call …\" and \"the confirmation placeholder on an event that names the call, in a run that never holds the confirmation request …\", \"the pending literal beside CONFIRMATION_REJECTED in error_code, and in errorCode, on an event that names no call → denied with no errorText, no isError and no errorCode (rc.7, §8.0 item 25 (b))\", \"the pending literal beside isError:true → error with isError and no errorText; the literal without its full stop, or with text after it → error with errorText; the literal under message beside error x → error with errorText x\"" },
+  { n: 24, leg: "adk-pending-literal-engine", title: "ADK failure envelope, the confirmation-pending literal on engine-built natives (rc.7, §8.0 item 25 (a)): driven with each engine-built batch native in which one event answers a confirmation-gated call beside another call, with and without the host-completion event, the gated call has no tool.done, no tool.done is an error, the approval ask names the gated call and, in metadata.requestCallId, the adk_request_confirmation call, the turn closes paused naming the asks in order, and the fold does not resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.24(adk-pending-literal-engine) \"(adk-pending-literal-engine) …\" over fixtures/adk-confirm-batch/{gated-beside-plain,credential-beside-gated}.invoke1.native.json" },
   { n: 25, leg: "fold", title: "Framework pause and completion closure (draft.4; the paused close at the invocation's end, draft.7): a pause closes paused as the turn's last event — from push() on the completion signal, else from flush() — an invocation that emits after the pause signal folds without a resync in both modes, completed-without-signal Workflow and cut-short invokes close turn.abort from flush(), never success, no park", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(fold) over the engine-built fixtures/adk-pause natives (3c82c3a); step-1 scope mirrored by adk-pause.test.ts" },
   { n: 25, leg: "answer-id", title: "Framework pause and completion closure (draft.4): each ask's toolCallId is the adk_request_* call id (the answering id), one ask per pending request, kind per §8.0 item 26", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(answer-id) over fixtures/adk-pause (step 2, 352850a)" },
   { n: 25, leg: "host-completion", title: "Framework pause and completion closure (draft.4): with the §8.0 obligation-4 host-completion event fed, a completed invoke closes turn.done success from push(); a pause closes paused from push() on it, the turn's last event", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.25(host-completion), createAdkNormalizer({ hostCompletion: true }) + ADK_HOST_COMPLETE_TYPE (step 2, 352850a)" },
@@ -176,12 +183,12 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 30, leg: "claude", title: "No credential material in authentication requests (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 30, leg: "openai", title: "No credential material in authentication requests (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 30, leg: "vercel", title: "No credential material in authentication requests (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
-  { n: 31, leg: "adk", title: "Credential objects omitted from shared state (draft.4): credential-object entries (any depth, both spellings, whole AuthConfig, resourceRef-only, useDefaultCredential), or a state map that is itself one (the whole map: {}), temp: entries, entries under the ADK OAuth-flow prefixes item 28 (b) names and an own __proto__ are omitted; one state.delta per native change ({} when empty); ordinary entries of a non-credential map byte-identical; push() never throws", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"state.delta omits every entry holding an ADK credential …\", \"… snake_case form, a credential nested at any depth …\", \"… a whole ADK AuthConfig stored in state …\", \"… useDefaultCredential …\", \"… resourceRef …\", \"… exactly one event per native state change …\", \"state.delta never throws …\", \"a rebuilt state map carries no reserved key …\", \"negative control: a state delta with no ADK credential …\", \"state.delta: §8.0 item 28(b) holds for every patch shape\"" },
-  { n: 31, leg: "adk-oauth-keys", title: "Credential objects omitted from shared state (draft.4), the ADK OAuth-flow prefixes (rc.4): a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted from state.delta; a state delta holding only named entries yields one state.delta whose patch is {}; the event-type sequence equals that of the same native with the named entries removed", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/oauth-state-keys.test.ts \"a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted; the near misses ride byte-identical\", \"a state delta holding only named entries yields one state.delta whose patch is {}\", \"the event-type sequence is that of the same native with the named entries removed\"" },
-  { n: 31, leg: "adk-oauth-natives", title: "Credential objects omitted from shared state (draft.4), ADK-Python natives (rc.4): driven with each committed ADK-Python Workflow native, with and without the host-completion event, the request event yields exactly one state.delta whose patch is {}; the flow's state value appears in no emitted event and no part of the fold except inside the ADK-issued authorization URI, as a member or inside its serialization in the streamed arguments; the PKCE code verifier's value appears in none", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-natives) … one state.delta whose patch is {}; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere\"" },
+  { n: 31, leg: "adk", title: "Credential objects omitted from shared state (draft.4): credential-object entries (any depth, both spellings, whole AuthConfig, resourceRef-only, useDefaultCredential), or a state map that is itself one (the whole map), temp: entries, entries under the ADK OAuth-flow prefixes item 28 (b) names and an own __proto__ are omitted; one state.delta per native change that keeps an entry, and none where nothing is left; ordinary entries of a non-credential map byte-identical; push() never throws", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"state.delta omits every entry holding an ADK credential …\", \"… snake_case form, a credential nested at any depth …\", \"… a whole ADK AuthConfig stored in state …\", \"… useDefaultCredential …\", \"… resourceRef …\", \"state.delta: one event per native state change that keeps an entry …\", \"state.delta never throws …\", \"a rebuilt state map carries no reserved key …\", \"negative control: a state delta with no ADK credential …\", \"state.delta: §8.0 item 28(b) holds for every patch shape\"" },
+  { n: 31, leg: "adk-oauth-keys", title: "Credential objects omitted from shared state (draft.4), the ADK OAuth-flow prefixes (rc.4): a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted from state.delta; a state delta holding only named entries yields no state.delta; the event-type sequence equals that of the same native with the named entries removed", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/oauth-state-keys.test.ts \"a bare string and a null under each prefix, a typed verifier credential and an id with colons are omitted; the near misses ride byte-identical\", \"a state delta holding only named entries yields no state.delta\", \"the event-type sequence is that of the same native with the named entries removed\"" },
+  { n: 31, leg: "adk-oauth-natives", title: "Credential objects omitted from shared state (draft.4), ADK-Python natives (rc.4): driven with each committed ADK-Python Workflow native, with and without the host-completion event, the request event yields no state.delta; the flow's state value appears in no emitted event and no part of the fold except inside the ADK-issued authorization URI, as a member or inside its serialization in the streamed arguments; the PKCE code verifier's value appears in none", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-natives) … no state.delta; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere\"" },
   { n: 31, leg: "adk-oauth-controls", title: "Credential objects omitted from shared state (draft.4), near-miss keys (rc.4): a synthetic state map holding one entry under a named prefix beside a key without the colon, a key with another prefix first and an ordinary entry whose value holds a string member keyed like the prefix yields a patch of exactly those three entries, each byte-identical", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-oauth-controls) … a patch of exactly the three near-miss entries, each byte-identical\"" },
-  { n: 31, leg: "adk-reserved-keys", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names (rc.6): a state map holding six reserved-name entries (bare with a JSON-string value, user: with an object value, app:, temp:, a true and a null) beside seven near-miss entries and an ordinary entry yields exactly one state.delta whose patch holds the near-miss and ordinary entries alone, byte-identical; no planted leaf reaches an event or the fold; the event-type sequence equals that of the native without the reserved-name entries; a map of reserved-name entries alone yields one state.delta whose patch is {}", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-keys) … a patch of exactly the near-miss and ordinary entries, each byte-identical\"" },
-  { n: 31, leg: "adk-reserved-unparsed", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names in a carried native (rc.6): a native the normalizer cannot map, built with actions.stateDelta and with actions.state_delta, whose map holds the reserved-name entries beside temp:x, the near-miss entries and an ordinary entry, and which holds a top-level state member keyed with a reserved name, yields exactly one ext.google.unparsed event whose native equals the pushed native with exactly the reserved-name entries of that one map removed; a map of reserved-name entries alone is carried as {}; the pushed native is unchanged and push() does not throw", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-unparsed) … one unparsed event whose native is the pushed native less the reserved-name entries of that one map\"" },
+  { n: 31, leg: "adk-reserved-keys", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names (rc.6): a state map holding six reserved-name entries (bare with a JSON-string value, user: with an object value, app:, temp:, a true and a null) beside seven near-miss entries and an ordinary entry yields exactly one state.delta whose patch holds the near-miss and ordinary entries alone, byte-identical; no planted leaf reaches an event or the fold; the event-type sequence equals that of the native without the reserved-name entries; a map of reserved-name entries alone yields no state.delta", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-keys) … a patch of exactly the near-miss and ordinary entries, each byte-identical\"" },
+  { n: 31, leg: "adk-reserved-unparsed", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names in a carried native (rc.6): a native the normalizer cannot map, built with actions.stateDelta and with actions.state_delta, whose map holds the reserved-name entries beside temp:x, the near-miss entries and an ordinary entry, and which holds a top-level state member keyed with a reserved name, yields, for a host that asked for the original, exactly one ext.google.unparsed event whose native equals the pushed native with exactly the reserved-name entries and temp:x of that one map removed, and without the request the same event with no native; a map of reserved-name entries alone is carried as {}; the pushed native is unchanged and push() does not throw", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-unparsed) … on request one unparsed event whose native is the pushed native less the reserved-name entries and temp:x of that one map …\"" },
   { n: 31, leg: "adk-reserved-goldens", title: "Credential objects omitted from shared state (draft.4), ADK's reserved state names on the goldens (rc.6): no committed replay golden holds a state.delta patch key, or a key of the actions state map of a native carried in an unparsed event, that the reserved-name test matches", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.31 \"(adk-reserved-goldens) …\", a scan of every corpus/*/*.agjson.json" },
   { n: 31, leg: "claude", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
   { n: 31, leg: "openai", title: "Credential objects omitted from shared state (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 preamble / §8.0 applicability: item 28 defines no framework credential object for this framework" },
@@ -210,6 +217,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 38, leg: "openai", title: "ADK shared-state fixture (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 item 38's own scoping binds the google-adk normalizer: the OpenAI Agents SDK has no key-addressed shared state" },
   { n: 38, leg: "vercel", title: "ADK shared-state fixture (draft.4)", disposition: "N/A", evidence: "none", citation: "§10 item 38's own scoping binds the google-adk normalizer: the Vercel AI SDK has no key-addressed shared state" },
   { n: 39, title: "Kept-open tool-result snapshot fold (draft.4): a later tool.done replaces the payload as a unit (omitted payload fields clear, uiData and structuredContent included), _meta/toolMetadata kept unless re-sent, providerMetadata merged by key, preliminary cleared; an error final clears an earlier structuredContent; a carried uiData:null is stored present", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.39, reference reduce() + Reducer (f2ba05d + uiData flip 22c8084)" },
+  { n: 39, leg: "executed-input", title: "Kept-open tool-result snapshot fold (draft.4): executedInput is kept unless re-sent", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"core: the input that a call ran with stays when a later end of the call doesn't carry it\"" },
   { n: 40, leg: "sweep", title: "Flush honesty (draft.4): every prefix of every corpus native, flushed by its reference normalizer, emits only lifecycle closes, message.end, non-success terminals and ext carries (the carries before the terminals), never a success turn.done or content, and every opened turn folds to an outcome", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.40(sweep) over every corpus/*/<fw>.native.json via the four reference normalizers" },
   { n: 40, leg: "claude", title: "Flush honesty (draft.4): a Claude stream cut mid-turn with open text, reasoning and a partial tool call flushes content-free lifecycle closes only", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/index.test.ts \"createClaudeNormalizer — C1: flush never mints content\" › \"leg (a): every flush() event is a content-free lifecycle close; …\"" },
   { n: 40, leg: "openai", title: "Flush honesty (draft.4): the approval interruption flushes exactly one turn.done{paused, one approval ask, usage U}; without the approval, turn.abort{stream-truncated} and a message.end carrying U", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"createOpenaiNormalizer — O1 honest flush (fold/flush option 1)\" › the two \"§10.26 leg: …\" cases (the item's pre-landing number)" },
@@ -220,6 +228,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 42, leg: "vercel", title: "Kept-open results are snapshots (draft.4): yield/yield/return and yield/throw emit full snapshots; the error final carries E's message and no structuredContent", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"§10 item 42 — kept-open results are snapshots (yield/yield/return, yield/throw)\" (bec1308)" },
   { n: 42, leg: "single-delivery", title: "Kept-open results are snapshots (draft.4): claude, openai and adk never emit more than one tool.done per call, so they satisfy the item trivially", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.42(single-delivery), a scan of every corpus/*/{claude,openai,adk}.agjson.json" },
   { n: 42, leg: "pi", title: "Kept-open results are snapshots (draft.4): a Pi tool that reports progress twice and then ends emits three tool.done for the call, each the full current result — a channel the current result populates is present and one it lacks is absent — the first two with more and the last without", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.42 \"(pi) a tool that reports progress V1, then V2 with structured content, then ends with V3: each tool.done is the full current result, and a channel the current result lacks is absent\"" },
+  { n: 42, leg: "vercel-thrown", title: "Kept-open results are snapshots (draft.4): the error of a tool that throws is the fixed string by default and its own text on the host's choice", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"vercel: a tool that throws has a fixed sentence, and its own words on the host's choice\"" },
   { n: 43, title: "Never-opened terminals (draft.4): a terminal for a turn not seen opened folds to no record without a resync; a snapshot carrying turns replaces what is seen, one omitting turns keeps it; a seen turn with no record takes its snapshot message's threadId or gets no record; no created record carries a threadId no event carried; on every replay golden each terminal follows its turn's opener in the invoke", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.43, reference reduce() + Reducer (f3d5256 + the snapshot rework) and a scan of every corpus/*/*.agjson.json" },
   { n: 44, leg: "adk", title: "MCP resource links (draft.5, §8.0 item 31): N resource_link parts → N resource-link blocks in native order, members verbatim and absent where absent; a residual provider-raw only for icons, a mistyped size or a member the schema would alter; a signed uri byte-equal; item 28 reductions inside the link; a uri-less part stays one reduced provider-raw", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"createAdkNormalizer — an MCP resource_link part becomes one resource-link block, with a residual-only provider-raw\" (the §10 item 44 case, the residual-verbatim case, the item-28 case, the uri-less case, the signed-uri case)" },
   { n: 44, leg: "golden", title: "MCP resource links (draft.5): resource-link-gemini38/adk's linking-call tool.done holds exactly one resource-link whose members equal the native resource_link part's, and no provider-raw for that link", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.44(golden)" },
@@ -239,9 +248,9 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 45, leg: "adk", title: "Host records are side metadata (draft.5)", disposition: "N/A", evidence: "none", citation: "§8 applicability: the keys are the claude-agent-sdk facet's; the reducer leg binds every fold" },
   { n: 45, leg: "vercel", title: "Host records are side metadata (draft.5)", disposition: "N/A", evidence: "none", citation: "§8 applicability: the keys are the claude-agent-sdk facet's; the reducer leg binds every fold" },
   { n: 46, leg: "openai", title: "OpenAI handoff round release (draft.5, §8.0 item 14): legs a–e (the two-transfer stream releases the source round at handoff_occurred with its deferred outcome and usage; a late c2 output rides ext, never a tool.done; an early c2 output drains the round; a pending program call keeps it deferred), f′ (an acknowledged call keeps the round deferred; flush → message.end{U} then turn.abort), g (f's late output drains to turn.done{success, U}, with and without c2), h (an approval-pending call → turn.done{paused} naming only f's ask) and i (an unmapped run-item counts as a run-item)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)\" (its \"§10.44 leg …\" cases carry the item's pre-landing number)" },
-  { n: 46, leg: "golden", title: "OpenAI handoff round release (draft.5): handoff-parallel-gpt6sol folds with no resync and no turn.abort; the source turn closes success with usage on its turn.done and none on its message.end; the ignored transfer keeps a tool.start with no tool.done and one ext.openai.dropped-call before the source terminal", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.46(golden)" },
+  { n: 46, leg: "golden", title: "OpenAI handoff round release (draft.5): handoff-parallel-gpt6sol folds with no resync and no turn.abort; the run's turn closes success with usage on its turn.done, and the response's message.end before it carries that response's usage; the ignored transfer keeps a tool.start with no tool.done and one ext.openai.dropped-call before the source terminal", disposition: "RUNNABLE", evidence: "corpus", citation: "spec-conformance.test.ts §10.46(golden)" },
   { n: 46, leg: "openai-failed-transfer", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): fed the failed-transfer stream as @openai/agents-core 0.22.0 builds it, the push that consumes c1's tool_output emits c1's tool.done, then the source round's message.end without usage, then exactly one turn.done{success, U} for the source turn, all before the next response's turn.start; no tool.done for c2 from push() or flush(); flush() emits no event naming the source turn; the fold has needsResync false and c2 as a tool-call block with no tool-result", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.46(failed-transfer), over the engine fixture fixtures/openai-handoff/two-transfers-first-fails; the facet legs openai-agents/src/index.test.ts \"two transfers, §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done\" and \"two transfers (the terminal lists both calls), §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done\"" },
-  { n: 46, leg: "openai-failed-transfer-no-next", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): fed the failed-transfer stream cut after c1's tool_output, that push releases the close the same way and flush() emits no event naming the source turn", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, cut after c1's executed result: the source round closes in that push — c1's tool.done, message.end without usage, one turn.done{success, U}; flush names nothing of the source turn\"" },
+  { n: 46, leg: "openai-failed-transfer-no-next", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): fed the failed-transfer stream cut after c1's tool_output, that push ends the source reply the same way and flush() aborts the run's turn, as the stream was cut", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, cut after c1's executed result: the source reply ends in that push, and flush aborts the run's turn, as the stream was cut\"" },
   { n: 46, leg: "openai-failed-transfer-late-result", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): a tool_output for c2 directly after c1's, once carrying executionStatus executed and once carrying none, yields no tool.done for c2 and no resync", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, a late result for the ignored call stamped executed directly after c1's: no tool.done for it (ext.openai.dropped-call result-after-release); no park\" and \"§10.46 failed-transfer leg, a late result for the ignored call with no executionStatus directly after c1's: no tool.done for it (ext.openai.dropped-call result-after-release); no park\"" },
   { n: 46, leg: "openai-failed-transfer-negatives", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): c1's tool_output carrying no executionStatus, and the stream without handoff_requested c1 — c1's tool.done lands, push() emits neither the source round's message.end nor a terminal for the source turn, and flush() emits message.end{U} then exactly one turn.abort stream-truncated", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer negative legs: c1's result with no executionStatus, or no handoff_requested for c1 — c1's tool.done lands, nothing is released, and flush closes the source round message.end{U} then one turn.abort stream-truncated\"" },
   { n: 46, leg: "openai-failed-transfer-sibling-pending", title: "OpenAI handoff round release (draft.5, §8.0 item 14; failed-transfer legs rc.5): a third function_call f with tool_called and no output before c1's tool_output keeps the close deferred — no tool.done for c2 or f; flush() emits message.end{U} then exactly one turn.abort stream-truncated", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.46 failed-transfer leg, a sibling function call acknowledged (tool_called) and still pending: c2 stops being pending, nothing is released, no tool.done for c2 or f, and flush closes the source round message.end{U} then one turn.abort stream-truncated\"" },
@@ -294,7 +303,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 58, leg: "openai-content-filter", title: "Block finish reason whatever the outcome (rc.1): an OpenAI Agents content_filter round, fed in the order the Responses model delivers it (ending at response.incomplete), closes with exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"recorded order: a content_filter round closes once, turn.done error with finishReason safety_blocked and the safety signal\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(openai-content-filter)" },
   { n: 58, leg: "openai-refusal", title: "Block finish reason whatever the outcome (rc.1): an OpenAI Agents refusal round, fed in the order the Responses model delivers it (response.completed before its message_output_created run-item), closes with exactly one turn.done carrying refusal; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"recorded order: a refusal round closes once, turn.done success with finishReason refusal, read from the response.completed output\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(openai-refusal)" },
   { n: 58, leg: "openai-refusal-incomplete", title: "Block finish reason whatever the outcome (rc.1): an OpenAI Agents refusal whose response also ends incomplete closes with exactly one turn.done and no other terminal, carrying refusal when the reply was cut at the token limit and safety_blocked when it was filtered (the mapping names the combined terminal; the specification does not rank two block signals on one terminal), with outcome error in both, every event valid and a clean fold", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.58(openai-refusal-incomplete)" },
-  { n: 58, leg: "openai-deferred", title: "Block finish reason whatever the outcome (rc.1): an OpenAI Agents refusal round deferred behind a pending call closes after that call's tool.done with exactly one turn.done carrying refusal, and the invoke's next round closes stop; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"recorded order: a refusal round deferred behind a pending call closes after that call's tool.done as turn.done success with finishReason refusal, and the next round closes stop\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(openai-deferred)" },
+  { n: 58, leg: "openai-deferred", title: "Block finish reason whatever the outcome (rc.1): an OpenAI Agents refusal deferred behind a pending call ends after that call's tool.done, and the run's one turn carries the finish reason of the reply that ends the run; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"recorded order: a refusal round deferred behind a pending call ends after that call's tool.done, and the turn has the finish reason of the reply that ends the run\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(openai-deferred)" },
   { n: 58, leg: "adk", title: "Block finish reason whatever the outcome (rc.1): an ADK blocked final (errorCode and finishReason, no content, no errorMessage), for each of the eight values the mapping sends to safety_blocked, closes with exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"a blocked final as ADK builds it (errorCode and finishReason, no content, no errorMessage), for each of the eight block values, closes exactly one turn.done safety_blocked; every event parses and the fold does not park\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(adk)" },
   { n: 58, leg: "adk-host-completion", title: "Block finish reason whatever the outcome (rc.1): with host completion, an ADK stashed blocked final of each block value is released by the host-completion event as exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"with host completion, the stashed blocked final of each block value is released by the host-completion event as the same one turn.done safety_blocked\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(adk-host-completion)" },
   { n: 58, leg: "vercel", title: "Block finish reason whatever the outcome (rc.1): a Vercel AI SDK content-filter finish, in fullStream order, closes with exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent validation, reduce() needs no resync and the turn record carries the mapped finishReason", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"content-filter closes the turn with exactly one turn.done carrying safety_blocked; every event passes producer-strict AgEvent parse; reduce() needs no resync and the turn record's finishReason is safety_blocked\"; the parse, fold and record checks re-asserted in spec-conformance.test.ts §10.58(vercel)" },
@@ -303,13 +312,14 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 59, leg: "openai-naming", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a hosted mcp_call and an mcp_approval_request name the MCP tool (providerData.name) in tool.start with its server_label as serverName, and the mcp_call's tool.args.assembled is its arguments parsed as JSON", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.59, over the engine fixtures hosted-websearch-mcp-complete and hosted-mcp-approval; the facet legs openai-agents/src/index.test.ts \"an MCP call and an MCP approval request name the MCP tool (providerData.name) in tool.start, with the item's type in providerMetadata\" and \"in the order the SDK streams it, a hosted mcp_call carries its arguments as tool.args.assembled and its server_label as tool.start.serverName\"" },
   { n: 59, leg: "openai-error", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a resolved mcp_call with no providerData.status and a non-null providerData.error, an object or an empty string, closes its tool.done with outcome error", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"an mcp_call with a non-null providerData.error closes with outcome error, an object or an empty string, with no status\"" },
   { n: 59, leg: "openai-approval", title: "OpenAI built-in round and hosted-MCP approval (rc.1): two mcp_approval_request items stay pending calls named by the MCP tool, with no tool.done, and the round flushes one turn.done paused whose asks are approval_<request id> with toolCallId the request id, and its usage", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"in the order the SDK streams it, a round's hosted-MCP approval requests stay pending: each tool.start names the MCP tool, no tool.done fires for either, and the round flushes paused naming approval_<request id> for each\"; openai-hosted.test.ts \"hosted-mcp-approval: each request stays a pending call, and the round closes paused at flush with one ask per request\"" },
-  { n: 59, leg: "openai-answer", title: "OpenAI built-in round and hosted-MCP approval (rc.1): an approval answered in the same invoke closes its request once (ok or denied) with no hitl.ask of its own, and on the resuming invoke an answer closes it once, ok or denied, per INV-XINV; each invoke folded alone and the pair through one reducer leave needsResync false", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"in the order the SDK streams it, two same-invoke approval answers (onApproval) close their requests ok and denied: round 1 closes at its last answer, before round 2 starts\" and \"in the order the SDK streams it, a resumed invoke's leading approval answers close their requests, ok and denied, in turn_resume_<first request id>, and the resumed response's message.start keeps its model; each invoke and the pair fold clean\"; openai-hosted.test.ts \"hosted-mcp-resume (…): the resumed invoke closes the request once (…) under ids invoke 1 never used, and the two invokes fold clean\"; a kept decision answering a later request after its ask: openai-hosted.test.ts \"hosted-mcp-sticky-…: a kept decision answers a later request of the same server tool in its own round, after its ask, and the round closes success\"" },
-  { n: 59, leg: "openai-client", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a client-executed built-in round closes only after its tool_output lands, and the next round's events name a turn derived from the next response's id", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-hosted.test.ts \"shell-call-second-round: each response is its own round, the first closing after the shell call, and nothing is aborted\"" },
-  { n: 59, leg: "openai-release", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a round whose terminal response lists a web_search_call for which no run-item streams, followed by the invoke's next model response, emits that round's terminal before the next response's turn.start", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a listed built-in call whose run-item never streams stops holding its round at the next response.created, which keeps its own turn\"" },
+  { n: 59, leg: "openai-answer", title: "OpenAI built-in round and hosted-MCP approval (rc.1): an approval answered in the same invoke closes its request once (ok or denied) with no hitl.ask of its own, and on the resuming invoke an answer closes it once, ok or denied, per INV-XINV; each invoke folded alone and the pair through one reducer leave needsResync false", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"in the order the SDK streams it, two same-invoke approval answers (onApproval) close their requests ok and denied: the first message ends at its last answer, before the second starts\" and \"in the order the SDK streams it, a resumed invoke's leading approval answers close their requests, ok and denied, in turn_resume_<first request id>, and the resumed response's message.start keeps its model; each invoke and the pair fold clean\"; openai-hosted.test.ts \"hosted-mcp-resume (…): the resumed invoke closes the request once (…) under ids invoke 1 never used, and the two invokes fold clean\"; a kept decision answering a later request after its ask: openai-hosted.test.ts \"hosted-mcp-sticky-…: a kept decision answers a later request of the same server tool in its own round, after its ask, and the round closes success\"" },
+  { n: 59, leg: "openai-client", title: "OpenAI built-in round and hosted-MCP approval (rc.1): the message of a client-executed built-in call ends only after its tool_output lands, and the next response's message is in the same turn", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-hosted.test.ts \"shell-call-second-round: one turn, the first message ending after the shell call, and nothing is aborted\"" },
+  { n: 59, leg: "openai-release", title: "OpenAI built-in round and hosted-MCP approval (rc.1): a response that lists a web_search_call for which no run-item streams, followed by the invoke's next model response, ends its message before the next response's message.start", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a listed built-in call whose run-item never streams stops holding its message at the next response.created, which keeps its own\"" },
   { n: 59, leg: "openai-function-not-released", title: "OpenAI built-in round and hosted-MCP approval (rc.1; leg rc.5): a round with usage U whose raw items and terminal response.output hold a function_call with no run-item before the next response starts (whose usage is not U) emits no terminal before that response's turn.start, and the push that consumes the call's tool_output emits its tool.done naming the round's turn, then the round's message.end, then exactly one turn.done{success, U} for the round's turn", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.59 function-call leg: a function_call with no run-item when the next response starts keeps its round open across that response; its tool_output then closes the round in that push — tool.done on the round's turn, message.end, one turn.done{success, U}\"" },
   { n: 59, leg: "claude", title: "OpenAI built-in round and hosted-MCP approval (rc.1)", disposition: "N/A", evidence: "none", citation: "§8.0 items 14 and 20 applicability: the built-in lifecycle and its round release bind OpenAI-Agents-targeting normalizers" },
   { n: 59, leg: "adk", title: "OpenAI built-in round and hosted-MCP approval (rc.1)", disposition: "N/A", evidence: "none", citation: "§8.0 items 14 and 20 applicability: the built-in lifecycle and its round release bind OpenAI-Agents-targeting normalizers" },
   { n: 59, leg: "vercel", title: "OpenAI built-in round and hosted-MCP approval (rc.1)", disposition: "N/A", evidence: "none", citation: "§8.0 items 14 and 20 applicability: the built-in lifecycle and its round release bind OpenAI-Agents-targeting normalizers" },
+  { n: 59, leg: "openai-card", title: "OpenAI built-in round and hosted-MCP approval (rc.1): the card of a built-in call opens where the stream announces it", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"a tool that the provider runs has its card where the stream announces it, and one result\" and \"one that the stream announces and never delivers keeps its card and gets no result\"" },
   { n: 60, leg: "adk-runs", title: "ADK invocation errors (rc.1): every engine-built run of the item's ADK fixtures, in each streaming mode it has, bare and with the host-completion event, folds without a resync; every opened turn has exactly one terminal and no event after it; no turn of an invocation that met an invocation error closes success after the invocation met it", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/in-band-errors.test.ts \"every expected leg has runs in both modes, and every run has an expected leg\"; \"every run folds without a resync, every opened turn has exactly one terminal and nothing after it, and no turn closes as success but, without the host-completion event, the one an answer closes before the first in-band error\"" },
   { n: 60, leg: "adk-errors", title: "ADK invocation errors (rc.1): each in-band invocation error yields exactly one non-terminal error event carrying its errorCode as code, from the push() that received it; an event that item 35 names as repeating one yields none; flush() emits none", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/in-band-errors.test.ts \"each in-band invocation error yields exactly one error event, carrying its errorCode, from the push() that received it; an aggregate that repeats one yields none, and flush() yields none\"; \"is not an invocation error and not a repeat of the relayed block: the relayed block yields the only error event, and the turn closes with one turn.error carrying the block's code and usage\"; google-adk/src/index.test.ts \"an in-band error emits its error event from the push() that receives it and closes no turn; a later sub-agent's answer lands in the same turn; the invocation's end closes it turn.error with the error's code and the turn's usage, never success, bare and with host completion\"; \"a later in-band error is a further error with its own error event, and the turn.error keeps the first error's code; a host-terminal event takes precedence and closes the same turn, with no fresh host-error turn\"; \"an event with errorCode and no errorMessage is not an in-band error: no error event, and it closes the turn as before\"; \"the SSE aggregate that repeats the previous event of its author, branch and node path yields no error event, and the call's usage counts once, from the later report; other sources' events may come between\"; \"an in-band error whose previous same-source event carried partial:false, or which carries another code or message, or comes from another source, is a further error: a loop that meets the same block twice reports it twice and counts both calls, and so does a partial:false error right after another\"; \"the relay's closing event that repeats an earlier in-band error of the same source, with the same code, message and usage report and the same a2a:task_id present on both, yields no error event and adds no usage; without a task id on both, with different ids, with another usage report, or without the a2a:request entry or turnComplete, it is a further error\"" },
   { n: 60, leg: "adk-text", title: "ADK invocation errors (rc.1): the text of each message folds once, as it was streamed", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/in-band-errors.test.ts \"the text of each message folds once, as it was streamed\"" },
@@ -319,7 +329,7 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 60, leg: "adk-orders", title: "ADK invocation errors (rc.1): the two arrival orders of each ParallelAgent and parallel-Workflow fixture yield the same terminal type and usage, and with one erroring branch the same code", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/in-band-errors.test.ts \"the two arrival orders of each ParallelAgent and parallel-Workflow run give the same terminal type and usage, and with one erroring branch the same code\"" },
   { n: 60, leg: "adk-pause", title: "ADK invocation errors (rc.1): when a pause was signalled and the invocation met an invocation error, the asking turn closes turn.done paused with one ask per pending request, and exactly one other top-level turn, opened after that close and carrying one message with no content, closes turn.error; a turn whose pause was not signalled closes with that turn.error and no paused close; in bare mode flush() emits turn.start and message.start only for that error turn", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/in-band-errors.test.ts \"with a signalled pause, the asking turn closes turn.done paused with its asks, then exactly one other top-level turn, opened after that close and carrying one message with no content, closes turn.error; bare, flush() opens no turn or message but that one\"; \"after a signalled pause and an in-band error, a host-terminal event closes the asking turn paused, then the one error turn with the host's code and only the host's usage, on the engine-built runs, bare and with host completion\"; google-adk/src/index.test.ts \"an invocation that met an in-band error and whose pause was signalled closes the asking turn paused with its asks, then one other top-level turn with one message and no content closes turn.error with the first error's code; bare, that error turn's opener is the only one flush() emits\"; \"an ask whose pause was not signalled by the invocation's end closes with the turn.error, never paused\"; \"a host-terminal event after a signalled pause, with or without an in-band error, closes the turn paused, then the error turn with the host's code and only the host's usage\"" },
   { n: 60, leg: "adk-ids", title: "ADK invocation errors (rc.1): two such invokes folded by one reducer yield distinct error-turn ids", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"two invokes folded by one reducer give distinct error-turn ids\"" },
-  { n: 60, leg: "openai", title: "ADK invocation errors (rc.1): a host-terminal event while an approval round's close is deferred releases that close as a turn.done carrying the deferred round's finishReason, and exactly one other top-level turn closes turn.error", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a host-terminal event while an approval round's close is deferred releases that round's turn.done paused with its asks and deferred finishReason, then exactly one other top-level turn closes turn.error with the host's code; two invokes in one fold give distinct error-turn ids\"" },
+  { n: 60, leg: "openai", title: "ADK invocation errors (rc.1): a host-terminal event while an approval round's close is deferred releases that close as a turn.done carrying the deferred round's finishReason, and exactly one other top-level turn closes turn.error", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a host-terminal event while an approval round's close is deferred releases that round's turn.done paused with its asks, then exactly one other top-level turn closes turn.error with the host's code; two invokes in one fold give distinct error-turn ids\"" },
   { n: 60, leg: "claude", title: "ADK invocation errors (rc.1): no fixture of the item is a Claude Agent SDK run", disposition: "N/A", evidence: "none", citation: "§10 item 60 binds each fixture a normalizer's framework has; its list names ADK and OpenAI Agents runs only" },
   { n: 60, leg: "vercel", title: "ADK invocation errors (rc.1): no fixture of the item is a Vercel AI SDK run", disposition: "N/A", evidence: "none", citation: "§10 item 60 binds each fixture a normalizer's framework has; its list names ADK and OpenAI Agents runs only" },
   { n: 61, leg: "adk", title: "ADK relay bookkeeping off carries (rc.1): in one fold of fresh synthetic natives (a relayed event completing a turn, one not completing one, one whose only unmapped value is a customMetadata of the five keys, and an unmappable native under either spelling), no secret leaf of a2a:request, a2a:response, a2a:task_id or a2a:context_id reaches an emitted event or a text block's deltas; other entries ride byte-identical; the stream and its fold deep-equal those from the natives without the five keys", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.61, facet-driven via createAdkNormalizer; the replay goldens: replay.test.ts \"agjson deep-equals the committed adk.agjson.json snapshot\"; the facet legs google-adk/src/index.test.ts \"a relayed event's other customMetadata entries ride in the provider-raw carry, without the four relay entries; the pushed native is not changed\"; \"a relayed event without turnComplete that carries the relay entries (a chained chunk) carries none of them\"; \"a customMetadata that held only the relay entries is not carried at all, and adds no provider-raw block\"; \"a native that is not an ADK event rides ext.google.unparsed without the relay entries: its other customMetadata entries stay, and a customMetadata left empty is dropped; the pushed native is not changed\"; \"an event serialized from Python (snake_case custom_metadata, no content) rides ext.google.unparsed without the relay entries: its other entries stay; the pushed native is not changed\"; \"a relayed event whose a2a:response records a task at completed with no status message carries none of the relay entries; its other entries ride\"" },
@@ -343,20 +353,22 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 68, leg: "claude", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
   { n: 68, leg: "openai", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
   { n: 68, leg: "vercel", title: "ADK internal metadata off carries (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 68 binds normalizers targeting ADK: no customMetadata surface" },
-  { n: 69, leg: "headerless-verbatim", title: "OpenAI refused computer action and screenshot bytes (rc.2): a computer_call_result whose output.data carries no data: header lands a file block whose data equals the value verbatim with mediaType image/png and outcome ok — the differential that proves the header strip is conditional", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"emits tool.done with the screenshot landed as a file block (base64 PNG) — regression: NOT orphaned-empty content\" (the COMPUTER_ROUND leg, unchanged by the rc.2 facet commits)" },
+  { n: 69, leg: "headerless-verbatim", title: "OpenAI refused computer action and screenshot bytes (rc.2): a computer_call_result whose output.data carries no data: header lands an image block whose data equals the value verbatim with mediaType image/png and outcome ok — the differential that proves the header strip is conditional", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"emits tool.done with the screenshot landed as an image block (base64 PNG) — regression: NOT orphaned-empty content\" (the COMPUTER_ROUND leg, unchanged by the rc.2 facet commits)" },
   { n: 69, leg: "replay-control", title: "OpenAI refused computer action and screenshot bytes (rc.2): the committed approval-tool-gpt6sol resume-reject replay (a function-tool rejection, no approvalStatus) folds byte-identically to its golden with its tool.done outcome ok — the denied rule reaches no other arm and moves no golden", disposition: "COVERED-BY", evidence: "corpus", citation: "spec-conformance.test.ts \"(pair-openai) approval-tool-gpt6sol → resume-approve and → resume-reject: the id and fold assertions hold\"; the replay gate replay.test.ts \"agjson deep-equals the committed openai.agjson.json snapshot\"" },
   { n: 69, leg: "executed", title: "OpenAI refused computer action and screenshot bytes (rc.2): fed the client-executed computer round (executionStatus executed; output.data a data:image/png;base64 URL), exactly one tool.done ok for the call, no denied close in the invoke, one file block base64/image/png whose data decodes to a PNG (89 50 4E 47 0D 0A 1A 0A), providerMetadata.executionStatus executed; one tool-result in the fold, no resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.69(executed): the acknowledged-safety-check round closes one tool.done ok for call_cu_1 with the screenshot as base64 bytes (PNG signature) and mediaType image/png, carries executionStatus executed and the acknowledged safety checks verbatim, emits no denied close, and folds to one tool-result with no resync\" over fixtures/openai-hosted/computer-safety-ack.native.json (6322550669d66f8e, the 0.20.0 acknowledged-safety-check run; its 0.18.0 predecessor 72a6983d762586bf differs only by acknowledgedSafetyChecks); FIXTURES.md, the entry OpenAI computer-tool engine fixtures (built at the @openai/agents 0.20.0 pin from a scripted model; no live capture); the facet legs openai-agents/src/index.test.ts \"a client-executed computer result lands its data: URL as base64 bytes with the header's media type and carries executionStatus\"; \"a computer result carries the item's acknowledgedSafetyChecks verbatim on tool.done providerMetadata\"" },
-  { n: 69, leg: "rejected-same-invoke", title: "OpenAI refused computer action and screenshot bytes (rc.2): fed the refused round (no executionStatus; output.providerData approvalStatus rejected with the SDK's message), exactly one tool.done denied for the call with isError, errorText and errorCode absent, content exactly one text block carrying the message then the file block, providerMetadata.approvalStatus rejected and message verbatim; the fold holds the text once and no late-message, no resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.69(rejected-same-invoke): the refused round (output.providerData.approvalStatus rejected, no executionStatus) closes one tool.done denied for call_cu_1 with no isError, errorText or errorCode, the message as one text block before the file block, approvalStatus and message on providerMetadata; the fold holds the text once and no late-message\" over fixtures/openai-hosted/computer-safety-reject.native.json (2bcaf718ed787344, byte-identical to the 0.19.0 run); FIXTURES.md, the entry OpenAI computer-tool engine fixtures (built at the @openai/agents 0.20.0 pin from a scripted model; no live capture); the facet legs openai-agents/src/index.test.ts \"a computer result whose output.providerData.approvalStatus is rejected closes denied with the SDK's message as a text block and no isError\"; \"a refused computer result carries approvalStatus and message on tool.done providerMetadata, and no executionStatus\"" },
+  { n: 69, leg: "rejected-same-invoke", title: "OpenAI refused computer action and screenshot bytes (rc.2): fed the refused round (no executionStatus; output.providerData approvalStatus rejected with the SDK's message), exactly one tool.done denied for the call with isError, errorText and errorCode absent, content exactly one text block carrying the message then the file block, providerMetadata.approvalStatus rejected and message verbatim; the fold holds the text once and no late-message, no resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.69(rejected-same-invoke): the refused round (output.providerData.approvalStatus rejected, no executionStatus) closes one tool.done denied for call_cu_1 with no isError, errorText or errorCode, the message as one text block before the image block, approvalStatus and message on providerMetadata; the fold holds the text once and no late-message\" over fixtures/openai-hosted/computer-safety-reject.native.json (2bcaf718ed787344, byte-identical to the 0.19.0 run); FIXTURES.md, the entry OpenAI computer-tool engine fixtures (built at the @openai/agents 0.20.0 pin from a scripted model; no live capture); the facet legs openai-agents/src/index.test.ts \"a computer result whose output.providerData.approvalStatus is rejected closes denied with the SDK's message as a text block and no isError\"; \"a refused computer result carries approvalStatus and message on tool.done providerMetadata, and no executionStatus\"" },
   { n: 69, leg: "rejected-resume", title: "OpenAI refused computer action and screenshot bytes (rc.2): the needsApproval-rejected pair, two invokes with a fresh Normalizer each — the resuming invoke emits a leading tool.done denied for the call with messageId call_cu_1:result in a turn no earlier invoke used and no tool.start for that id (§5.0 INV-XINV); the pair folded through one Reducer holds exactly one tool-result for the call, no resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.69(rejected-resume): a rejected computer approval resumed in a fresh invoke emits a leading denied tool.done for call_cu_1 with messageId call_cu_1:result in a turn no earlier invoke used and no tool.start for that id; the pair folded through one Reducer holds one tool-result for the call with no resync\" over fixtures/openai-hosted/computer-approval-reject.invoke1.native.json (6aac8b4bad03633d) and computer-approval-reject.invoke2.native.json (c4fc94ef235d70ae), joined by sep invoke2 byte-identical to the 0.18.0 and 0.19.0 runs (c0343a7ca196d6b1); FIXTURES.md, the entry OpenAI computer-tool engine fixtures (built at the @openai/agents 0.20.0 pin from a scripted model; no live capture); the facet legs openai-agents/src/index.test.ts \"a rejected computer approval resumed in a fresh invoke lands a leading denied tool.done under INV-XINV ids\"; \"a declined computer approval resumed in a fresh invoke carries the refusal markers on its leading tool.done\"" },
   { n: 69, leg: "abort-not-denied", title: "OpenAI refused computer action and screenshot bytes (rc.2): fed the SDK's cancellation result (rawItem.providerData.status incomplete, output without providerData, no executionStatus), no tool.done denied — the absence-is-not-a-signal control; the call closes ok today, its own mapping deferred", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.69(abort-not-denied): the SDK's cancellation result (providerData.status incomplete, no approvalStatus, no executionStatus) closes no tool.done denied — the call closes ok as today, the shape's own mapping being deferred\" over fixtures/openai-hosted/computer-abort.native.json (5ff5eb90f188c7e9, synthetic: built from agents-core 0.20.0's buildComputerAbortResult constant — no engine run streams the cancellation item, the gate openai-hosted.test.ts checks the constant against the installed SDK); FIXTURES.md, the entry OpenAI computer-tool engine fixtures (built at the @openai/agents 0.20.0 pin from a scripted model; no live capture); the facet leg openai-agents/src/index.test.ts \"a computer cancellation result (providerData.status incomplete, no approvalStatus) does not close denied\"" },
   { n: 69, leg: "claude", title: "OpenAI refused computer action and screenshot bytes (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 69 binds normalizers targeting OpenAI Agents: no computer_call_result surface" },
   { n: 69, leg: "google", title: "OpenAI refused computer action and screenshot bytes (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 69 binds normalizers targeting OpenAI Agents: no computer_call_result surface" },
   { n: 69, leg: "vercel", title: "OpenAI refused computer action and screenshot bytes (rc.2)", disposition: "N/A", evidence: "none", citation: "§10 item 69 binds normalizers targeting OpenAI Agents: no computer_call_result surface" },
-  { n: 70, leg: "adk", title: "ADK client-abort close (rc.3): fed each captured @google/adk 2.3.0 runAsync abort stream (a-text, b-one-call, b-two-calls, c-ask-pending, c-after-pause; default and SSE modes; two instances each) with no host-completion event and one Normalizer per invoke, the push() that receives the INVOCATION_ABORTED seal emits exactly one terminal, a turn.abort whose reason is cancelled, as its last event; no error event, no turn.error, no paused or success close; before it one tool.done {outcome error, isError true, errorText the seal's message} per functionResponse part of the seal, the adk_request_confirmation call's included; flush() emits nothing; reduce() needs no resync, the turn record's outcome is {aborted, cancelled} with no asks and one tool-result block per sealed call; every event producer-strict valid; the message.end before the turn.abort carries the turn's usage when a non-partial model event reported one, none otherwise (informative)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.70(adk): each captured 2.3.0 abort stream closes from the seal's push() with exactly one turn.abort reason cancelled as its last event — no error event, no turn.error, no paused or success close, one tool.done error per sealed call before it, nothing at flush; the fold needs no resync and holds an aborted record with no asks and one tool-result per sealed call\" over fixtures/adk-abort/*.native.json (20 aborted streams); FIXTURES.md, the entry for packages/e2e/fixtures/adk-abort (real @google/adk 2.3.0 InMemoryRunner + LlmAgent with a scripted stub model; no key, no network; hashes in fixtures/adk-abort/HASHES.txt); the facet legs google-adk/src/abort.test.ts \"the seal's push() closes the turn with exactly one turn.abort whose reason is cancelled, as the invocation's last event; nothing follows it, from the host-completion event or flush()\"; \"no error event and no turn.error is emitted, and no turn closes paused or as success\"; \"before the turn.abort, one tool.done {outcome error, isError, errorText the seal's message} per functionResponse part of the seal, the adk_request_confirmation call's included\"; \"an ask the seal answers is no longer pending: one hitl.ask, and the folded turn record is {aborted, cancelled} with no asks\"; \"every event passes AgEvent validation, the fold needs no resync, and it holds one tool-result block per sealed call\"" },
+  { n: 69, leg: "image", title: "OpenAI refused computer action and screenshot bytes (rc.2): the screenshot of an executed action is an image block", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"the picture of a screen is an image\"" },
+  { n: 70, leg: "adk", title: "ADK client-abort close (rc.3): fed each captured @google/adk 2.3.0 runAsync abort stream (a-text, b-one-call, b-two-calls, c-ask-pending, c-after-pause; default and SSE modes; two instances each) with no host-completion event and one Normalizer per invoke, the push() that receives the INVOCATION_ABORTED seal emits exactly one terminal, a turn.abort whose reason is cancelled, as its last event; no error event, no turn.error, no paused or success close; before it one tool.done {outcome error, isError true, errorText the seal's message} per functionResponse part of the seal, but none for ADK's own request calls; flush() emits nothing; reduce() needs no resync, the turn record's outcome is {aborted, cancelled} with no asks and one tool-result block per sealed call; every event producer-strict valid; the message.end before the turn.abort carries the turn's usage when a non-partial model event reported one, none otherwise (informative)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.70(adk): each captured 2.3.0 abort stream closes from the seal's push() with exactly one turn.abort reason cancelled as its last event — no error event, no turn.error, no paused or success close, one tool.done error per sealed call before it, nothing at flush; the fold needs no resync and holds an aborted record with no asks and one tool-result per sealed call\" over fixtures/adk-abort/*.native.json (20 aborted streams); FIXTURES.md, the entry for packages/e2e/fixtures/adk-abort (real @google/adk 2.3.0 InMemoryRunner + LlmAgent with a scripted stub model; no key, no network; hashes in fixtures/adk-abort/HASHES.txt); the facet legs google-adk/src/abort.test.ts \"the seal's push() closes the turn with exactly one turn.abort whose reason is cancelled, as the invocation's last event; nothing follows it, from the host-completion event or flush()\"; \"no error event and no turn.error is emitted, and no turn closes paused or as success\"; \"before the turn.abort, one tool.done {outcome error, isError, errorText the seal's message} per functionResponse part of the seal, but none for the question, which is no tool of the stream\"; \"an ask the seal answers is no longer pending: one hitl.ask, and the folded turn record is {aborted, cancelled} with no asks\"; \"every event passes AgEvent validation, the fold needs no resync, and it holds one tool-result block per sealed call that is no question\"" },
   { n: 70, leg: "controls", title: "ADK client-abort close (rc.3): the paused control — the same confirmation run with no abort (c-control, both modes, two instances) still closes turn.done paused at flush naming the adk_request_confirmation ask — and the value-keyed differential — the engine-built lone 429 (errorCode beside errorMessage, ending the run) still emits one error and closes turn.error with that code and no turn.abort", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts \"§10.70(controls): the paused control still closes paused at flush naming the confirmation ask, and the engine-built lone 429 still emits one error and closes turn.error with that code and no turn.abort — the carve-out is keyed on the value\" over fixtures/adk-abort/c-control.*.native.json and fixtures/adk-error/lone-429.none.native.json + lone-429.sse.native.json; the facet legs google-adk/src/abort.test.ts \"the same paused run with no abort still closes paused at the invocation's end, naming the adk_request_confirmation ask\"; \"the engine-built lone 429 (errorCode beside errorMessage, ending the run) still emits one error and closes turn.error 429\"" },
   { n: 70, leg: "claude", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
   { n: 70, leg: "openai", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
   { n: 70, leg: "vercel", title: "ADK client-abort close (rc.3)", disposition: "N/A", evidence: "none", citation: "§10 item 70 binds normalizers targeting ADK's runAsync path: no client-abort seal" },
+  { n: 70, leg: "request-calls", title: "ADK client-abort close (rc.3): no event settles a request call of ADK's own", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"adk: the end of a stopped run settles no question's own call\"" },
   { n: 71, leg: "pi", title: "Pi system messages omitted (rc.8): fresh synthetic Pi natives, two instances of each shape with distinct planted leaves (instruction text and sections only; an empty content with only a tool change; both; each between two assistant messages of one run; each as the first message after the run's first turn_start; a system message's message_start as the first native event), each delivered on message_start, on the message_end that follows and in agent_end.messages: no planted leaf in any emitted event, in any text block's deltas or in the fold; exactly one ext system-message-omitted event per message_start that delivers a system message and none from any other native event, returned by the push that received it; its only members beyond the envelope are toolsAdded and toolsRemoved, equal to the native counts; it sits after its turn's turn.start and before that turn's terminal; the events with the marker removed and later seqs renumbered are byte-identical to those of the same stream with the system message removed from all three deliveries, which emits no marker; two instances that differ only in their leaves emit byte-identical events; assistant, tool-result and user controls emit no marker; push and flush do not throw, every event passes producer-strict validation and the fold needs no resync", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.71 (a)–(f), (g)–(h) under \"§10.71 — Pi system messages omitted (rc.8; §8.0 item 39)\", facet-driven via createPiNormalizer" },
   { n: 71, leg: "claude", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
   { n: 71, leg: "openai", title: "Pi system messages omitted (rc.8)", disposition: "N/A", evidence: "none", citation: "§10 item 71 binds normalizers targeting Pi (§8.0 item 39); not an item-71 leg for this framework" },
@@ -370,6 +382,362 @@ const SPEC_10_MANIFEST: Section10Item[] = [
   { n: 73, leg: "vercel", title: "ADK failure text off the wire (rc.9)", disposition: "N/A", evidence: "none", citation: "§10 item 73 binds normalizers targeting ADK" },
   { n: 73, leg: "pi", title: "ADK failure text off the wire (rc.9)", disposition: "N/A", evidence: "none", citation: "§10 item 73 binds normalizers targeting ADK" },
   { n: 65, leg: "ext-and-request", title: "Wire-selected prototypes at the decode (rc.1): a consuming ingest of an ext.* event, and the request carriers of an AgClientCapabilities (AgInputEnvelope.capabilities) and an AgHitlAnswer (a resume's answers[]) through the reference's AgInput receiver, drop an own __proto__ planted at the top level and nested, once per value leg, and return the value, not a stub or a rejection, deep-equal to the unplanted one; the bare parse keeps the member; Object.prototype gains no member", disposition: "RUNNABLE", evidence: "fixture-only", citation: "spec-conformance.test.ts §10.65 (ext …) and (request …) via core ingestAgEvent and checkAgInput; the request legs bind implementations that ship such a receiver (item 65), and the reference's is checkAgInput" },
+  { n: 74, leg: "claude", title: "Requested revision: none, and the implemented one (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a request for the package's own revision changes no byte\" and output-rules.contract.test.ts \"%s: without an id of the host, two runs differ in nothing but the ids drawn at random\"" },
+  { n: 74, leg: "openai", title: "Requested revision: none, and the implemented one (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a request for the package's own revision changes no byte\" and output-rules.contract.test.ts \"%s: without an id of the host, two runs differ in nothing but the ids drawn at random\"" },
+  { n: 74, leg: "adk", title: "Requested revision: none, and the implemented one (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a request for the package's own revision changes no byte\" and output-rules.contract.test.ts \"%s: without an id of the host, two runs differ in nothing but the ids drawn at random\"" },
+  { n: 74, leg: "vercel", title: "Requested revision: none, and the implemented one (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a request for the package's own revision changes no byte\" and output-rules.contract.test.ts \"%s: without an id of the host, two runs differ in nothing but the ids drawn at random\"" },
+  { n: 74, leg: "pi", title: "Requested revision: none, and the implemented one (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a request for the package's own revision changes no byte\" and output-rules.contract.test.ts \"%s: without an id of the host, two runs differ in nothing but the ids drawn at random\"" },
+  { n: 75, leg: "claude", title: "Requested revision: refusal (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: refuses what is not on its list, and the error names the list and the request\"" },
+  { n: 75, leg: "openai", title: "Requested revision: refusal (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: refuses what is not on its list, and the error names the list and the request\"" },
+  { n: 75, leg: "adk", title: "Requested revision: refusal (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: refuses what is not on its list, and the error names the list and the request\"" },
+  { n: 75, leg: "vercel", title: "Requested revision: refusal (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: refuses what is not on its list, and the error names the list and the request\"" },
+  { n: 75, leg: "pi", title: "Requested revision: refusal (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: refuses what is not on its list, and the error names the list and the request\"" },
+  { n: 76, leg: "claude", title: "Requested revision: the list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: its list holds the revision it implements, and each entry is accepted\" and package-rules.contract.test.ts \"%s: its entry module and all that it loads import core and the package's own files only\"" },
+  { n: 76, leg: "openai", title: "Requested revision: the list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: its list holds the revision it implements, and each entry is accepted\" and package-rules.contract.test.ts \"%s: its entry module and all that it loads import core and the package's own files only\"" },
+  { n: 76, leg: "adk", title: "Requested revision: the list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: its list holds the revision it implements, and each entry is accepted\" and package-rules.contract.test.ts \"%s: its entry module and all that it loads import core and the package's own files only\"" },
+  { n: 76, leg: "vercel", title: "Requested revision: the list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: its list holds the revision it implements, and each entry is accepted\" and package-rules.contract.test.ts \"%s: its entry module and all that it loads import core and the package's own files only\"" },
+  { n: 76, leg: "pi", title: "Requested revision: the list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"%s: its list holds the revision it implements, and each entry is accepted\" and package-rules.contract.test.ts \"%s: its entry module and all that it loads import core and the package's own files only\"" },
+  { n: 77, leg: "claude", title: "Requested revision: an earlier one (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 77's binding sentence: a normalizer whose list holds only the revision it implements has no earlier one; output-rules.contract.test.ts \"%s: its list holds no earlier revision, so no pair of revisions is compared\" asserts it" },
+  { n: 77, leg: "openai", title: "Requested revision: an earlier one (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 77's binding sentence: a normalizer whose list holds only the revision it implements has no earlier one; output-rules.contract.test.ts \"%s: its list holds no earlier revision, so no pair of revisions is compared\" asserts it" },
+  { n: 77, leg: "adk", title: "Requested revision: an earlier one (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 77's binding sentence: a normalizer whose list holds only the revision it implements has no earlier one; output-rules.contract.test.ts \"%s: its list holds no earlier revision, so no pair of revisions is compared\" asserts it" },
+  { n: 77, leg: "vercel", title: "Requested revision: an earlier one (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 77's binding sentence: a normalizer whose list holds only the revision it implements has no earlier one; output-rules.contract.test.ts \"%s: its list holds no earlier revision, so no pair of revisions is compared\" asserts it" },
+  { n: 77, leg: "pi", title: "Requested revision: an earlier one (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 77's binding sentence: a normalizer whose list holds only the revision it implements has no earlier one; output-rules.contract.test.ts \"%s: its list holds no earlier revision, so no pair of revisions is compared\" asserts it" },
+  { n: 78, leg: "claude", title: "A terminal is not an input's end (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"claude: a turn that the framework opens after a success is a turn of its own, and changes nothing of the first\"" },
+  { n: 78, leg: "openai", title: "A terminal is not an input's end (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 78's binding sentence: the framework has no fixture in which it starts a further turn by itself" },
+  { n: 78, leg: "adk", title: "A terminal is not an input's end (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 78's binding sentence: the framework has no fixture in which it starts a further turn by itself" },
+  { n: 78, leg: "vercel", title: "A terminal is not an input's end (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 78's binding sentence: the framework has no fixture in which it starts a further turn by itself" },
+  { n: 78, leg: "pi", title: "A terminal is not an input's end (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 78's binding sentence: the framework has no fixture in which it starts a further turn by itself" },
+  { n: 79, leg: "claude", title: "A block that names a message (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a block that names a message names an open one of its turn\"" },
+  { n: 79, leg: "openai", title: "A block that names a message (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a block that names a message names an open one of its turn\"" },
+  { n: 79, leg: "adk", title: "A block that names a message (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a block that names a message names an open one of its turn\"" },
+  { n: 79, leg: "vercel", title: "A block that names a message (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a block that names a message names an open one of its turn\"" },
+  { n: 79, leg: "pi", title: "A block that names a message (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a block that names a message names an open one of its turn\"" },
+  { n: 79, leg: "reducer", title: "A block that names a message (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-streams.contract.test.ts \"%s: lands in the open message that it names, not in the newest\" and \"naming %s changes nothing and asks for the messages again\" and \"%s: naming a message that nobody knows lands in the newest open one\"" },
+  { n: 80, leg: "claude", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a snapshot at any point between two messages, followed by the rest, gives the same conversation\"" },
+  { n: 80, leg: "openai", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a snapshot at any point between two messages, followed by the rest, gives the same conversation\"" },
+  { n: 80, leg: "adk", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a snapshot at any point between two messages, followed by the rest, gives the same conversation\"" },
+  { n: 80, leg: "vercel", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a snapshot at any point between two messages, followed by the rest, gives the same conversation\"" },
+  { n: 80, leg: "pi", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a snapshot at any point between two messages, followed by the rest, gives the same conversation\"" },
+  { n: 80, leg: "control", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"control: a snapshot without the turns, once a turn has closed, gives another conversation\"" },
+  { n: 80, leg: "controls", title: "A snapshot that later events follow (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-streams.contract.test.ts \"control: inside an open text the rest of that text is lost, and nothing says so\" and \"control: without the turns, and without the state, each lacks what was left out\" and \"a memory record of the user, written before and changed after, has to be given again\"" },
+  { n: 80, leg: "streams-by-hand", title: "A snapshot that later events follow (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: the streams written by hand in which a display comes before its turn, and in which a snapshot meets a refreshed paused turn" },
+  { n: 81, leg: "claude", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\", the refusal half" },
+  { n: 81, leg: "openai", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\", the refusal half" },
+  { n: 81, leg: "adk", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\", the refusal half" },
+  { n: 81, leg: "vercel", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\", the refusal half" },
+  { n: 81, leg: "pi", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\", the refusal half" },
+  { n: 81, leg: "openai-kinds", title: "Refused calls (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-refused.test.ts \"a function's result with the SDK's sentence and the status %s: %s\"" },
+  { n: 81, leg: "claude-kinds", title: "Refused calls (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/calls-and-errors.test.ts \"a refusal that only the run's result lists\"" },
+  { n: 81, leg: "adk-kinds", title: "Refused calls (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/approval-texts.test.ts \"a pending approval has no result yet, and a rejection keeps its outcome\"" },
+  { n: 81, leg: "vercel-kinds", title: "Refused calls (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"MIRROR — tool.done{outcome:'denied'} carries the approval response's reason as its text; NOT an isError alias\"" },
+  { n: 81, leg: "claude-made", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"control: with the framework's sign the same text is a refusal, and holds no member of an error\"" },
+  { n: 81, leg: "adk-made", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"control: with the framework's sign the same text is a refusal, and holds no member of an error\"" },
+  { n: 81, leg: "vercel-made", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"control: with the framework's sign the same text is a refusal, and holds no member of an error\"" },
+  { n: 81, leg: "pi-made", title: "Refused calls (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"control: with the framework's sign the same text is a refusal, and holds no member of an error\"" },
+  { n: 81, leg: "other-results", title: "Refused calls (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: a result that timed out, and the results of ADK other than one that ran, one that failed and one that was refused" },
+  { n: 82, leg: "text", title: "OpenAI refused function, shell and apply_patch call (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-refused.test.ts \"a function's result with the SDK's sentence and the status %s: %s\"" },
+  { n: 82, leg: "near-text", title: "OpenAI refused function, shell and apply_patch call (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-refused.test.ts \"a text that is nearly the SDK's sentence\"" },
+  { n: 82, leg: "shell-and-patch", title: "OpenAI refused function, shell and apply_patch call (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-refused-fixtures.test.ts \"a shell call closes as refused, and what the SDK said of it stays\" and \"a patch call closes as refused\"" },
+  { n: 82, leg: "handoff", title: "OpenAI refused function, shell and apply_patch call (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-refused.test.ts \"the result of a handoff: it says that the other agent took over, whatever its text\"" },
+  { n: 82, leg: "ran", title: "OpenAI refused function, shell and apply_patch call (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-refused.test.ts \"a command that ran, printed the sentence and ended well stays ok, also without the SDK's mark\"" },
+  { n: 82, leg: "goldens", title: "OpenAI refused function, shell and apply_patch call (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\"" },
+  { n: 83, leg: "claude", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\"" },
+  { n: 83, leg: "openai", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\"" },
+  { n: 83, leg: "adk", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\"" },
+  { n: 83, leg: "vercel", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\"" },
+  { n: 83, leg: "pi", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a failed result has both signs, any other has none, and a refusal is no failure\"" },
+  { n: 83, leg: "controls", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"control: each planted contradiction of a result is found\"" },
+  { n: 83, leg: "reducer", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"a result that says both ok and failed keeps both, and the reader goes on\"" },
+  { n: 83, leg: "openai-sign", title: "Tool-result failure sign (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-failed-tool.test.ts \"a tool that fails, on the OpenAI Agents SDK\"" },
+  { n: 83, leg: "claude-made", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: the framework's sign makes it an error, once, and without the sign it is none\" and \"%s: a value that only looks like a failure is none\"" },
+  { n: 83, leg: "openai-made", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: the framework's sign makes it an error, once, and without the sign it is none\" and \"%s: a value that only looks like a failure is none\"" },
+  { n: 83, leg: "adk-made", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: the framework's sign makes it an error, once, and without the sign it is none\" and \"%s: a value that only looks like a failure is none\"" },
+  { n: 83, leg: "vercel-made", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: the framework's sign makes it an error, once, and without the sign it is none\" and \"%s: a value that only looks like a failure is none\"" },
+  { n: 83, leg: "pi-made", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: the framework's sign makes it an error, once, and without the sign it is none\" and \"%s: a value that only looks like a failure is none\"" },
+  { n: 83, leg: "vercel-provider", title: "Tool-result failure sign (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"vercel: a tool that the provider ran and that failed reads as failed, and an app's own tool with such a member doesn't\"" },
+  { n: 83, leg: "further-signs", title: "Tool-result failure sign (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: the further failure signs of §8.0 item 41 in one shared case: a shell command, a patch and a hosted call are read by the packages' own tests alone" },
+  { n: 84, leg: "claude-lists", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"carried, …: it stands at its places and in no other event, and beside it nothing that no list names\" and \"not carried, …: nothing of it goes out, and no notice says so\" and \"a kind, …: a word that nobody knows leaves a notice, and nothing of what stood beside it\", read from the package's mapping.json" },
+  { n: 84, leg: "openai-lists", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"carried, …: it stands at its places and in no other event, and beside it nothing that no list names\" and \"not carried, …: nothing of it goes out, and no notice says so\" and \"a kind, …: a word that nobody knows leaves a notice, and nothing of what stood beside it\", read from the package's mapping.json" },
+  { n: 84, leg: "adk-lists", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"carried, …: it stands at its places and in no other event, and beside it nothing that no list names\" and \"not carried, …: nothing of it goes out, and no notice says so\" and \"a kind, …: a word that nobody knows leaves a notice, and nothing of what stood beside it\", read from the package's mapping.json" },
+  { n: 84, leg: "vercel-lists", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"carried, …: it stands at its places and in no other event, and beside it nothing that no list names\" and \"not carried, …: nothing of it goes out, and no notice says so\" and \"a kind, …: a word that nobody knows leaves a notice, and nothing of what stood beside it\", read from the package's mapping.json" },
+  { n: 84, leg: "pi-lists", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"carried, …: it stands at its places and in no other event, and beside it nothing that no list names\" and \"not carried, …: nothing of it goes out, and no notice says so\" and \"a kind, …: a word that nobody knows leaves a notice, and nothing of what stood beside it\", read from the package's mapping.json" },
+  { n: 84, leg: "claude", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: something else in place of a whole native leaves a sign, and stops nothing\" and \"%s: a member that is missing, or holds another type, stops nothing\" and \"%s: a new member beside a known kind is told at most once in a turn\"" },
+  { n: 84, leg: "openai", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: something else in place of a whole native leaves a sign, and stops nothing\" and \"%s: a member that is missing, or holds another type, stops nothing\" and \"%s: a new member beside a known kind is told at most once in a turn\"" },
+  { n: 84, leg: "adk", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: something else in place of a whole native leaves a sign, and stops nothing\" and \"%s: a member that is missing, or holds another type, stops nothing\" and \"%s: a new member beside a known kind is told at most once in a turn\"" },
+  { n: 84, leg: "vercel", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: something else in place of a whole native leaves a sign, and stops nothing\" and \"%s: a member that is missing, or holds another type, stops nothing\" and \"%s: a new member beside a known kind is told at most once in a turn\"" },
+  { n: 84, leg: "pi", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: something else in place of a whole native leaves a sign, and stops nothing\" and \"%s: a member that is missing, or holds another type, stops nothing\" and \"%s: a new member beside a known kind is told at most once in a turn\"" },
+  { n: 84, leg: "claude-kinds", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: leaves a sign with its name, and nothing of what it held\"" },
+  { n: 84, leg: "openai-kinds", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: leaves a sign with its name, and nothing of what it held\"" },
+  { n: 84, leg: "vercel-kinds", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: leaves a sign with its name, and nothing of what it held\"" },
+  { n: 84, leg: "pi-kinds", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"%s: leaves a sign with its name, and nothing of what it held\"" },
+  { n: 84, leg: "adk-kinds", title: "Unmappable natives (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "broken-natives.contract.test.ts \"adk: a part of which no member is known leaves a sign, and nothing of what it held\"" },
+  { n: 85, leg: "claude", title: "What a `provider-raw` block carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/other-blocks.test.ts \"%s: its name, and with carryOriginal the part itself\" and \"block %s, complete and streamed\"" },
+  { n: 85, leg: "adk", title: "What a `provider-raw` block carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/unread-notice.test.ts \"a part of a kind the package does not know\"" },
+  { n: 85, leg: "openai", title: "What a `provider-raw` block carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a part that can't be read gets a notice each, with the part as the original\"" },
+  { n: 85, leg: "pi", title: "What a `provider-raw` block carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "pi/src/index.test.ts \"signs a part of the model of a kind Pi does not declare in its place, and carries a tool's parts whole\"" },
+  { n: 85, leg: "vercel", title: "What a `provider-raw` block carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"a part that this version does not know, or cannot read, is told by its name; its content only with carryOriginal\"" },
+  { n: 85, leg: "adk-signed", title: "What a `provider-raw` block carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/part-signature.test.ts \"on %s adds nothing else to what the part gives without one\" and \"that is empty or absent leaves no trace\"" },
+  { n: 85, leg: "reader", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"a notice of a part and what a provider needs back stay on the block, in a message and in a result\"" },
+  { n: 85, leg: "claude-unknown", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: one that a tool's server sends goes out whole with the tool's result, and no notice says that it was left out\" and \"…: one that the provider or the framework sends leaves a notice, and nothing of what it held\"" },
+  { n: 85, leg: "openai-unknown", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: one that a tool's server sends goes out whole with the tool's result, and no notice says that it was left out\" and \"…: one that the provider or the framework sends leaves a notice, and nothing of what it held\"" },
+  { n: 85, leg: "adk-unknown", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: one that a tool's server sends goes out whole with the tool's result, and no notice says that it was left out\" and \"…: one that the provider or the framework sends leaves a notice, and nothing of what it held\"" },
+  { n: 85, leg: "vercel-unknown", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: one that a tool's server sends goes out whole with the tool's result, and no notice says that it was left out\" and \"…: one that the provider or the framework sends leaves a notice, and nothing of what it held\"" },
+  { n: 85, leg: "pi-unknown", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: one that a tool's server sends goes out whole with the tool's result, and no notice says that it was left out\" and \"…: one that the provider or the framework sends leaves a notice, and nothing of what it held\"" },
+  { n: 85, leg: "claude-cleaned", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: such a part with a secret taken out is still the part, and nothing says that it is a notice\"" },
+  { n: 85, leg: "adk-cleaned", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: such a part with a secret taken out is still the part, and nothing says that it is a notice\"" },
+  { n: 85, leg: "vercel-cleaned", title: "What a `provider-raw` block carries (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: such a part with a secret taken out is still the part, and nothing says that it is a notice\"" },
+  { n: 85, leg: "reduced-parts", title: "What a `provider-raw` block carries (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: leg (c), a part out of which a rule removes a value against the same part without it, for each package" },
+  { n: 86, leg: "claude", title: "MCP embedded resources (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/other-blocks.test.ts \"a resource, with what belongs to it\" and \"a member the block can't hold follows alone\" and \"one that does not fit goes out whole, as it came\"" },
+  { n: 86, leg: "adk", title: "MCP embedded resources (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/mcp-media.test.ts \"an embedded resource is a resource block, and what the block can't hold rides right after it\" and \"an embedded resource that AgJSON's block can't hold stays whole\"" },
+  { n: 86, leg: "vercel", title: "MCP embedded resources (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"each part of content is its own block, in order\" and \"a link's member that the block can't hold rides one provider-raw block right after it\"" },
+  { n: 86, leg: "pi", title: "MCP embedded resources (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "pi/src/index.test.ts \"a part that is no object leaves a notice, and MCP's own parts of a result go out whole\"" },
+  { n: 86, leg: "openai", title: "MCP embedded resources (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 86's binding sentence: the item binds a normalizer that emits a native MCP resource part, and none reaches this one as such: a local server's result arrives as one text, a hosted call's output is a string" },
+  { n: 87, leg: "ingest", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "ingest.test.ts \"a snapshot keeps all that can be read, and says what is missing and where\" and \"a tool result keeps its other blocks\"" },
+  { n: 87, leg: "reducer", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "omitted.test.ts \"names each with the records it lies in, and never what it was\" and \"another snapshot drops what lay in the messages, and the rest only when it carries that list\"" },
+  { n: 87, leg: "entries", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-vectors.contract.test.ts \"a reader with a gap, a doubt or an omission\", the vectors on an omitted part" },
+  { n: 87, leg: "claude", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 87's binding sentence: no reference normalizer emits a messages.snapshot" },
+  { n: 87, leg: "openai", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 87's binding sentence: no reference normalizer emits a messages.snapshot" },
+  { n: 87, leg: "adk", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 87's binding sentence: no reference normalizer emits a messages.snapshot" },
+  { n: 87, leg: "vercel", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 87's binding sentence: no reference normalizer emits a messages.snapshot" },
+  { n: 87, leg: "pi", title: "A snapshot or a tool result with an element the reader does not define (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 87's binding sentence: no reference normalizer emits a messages.snapshot" },
+  { n: 88, leg: "vectors", title: "A gap and shared state (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-vectors.contract.test.ts \"a reader with a gap, a doubt or an omission\", the vectors on a gap" },
+  { n: 88, leg: "conditions", title: "A gap and shared state (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "resync.test.ts \"a fold that holds shared state waits for both snapshots, in either order\" and \"one that comes twice takes no number the second time\"" },
+  { n: 88, leg: "corpus", title: "A gap and shared state (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "reader-streams.contract.test.ts \"a snapshot of the messages alone leaves either a wait or the right state\"" },
+  { n: 89, title: "OpenAI run turn and synthesized final output", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-one-turn-fixtures.test.ts \"%s: one turn, which ends as the run did, when the app's word is waited for\" and \"%s: without a word, a success only from a reply that looks like the last one\"" },
+  { n: 89, leg: "usage", title: "OpenAI run turn and synthesized final output", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/run-turn.test.ts \"has the sum of its replies' usage, and the last one's finish reason\"" },
+  { n: 89, leg: "no-id", title: "OpenAI run turn and synthesized final output", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a message without an id that repeats a text of the last reply is not sent again\"" },
+  { n: 89, leg: "host-error", title: "OpenAI run turn and synthesized final output", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"host error while a call waits for its result, with no question ⇒ the run's turn closes as that error\"" },
+  { n: 89, leg: "refusal-then-host-error", title: "OpenAI run turn and synthesized final output", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"a refusal alone, then the host's failure: the turn closes as refused, with the failure and what was counted\"" },
+  { n: 90, leg: "claude", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a turn that waits does not close as stopped at will or for a tool\"" },
+  { n: 90, leg: "openai", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a turn that waits does not close as stopped at will or for a tool\"" },
+  { n: 90, leg: "adk", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a turn that waits does not close as stopped at will or for a tool\"" },
+  { n: 90, leg: "vercel", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a turn that waits does not close as stopped at will or for a tool\"" },
+  { n: 90, leg: "pi", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a turn that waits does not close as stopped at will or for a tool\"" },
+  { n: 90, leg: "reducer", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "output-rules.contract.test.ts \"a turn that waits and names an ordinary reason is valid, and its record keeps it\"" },
+  { n: 90, leg: "openai-approval", title: "Finish reason of a paused close (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"§10.26 leg: the approval interruption flushes EXACTLY one terminal…\"" },
+  { n: 90, leg: "openai-refusal", title: "Finish reason of a paused close (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a refused and cut reply that also called a tool waits for the result, then closes as the error\"" },
+  { n: 90, leg: "openai-reasons", title: "Finish reason of a paused close (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"a reply blocked for safety while an approval waits closes paused, and says why\"" },
+  { n: 90, leg: "chat-completions", title: "Finish reason of a paused close (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: the pause of a model on the Chat Completions form of the OpenAI Agents SDK" },
+  { n: 91, leg: "cut", title: "One close for a held close and the error after it (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"a refused and cut reply that also called a tool waits for the result, then closes as the error\"" },
+  { n: 91, leg: "host-error", title: "One close for a held close and the error after it (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: held back, and then one close that says it, with the host's error or at the end\" and \"without such a reason the host's error closes the turn as an error\"" },
+  { n: 92, leg: "claude", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a nested turn names a turn that is there, and the call that started it\"" },
+  { n: 92, leg: "openai", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a nested turn names a turn that is there, and the call that started it\"" },
+  { n: 92, leg: "adk", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a nested turn names a turn that is there, and the call that started it\"" },
+  { n: 92, leg: "vercel", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a nested turn names a turn that is there, and the call that started it\"" },
+  { n: 92, leg: "pi", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: a nested turn names a turn that is there, and the call that started it\"" },
+  { n: 92, leg: "claude-nested", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/nested-parent.test.ts \"holds the call, also when the subagent starts another one\" and \"opens where the run has none, and the run's own messages join it\"" },
+  { n: 92, leg: "claude-name", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/calls-and-errors.test.ts \"is on its start: from its own message, else from the task, else from the call\"" },
+  { n: 92, leg: "owner", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-vectors.contract.test.ts \"a reader with a gap, a doubt or an omission\", the vectors on the owner after a nested turn" },
+  { n: 92, leg: "reducer", title: "Nested-turn parent, starting call and name (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-streams.contract.test.ts \"the call, the agent and its name are on the turn's record, and a second start changes none of them\" and \"a turn whose thread is not known yet has them once it is\"" },
+  { n: 93, leg: "claude", title: "View data carry (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\"" },
+  { n: 93, leg: "openai", title: "View data carry (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\"" },
+  { n: 93, leg: "adk", title: "View data carry (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\"" },
+  { n: 93, leg: "vercel", title: "View data carry (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\"" },
+  { n: 93, leg: "pi", title: "View data carry (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\"" },
+  { n: 93, leg: "adk-view", title: "View data carry (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/tool-view.test.ts \"the data of a result whose view only the app names is in uiData too, on a failed result as well, and not without a view\"" },
+  { n: 93, leg: "pi-view", title: "View data carry (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "pi/src/index.test.ts \"finds the result's data in uiData, and only a call with a view has it there\"" },
+  { n: 93, leg: "core-view", title: "View data carry (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "tool-views.test.ts \"a result's structured data stands where the view looks for it too, and nothing else of the result changes\"" },
+  { n: 93, leg: "vercel-view", title: "View data carry (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-mcp-view-fixtures.gen.test.ts \"the data for a view stands in one place, whether the tool or the result names the view\"" },
+  { n: 93, leg: "kept-open", title: "View data carry (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: leg (c), a kept-open result and the final one after it" },
+  { n: 94, leg: "vercel", title: "A tool's declared view (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"that the server declares on its tool is on the call and on its result, the address alone\" and \"leaves alone what a result says of its own view\" and \"is not taken from a tool that is no MCP tool, or from no address\"" },
+  { n: 94, leg: "capture", title: "A tool's declared view (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-mcp-view-fixtures.gen.test.ts \"this package names the view that stands on the tool, and only that one\"" },
+  { n: 94, leg: "claude", title: "A tool's declared view (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\", leg (e)" },
+  { n: 94, leg: "openai", title: "A tool's declared view (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\", leg (e)" },
+  { n: 94, leg: "adk", title: "A tool's declared view (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\", leg (e)" },
+  { n: 94, leg: "vercel-recorded", title: "A tool's declared view (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\", leg (e)" },
+  { n: 94, leg: "pi", title: "A tool's declared view (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no result has a view that its native did not carry, and the data of one that did is view data\", leg (e)" },
+  { n: 95, leg: "claude", title: "The step-limit code (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/step-limit.test.ts \"closes the turn whose result says that the limit on turns was reached, with the turn's usage\" and \"%s keeps the SDK's own word\" and \"the end reason names it where nothing else does, and an error that came first decides\"" },
+  { n: 95, leg: "vercel", title: "The step-limit code (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"finish stoppedBy (ai>=7.0.181) rides ext.vercel.stopped-by on every close arm\"" },
+  { n: 95, leg: "adk", title: "The step-limit code (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/abort.test.ts \"the same rate-limit error at @google/adk 2.7.0, whose code is UNKNOWN_ERROR, emits one error and closes turn.error UNKNOWN_ERROR\", the code; not the call-limit sentence" },
+  { n: 95, leg: "openai-end", title: "The step-limit code (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"openai: a run that a tool's result ended says nothing of a limit\"" },
+  { n: 95, leg: "adk-limit", title: "The step-limit code (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"adk: ADK's own error keeps its code, and the host's word names the limit on the close alone\"" },
+  { n: 96, leg: "claude", title: "Values an option leaves out (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 96's binding sentence: the normalizer offers no option of §8.0 item 45" },
+  { n: 96, leg: "openai", title: "Values an option leaves out (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 96's binding sentence: the normalizer offers no option of §8.0 item 45" },
+  { n: 96, leg: "adk", title: "Values an option leaves out (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 96's binding sentence: the normalizer offers no option of §8.0 item 45" },
+  { n: 96, leg: "vercel", title: "Values an option leaves out (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 96's binding sentence: the normalizer offers no option of §8.0 item 45" },
+  { n: 96, leg: "pi", title: "Values an option leaves out (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 96's binding sentence: the normalizer offers no option of §8.0 item 45" },
+  { n: 97, leg: "claude", title: "Values emitted on request (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/listed-members.test.ts \"stays on the server by default, whole\" and \"carryAccountState: the limits of the account\"" },
+  { n: 97, leg: "openai", title: "Values emitted on request (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/kept-out.test.ts \"%s: out by default, sent with carryToolList\" and \"sent with carryCost\"" },
+  { n: 97, leg: "pi", title: "Values emitted on request (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "pi/src/index.test.ts \"%s lets out its own kind and no other\" and \"a cost, the thinking level and diagnostics, on every event that can hold them\"" },
+  { n: 97, leg: "adk", title: "Values emitted on request (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/context-compaction.test.ts \"in the run: a sign in a message of its own, the times, and the agent's answer (hostCompletion %s)\"" },
+  { n: 97, leg: "vercel", title: "Values emitted on request (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/index.test.ts \"stays on the server, whatever else the part holds; clients get the sign and the server's name\" and \"only the members that name a cost go; what the provider reads back goes whole, with what is in it\"" },
+  { n: 97, leg: "claude-listed", title: "Values emitted on request (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"on request, …: nothing of it without the options, and with them it stands at the named places alone\", read from the package's mapping.json" },
+  { n: 97, leg: "openai-listed", title: "Values emitted on request (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"on request, …: nothing of it without the options, and with them it stands at the named places alone\", read from the package's mapping.json" },
+  { n: 97, leg: "adk-listed", title: "Values emitted on request (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"on request, …: nothing of it without the options, and with them it stands at the named places alone\", read from the package's mapping.json" },
+  { n: 97, leg: "vercel-listed", title: "Values emitted on request (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"on request, …: nothing of it without the options, and with them it stands at the named places alone\", read from the package's mapping.json" },
+  { n: 97, leg: "pi-listed", title: "Values emitted on request (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"on request, …: nothing of it without the options, and with them it stands at the named places alone\", read from the package's mapping.json" },
+  { n: 98, leg: "claude", title: "Claude framework-written failure messages (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/notice.test.ts \"is a notice of the framework without a model, with the same words, and the turn ends as an error\" and \"is one in a subagent's turn too, and the subagent's report stays a tool result\" and \"has a refusal's details on its first block, or on the message if it has none\" and \"both signs are needed\"" },
+  { n: 98, leg: "claude-choice", title: "Claude framework-written failure messages (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"claude: a failure that the framework writes as a message is a notice with the fixed sentence, and with its words on the host's choice\"" },
+  { n: 99, leg: "claude", title: "Mapping change (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 99's binding sentence: the package's mapping.json lists no mapping change and no withholding of its own under §12" },
+  { n: 99, leg: "openai", title: "Mapping change (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 99's binding sentence: the package's mapping.json lists no mapping change and no withholding of its own under §12" },
+  { n: 99, leg: "adk", title: "Mapping change (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 99's binding sentence: the package's mapping.json lists no mapping change and no withholding of its own under §12" },
+  { n: 99, leg: "vercel", title: "Mapping change (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 99's binding sentence: the package's mapping.json lists no mapping change and no withholding of its own under §12" },
+  { n: 99, leg: "pi", title: "Mapping change (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "withheld-parts.contract.test.ts \"pi, %s: nothing of it goes out, and the rest is as without it\" and \"pi: what an answer or a provider needs back goes out as it came, a key in it included\", the withholding leg" },
+  { n: 100, leg: "claude", title: "A cut reply's finish reason, whatever the outcome (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: one turn.done that says token_limit, and the same reply uncut says something else\"" },
+  { n: 100, leg: "adk", title: "A cut reply's finish reason, whatever the outcome (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: one turn.done that says token_limit, and the same reply uncut says something else\"" },
+  { n: 100, leg: "vercel", title: "A cut reply's finish reason, whatever the outcome (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: one turn.done that says token_limit, and the same reply uncut says something else\"" },
+  { n: 100, leg: "pi", title: "A cut reply's finish reason, whatever the outcome (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: one turn.done that says token_limit, and the same reply uncut says something else\"" },
+  { n: 100, leg: "openai", title: "A cut reply's finish reason, whatever the outcome (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"openai: a response that ends incomplete, by its event or by its status\"" },
+  { n: 101, leg: "reducer", title: "A tool call's input before and without assembled arguments (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"(a) the reducer seeds {} and lands no result\"" },
+  { n: 101, leg: "claude", title: "A tool call's input before and without assembled arguments (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: the call has no result, its input comes before the message ends if at all, and a cut stream assembles nothing\"" },
+  { n: 101, leg: "openai", title: "A tool call's input before and without assembled arguments (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: the call has no result, its input comes before the message ends if at all, and a cut stream assembles nothing\"" },
+  { n: 101, leg: "pi", title: "A tool call's input before and without assembled arguments (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"%s: the call has no result, its input comes before the message ends if at all, and a cut stream assembles nothing\"" },
+  { n: 101, leg: "vercel", title: "A tool call's input before and without assembled arguments (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"(b) vercel: arguments that the cut left in pieces are no result, and the flush assembles nothing\"" },
+  { n: 101, leg: "adk-pieces", title: "A tool call's input before and without assembled arguments (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: leg (b) for ADK, whose arguments can stream in pieces" },
+  { n: 102, leg: "vercel", title: "A tool call not run because its reply was cut (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"vercel: a whole call beside a length reason, and no result of the framework: no tool.done\"" },
+  { n: 102, leg: "claude", title: "A tool call not run because its reply was cut (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"claude: the framework's own error result for the call is an error and not a refusal\"" },
+  { n: 102, leg: "openai", title: "A tool call not run because its reply was cut (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: whether a native of such a call is known for the OpenAI Agents SDK, and what goes out for it" },
+  { n: 102, leg: "adk", title: "A tool call not run because its reply was cut (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: whether a native of such a call is known for ADK, and what goes out for it" },
+  { n: 102, leg: "pi", title: "A tool call not run because its reply was cut (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: whether a native of such a call is known for Pi, and what goes out for it" },
+  { n: 103, leg: "flush", title: "A stream a normalizer ends early (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "core/src/atomic-push.test.ts \"flush() that throws: error, then the wrapper closes what the consumer saw open (INV-FLUSH), no throw\", the closing that every reference normalizer uses" },
+  { n: 103, leg: "ends-early", title: "A stream a normalizer ends early (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "core/src/atomic-push.limit.test.ts \"at the third fault past the limit the stream ends: the error, the closes, and nothing more\", the closing that every reference normalizer uses" },
+  { n: 104, leg: "message-and-state", title: "What a reducer does while a part of its condition is set (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"(a) the state part alone: messages go on, a state change waits, a snapshot ends it\" and \"(c) the caller can tell which part is set\" and \"(d) a sign that arrives on the stream sets nothing\"" },
+  { n: 105, leg: "recordings", title: "What a fold holds of a framework's own values (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "endings-and-reader.contract.test.ts \"(a) no ext event of a recording folds\"" },
+  { n: 105, leg: "late-value", title: "What a fold holds of a framework's own values (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "endings-and-reader.contract.test.ts \"(b) a late value goes to its message, and is kept in storage\"" },
+  { n: 106, title: "The form of an input (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-form.contract.test.ts \"the form of an input\" and \"two deliveries with one id\" and \"a receipt\"" },
+  { n: 107, leg: "check", title: "An input of an earlier revision (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-form.contract.test.ts \"whatever a package can still write for, the check can serve\"" },
+  { n: 107, leg: "host", title: "An input of an earlier revision (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on answers of an earlier revision (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 108, title: "The receipt, and what a sender is told (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on the settings of an input, a part of a message and the record of an input (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 108, leg: "refusal-text", title: "The receipt, and what a sender is told (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: leg (e): the refusals of the sample host carry no message" },
+  { n: 109, title: "One input, applied once (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on the record of an input and held inputs (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 110, title: "An input ends once (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on a death at every write, the turns of a hand-over and the error of a take-over (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 111, title: "The answers of a pause (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on answers and the questions of a pause (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 111, leg: "client-call", title: "The answers of a pause (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on a call that the framework leaves to the caller and on one that a question names and the client runs (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 112, title: "A message while an ask is open (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on answers and the questions of a pause (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 113, title: "A call that may have run (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on answers, when the server stops or the run goes on (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 114, title: "A message into a running run (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on a message into a running run (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 115, title: "A stop (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on a stop (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 116, leg: "claude", title: "The host's stop, told to the Normalizer (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn closes once, as cancelled, and without the app's word it reads as cut off\", with a call open" },
+  { n: 116, leg: "openai", title: "The host's stop, told to the Normalizer (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn closes once, as cancelled, and without the app's word it reads as cut off\", with a call open" },
+  { n: 116, leg: "adk", title: "The host's stop, told to the Normalizer (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn closes once, as cancelled, and without the app's word it reads as cut off\", with a call open" },
+  { n: 116, leg: "vercel", title: "The host's stop, told to the Normalizer (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn closes once, as cancelled, and without the app's word it reads as cut off\", with a call open" },
+  { n: 116, leg: "pi", title: "The host's stop, told to the Normalizer (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn closes once, as cancelled, and without the app's word it reads as cut off\", with a call open" },
+  { n: 117, title: "The standing a host reports (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on the host's reports (§10 preamble: the reference SDK ships no host and runs the item through a sample host)" },
+  { n: 117, leg: "after-flush", title: "The standing a host reports (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: leg (h), no native event after flush()" },
+  { n: 117, leg: "own-run-listed", title: "The standing a host reports (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: legs (i) and (j), the run that the host lists itself" },
+  { n: 118, leg: "reducer", title: "Folding `input.update` and reading a standing (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-reading.contract.test.ts \"the reports on an input\" and \"how an input stands\" and \"a receipt that gets into a stream\" and \"an older client\"" },
+  { n: 118, leg: "core", title: "Folding `input.update` and reading a standing (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-standing.test.ts \"the greater number counts, not the later event, and a report replaces the whole record\"" },
+  { n: 118, leg: "between-turns", title: "Folding `input.update` and reading a standing (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"between two runs it changes neither of them\"" },
+  { n: 119, leg: "reducer", title: "Input ids on the stream (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-reading.contract.test.ts \"the ids of inputs on a turn\"" },
+  { n: 119, leg: "host", title: "Input ids on the stream (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "input-host.test.ts \"a sample host for the input side\", the cases on the turns of a hand-over (§10 preamble)" },
+  { n: 119, leg: "claude", title: "Input ids on the stream (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 119's binding sentence: the normalizer takes no input ids at construction" },
+  { n: 119, leg: "openai", title: "Input ids on the stream (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 119's binding sentence: the normalizer takes no input ids at construction" },
+  { n: 119, leg: "adk", title: "Input ids on the stream (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 119's binding sentence: the normalizer takes no input ids at construction" },
+  { n: 119, leg: "vercel", title: "Input ids on the stream (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 119's binding sentence: the normalizer takes no input ids at construction" },
+  { n: 119, leg: "pi", title: "Input ids on the stream (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 119's binding sentence: the normalizer takes no input ids at construction" },
+  { n: 120, leg: "claude", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no report on an input is in any output, and no late result comes from the end of the stream\"" },
+  { n: 120, leg: "openai", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no report on an input is in any output, and no late result comes from the end of the stream\"" },
+  { n: 120, leg: "adk", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no report on an input is in any output, and no late result comes from the end of the stream\"" },
+  { n: 120, leg: "vercel", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no report on an input is in any output, and no late result comes from the end of the stream\"" },
+  { n: 120, leg: "pi", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "output-rules.contract.test.ts \"%s: no report on an input is in any output, and no late result comes from the end of the stream\"" },
+  { n: 120, leg: "reducer", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-reading.contract.test.ts \"a result that comes late\"" },
+  { n: 120, leg: "claude-fed", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"control: a stream without a report holds none\" and \"before any run, and while a run's turn is open, it is refused and never sent later\"" },
+  { n: 120, leg: "openai-fed", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"control: a stream without a report holds none\" and \"before any run, and while a run's turn is open, it is refused and never sent later\"" },
+  { n: 120, leg: "adk-fed", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"control: a stream without a report holds none\" and \"before any run, and while a run's turn is open, it is refused and never sent later\"" },
+  { n: 120, leg: "vercel-fed", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"control: a stream without a report holds none\" and \"before any run, and while a run's turn is open, it is refused and never sent later\"" },
+  { n: 120, leg: "pi-fed", title: "Late results (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"control: a stream without a report holds none\" and \"before any run, and while a run's turn is open, it is refused and never sent later\"" },
+  { n: 120, leg: "claude-made", title: "Late results (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/late-results.test.ts \"finds the call by the task, and names no message for a call of an earlier run\" and \"is not sent while the call has no result yet, nor where the notice closes a subagent's turn\"" },
+  { n: 121, leg: "claude", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"a question that the host reports\"" },
+  { n: 121, leg: "openai", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"a question that the host reports\"" },
+  { n: 121, leg: "adk", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"a question that the host reports\"" },
+  { n: 121, leg: "vercel", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"a question that the host reports\"" },
+  { n: 121, leg: "pi", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"a question that the host reports\"" },
+  { n: 121, leg: "shown-twice", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"%s: a host that reports it too, whenever it does, gets no second question and no second turn\", the packages whose framework shows such a question" },
+  { n: 121, leg: "claude-stopped", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: a question reported after the stop is not asked, and leaves one sign without its words\"" },
+  { n: 121, leg: "openai-stopped", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: a question reported after the stop is not asked, and leaves one sign without its words\"" },
+  { n: 121, leg: "adk-stopped", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: a question reported after the stop is not asked, and leaves one sign without its words\"" },
+  { n: 121, leg: "vercel-stopped", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: a question reported after the stop is not asked, and leaves one sign without its words\"" },
+  { n: 121, leg: "pi-stopped", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: a question reported after the stop is not asked, and leaves one sign without its words\"" },
+  { n: 121, leg: "unread-end", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "question-ends-and-main-agent.contract.test.ts \"…: it leaves one sign that holds nothing of it, and the question stays open\" and \"…: one that can be read and names no open question gives nothing\"" },
+  { n: 121, leg: "claude-between-runs", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "question-ends-and-main-agent.contract.test.ts \"after a run that %s, the main agent's question is asked, in the turn of the run that starts\" and \"%s it is refused, with one sign\" and \"after a paused run a new question is asked, and one under a used id is not\", a subagent's question reaches the package as one without the host's statement" },
+  { n: 121, leg: "claude-no-turn", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-question.contract.test.ts \"a question of a run that comes before it is asked in the run's turn\" and \"a question of its own before a run has a turn of its own, and the run says what it says without it\" and \"between two runs a question has a turn of its own, and the second run keeps its close\" and \"a question of its own, then one of the run: the first stands alone, the second is the run's\" and \"after a run that failed the question is not asked, and leaves one sign without its words\" and \"after a run that failed, a question in the next run's turn is asked there, with no sign\" and \"a run that the host says has failed closes its one turn as failed, whatever is being asked in it\" and \"a failure that the host reports after a question of its own, with no run between, has a turn of its own\" and \"a question of its own that has ended before the run leaves a turn that closes well and counts nothing\"" },
+  { n: 121, leg: "openai-no-turn", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-question.contract.test.ts \"a question of a run that comes before it is asked in the run's turn\" and \"a question of its own before a run has a turn of its own, and the run says what it says without it\" and \"between two runs a question has a turn of its own, and the second run keeps its close\" and \"a question of its own, then one of the run: the first stands alone, the second is the run's\" and \"after a run that failed the question is not asked, and leaves one sign without its words\" and \"after a run that failed, a question in the next run's turn is asked there, with no sign\" and \"a run that the host says has failed closes its one turn as failed, whatever is being asked in it\" and \"a failure that the host reports after a question of its own, with no run between, has a turn of its own\" and \"a question of its own that has ended before the run leaves a turn that closes well and counts nothing\"" },
+  { n: 121, leg: "adk-no-turn", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-question.contract.test.ts \"a question of a run that comes before it is asked in the run's turn\" and \"a question of its own before a run has a turn of its own, and the run says what it says without it\" and \"between two runs a question has a turn of its own, and the second run keeps its close\" and \"a question of its own, then one of the run: the first stands alone, the second is the run's\" and \"after a run that failed the question is not asked, and leaves one sign without its words\" and \"after a run that failed, a question in the next run's turn is asked there, with no sign\" and \"a run that the host says has failed closes its one turn as failed, whatever is being asked in it\" and \"a failure that the host reports after a question of its own, with no run between, has a turn of its own\" and \"a question of its own that has ended before the run leaves a turn that closes well and counts nothing\"" },
+  { n: 121, leg: "vercel-no-turn", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-question.contract.test.ts \"a question of a run that comes before it is asked in the run's turn\" and \"a question of its own before a run has a turn of its own, and the run says what it says without it\" and \"between two runs a question has a turn of its own, and the second run keeps its close\" and \"a question of its own, then one of the run: the first stands alone, the second is the run's\" and \"after a run that failed the question is not asked, and leaves one sign without its words\" and \"after a run that failed, a question in the next run's turn is asked there, with no sign\" and \"a run that the host says has failed closes its one turn as failed, whatever is being asked in it\" and \"a failure that the host reports after a question of its own, with no run between, has a turn of its own\"" },
+  { n: 121, leg: "pi-no-turn", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-question.contract.test.ts \"a question of a run that comes before it is asked in the run's turn\" and \"a question of its own before a run has a turn of its own, and the run says what it says without it\" and \"between two runs a question has a turn of its own, and the second run keeps its close\" and \"a question of its own, then one of the run: the first stands alone, the second is the run's\" and \"after a run that failed the question is not asked, and leaves one sign without its words\" and \"after a run that failed, a question in the next run's turn is asked there, with no sign\" and \"a run that the host says has failed closes its one turn as failed, whatever is being asked in it\" and \"a failure that the host reports after a question of its own, with no run between, has a turn of its own\" and \"a question of its own that has ended before the run leaves a turn that closes well and counts nothing\"" },
+  { n: 121, leg: "vercel-c5", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 121's binding sentence: the question's turn closes paused from the push, as host obligation 12 allows (§10 item 121 (c5)); host-question.contract.test.ts \"a question of its own that has ended before the run leaves a turn that closes well and counts nothing\" asserts that close" },
+  { n: 121, leg: "claude-event", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: an end of a question that can't be read leaves the same sign where the original was asked for, and the close names the question\" and \"…: a member of the question event that nobody reads changes nothing\"" },
+  { n: 121, leg: "openai-event", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: an end of a question that can't be read leaves the same sign where the original was asked for, and the close names the question\" and \"…: a member of the question event that nobody reads changes nothing\"" },
+  { n: 121, leg: "adk-event", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: an end of a question that can't be read leaves the same sign where the original was asked for, and the close names the question\" and \"…: a member of the question event that nobody reads changes nothing\"" },
+  { n: 121, leg: "vercel-event", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: an end of a question that can't be read leaves the same sign where the original was asked for, and the close names the question\" and \"…: a member of the question event that nobody reads changes nothing\"" },
+  { n: 121, leg: "pi-event", title: "One ask for a question, and a question the stream does not carry (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: an end of a question that can't be read leaves the same sign where the original was asked for, and the close names the question\" and \"…: a member of the question event that nobody reads changes nothing\"" },
+  { n: 122, leg: "vercel", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn waits, asks nothing, and names the call as open\"" },
+  { n: 122, leg: "vercel-result", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the app reports the result to the next run, and one conversation holds the call and one result\"" },
+  { n: 122, leg: "adk", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the turn waits, asks nothing, and names the call as open\"" },
+  { n: 122, leg: "adk-result", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: the app reports the result to the next run, and one conversation holds the call and one result\"" },
+  { n: 122, leg: "vercel-approval", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"vercel: with an approval beside it, the approval is asked and the other call is open\"" },
+  { n: 122, leg: "vercel-input", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"vercel: a result in a later run says the arguments the call ran with; one in the same run with the same arguments does not\"" },
+  { n: 122, leg: "claude", title: "Calls left to the caller (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 122's binding sentence: legs (a) and (b) bind a normalizer targeting the Vercel AI SDK or ADK, and leg (d) one whose framework states the arguments of a result" },
+  { n: 122, leg: "openai", title: "Calls left to the caller (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 122's binding sentence: legs (a) and (b) bind a normalizer targeting the Vercel AI SDK or ADK, and leg (d) one whose framework states the arguments of a result" },
+  { n: 122, leg: "pi", title: "Calls left to the caller (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 122's binding sentence: legs (a) and (b) bind a normalizer targeting the Vercel AI SDK or ADK, and leg (d) one whose framework states the arguments of a result" },
+  { n: 122, leg: "claude-stays-an-ask", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "client-tool-stays-an-ask.contract.test.ts \"…: a request for the tool %s is asked, and the paused close lists no open call\" and \"claude: also where the app has named the tool as its client's\", no package has a means of naming a call, so the sentence on such a means is N/A" },
+  { n: 122, leg: "openai-stays-an-ask", title: "Calls left to the caller (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "client-tool-stays-an-ask.contract.test.ts \"…: a request for the tool %s is asked, and the paused close lists no open call\" and \"openai: also where the app has named the tool as its client's, with the real SDK\", no package has a means of naming a call, so the sentence on such a means is N/A" },
+  { n: 123, title: "A person's words (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"a person's words that the framework repeats on its stream\"" },
+  { n: 123, leg: "recordings", title: "A person's words (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "input-reading.contract.test.ts \"no stream opens a message for a person's words, but in a live session\"" },
+  { n: 123, leg: "adk-live", title: "A person's words (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/persons-words.test.ts \"is a message of the person, with all its pieces; the agent's answer is the next one\" and \"the count of tokens is never on it, also when the turn ends right after\"" },
+  { n: 123, leg: "reducer", title: "A person's words (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-reading.contract.test.ts \"a snapshot that holds a person's message\"" },
+  { n: 123, leg: "claude-places", title: "A person's words (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: it changes nothing else, and its words are in no event of ours\"" },
+  { n: 123, leg: "pi-places", title: "A person's words (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"%s: it changes nothing else, and its words are in no event of ours\"" },
+  { n: 124, leg: "adk-ask", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/index.test.ts \"(d) plain requireConfirmation: the confirmation-request event closes paused with ONE approval ask…\"" },
+  { n: 124, leg: "adk-choice", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/questions.test.ts \"its call is a card and a question with its options, and the turn waits\"" },
+  { n: 124, leg: "adk-waiting", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/held-response.test.ts \"the turn pauses for the call: it has no result, whatever the tool returned beside its request\" and \"the turn ends well: the response is the call's one result, before the words that the model wrote after it\" and \"the stream is cut: nothing goes out for the call\"" },
+  { n: 124, leg: "adk-both-runs", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "input-side-packages.contract.test.ts \"an ADK call that waits for a person\"" },
+  { n: 124, leg: "claude-host-error", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: two servers with the same ids give the same failed turn, and it holds no block\"" },
+  { n: 124, leg: "openai-host-error", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: two servers with the same ids give the same failed turn, and it holds no block\"" },
+  { n: 124, leg: "adk-host-error", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: two servers with the same ids give the same failed turn, and it holds no block\"" },
+  { n: 124, leg: "vercel-host-error", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: two servers with the same ids give the same failed turn, and it holds no block\"" },
+  { n: 124, leg: "pi-host-error", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-events.contract.test.ts \"%s: two servers with the same ids give the same failed turn, and it holds no block\"" },
+  { n: 124, leg: "claude-form", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/question-form.test.ts \"is a form with one property for each question, in order, and its choices\" and \"is answered by the filled form, or by the tool's own form of it\" and \"is an approval where no question can be read, or two have the same text, and so is every other call\"" },
+  { n: 124, leg: "claude-own-words", title: "Asks, waiting calls and results of single frameworks (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "package-rules.contract.test.ts \"is a form that offers each choice and, last, the person's own words\" and \"is a plain approval where two questions have the same text\"" },
+  { n: 125, title: "ADK retrieved documents off the `source` event (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/grounding-sources.test.ts \"stays out by default, whatever its form, and so does everything but the title and the page number\" and \"with carryDocumentAddress it goes out: a link, or beside the document; nothing else does\" and \"a title stays as it is given, also where it equals the address\" and \"a chunk with a web page beside the document is the page; one whose member is no object is an empty document\" and \"the option moves nothing else: the same events, ids and citations, and a tool's result as it came\"" },
+  { n: 126, title: "OpenAI hosted-tool connection settings off carries (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/index.test.ts \"createOpenaiNormalizer — a hosted MCP entry is carried as its listing members\" and \"an object of another type beside a server label, in both spellings of every member\" and \"a container network policy, in both spellings\"" },
+  { n: 127, title: "Vercel approval-request signatures off the wire (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/failure-text.test.ts \"near misses in a tool's data stay: a signature of anything else, an approval of the app's own, a credit token\" and \"another signature with the same name stays\", and the cases beside them" },
+  { n: 128, leg: "claude", title: "Failure text: a fixed string by default (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "claude-agent-sdk/src/failure-words.test.ts \"the code of a failure and its place stay\" and \"no other copy holds the key\"" },
+  { n: 128, leg: "openai", title: "Failure text: a fixed string by default (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "openai-agents/src/failures.test.ts \"the error of a hosted call keeps its codes, and the fixed text stands for its message unless asked for\" and \"the SDK's own fixed sentences stay\"" },
+  { n: 128, leg: "adk", title: "Failure text: a fixed string by default (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/public-failures.test.ts \"%s: stay on the server, and a fixed text goes out\" and \"%s: go out without the key when the app asks for them\"" },
+  { n: 128, leg: "vercel", title: "Failure text: a fixed string by default (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "vercel-ai/src/failure-text.test.ts \"a tool that throws: the error text and its copy in the content; the outcome stays\" and \"this package's own text for a file that could not be loaded\"" },
+  { n: 128, leg: "pi", title: "Failure text: a fixed string by default (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "pi/src/index.test.ts \"an error inside the original of an event this package does not know, and nothing else of it\"" },
+  { n: 128, leg: "claude-listed", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"a failure, …: … by default\", read from the package's mapping.json" },
+  { n: 128, leg: "openai-listed", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"a failure, …: … by default\", read from the package's mapping.json" },
+  { n: 128, leg: "adk-listed", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"a failure, …: … by default\", read from the package's mapping.json" },
+  { n: 128, leg: "vercel-listed", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"a failure, …: … by default\", read from the package's mapping.json" },
+  { n: 128, leg: "pi-listed", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"a failure, …: … by default\", read from the package's mapping.json" },
+  { n: 128, leg: "claude-made", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"%s: a fixed sentence by default, and the words on the host's choice\"" },
+  { n: 128, leg: "openai-made", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"%s: a fixed sentence by default, and the words on the host's choice\"" },
+  { n: 128, leg: "adk-made", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"%s: a fixed sentence by default, and the words on the host's choice\"" },
+  { n: 128, leg: "vercel-made", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"%s: a fixed sentence by default, and the words on the host's choice\"" },
+  { n: 128, leg: "pi-made", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "refusal-and-failure-text.contract.test.ts \"%s: a fixed sentence by default, and the words on the host's choice\"" },
+  { n: 128, leg: "claude-copies", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: a text with the form of a code stays, and any other gives way to the fixed one\" and \"%s, %s: every text stays where the package can tell that it is the app's, and else the rule holds\"" },
+  { n: 128, leg: "openai-copies", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: a text with the form of a code stays, and any other gives way to the fixed one\" and \"%s, %s: every text stays where the package can tell that it is the app's, and else the rule holds\"" },
+  { n: 128, leg: "adk-copies", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: a text with the form of a code stays, and any other gives way to the fixed one\" and \"%s, %s: every text stays where the package can tell that it is the app's, and else the rule holds\"" },
+  { n: 128, leg: "vercel-copies", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: a text with the form of a code stays, and any other gives way to the fixed one\" and \"%s, %s: every text stays where the package can tell that it is the app's, and else the rule holds\"" },
+  { n: 128, leg: "pi-copies", title: "Failure text: a fixed string by default (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: a text with the form of a code stays, and any other gives way to the fixed one\" and \"%s, %s: every text stays where the package can tell that it is the app's, and else the rule holds\"" },
+  { n: 129, leg: "adk", title: "Published list (rc.10)", disposition: "COVERED-BY", evidence: "fixture-only", citation: "google-adk/src/fixed-sentences.test.ts \"are nine\" and \"%s: stands in ADK's code, and goes out as it is\"" },
+  { n: 129, leg: "claude-listed", title: "Published list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"are there, and every entry has a run that reaches each of its places\" and \"the package's own words are in its source, word for word\", read from the package's mapping.json" },
+  { n: 129, leg: "openai-listed", title: "Published list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"are there, and every entry has a run that reaches each of its places\" and \"the package's own words are in its source, word for word\", read from the package's mapping.json" },
+  { n: 129, leg: "adk-listed", title: "Published list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"are there, and every entry has a run that reaches each of its places\" and \"the package's own words are in its source, word for word\", read from the package's mapping.json" },
+  { n: 129, leg: "vercel-listed", title: "Published list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"are there, and every entry has a run that reaches each of its places\" and \"the package's own words are in its source, word for word\", read from the package's mapping.json" },
+  { n: 129, leg: "pi-listed", title: "Published list (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "published-lists.contract.test.ts \"are there, and every entry has a run that reaches each of its places\" and \"the package's own words are in its source, word for word\", read from the package's mapping.json" },
+  { n: 130, title: "The writer mark decides nothing; `agjson/` keys (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "writer-mark-and-removal.contract.test.ts \"item 130 (a) to (d): the writer's mark is kept as it came, and changes nothing else\"" },
+  { n: 130, leg: "recordings", title: "The writer mark decides nothing; `agjson/` keys (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "writer-mark-and-removal.contract.test.ts \"item 130 (e): no recording holds a reserved key that the text does not name\"" },
+  { n: 131, leg: "reducer", title: "What a removal and a snapshot reach (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "writer-mark-and-removal.contract.test.ts \"item 131 (a) (b): a removal reaches messages only, and a snapshot only the lists that it carries\"" },
+  { n: 131, leg: "schema", title: "What a removal and a snapshot reach (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "reader-streams.contract.test.ts \"each member of the result but the messages and the state is an optional one of the snapshot\"" },
+  { n: 132, leg: "claude", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"after the run's close it goes out at once, alone, as it was fed, and changes nothing else\" and \"two of them go out in the order in which they came, whatever their numbers\" and \"before any run, and while a run's turn is open, it is refused and never sent later\" and \"in the turn of a run that waits in a question it is refused, and the turn stays as it is\" and \"one that is no report is refused as malformed\" and \"after a question of its own it closes that question's turn first\" and \"after a question of its own that has ended, that turn closes well and counts nothing\" and \"members that nobody knows are left out, and one sign names no more than the first of them\"" },
+  { n: 132, leg: "openai", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"after the run's close it goes out at once, alone, as it was fed, and changes nothing else\" and \"two of them go out in the order in which they came, whatever their numbers\" and \"before any run, and while a run's turn is open, it is refused and never sent later\" and \"in the turn of a run that waits in a question it is refused, and the turn stays as it is\" and \"one that is no report is refused as malformed\" and \"after a question of its own it closes that question's turn first\" and \"after a question of its own that has ended, that turn closes well and counts nothing\" and \"members that nobody knows are left out, and one sign names no more than the first of them\"" },
+  { n: 132, leg: "adk", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"after the run's close it goes out at once, alone, as it was fed, and changes nothing else\" and \"two of them go out in the order in which they came, whatever their numbers\" and \"before any run, and while a run's turn is open, it is refused and never sent later\" and \"in the turn of a run that waits in a question it is refused, and the turn stays as it is\" and \"one that is no report is refused as malformed\" and \"after a question of its own it closes that question's turn first\" and \"after a question of its own that has ended, that turn closes well and counts nothing\" and \"members that nobody knows are left out, and one sign names no more than the first of them\"" },
+  { n: 132, leg: "vercel", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"after the run's close it goes out at once, alone, as it was fed, and changes nothing else\" and \"two of them go out in the order in which they came, whatever their numbers\" and \"before any run, and while a run's turn is open, it is refused and never sent later\" and \"in the turn of a run that waits in a question it is refused, and the turn stays as it is\" and \"one that is no report is refused as malformed\" and \"after a question of its own it closes that question's turn first\" and \"after a question of its own that has ended, that turn closes well and counts nothing\" and \"members that nobody knows are left out, and one sign names no more than the first of them\"" },
+  { n: 132, leg: "pi", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "host-report.contract.test.ts \"after the run's close it goes out at once, alone, as it was fed, and changes nothing else\" and \"two of them go out in the order in which they came, whatever their numbers\" and \"before any run, and while a run's turn is open, it is refused and never sent later\" and \"in the turn of a run that waits in a question it is refused, and the turn stays as it is\" and \"one that is no report is refused as malformed\" and \"after a question of its own it closes that question's turn first\" and \"after a question of its own that has ended, that turn closes well and counts nothing\" and \"members that nobody knows are left out, and one sign names no more than the first of them\"" },
+  { n: 132, leg: "claude-signs", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: the sign of a refused report names no member that wasn't there\"" },
+  { n: 132, leg: "openai-signs", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: the sign of a refused report names no member that wasn't there\"" },
+  { n: 132, leg: "adk-signs", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: the sign of a refused report names no member that wasn't there\"" },
+  { n: 132, leg: "vercel-signs", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: the sign of a refused report names no member that wasn't there\"" },
+  { n: 132, leg: "pi-signs", title: "A report a host feeds (rc.10)", disposition: "RUNNABLE", evidence: "fixture-only", citation: "carried-parts-and-words.contract.test.ts \"…: the sign of a refused report names no member that wasn't there\"" },
+  { n: 132, leg: "nested-and-early", title: "A report a host feeds (rc.10)", disposition: "NO TEST YET", evidence: "none", citation: "no test yet: leg (d), a report while a nested turn is open, and leg (f), one after a stream that ended early" },
+  { n: 133, leg: "openai", title: "OpenAI thinking and text in stream order (rc.10)", disposition: "RUNNABLE", evidence: "corpus", citation: "carried-parts-and-words.contract.test.ts \"in every recording in which a reply thinks before it speaks, the thinking starts first, and each part starts once\" and \"thinking and text start in the order in which the stream starts them, and wait for nothing\"" },
+  { n: 133, leg: "claude", title: "OpenAI thinking and text in stream order (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 133 binds normalizers targeting the OpenAI Agents SDK" },
+  { n: 133, leg: "adk", title: "OpenAI thinking and text in stream order (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 133 binds normalizers targeting the OpenAI Agents SDK" },
+  { n: 133, leg: "vercel", title: "OpenAI thinking and text in stream order (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 133 binds normalizers targeting the OpenAI Agents SDK" },
+  { n: 133, leg: "pi", title: "OpenAI thinking and text in stream order (rc.10)", disposition: "N/A", evidence: "none", citation: "§10 item 133 binds normalizers targeting the OpenAI Agents SDK" },
 ];
 
 // §10 item numbers as SPEC.md declares them: the numbered `N. **Title**` lines
@@ -402,6 +770,63 @@ const CITED_TEST_FILES: Record<string, string> = {
   "input-check.test.ts": "../../core/src/input-check.test.ts",
   "record.test.ts": "../../core/src/record.test.ts",
   "native-member-copy.test.ts": "./native-member-copy.test.ts",
+  "broken-natives.contract.test.ts": "./broken-natives.contract.test.ts",
+  "carried-parts-and-words.contract.test.ts": "./carried-parts-and-words.contract.test.ts",
+  "claude-agent-sdk/src/calls-and-errors.test.ts": "../../claude-agent-sdk/src/calls-and-errors.test.ts",
+  "claude-agent-sdk/src/failure-words.test.ts": "../../claude-agent-sdk/src/failure-words.test.ts",
+  "claude-agent-sdk/src/late-results.test.ts": "../../claude-agent-sdk/src/late-results.test.ts",
+  "claude-agent-sdk/src/listed-members.test.ts": "../../claude-agent-sdk/src/listed-members.test.ts",
+  "claude-agent-sdk/src/nested-parent.test.ts": "../../claude-agent-sdk/src/nested-parent.test.ts",
+  "claude-agent-sdk/src/notice.test.ts": "../../claude-agent-sdk/src/notice.test.ts",
+  "claude-agent-sdk/src/other-blocks.test.ts": "../../claude-agent-sdk/src/other-blocks.test.ts",
+  "claude-agent-sdk/src/question-form.test.ts": "../../claude-agent-sdk/src/question-form.test.ts",
+  "claude-agent-sdk/src/step-limit.test.ts": "../../claude-agent-sdk/src/step-limit.test.ts",
+  "client-tool-stays-an-ask.contract.test.ts": "./client-tool-stays-an-ask.contract.test.ts",
+  "core/src/atomic-push.limit.test.ts": "../../core/src/atomic-push.limit.test.ts",
+  "core/src/atomic-push.test.ts": "../../core/src/atomic-push.test.ts",
+  "endings-and-reader.contract.test.ts": "./endings-and-reader.contract.test.ts",
+  "google-adk/src/approval-texts.test.ts": "../../google-adk/src/approval-texts.test.ts",
+  "google-adk/src/context-compaction.test.ts": "../../google-adk/src/context-compaction.test.ts",
+  "google-adk/src/fixed-sentences.test.ts": "../../google-adk/src/fixed-sentences.test.ts",
+  "google-adk/src/grounding-sources.test.ts": "../../google-adk/src/grounding-sources.test.ts",
+  "google-adk/src/held-response.test.ts": "../../google-adk/src/held-response.test.ts",
+  "google-adk/src/mcp-media.test.ts": "../../google-adk/src/mcp-media.test.ts",
+  "google-adk/src/part-signature.test.ts": "../../google-adk/src/part-signature.test.ts",
+  "google-adk/src/persons-words.test.ts": "../../google-adk/src/persons-words.test.ts",
+  "google-adk/src/public-failures.test.ts": "../../google-adk/src/public-failures.test.ts",
+  "google-adk/src/questions.test.ts": "../../google-adk/src/questions.test.ts",
+  "google-adk/src/tool-view.test.ts": "../../google-adk/src/tool-view.test.ts",
+  "google-adk/src/unread-notice.test.ts": "../../google-adk/src/unread-notice.test.ts",
+  "host-events.contract.test.ts": "./host-events.contract.test.ts",
+  "host-question.contract.test.ts": "./host-question.contract.test.ts",
+  "host-report.contract.test.ts": "./host-report.contract.test.ts",
+  "input-form.contract.test.ts": "./input-form.contract.test.ts",
+  "input-host.test.ts": "./input-host/input-host.test.ts",
+  "input-reading.contract.test.ts": "./input-reading.contract.test.ts",
+  "input-side-packages.contract.test.ts": "./input-side-packages.contract.test.ts",
+  "input-standing.test.ts": "../../core/src/input-standing.test.ts",
+  "omitted.test.ts": "../../core/src/omitted.test.ts",
+  "openai-agents/src/failures.test.ts": "../../openai-agents/src/failures.test.ts",
+  "openai-agents/src/kept-out.test.ts": "../../openai-agents/src/kept-out.test.ts",
+  "openai-agents/src/run-turn.test.ts": "../../openai-agents/src/run-turn.test.ts",
+  "openai-failed-tool.test.ts": "./openai-failed-tool.test.ts",
+  "openai-one-turn-fixtures.test.ts": "./openai-one-turn-fixtures.test.ts",
+  "openai-refused-fixtures.test.ts": "./openai-refused-fixtures.test.ts",
+  "openai-refused.test.ts": "./openai-refused.test.ts",
+  "output-rules.contract.test.ts": "./output-rules.contract.test.ts",
+  "package-rules.contract.test.ts": "./package-rules.contract.test.ts",
+  "pi/src/index.test.ts": "../../pi/src/index.test.ts",
+  "published-lists.contract.test.ts": "./published-lists.contract.test.ts",
+  "question-ends-and-main-agent.contract.test.ts": "./question-ends-and-main-agent.contract.test.ts",
+  "reader-streams.contract.test.ts": "./reader-streams.contract.test.ts",
+  "reader-vectors.contract.test.ts": "./reader-vectors.contract.test.ts",
+  "refusal-and-failure-text.contract.test.ts": "./refusal-and-failure-text.contract.test.ts",
+  "resync.test.ts": "../../core/src/resync.test.ts",
+  "tool-views.test.ts": "../../core/src/tool-views.test.ts",
+  "vercel-ai/src/failure-text.test.ts": "../../vercel-ai/src/failure-text.test.ts",
+  "vercel-mcp-view-fixtures.gen.test.ts": "./vercel-mcp-view-fixtures.gen.test.ts",
+  "withheld-parts.contract.test.ts": "./withheld-parts.contract.test.ts",
+  "writer-mark-and-removal.contract.test.ts": "./writer-mark-and-removal.contract.test.ts",
 };
 
 function specSection10ItemNumbers(): number[] {
@@ -421,23 +846,27 @@ describe("§10 conformance accounting", () => {
     expect(declared).toEqual(Array.from({ length: declared.length }, (_, i) => i + 1));
   });
 
-  it("covers every SPEC.md §10 item 1..N at least once, each row disposed RUNNABLE | COVERED-BY | N/A", () => {
+  it("covers every SPEC.md §10 item 1..N at least once, each row disposed RUNNABLE | COVERED-BY | N/A | NO TEST YET", () => {
     const declared = specSection10ItemNumbers();
     const nums = new Set(SPEC_10_MANIFEST.map((i) => i.n));
     expect(Array.from(nums).sort((a, b) => a - b)).toEqual(declared);
     for (const item of SPEC_10_MANIFEST) {
-      expect(["RUNNABLE", "COVERED-BY", "N/A"]).toContain(item.disposition);
+      expect(["RUNNABLE", "COVERED-BY", "N/A", "NO TEST YET"]).toContain(item.disposition);
       expect(item.citation.length).toBeGreaterThan(0);
     }
   });
 
-  it("every row states its evidence (corpus | fixture-only | none); an N/A row's evidence is none and its citation names §8, the §10 preamble or a binding sentence", () => {
+  it("every row states its evidence (corpus | fixture-only | none); an N/A row's evidence is none and its citation names §8, the §10 preamble or a binding sentence; a NO TEST YET row's evidence is none, and another row of its item is run", () => {
     for (const item of SPEC_10_MANIFEST) {
       const tag = `§10.${item.n}${item.leg ? `(${item.leg})` : ""}`;
       expect(["corpus", "fixture-only", "none"], tag).toContain(item.evidence);
       if (item.disposition === "N/A") {
         expect(item.evidence, tag).toBe("none");
         expect(item.citation, tag).toMatch(/§8|§10 preamble|binding sentence|binds/);
+      } else if (item.disposition === "NO TEST YET") {
+        expect(item.evidence, tag).toBe("none");
+        expect(item.citation, tag).toMatch(/^no test yet: /);
+        expect(SPEC_10_MANIFEST.some((row) => row.n === item.n && (row.disposition === "RUNNABLE" || row.disposition === "COVERED-BY")), tag).toBe(true);
       } else {
         expect(item.evidence, tag).not.toBe("none");
       }
@@ -1201,9 +1630,9 @@ describe("§10.14 — A2UI RPC round-trips (per-arm)", () => {
     });
     expect(err.path).toBe("/form/field-a");
 
-    // The OpenAI callTool reply round-trips as ui.widget.result {surfaceId, callId, result}.
-    const reply = AgEvent.parse({ type: "ui.widget.result", seq: 1, surfaceId: "s1", callId: "call1", result: "42" });
-    expect(reply).toMatchObject({ type: "ui.widget.result", callId: "call1", result: "42" });
+    // The reply to a callTool action has no event of this revision (§12, Kinds that left the schema): the item's
+    // last clause is the action's own `callId`, asserted above.
+    expect(AgEvent.safeParse({ type: "ui.widget.result", seq: 1, surfaceId: "s1", callId: "call1", result: "42" }).success).toBe(false);
   });
 });
 
@@ -1263,22 +1692,33 @@ describe("§10.16 — A2A initial-Task: an initial Task carrying an artifact + a
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("§10.17 — signature reassembly", () => {
-  it("(a) a 2-fragment reasoning.opaque.delta signature reassembles byte-identically (reduce-level, framework-neutral)", () => {
-    const r = reduce([
-      TURN_START,
-      MSG_START,
-      { type: "reasoning.start", seq: 2, id: "r1", turnId: "t1" },
-      { type: "reasoning.opaque.delta", seq: 3, id: "r1", delta: "FRAG_ONE_" },
-      { type: "reasoning.opaque.delta", seq: 4, id: "r1", delta: "FRAG_TWO" },
-      { type: "reasoning.opaque", seq: 5, id: "r1", kind: "signature", value: "IGNORED_FALLBACK", provider: "google" },
-    ]).result;
-    const block = r.messages[0]?.content.find((b) => b.type === "reasoning");
-    expect(block?.type === "reasoning" && block.opaque).toEqual({
-      kind: "signature",
-      value: "FRAG_ONE_FRAG_TWO", // scratch-buffer concatenation wins over the terminal event's own value
-      provider: "google",
-    });
-    expect(() => AgReduceResult.parse(r)).not.toThrow();
+  it("(a) a signature in two native fragments leaves the Anthropic normalizer as one reasoning.opaque whose value is the fragments joined in order, and no other event carries signature bytes; the fold sets the value that event carries", () => {
+    const frame = (type: string, more: Record<string, JsonValue>): JsonValue => ({ type, uuid: "u1", session_id: "s1", parent_tool_use_id: null, ...more });
+    const part = (event: JsonValue): JsonValue => frame("stream_event", { event });
+    const usage = { input_tokens: 1, output_tokens: 1 };
+    const message = (content: JsonValue[]): JsonValue => ({ id: "m1", type: "message", role: "assistant", model: "m", content, stop_reason: null, usage });
+    const natives: JsonValue[] = [
+      part({ type: "message_start", message: message([]) }),
+      part({ type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } }),
+      part({ type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "th" } }),
+      part({ type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "FRAG_ONE_" } }),
+      part({ type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "FRAG_TWO" } }),
+      frame("assistant", { message: message([{ type: "thinking", thinking: "th", signature: "FRAG_ONE_FRAG_TWO" }]) }),
+      part({ type: "content_block_stop", index: 0 }),
+      part({ type: "message_stop" }),
+      frame("result", { subtype: "success", is_error: false, result: "r", stop_reason: "end_turn", usage, modelUsage: {}, total_cost_usd: 0, permission_denials: [] }),
+    ];
+    const n = createClaudeNormalizer({ ...CARRY_ALL, invokeId: "claude" });
+    const events = [...natives.flatMap((f) => n.push(f)), ...n.flush()];
+    const opaque = events.filter((e) => e.type === "reasoning.opaque");
+    expect(opaque).toHaveLength(1);
+    expect(opaque[0]).toMatchObject({ kind: "signature", value: "FRAG_ONE_FRAG_TWO" });
+    // No other event carries signature bytes, whole or in part.
+    for (const e of events) if (e.type !== "reasoning.opaque") expect(JSON.stringify(e)).not.toMatch(/FRAG_ONE_|FRAG_TWO/);
+    const block = reduce(events).result.messages.flatMap((m) => m.content).find((b) => b.type === "reasoning");
+    expect(block?.type === "reasoning" && block.opaque).toMatchObject({ kind: "signature", value: "FRAG_ONE_FRAG_TWO" });
+    // A fragment event of an earlier revision is an event of a type this revision does not know (§12).
+    expect(AgEvent.safeParse({ type: "reasoning.opaque.delta", seq: 3, id: "r1", delta: "FRAG_ONE_" }).success).toBe(false);
   });
 
   it.skip(
@@ -1292,7 +1732,7 @@ describe("§10.17 — signature reassembly", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("§10.18 — MCP MRTR: requestState survives emit→reduce→re-input byte-identical; resume is a fresh AgInput carrying the echoed requestState", () => {
-  it("requestState on hitl.ask survives byte-identical into the echoed AgHitlAnswer inside a fresh AgInput{kind:resume} — a wire/schema-level round trip every implementation performs directly (AgInput is a first-party consumer contract, not a framework-specific emit surface, so it is NOT gated by the §10 preamble's emit-surface carve-out)", () => {
+  it("requestState on hitl.ask survives byte-identical into the echoed AgHitlAnswer inside a fresh AgInput — a wire/schema-level round trip every implementation performs directly (AgInput is a first-party consumer contract, not a framework-specific emit surface, so it is NOT gated by the §10 preamble's emit-surface carve-out)", () => {
     const ask = AgEvent.parse({
       type: "hitl.ask",
       seq: 1,
@@ -1314,8 +1754,10 @@ describe("§10.18 — MCP MRTR: requestState survives emit→reduce→re-input b
       protocol: "agjson",
       version: AGJSON_VERSION,
       threadId: "th1",
-      turnId: "t1",
-      kind: "resume",
+      turnId: "t2",
+      kind: "send",
+      inputId: "in-2",
+      forInputId: "in-1",
       answers: [
         {
           askId: ask.askId,
@@ -1325,9 +1767,12 @@ describe("§10.18 — MCP MRTR: requestState survives emit→reduce→re-input b
         },
       ],
     });
-    if (resume.kind !== "resume") throw new Error("expected resume");
-    expect(resume.answers?.[0]?.requestState).toBe("MRTR_OPAQUE_BLOB_DO_NOT_INSPECT");
-    expect(resume.answers?.[0]?.requestState).toBe(ask.requestState); // byte-identical, not re-derived
+    // The answers are read off the parsed input as plain data, without
+    // narrowing on `kind`: what is tested is the echo, whichever kind of input
+    // carries the answers.
+    const answers = (resume as { answers?: Array<{ requestState?: unknown }> }).answers;
+    expect(answers?.[0]?.requestState).toBe("MRTR_OPAQUE_BLOB_DO_NOT_INSPECT");
+    expect(answers?.[0]?.requestState).toBe(ask.requestState); // byte-identical, not re-derived
   });
 
   it.skip(
@@ -1340,50 +1785,35 @@ describe("§10.18 — MCP MRTR: requestState survives emit→reduce→re-input b
 // §10.19 — A2UI component streaming (RUNNABLE, wire round-trip)
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("§10.19 — A2UI component streaming: createSurface + updateComponents + updateDataModel + deleteSurface round-trips through ui.surface.* / ui.data-model, Layer-A opaque", () => {
-  it("the streamed adjacency-list (incl. id:\"root\") and catalogId survive byte-identical through the JSON wire projection", () => {
-    const components = [
-      { id: "root", component: "Column", children: ["child-1"] },
-      { id: "child-1", component: "Text", text: "hello" },
-    ];
-    const dataModel = { greeting: "hello" };
+describe("§10.19 — withdrawn: the event types that left the schema are, for a consumer of this revision, events of a type it does not know (§12, Kinds that left the schema)", () => {
+  const WITHDRAWN: Array<Record<string, unknown>> = [
+    { type: "reasoning.opaque.delta", id: "r1", delta: "x" },
+    { type: "host.context", theme: "dark" },
+    { type: "ui.call", surfaceId: "s1", functionCallId: "f1", call: "c" },
+    { type: "ui.result", surfaceId: "s1", functionCallId: "f1", result: 1 },
+    { type: "ui.action-result", surfaceId: "s1", actionId: "a1", result: 1 },
+    { type: "ui.widget.result", surfaceId: "s1", callId: "c1", result: 1 },
+    { type: "ui.display-mode", surfaceId: "s1", mode: "inline" },
+    { type: "ui.surface.start", surfaceId: "s1", catalogId: "cat", components: [] },
+    { type: "ui.surface.update", surfaceId: "s1", components: [] },
+    { type: "ui.surface.end", surfaceId: "s1" },
+    { type: "ui.data-model", surfaceId: "s1", path: "/a", value: 1 },
+  ];
 
-    const start = AgEvent.parse({
-      type: "ui.surface.start",
-      seq: 1,
-      surfaceId: "s1",
-      catalogId: "cat-a2ui-v1",
-      components,
-      dataModel,
-      sendDataModel: true,
+  for (const w of WITHDRAWN) {
+    it(`${String(w["type"])} is no event type of this revision: a consuming ingest passes over it in its seq slot and the fold equals the fold of the stream without it, the resync condition false`, () => {
+      const x = { ...w, seq: 2 };
+      const foldS = reduce(ingestAgEvents([...S_HEAD, ...S_TAIL(2)] as unknown as JsonValue[]));
+      expect(AgEvent.safeParse(x).success).toBe(false);
+      const out = ingestAgEvents([...S_HEAD, x, ...S_TAIL(3)] as unknown as JsonValue[]);
+      const ignored = out.filter((e) => e.type === "ext.agjson.ignored") as unknown as Array<Record<string, unknown>>;
+      expect(ignored).toHaveLength(1);
+      expect(ignored[0]).toMatchObject({ seq: 2, ignoredType: w["type"] });
+      const r = reduce(out);
+      expect(r.needsResync).toBe(false);
+      expect(r.result).toEqual(foldS.result);
     });
-    const update = AgEvent.parse({
-      type: "ui.surface.update",
-      seq: 2,
-      surfaceId: "s1",
-      components: [{ id: "child-1", component: "Text", text: "updated" }],
-    });
-    const dataModelPush = AgEvent.parse({
-      type: "ui.data-model",
-      seq: 3,
-      surfaceId: "s1",
-      path: "/greeting",
-      value: "updated greeting",
-    });
-    const end = AgEvent.parse({ type: "ui.surface.end", seq: 4, surfaceId: "s1" });
-
-    for (const ev of [start, update, dataModelPush, end]) {
-      const wired = AgEvent.parse(toWire(ev));
-      expect(wired).toEqual(ev); // byte-identical through the wire projection
-    }
-    if (start.type !== "ui.surface.start") throw new Error("expected ui.surface.start");
-    expect(start.catalogId).toBe("cat-a2ui-v1"); // catalogId round-trips by reference
-    expect(start.components).toEqual(components); // opaque payload verbatim, incl. id:"root"
-
-    // These events are LIVE-ONLY / non-folding (SPEC §5/§9) — COVERED-BY
-    // reduce.test.ts:1953 "(f) live-only events (…/ui.surface.start/…) produce
-    // NO change" for the no-fold half of this claim (not re-asserted here).
-  });
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1587,7 +2017,6 @@ describe("§5.0 INV-MSG — a delta event into a sealed message is a reduce()-er
   const cases: Array<{ name: string; opener: Record<string, unknown>; delta: Record<string, unknown> }> = [
     { name: "text.delta", opener: { type: "text.start", id: "b1", turnId: "t1" }, delta: { type: "text.delta", id: "b1", delta: "late" } },
     { name: "reasoning.delta", opener: { type: "reasoning.start", id: "r1", turnId: "t1" }, delta: { type: "reasoning.delta", id: "r1", delta: "late" } },
-    { name: "reasoning.opaque.delta", opener: { type: "reasoning.start", id: "r1", turnId: "t1" }, delta: { type: "reasoning.opaque.delta", id: "r1", delta: "late" } },
     { name: "tool.args.delta", opener: { type: "tool.start", toolCallId: "c1", name: "echo", turnId: "t1" }, delta: { type: "tool.args.delta", toolCallId: "c1", delta: "{}" } },
   ];
 
@@ -1631,11 +2060,23 @@ describe("§10.22 — forward-compatible ingest (draft.4): an ignored well-forme
     });
   }
 
-  // (f) an unknown block type nested in a known carrier stubs the whole carrier (§12: a new block type reaches only a
-  // client that declares it; a consumer below that stubs the event and keeps its seq slot).
-  it("(f) a tool.done whose content holds an unknown block type is stubbed whole: one ext.agjson.ignored at its seq, the call has no outcome, no resync", () => {
+  // (f) the content[] of a tool.done is read element by element (§0.2): an element of an unknown block type is
+  // omitted and the event's body does not fail by it; every other member is kept as received.
+  it("(f) a tool.done whose content holds an unknown block type beside a known one keeps its seq and its outcome with the known block alone: no ext.agjson.ignored, no resync", () => {
     const start = { type: "tool.start", seq: 2, turnId: "t1", toolCallId: "c1", name: "t" };
-    const done = { type: "tool.done", seq: 3, turnId: "t1", toolCallId: "c1", content: [{ type: "zz" }], outcome: "ok" };
+    const done = { type: "tool.done", seq: 3, turnId: "t1", toolCallId: "c1", content: [{ type: "zz" }, { type: "text", text: "kept" }], outcome: "ok" };
+    const out = ingestAgEvents([...S_HEAD, start, done, ...S_TAIL(4)] as unknown as JsonValue[]);
+    expect(out.filter((e) => e.type === "ext.agjson.ignored")).toHaveLength(0);
+    expect(out.find((e) => e.type === "tool.done")).toMatchObject({ seq: 3, toolCallId: "c1", outcome: "ok", content: [{ type: "text", text: "kept" }] });
+    const r = reduce(out);
+    expect(r.needsResync).toBe(false);
+    const blocks = r.result.messages.flatMap((m) => m.content as Array<Record<string, unknown>>);
+    expect(blocks.find((b) => b["type"] === "tool-result" && b["toolCallId"] === "c1")).toMatchObject({ outcome: "ok", content: [{ type: "text", text: "kept" }] });
+  });
+  // The control of (f): a failure in another member of the same event leaves the event rule in force.
+  it("(f, control) the same tool.done with an undefined outcome is passed over whole: one ext.agjson.ignored at its seq, no result lands", () => {
+    const start = { type: "tool.start", seq: 2, turnId: "t1", toolCallId: "c1", name: "t" };
+    const done = { type: "tool.done", seq: 3, turnId: "t1", toolCallId: "c1", content: [{ type: "zz" }], outcome: "zz" };
     const out = ingestAgEvents([...S_HEAD, start, done, ...S_TAIL(4)] as unknown as JsonValue[]);
     const ignored = out.filter((e) => e.type === "ext.agjson.ignored") as unknown as Array<Record<string, unknown>>;
     expect(ignored).toHaveLength(1);
@@ -1644,8 +2085,6 @@ describe("§10.22 — forward-compatible ingest (draft.4): an ignored well-forme
     const r = reduce(out);
     expect(r.needsResync).toBe(false);
     const blocks = r.result.messages.flatMap((m) => m.content as Array<Record<string, unknown>>);
-    const call = blocks.find((b) => b["type"] === "tool-call" && b["toolCallId"] === "c1") as Record<string, unknown> | undefined;
-    expect(call, "the call opened").toBeDefined();
     expect(blocks.some((b) => b["type"] === "tool-result" && b["toolCallId"] === "c1"), "no result landed").toBe(false);
   });
   // (g) an undefined value in a closed set nested in the terminal stubs the terminal; the turn does not close.
@@ -1905,7 +2344,9 @@ describe("§10.25 — framework pause and completion closure: a pause closes pau
     expect(new Set(terms.map((t) => turnOf(t.ev))).size).toBe(2);
   });
 
-  // answer-id leg (§8.0 item 26): one ask per pending adk_request_* call, toolCallId = that call's id, kind per the family.
+  // answer-id leg (§8.0 item 26): one ask per pending adk_request_* call, which holds that call's id, kind per the family.
+  type HeldAsk = { toolCallId?: string; metadata?: { requestCallId?: string } };
+  const requestId = (a: HeldAsk): string | undefined => a.metadata?.requestCallId ?? a.toolCallId;
   const reservedCalls = (v: unknown, acc: Map<string, { name: string; args: Record<string, unknown> }> = new Map()) => {
     if (Array.isArray(v)) v.forEach((x) => reservedCalls(x, acc));
     else if (v !== null && typeof v === "object") {
@@ -1923,15 +2364,15 @@ describe("§10.25 — framework pause and completion closure: a pause closes pau
     return schema !== null && typeof schema === "object" ? "form" : "text";
   };
   for (const name of PAUSE) {
-    it(`(answer-id) ${name}: one hitl.ask per pending adk_request_* call; toolCallId is that call's id; kind per §8.0 item 26; the paused asks[] name the same ids`, () => {
+    it(`(answer-id) ${name}: one hitl.ask per pending adk_request_* call, with that call's id; kind per §8.0 item 26; the paused asks[] name the same ids`, () => {
       const reserved = reservedCalls(natives(name));
       expect(reserved.size).toBeGreaterThan(0);
       const tagged = run(name);
-      const asks = tagged.filter((t) => t.ev.type === "hitl.ask").map((t) => t.ev as unknown as { toolCallId?: string; kind: string });
-      expect(asks.map((a) => a.toolCallId).sort()).toEqual([...reserved.keys()].sort());
-      for (const a of asks) expect(a.kind, a.toolCallId).toBe(kindFor(reserved.get(a.toolCallId!)!));
+      const asks = tagged.filter((t) => t.ev.type === "hitl.ask").map((t) => t.ev as unknown as HeldAsk & { kind: string });
+      expect(asks.map(requestId).sort()).toEqual([...reserved.keys()].sort());
+      for (const a of asks) expect(a.kind, requestId(a)).toBe(kindFor(reserved.get(requestId(a)!)!));
       const [term] = assertClosure(tagged);
-      const paused = ((term!.ev as { outcome: { asks?: Array<{ toolCallId?: string }> } }).outcome.asks ?? []).map((a) => a.toolCallId).sort();
+      const paused = ((term!.ev as { outcome: { asks?: HeldAsk[] } }).outcome.asks ?? []).map(requestId).sort();
       expect(paused).toEqual([...reserved.keys()].sort());
     });
   }
@@ -2200,15 +2641,15 @@ describe("§10.24(adk) + §10.23(adk) — the ADK failure envelope and the unmap
     }
   };
   for (const hostCompleted of [false, true]) {
-    it(`the pending literal on an event that names no call, beside a settled response and followed by the confirmation request → no error for the gated call, one approval ask on the request call's id, paused close — host completion ${hostCompleted ? "fed" : "not fed"}`, () => {
+    it(`the pending literal on an event that names no call, beside a settled response and followed by the confirmation request → no result for the gated call while its ask waits, one approval ask on that call, which names the request call, paused close — host completion ${hostCompleted ? "fed" : "not fed"}`, () => {
       const out = driveHost([twoCallsEv("list_files"), twoAnswersEv("list_files", { files: ["x"] }, { requestedToolConfirmations: {}, requestedAuthConfigs: {} }), requestEv()], hostCompleted);
-      expectNoErrorShape(donesOf(out, CALL), "the gated call");
+      expect(donesOf(out, CALL), "a call whose ask waits has no tool.done").toHaveLength(0);
       const second = donesOf(out, CALL2);
       expect(second).toHaveLength(1);
       expect(second[0]!["outcome"]).toBe("ok");
       const asks = (out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "hitl.ask");
       expect(asks).toHaveLength(1);
-      expect(asks[0]).toMatchObject({ kind: "approval", toolCallId: REQ });
+      expect(asks[0]).toMatchObject({ kind: "approval", toolCallId: CALL, metadata: { requestCallId: REQ } });
       const terminals = (out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error");
       expect(terminals).toHaveLength(1);
       expect(terminals[0]!["type"]).toBe("turn.done");
@@ -2217,11 +2658,28 @@ describe("§10.24(adk) + §10.23(adk) — the ADK failure envelope and the unmap
       expect(outcome.asks.map((a) => a["askId"])).toEqual([asks[0]!["askId"]]);
       expect(out[out.length - 1]).toBe(terminals[0]);
     });
-    it(`the pending literal with no confirmation request following → no error for that call — host completion ${hostCompleted ? "fed" : "not fed"}`, () => {
+    it(`the pending literal in a response that carries no id, with no confirmation request following → no error for that call — host completion ${hostCompleted ? "fed" : "not fed"}`, () => {
       const finalText = { invocationId: "inv1", author: "agent", content: { role: "model", parts: [{ text: "Waiting for your approval." }] }, partial: false, turnComplete: true, finishReason: "STOP" } as unknown as AdkEvent;
-      const out = driveHost([callEv(), answerEv({ error: PENDING }, { actions: { requestedToolConfirmations: {}, requestedAuthConfigs: {} } }), finalText], hostCompleted);
-      expectNoErrorShape(donesOf(out, CALL), "the call");
+      const namelessCall = { invocationId: "inv1", author: "agent", content: { role: "model", parts: [{ functionCall: { name: "lookup", args: { q: "x" } } }] }, partial: false } as unknown as AdkEvent;
+      const nameless = { invocationId: "inv1", author: "agent", content: { role: "user", parts: [{ functionResponse: { name: "lookup", response: { error: PENDING } } }] }, actions: { requestedToolConfirmations: {}, requestedAuthConfigs: {} } } as unknown as AdkEvent;
+      const out = driveHost([namelessCall, nameless, finalText], hostCompleted);
+      const dones = (out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "tool.done");
+      expectNoErrorShape(dones, "the call");
       expect((out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "hitl.ask")).toHaveLength(0);
+    });
+  }
+  for (const hostCompleted of [false, true]) {
+    it(`the confirmation placeholder on an event that names the call, in a run that never holds the confirmation request — host completion ${hostCompleted ? "fed → one error result for the call before the close, which names no ask about it" : "not fed → no result for the call and no paused close about it"}`, () => {
+      const out = driveHost([callEv(), answerEv({ error: PENDING }, { actions: { requestedToolConfirmations: { [CALL]: { hint: "approve?", confirmed: false } } } })], hostCompleted) as unknown as Array<Record<string, unknown>>;
+      const at = out.findIndex((e) => e["type"] === "tool.done" && e["toolCallId"] === CALL);
+      const close = out.findIndex((e) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error");
+      expect(out.filter((e) => e["type"] === "tool.done" && e["toolCallId"] === CALL)).toHaveLength(hostCompleted ? 1 : 0);
+      if (hostCompleted) {
+        expect(out[at]).toMatchObject({ outcome: "error" });
+        expect(at).toBeLessThan(close);
+      }
+      const named = (out[close]!["outcome"] as { asks?: Array<Record<string, unknown>> } | undefined)?.asks ?? [];
+      expect(named.filter((a) => a["toolCallId"] === CALL)).toEqual([]);
     });
   }
   it("the pending literal beside a credential placeholder whose event names only the other call → no outcome error for either call", () => {
@@ -2229,11 +2687,9 @@ describe("§10.24(adk) + §10.23(adk) — the ADK failure envelope and the unmap
       twoCallsEv("read_mail"),
       { invocationId: "inv1", author: "agent", content: { role: "user", parts: [{ functionResponse: { name: "delete_file", response: { error: PENDING }, id: CALL } }, { functionResponse: { name: "read_mail", response: { status: "pending auth" }, id: CALL2 } }] }, actions: { requestedAuthConfigs: { [CALL2]: { authScheme: { type: "apiKey", name: "X-Key", in: "header" }, credentialKey: "k" } }, requestedToolConfirmations: {} } } as unknown as AdkEvent,
     ]);
-    for (const id of [CALL, CALL2]) {
-      const dones = donesOf(out, id);
-      expect(dones.length, id).toBeGreaterThan(0);
-      for (const d of dones) expect(d["outcome"], id).not.toBe("error");
-    }
+    // Both are held: a cut stream gives neither a result.
+    for (const id of [CALL, CALL2]) expect(donesOf(out, id), id).toHaveLength(0);
+    expect((out as unknown as Array<Record<string, unknown>>).filter((e) => e["type"] === "tool.done" && e["outcome"] === "error")).toHaveLength(0);
   });
   it("the pending literal beside CONFIRMATION_REJECTED in error_code, and in errorCode, on an event that names no call → denied with no errorText, no isError and no errorCode (rc.7, §8.0 item 25 (b))", () => {
     for (const response of [{ error: PENDING, error_code: "CONFIRMATION_REJECTED" }, { error: PENDING, errorCode: "CONFIRMATION_REJECTED" }]) {
@@ -2389,6 +2845,8 @@ describe("§10.23(openai) — an unmapped OpenAI finish reason → fallback + fi
         rawModel({ type: "response.created", response: { id: "resp_u" } }),
         rawModel({ type: "response.output_text.delta", item_id: "msg_u", delta: "hi" }),
         rawModel({ type: "response.completed", response: { id: "resp_u", status: "completed", incomplete_details: { reason: raw } } }),
+        // The run's turn closes on the host's completion event (§8.0 item 14), not on a response's terminal.
+        { type: OPENAI_HOST_COMPLETE } as unknown as JsonValue,
       ].flatMap((f) => n.push(f)).concat(n.flush());
       for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
       expect(out.find((e) => e.type === "turn.done")).toMatchObject({ finishReason: "unknown", finishReasonRaw: raw });
@@ -2899,24 +3357,43 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
   };
   const T1 = { type: "text", text: "a", zzKey: "k" };
   const U = { type: "zz" };
-  const TR = { type: "tool-result", toolCallId: "c1", content: [{ type: "text", text: "r" }, { type: "zz" }] };
+  const T3 = { type: "text", text: "r" };
+  const TR = { type: "tool-result", toolCallId: "c1", outcome: "error", content: [T3, { type: "zz" }] };
   const T2 = { type: "text", text: "b" };
   const M = { id: "m", role: "assistant", zzTop: 1, usage: { inputTokens: 10, outputTokens: 5, zzCounter: 3 }, content: [T1, U, TR, T2] };
 
-  it("(a1-a4) the stored message reads as content [T1, T2] with unknown fields intact, exactly two reports (U at [content,1], TR at [content,2]), reinsertion reproduces it, and the input is not mutated", () => {
+  it("(a1-a4) the stored message reads as content [T1, TR', T2], TR' being TR with content [T3] and every other member intact, with unknown fields intact, exactly two reports (U at [content,1], the unknown block at [content,2,content,1]), inserting them in the order reported reproduces it, and the input is not mutated", () => {
     const input = structuredClone(M);
     const before = structuredClone(M);
     const r = readStoredAgMessage(input);
     const v = r.value as unknown as Record<string, unknown>;
-    expect(isDeepStrictEqual(v["content"], [T1, T2])).toBe(true);
+    expect(isDeepStrictEqual(v["content"], [T1, { ...TR, content: [T3] }, T2])).toBe(true);
     expect(v["zzTop"]).toBe(1);
     expect((v["usage"] as Record<string, unknown>)["zzCounter"]).toBe(3);
     expect(r.reports).toEqual([
       { path: ["content", 1], ignoredType: "zz", raw: U },
-      { path: ["content", 2], ignoredType: "tool-result", raw: TR },
+      { path: ["content", 2, "content", 1], ignoredType: "zz", raw: { type: "zz" } },
     ]);
-    expect(isDeepStrictEqual({ ...v, content: reinsert(v["content"] as unknown[], r.reports) }, before)).toBe(true);
+    // Each report goes back at its own path, in the order reported.
+    const back = structuredClone(v) as Record<string, unknown>;
+    for (const report of r.reports) {
+      let at: unknown = back;
+      for (const key of report.path.slice(0, -1)) at = (at as Record<string | number, unknown>)[key];
+      (at as unknown[]).splice(report.path.at(-1) as number, 0, report.raw);
+    }
+    expect(isDeepStrictEqual(back, before)).toBe(true);
     expect(isDeepStrictEqual(input, before)).toBe(true);
+  });
+
+  it("(a1-a4, the result's own member) the same record with the tool-result's outcome set to an undefined value reads with content [T1, T2] and reports the tool-result whole at [content,2]", () => {
+    const bad = { ...TR, outcome: "zz" };
+    const r = readStoredAgMessage({ ...structuredClone(M), content: [T1, U, bad, T2] });
+    const v = r.value as unknown as Record<string, unknown>;
+    expect(isDeepStrictEqual(v["content"], [T1, T2])).toBe(true);
+    expect(r.reports).toEqual([
+      { path: ["content", 1], ignoredType: "zz", raw: U },
+      { path: ["content", 2], ignoredType: "tool-result", raw: bad },
+    ]);
   });
 
   it("(a5) memory records: [R1, R2 scope 'zz', R3] reads as [R1, R3] with unknown fields intact and one report at [1]; reinsertion reproduces the array", () => {
@@ -2971,6 +3448,8 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
   });
 
   const ENV = { protocol: "agjson", version: AGJSON_VERSION, threadId: "th", turnId: "t" };
+  // A send that carries answers names the input they are for.
+  const SEND = { ...ENV, kind: "send", inputId: "in-2", forInputId: "in-1" };
   const start = (extra: Record<string, unknown>) => ({ ...ENV, kind: "start", messages: [], ...extra });
   const reject = (raw: unknown) => {
     const r = checkAgInput(raw);
@@ -2978,7 +3457,7 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
   };
 
   it("(b1-b4) an undefined closed-set value rejects the whole input with unknown-value at its path", () => {
-    expect(reject({ ...ENV, kind: "resume", answers: [{ askId: "a", status: "resolved" }, { askId: "b", status: "zz" }] })).toEqual({ code: "unknown-value", path: ["answers", 1, "status"] });
+    expect(reject({ ...SEND, answers: [{ askId: "a", status: "resolved" }, { askId: "b", status: "zz" }] })).toEqual({ code: "unknown-value", path: ["answers", 1, "status"] });
     expect(reject({ ...ENV, kind: "zz" })).toEqual({ code: "unknown-value", path: ["kind"] });
     expect(reject(start({ run: { reasoning: { mode: "zz" } } }))).toEqual({ code: "unknown-value", path: ["run", "reasoning", "mode"] }); // effort is an open string since draft.8
     expect(reject(start({ messages: [{ id: "u1", role: "user", content: [{ type: "text", text: "hi" }, { type: "zz" }] }] }))).toEqual({ code: "unknown-value", path: ["messages", 0, "content", 1, "type"] });
@@ -2986,7 +3465,7 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
 
   it("(b5-b7) a missing value or a value of the wrong JSON type is malformed", () => {
     expect(reject({ ...ENV, kind: 9 }).code).toBe("malformed");
-    expect(reject({ ...ENV, kind: "resume", answers: [{ askId: "a" }] })).toEqual({ code: "malformed", path: ["answers", 0, "status"] });
+    expect(reject({ ...SEND, answers: [{ askId: "a" }] })).toEqual({ code: "malformed", path: ["answers", 0, "status"] });
     expect(reject(start({ capabilities: { hitl: { grantModes: {} } } }))).toEqual({ code: "malformed", path: ["capabilities", "hitl", "grantModes"] });
     // draft.4 §3/§6: viewMessageTurns is a boolean; an MCP-shaped modalities object where it belongs is malformed at the member
     expect(reject(start({ capabilities: { uiResources: { viewMessageTurns: { text: {} } } } }))).toEqual({ code: "malformed", path: ["capabilities", "uiResources", "viewMessageTurns"] });
@@ -3040,8 +3519,12 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
     expect(reject(start({ messages: [{ id: "u1", role: "user", content: [{ type: "text" }, { type: "zz", text: 5 }] }] }))).toEqual({ code: "malformed", path: ["messages", 0, "content", 0, "text"] });
     // b16: an undefined value in a frozen closed set is still unknown-value
     expect(reject(start({ messages: [{ id: "u1", role: "zz", content: [] }] }))).toEqual({ code: "unknown-value", path: ["messages", 0, "role"] });
-    // b17: a wrong JSON type inside an MCP Apps view interaction is malformed at its own member
-    const r17 = checkAgInput({ ...ENV, kind: "resume", uiActions: [{ surfaceId: "s1", surface: "mcp-app", method: "ui/open-link", params: { url: 5 } }] });
+    // b17: a wrong JSON type inside an MCP Apps view interaction is malformed at its own member. No kind of input of
+    // this revision carries one: it rides a `resume` of the revision before, which a receiver that serves it judges
+    // by that revision's schema.
+    const earlier = { ...ENV, version: "1.0.0-rc.9", kind: "resume", uiActions: [{ surfaceId: "s1", surface: "mcp-app", method: "ui/open-link", params: { url: 5 } }] };
+    const r17 = checkAgInput(earlier, { serves: ["1.0.0-rc.9"] });
+    expect(reject(earlier)).toEqual({ code: "unknown-value", path: ["kind"] }); // a receiver that does not serve it
     expect(r17.ok).toBe(false);
     if (!r17.ok) {
       expect(r17.code).toBe("malformed");
@@ -3050,9 +3533,9 @@ describe("§10.29 — forward-compatible records and inputs (draft.4; §0.2 stor
   });
 
   it("(b9-b10) unknown fields on an answer and in capabilities (top-level and nested) are accepted and returned intact", () => {
-    const resume = { ...ENV, kind: "resume", answers: [{ askId: "a", status: "resolved", zzExtra: { k: 1 } }] };
-    const r1 = checkAgInput(structuredClone(resume));
-    expect(r1.ok && isDeepStrictEqual(r1.input, resume)).toBe(true);
+    const answered = { ...SEND, answers: [{ askId: "a", status: "resolved", zzExtra: { k: 1 } }] };
+    const r1 = checkAgInput(structuredClone(answered));
+    expect(r1.ok && isDeepStrictEqual(r1.input, answered)).toBe(true);
     const caps = start({ capabilities: { zzTop: true, hitl: { ask: true, zzNested: [1] } } });
     const r2 = checkAgInput(structuredClone(caps));
     expect(r2.ok && isDeepStrictEqual(r2.input, caps)).toBe(true);
@@ -3382,7 +3865,7 @@ describe("§10.23(claude) — an unmapped Claude stop_reason → fallback + fini
     permission_denials: [], uuid: "00000000-0000-0000-0000-000000000002", session_id: "sess_c23",
   });
   const drive = (stop: string | null): AgEvent[] => {
-    const n = createClaudeNormalizer();
+    const n = createClaudeNormalizer({ ...CARRY_ALL, carryErrorText: false });
     const out = [...n.push(result(stop) as never), ...n.flush()];
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
     return out;
@@ -3673,7 +4156,7 @@ describe("§10.40 — flush honesty (draft.4; §5.0 INV-FLUSH)", () => {
     : fw === "adk" ? createAdkNormalizer({ invokeId: "adk" })
     : fw === "vercel" ? createVercelNormalizer({ invokeId: "vercel" })
     : fw === "pi" ? overPiRecords(createPiNormalizer({ invokeId: "pi" })) // a Pi recording holds each event beside its abort-signal state
-    : createClaudeNormalizer({ carryErrorText: true, carryAgentInstructions: true, invokeId: "claude" });
+    : createClaudeNormalizer({ ...CARRY_ALL, invokeId: "claude" });
 
   it("(sweep) every prefix of every corpus native, flushed: only lifecycle closes, message.end, non-success terminals and ext carries (before the terminals); never a success turn.done or content; every opened turn folds to an outcome", () => {
     const corpus = new URL("../corpus/", import.meta.url);
@@ -4256,7 +4739,7 @@ describe("§10.45 — host records are side metadata (draft.5; §2.1)", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("§10.46 — OpenAI handoff round release (draft.5; §8.0 item 14)", () => {
-  it("(golden) handoff-parallel-gpt6sol: no resync, no turn.abort; the source turn closes success with usage on its turn.done and none on its message.end; the ignored transfer keeps a tool.start with no tool.done and one ext.openai.dropped-call before the source terminal", () => {
+  it("(golden) handoff-parallel-gpt6sol: no resync, no turn.abort; the run's turn closes success with usage on its turn.done, and the response's message.end before it carries that response's usage; the ignored transfer keeps a tool.start with no tool.done and one ext.openai.dropped-call before the source terminal", () => {
     const evs = JSON.parse(readFileSync(new URL("../corpus/handoff-parallel-gpt6sol/openai.agjson.json", import.meta.url), "utf8")) as Array<Record<string, unknown>>;
     expect(evs.some((e) => e["type"] === "turn.abort")).toBe(false);
     const folded = reduce(ingestAgEvents(evs as unknown as JsonValue[]));
@@ -4276,12 +4759,12 @@ describe("§10.46 — OpenAI handoff round release (draft.5; §8.0 item 14)", ()
     expect(terminal?.["usage"]).toBeDefined();
     expect((carries[0]?.["seq"] as number) < (terminal?.["seq"] as number)).toBe(true);
     const end = evs.filter((e) => e["type"] === "message.end" && (e["seq"] as number) < (terminal?.["seq"] as number)).at(-1) as Record<string, unknown> | undefined;
-    expect(end?.["usage"]).toBeUndefined();
+    expect(end?.["usage"]).toBeDefined();
     expect(folded.result.turns.find((t) => t.turnId === sourceTurn)?.outcome?.type).toBe("success");
     expect(folded.result.turns.every((t) => t.outcome?.type === "success")).toBe(true);
   });
 
-  it("(failed-transfer) two-transfers-first-fails: in the push that consumes c1's executed tool_output — c1's tool.done, the source round's message.end without usage, one turn.done{success, U} for the source turn — before the next response's turn.start; no tool.done for c2; flush names nothing of the source round; the fold has no resync and c2 as a tool-call with no tool-result", () => {
+  it("(failed-transfer) two-transfers-first-fails: in the push that consumes c1's executed tool_output — c1's tool.done, then the source response's message.end with usage U, and no terminal for the run's turn — before the next response's message.start; no tool.done for c2; flush emits no terminal; the fold has no resync and c2 as a tool-call with no tool-result", () => {
     // The stream @openai/agents-core 0.22.0 builds when the first of two
     // transfers fails into its handoff's errorFunction: c1 and c2 in one
     // response with usage U, handoff_requested c1, c1's tool_output stamped
@@ -4316,27 +4799,21 @@ describe("§10.46 — OpenAI handoff round release (draft.5; §8.0 item 14)", ()
     const at = batches[outAt]!;
     const iDone = at.findIndex((e) => e["type"] === "tool.done" && e["toolCallId"] === "c1");
     const iEnd = at.findIndex((e) => e["type"] === "message.end" && e["id"] === sourceMsg);
-    const iTurn = at.findIndex((e) => e["type"] === "turn.done" && e["turnId"] === sourceTurn);
     expect(iDone).toBeGreaterThanOrEqual(0);
     expect(iEnd).toBeGreaterThan(iDone);
-    expect(iTurn).toBeGreaterThan(iEnd);
-    expect(at[iEnd]).not.toHaveProperty("usage");
-    const terminals = all.filter((e) => (e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error") && e["turnId"] === sourceTurn);
-    expect(terminals).toHaveLength(1);
-    expect(terminals[0]).toBe(at[iTurn]);
-    expect((terminals[0]!["outcome"] as { type?: string }).type).toBe("success");
-    expect(terminals[0]!["usage"]).toEqual(U);
+    expect(at[iEnd]!["usage"]).toEqual(U);
+    // no terminal for the run's turn in that push: the turn stays open for the next response
+    const isTerminal = (e: Record<string, unknown>) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error";
+    expect(at.filter((e) => isTerminal(e) && e["turnId"] === sourceTurn)).toEqual([]);
     expect(all.filter((e) => e["type"] === "message.end" && e["id"] === sourceMsg)).toHaveLength(1);
 
-    // all before the next response's turn.start
-    const turnStarts = all.filter((e) => e["type"] === "turn.start");
-    const nextTurn = turnStarts[turnStarts.findIndex((e) => e["turnId"] === sourceTurn) + 1]?.["turnId"];
-    expect(typeof nextTurn).toBe("string");
-    expect(nextTurn).not.toBe(sourceTurn);
-    expect(batches.slice(0, outAt + 1).flat().filter((e) => e["type"] === "turn.start" && e["turnId"] === nextTurn)).toEqual([]);
+    // all before the next response's message.start, which the same turn holds
+    const nextStart = all.findIndex((e) => e["type"] === "message.start" && e["id"] !== sourceMsg && e["turnId"] === sourceTurn);
+    expect(nextStart).toBeGreaterThan(all.indexOf(at[iEnd]!));
+    expect(all.filter((e) => e["type"] === "turn.start" && e["turnId"] === sourceTurn)).toHaveLength(1);
 
     expect(all.filter((e) => e["type"] === "tool.done" && e["toolCallId"] === "c2")).toEqual([]);
-    expect(flushed.filter((e) => e["turnId"] === sourceTurn || e["forTurnId"] === sourceTurn || e["messageId"] === sourceMsg || (e["type"] === "message.end" && e["id"] === sourceMsg))).toEqual([]);
+    expect(flushed.filter(isTerminal)).toEqual([]);
 
     const folded = reduce(ingestAgEvents(all as unknown as JsonValue[]));
     expect(folded.needsResync).toBe(false);
@@ -4650,7 +5127,7 @@ describe("§10.50 — cache-inclusive inputTokens and per-object usage scope (dr
     permission_denials: [], uuid: "00000000-0000-0000-0000-00000000a501", session_id: SESSION,
   });
   const drive = (frames: unknown[]): AgEvent[] => {
-    const n = createClaudeNormalizer();
+    const n = createClaudeNormalizer({ ...CARRY_ALL, carryErrorText: false });
     return [...frames.flatMap((f) => n.push(f as JsonValue)), ...n.flush()];
   };
   const terminalUsage = (evs: AgEvent[]): Array<Record<string, unknown>> =>
@@ -4823,8 +5300,8 @@ const rToolResult = (toolId: string, extra: Record<string, unknown>) => ({
   type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: toolId, content: "Blocked by hook", is_error: true }] },
   parent_tool_use_id: null, uuid: "00000000-0000-0000-0000-0000000000r2", session_id: "sess_s10_remedy", ...extra,
 });
-const rDrive = (frames: unknown[]): AgEvent[] => {
-  const n = createClaudeNormalizer();
+const rDrive = (frames: unknown[], more: { carryOriginal?: boolean } = {}): AgEvent[] => {
+  const n = createClaudeNormalizer({ ...CARRY_ALL, carryErrorText: false, ...more });
   return [...frames.flatMap((f) => n.push(f as JsonValue)), ...n.flush()];
 };
 const rFold = (evs: AgEvent[]): Reducer => { const r = new Reducer(); for (const e of evs) r.push(e); return r; };
@@ -4841,13 +5318,19 @@ describe("§10.52 — no provider credit token (draft.5; §13.10)", () => {
   const TOKEN = "TOKEN-SENTINEL";
   it("(claude) the token appears nowhere in the events or the fold at any depth; stop_details is carried less every token with recommended_model verbatim; the tool_result_meta remedy is carried less the key; a tool call's user-authored key of the same name survives", () => {
     const STOP = { type: "refusal", category: "bio", explanation: "p", recommended_model: "m", fallback_credit_token: TOKEN, deep: { fallback_credit_token: TOKEN } };
-    const evs = rDrive([
+    const frames = [
       rAssistant("msg_r_stop", [{ type: "text", text: "declined", citations: null }], {}, { stop_details: STOP, stop_reason: "refusal" }),
       rResult("refusal"),
       rToolUse("toolu_rm"),
       rToolResult("toolu_rm", { tool_result_meta: [{ id: "toolu_rm", remedy: { kind: "zz", fallback_credit_token: TOKEN } }] }),
       rToolUse("toolu_rc", { fallback_credit_token: "user-data" }),
-    ]);
+    ];
+    // By default a normalizer carries the members of a native record that it names (§12); the token is in neither form.
+    const named = rDrive(frames);
+    expect(JSON.stringify(named)).not.toContain(TOKEN);
+    expect(rFold(named).result().messages.find((m) => m.id === "msg_r_stop")?.messageMetadata).toEqual({ stop_details: { type: "refusal", category: "bio", explanation: "p", recommended_model: "m" } });
+    // Asked for the rest, it carries the native object, less every token.
+    const evs = rDrive(frames, { carryOriginal: true });
     expect(JSON.stringify(evs)).not.toContain(TOKEN);
     const r = rFold(evs); expect(r.needsResync).toBe(false);
     const res = r.result();
@@ -4859,7 +5342,8 @@ describe("§10.52 — no provider credit token (draft.5; §13.10)", () => {
     expect(call?.["input"]).toEqual({ fallback_credit_token: "user-data" });
   });
   it("(vercel) a finish step's providerMetadata.anthropic.stopDetails is carried on the step's message.metadata less every credit token at any depth; recommendedModel verbatim", () => {
-    const n = createVercelNormalizer();
+    // Asked for the rest, so that the native object is carried and not only the members the package names.
+    const n = createVercelNormalizer({ carryOriginal: true });
     const STOP = { type: "refusal", category: "bio", explanation: "p", recommendedModel: "m", fallback_credit_token: TOKEN, fallbackCreditToken: TOKEN, deep: { fallback_credit_token: TOKEN } };
     const parts: JsonValue[] = [
       { type: "start", messageId: "msg_v_stop" },
@@ -4922,7 +5406,8 @@ describe("§10.53 — reported-fix carriage and durability (draft.5; §8.0 item,
   const MIS = { error_type: "potentially_unintended_destructive_activity", detailed_explanation: "x", steer: { message: "y" }, future_key: { nested: true } };
   const raw = (event: JsonValue): JsonValue => ({ type: "raw_model_stream_event", data: { type: "model", event } });
   const legD = (mis: JsonValue | undefined): AgEvent[] => {
-    const n = createOpenaiNormalizer();
+    // Asked for the rest, so that M is carried and not only the members the package names.
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     const error: { [k: string]: JsonValue } = { message: "Misalignment policy violation", code: "misalignment_policy_violation" };
     if (mis !== undefined) error["misalignment"] = mis;
     const frames: JsonValue[] = [raw({ type: "response.created", response: { id: "resp_r_mis" } }), raw({ type: "response.output_text.delta", item_id: "msg_resp_r_mis", delta: "Deleting…" }), raw({ type: "response.failed", response: { id: "resp_r_mis", error } })];
@@ -5018,11 +5503,11 @@ describe("§10.54 — error-outcome retriable (draft.5; §4 AgOutcome, §5 turn.
 describe("§10.55 — host-supplied partition root (draft.5; §8.0 Partition root)", () => {
   const corpus = new URL("../corpus/", import.meta.url);
   const FACETS = [
-    { fw: "claude", make: (t: string) => createClaudeNormalizer({ carryErrorText: true, carryAgentInstructions: true, invokeId: "claude", threadId: t }) },
+    { fw: "claude", make: (t: string) => createClaudeNormalizer({ ...CARRY_ALL, invokeId: "claude", threadId: t }) },
     { fw: "openai", make: (t: string) => createOpenaiNormalizer({ invokeId: "openai", threadId: t }) },
     { fw: "adk", make: (t: string, hostCompleted: boolean) => createAdkNormalizer({ invokeId: "adk", threadId: t, ...(hostCompleted ? { hostCompletion: true } : {}) }) },
     { fw: "vercel", make: (t: string) => createVercelNormalizer({ invokeId: "vercel", threadId: t }) },
-    { fw: "pi", make: (t: string) => overPiRecords(createPiNormalizer({ invokeId: "pi", threadId: t, carryErrorText: true })) }, // a Pi recording holds each event beside its abort-signal state
+    { fw: "pi", make: (t: string) => overPiRecords(createPiNormalizer({ invokeId: "pi", threadId: t, carryErrorText: true, carryCost: true, carrySessionSettings: true, carryDiagnostics: true, carryOriginal: true })) }, // a Pi recording holds each event beside its abort-signal state
   ] as const;
   const goldensOf = (fw: string) => readdirSync(corpus).sort().filter((d) => existsSync(new URL(`${d}/${fw}.native.json`, corpus)) && existsSync(new URL(`${d}/${fw}.agjson.json`, corpus)));
   for (const f of FACETS) {
@@ -5305,6 +5790,7 @@ describe("§10.58 — block finish reason whatever the outcome (rc.1): exactly o
   const OA_USAGE = { input_tokens: 20, output_tokens: 6, total_tokens: 26 };
   const oaRefusal = (id: string) => ({ type: "message", id, role: "assistant", status: "completed", content: [{ type: "refusal", refusal: "I cannot help with that." }] });
   const oaLateRefusal = (id: string) => oaItem("message_output_created", { type: "message_output_item", rawItem: oaRefusal(id) });
+  const OA_HOST_COMPLETE = { type: OPENAI_HOST_COMPLETE } as unknown as JsonValue;
   const oaDrive = (natives: JsonValue[]): AgEvent[] => {
     const n = createOpenaiNormalizer({ invokeId: "inv_c10" });
     return [...natives.flatMap((e) => n.push(e)), ...n.flush()];
@@ -5319,13 +5805,18 @@ describe("§10.58 — block finish reason whatever the outcome (rc.1): exactly o
     blockChecks(evs, "turn_resp_c10_a", "safety_blocked", "openai-content-filter");
   });
 
-  it("(openai-refusal) a refusal round, response.completed before its message_output_created: one turn.done refusal, every event valid, a clean fold, the record's refusal", () => {
-    const evs = oaDrive([
+  it("(openai-refusal) a refusal response, response.completed before its message_output_created, closed by the host's completion: one turn.done refusal, every event valid, a clean fold, the record's refusal", () => {
+    const natives: JsonValue[] = [
       oaRaw({ type: "response.created", response: { id: "resp_c10_b" } }),
       oaRaw({ type: "response.completed", response: { id: "resp_c10_b", status: "completed", output: [oaRefusal("msg_c10_b")], usage: OA_USAGE } }),
       oaLateRefusal("msg_c10_b"),
-    ]);
-    blockChecks(evs, "turn_resp_c10_b", "refusal", "openai-refusal");
+    ];
+    // A response that holds a refusal alone does not close the run's turn by itself (§8.0 item 14, rule (b)):
+    // the host's completion event closes it, and without that event flush closes it, never as a success.
+    blockChecks(oaDrive([...natives, OA_HOST_COMPLETE]), "turn_resp_c10_b", "refusal", "openai-refusal");
+    const cut = oaDrive(natives);
+    expect(cut.filter((e) => e.type === "turn.done")).toEqual([]);
+    expect(cut.at(-1)).toMatchObject({ type: "turn.abort", turnId: "turn_resp_c10_b" });
   });
 
   it("(openai-refusal-incomplete) a refusal whose response also ends incomplete: cut at the token limit it closes with one turn.done refusal, filtered with one turn.done safety_blocked; the outcome is error either way and the finish reason is carried whatever the outcome", () => {
@@ -5345,8 +5836,8 @@ describe("§10.58 — block finish reason whatever the outcome (rc.1): exactly o
     }
   });
 
-  it("(openai-deferred) a refusal round deferred behind a pending call closes after that call's tool.done with one turn.done refusal, and the invoke's next round closes stop; every event valid, a clean fold", () => {
-    const evs = oaDrive([
+  it("(openai-deferred) a refusal response behind a pending call: the run's turn closes after that call's tool.done, on the host's completion, with one turn.done refusal; where a later response of the run closes the turn, the turn carries that response's stop; every event valid, a clean fold", () => {
+    const refusalBehindCall: JsonValue[] = [
       oaRaw({ type: "response.created", response: { id: "resp_c10_c" } }),
       oaRaw({ type: "response.output_item.added", item: { id: "fc_c10_c", type: "function_call", call_id: "call_c10_c", name: "echo", arguments: "" } }),
       oaRaw({ type: "response.completed", response: { id: "resp_c10_c", status: "completed", output: [oaRefusal("msg_c10_c")], usage: OA_USAGE } }),
@@ -5356,6 +5847,17 @@ describe("§10.58 — block finish reason whatever the outcome (rc.1): exactly o
         rawItem: { type: "function_call_result", name: "echo", callId: "call_c10_c", status: "completed", output: "ok" },
         output: "ok",
       }),
+    ];
+    const released = oaDrive([...refusalBehindCall, OA_HOST_COMPLETE]);
+    blockChecks(released, "turn_resp_c10_c", "refusal", "openai-deferred");
+    const iTool = released.findIndex((e) => e.type === "tool.done" && (e as { toolCallId?: string }).toolCallId === "call_c10_c");
+    const iDone = released.findIndex((e) => e.type === "turn.done" && (e as { turnId?: string }).turnId === "turn_resp_c10_c");
+    expect(iTool).toBeGreaterThanOrEqual(0);
+    expect(iDone).toBeGreaterThan(iTool);
+
+    // One turn holds the run's responses (§8.0 item 14): a later response that closes the turn gives it its own finish reason.
+    const wentOn = oaDrive([
+      ...refusalBehindCall,
       oaRaw({ type: "response.created", response: { id: "resp_c10_d" } }),
       oaRaw({ type: "response.output_text.delta", item_id: "msg_c10_d", delta: "fine" }),
       oaRaw({
@@ -5367,12 +5869,8 @@ describe("§10.58 — block finish reason whatever the outcome (rc.1): exactly o
         },
       }),
     ]);
-    blockChecks(evs, "turn_resp_c10_c", "refusal", "openai-deferred");
-    const iTool = evs.findIndex((e) => e.type === "tool.done" && (e as { toolCallId?: string }).toolCallId === "call_c10_c");
-    const iDone = evs.findIndex((e) => e.type === "turn.done" && (e as { turnId?: string }).turnId === "turn_resp_c10_c");
-    expect(iTool).toBeGreaterThanOrEqual(0);
-    expect(iDone).toBeGreaterThan(iTool);
-    blockChecks(evs, "turn_resp_c10_d", "stop", "openai-next-round");
+    expect(wentOn.filter((e) => e.type === "turn.start")).toHaveLength(1);
+    blockChecks(wentOn, "turn_resp_c10_c", "stop", "openai-later-response");
   });
 
   // Google ADK: a blocked final as ADK builds it (errorCode and finishReason, no content, no errorMessage),
@@ -5891,7 +6389,7 @@ describe("§10.69 — OpenAI refused computer action and screenshot bytes (rc.2)
     const d = dones[0]!;
     expect(d["outcome"]).toBe("ok");
     expect(deniedCount(out)).toBe(0);
-    const files = (d["content"] as Rec[]).filter((b) => b["type"] === "file");
+    const files = (d["content"] as Rec[]).filter((b) => b["type"] === "image");
     expect(files).toHaveLength(1);
     expectPngBytes(files[0]!, "executed");
     const meta = asRec(d["providerMetadata"]);
@@ -5903,7 +6401,7 @@ describe("§10.69 — OpenAI refused computer action and screenshot bytes (rc.2)
     expect(blocksOf(r.result(), "tool-result")).toHaveLength(1);
   });
 
-  it("§10.69(rejected-same-invoke): the refused round (output.providerData.approvalStatus rejected, no executionStatus) closes one tool.done denied for call_cu_1 with no isError, errorText or errorCode, the message as one text block before the file block, approvalStatus and message on providerMetadata; the fold holds the text once and no late-message", () => {
+  it("§10.69(rejected-same-invoke): the refused round (output.providerData.approvalStatus rejected, no executionStatus) closes one tool.done denied for call_cu_1 with no isError, errorText or errorCode, the message as one text block before the image block, approvalStatus and message on providerMetadata; the fold holds the text once and no late-message", () => {
     const natives = load("computer-safety-reject");
     const rejection = ((): Rec => {
       const hits: Rec[] = [];
@@ -5926,7 +6424,7 @@ describe("§10.69 — OpenAI refused computer action and screenshot bytes (rc.2)
     const content = d["content"] as Rec[];
     expect(content).toHaveLength(2);
     expect(content[0]).toMatchObject({ type: "text", text: message });
-    expect(content[1]!["type"]).toBe("file");
+    expect(content[1]!["type"]).toBe("image");
     expectPngBytes(content[1]!, "rejected");
     const meta = asRec(d["providerMetadata"]);
     expect(meta["approvalStatus"]).toBe("rejected");
@@ -6014,6 +6512,12 @@ describe("§10.70 — ADK client-abort close (rc.3): the INVOCATION_ABORTED seal
     const parts = isRec(content) && Array.isArray(content["parts"]) ? (content["parts"] as unknown[]) : [];
     return parts.flatMap((p) => (isRec(p) && isRec(p["functionResponse"]) && typeof p["functionResponse"]["id"] === "string" ? [p["functionResponse"]["id"] as string] : []));
   };
+  /** The ids of ADK's own calls, which ask a person something (`adk_request_*`). */
+  const helperCallIds = (natives: Rec[]): Set<string> => new Set(natives.flatMap((native) => {
+    const content = native["content"];
+    const parts = isRec(content) && Array.isArray(content["parts"]) ? (content["parts"] as unknown[]) : [];
+    return parts.flatMap((p) => (isRec(p) && isRec(p["functionCall"]) && String(p["functionCall"]["name"]).startsWith("adk_request_") && typeof p["functionCall"]["id"] === "string" ? [p["functionCall"]["id"] as string] : []));
+  }));
   const confirmationCallId = (natives: Rec[]): string | undefined => {
     for (const native of natives) {
       const content = native["content"];
@@ -6052,7 +6556,10 @@ describe("§10.70 — ADK client-abort close (rc.3): the INVOCATION_ABORTED seal
       const seal = natives[natives.length - 1]!;
       expect(seal["errorCode"], `${name}: the stream ends with the seal`).toBe(SEAL_CODE);
       expect(seal["errorMessage"], name).toBe(SEAL_MESSAGE);
-      const sealed = responsesOf(seal);
+      // §10 item 70 still counts a tool.done for ADK's own confirmation call. §8.0 item 26 allows no tool event for that call,
+      // and it stands; the wording of item 70 waits for its correction. So the call is left out of the count here.
+      const helpers = helperCallIds(natives);
+      const sealed = responsesOf(seal).filter((id) => !helpers.has(id));
       const { perNative, flushed, all, r } = drive(natives, name);
       const fromSeal = perNative[perNative.length - 1]!;
       const aborts = all.filter((e) => e.type === "turn.abort").map(asRec);
@@ -6109,7 +6616,7 @@ describe("§10.70 — ADK client-abort close (rc.3): the INVOCATION_ABORTED seal
       expect(outcome["type"], name).toBe("paused");
       const asks = outcome["asks"] as Rec[];
       expect(asks, `${name}: one pending ask`).toHaveLength(1);
-      expect(asks[0]!["toolCallId"], name).toBe(askId);
+      expect(asRec(asks[0]!["metadata"])["requestCallId"], name).toBe(askId);
       expect(r.needsResync, name).toBe(false);
     }
     for (const mode of ["none", "sse"] as const) {
@@ -6153,8 +6660,8 @@ describe("§10.65 — wire-selected prototypes at the decode (rc.1): an ext.* in
   const extPlanted = (v: string) => `{"type":"ext.vendor.x","seq":3,"__proto__":${v},"payload":{"k":{"__proto__":${v},"v":[{"__proto__":${v},"w":"s"}]},"__proto__":${v}}}`;
   const EXT_PLAIN = '{"type":"ext.vendor.x","seq":3,"payload":{"k":{"v":[{"w":"s"}]}}}';
   const requestPlanted = (v: string) =>
-    `{"protocol":"agjson","version":"${AGJSON_VERSION}","threadId":"th","turnId":"t","kind":"resume","__proto__":${v},"capabilities":{"__proto__":${v},"hitl":{"ask":true,"__proto__":${v}}},"answers":[{"askId":"a1","status":"resolved","__proto__":${v},"reply":{"__proto__":${v},"q":[{"__proto__":${v},"r":1}]}}]}`;
-  const REQUEST_PLAIN = `{"protocol":"agjson","version":"${AGJSON_VERSION}","threadId":"th","turnId":"t","kind":"resume","capabilities":{"hitl":{"ask":true}},"answers":[{"askId":"a1","status":"resolved","reply":{"q":[{"r":1}]}}]}`;
+    `{"protocol":"agjson","version":"${AGJSON_VERSION}","threadId":"th","turnId":"t","kind":"send","inputId":"in-2","forInputId":"in-1","__proto__":${v},"capabilities":{"__proto__":${v},"hitl":{"ask":true,"__proto__":${v}}},"answers":[{"askId":"a1","status":"resolved","__proto__":${v},"reply":{"__proto__":${v},"q":[{"__proto__":${v},"r":1}]}}]}`;
+  const REQUEST_PLAIN = `{"protocol":"agjson","version":"${AGJSON_VERSION}","threadId":"th","turnId":"t","kind":"send","inputId":"in-2","forInputId":"in-1","capabilities":{"hitl":{"ask":true}},"answers":[{"askId":"a1","status":"resolved","reply":{"q":[{"r":1}]}}]}`;
 
   for (const [leg, v] of VALUE_LEGS) {
     it(`(ext ${leg}) ingestAgEvent on an ext.vendor.x event with the member planted at the top level and at three depths of its payload returns the event, not a stub, with no own __proto__ at any depth, ordinary prototypes and the other members deep-equal the unplanted event's; the bare parse keeps the member`, () => {
@@ -6167,7 +6674,7 @@ describe("§10.65 — wire-selected prototypes at the decode (rc.1): an ext.* in
       expect(e).toEqual(JSON.parse(EXT_PLAIN));
       expect(ingestAgEvent(JSON.parse(EXT_PLAIN) as JsonValue)).toEqual(e);
     });
-    it(`(request ${leg}) checkAgInput on a resume AgInput with the member planted at the top level, inside capabilities and its hitl, and inside an answer and its reply, accepts it with no own __proto__ at any depth, ordinary prototypes and the input deep-equal the unplanted one; the bare parse keeps the member`, () => {
+    it(`(request ${leg}) checkAgInput on an AgInput that carries an answer, with the member planted at the top level, inside capabilities and its hitl, and inside an answer and its reply, accepts it with no own __proto__ at any depth, ordinary prototypes and the input deep-equal the unplanted one; the bare parse keeps the member`, () => {
       const planted = JSON.parse(requestPlanted(v)) as unknown;
       expect(protoOffenders(planted)).toEqual(["$.__proto__", "$.capabilities.__proto__", "$.capabilities.hitl.__proto__", "$.answers.0.__proto__", "$.answers.0.reply.__proto__", "$.answers.0.reply.q.0.__proto__"]);
       const r = checkAgInput(planted);
@@ -6465,7 +6972,7 @@ describe("§10.67 — terminal usage coverage (rc.1): a top-level turn.done's us
     expect(goldens).toBeGreaterThanOrEqual(81);
     expect(comparisons).toBeGreaterThan(0);
     // the disclosed population: pairs exist only where a message.end carries usage
-    expect(Object.keys(pairsBy).sort()).toEqual(["claude", "pi", "vercel"]);
+    expect(Object.keys(pairsBy).sort()).toEqual(["claude", "openai", "pi", "vercel"]);
     expect(fieldsCompared.has("toolUseInputTokens")).toBe(false);
     expect(bad).toEqual([]);
   });
@@ -6559,7 +7066,7 @@ describe("§8.0 item 17 + §2.2 — a client Stop (claude-agent-sdk): the interr
   /** Drives the real facet one frame at a time; every event producer-strict,
    *  a clean fold; `flushed` is what flush() added. */
   const drive = (frames: JsonValue[], tag: string): { evs: AgEvent[]; flushed: AgEvent[]; fold: ReturnType<typeof reduce> } => {
-    const n = createClaudeNormalizer({ carryErrorText: true, carryAgentInstructions: true, invokeId: "claude" });
+    const n = createClaudeNormalizer({ ...CARRY_ALL, invokeId: "claude" });
     const pushed = frames.flatMap((f) => n.push(f));
     const flushed = n.flush();
     const evs = [...pushed, ...flushed];
@@ -6737,7 +7244,7 @@ describe("§10.31 — ADK OAuth-flow shared-state entries (rc.4; §8.0 item 28(b
   };
   for (const name of ["wf-oauth", "wf-oauth-pkce"] as const) {
     for (const hostCompleted of [false, true]) {
-      it(`(adk-oauth-natives) ${name}, host completion ${hostCompleted ? "fed" : "not fed"}: one state.delta whose patch is {}; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere`, () => {
+      it(`(adk-oauth-natives) ${name}, host completion ${hostCompleted ? "fed" : "not fed"}: no state.delta; the state value only inside the ADK-issued authorization URI; the PKCE code verifier nowhere`, () => {
         const natives = load(name);
         expect(natives).toHaveLength(1);
         const native = natives[0]!;
@@ -6757,9 +7264,7 @@ describe("§10.31 — ADK OAuth-flow shared-state entries (rc.4; §8.0 item 28(b
         expect(verifierMatch !== null, `${name}: a PKCE code verifier is present only in the PKCE native`).toBe(name === "wf-oauth-pkce");
 
         const out = drive(natives, hostCompleted);
-        const deltas = out.filter((e) => e.type === "state.delta") as unknown as Rec[];
-        expect(deltas, `${name}: exactly one state.delta`).toHaveLength(1);
-        expect(deltas[0]!["patch"], `${name}: the patch`).toEqual({});
+        expect(out.filter((e) => e.type === "state.delta"), `${name}: every entry is left out, so no state.delta`).toHaveLength(0);
         const fold = reduce(out);
         expect(fold.needsResync, name).toBe(false);
         const eventsText = JSON.stringify(out);
@@ -6840,9 +7345,9 @@ describe("§10.31 — ADK's reserved session-state names (rc.6; §8.0 item 28(b)
   ];
   const reservedEntries = entries.filter(([k]) => reservedName(k));
   const keptEntries = entries.filter(([k]) => !reservedName(k));
-  const drive = (native: unknown): AgEvent[] => {
+  const drive = (native: unknown, options: { carryOriginal?: boolean } = {}): AgEvent[] => {
     const before = JSON.stringify(native);
-    const n = createAdkNormalizer();
+    const n = createAdkNormalizer(options);
     const out: AgEvent[] = [];
     expect(() => out.push(...n.push(native as never))).not.toThrow();
     out.push(...n.flush());
@@ -6859,7 +7364,7 @@ describe("§10.31 — ADK's reserved session-state names (rc.6; §8.0 item 28(b)
     expect(leaked(JSON.stringify(Object.fromEntries(keptEntries)))).toEqual([]);
   });
 
-  it("(adk-reserved-keys) six reserved-name entries beside seven near misses and an ordinary entry: a patch of exactly the near-miss and ordinary entries, each byte-identical; no planted leaf in an event or the fold; the event types of the native without them; reserved names alone give a patch of {}", () => {
+  it("(adk-reserved-keys) six reserved-name entries beside seven near misses and an ordinary entry: a patch of exactly the near-miss and ordinary entries, each byte-identical; no planted leaf in an event or the fold; the event types of the native without them; reserved names alone give no state.delta", () => {
     const recognised = (stateDelta: Rec) => ({
       invocationId: "inv_10_31_reserved",
       author: "agent",
@@ -6883,37 +7388,39 @@ describe("§10.31 — ADK's reserved session-state names (rc.6; §8.0 item 28(b)
     expect(out.map((e) => e.type)).toEqual(without.map((e) => e.type));
 
     const alone = drive(recognised(Object.fromEntries(reservedEntries)));
-    const aloneDeltas = alone.filter((e) => e.type === "state.delta") as unknown as Rec[];
-    expect(aloneDeltas).toHaveLength(1);
-    expect(aloneDeltas[0]!["patch"]).toEqual({});
+    expect(alone.filter((e) => e.type === "state.delta")).toHaveLength(0);
     expect(leaked(JSON.stringify(alone))).toEqual([]);
     expect(reduce(alone).needsResync).toBe(false);
   });
 
   for (const member of ["stateDelta", "state_delta"] as const) {
-    it(`(adk-reserved-unparsed) a native the normalizer cannot map, its map under actions.${member}: one unparsed event whose native is the pushed native less the reserved-name entries of that one map; temp:x, the near misses, the sibling member and the top-level state member ride; reserved names alone leave {}`, () => {
+    it(`(adk-reserved-unparsed) a native the normalizer cannot map, its map under actions.${member}: on request one unparsed event whose native is the pushed native less the reserved-name entries and temp:x of that one map; the near misses, the sibling member and the top-level state member ride; reserved names alone leave {}; unasked it carries no native`, () => {
       const unmappable = (map: Rec) => ({
         invocationId: 7,
         actions: { [member]: map, skipSummarization: true },
         state: { __adk_internal_a: "top-level-state-member-kept" },
       });
-      const withTemp: [string, unknown][] = [["temp:x", "temp-entry-kept"], ...entries];
+      const withTemp: [string, unknown][] = [["temp:x", "temp-entry-left-out"], ...entries];
       const native = unmappable(Object.fromEntries(withTemp));
-      const out = drive(native);
+      const out = drive(native, { carryOriginal: true });
       expect(out.filter((e) => e.type === "state.delta")).toHaveLength(0);
       const carried = out.filter((e) => e.type === "ext.google.unparsed") as unknown as Rec[];
       expect(carried).toHaveLength(1);
-      const expected = unmappable(Object.fromEntries(withTemp.filter(([k]) => !reservedName(k))));
+      const expected = unmappable(Object.fromEntries(keptEntries));
       expect(JSON.stringify(carried[0]!["native"])).toBe(JSON.stringify(expected));
       expect(leaked(JSON.stringify(out))).toEqual([]);
-      expect(JSON.stringify(out).includes("temp-entry-kept")).toBe(true);
+      expect(JSON.stringify(out).includes("temp-entry-left-out")).toBe(false);
       expect(JSON.stringify(out).includes("top-level-state-member-kept")).toBe(true);
 
-      const alone = drive(unmappable(Object.fromEntries(reservedEntries)));
+      const alone = drive(unmappable(Object.fromEntries(reservedEntries)), { carryOriginal: true });
       const aloneCarried = alone.filter((e) => e.type === "ext.google.unparsed") as unknown as Rec[];
       expect(aloneCarried).toHaveLength(1);
       expect(JSON.stringify(aloneCarried[0]!["native"])).toBe(JSON.stringify(unmappable({})));
       expect(leaked(JSON.stringify(alone))).toEqual([]);
+
+      const unasked = drive(native).filter((e) => e.type === "ext.google.unparsed") as unknown as Rec[];
+      expect(unasked).toHaveLength(1);
+      expect("native" in unasked[0]!).toBe(false);
     });
   }
 
@@ -6924,35 +7431,51 @@ describe("§10.31 — ADK's reserved session-state names (rc.6; §8.0 item 28(b)
     let patches = 0;
     let carriedNatives = 0;
     const isRec = (v: unknown): v is Rec => v !== null && typeof v === "object" && !Array.isArray(v);
+    const scan = (events: Rec[], tag: string): void =>
+      events.forEach((e, i) => {
+        const type = String(e["type"]);
+        if (type === "state.delta" && isRec(e["patch"])) {
+          patches += 1;
+          for (const k of Object.keys(e["patch"])) if (reservedName(k)) hits.push(`${tag}[${i}] patch.${k}`);
+        }
+        if (/^ext\..+\.unparsed$/.test(type)) {
+          carriedNatives += 1;
+          const actions = isRec(e["native"]) ? (e["native"] as Rec)["actions"] : undefined;
+          if (!isRec(actions)) return;
+          for (const m of ["stateDelta", "state_delta"]) {
+            const map = actions[m];
+            if (isRec(map)) for (const k of Object.keys(map)) if (reservedName(k)) hits.push(`${tag}[${i}] native.actions.${m}.${k}`);
+          }
+        }
+      });
     for (const dir of readdirSync(corpus, { withFileTypes: true })) {
       if (!dir.isDirectory()) continue;
       for (const name of readdirSync(new URL(`${dir.name}/`, corpus))) {
         if (!name.endsWith(".agjson.json")) continue;
         goldens += 1;
         const events = JSON.parse(readFileSync(new URL(`${dir.name}/${name}`, corpus), "utf8")) as Rec[];
-        events.forEach((e, i) => {
-          const type = String(e["type"]);
-          if (type === "state.delta" && isRec(e["patch"])) {
-            patches += 1;
-            for (const k of Object.keys(e["patch"])) if (reservedName(k)) hits.push(`${dir.name}/${name}[${i}] patch.${k}`);
-          }
-          if (/^ext\..+\.unparsed$/.test(type)) {
-            carriedNatives += 1;
-            const actions = isRec(e["native"]) ? (e["native"] as Rec)["actions"] : undefined;
-            if (!isRec(actions)) return;
-            for (const m of ["stateDelta", "state_delta"]) {
-              const map = actions[m];
-              if (isRec(map)) for (const k of Object.keys(map)) if (reservedName(k)) hits.push(`${dir.name}/${name}[${i}] native.actions.${m}.${k}`);
-            }
-          }
-        });
+        scan(events, `${dir.name}/${name}`);
       }
     }
     expect(hits).toEqual([]);
-    // The scan read the goldens and met both surfaces: an empty pass is not a pass.
+    // The scan read the goldens and met a state.delta: an empty pass is not a pass.
     expect(goldens).toBeGreaterThan(0);
     expect(patches).toBeGreaterThan(0);
-    expect(carriedNatives).toBeGreaterThan(0);
+    // The recordings need hold no carried native. The scan's second surface is shown on a made-up one, in both
+    // spellings of the map, and its first on a made-up patch: each reserved name is a hit.
+    const reserved = `${RESERVED}made_up`;
+    expect(reservedName(reserved)).toBe(true);
+    const before = carriedNatives;
+    scan(
+      [
+        { type: "ext.google.unparsed", seq: 0, native: { actions: { stateDelta: { [reserved]: 1, plain: 2 } } } },
+        { type: "ext.google.unparsed", seq: 1, native: { actions: { state_delta: { [`user:${reserved}`]: 1 } } } },
+        { type: "state.delta", seq: 2, patch: { [`app:${reserved}`]: 1 } },
+      ],
+      "made-up",
+    );
+    expect(carriedNatives).toBe(before + 2);
+    expect(hits).toEqual([`made-up[0] native.actions.stateDelta.${reserved}`, `made-up[1] native.actions.state_delta.user:${reserved}`, `made-up[2] patch.app:${reserved}`]);
   });
 });
 
@@ -6969,7 +7492,7 @@ describe("§10.24(adk-pending-literal-engine) — ADK's confirmation-pending lit
   const namedIn = (e: Rec, member: string): string[] => Object.keys(((e["actions"] as Rec | undefined)?.[member] as Rec | undefined) ?? {});
   for (const [name, askKinds] of [["gated-beside-plain.invoke1", ["approval"]], ["credential-beside-gated.invoke1", ["auth", "approval"]]] as const) {
     for (const hostCompleted of [false, true]) {
-      it(`(adk-pending-literal-engine) ${name}, host completion ${hostCompleted ? "fed" : "not fed"}: the gated call's placeholder is no error, the turn closes paused naming the asks, and the fold does not resync`, () => {
+      it(`(adk-pending-literal-engine) ${name}, host completion ${hostCompleted ? "fed" : "not fed"}: the gated call has no result while its ask waits, the turn closes paused naming the asks, and the fold does not resync`, () => {
         const natives = load(name);
         // The fixture holds the shape: the literal on an event that does not name its call, the request later.
         const at = natives.findIndex((e) => partsOf(e).some((p) => ((p["functionResponse"] as Rec | undefined)?.["response"] as Rec | undefined)?.["error"] === PENDING));
@@ -6988,17 +7511,11 @@ describe("§10.24(adk-pending-literal-engine) — ADK's confirmation-pending lit
         out.push(...n.flush());
         for (const e of out) expect(() => AgEvent.parse(e)).not.toThrow();
         const recs = out as unknown as Rec[];
-        const dones = recs.filter((e) => e["type"] === "tool.done" && e["toolCallId"] === gated);
-        expect(dones.length).toBeGreaterThan(0);
-        for (const d of dones) {
-          expect(d["outcome"]).not.toBe("error");
-          expect(d["isError"]).not.toBe(true);
-          expect("errorText" in d).toBe(false);
-        }
+        expect(recs.filter((e) => e["type"] === "tool.done" && e["toolCallId"] === gated)).toHaveLength(0);
         expect(recs.filter((e) => e["type"] === "tool.done" && e["outcome"] === "error")).toHaveLength(0);
         const asks = recs.filter((e) => e["type"] === "hitl.ask");
         expect(asks.map((a) => a["kind"])).toEqual([...askKinds]);
-        expect(asks.filter((a) => a["kind"] === "approval").map((a) => a["toolCallId"])).toEqual([requestId]);
+        expect(asks.filter((a) => a["kind"] === "approval").map((a) => [a["toolCallId"], (a["metadata"] as Rec)["requestCallId"]])).toEqual([[gated, requestId]]);
         const terminals = recs.filter((e) => e["type"] === "turn.done" || e["type"] === "turn.abort" || e["type"] === "turn.error");
         expect(terminals).toHaveLength(1);
         const outcome = terminals[0]!["outcome"] as { type: string; asks: Rec[] };
@@ -7182,9 +7699,9 @@ describe("§10.73 — ADK failure text off the wire (rc.9): the error message of
   const PENDING = "This tool call requires confirmation, please approve or reject.";
   const REJECT = ["This tool call is rejected.", "Tool call rejected from confirmation flow."];
   const POLICY = "This tool call is rejected by policy engine.";
-  const run = (natives: Obj[]) => {
+  const run = (natives: Obj[], completed = true) => {
     const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true, carryErrorText: true });
-    const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.push({ type: "__host_complete__" }), ...n.flush()];
+    const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...(completed ? n.push({ type: "__host_complete__" }) : []), ...n.flush()];
     const r = new Reducer();
     for (const e of out) r.push(e);
     const invalid = out.filter((e) => !AgEvent.safeParse(e).success).length;
@@ -7197,9 +7714,9 @@ describe("§10.73 — ADK failure text off the wire (rc.9): the error message of
   const errors = (out: AgEvent[]) => out.filter((e) => e.type === "error").map((e) => [(e as any).code, (e as any).message]);
   const dones = (out: AgEvent[]) => out.filter((e) => e.type === "tool.done").map((e) => e as any);
   const unparsed = (out: AgEvent[]) => out.filter((e) => e.type === "ext.google.unparsed");
-  // two leaves of different lengths
-  const L = { one: "LEAF-1a", two: "LEAF-2bbbbbbbbbbbb" } as const;
-  const X = { one: "XLEAF-1c", two: "XLEAF-2dddddddddd" } as const;
+  // Two leaves of different lengths. Each is a sentence: a short text of letters, digits, `_` and `-` makes no copies (§8.0 item 54).
+  const L = { one: "LEAF 1a", two: "LEAF 2bbbbbbbbbbbb" } as const;
+  const X = { one: "XLEAF 1c", two: "XLEAF 2dddddddddd" } as const;
   type K = keyof typeof L;
   const pair = (f: (k: K) => Obj[]) => {
     const a = run(f("one")), b = run(f("two"));
@@ -7314,8 +7831,14 @@ describe("§10.73 — ADK failure text off the wire (rc.9): the error message of
   const firsts = (text: string): Obj[] => [{ errorMessage: text }, { errorCode: "A2A_CLIENT_ERROR", errorMessage: text }];
   it("(adk) shape (l)", () => {
     for (const first of firsts(PENDING)) {
-      const d = dones(run([call, ev({ author: "r", ...first }), fr({ error: PENDING })]).out);
-      for (const x of d) { expect(x.outcome).not.toBe("error"); expect(x.isError).toBeUndefined(); expect(x.errorText).toBeUndefined(); if (JSON.stringify(x.content ?? "").includes("error")) expect(JSON.stringify(x.content)).toContain(PENDING); }
+      // The failure event before it changes nothing for the call: the literal stays ADK's own, and the response is held (§8.0 item 25 (a)).
+      const natives = [call, ev({ author: "r", ...first }), fr({ error: PENDING })];
+      expect(dones(run(natives, false).out)).toEqual([]);
+      const plain = (events: AgEvent[]) => dones(events).map(({ outcome, isError, errorText, errorCode, content }) => ({ outcome, isError, errorText, errorCode, content }));
+      const held = plain(run(natives).out);
+      expect(held).toHaveLength(1);
+      expect(held).toEqual(plain(run([call, fr({ error: PENDING })]).out));
+      expect(JSON.stringify(held[0]!.content)).toContain(JSON.stringify({ error: PENDING }));
     }
   });
   it("(adk) shape (m)", () => {

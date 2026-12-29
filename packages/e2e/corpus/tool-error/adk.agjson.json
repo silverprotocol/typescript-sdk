@@ -36,14 +36,8 @@
     "signature": "CrsBARFNMg/K868w56AzxROYm9hBQgT4ml+QO76IlRLDRPQDj2GMACz9igWgyh0ctYRuER0A88dodJ1tPtrxRebNxmnDRvBEtFBSe0rycCr0ndYfd+41bx2KW0npwduOcg7/qJ2KSuWZMuj4UuTymjuTiWmTWNbO+B/jG70tWGnyaDhi5ALbUNt5Mq04c9i9PNhsIRzKxplhE2Aew3cdC+3pZzKB4U2lkWxhbffIbzLeZwMeDG8FLMWckHKD3g=="
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
-    "seq": 5
-  },
-  {
     "type": "tool.done",
-    "seq": 6,
+    "seq": 5,
     "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
     "toolCallId": "adk-90b70200-fc8f-4865-9bff-af13e46649d0",
     "content": [
@@ -56,14 +50,8 @@
     "isError": true
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
-    "seq": 7
-  },
-  {
     "type": "text.start",
-    "seq": 8,
+    "seq": 6,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
     "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
@@ -75,7 +63,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 9,
+    "seq": 7,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
     "delta": "The `fail` tool returned an error. The error code is `E_MOCK` and the error message is `boom`.",
@@ -83,7 +71,7 @@
   },
   {
     "type": "text.end",
-    "seq": 10,
+    "seq": 8,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
     "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
@@ -94,19 +82,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
-    "seq": 11
-  },
-  {
     "type": "message.end",
-    "seq": 12,
+    "seq": 9,
     "id": "msg_turn_adk_e-536c5fea-34da-409a-b919-787dba39d665"
   },
   {
     "type": "turn.done",
-    "seq": 13,
+    "seq": 10,
     "turnId": "turn_adk_e-536c5fea-34da-409a-b919-787dba39d665",
     "outcome": {
       "type": "success"

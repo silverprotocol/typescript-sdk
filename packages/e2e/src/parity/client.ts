@@ -9,6 +9,8 @@ import { Reducer, type AgBlock, type AgEvent } from "@silverprotocol/core";
 export type TimelineItem =
   | { kind: "text"; text: string }
   | { kind: "thinking"; text: string }
+  /** A file in the answer itself; `size`: how much of its data the client has. */
+  | { kind: "file"; type: string; mediaType: string | undefined; size: number }
   | { kind: "tool"; name: string; input: unknown; status: string; result: string; pictures: number };
 
 /** What the screen shows when a run has ended. */
@@ -25,8 +27,12 @@ export interface View {
   error: string | undefined;
   /** Open requests to the user, each with the card it belongs to (null when it names no card on screen). */
   waitingFor: Array<{ kind: string; card: string | null }>;
+  /** What each open request says: its own message, else what stands on its card. */
+  asked: string[];
   /** Links the answer gives as its sources. */
   sources: string[];
+  /** How many citations stand on the answer's texts: links, and places in documents too. */
+  citations: number;
   /** Tokens of the whole conversation. */
   tokens: { input: number; output: number };
   /** Who said what: the agent's name on each message with text, null when it has none. */
@@ -67,10 +73,11 @@ export class Client {
     const timeline = messages.filter((m) => m.role === "assistant" || m.role === "tool").flatMap((m) => m.content).flatMap((b): TimelineItem[] => {
       if (b.type === "text") return [{ kind: "text", text: b.text }];
       if (b.type === "reasoning") return [{ kind: "thinking", text: b.text ?? "" }];
+      if (b.type === "image" || b.type === "audio" || b.type === "file") return [{ kind: "file", type: b.type, mediaType: b.source.mediaType, size: b.source.type === "base64" ? b.source.data.length : 0 }];
       if (b.type !== "tool-call") return [];
       const r = results.get(b.toolCallId);
       const status = r === undefined ? "no result" : (r.outcome ?? (r.isError === true ? "error" : "ok"));
-      return [{ kind: "tool", name: b.name, input: b.input, status, result: r === undefined ? "" : r.errorText ?? textOf(r.content), pictures: r?.content.filter((x) => x.type === "image").length ?? 0 }];
+      return [{ kind: "tool", name: b.name, input: r?.executedInput ?? b.input, status, result: r === undefined ? "" : r.errorText ?? textOf(r.content), pictures: r?.content.filter((x) => x.type === "image").length ?? 0 }];
     });
     const top = turns.filter((t) => t.parentTurnId === undefined);
     const last = top.at(-1);
@@ -86,7 +93,11 @@ export class Client {
       waitingFor: asks
         .filter((a) => a.toolCallId === undefined || !results.has(a.toolCallId))
         .map((a) => ({ kind: a.kind, card: (a.toolCallId !== undefined ? cards.get(a.toolCallId) : undefined) ?? null })),
+      asked: asks
+        .filter((a) => a.toolCallId === undefined || !results.has(a.toolCallId))
+        .map((a) => a.message ?? JSON.stringify(blocks.find((b) => b.type === "tool-call" && b.toolCallId === a.toolCallId && a.toolCallId !== undefined) ?? "")),
       sources: [...new Set([...cited, ...known.values()])],
+      citations: blocks.reduce((n, b) => n + (b.type === "text" ? (b.citations ?? []).length : 0), 0),
       tokens: {
         input: top.reduce((n, t) => n + (t.usage?.inputTokens ?? 0), 0),
         output: top.reduce((n, t) => n + (t.usage?.outputTokens ?? 0), 0),

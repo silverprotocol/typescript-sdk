@@ -39,14 +39,8 @@
     "signature": "EpcCCpQCARFNMg9YvvQBiCeqL7EftOCjHd/4UB/Qiba1AoN/9pskL5rzugjRVLirS91JdlEt5n5oGIi3nqMkNNZC4IbRFwg2J9er6gIvkgvTWwgwBQJ/SS01uZNv9SA9SgKbhp0s2EoOx3hR/x6Q1NIj5T+qZDQIMMtcHVIMSU1n/cPRH/AvP3lbBAMjCn0306AAtkCl/zA3x53ylQZSnwff3BAate/krlNL90PhIRaD5+dTmoBRZge0WtWYsTw+RxlUNSv9FnE0LzUskYV/I1vLWho1CYmKfRVp5Et1+BeivAjmF8F9jVJkv3ov19NUzc6W00gnZZCWo+LOexaPfSrmmTWRRlb1ZmONvJS0ImVipFG3jHDwxElU"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
-    "seq": 5
-  },
-  {
     "type": "tool.done",
-    "seq": 6,
+    "seq": 5,
     "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
     "toolCallId": "call_643265",
     "content": [
@@ -56,6 +50,15 @@
       }
     ],
     "structuredContent": {
+      "title": "Hello",
+      "body": "World",
+      "cache": {
+        "hit": false,
+        "llmCallsAvoided": 0,
+        "kind": "cold"
+      }
+    },
+    "uiData": {
       "title": "Hello",
       "body": "World",
       "cache": {
@@ -75,14 +78,8 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
-    "seq": 7
-  },
-  {
     "type": "text.start",
-    "seq": 8,
+    "seq": 6,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
     "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
@@ -94,7 +91,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 9,
+    "seq": 7,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
     "delta": "The card has been rendered with the following details:\n\n**Title:** Hello  \n**Body:** World  \n\n**Structured Content Payload:**\n```json\n{\n  \"title\": \"Hello\",\n  \"body\": \"World\",\n  \"cache\": {\n    \"hit\": false,\n    \"kind\": \"cold\",\n    \"llmCallsAvoided\": 0\n  }\n}\n```",
@@ -102,7 +99,7 @@
   },
   {
     "type": "text.end",
-    "seq": 10,
+    "seq": 8,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
     "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
@@ -113,19 +110,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
-    "seq": 11
-  },
-  {
     "type": "message.end",
-    "seq": 12,
+    "seq": 9,
     "id": "msg_turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06"
   },
   {
     "type": "turn.done",
-    "seq": 13,
+    "seq": 10,
     "turnId": "turn_adk_e-11d0e000-493d-4727-8398-ffd7d2378c06",
     "outcome": {
       "type": "success"

@@ -50,6 +50,9 @@ export interface CaptureRunInput {
    * an async generator) when absent.
    */
   apiKey?: string;
+  /** claude-agent-sdk only: the relay as an HTTPS proxy (parity/proxy.ts), which holds the real key. `apiKey` is a word then.
+   *  `url` is for HTTPS_PROXY, `caFile` for NODE_EXTRA_CA_CERTS. */
+  modelProxy?: { url: string; caFile: string };
   /** Optional abort signal — bridged into whatever cancellation primitive the
    *  underlying SDK requires. */
   abortSignal?: AbortSignal;

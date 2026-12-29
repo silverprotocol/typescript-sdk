@@ -1,13 +1,206 @@
 [
   {
-    "type": "turn.start",
     "seq": 0,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "d437f401-eaba-4d34-a815-f55f91dc2f1a",
+      "tools": [
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-fable-5-2",
+      "permissionMode": "default",
+      "slash_commands": [
+        "compact",
+        "clear",
+        "goal",
+        "usage",
+        "code-review",
+        "advisor",
+        "context",
+        "loop",
+        "reload-skills",
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "color",
+        "config",
+        "output-style",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "rename",
+        "security-review",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.348",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup",
+        "web-fetch"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        },
+        {
+          "name": "cc-plugin-easel",
+          "path": "builtin",
+          "source": "cc-plugin-easel@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "file_attachments_keep_existing_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "ask_remote_control_permission_v1",
+        "rewind_replaces_restart_v1",
+        "rewind_replaces_restart_v2",
+        "draft_activity_no_model_request_v1",
+        "lifecycle_idle_v1",
+        "comment_images_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "331a78f7-b5de-4bdd-973f-f02112326f2b",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "written_at": "2026-12-17T07:13:18.929Z"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 1,
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "threadId": "d437f401-eaba-4d34-a815-f55f91dc2f1a"
   },
   {
     "type": "message.start",
-    "seq": 1,
+    "seq": 2,
     "id": "msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "threadId": "d437f401-eaba-4d34-a815-f55f91dc2f1a",
@@ -16,23 +209,25 @@
   },
   {
     "type": "tool.start",
-    "seq": 2,
+    "seq": 3,
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "toolCallId": "toolu_01QpvfwSppdNXVra5QKqujYY",
     "name": "mcp__t__echo",
+    "serverName": "t",
     "index": 0,
     "messageId": "msg_011Ci6tD9p9PjxnZAbTBFCn8",
-    "providerExecuted": false
+    "providerExecuted": false,
+    "title": "Echo"
   },
   {
     "type": "tool.args.delta",
-    "seq": 3,
+    "seq": 4,
     "toolCallId": "toolu_01QpvfwSppdNXVra5QKqujYY",
     "delta": "{\"message\":\"conformance-probe-fable52\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 4,
+    "seq": 5,
     "toolCallId": "toolu_01QpvfwSppdNXVra5QKqujYY",
     "input": {
       "message": "conformance-probe-fable52"
@@ -40,7 +235,7 @@
   },
   {
     "type": "message.end",
-    "seq": 5,
+    "seq": 6,
     "id": "msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "usage": {
       "inputTokens": 1191,
@@ -51,7 +246,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 6,
+    "seq": 7,
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "toolCallId": "toolu_01QpvfwSppdNXVra5QKqujYY",
     "content": [
@@ -76,7 +271,7 @@
   },
   {
     "type": "message.start",
-    "seq": 7,
+    "seq": 8,
     "id": "msg_011Ci6tDEgqYSpqX48DDr7Mc",
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "threadId": "d437f401-eaba-4d34-a815-f55f91dc2f1a",
@@ -85,14 +280,14 @@
   },
   {
     "type": "text.start",
-    "seq": 8,
+    "seq": 9,
     "id": "msg_011Ci6tDEgqYSpqX48DDr7Mc:text:0",
     "messageId": "msg_011Ci6tDEgqYSpqX48DDr7Mc",
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8"
   },
   {
     "type": "text.delta",
-    "seq": 9,
+    "seq": 10,
     "id": "msg_011Ci6tDEgqYSpqX48DDr7Mc:text:0",
     "messageId": "msg_011Ci6tDEgqYSpqX48DDr7Mc",
     "delta": "The tool echoed back: `conformance-probe-fable52`",
@@ -100,14 +295,14 @@
   },
   {
     "type": "text.end",
-    "seq": 10,
+    "seq": 11,
     "id": "msg_011Ci6tDEgqYSpqX48DDr7Mc:text:0",
     "messageId": "msg_011Ci6tDEgqYSpqX48DDr7Mc",
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8"
   },
   {
     "type": "message.end",
-    "seq": 11,
+    "seq": 12,
     "id": "msg_011Ci6tDEgqYSpqX48DDr7Mc",
     "usage": {
       "inputTokens": 1267,
@@ -117,7 +312,7 @@
     }
   },
   {
-    "seq": 12,
+    "seq": 13,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "queuedTurnCount": 0,
@@ -183,11 +378,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 13,
+    "seq": 14,
     "turnId": "turn_msg_011Ci6tD9p9PjxnZAbTBFCn8",
     "outcome": {
-      "type": "success",
-      "result": "The tool echoed back: `conformance-probe-fable52`"
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {

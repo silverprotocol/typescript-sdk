@@ -114,16 +114,7 @@
   {
     "type": "message.end",
     "seq": 16,
-    "id": "msg_turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
-  },
-  {
-    "type": "turn.done",
-    "seq": 17,
-    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "id": "msg_turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65",
     "usage": {
       "cumulative": false,
       "inputTokens": 108,
@@ -134,26 +125,20 @@
     }
   },
   {
-    "type": "turn.start",
-    "seq": 18,
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
-    "seq": 19,
+    "seq": 17,
     "id": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65",
     "threadId": "openai",
     "role": "assistant",
     "model": "gpt-5.5-2026-04-23"
   },
   {
     "type": "text.start",
-    "seq": 20,
+    "seq": 18,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65",
     "role": "assistant",
     "providerMetadata": {
       "phase": "final_answer"
@@ -161,85 +146,93 @@
   },
   {
     "type": "text.delta",
-    "seq": 21,
+    "seq": 19,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
     "delta": "con",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
+  },
+  {
+    "type": "text.delta",
+    "seq": 20,
+    "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
+    "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
+    "delta": "formance",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
+  },
+  {
+    "type": "text.delta",
+    "seq": 21,
+    "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
+    "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
+    "delta": "-pro",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
   },
   {
     "type": "text.delta",
     "seq": 22,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "delta": "formance",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "delta": "be",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
   },
   {
     "type": "text.delta",
     "seq": 23,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "delta": "-pro",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "delta": "-g",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
   },
   {
     "type": "text.delta",
     "seq": 24,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "delta": "be",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "delta": "pt",
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
   },
   {
     "type": "text.delta",
     "seq": 25,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "delta": "-g",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
-  },
-  {
-    "type": "text.delta",
-    "seq": 26,
-    "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
-    "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "delta": "pt",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
-  },
-  {
-    "type": "text.delta",
-    "seq": 27,
-    "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
-    "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
     "delta": "55",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
   },
   {
     "type": "text.end",
-    "seq": 28,
+    "seq": 26,
     "id": "msg_05eb5a7326bd5d33006a472945b5d8819abae1a59e9ad7ae56",
     "messageId": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65"
   },
   {
     "type": "message.end",
-    "seq": 29,
-    "id": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125"
+    "seq": 27,
+    "id": "msg_turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 148,
+      "outputTokens": 11,
+      "totalTokens": 159,
+      "cacheReadTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",
-    "seq": 30,
-    "turnId": "turn_resp_05eb5a7326bd5d33006a472944b970819a88cd2d17c2b0d125",
+    "seq": 28,
+    "turnId": "turn_resp_05eb5a7326bd5d33006a4729434d50819a9ce610bc2d191a65",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
       "cumulative": false,
-      "inputTokens": 148,
-      "outputTokens": 11,
-      "totalTokens": 159,
+      "inputTokens": 256,
+      "outputTokens": 34,
+      "totalTokens": 290,
       "cacheReadTokens": 0,
       "reasoningTokens": 0
     }

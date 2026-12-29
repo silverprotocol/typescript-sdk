@@ -1,0 +1,135 @@
+[
+  {
+    "invocationId": "e-68bddbcd-e339-4ba6-a990-5cf045ea2db2",
+    "author": "agent",
+    "id": "bRtHKZkM",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632945,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "id": "call-read_mail",
+            "name": "read_mail",
+            "args": {}
+          }
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-68bddbcd-e339-4ba6-a990-5cf045ea2db2",
+    "author": "agent",
+    "content": {
+      "parts": [
+        {
+          "functionCall": {
+            "name": "adk_request_credential",
+            "args": {
+              "function_call_id": "call-read_mail",
+              "auth_config": {
+                "authScheme": {
+                  "type": "apiKey",
+                  "in": "header",
+                  "name": "X-Key"
+                },
+                "credentialKey": "mail-key"
+              }
+            },
+            "id": "adk-0e24dff3-f2e4-43c9-b9f0-521d3f95c3df"
+          }
+        }
+      ],
+      "role": "user"
+    },
+    "longRunningToolIds": [
+      "adk-0e24dff3-f2e4-43c9-b9f0-521d3f95c3df"
+    ],
+    "id": "Eq8JcZxS",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "timestamp": 1798474632946
+  },
+  {
+    "invocationId": "e-68bddbcd-e339-4ba6-a990-5cf045ea2db2",
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-read_mail",
+            "name": "read_mail",
+            "response": {
+              "status": "pending auth"
+            }
+          }
+        }
+      ]
+    },
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {
+        "call-read_mail": {
+          "authScheme": {
+            "type": "apiKey",
+            "in": "header",
+            "name": "X-Key"
+          },
+          "credentialKey": "mail-key"
+        }
+      },
+      "requestedToolConfirmations": {}
+    },
+    "id": "vCp4Hx1Z",
+    "longRunningToolIds": [],
+    "timestamp": 1798474632945
+  },
+  {
+    "invocationId": "e-68bddbcd-e339-4ba6-a990-5cf045ea2db2",
+    "author": "agent",
+    "id": "tg5uI9h5",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632946,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "I could not do it."
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-68bddbcd-e339-4ba6-a990-5cf045ea2db2",
+    "author": "agent",
+    "id": "1l7FcHUj",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798474632946,
+    "turnComplete": true
+  }
+]

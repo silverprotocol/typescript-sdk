@@ -1,0 +1,41 @@
+[
+  {
+    "author": "agent",
+    "content": {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "id": "call-pay",
+            "name": "pay",
+            "response": {
+              "receipt": 7
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "invocationId": "e-cc45f912-e954-4d96-a0ae-7312b80a29c1",
+    "author": "agent",
+    "id": "K92ynQNo",
+    "actions": {
+      "stateDelta": {},
+      "artifactDelta": {},
+      "requestedAuthConfigs": {},
+      "requestedToolConfirmations": {}
+    },
+    "longRunningToolIds": [],
+    "timestamp": 1798468706865,
+    "content": {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Done."
+        }
+      ]
+    },
+    "turnComplete": true
+  }
+]

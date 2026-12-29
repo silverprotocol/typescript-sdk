@@ -1,0 +1,517 @@
+{
+ "adk": "2.7.0",
+ "model": "gemini-3.8-flash",
+ "stream": true,
+ "raw": [
+  {
+   "call": 1,
+   "event": {
+    "interaction": {
+     "id": "interaction_1",
+     "object": "interaction",
+     "model": "gemini-3.8-flash"
+    },
+    "event_type": "interaction.created"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "interaction_id": "interaction_1",
+    "status": "in_progress",
+    "event_type": "interaction.status_update"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "index": 0,
+    "step": {
+     "type": "thought"
+    },
+    "event_type": "step.start"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "index": 0,
+    "delta": {
+     "signature": "c2NydWJiZWQ=",
+     "type": "thought_signature"
+    },
+    "event_type": "step.delta"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "index": 0,
+    "event_type": "step.stop"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "index": 1,
+    "step": {
+     "id": "call_1",
+     "type": "function_call",
+     "name": "count_up",
+     "arguments": {}
+    },
+    "event_type": "step.start"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "index": 1,
+    "delta": {
+     "arguments": "{\"label\":\"x\"}",
+     "type": "arguments_delta"
+    },
+    "event_type": "step.delta"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "index": 1,
+    "event_type": "step.stop"
+   }
+  },
+  {
+   "call": 1,
+   "event": {
+    "interaction": {
+     "id": "interaction_1",
+     "status": "requires_action",
+     "usage": {
+      "total_tokens": 98,
+      "total_input_tokens": 82,
+      "input_tokens_by_modality": [
+       {
+        "modality": "text",
+        "tokens": 82
+       }
+      ],
+      "total_cached_tokens": 0,
+      "total_output_tokens": 16,
+      "total_tool_use_tokens": 0,
+      "total_thought_tokens": 0,
+      "initial_input_tokens": 82
+     },
+     "created": "2026-12-28T07:45:11Z",
+     "updated": "2026-12-28T07:45:11Z",
+     "service_tier": "standard",
+     "object": "interaction",
+     "model": "gemini-3.8-flash"
+    },
+    "event_type": "interaction.completed"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "interaction": {
+     "id": "interaction_2",
+     "object": "interaction",
+     "model": "gemini-3.8-flash"
+    },
+    "event_type": "interaction.created"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "interaction_id": "interaction_2",
+    "status": "in_progress",
+    "event_type": "interaction.status_update"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "index": 0,
+    "step": {
+     "type": "thought"
+    },
+    "event_type": "step.start"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "index": 0,
+    "delta": {
+     "signature": "c2NydWJiZWQ=",
+     "type": "thought_signature"
+    },
+    "event_type": "step.delta"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "index": 0,
+    "event_type": "step.stop"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "index": 1,
+    "step": {
+     "type": "model_output"
+    },
+    "event_type": "step.start"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "index": 1,
+    "delta": {
+     "text": "Done.",
+     "type": "text"
+    },
+    "event_type": "step.delta"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "index": 1,
+    "event_type": "step.stop"
+   }
+  },
+  {
+   "call": 2,
+   "event": {
+    "interaction": {
+     "id": "interaction_2",
+     "status": "completed",
+     "usage": {
+      "total_tokens": 127,
+      "total_input_tokens": 125,
+      "input_tokens_by_modality": [
+       {
+        "modality": "text",
+        "tokens": 125
+       }
+      ],
+      "total_cached_tokens": 0,
+      "total_output_tokens": 2,
+      "total_tool_use_tokens": 0,
+      "total_thought_tokens": 0,
+      "initial_input_tokens": 125
+     },
+     "created": "2026-12-28T07:45:16Z",
+     "updated": "2026-12-28T07:45:16Z",
+     "service_tier": "standard",
+     "object": "interaction",
+     "model": "gemini-3.8-flash"
+    },
+    "event_type": "interaction.completed"
+   }
+  }
+ ],
+ "events": [
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_1",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443911530,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "functionCall": {
+       "id": "call_1",
+       "name": "count_up",
+       "args": {
+        "label": "x"
+       }
+      }
+     }
+    ]
+   },
+   "partial": false,
+   "turnComplete": false,
+   "interactionId": "interaction_1"
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "content": {
+    "role": "user",
+    "parts": [
+     {
+      "functionResponse": {
+       "id": "call_1",
+       "name": "count_up",
+       "response": {
+        "counter": 1
+       }
+      }
+     }
+    ]
+   },
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "id": "event_2",
+   "longRunningToolIds": [],
+   "timestamp": 1798443911548
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_3",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443913115,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "thought": true,
+      "thoughtSignature": "c2NydWJiZWQ="
+     },
+     {
+      "functionCall": {
+       "id": "call_1",
+       "name": "count_up",
+       "args": {
+        "label": "x"
+       }
+      }
+     }
+    ]
+   },
+   "partial": false,
+   "turnComplete": true,
+   "finishReason": "STOP",
+   "interactionId": "interaction_1"
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "content": {
+    "role": "user",
+    "parts": [
+     {
+      "functionResponse": {
+       "id": "call_1",
+       "name": "count_up",
+       "response": {
+        "counter": 2
+       }
+      }
+     }
+    ]
+   },
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "id": "event_4",
+   "longRunningToolIds": [],
+   "timestamp": 1798443913116
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_5",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443913119,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "thought": true,
+      "thoughtSignature": "c2NydWJiZWQ="
+     },
+     {
+      "functionCall": {
+       "id": "call_1",
+       "name": "count_up",
+       "args": {
+        "label": "x"
+       }
+      }
+     }
+    ]
+   },
+   "partial": false,
+   "turnComplete": true,
+   "finishReason": "STOP",
+   "interactionId": "interaction_1"
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "content": {
+    "role": "user",
+    "parts": [
+     {
+      "functionResponse": {
+       "id": "call_1",
+       "name": "count_up",
+       "response": {
+        "counter": 3
+       }
+      }
+     }
+    ]
+   },
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "id": "event_6",
+   "longRunningToolIds": [],
+   "timestamp": 1798443913119
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_7",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443916783,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "text": "Done."
+     }
+    ]
+   },
+   "partial": true,
+   "turnComplete": false,
+   "interactionId": "interaction_2"
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_7",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443918448,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "thought": true,
+      "thoughtSignature": "c2NydWJiZWQ="
+     },
+     {
+      "text": "Done."
+     }
+    ]
+   },
+   "partial": false,
+   "turnComplete": true,
+   "finishReason": "STOP",
+   "interactionId": "interaction_2"
+  },
+  {
+   "invocationId": "e_1",
+   "author": "a",
+   "id": "event_8",
+   "actions": {
+    "stateDelta": {},
+    "artifactDelta": {},
+    "requestedAuthConfigs": {},
+    "requestedToolConfirmations": {}
+   },
+   "longRunningToolIds": [],
+   "timestamp": 1798443918449,
+   "content": {
+    "role": "model",
+    "parts": [
+     {
+      "thought": true,
+      "thoughtSignature": "c2NydWJiZWQ="
+     },
+     {
+      "text": "Done."
+     }
+    ]
+   },
+   "partial": false,
+   "turnComplete": true,
+   "finishReason": "STOP",
+   "interactionId": "interaction_2"
+  }
+ ],
+ "usage": [
+  {
+   "total_tokens": 98,
+   "total_input_tokens": 82,
+   "input_tokens_by_modality": [
+    {
+     "modality": "text",
+     "tokens": 82
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 16,
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 82
+  },
+  {
+   "total_tokens": 127,
+   "total_input_tokens": 125,
+   "input_tokens_by_modality": [
+    {
+     "modality": "text",
+     "tokens": 125
+    }
+   ],
+   "total_cached_tokens": 0,
+   "total_output_tokens": 2,
+   "total_tool_use_tokens": 0,
+   "total_thought_tokens": 0,
+   "initial_input_tokens": 125
+  }
+ ]
+}

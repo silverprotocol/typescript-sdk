@@ -42,6 +42,7 @@
     "turnId": "turn_msg_appspec_1",
     "toolCallId": "toolu_render_card",
     "name": "mcp__t__render_card",
+    "serverName": "t",
     "index": 1,
     "messageId": "msg_appspec_1"
   },

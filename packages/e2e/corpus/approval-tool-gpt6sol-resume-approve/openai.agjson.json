@@ -101,7 +101,16 @@
   {
     "type": "message.end",
     "seq": 11,
-    "id": "msg_turn_resume_call_xqZZcXHOAmS73QrOGrXeJfON"
+    "id": "msg_turn_resume_call_xqZZcXHOAmS73QrOGrXeJfON",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 176,
+      "outputTokens": 10,
+      "totalTokens": 186,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",

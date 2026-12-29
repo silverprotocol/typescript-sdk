@@ -30,27 +30,15 @@
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 4
-  },
-  {
     "type": "text.end",
-    "seq": 5,
+    "seq": 4,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 6
-  },
-  {
     "type": "tool.start",
-    "seq": 7,
+    "seq": 5,
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "toolCallId": "call_2300741793855121584",
     "name": "echo",
@@ -58,13 +46,13 @@
   },
   {
     "type": "tool.args.delta",
-    "seq": 8,
+    "seq": 6,
     "toolCallId": "call_2300741793855121584",
     "delta": "{\"message\":\"conformance-probe-sse-text-tool\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 9,
+    "seq": 7,
     "toolCallId": "call_2300741793855121584",
     "input": {
       "message": "conformance-probe-sse-text-tool"
@@ -72,14 +60,8 @@
     "signature": "ErYFCrMFAVjVB3siXemz4l2lU6JKxsY0dy7WrUViAXbBw7STDRqpyygK98+4OvvKUfs0AwBm4PRXKa7g+ur3fZfOz+tf+IF6xhV0cX0oc5fzC6pR5VMqoamMY+qE8rL8/5LTaAsmidb+rNHXSRby/BA2Mgao8D0toD9uxUq7MzBTWFZKmtI4hicqsrVA7lZs78zFE1015X2VWLOw+710oGIGhSbmVZe+NSU8syZNrfTSqunuLIHDSgpu9LRzuDY1sUmUpmTKigxxkLlDg7cZRjFZLEFYoZI3/+d4vpSPnZaTMHUoFLRwhgvjlU5/ycknuMNlZaa+lRWwqx6o9l+CrOjARoLXPCxuTiH2W1BN7ecfVqol+uFiQbMc4HSNMRUP5tRiuJeeYcX4Xjfyjmymh/Qcd2YasTAe74GVYDjyQ1E58DQsrn57orKEmziezrrcV+yRp50l3GQdr+cVgxUBr5soALra5e24JD0BteBTly8qopag0sUTohv9ri81te9bXS3LKMmgse8DuAOknxhBqPoZU8wQDHlzD6gfi95Qh3fenzvY5wL4IuYBxF3CKrXStpwu229j37kqsmsoiop5yWjxN+QN+B7XaQXVPFS4BIyTZPsuUVO3YQ7Hq+i/CBlEmSOf579aZCAsxMlgrO1iUr6EH2ouBeGlqS9+YY6LMrDU9VTJr4ExWvzD2kb497hEJk3QvX4lTJ8VqVbDjc/s1eXVYscQlkLgntytjaMPqUhzWxljwr6hwdACa7/tsOWRwOqUsqtGF6BpLDEtzehnd9XoePUxy7Me35al3jSa2dXiwLLUDTX0lj2Yq+cjTYsWd92qSBPm9vDJ78Is7zrcyyYwh7yPPLDhnbUaY1r7zAkefzeuwaa0L9jWD8lT4Z68MDjnQgZXOcYLHHIrc5mhM0FoZcHNthm52A=="
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 10
-  },
-  {
     "type": "tool.done",
-    "seq": 11,
+    "seq": 8,
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "toolCallId": "call_2300741793855121584",
     "content": [
@@ -91,59 +73,35 @@
     "outcome": "ok"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 12
-  },
-  {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 13
-  },
-  {
     "type": "text.start",
-    "seq": 14,
+    "seq": 9,
     "id": "text:1",
     "messageId": "msg_turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6"
   },
   {
     "type": "text.delta",
-    "seq": 15,
+    "seq": 10,
     "id": "text:1",
     "messageId": "msg_turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "delta": "The message was successfully echoed.",
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 16
-  },
-  {
     "type": "text.end",
-    "seq": 17,
+    "seq": 11,
     "id": "text:1",
     "messageId": "msg_turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
-    "seq": 18
-  },
-  {
     "type": "message.end",
-    "seq": 19,
+    "seq": 12,
     "id": "msg_turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6"
   },
   {
     "type": "turn.done",
-    "seq": 20,
+    "seq": 13,
     "turnId": "turn_adk_e-e782d0e3-1692-4a10-856e-69326b92e7c6",
     "outcome": {
       "type": "success"

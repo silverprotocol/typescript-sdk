@@ -1,15 +1,14 @@
 /**
  * Runs the examples of the Pi package's README, as printed, on the real `Agent`
- * with Pi's fake model. In the approval example the tool pays a person. Both calls
- * have the same call id, which providers can send and Pi passes on, and only the
- * first gets a yes.
+ * with Pi's fake model. In the approval example the tool pays a person. Call ids can
+ * repeat: providers can send that, and Pi passes it on.
  */
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { Agent, runToolCall, type AgentTool, type BeforeToolCallContext } from "@earendil-works/pi-agent-core";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
-import { reduce, type AgEvent } from "@silverprotocol/core";
-import { PI_HOST_ASK, PI_HOST_ERROR, createPiNormalizer } from "@silverprotocol/pi";
+import { reduce, type AgEvent, type AgGiven } from "@silverprotocol/core";
+import { PI_HOST_ASK, PI_HOST_ERROR, createPiInput, createPiNormalizer, type PiParkedCall } from "@silverprotocol/pi";
 import { describe, expect, it } from "vitest";
 
 const readme = readFileSync(new URL("../../pi/README.md", import.meta.url), "utf8");
@@ -21,9 +20,12 @@ function example(marker: string): string {
 }
 
 type Reply = ReturnType<typeof fauxAssistantMessage>;
-type Open = Map<string, { toolCall: { arguments: unknown }; resolve?: (yes: boolean) => void }>;
-const pay = (to: string) => fauxToolCall("pay", { to }, { id: "c1" });
-const calls = (...to: string[]): Reply => fauxAssistantMessage(to.map(pay), { stopReason: "toolUse" });
+type Asked = Map<string, { resolve?: (yes: boolean) => void }>;
+type Saved = { pause: PiParkedCall[]; given: AgGiven[] };
+interface Printed { asked: Asked; track: (ev: AgEvent) => void; stopAll: () => void; answer: (one: AgGiven) => Promise<{ refused: string } | undefined>; saved: () => Saved; load: (saved: Saved) => void; askAgain: (key: string, save: (pause: readonly PiParkedCall[]) => Promise<void>) => Promise<void> }
+const pay = (to: string, id = "c1") => fauxToolCall("pay", { to }, { id });
+const reply = (...calls: ReturnType<typeof pay>[]): Reply => fauxAssistantMessage(calls, { stopReason: "toolUse" });
+const calls = (...to: string[]): Reply => reply(...to.map((name) => pay(name)));
 
 function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) {
   const fake = fauxProvider({ api: "faux" });
@@ -36,63 +38,128 @@ function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) 
   let runs = 0;
   let pi = createPiNormalizer({ invokeId: "none", threadId: "T" });
   const send = (events: AgEvent[]): void => { for (const ev of events) { track(ev); out.push(ev); } };
-  const push = (e: unknown): void => send(pi.push(e));
-  const { asked, open, track, stopAll, approve } = new Function("agent", "push", "runToolCall", "PI_HOST_ASK", `${example("agent.beforeToolCall = ")}\nreturn { asked, open, track, stopAll, approve };`)(agent, push, runToolCall, PI_HOST_ASK) as { asked: Open; open: Open; track: (ev: AgEvent) => void; stopAll: () => void; approve: (askId: string) => ReturnType<typeof runToolCall> | Promise<undefined> };
+  const push = (e: unknown, signal?: AbortSignal): void => send(pi.push(e, signal));
+  const startRun = (): void => void (pi = createPiNormalizer({ invokeId: `run${++runs}`, threadId: "T" }));
+  const finishRun = (): void => send(pi.flush());
+  const { asked, track, stopAll, answer, saved, load, askAgain } = new Function("agent", "push", "runToolCall", "PI_HOST_ASK", "createPiInput", "startRun", "finishRun", `${example("agent.beforeToolCall = ")}\nreturn { asked, track, stopAll, answer, saved: () => ({ pause, given }), load: (s) => ({ pause, given } = s), askAgain: async (key, save) => {${example("input.askAgain(")}} };`)(agent, push, runToolCall, PI_HOST_ASK, createPiInput, startRun, finishRun) as Printed;
   agent.subscribe(push);
   const run = async (input: Parameters<Agent["prompt"]>[0] & {}): Promise<void> => {
-    pi = createPiNormalizer({ invokeId: `run${++runs}`, threadId: "T" });
+    startRun();
     await agent.prompt(input as never);
-    send(pi.flush());
+    finishRun();
   };
+  const say = (askId: string, status = "resolved", more: object = {}): Promise<{ refused: string } | undefined> => answer({ answers: [{ askId, status, ...more }] });
   const asks = (): string[] => out.flatMap((e) => (e.type === "hitl.ask" ? [String(e["askId"])] : []));
   const message = (): unknown => out.flatMap((e) => (e.type === "hitl.ask" ? [e["message"]] : []))[0];
-  return { agent, asked, open, stopAll, approve, run, paid, got, message, asks, ends: () => reduce(out).result.turns.map((t) => t.outcome?.type), stored: () => reduce(out).result.turns.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : [])) };
+  return { agent, asked, stopAll, say, saved, load, askAgain, run, paid, got, message, asks, results: () => reduce(out).result.messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? [`${b.toolCallId} ${b.outcome}`] : []))), ends: () => reduce(out).result.turns.map((t) => t.outcome?.type), stored: () => reduce(out).result.turns.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : [])) };
 }
 
+describe("the approval example in the Pi README, when several calls wait", () => {
+  const three = (): Reply => reply(pay("Ann", "a"), pay("Bob", "b"), pay("Cid", "c"));
+
+  it("runs nothing before every question has its answer, and then each call once", async () => {
+    const a = app([three(), fauxAssistantMessage("done")]);
+    await a.run("go");
+    const [ann, bob, cid] = a.asks() as [string, string, string];
+    await a.say(cid);
+    await a.say(bob, "declined");
+    expect(a.paid).toEqual([]);
+    await a.say(ann);
+    for (const askId of a.asks()) await a.say(askId);
+    expect(a.paid).toEqual(["Ann", "Cid"]);
+    expect(a.results()).toEqual(["a ok", "b denied", "c ok"]);
+    expect(a.ends()).toEqual(["paused", "success"]);
+  });
+
+  it("runs each call once, when every answer meets a new server that loads what is stored as JSON", async () => {
+    const first = app([three()]);
+    await first.run("go");
+    let store = JSON.stringify({ messages: first.agent.state.messages, saved: first.saved() });
+    const paid: string[][] = [];
+    for (const answer of [1, 1, 0, 2, 0]) {
+      const server = app([fauxAssistantMessage("done")]);
+      const { messages, saved } = JSON.parse(store) as { messages: typeof server.agent.state.messages; saved: Saved };
+      server.agent.state.messages = messages;
+      server.load(saved);
+      await server.say(first.asks()[answer]!);
+      store = JSON.stringify({ messages: server.agent.state.messages, saved: server.saved() });
+      paid.push(server.paid);
+    }
+    expect(paid).toEqual([[], [], [], ["Ann", "Bob", "Cid"], []]);
+  });
+
+  it("asks again after a restart, if the approved call had not started, and runs it once after the new yes", async () => {
+    const first = app([calls("Ann")]);
+    await first.run("go");
+    const [old] = first.asks() as [string];
+    // The server stops right after it had saved the yes.
+    const converter = createPiInput();
+    const marked = converter.answers(first.saved().pause, [{ answers: [{ askId: old, status: "resolved" }] }], { started: [] }).native.pause;
+    const server = app([fauxAssistantMessage("done")]);
+    server.agent.state.messages = JSON.parse(JSON.stringify(first.agent.state.messages)) as never;
+    const pause = converter.afterRestart(JSON.parse(JSON.stringify(marked)) as PiParkedCall[], server.agent.state.messages);
+    server.load({ pause, given: [] });
+    let saves = 0;
+    await server.askAgain(converter.openAsks(pause)[0]!.key, async () => void saves++);
+    const [again] = server.asks() as [string];
+    expect([saves, server.paid, server.ends(), again === old]).toEqual([1, [], ["paused"], false]);
+    await server.say(old);
+    expect(server.paid).toEqual([]);
+    await server.say(again);
+    await server.say(again);
+    expect([server.paid, server.results(), server.ends()]).toEqual([["Ann"], ["c1 ok"], ["paused", "success"]]);
+  });
+
+  it("stops an approved call that runs, and asks the model nothing", async () => {
+    let requests = 0;
+    const a: ReturnType<typeof app> = app([reply(pay("Ann", "a"), pay("Bob", "b")), () => (requests++, fauxAssistantMessage("done"))]);
+    const tool = a.agent.state.tools[0]!;
+    const { execute } = tool;
+    a.agent.state.tools = [{ ...tool, execute: async (...args) => (a.stopAll(), await execute(...args)) }];
+    await a.run("go");
+    for (const askId of a.asks()) await a.say(askId);
+    expect(a.paid).toEqual(["Ann"]); // it had started; the second one hadn't
+    expect(requests).toBe(0);
+  });
+
+  it("keeps what a stopped call did: the model reads it when the person writes on, and the clients see it at once", async () => {
+    let read: unknown;
+    const a: ReturnType<typeof app> = app([reply(pay("Ann", "a"), pay("Bob", "b")), () => ((read = structuredClone(a.agent.state.messages)), fauxAssistantMessage("done"))]);
+    const tool = a.agent.state.tools[0]!;
+    const { execute } = tool;
+    a.agent.state.tools = [{ ...tool, execute: async (...args) => (a.stopAll(), await execute(...args)) }];
+    await a.run("go");
+    for (const askId of a.asks()) await a.say(askId);
+    expect(a.results()).toEqual(["a ok", "b error"]);
+    await a.run("and now?");
+    const results = (read as { role: string; toolCallId?: string; isError?: boolean }[]).filter((m) => m.role === "toolResult");
+    expect(results.map((m) => [m.toolCallId, m.isError])).toEqual([["a", false], ["b", true]]);
+    expect(JSON.stringify(read)).not.toContain("Waiting for approval"); // or the model could ask for Ann's again
+    expect(a.results()).toEqual(["a ok", "b error"]);
+    expect(a.paid).toEqual(["Ann"]);
+  });
+});
+
 describe("the approval example in the Pi README, when a call id repeats", () => {
-  it("runs the approved call only, when one reply has both", async () => {
+  it("runs neither call, when one reply has both", async () => {
     const a = app([calls("Ann", "Bob"), fauxAssistantMessage("done")]);
     await a.run("go");
-    await a.approve(a.asks()[0]!);
-    await a.approve(a.asks()[0]!);
-    expect(a.paid).toEqual(["Ann"]);
+    for (const askId of a.asks()) await a.say(askId);
+    expect(a.paid).toEqual([]);
     expect(new Set(a.asks()).size).toBe(2);
-    expect(a.stored().map((ask) => ask.askId)).toEqual(a.asks());
+    expect(a.results()).toEqual(["c1 denied", "c1~2 denied"]);
   });
 
-  it("runs each call once, when some are answered and the rest is stored as JSON and loaded again", async () => {
-    const first = app([calls("Ann", "Bob", "Cid")]);
-    await first.run("go");
-    let store = JSON.stringify({ messages: first.agent.state.messages, open: [...first.open] });
-    const paid: string[] = [];
-    // Each answer meets a new server, which saves what it loaded before anything runs.
-    for (const [answer, runs] of [[1, "Bob"], [1, undefined], [0, "Ann"], [2, "Cid"], [0, undefined]] as const) {
-      const askId = first.asks()[answer]!;
-      const server = app([]);
-      const { messages, open } = JSON.parse(store) as { messages: typeof server.agent.state.messages; open: [string, never][] };
-      server.agent.state.messages = messages;
-      for (const [id, call] of open) server.open.set(id, call);
-      store = JSON.stringify({ messages, open: open.filter(([id]) => id !== askId) });
-      await server.approve(askId);
-      expect(server.paid).toEqual(runs === undefined ? [] : [runs]);
-      paid.push(...server.paid);
-    }
-    expect(paid).toEqual(["Bob", "Ann", "Cid"]);
-    expect(JSON.parse(store)).toMatchObject({ open: [] });
-  });
-
-  it("runs nothing for an old answer, when a later run has the second", async () => {
-    const a = app([calls("Ann"), fauxAssistantMessage("ok"), calls("Bob"), fauxAssistantMessage("done")]);
+  it("runs nothing for an old answer, when the resumed run or a later one has the second", async () => {
+    const a = app([calls("Ann"), calls("Bob"), calls("Cid"), fauxAssistantMessage("done")]);
     await a.run("go");
-    const [first] = a.asks();
-    const { result, isError } = (await a.approve(first!))!;
-    a.agent.state.messages = a.agent.state.messages.slice(0, -1);
-    await a.run([{ role: "toolResult", toolCallId: "c1", toolName: "pay", content: result.content, isError, timestamp: 1 }] as never);
+    const [first] = a.asks() as [string];
+    await a.say(first);
+    await a.say(first);
     await a.run("again");
-    const again = await a.approve(first!);
+    await a.say(first);
     expect(a.paid).toEqual(["Ann"]);
-    expect(again).toBeUndefined();
-    expect(new Set(a.asks()).size).toBe(2);
+    expect(new Set(a.asks()).size).toBe(3);
   });
 
   it("runs nothing for a repeated answer, when the hook waits and the next step has the second", async () => {
@@ -120,26 +187,39 @@ describe("the approval example in the Pi README, when a call id repeats", () => 
 });
 
 describe("the approval example in the Pi README, when an ask is over", () => {
-  // One reply has a good call and one with invalid arguments. Pi goes on, and the model asks for the good one again.
+  // One reply has a good call and one with invalid arguments, which has its result at once.
   const mixed = (): Reply => fauxAssistantMessage([pay("Ann"), fauxToolCall("pay", { to: { not: "a name" } }, { id: "c2" })], { stopReason: "toolUse" });
 
-  it("runs the call once, when the run went on and the person says yes to both asks", async () => {
+  it("keeps the question, when another call of the step has its result, and runs the call once", async () => {
     const a = app([mixed(), calls("Ann")]);
     await a.run("go");
-    const [first, second] = a.asks();
-    expect(a.stored().map((ask) => ask.askId)).toEqual([second]);
-    await a.approve(first!);
+    const [first] = a.asks();
+    expect(a.stored().map((ask) => ask.askId)).toEqual([first]); // kept, though the other call of the step had its result
     expect(a.paid).toEqual([]);
-    await a.approve(second!);
+    await a.say(first!);
     expect(a.paid).toEqual(["Ann"]);
   });
 
   it("runs nothing for a yes that comes while the run goes on", async () => {
-    const early: Promise<unknown>[] = [];
-    const a: ReturnType<typeof app> = app([mixed(), () => (early.push(Promise.resolve(a.approve(a.asks()[0]!))), calls("Ann"))]);
+    const a = app([reply(pay("Ann", "a"), pay("Bob", "b")), fauxAssistantMessage("done")]);
+    const early: unknown[] = [];
+    const hook = a.agent.beforeToolCall!;
+    a.agent.beforeToolCall = async (context: BeforeToolCallContext) => (a.asks().length === 1 && early.push(await a.say(a.asks()[0]!)), await hook(context));
     await a.run("go");
-    expect(await Promise.all(early)).toEqual([undefined]);
-    await a.approve(a.asks()[1]!);
+    expect([early, a.paid]).toEqual([[{ refused: "not-now" }], []]); // and it can be sent again
+    for (const askId of a.asks()) expect(await a.say(askId)).toBeUndefined();
+    expect(a.paid).toEqual(["Ann", "Bob"]);
+    expect(await a.say(a.asks()[0]!)).toEqual({ refused: "not-open" });
+  });
+
+  it("names the member of a yes that doesn't fit, and the question stays open", async () => {
+    const a = app([calls("Ann"), fauxAssistantMessage("done")]);
+    await a.run("go");
+    const [askId] = a.asks();
+    for (const reply of ["words", { to: "Bob" }]) expect(await a.say(askId!, "resolved", { reply })).toEqual({ refused: "malformed", path: ["answers", 0, "reply"] });
+    expect(await a.say("another", "resolved", { reply: "words" })).toEqual({ refused: "not-open" });
+    expect(a.paid).toEqual([]);
+    expect(await a.say(askId!)).toBeUndefined();
     expect(a.paid).toEqual(["Ann"]);
   });
 
@@ -147,7 +227,7 @@ describe("the approval example in the Pi README, when an ask is over", () => {
     const a = app([calls("Ann"), calls("Ann")]);
     await a.run("go");
     await a.run("well?");
-    for (const askId of a.asks()) await a.approve(askId);
+    for (const askId of a.asks()) await a.say(askId);
     expect(a.asks()).toHaveLength(2);
     expect(a.paid).toEqual(["Ann"]);
   });
@@ -156,11 +236,13 @@ describe("the approval example in the Pi README, when an ask is over", () => {
     const a = app([calls("Ann")]);
     await a.run("go");
     a.stopAll();
-    await a.approve(a.asks()[0]!);
+    await a.say(a.asks()[0]!);
     expect(a.paid).toEqual([]);
-    const b: ReturnType<typeof app> = app([mixed(), () => (b.stopAll(), calls("Ann"))]);
+    const b = app([reply(pay("Ann", "a"), pay("Bob", "b"))]);
+    const hook = b.agent.beforeToolCall!;
+    b.agent.beforeToolCall = async (context: BeforeToolCallContext) => (b.asks().length === 1 && b.stopAll(), await hook(context));
     await b.run("go");
-    for (const askId of b.asks()) await b.approve(askId);
+    for (const askId of b.asks()) await b.say(askId);
     expect(b.paid).toEqual([]);
     expect(b.stored()).toEqual([]);
   });
@@ -170,7 +252,7 @@ describe("the approval example in the Pi README, when an ask is over", () => {
     a.agent.finishTurn = () => { throw new Error("later"); };
     await a.run("go");
     expect(a.ends()).toEqual(["paused", "error"]);
-    await a.approve(a.asks()[0]!);
+    await a.say(a.asks()[0]!);
     expect(a.paid).toEqual([]);
   });
 });
@@ -182,21 +264,21 @@ describe("the approval example in the Pi README, when the tool gets other argume
     parameters: { type: "object", properties: { to: { type: "string" }, amount: { type: "number" } } },
     prepareArguments: (args) => { const { name, ...rest } = args as { name: string }; return { to: name, ...rest }; },
   };
-  const reply = (): Reply => fauxAssistantMessage([fauxToolCall("pay", written, { id: "c1" })], { stopReason: "toolUse" });
+  const asText = (): Reply => fauxAssistantMessage([fauxToolCall("pay", written, { id: "c1" })], { stopReason: "toolUse" });
   const shown = 'Run pay with {"to":"Ann","amount":5}?';
 
   it("shows the person what a parked call gives the tool", async () => {
-    const a = app([reply()], tool);
+    const a = app([asText(), fauxAssistantMessage("done")], tool);
     await a.run("go");
     expect(a.message()).toBe(shown);
-    expect([...a.open.values()].map((call) => call.toolCall.arguments)).toEqual([written]);
-    await a.approve(a.asks()[0]!);
+    expect(a.saved().pause.map((call) => call.toolCall.arguments)).toEqual([written]);
+    await a.say(a.asks()[0]!);
     expect(a.got).toEqual([{ to: "Ann", amount: 5 }]);
   });
 
   it("runs the hook's own arguments, with its changes, when the hook does not park", async () => {
     for (const to of ["Ann", "Eve"]) {
-      const a = app([reply(), fauxAssistantMessage("done")], tool);
+      const a = app([asText(), fauxAssistantMessage("done")], tool);
       const hook = a.agent.beforeToolCall!;
       a.agent.beforeToolCall = async (context: BeforeToolCallContext) => {
         await hook(context);
@@ -255,7 +337,7 @@ describe("the step limit example in the Pi README", () => {
   };
 
   it("closes the run once, with the reason", async () => {
-    expect(await limited(25)).toEqual({ requests: 20, ends: [{ type: "error", code: "max_turns", message: "Step limit reached" }] });
+    expect(await limited(25)).toEqual({ requests: 20, ends: [{ type: "error", code: "step_limit", message: "Step limit reached" }] });
   });
 
   it("says nothing when the model finishes in time", async () => {

@@ -32,7 +32,8 @@
     "type": "subagent.start",
     "seq": 4,
     "turnId": "turn_openai_handoff_1",
-    "parentTurnId": "turn_openai_r1"
+    "parentTurnId": "turn_openai_r1",
+    "toolCallId": "call_J3TCcD6WtmZIe8X4F1jU5O6h"
   },
   {
     "type": "turn.done",
@@ -73,16 +74,7 @@
   {
     "type": "message.end",
     "seq": 9,
-    "id": "msg_turn_openai_r1"
-  },
-  {
-    "type": "turn.done",
-    "seq": 10,
-    "turnId": "turn_openai_r1",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "id": "msg_turn_openai_r1",
     "usage": {
       "cumulative": false,
       "inputTokens": 226,
@@ -94,41 +86,26 @@
     }
   },
   {
-    "seq": 11,
-    "type": "ext.openai.unparsed",
-    "native": {
-      "agent": {
-        "name": "Echoer"
-      },
-      "type": "agent_updated_stream_event"
-    }
-  },
-  {
-    "type": "turn.start",
-    "seq": 12,
-    "turnId": "turn_openai_r2",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
-    "seq": 13,
+    "seq": 10,
     "id": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2",
+    "turnId": "turn_openai_r1",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "Echoer",
     "model": "gpt-6.1-terra"
   },
   {
     "type": "tool.start",
-    "seq": 14,
-    "turnId": "turn_openai_r2",
+    "seq": 11,
+    "turnId": "turn_openai_r1",
     "toolCallId": "call_BwxuxwcPSek6BXlDibhptA1q",
     "name": "echo",
     "messageId": "msg_turn_openai_r2"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 15,
+    "seq": 12,
     "toolCallId": "call_BwxuxwcPSek6BXlDibhptA1q",
     "input": {
       "message": "handoff-probe"
@@ -136,8 +113,8 @@
   },
   {
     "type": "tool.done",
-    "seq": 16,
-    "turnId": "turn_openai_r2",
+    "seq": 13,
+    "turnId": "turn_openai_r1",
     "toolCallId": "call_BwxuxwcPSek6BXlDibhptA1q",
     "content": [
       {
@@ -153,17 +130,8 @@
   },
   {
     "type": "message.end",
-    "seq": 17,
-    "id": "msg_turn_openai_r2"
-  },
-  {
-    "type": "turn.done",
-    "seq": 18,
-    "turnId": "turn_openai_r2",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "seq": 14,
+    "id": "msg_turn_openai_r2",
     "usage": {
       "cumulative": false,
       "inputTokens": 228,
@@ -175,85 +143,89 @@
     }
   },
   {
-    "type": "turn.start",
-    "seq": 19,
-    "turnId": "turn_openai_r3",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
-    "seq": 20,
+    "seq": 15,
     "id": "msg_turn_openai_r3",
-    "turnId": "turn_openai_r3",
+    "turnId": "turn_openai_r1",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "Echoer",
     "model": "gpt-6.1-terra"
   },
   {
     "type": "text.start",
-    "seq": 21,
+    "seq": 16,
     "id": "openai_r3_m1",
     "messageId": "msg_turn_openai_r3",
-    "turnId": "turn_openai_r3",
+    "turnId": "turn_openai_r1",
     "role": "assistant"
   },
   {
     "type": "text.delta",
-    "seq": 22,
+    "seq": 17,
     "id": "openai_r3_m1",
     "messageId": "msg_turn_openai_r3",
     "delta": "hando",
-    "turnId": "turn_openai_r3"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 23,
+    "seq": 18,
     "id": "openai_r3_m1",
     "messageId": "msg_turn_openai_r3",
     "delta": "ff",
-    "turnId": "turn_openai_r3"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 24,
+    "seq": 19,
     "id": "openai_r3_m1",
     "messageId": "msg_turn_openai_r3",
     "delta": "-pro",
-    "turnId": "turn_openai_r3"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 25,
+    "seq": 20,
     "id": "openai_r3_m1",
     "messageId": "msg_turn_openai_r3",
     "delta": "be",
-    "turnId": "turn_openai_r3"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.end",
-    "seq": 26,
+    "seq": 21,
     "id": "openai_r3_m1",
     "messageId": "msg_turn_openai_r3",
-    "turnId": "turn_openai_r3"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "message.end",
-    "seq": 27,
-    "id": "msg_turn_openai_r3"
+    "seq": 22,
+    "id": "msg_turn_openai_r3",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 261,
+      "outputTokens": 7,
+      "totalTokens": 268,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",
-    "seq": 28,
-    "turnId": "turn_openai_r3",
+    "seq": 23,
+    "turnId": "turn_openai_r1",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
       "cumulative": false,
-      "inputTokens": 261,
-      "outputTokens": 7,
-      "totalTokens": 268,
+      "inputTokens": 715,
+      "outputTokens": 42,
+      "totalTokens": 757,
       "cacheReadTokens": 0,
       "cacheWriteTokens": 0,
       "reasoningTokens": 0

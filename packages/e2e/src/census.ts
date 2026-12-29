@@ -147,8 +147,9 @@ export function compileWildcardPath(pattern: string): (norm: string) => boolean 
  *
  * - `wire_tool_inputs` (claude-agent-sdk 0.3.272, undeclared in sdk.d.ts): the
  *   verbatim wire copy of each tool call's input, keyed by `tool_use_id`.
+ * - `requestedToolConfirmations` (ADK event actions): what ADK asks a person, keyed by the id of the call.
  */
-const ID_KEYED_CONTAINERS = ["wire_tool_inputs"] as const;
+const ID_KEYED_CONTAINERS = ["wire_tool_inputs", "requestedToolConfirmations"] as const;
 
 /**
  * Containers keyed by an opaque name whose VALUE is a scalar, so everything after

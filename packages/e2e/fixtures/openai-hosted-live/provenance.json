@@ -1,0 +1,22 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "*"
+      ],
+      "filesHash": "bff5160fa9b36b2c",
+      "kind": "live",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.25.0",
+      "model": "gpt-6.1-terra",
+      "date": "2026-12-28",
+      "script": null,
+      "note": "The MCP server is DeepWiki's public one, without a login. The paused state was saved as text and restored before the second run.",
+      "knownFaults": [
+        "ids are replaced by short ones, one for one",
+        "the server's answer is made up, with as many main topics as the real one",
+        "`access_programs` and `obfuscation` are removed, and sealed reasoning is replaced by `SEALED`"
+      ]
+    }
+  ]
+}

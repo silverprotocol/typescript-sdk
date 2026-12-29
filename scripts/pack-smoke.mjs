@@ -98,6 +98,20 @@ try {
     checks.map(([name, fn]) => `(${fn})(require(${JSON.stringify(name)})); console.log("ok require ${name}");`).join("\n") + "\n",
   );
   process.stdout.write(run("node require-check.cjs", app));
+  // A further entry of a package ("./plugin") may import the framework itself, which the packages above work without.
+  // So it is loaded beside the framework's version that e2e pins.
+  const pins = JSON.parse(readFileSync(join(root, "packages", "e2e", "package.json"), "utf8")).devDependencies;
+  for (const p of pkgs) {
+    const { exports = {}, peerDependencies = {} } = JSON.parse(readFileSync(join(root, "packages", p, "package.json"), "utf8"));
+    const more = Object.entries(exports).filter(([entry, to]) => entry !== "." && to.types !== undefined).map(([entry]) => `@silverprotocol/${p}${entry.slice(1)}`);
+    if (more.length === 0) continue;
+    run(`npm install ${Object.keys(peerDependencies).map((peer) => `${peer}@${pins[peer]}`).join(" ")} --no-audit --no-fund --ignore-scripts`, app);
+    for (const name of more) {
+      run(`node -e "import('${name}').then(m => { if (Object.keys(m).length === 0) throw new Error('no exports'); })"`, app);
+      run(`node -e "if (Object.keys(require('${name}')).length === 0) throw new Error('no exports')"`, app);
+      console.log(`ok ${name}, with its framework`);
+    }
+  }
   console.log("pack-smoke: all seven packages import and require clean");
 } finally {
   if (process.env.PACK_SMOKE_KEEP === "1") console.log(`pack-smoke: kept ${work}`);

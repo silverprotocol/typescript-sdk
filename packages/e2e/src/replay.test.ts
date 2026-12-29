@@ -328,14 +328,14 @@ const OPENAI_SEEDS = [
   // echo-gpt61sol, its reasoning item included (30 reasoning tokens).
   // Re-captured 2026-11-09 over openai-node 7.53.0: the same event sequence,
   // 26 reasoning tokens. Re-captured 2026-11-28 at @openai/agents 0.22.0: the
-  // same sequence plus one usage-details ext.openai.unparsed per response (the
+  // same sequence plus one ext.openai.usage-details per response (the
   // API now sends input_tokens_details.cache_write_tokens_details).
   "echo-gpt61terra",
   // 2026-11-28: FIRST live captures on gpt-6.2-sol and gpt-6.2-astra at
   // @openai/agents 0.22.0 + openai-node 7.53.0, no model-specific settings. Both
   // reason on the answering round, not the tool round, and both responses send
   // input_tokens_details.cache_write_tokens_details {ttl_12h_tokens,
-  // ttl_30m_tokens}, which rides the usage-details ext.openai.unparsed carry.
+  // ttl_30m_tokens}, which rides ext.openai.usage-details.
   "echo-gpt62sol",
   "echo-gpt62astra",
   // 2026-12-17: FIRST live capture on gpt-6.3-astra (GA 2026-12-11) at
@@ -536,6 +536,10 @@ const ADK_SEEDS = [
   // Re-captured 2026-10-07 under adk 2.2.1: 29 natives (was 33), the same 2
   // interruptions and the same fold.
   "live-bargein2-gemini38live",
+  // 2026-12-29: a session by voice (sound in and out) with a tool, an
+  // interruption while the model speaks, and a second tool that needs an
+  // approval. The connection's own events come between them and open no message.
+  "live-voice-tools-gemini38live",
   // 2026-09-26: the first live (bidi) ADK tool call, gemini-3.8-live (AUDIO, no
   // barge-in; the Live agent binds the echo MCP tool). The call's usage report
   // arrives before the functionCall, the functionResponse before the first

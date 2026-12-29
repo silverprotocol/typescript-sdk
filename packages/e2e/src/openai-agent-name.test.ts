@@ -1,0 +1,70 @@
+/**
+ * Whose answer is it? With the real Agents SDK and a scripted model: the agent that took over is
+ * named on its messages; the agent that began the run is not, because the SDK names it too late.
+ */
+import { describe, expect, it } from "vitest";
+import { Agent, run, setTracingDisabled, type RunStreamEvent } from "@openai/agents";
+import { type AgEvent, Reducer } from "@silverprotocol/core";
+import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+
+setTracingDisabled(true);
+
+type Item = { [k: string]: unknown };
+type Model = Exclude<ConstructorParameters<typeof Agent>[0]["model"], string | undefined>;
+const says = (text: string): Item => ({ type: "message", id: `m_${text}`, role: "assistant", status: "completed", content: [{ type: "output_text", text }] });
+const hands = (to: string): Item => ({ type: "function_call", id: `fc_${to}`, callId: `c_${to}`, name: `transfer_to_${to}`, arguments: "{}", status: "completed" });
+
+/** A model that gives one of `replies` after the other. */
+function model(...replies: Item[][]): Model {
+  let count = 0;
+  return {
+    getResponse: () => Promise.reject(new Error("not streamed")),
+    async *getStreamedResponse() {
+      const id = `r${++count}`;
+      yield { type: "response_started" };
+      const output = replies.shift() ?? [];
+      yield { type: "response_done", response: { id, output, usage: { requests: 1, inputTokens: 1, outputTokens: 1, totalTokens: 2, inputTokensDetails: {}, outputTokensDetails: {} } } };
+    },
+  } as unknown as Model;
+}
+
+async function speakers(agent: Agent): Promise<{ natives: RunStreamEvent[]; events: AgEvent[]; said: [string | undefined, string][] }> {
+  const stream = await run(agent, "x", { stream: true });
+  const n = createOpenaiNormalizer({ invokeId: "i" });
+  const natives: RunStreamEvent[] = [];
+  const events: AgEvent[] = [];
+  for await (const e of stream) {
+    natives.push(e);
+    events.push(...n.push(e as never));
+  }
+  await stream.completed;
+  events.push(...n.flush());
+  const r = new Reducer();
+  for (const e of events) r.push(e);
+  expect(r.needsResync).toBe(false);
+  const said = r.result().messages.flatMap((m): [string | undefined, string][] => (m.role === "assistant" ? m.content.flatMap((c): [string | undefined, string][] => (c.type === "text" ? [[m.agentName, c.text]] : [])) : []));
+  return { natives, events, said };
+}
+
+describe("the agent's name on a message", () => {
+  it("is there for every agent that took over, and not for the first one", async () => {
+    const m = model([says("one"), hands("Second")], [says("two"), hands("Third")], [says("three")]);
+    const third = new Agent({ name: "Third", instructions: "PRIVATE", model: m });
+    const second = new Agent({ name: "Second", instructions: "PRIVATE", model: m, handoffs: [third] });
+    const { natives, events, said } = await speakers(new Agent({ name: "First", instructions: "PRIVATE", model: m, handoffs: [second] }));
+    expect(said).toEqual([[undefined, "one"], ["Second", "two"], ["Third", "three"]]);
+    // The SDK's event is used up, and nothing else of the agent goes out.
+    expect(natives.filter((e) => e.type === "agent_updated_stream_event")).toHaveLength(2);
+    expect(events.filter((e) => e.type.startsWith("ext."))).toEqual([]);
+    expect(JSON.stringify(events)).not.toContain("PRIVATE");
+  });
+
+  it("the SDK doesn't name the first agent before its reply", async () => {
+    const { natives, said } = await speakers(new Agent({ name: "First", model: model([says("one")]) }));
+    expect(said).toEqual([[undefined, "one"]]);
+    expect(natives.some((e) => e.type === "agent_updated_stream_event")).toBe(false);
+    const reply = natives.findIndex((e) => e.type === "raw_model_stream_event");
+    const named = natives.findIndex((e) => JSON.stringify(e).includes('"First"'));
+    expect(named).toBeGreaterThan(reply);
+  });
+});

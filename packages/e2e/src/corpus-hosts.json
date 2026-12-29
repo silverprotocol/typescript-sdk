@@ -1,0 +1,12 @@
+{
+  "about": "Every host that an address in corpus/ or fixtures/ may name, each with the reason. Another one is a reviewed change: a page of somebody else is replaced by an invented one on example.com or under .example.",
+  "hosts": {
+    "json-schema.org": "the name of the JSON Schema version in a tool's schema",
+    "api.openai.com": "the provider's own address in an error of the recording chat-tool-gpt61terra",
+    "google.github.io": "a link to ADK's documentation in ADK's own error text",
+    "mcp.deepwiki.com": "the public tool server that fixtures/openai-hosted-live names; its answer there is invented, and nothing that the server itself wrote may stand in a recording",
+    "accounts.google.com": "Google's address for signing in, in the made-up credentials of fixtures/adk-google-credentials",
+    "oauth2.googleapis.com": "Google's address for tokens, in the same credentials",
+    "www.googleapis.com": "the names of Google's scopes, in the same credentials"
+  }
+}

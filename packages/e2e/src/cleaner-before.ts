@@ -1,0 +1,283 @@
+/** The cleaner of failure texts as it was before its patterns were made faster, unchanged. Only cleaner-same.test.ts reads it. */
+/**
+ * error-text.ts: the text of an error as it may leave the server.
+ *
+ * A framework passes on what its provider, a gateway, a tool server or the
+ * runtime said. That text can repeat what the request held. Each package runs
+ * the text of an error through here before it goes into an event.
+ *
+ * Known shapes only: it can't tell a value without a known form from any other
+ * word. It knows the messages of Node, not those of another runtime.
+ */
+const REMOVED = "[removed]";
+
+/**
+ * Stands for a whole text in which Node repeats a header or an address.
+ *
+ * @beta
+ */
+export const INVALID_REQUEST_TEXT = "The request was not sent: an address or a header it was given is not valid";
+
+/**
+ * Node's messages that repeat a value, wherever they stand in a text. The value
+ * can hold anything, a quote or a line break too, so nothing of such a text is
+ * kept. The beginnings are here as well as the ends: a text can be cut short.
+ */
+const REPEATS_A_VALUE: readonly RegExp[] = [
+  /\bHeaders\.\w+: \\*"/,
+  /" is an invalid header (?:value|name)/,
+  /URL that includes credentials/,
+  /Failed to parse URL from/,
+  /\bReferrer \\*"/,
+  /' is not a valid HTTP method/,
+];
+
+/** Names whose value is never for a reader, as a header, a setting or a member. Anything may stand before one of them
+ *  without a space: `x-api-key`, `OPENAI_API_KEY`, `openaiApiKey`. */
+const NAMES =
+  "authorization|cookie|token|api[-_ ]?key|secret(?:[-_]?access)?(?:[-_]?key)?|(?:private|account|subscription|access|encryption|signing|master)[-_]?key|pass(?:word|wd|phrase)|pwd|credentials?|-auth";
+/** Names that say it only in a link. */
+const IN_LINK = "key|sig|signature|code|auth|jwt|x-(?:amz|goog)-(?:signature|credential|security-token)";
+const QUOTED = `"(?:[^"\\\\]|\\\\[\\s\\S])*(?:"|$)|'(?:[^'\\\\]|\\\\[\\s\\S])*(?:'|$)`;
+
+/** One character as an address writes it, also when that address stands in another one: `%3D`, `%253D`. */
+const ESCAPE = "%(?:25){0,3}";
+/** Where a word begins: also right after a character that is written as "\\n", "\\u003d" or "%3D", and so ends in a
+ *  letter or a digit of its own. */
+const BEFORE = "(?<=^|[^A-Za-z0-9_]|\\\\[nrt]|\\\\u[0-9A-Fa-f]{4}|\\\\x[0-9A-Fa-f]{2}|%(?:25){0,3}[0-9A-Fa-f]{2})";
+
+/** A value without quotes, and what follows it after a line break: a key that was broken in two has no form in its
+ *  second half. The next line of a list of headers is not part of it. */
+const RUN = "[\\w.~+/=%$!*@^|-]+";
+const BROKEN = `(?:\\s{0,5}(?:\\\\+[nr]|[\\r\\n])(?:\\\\+[nr]|\\s){0,5}(?![A-Za-z-]{1,60}["'\\\\]{0,4}\\s{0,3}(?::|=[^=\\s,;"']))${RUN}){0,20}`;
+
+/** Looks made by a machine: long enough, with a digit, a capital inside the word, or a sign no word has. */
+const partsOf = (s: string): string[] => s.split(/(?<!\\)\\+[nr]|\s/);
+const isMade = (s: string): boolean => partsOf(s).some((part) => part.length >= 8 && /\d|.[A-Z]|[_=+/]/.test(part));
+/** The same, or longer than a word: "authentication" has 14 letters. */
+const isValue = (s: string): boolean => isMade(s) || partsOf(s).some((part) => part.length >= 16);
+/** Not one of the names that a message can list: "password", "client_secret_basic". */
+const isListed = (quoted: string): boolean => /\d/.test(quoted) ? quoted.length >= 10 : quoted.length >= 18 && /[A-Z+/=]/.test(quoted);
+const quoteOf = (quoted: string): string => quoted.charAt(0);
+
+const SCHEME = /^(?:bearer|basic|digest|token|api-?key|key|bot|oauth|shared(?:access)?key|negotiate|ntlm|aws4-hmac-sha256)$/i;
+
+/**
+ * What follows `authorization:` without quotes. The first word goes whatever it
+ * is, a known scheme aside, then all up to the last that can be a value, then the
+ * `name=value` pairs of a signature.
+ */
+function authorization(all: string, name: string, words: string, broken: string, pairs: string): string {
+  const found = words.split(/(\s+)/);
+  const hasScheme = SCHEME.test(found[0]!) && found.length > 1;
+  if (found[hasScheme ? 2 : 0]!.startsWith(REMOVED)) return all;
+  let end = hasScheme ? 3 : 1;
+  for (let i = end + 1; i < found.length; i += 2) if (isValue(found[i]!)) end = i + 1;
+  const rest = found.slice(end).join("");
+  return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
+}
+
+/** Keys that say what they are. */
+const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
+  // It takes also a word without the dots, and leaves it as it is: each dash in it could be the place before a new one,
+  // and reading on from every dash takes seconds for a long text.
+  [new RegExp(`${BEFORE}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
+  [new RegExp(`${BEFORE}(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_][\\w-]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
+  [new RegExp(`${BEFORE}(?:AIza[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
+];
+
+const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
+  // user:password@ of an address, its slashes escaped or not. A password with a slash in it ends the address early for
+  // a reader of URLs: "http://user:pa" has no port that is a number, so the rest up to the "@" belongs to it.
+  [/(:(?:\\?\/){2})[^\s/?#"'<>\\]{1,2000}@/g, `$1${REMOVED}@`],
+  [/(:(?:\\?\/){2})[^\s/?#"'<>\\@:]{0,200}:(?!\d{1,5}(?:[/?#\s"'<>\\]|$))[^\s"'<>]{1,400}@/g, `$1${REMOVED}@`],
+  [/(%3A%2F%2F)(?:(?!%2F|%3F|%23)[^\s&"'<>]){1,1000}%40/gi, `$1${REMOVED}%40`],
+  [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"'/@]{1,400}@(?=[\w.-]{1,200}:\d{2,5}\b)/g, `$1${REMOVED}@`],
+];
+
+/** What stands around a name and its value in an escaped text: spaces, quotes. */
+const GAP = `(?:${ESCAPE}(?:20|0[9AD])|[\\s+]){0,3}`;
+const QUOTE = `(?:${ESCAPE}2[27]|\\\\{0,8}["'])?`;
+/** The sign between a name and its value, escaped; how often it is escaped is `depth`. */
+const SIGN = (signs: string): string => `(?:%(?<depth>(?:25){0,3})3${signs}|\\\\u003${signs})`;
+/** A value after such a sign, up to a space, quote, comma, "&", "#" or ";" that is escaped as often. One that is escaped
+ *  more often belongs to the value. */
+const ESCAPED_VALUE = `((?:(?!%\\k<depth>(?:2[02367C]|3B|0[AD]))[^\\s&#"'<>,;\\\\])+)`;
+/** The signs that a made value can have, as themselves. */
+const withSigns = (value: string): string => value.replace(/%(?:25){0,3}(?:2[BDF]|3D)/gi, "=");
+
+/** As the rules for a name and its value, where the sign between them is escaped. */
+const nameAndValue = (sign: string): RegExp => new RegExp(`(${NAMES})(${QUOTE}${GAP}${sign}${GAP}${QUOTE}(?:(?:bearer|basic|digest|token)(?:${ESCAPE}20|[\\s+]){1,3})?)${ESCAPED_VALUE}`, "gi");
+const ESCAPED = nameAndValue(SIGN("[AD]"));
+/** In an address the sign can also stand as it is, after a "?" or a "/" that is escaped. */
+const IN_ADDRESS = nameAndValue(`(?:${SIGN("[AD]")}|=)`);
+const escaped = (all: string, name: string, sign: string, _depth: string | undefined, value: string): string =>
+  isMade(withSigns(value)) || (/pass|pwd/i.test(name) && /3d|=/i.test(sign)) || (/^auth/i.test(name) && isValue(value)) ? `${name}${sign}${REMOVED}` : all;
+
+const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
+  // A private key in its usual frame; without an end, all that follows.
+  [/-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g, REMOVED],
+  ...USERINFO,
+  // A member or setting with its value in quotes, or a list of them: the whole value, whatever is in it. The quotes can
+  // be escaped, any number of times.
+  [new RegExp(`(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5}\\[\\s{0,20})(${QUOTED})(?:\\s{0,20},\\s{0,20}(?:${QUOTED}))*`, "gi"), (_all, name, sign, first) => `${name}${sign}${quoteOf(first!)}${REMOVED}${quoteOf(first!)}`],
+  [new RegExp(`(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5}b?)(${QUOTED})`, "gi"), (_all, name, sign, value) => `${name}${sign}${quoteOf(value!)}${REMOVED}${quoteOf(value!)}`],
+  [new RegExp(`(${NAMES})((\\\\+["'])\\s{0,5}[:=]\\s{0,5}\\[\\s{0,20}\\3)[\\s\\S]*?(?:(?<!\\\\)\\3(?=\\s{0,20}\\])|$)`, "gi"), `$1$2${REMOVED}$3`],
+  [new RegExp(`(${NAMES})((\\\\+["'])\\s{0,5}[:=]\\s{0,5}\\3)[\\s\\S]*?(?:(?<!\\\\)\\3|$)`, "gi"), `$1$2${REMOVED}$3`],
+  // Name and value beside each other, as in a list of headers. A list of names has the same form, so only a value goes.
+  [new RegExp(`(${NAMES})(["']\\s{0,20},\\s{0,20}b?)(${QUOTED})`, "gi"), (all, name, sign, value) => (isListed(value!) ? `${name}${sign}${quoteOf(value!)}${REMOVED}${quoteOf(value!)}` : all!)],
+  [new RegExp(`(${NAMES})((\\\\+["'])\\s{0,20},\\s{0,20}\\3)([\\s\\S]*?)(?:(?<!\\\\)\\3|$)`, "gi"), (all, name, sign, quote, value) => (isListed(value!) ? `${name}${sign}${REMOVED}${quote}` : all!)],
+  [new RegExp(`(<[\\w:.-]{0,40}(?:${NAMES})(?:\\s[^<>]{0,200})?>)[^<]+`, "gi"), `$1${REMOVED}`],
+  // In a link: any value, but for a short "code", which is mostly an error's.
+  [new RegExp(`([?&#;](?:[\\w.-]{0,40}(?:${NAMES})|${IN_LINK})=)([^&#\\s"'<>\\\\]+)`, "gi"), (all, name, value) => (/[?&#;]code=$/i.test(name!) && value!.length < 8 ? all! : `${name}${REMOVED}`)],
+  [new RegExp(`((?:[?&#;]|${ESCAPE}(?:3F|26|23|3B))(?:[\\w.-]{0,40}(?:${NAMES})|${IN_LINK})${SIGN("D")})${ESCAPED_VALUE}`, "gi"), (all, name, _depth, value) => (/(?:[?&#;]|3F|26|23|3B)code\\*(?:%(?:25){0,3}|u00)3D$/i.test(name!) && value!.length < 8 ? all! : `${name}${REMOVED}`)],
+  [ESCAPED, escaped as (...found: string[]) => string],
+  // Without quotes.
+  [new RegExp(`(authorization["']?\\s{0,5}[:=]\\s{0,5})([^\\s,;"'\\\\]+(?:[^\\S\\r\\n]{1,5}(?![\\w-]{1,40}=")[^\\s,;"'\\\\]+){0,3})(${BROKEN})((?:(?:[^\\S\\r\\n]|,){1,5}[\\w-]{1,40}=(?:"[^"\\\\]{0,500}"|[^\\s,;"'\\\\]+)){0,10})`, "gi"), authorization as (...found: string[]) => string],
+  [/(cookie\s{0,5}[:=]\s{0,5})(?!\[removed\])([^\s"'\\=]{1,200}=[^\r\n"'\\]*)/gi, `$1${REMOVED}`],
+  [new RegExp(`(pass(?:word|wd|phrase)|pwd)(=)(?!\\[removed\\])[^\\s,;"'<>\\\\]+${BROKEN}`, "gi"), `$1$2${REMOVED}`],
+  [new RegExp(`(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
+  [new RegExp(`${BEFORE}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
+  // A long value right after the word: "unknown key 7f3a…".
+  [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
+  ...KEYS,
+];
+
+/** The signs with which a program colours its output, also as a log in JSON or a source text writes them. */
+const COLOURS = /(?:(?:\x1b|\\(?:u001b|x1b|033|e))\[[0-9;]{0,20}[A-Za-z])+/gi;
+const WORD = /\w/;
+/** How a key begins that says what it is, and the words before one that doesn't. */
+const BEGINS = /eyJ|(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOCSPX|whsec|shpat|dop_v1|r8|pplx|tvly|lsv2|fw|nvapi)[-_]|AIza|ya29\.|1\/\/0|SG\.|AKIA|ASIA|bearer|basic/iy;
+const BEFORE_ONE = /(?:key|token|secret|credential|password)s?$|(?:bearer|basic)$/i;
+/** The text without its signs: `joined`, since a sign can stand in the middle of a key, and `parted`, with a space for a
+ *  sign where a key begins right after a word. */
+function withoutColours(text: string): { joined: string; parted: string } {
+  const pieces: string[] = [];
+  const inWords: number[] = [];
+  let [from, length] = [0, 0];
+  for (const { 0: signs, index } of text.matchAll(COLOURS)) {
+    pieces.push(text.slice(from, index));
+    length += index - from;
+    from = index + signs.length;
+    if (WORD.test(text.charAt(index - 1)) && WORD.test(text.charAt(from))) inWords.push(length);
+  }
+  if (from === 0) return { joined: text, parted: text };
+  const joined = pieces.join("") + text.slice(from);
+  const cuts = inWords.filter((at) => {
+    BEGINS.lastIndex = at;
+    return BEGINS.test(joined) || BEFORE_ONE.test(joined.slice(Math.max(0, at - 12), at));
+  });
+  return { joined, parted: [0, ...cuts].map((at, n) => joined.slice(at, cuts[n])).join(" ") };
+}
+
+/**
+ * The text of an error as it may go into an event: a text in which Node repeats
+ * a header or an address is replaced whole by {@link INVALID_REQUEST_TEXT}, and
+ * known forms of keys, tokens and passwords in any other text by `[removed]`.
+ * An ordinary reason comes back as it is. Never throws. A text with colour signs
+ * is read without them, and loses them only if something is removed.
+ *
+ * For any text a package knows to be about a failure, wherever it stands. Not
+ * for what a tool or a model wrote: that is content.
+ *
+ * @beta
+ */
+export function publicErrorText(text: string): string {
+  if (typeof text !== "string") return "";
+  try {
+    const { joined, parted } = withoutColours(text);
+    for (const plain of joined === text ? [] : parted === joined ? [joined] : [parted, joined]) {
+      const cleaned = read(plain);
+      if (cleaned !== plain) return cleaned;
+    }
+    return read(text);
+  } catch {
+    // Not known to happen. No text is better than one nobody looked at.
+    return INVALID_REQUEST_TEXT;
+  }
+}
+
+function read(text: string): string {
+  if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
+  if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
+  let out = text;
+  const hasUserinfo = text.includes("@") || text.includes("%40"); // most texts have none, and looking for it is slow
+  for (const rule of RULES) {
+    if (!hasUserinfo && USERINFO.includes(rule as (typeof USERINFO)[number])) continue;
+    const [shape, by] = rule;
+    out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
+  }
+  return out;
+}
+
+/** An address without its user and password, the rest as it is. */
+export const withoutUserinfo = (address: string): string => USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), address);
+
+/** A text without the keys that say what they are, the rest as it is. */
+export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => out.replace(shape, by as string), text);
+
+/** What stands before a name in a link that is no user's secret: it signs the link, or says where a list goes on. */
+const OF_A_LINK = /(?:x-(?:amz|goog)-[\w-]{0,30}|(?:page|next|continuation|cursor|sync)[-_.]?)$/i;
+/** The same for a part of an address, which can hold another address or a text, escaped. */
+export const withoutKeysInAddress = (part: string): string =>
+  withoutKeys(
+    part.replace(IN_ADDRESS, (all: string, name: string, sign: string, depth: string | undefined, value: string, at: number) =>
+      OF_A_LINK.test(part.slice(Math.max(0, at - 40), at)) ? all : escaped(all, name, sign, depth, value),
+    ),
+  );
+
+const CODE = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/**
+ * The code of a failure as it may go into an event: `code` itself when it is a
+ * short name without spaces and holds no known form of a key, else undefined.
+ *
+ * @beta
+ */
+export function publicErrorCode(code: unknown): string | undefined {
+  return typeof code === "string" && CODE.test(code) && publicErrorText(code) === code ? code : undefined;
+}
+
+/** What an error object may say: its message, and short facts for a program. */
+const FACTS = ["name", "message", "code", "type", "param", "request_id", "requestId"] as const;
+const FACT_LENGTH = 200;
+const MESSAGE_LENGTH = 10_000;
+
+/**
+ * What may go out of an error that is an object: its `message`, and `name`,
+ * `code`, `type`, `param`, `request_id` and `requestId` where they are a short
+ * text or a number, each text as {@link publicErrorText} gives it; and `status`
+ * where it is a number. Everything else stays behind: headers, bodies,
+ * addresses, causes and whatever a later version adds. With `message: false`
+ * the message stays behind too. Reads each member once, and never throws.
+ *
+ * @beta
+ */
+export function publicErrorObject(error: unknown, options: { message?: boolean } = {}): { [member: string]: string | number } {
+  const out: { [member: string]: string | number } = {};
+  const withMessage = options.message !== false;
+  if ((typeof error !== "object" && typeof error !== "function") || error === null) {
+    return withMessage && typeof error === "string" ? { message: publicErrorText(error).slice(0, MESSAGE_LENGTH) } : out;
+  }
+  const read = (member: string): unknown => {
+    try {
+      return (error as { [member: string]: unknown })[member];
+    } catch {
+      return undefined;
+    }
+  };
+  for (const member of FACTS) {
+    if (member === "message") {
+      const message = withMessage ? read(member) : undefined;
+      if (typeof message === "string") out[member] = publicErrorText(message).slice(0, MESSAGE_LENGTH);
+      continue;
+    }
+    const fact = read(member);
+    if (typeof fact === "number" && Number.isFinite(fact)) out[member] = fact;
+    // Without the message, a sentence in another member would say it all the same.
+    if (typeof fact === "string" && fact.length <= FACT_LENGTH && (withMessage || !/\s/.test(fact))) out[member] = publicErrorText(fact);
+  }
+  const status = read("status");
+  if (typeof status === "number" && Number.isFinite(status)) out["status"] = status;
+  return out;
+}

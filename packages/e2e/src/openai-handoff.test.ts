@@ -95,7 +95,7 @@ describe(`openai handoff engine fixture ${NAME}: the shipped facet over it`, () 
   }
   const at = (i: number | "flush", tagged: Tagged[]) => tagged.filter((t) => t.i === i).map((t) => [t.ev.type, t.ev["turnId"] ?? null, t.ev["toolCallId"] ?? null]);
 
-  it("both calls open in the source round; the failed transfer's result closes the nested turn with turn.error, then subagent.done, then the call's tool.done ok, and releases the source round in the same push", () => {
+  it("both calls open in the source round; the failed transfer's result closes the nested turn with turn.error, then subagent.done, then the call's tool.done ok, and ends the source reply's message in the same push", () => {
     const { tagged } = drive();
     const requested = natives.indexOf(runItems[0]!);
     const result = natives.indexOf(runItems[1]!);
@@ -103,55 +103,50 @@ describe(`openai handoff engine fixture ${NAME}: the shipped facet over it`, () 
       ["turn_resp_src", "c1"],
       ["turn_resp_src", "c2"],
     ]);
-    expect(at(requested, tagged)).toEqual([["subagent.start", "turn_inv1_handoff_1", null]]);
+    expect(at(requested, tagged)).toEqual([["subagent.start", "turn_inv1_handoff_1", "c1"]]);
     expect(at(result, tagged)).toEqual([
       ["turn.error", "turn_inv1_handoff_1", null],
       ["subagent.done", "turn_inv1_handoff_1", null],
       ["tool.done", "turn_resp_src", "c1"],
       ["ext.openai.dropped-call", null, "c2"],
       ["message.end", null, null],
-      ["turn.done", "turn_resp_src", null],
     ]);
     const done = tagged.find((t) => t.ev.type === "tool.done")!.ev;
     expect(done).toMatchObject({ outcome: "ok", content: [{ type: "text", text: FEEDBACK }], providerMetadata: { executionStatus: "executed" } });
     expect(tagged.find((t) => t.ev.type === "turn.error")!.ev).toMatchObject({ message: "Handoff invocation failed" });
   });
 
-  it("c2 never gets a tool.done; the source round closes success before the second response's turn.start; flush emits nothing", () => {
+  it("c2 never gets a tool.done; the source reply's message ends before the second reply's begins, in one turn; flush emits nothing", () => {
     const { tagged } = drive();
     expect(tagged.filter((t) => t.ev.type === "tool.done" && t.ev["toolCallId"] === "c2")).toEqual([]);
     const terminals = tagged.filter((t) => t.ev.type === "turn.done" || t.ev.type === "turn.abort" || t.ev.type === "turn.error");
     expect(terminals.map((t) => [t.i === "flush" ? "flush" : "push", t.ev.type, t.ev["turnId"], (t.ev["outcome"] as { type?: string } | undefined)?.type ?? null])).toEqual([
       ["push", "turn.error", "turn_inv1_handoff_1", null],
       ["push", "turn.done", "turn_resp_src", "success"],
-      ["push", "turn.done", "turn_resp_after", "success"],
     ]);
-    const srcDone = tagged.findIndex((t) => t.ev.type === "turn.done" && t.ev["turnId"] === "turn_resp_src");
-    const afterStart = tagged.findIndex((t) => t.ev.type === "turn.start" && t.ev["turnId"] === "turn_resp_after");
-    expect(srcDone).toBeGreaterThanOrEqual(0);
-    expect(srcDone).toBeLessThan(afterStart);
+    const at2 = (type: string, id: string) => tagged.findIndex((t) => t.ev.type === type && t.ev["id"] === id);
+    expect(at2("message.end", "msg_turn_resp_src")).toBeGreaterThanOrEqual(0);
+    expect(at2("message.end", "msg_turn_resp_src")).toBeLessThan(at2("message.start", "msg_turn_resp_after"));
     expect(at("flush", tagged)).toEqual([]);
   });
 
-  it("each response's usage rides exactly one event, its round's turn.done; the source round's message.end carries none", () => {
+  it("each reply's usage is on its message.end, and their sum on the turn", () => {
     const { tagged } = drive();
-    const carrying = (input: number) => tagged.filter((t) => (t.ev["usage"] as { inputTokens?: number } | undefined)?.inputTokens === input);
-    expect(carrying(90).map((t) => [t.i === "flush" ? "flush" : "push", t.ev.type, t.ev["turnId"]])).toEqual([["push", "turn.done", "turn_resp_src"]]);
-    expect(carrying(90)[0]?.ev["usage"]).toEqual({ cumulative: false, inputTokens: 90, outputTokens: 12, totalTokens: 102 });
-    expect(carrying(7).map((t) => [t.ev.type, t.ev["turnId"]])).toEqual([["turn.done", "turn_resp_after"]]);
-    const srcEnd = tagged.filter((t) => t.ev.type === "message.end" && t.i === natives.indexOf(runItems[1]!));
-    expect(srcEnd).toHaveLength(1);
-    expect(srcEnd[0]!.ev["usage"]).toBeUndefined();
+    const with_ = tagged.filter((t) => t.ev["usage"] !== undefined).map((t) => [t.ev.type, t.ev["id"] ?? t.ev["turnId"], t.ev["usage"]]);
+    expect(with_).toEqual([
+      ["message.end", "msg_turn_resp_src", { cumulative: false, inputTokens: 90, outputTokens: 12, totalTokens: 102 }],
+      ["message.end", "msg_turn_resp_after", { cumulative: false, inputTokens: 7, outputTokens: 3, totalTokens: 10 }],
+      ["turn.done", "turn_resp_src", { cumulative: false, inputTokens: 97, outputTokens: 15, totalTokens: 112 }],
+    ]);
   });
 
-  it("the fold: the source round success with its usage and c2 as a tool-call with no tool-result, the nested turn error, the second round success with its usage; no resync", () => {
+  it("the fold: one turn, a success with the usage of both replies, c2 as a tool-call with no tool-result, and the nested turn an error; no resync", () => {
     const { r } = drive();
     expect(r.needsResync).toBe(false);
     const turns = r.result().turns.map((t) => ({ turnId: t.turnId, outcome: t.outcome ?? null, usage: t.usage ?? null }));
     expect(turns).toEqual([
-      { turnId: "turn_resp_src", outcome: { type: "success" }, usage: { cumulative: false, inputTokens: 90, outputTokens: 12, totalTokens: 102 } },
+      { turnId: "turn_resp_src", outcome: { type: "success" }, usage: { cumulative: false, inputTokens: 97, outputTokens: 15, totalTokens: 112 } },
       { turnId: "turn_inv1_handoff_1", outcome: { type: "error", message: "Handoff invocation failed" }, usage: null },
-      { turnId: "turn_resp_after", outcome: { type: "success" }, usage: { cumulative: false, inputTokens: 7, outputTokens: 3, totalTokens: 10 } },
     ]);
     const blocks = r
       .result()

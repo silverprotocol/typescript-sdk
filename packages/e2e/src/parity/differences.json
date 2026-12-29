@@ -4,7 +4,7 @@
     "what": "tool name",
     "kind": "our choice",
     "effect": "The card shows mcp__app__weather where the other frameworks show weather.",
-    "why": "The Claude Agent SDK puts the server's name in front of every custom tool, and we pass it on as it is, because apps match on it. AgJSON has fields for the server's name and a title, which we don't fill. The SDK sends both.",
+    "why": "The Claude Agent SDK puts the server's name in front of every custom tool, and we pass it on as it is, because apps match on it. The call also has the server's name and, where the SDK sends one, a title. An app can show those.",
     "where": [
       {
         "scenario": "tool",
@@ -104,73 +104,71 @@
         "run": 1,
         "actual": "mcp__app__weather",
         "notStreaming": true
-      }
-    ]
-  },
-  {
-    "framework": "claude-agent-sdk",
-    "what": "error message",
-    "kind": "our choice",
-    "effect": "The app cannot show what went wrong: the failed turn only holds the SDK's error code, here \"unknown\".",
-    "why": "We put the error code there for every kind of failure. The SDK sends the message too.",
-    "where": [
-      {
-        "scenario": "refused",
-        "run": 1,
-        "actual": "unknown"
       },
       {
-        "scenario": "refused",
+        "scenario": "edited",
         "run": 1,
-        "actual": "unknown",
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "edited",
+        "run": 2,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "silent",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "edited",
+        "run": 1,
+        "actual": "mcp__app__weather",
         "notStreaming": true
-      }
-    ]
-  },
-  {
-    "framework": "claude-agent-sdk",
-    "what": "texts",
-    "kind": "our choice",
-    "effect": "The error appears as if the assistant had said it. Nothing on the message says that it is an error; an app has to look at how the turn ended.",
-    "why": "The SDK sends the error as a message of the assistant and marks it as an API error. We carry the text and not the mark.",
-    "where": [
-      {
-        "scenario": "refused",
-        "run": 1,
-        "actual": [
-          "API Error: 400 The model is not available for this account."
-        ]
       },
       {
-        "scenario": "refused",
-        "run": 1,
-        "actual": [
-          "API Error: 400 The model is not available for this account."
-        ],
+        "scenario": "edited",
+        "run": 2,
+        "actual": "mcp__app__weather",
         "notStreaming": true
-      }
-    ]
-  },
-  {
-    "framework": "claude-agent-sdk",
-    "what": "order",
-    "kind": "our choice",
-    "effect": "The same: a text block where the model said nothing.",
-    "why": "See the row above.",
-    "where": [
-      {
-        "scenario": "refused",
-        "run": 1,
-        "actual": [
-          "text"
-        ]
       },
       {
-        "scenario": "refused",
+        "scenario": "silent",
         "run": 1,
-        "actual": [
-          "text"
-        ],
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "step-limit",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "two-messages",
+        "run": 2,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "meanwhile",
+        "run": 1,
+        "actual": "mcp__app__weather"
+      },
+      {
+        "scenario": "step-limit",
+        "run": 1,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "two-messages",
+        "run": 2,
+        "actual": "mcp__app__weather",
+        "notStreaming": true
+      },
+      {
+        "scenario": "meanwhile",
+        "run": 1,
+        "actual": "mcp__app__weather",
         "notStreaming": true
       }
     ]
@@ -199,36 +197,237 @@
     ]
   },
   {
-    "framework": "openai-agents",
-    "what": "told finished too early",
-    "kind": "specification",
-    "effect": "After each tool step a turn closes as a success, and then the agent goes on. An app that stops its spinner there is wrong; it should stop when the stream ends.",
-    "why": "We make one turn per model call, as the specification describes it for this framework (section 8.0, item 14). The others have one turn per answer.",
+    "framework": "claude-agent-sdk",
+    "what": "runs",
+    "kind": "framework limit",
+    "effect": "The run doesn't stop for the second agent's tool. The app has to get the yes while the run waits, over a channel of its own.",
+    "why": "A second agent's call can't be put off for a later run. The app answers in its canUseTool function.",
+    "proof": {
+      "run": "With a PreToolUse hook that answers defer, the call ends without a result, the second agent ends, and the first one goes on. No request comes."
+    },
     "where": [
       {
-        "scenario": "tool",
+        "scenario": "helper-approval",
+        "run": 0,
+        "actual": 1
+      },
+      {
+        "scenario": "helper-approval",
+        "run": 0,
+        "actual": 1,
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "how the run ended",
+    "kind": "framework limit",
+    "effect": "See the row above: the run goes on to its end.",
+    "why": "See the row above.",
+    "proof": {
+      "run": "See the row above."
+    },
+    "where": [
+      {
+        "scenario": "helper-approval",
+        "run": 1,
+        "actual": "finished"
+      },
+      {
+        "scenario": "helper-approval",
+        "run": 1,
+        "actual": "finished",
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "waiting for the user",
+    "kind": "framework limit",
+    "effect": "The stream doesn't say that a person is asked.",
+    "why": "See the row above. The SDK asks the app's function and sends no message about it.",
+    "proof": {
+      "run": "See the row above."
+    },
+    "where": [
+      {
+        "scenario": "helper-approval",
+        "run": 1,
+        "actual": []
+      },
+      {
+        "scenario": "helper-approval",
+        "run": 1,
+        "actual": [],
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "told finished too early",
+    "kind": "specification",
+    "effect": "The answer closes as a success while the second agent still works in the background, and its result then comes in a turn of its own. An app that stops its spinner at the first one is wrong.",
+    "why": "A closed turn means that the answer is over, not that all work is. The second agent's own turn closes when it is done. That nothing runs any more is for the app's server to say, with `input.update`; the app of this run doesn't send it.",
+    "where": [
+      {
+        "scenario": "background",
         "run": 1,
         "actual": 1
       },
       {
-        "scenario": "tool-error",
+        "scenario": "background",
         "run": 1,
-        "actual": 1
+        "actual": 1,
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "the tool's card",
+    "kind": "specification",
+    "effect": "The card keeps the first result. The late one is only in the answer's words.",
+    "why": "A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it.",
+    "where": [
+      {
+        "scenario": "late",
+        "run": 2,
+        "actual": "Started."
       },
       {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": 1
+        "scenario": "late",
+        "run": 2,
+        "actual": "Started.",
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "tool input",
+    "kind": "our choice",
+    "effect": "The card still shows what the model asked for, and beside it the result for what the user wrote.",
+    "why": "AgJSON has a place for the arguments that a tool ran with, `executedInput` on its result, and this package doesn't fill it. The app changes them in its PreToolUse hook.",
+    "where": [
+      {
+        "scenario": "edited",
+        "run": 2,
+        "actual": {
+          "city": "Turin"
+        }
       },
       {
-        "scenario": "helper",
+        "scenario": "edited",
+        "run": 2,
+        "actual": {
+          "city": "Turin"
+        },
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "one text in one block",
+    "kind": "framework limit",
+    "effect": "The answer stands in two messages.",
+    "why": "Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop.",
+    "proof": {
+      "run": "In token-limit, the SDK sends a second request that asks the model to go on, and its result says success."
+    },
+    "where": [
+      {
+        "scenario": "token-limit",
         "run": 1,
-        "actual": 2
+        "actual": false
       },
       {
-        "scenario": "picture",
+        "scenario": "token-limit",
         "run": 1,
-        "actual": 1
+        "actual": false,
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "texts",
+    "kind": "framework limit",
+    "effect": "The user reads the whole answer, not only its first part.",
+    "why": "Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop.",
+    "proof": {
+      "run": "In token-limit, the SDK sends a second request that asks the model to go on, and its result says success."
+    },
+    "where": [
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": [
+          "It is **21 degrees** inTurin."
+        ]
+      },
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": [
+          "It is **21 degrees** inTurin."
+        ],
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "finish reason",
+    "kind": "framework limit",
+    "effect": "The app doesn't learn that a limit was reached, because the answer is whole.",
+    "why": "Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop.",
+    "proof": {
+      "run": "In token-limit, the SDK sends a second request that asks the model to go on, and its result says success."
+    },
+    "where": [
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": "stop"
+      },
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": "stop",
+        "notStreaming": true
+      }
+    ]
+  },
+  {
+    "framework": "claude-agent-sdk",
+    "what": "tokens",
+    "kind": "framework limit",
+    "effect": "The second request costs tokens too.",
+    "why": "Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop.",
+    "proof": {
+      "run": "In token-limit, the SDK sends a second request that asks the model to go on, and its result says success."
+    },
+    "where": [
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": {
+          "input": 200,
+          "output": 40
+        }
+      },
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": {
+          "input": 200,
+          "output": 40
+        },
+        "notStreaming": true
       }
     ]
   },
@@ -275,101 +474,136 @@
   },
   {
     "framework": "openai-agents",
-    "what": "finish reason",
-    "kind": "specification",
-    "effect": "While it waits for a yes, the finish reason says stop where the others say paused. The outcome says paused on all of them.",
-    "why": "We keep the model's own reason. The specification asks for that when a stream ends on an open approval of this framework (INV-FLUSH).",
-    "where": [
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": "stop"
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": "stop"
-      }
-    ]
-  },
-  {
-    "framework": "openai-agents",
-    "what": "tool status",
-    "kind": "specification",
-    "effect": "A tool the user refused looks like one that worked. An app that sent the answer itself knows better.",
-    "why": "The specification closes a refused function tool as ok (section 8.0, item 20). The SDK marks a tool that ran, so an app can see on the result's extra data that this one did not. It gives the same picture when a guardrail refused the tool, so it does not say that the user did.",
-    "where": [
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": "ok"
-      }
-    ]
-  },
-  {
-    "framework": "openai-agents",
     "what": "who the second agent's answer is from",
     "kind": "our choice",
-    "effect": "The app sees that the work went to a second agent, but the answer does not say that it is from that agent.",
-    "why": "We put the second agent's name on the hand-over, not on the messages after it. The SDK names that agent before its first message, and AgJSON has a field for it. The first agent is different: the SDK names it only after its first reply.",
+    "effect": "In a run that goes on after a yes, the answer doesn't say that it is from the second agent.",
+    "why": "The SDK names an agent only when it takes over. In a resumed run it doesn't, and the app can give the name as `agentName`; the app of this run doesn't.",
     "where": [
       {
-        "scenario": "helper",
+        "scenario": "helper-approval",
+        "run": 2,
+        "actual": null
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "the request is a question",
+    "kind": "framework limit",
+    "effect": "The question arrives as a request for a yes. The words are in the input of the app's tool.",
+    "why": "The SDK has no question of its own. A tool that needs a yes is its way to stop for a person, and the app's tool then returns the answer.",
+    "proof": {
+      "run": "The run stops with an interruption of the type tool_approval_item."
+    },
+    "where": [
+      {
+        "scenario": "question",
+        "run": 1,
+        "actual": false
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "the tool's card",
+    "kind": "specification",
+    "effect": "The card keeps the first result. The late one is only in the answer's words.",
+    "why": "A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it.",
+    "where": [
+      {
+        "scenario": "late",
+        "run": 2,
+        "actual": "Started."
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "tool input",
+    "kind": "our choice",
+    "effect": "The call runs with the changed city, and the card still shows the model's.",
+    "why": "The SDK's result doesn't say with which arguments the call ran, and we don't add them yet.",
+    "where": [
+      {
+        "scenario": "edited",
+        "run": 2,
+        "actual": {
+          "city": "Turin"
+        }
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "order",
+    "kind": "our choice",
+    "effect": "The picture stands on the card of OpenAI's image tool, not in the answer.",
+    "why": "The SDK reports it as a call of OpenAI's own image tool. We send it as an image in that call's result.",
+    "where": [
+      {
+        "scenario": "file",
+        "run": 1,
+        "actual": [
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "extra tool cards",
+    "kind": "our choice",
+    "effect": "The picture comes with a card for OpenAI's image tool.",
+    "why": "See the row above.",
+    "where": [
+      {
+        "scenario": "file",
+        "run": 1,
+        "actual": [
+          "image_generation_call"
+        ]
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "how the run ended",
+    "kind": "our choice",
+    "effect": "An answer that was cut off reads as a failure. Its text stays on the screen.",
+    "why": "The turn closes with an error and says that a limit was reached. The SDK then throws, and the app of this run reports that error as well, so the client sees a second, failed turn.",
+    "where": [
+      {
+        "scenario": "token-limit",
+        "run": 1,
+        "actual": "failed"
+      }
+    ]
+  },
+  {
+    "framework": "openai-agents",
+    "what": "finish reason",
+    "kind": "our choice",
+    "effect": "The last turn has none; the turn before it says `token_limit`.",
+    "why": "See the row above. The app must not report an error when the turn has its reason already; the README's first example checks that.",
+    "where": [
+      {
+        "scenario": "token-limit",
         "run": 1,
         "actual": null
       }
     ]
   },
   {
-    "framework": "google-adk",
-    "what": "tool result",
+    "framework": "openai-agents",
+    "what": "error message",
     "kind": "our choice",
-    "effect": "The card of a tool that returned plain text shows no text, because this client shows only text and not data.",
-    "why": "ADK wraps a text in an object, and we pass the object on as data. An app has to look inside it.",
+    "effect": "The user reads a technical sentence of the SDK.",
+    "why": "The app of this run passes on the SDK's own sentence. An app should write its own.",
     "where": [
       {
-        "scenario": "tool",
+        "scenario": "token-limit",
         "run": 1,
-        "actual": ""
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": ""
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": ""
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": ""
-      },
-      {
-        "scenario": "tool",
-        "run": 1,
-        "actual": "",
-        "notStreaming": true
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": "",
-        "notStreaming": true
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": "",
-        "notStreaming": true
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": "",
-        "notStreaming": true
+        "actual": "OpenAI Responses request ended with unsuccessful terminal state \"response.incomplete\"."
       }
     ]
   },
@@ -378,7 +612,7 @@
     "what": "tool result",
     "kind": "our choice",
     "effect": "The error's text has a few words in front.",
-    "why": "ADK adds them. An app can return the tool's own text from a plugin's onToolErrorCallback; our README does not say so yet.",
+    "why": "ADK adds them. From `@google/adk` 2.6.0 on, a plugin's `onToolErrorCallback` finds the tool's own error as the `cause` of the error that it gets, and can return its text; our README says how.",
     "where": [
       {
         "scenario": "tool-error",
@@ -395,393 +629,129 @@
   },
   {
     "framework": "google-adk",
-    "what": "waiting for the user",
+    "what": "the tool's card",
     "kind": "specification",
-    "effect": "The approval points to a helper call of ADK's, not to the tool the user is asked about.",
-    "why": "The specification asks for the id that ADK accepts as the answer (section 8.0, item 26), which is the helper call's. The real call's id is carried as extra data only.",
+    "effect": "The card keeps the first result. The late one is only in the answer's words.",
+    "why": "A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it. ADK takes the late result as an answer to the same call; the others get it in a message.",
     "where": [
       {
-        "scenario": "approval",
-        "run": 1,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ]
+        "scenario": "late",
+        "run": 2,
+        "actual": "Started."
       },
       {
-        "scenario": "denied",
-        "run": 1,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ]
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ],
-        "notStreaming": true
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ],
+        "scenario": "late",
+        "run": 2,
+        "actual": "Started.",
         "notStreaming": true
       }
     ]
   },
   {
     "framework": "google-adk",
-    "what": "waiting for the user",
+    "what": "open requests",
     "kind": "our choice",
-    "effect": "After the answer, the approval still looks open in the stored conversation.",
-    "why": "ADK stores the user's answer but does not send it as an event, so its helper call never gets a result. The app has the answer and could hand it to our package, which offers no way for that yet. The row also goes away if we stop showing that call.",
+    "effect": "After the answer, the question still looks open in the stored conversation.",
+    "why": "The answer to ADK's requestInputTool goes back as the user's next message, because a plain agent's model never sees a function response to it. So its call never gets a result, and we don't close it.",
     "where": [
       {
-        "scenario": "approval",
+        "scenario": "question",
         "run": 2,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ]
+        "actual": 1
       },
       {
-        "scenario": "denied",
+        "scenario": "question",
         "run": 2,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ]
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ],
-        "notStreaming": true
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": [
-          {
-            "kind": "approval",
-            "card": "adk_request_confirmation"
-          }
-        ],
+        "actual": 1,
         "notStreaming": true
       }
     ]
   },
   {
     "framework": "google-adk",
-    "what": "extra tool cards",
+    "what": "tool input",
     "kind": "our choice",
-    "effect": "An approval shows a second card, adk_request_confirmation, which the user never asked for.",
-    "why": "ADK asks through a tool call of its own, and we pass it on like any other.",
+    "effect": "The card still shows what the model asked for, and beside it the result for what the user wrote.",
+    "why": "AgJSON has a place for the arguments that a tool ran with, `executedInput` on its result, and this package doesn't fill it. The app changes them in a callback before the tool.",
     "where": [
       {
-        "scenario": "approval",
-        "run": 1,
-        "actual": [
-          "adk_request_confirmation"
-        ]
-      },
-      {
-        "scenario": "approval",
+        "scenario": "edited",
         "run": 2,
-        "actual": [
-          "adk_request_confirmation"
-        ]
+        "actual": {
+          "city": "Turin"
+        }
       },
       {
-        "scenario": "denied",
-        "run": 1,
-        "actual": [
-          "adk_request_confirmation"
-        ]
-      },
-      {
-        "scenario": "denied",
+        "scenario": "edited",
         "run": 2,
-        "actual": [
-          "adk_request_confirmation"
-        ]
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": [
-          "adk_request_confirmation"
-        ],
-        "notStreaming": true
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": [
-          "adk_request_confirmation"
-        ],
-        "notStreaming": true
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": [
-          "adk_request_confirmation"
-        ],
-        "notStreaming": true
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": [
-          "adk_request_confirmation"
-        ],
-        "notStreaming": true
-      }
-    ]
-  },
-  {
-    "framework": "google-adk",
-    "what": "model named",
-    "kind": "our choice",
-    "effect": "The app cannot show which model answered, except from extra data.",
-    "why": "ADK names the model on the first event of the answer, and we carry it as extra data only. AgJSON has a field for it on the message.",
-    "where": [
-      {
-        "scenario": "text",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "tool",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "tool-error",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": "none"
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": "none"
-      },
-      {
-        "scenario": "thinking",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "cancel",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "sources",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "text",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "tool",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "tool-error",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "approval",
-        "run": 2,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "thinking",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "sources",
-        "run": 1,
-        "actual": "none",
-        "notStreaming": true
-      },
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": "none",
+        "actual": {
+          "city": "Turin"
+        },
         "notStreaming": true
       }
     ]
   },
   {
     "framework": "vercel-ai",
-    "what": "model named",
+    "what": "open requests",
     "kind": "specification",
-    "effect": "The app cannot show which model answered, except from extra data.",
-    "why": "The AI SDK names it at the end of a step, and AgJSON 1.0 has no field for it there. Version 1.1 adds one.",
+    "effect": "The client gets an open call of a tool, not a question. It can ask only if it knows the tool, whose input has the words.",
+    "why": "The AI SDK asks with a tool that has no execute function. AgJSON names such a call among the open calls of the pause, and not among its questions.",
     "where": [
       {
-        "scenario": "text",
+        "scenario": "question",
         "run": 1,
-        "actual": "none"
-      },
+        "actual": 0
+      }
+    ]
+  },
+  {
+    "framework": "vercel-ai",
+    "what": "the tool's card",
+    "kind": "specification",
+    "effect": "The card keeps the first result. The late one is only in the answer's words.",
+    "why": "A finished card doesn't change in AgJSON, and the app of this run doesn't send `tool.late.result`, which tells clients of a result that comes later.",
+    "where": [
       {
-        "scenario": "tool",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "tool-error",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "approval",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "approval",
+        "scenario": "late",
         "run": 2,
-        "actual": "none"
-      },
-      {
-        "scenario": "parallel",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "denied",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "denied",
-        "run": 2,
-        "actual": "none"
-      },
-      {
-        "scenario": "thinking",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "cancel",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "sources",
-        "run": 1,
-        "actual": "none"
-      },
-      {
-        "scenario": "picture",
-        "run": 1,
-        "actual": "none"
+        "actual": "Started."
       }
     ]
   },
   {
     "framework": "pi",
-    "what": "sources",
+    "what": "the tool's card",
+    "kind": "specification",
+    "effect": "The card keeps the first result. The late one is only in the answer's words.",
+    "why": "A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it.",
+    "where": [
+      {
+        "scenario": "late",
+        "run": 2,
+        "actual": "Started."
+      }
+    ]
+  },
+  {
+    "framework": "pi",
+    "what": "tool input",
     "kind": "framework limit",
-    "effect": "The app cannot show where an answer comes from, unless it reads the provider's raw events itself (Pi's onProviderStreamEvent).",
-    "why": "Pi leaves out the model's citations. Its finished message holds only the text.",
+    "effect": "The card still shows what the model asked for, and beside it the result for what the user wrote.",
+    "why": "AgJSON has a place for the arguments that a tool ran with, `executedInput` on its result. Pi's result doesn't state them, so this package can't fill it. The app of this run runs the call itself and knows them.",
     "proof": {
-      "run": "In sources, the server cites a page, and no event of Pi names it."
+      "package": "@earendil-works/pi-agent-core",
+      "version": "1.12.0",
+      "file": "dist/agent-loop.js",
+      "text": "type: \"tool_execution_end\",\n        toolCallId: finalized.toolCall.id,\n        toolName: finalized.toolCall.name,\n        result: finalized.result,\n        isError: finalized.isError,\n        ...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs }),\n    });"
     },
     "where": [
       {
-        "scenario": "sources",
-        "run": 1,
-        "actual": []
+        "scenario": "edited",
+        "run": 2,
+        "actual": {
+          "city": "Turin"
+        }
       }
     ]
   }

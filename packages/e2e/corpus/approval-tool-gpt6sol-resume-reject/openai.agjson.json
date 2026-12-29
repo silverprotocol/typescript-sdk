@@ -16,8 +16,7 @@
         "text": "Tool execution was not approved."
       }
     ],
-    "outcome": "ok",
-    "isError": false,
+    "outcome": "denied",
     "messageId": "call_xqZZcXHOAmS73QrOGrXeJfON:result"
   },
   {
@@ -276,7 +275,16 @@
   {
     "type": "message.end",
     "seq": 33,
-    "id": "msg_turn_resume_call_xqZZcXHOAmS73QrOGrXeJfON"
+    "id": "msg_turn_resume_call_xqZZcXHOAmS73QrOGrXeJfON",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 176,
+      "outputTokens": 50,
+      "totalTokens": 226,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 19
+    }
   },
   {
     "type": "turn.done",

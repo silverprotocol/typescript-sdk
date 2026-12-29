@@ -1,0 +1,40 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "0.15.0/*"
+      ],
+      "filesHash": "eef92d0ad72032a4",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.15.0",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/openai-refused-fixtures.gen.test.ts": "8094409992089f04"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    },
+    {
+      "files": [
+        "0.25.0/*"
+      ],
+      "filesHash": "283e083cb6849706",
+      "kind": "scripted",
+      "framework": "@openai/agents",
+      "frameworkVersion": "0.25.0",
+      "model": null,
+      "date": "2026-12-28",
+      "script": {
+        "files": {
+          "src/openai-refused-fixtures.gen.test.ts": "8094409992089f04"
+        },
+        "changedSince": false
+      },
+      "knownFaults": []
+    }
+  ]
+}

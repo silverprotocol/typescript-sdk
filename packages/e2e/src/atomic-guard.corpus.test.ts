@@ -51,21 +51,23 @@ const FACTORY: Record<Exclude<Fw, "vercel">, () => Normalizer> = {
 const run = (n: Normalizer, xs: unknown[]): AgEvent[] => [...xs.flatMap((x) => n.push(x)), ...n.flush()];
 /** How many events the prefix's pushes emit (no flush: its INV-FLUSH closes are not in the full stream). */
 const pushedLen = (n: Normalizer, xs: unknown[]): number => xs.flatMap((x) => n.push(x)).length;
-/** INV-OWNER's backfill after `events` (SPEC.md:766), as StreamAssembler
- *  resolves it: turn.start and message.start set it, subagent.start saves it and
- *  moves in, subagent.done restores the saved one (the parent), no close clears it. */
-function backfilledOwner(events: AgEvent[]): string | undefined {
-  let owner: string | undefined;
-  const stack: (string | undefined)[] = [];
-  for (const e of events) {
-    const t = (e as { turnId?: string }).turnId;
-    if ((e.type === "turn.start" || e.type === "message.start") && t !== undefined) owner = t;
-    else if (e.type === "subagent.start") {
-      stack.push(owner);
-      owner = t;
-    } else if (e.type === "subagent.done") owner = stack.length > 0 ? stack.pop() : (e as { parentTurnId?: string }).parentTurnId;
+/** The owner of an event that names none after `prefix` (INV-OWNER), worked out anew: the last opened of the turns still
+ *  open, and while none is, the one that was last-opened before. */
+function backfilledOwner(prefix: AgEvent[]): string | undefined {
+  const open: string[] = [];
+  const closed = new Set<string>();
+  let before: string | undefined;
+  for (const ev of prefix) {
+    const turnId = (ev as { turnId?: string }).turnId;
+    if (turnId === undefined) continue;
+    if ((ev.type === "turn.start" || ev.type === "subagent.start") && !closed.has(turnId) && !open.includes(turnId)) open.push(turnId);
+    if (ev.type === "turn.done" || ev.type === "turn.error" || ev.type === "turn.abort" || ev.type === "subagent.done") {
+      if (open.length === 1 && open[0] === turnId) before = turnId;
+      if (open.includes(turnId)) open.splice(open.indexOf(turnId), 1);
+      closed.add(turnId);
+    }
   }
-  return owner;
+  return open.at(-1) ?? before;
 }
 /** The guard error both options emit carries that owner, when there is one. */
 const guardErrorOwner = (prefix: AgEvent[]): Record<string, string> => {
@@ -102,40 +104,6 @@ describe("the per-native guard over the committed corpus", () => {
       }
     }
     expect(cassettes).toBeGreaterThanOrEqual(50);
-  });
-
-  it("no committed native makes a facet re-call openTurn() on a seen turn while another turn owns (the one owner move withAtomicPush cannot replay)", async () => {
-    // StreamAssembler.openTurn() sets #lastTurn even when the turn was already
-    // seen and nothing is emitted, so B's replayed owner could differ from the
-    // assembler's there (atomic-push.ts JSDoc). The assembler's own checkpoint()
-    // exposes seenTurns and lastTurn, so the spy reads the state it acts on.
-    const original = StreamAssembler.prototype.openTurn;
-    let calls = 0;
-    const silentMoves: string[] = [];
-    let current = "";
-    vi.spyOn(StreamAssembler.prototype, "openTurn").mockImplementation(function (this: StreamAssembler, turnId: string, ...rest: unknown[]) {
-      calls++;
-      const cp = this.checkpoint();
-      if (cp.seenTurns.has(turnId) && cp.lastTurn !== turnId) silentMoves.push(`${current}: ${turnId} (owner was ${String(cp.lastTurn)})`);
-      return (original as (...a: unknown[]) => void).call(this, turnId, ...rest);
-    });
-    // Positive control: the predicate fires on exactly the move it guards.
-    current = "control";
-    const probe = new StreamAssembler();
-    probe.openTurn("T", "th");
-    probe.subagentStart("S", "T");
-    probe.openTurn("T", "th"); // seen, owner is S: a silent move to T
-    expect(silentMoves).toEqual(["control: T (owner was S)"]);
-    silentMoves.length = 0;
-    calls = 0;
-    for (const d of readdirSync(CORPUS)) {
-      for (const f of readdirSync(join(CORPUS, d)).filter((x) => x.endsWith(".native.json"))) {
-        current = `${d}/${f}`;
-        await replayCassette(join(CORPUS, d, f));
-      }
-    }
-    expect(calls).toBeGreaterThan(50);
-    expect(silentMoves).toEqual([]);
   });
 
   for (const fw of ["claude", "openai", "adk", "pi"] as const) {

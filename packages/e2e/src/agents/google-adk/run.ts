@@ -27,7 +27,7 @@
  * `Content`/`Part` types — the SAME Gemini wire shape
  * `google-adk/src/index.ts`'s header cites as its primary source, so the
  * normalizer under test needed no change: it was retargeted to the official
- * peer in v0.3.0 and live-validated by launch/validation/e2e-adk-google*.mjs).
+ * peer in v0.3.0; the corpus's live runAsync() recordings come through this agent).
  *
  * `newMessage.role: "user"` was LOAD-BEARING on ≤1.3.0: a role-less Content
  * triggered an upstream 400 (google/adk-js#475, filed by @wanseob; diagnosed

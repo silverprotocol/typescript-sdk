@@ -47,7 +47,12 @@ export function blocksOf(markdown) {
 }
 
 const paths = Object.fromEntries(
-  readdirSync(PACKAGES).filter((d) => d !== "e2e" && existsSync(join(PACKAGES, d, "src", "index.ts"))).map((d) => [`@silverprotocol/${d}`, [join(PACKAGES, d, "src", "index.ts")]]),
+  readdirSync(PACKAGES).filter((d) => d !== "e2e" && existsSync(join(PACKAGES, d, "src", "index.ts"))).flatMap((d) => {
+    // A package can have further entries: "./plugin" is built from src/plugin.ts.
+    const { exports = {} } = JSON.parse(readFileSync(join(PACKAGES, d, "package.json"), "utf8"));
+    const more = Object.keys(exports).map((entry) => entry.slice(2)).filter((entry) => existsSync(join(PACKAGES, d, "src", `${entry}.ts`)));
+    return [["", "index"], ...more.map((entry) => [`/${entry}`, entry])].map(([name, file]) => [`@silverprotocol/${d}${name}`, [join(PACKAGES, d, "src", `${file}.ts`)]]);
+  }),
 );
 const tsconfig = {
   compilerOptions: {

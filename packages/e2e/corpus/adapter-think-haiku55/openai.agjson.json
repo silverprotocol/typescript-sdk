@@ -15,88 +15,8 @@
     "model": "claude-haiku-5-5"
   },
   {
-    "type": "text.start",
-    "seq": 2,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "turnId": "turn_openai_r1",
-    "role": "assistant"
-  },
-  {
-    "type": "text.delta",
-    "seq": 3,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": "17",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 4,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " × 23 =",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 5,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " (17 × 20",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 6,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": ") + (17 ×",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 7,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " 3) = 340",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 8,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " + 51 =",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 9,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " 391, so I'",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 10,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": "ll echo the message with that",
-    "turnId": "turn_openai_r1"
-  },
-  {
-    "type": "text.delta",
-    "seq": 11,
-    "id": "openai_r1_m1",
-    "messageId": "msg_turn_openai_r1",
-    "delta": " result.",
-    "turnId": "turn_openai_r1"
-  },
-  {
     "type": "reasoning.start",
-    "seq": 12,
+    "seq": 2,
     "id": "openai_r1_rs1",
     "messageId": "msg_turn_openai_r1",
     "turnId": "turn_openai_r1"
@@ -105,7 +25,127 @@
     "type": "reasoning.delta",
     "id": "openai_r1_rs1",
     "messageId": "msg_turn_openai_r1",
-    "delta": "I'm going to call the echo tool once, since the system prompt's mcp__t__echo name looks like the same tool under a namespace. Then I'll work out 17 × 23 step by step: 17 × 20 is 340, and 17 × 3 is 51.\n\nI'm settling on the final step now: 17 × 23 comes to 340 plus 51, which is 391, and the message I'm echoing carries that number. I'll put the computation in one sentence before the tool call.\n\n",
+    "delta": "I'm",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 3
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " going to call the echo tool",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 4
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " once",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 5
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": ", since the system prompt's",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 6
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " mcp__t__echo",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 7
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " name loo",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 8
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "ks like the same t",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 9
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "ool under",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 10
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " a namespace. Then I",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 11
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "'ll work",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 12
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " out 17 × 23 ",
     "partIndex": 0,
     "providerMetadata": {
       "reasoningText": "full"
@@ -114,15 +154,347 @@
     "seq": 13
   },
   {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "step by step: 17 ×",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 14
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " 20 is",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 15
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " 340,",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 16
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " and 17 × 3 ",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 17
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "is 51.",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 18
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "\n\n",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 19
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "I'm sett",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 20
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "ling on",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 21
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " the final step now",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 22
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": ": 17 × 23 ",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 23
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "com",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 24
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "es to 340",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 25
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " plus 51, which is",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 26
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " 391, and",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 27
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " the",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 28
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " message I'm echoing car",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 29
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "ries that number.",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 30
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " I'll put",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 31
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " the computation in one sentence",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 32
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " before the tool call.",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 33
+  },
+  {
+    "type": "reasoning.delta",
+    "id": "openai_r1_rs1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "\n\n",
+    "partIndex": 0,
+    "providerMetadata": {
+      "reasoningText": "full"
+    },
+    "turnId": "turn_openai_r1",
+    "seq": 34
+  },
+  {
+    "type": "text.start",
+    "seq": 35,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "turnId": "turn_openai_r1",
+    "role": "assistant"
+  },
+  {
+    "type": "text.delta",
+    "seq": 36,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "17",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 37,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " × 23 =",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 38,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " (17 × 20",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 39,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": ") + (17 ×",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 40,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " 3) = 340",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 41,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " + 51 =",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 42,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " 391, so I'",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 43,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": "ll echo the message with that",
+    "turnId": "turn_openai_r1"
+  },
+  {
+    "type": "text.delta",
+    "seq": 44,
+    "id": "openai_r1_m1",
+    "messageId": "msg_turn_openai_r1",
+    "delta": " result.",
+    "turnId": "turn_openai_r1"
+  },
+  {
     "type": "reasoning.end",
-    "seq": 14,
+    "seq": 45,
     "id": "openai_r1_rs1",
     "messageId": "msg_turn_openai_r1",
     "turnId": "turn_openai_r1"
   },
   {
     "type": "tool.start",
-    "seq": 15,
+    "seq": 46,
     "turnId": "turn_openai_r1",
     "toolCallId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
     "name": "echo",
@@ -130,16 +502,15 @@
   },
   {
     "type": "tool.args.assembled",
-    "seq": 16,
+    "seq": 47,
     "toolCallId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
     "input": {
       "message": "conformance-probe-adapter-haiku55-391"
     }
   },
   {
-    "seq": 17,
-    "type": "ext.openai.unparsed",
-    "name": "usage-details",
+    "seq": 48,
+    "type": "ext.openai.usage-details",
     "raw": {
       "output_tokens_details": {
         "text_tokens": 109
@@ -148,7 +519,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 18,
+    "seq": 49,
     "turnId": "turn_openai_r1",
     "toolCallId": "toolu_019Hya9H1q4gN7p1tJ5afwtR",
     "content": [
@@ -165,24 +536,15 @@
   },
   {
     "type": "text.end",
-    "seq": 19,
+    "seq": 50,
     "id": "openai_r1_m1",
     "messageId": "msg_turn_openai_r1",
     "turnId": "turn_openai_r1"
   },
   {
     "type": "message.end",
-    "seq": 20,
-    "id": "msg_turn_openai_r1"
-  },
-  {
-    "type": "turn.done",
-    "seq": 21,
-    "turnId": "turn_openai_r1",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "seq": 51,
+    "id": "msg_turn_openai_r1",
     "usage": {
       "cumulative": false,
       "inputTokens": 515,
@@ -194,72 +556,65 @@
     }
   },
   {
-    "type": "turn.start",
-    "seq": 22,
-    "turnId": "turn_openai_r2",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
-    "seq": 23,
+    "seq": 52,
     "id": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2",
+    "turnId": "turn_openai_r1",
     "threadId": "openai",
     "role": "assistant",
     "model": "claude-haiku-5-5"
   },
   {
     "type": "text.start",
-    "seq": 24,
+    "seq": 53,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2",
+    "turnId": "turn_openai_r1",
     "role": "assistant"
   },
   {
     "type": "text.delta",
-    "seq": 25,
+    "seq": 54,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": "The echo retur",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 26,
+    "seq": 55,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": "ned \"conformance-probe",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 27,
+    "seq": 56,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": "-adapter-haiku",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 28,
+    "seq": 57,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": "55-391,\" which matches the",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "text.delta",
-    "seq": 29,
+    "seq": 58,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
     "delta": " message I sent.",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
-    "seq": 30,
-    "type": "ext.openai.unparsed",
-    "name": "usage-details",
+    "seq": 59,
+    "type": "ext.openai.usage-details",
     "raw": {
       "output_tokens_details": {
         "text_tokens": 35
@@ -268,24 +623,15 @@
   },
   {
     "type": "text.end",
-    "seq": 31,
+    "seq": 60,
     "id": "openai_r2_m1",
     "messageId": "msg_turn_openai_r2",
-    "turnId": "turn_openai_r2"
+    "turnId": "turn_openai_r1"
   },
   {
     "type": "message.end",
-    "seq": 32,
-    "id": "msg_turn_openai_r2"
-  },
-  {
-    "type": "turn.done",
-    "seq": 33,
-    "turnId": "turn_openai_r2",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "seq": 61,
+    "id": "msg_turn_openai_r2",
     "usage": {
       "cumulative": false,
       "inputTokens": 1002,
@@ -294,6 +640,24 @@
       "cacheReadTokens": 0,
       "cacheWriteTokens": 0,
       "reasoningTokens": 0
+    }
+  },
+  {
+    "type": "turn.done",
+    "seq": 62,
+    "turnId": "turn_openai_r1",
+    "outcome": {
+      "type": "success"
+    },
+    "finishReason": "stop",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 1517,
+      "outputTokens": 500,
+      "totalTokens": 2017,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 356
     }
   }
 ]

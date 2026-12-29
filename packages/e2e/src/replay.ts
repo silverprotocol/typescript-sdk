@@ -31,6 +31,7 @@
  * against `transforms.json` / `known-acceptable-drops.json`), which can surface
  * genuine drops this deterministic keyless gate cannot.
  */
+import { CARRY_ALL } from "./carry-all.js";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -302,11 +303,11 @@ export async function replayNatives(recorded: JsonValue[], fw: Framework, opts: 
         : fw === "vercel"
           ? createVercelNormalizer({ invokeId: "vercel", carryErrorText: true })
           : fw === "pi"
-            ? overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true })) // the census counts what can be carried
+            ? overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true, carryCost: true, carrySessionSettings: true, carryDiagnostics: true, carryOriginal: true })) // the census counts what can be carried
           : // `opts.threadId` pins one thread across the invokes of a pair (c20:
             // a deferred call and its forked resume carry different session
             // ids, so without it each invoke folds on its own thread).
-            createClaudeNormalizer({ carryErrorText: true, carryAgentInstructions: true, invokeId: "claude", ...(opts.threadId !== undefined ? { threadId: opts.threadId } : {}) });
+            createClaudeNormalizer({ ...CARRY_ALL, invokeId: "claude", ...(opts.threadId !== undefined ? { threadId: opts.threadId } : {}) });
   const agjson: JsonValue[] = [];
   for (const event of native) {
     for (const e of normalizer.push(event)) {

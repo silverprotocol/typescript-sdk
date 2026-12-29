@@ -26,8 +26,192 @@
     }
   },
   {
-    "type": "turn.start",
     "seq": 2,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "tools": [
+        "Bash"
+      ],
+      "mcp_servers": [],
+      "model": "claude-haiku-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "compact",
+        "clear",
+        "goal",
+        "usage",
+        "code-review",
+        "advisor",
+        "context",
+        "loop",
+        "reload-skills",
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "color",
+        "config",
+        "output-style",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "rename",
+        "security-review",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.348",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "file_attachments_keep_existing_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "ask_remote_control_permission_v1",
+        "rewind_replaces_restart_v1",
+        "rewind_replaces_restart_v2",
+        "draft_activity_no_model_request_v1",
+        "lifecycle_idle_v1",
+        "comment_images_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "0874fe36-ba28-41f1-b0ac-3d0d0834d3cb",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "ea5f3cd9-5a53-4f59-a008-b126409fdf56"
+      ],
+      "written_at": "2026-12-26T11:47:13.653Z"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 3,
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
     "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
     "trigger": {
@@ -37,7 +221,7 @@
   },
   {
     "type": "message.start",
-    "seq": 3,
+    "seq": 4,
     "id": "msg_011CiQHNsjY3Z18N5pF464id",
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
     "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
@@ -46,7 +230,7 @@
   },
   {
     "type": "tool.start",
-    "seq": 4,
+    "seq": 5,
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
     "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
     "name": "Bash",
@@ -56,13 +240,13 @@
   },
   {
     "type": "tool.args.delta",
-    "seq": 5,
+    "seq": 6,
     "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
     "delta": "{\"command\":\"/bin/sleep 12; echo build failed; exit 3\",\"description\":\"Start build placeholder command in background\",\"run_in_background\":true}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 6,
+    "seq": 7,
     "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
     "input": {
       "command": "/bin/sleep 12; echo build failed; exit 3",
@@ -80,10 +264,10 @@
       ]
     },
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
-    "seq": 7
+    "seq": 8
   },
   {
-    "seq": 8,
+    "seq": 9,
     "type": "ext.anthropic.frame",
     "kind": "background_tasks_changed",
     "frame": {
@@ -104,7 +288,7 @@
     }
   },
   {
-    "seq": 9,
+    "seq": 10,
     "type": "ext.anthropic.frame",
     "kind": "task_started",
     "frame": {
@@ -123,7 +307,7 @@
   },
   {
     "type": "message.end",
-    "seq": 10,
+    "seq": 11,
     "id": "msg_011CiQHNsjY3Z18N5pF464id",
     "usage": {
       "inputTokens": 2904,
@@ -134,7 +318,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 11,
+    "seq": 12,
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
     "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
     "content": [
@@ -159,7 +343,7 @@
   },
   {
     "type": "message.start",
-    "seq": 12,
+    "seq": 13,
     "id": "msg_011CiQHNwiu9AGMYRSbxpfyH",
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
     "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
@@ -168,14 +352,14 @@
   },
   {
     "type": "text.start",
-    "seq": 13,
+    "seq": 14,
     "id": "msg_011CiQHNwiu9AGMYRSbxpfyH:text:0",
     "messageId": "msg_011CiQHNwiu9AGMYRSbxpfyH",
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id"
   },
   {
     "type": "text.delta",
-    "seq": 14,
+    "seq": 15,
     "id": "msg_011CiQHNwiu9AGMYRSbxpfyH:text:0",
     "messageId": "msg_011CiQHNwiu9AGMYRSbxpfyH",
     "delta": "The build is running in the background now.",
@@ -183,14 +367,14 @@
   },
   {
     "type": "text.end",
-    "seq": 15,
+    "seq": 16,
     "id": "msg_011CiQHNwiu9AGMYRSbxpfyH:text:0",
     "messageId": "msg_011CiQHNwiu9AGMYRSbxpfyH",
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id"
   },
   {
     "type": "message.end",
-    "seq": 16,
+    "seq": 17,
     "id": "msg_011CiQHNwiu9AGMYRSbxpfyH",
     "usage": {
       "inputTokens": 3209,
@@ -200,7 +384,7 @@
     }
   },
   {
-    "seq": 17,
+    "seq": 18,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "userMessageUuid": "ea5f3cd9-5a53-4f59-a008-b126409fdf56",
@@ -255,11 +439,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 18,
+    "seq": 19,
     "turnId": "turn_msg_011CiQHNsjY3Z18N5pF464id",
     "outcome": {
-      "type": "success",
-      "result": "The build is running in the background now."
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {
@@ -287,7 +470,7 @@
     }
   },
   {
-    "seq": 19,
+    "seq": 20,
     "type": "ext.anthropic.frame",
     "kind": "command_lifecycle",
     "frame": {
@@ -300,7 +483,7 @@
     }
   },
   {
-    "seq": 20,
+    "seq": 21,
     "type": "ext.anthropic.frame",
     "kind": "task_updated",
     "frame": {
@@ -318,7 +501,15 @@
     }
   },
   {
-    "seq": 21,
+    "type": "tool.late.result",
+    "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+    "toolCallId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ",
+    "resultMessageId": "toolu_01YYXVhhmDuVA26gvmoTsyRZ:result",
+    "status": "failed",
+    "seq": 22
+  },
+  {
+    "seq": 23,
     "type": "ext.anthropic.frame",
     "kind": "task_notification",
     "frame": {
@@ -337,7 +528,7 @@
     }
   },
   {
-    "seq": 22,
+    "seq": 24,
     "type": "ext.anthropic.frame",
     "kind": "background_tasks_changed",
     "frame": {
@@ -350,7 +541,188 @@
     }
   },
   {
-    "seq": 23,
+    "seq": 25,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
+      "tools": [
+        "Bash"
+      ],
+      "mcp_servers": [],
+      "model": "claude-haiku-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "compact",
+        "clear",
+        "goal",
+        "usage",
+        "code-review",
+        "advisor",
+        "context",
+        "loop",
+        "reload-skills",
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "color",
+        "config",
+        "output-style",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "rename",
+        "security-review",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.348",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "file_attachments_keep_existing_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "ask_remote_control_permission_v1",
+        "rewind_replaces_restart_v1",
+        "rewind_replaces_restart_v2",
+        "draft_activity_no_model_request_v1",
+        "lifecycle_idle_v1",
+        "comment_images_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "183ee3cd-d3af-40e4-a3e6-6b0e78a9ca66",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "written_at": "2026-12-26T11:47:26.948Z"
+    }
+  },
+  {
+    "seq": 26,
     "type": "ext.anthropic.frame",
     "kind": "thinking_tokens",
     "frame": {
@@ -363,7 +735,7 @@
     }
   },
   {
-    "seq": 24,
+    "seq": 27,
     "type": "ext.anthropic.frame",
     "kind": "thinking_tokens",
     "frame": {
@@ -377,13 +749,13 @@
   },
   {
     "type": "turn.start",
-    "seq": 25,
+    "seq": 28,
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
     "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c"
   },
   {
     "type": "message.start",
-    "seq": 26,
+    "seq": 29,
     "id": "msg_011CiQHPqBGipxBK236FQq9U",
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
     "threadId": "02a39e3d-a23b-463d-b043-c5c9fa3c297c",
@@ -392,14 +764,14 @@
   },
   {
     "type": "reasoning.start",
-    "seq": 27,
+    "seq": 30,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
   },
   {
     "type": "reasoning.delta",
-    "seq": 28,
+    "seq": 31,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "delta": "",
@@ -407,14 +779,14 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 29,
+    "seq": 32,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
   },
   {
     "type": "reasoning.opaque",
-    "seq": 30,
+    "seq": 33,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:reasoning:0",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "kind": "signature",
@@ -424,14 +796,14 @@
   },
   {
     "type": "text.start",
-    "seq": 31,
+    "seq": 34,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:text:1",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
   },
   {
     "type": "text.delta",
-    "seq": 32,
+    "seq": 35,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:text:1",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "delta": "The background command finished with exit code 3. That matches the `exit 3` in the command I ran, which was a placeholder that echoes \"build failed,\" not a real build.",
@@ -439,14 +811,14 @@
   },
   {
     "type": "text.end",
-    "seq": 33,
+    "seq": 36,
     "id": "msg_011CiQHPqBGipxBK236FQq9U:text:1",
     "messageId": "msg_011CiQHPqBGipxBK236FQq9U",
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U"
   },
   {
     "type": "message.end",
-    "seq": 34,
+    "seq": 37,
     "id": "msg_011CiQHPqBGipxBK236FQq9U",
     "usage": {
       "inputTokens": 3626,
@@ -456,7 +828,7 @@
     }
   },
   {
-    "seq": 35,
+    "seq": 38,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "queuedTurnCount": 0,
@@ -512,11 +884,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 36,
+    "seq": 39,
     "turnId": "turn_msg_011CiQHPqBGipxBK236FQq9U",
     "outcome": {
-      "type": "success",
-      "result": "The background command finished with exit code 3. That matches the `exit 3` in the command I ran, which was a placeholder that echoes \"build failed,\" not a real build."
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {

@@ -182,7 +182,8 @@
     "type": "subagent.start",
     "seq": 22,
     "turnId": "turn_msg_sub_1",
-    "parentTurnId": "turn_toolu_task"
+    "parentTurnId": "turn_msg_top_1",
+    "toolCallId": "toolu_task"
   },
   {
     "type": "message.start",
@@ -237,7 +238,7 @@
     "type": "subagent.done",
     "seq": 29,
     "turnId": "turn_msg_sub_1",
-    "parentTurnId": "turn_toolu_task"
+    "parentTurnId": "turn_msg_top_1"
   },
   {
     "type": "tool.done",

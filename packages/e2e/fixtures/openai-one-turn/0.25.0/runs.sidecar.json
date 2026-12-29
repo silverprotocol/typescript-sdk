@@ -1,0 +1,287 @@
+{
+  "text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "tool-then-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "text-and-tool-then-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "hosted-search-and-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "tool-ends-the-run": {
+    "returned": true,
+    "finalOutput": "R",
+    "replies": 1
+  },
+  "text-beside-a-tool-that-ends-the-run": {
+    "returned": true,
+    "finalOutput": "R",
+    "replies": 1
+  },
+  "step-limit": {
+    "returned": false,
+    "threw": "MaxTurnsExceededError",
+    "replies": 2
+  },
+  "step-limit-handler": {
+    "returned": true,
+    "finalOutput": "I stopped here.",
+    "replies": 2
+  },
+  "step-limit-handler-not-in-history": {
+    "returned": true,
+    "finalOutput": "I stopped here.",
+    "replies": 1
+  },
+  "output-guardrail": {
+    "returned": false,
+    "threw": "OutputGuardrailTripwireTriggered",
+    "replies": 1
+  },
+  "input-guardrail-late": {
+    "returned": false,
+    "threw": "InputGuardrailTripwireTriggered",
+    "replies": 1
+  },
+  "structured-answer": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-commentary-then-another-reply": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 2
+  },
+  "structured-empty-then-another-reply": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 2
+  },
+  "structured-wrong-form": {
+    "returned": false,
+    "threw": "ModelBehaviorError",
+    "replies": 1
+  },
+  "structured-wrong-form-handler": {
+    "returned": true,
+    "finalOutput": {
+      "n": 7
+    },
+    "replies": 1
+  },
+  "commentary-alone": {
+    "returned": true,
+    "finalOutput": "Let me look.",
+    "replies": 1
+  },
+  "empty-alone": {
+    "returned": true,
+    "finalOutput": "",
+    "replies": 1
+  },
+  "refusal": {
+    "returned": false,
+    "threw": "ModelRefusalError",
+    "replies": 1
+  },
+  "refusal-handler": {
+    "returned": true,
+    "finalOutput": "I can't help with that.",
+    "replies": 1
+  },
+  "no-message-then-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "handoff-then-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "message-during-the-last-reply": {
+    "returned": true,
+    "finalOutput": "One.",
+    "replies": 1
+  },
+  "plain-answer-then-commentary": {
+    "returned": true,
+    "finalOutput": "Let me look.",
+    "replies": 1
+  },
+  "plain-answer-then-empty": {
+    "returned": true,
+    "finalOutput": "",
+    "replies": 1
+  },
+  "plain-commentary-then-answer": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "plain-empty-then-answer": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "plain-answer-and-refusal-in-one": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "plain-refusal-then-answer": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "plain-answer-then-refusal": {
+    "returned": false,
+    "threw": "ModelRefusalError",
+    "replies": 1
+  },
+  "plain-spaces": {
+    "returned": true,
+    "finalOutput": "  ",
+    "replies": 1
+  },
+  "plain-answer-then-compaction": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "plain-answer-then-reasoning": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "structured-answer-then-commentary": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-answer-then-empty": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 2
+  },
+  "structured-commentary-then-answer": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-empty-then-answer": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-answer-and-refusal-in-one": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-refusal-then-answer": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-answer-then-refusal": {
+    "returned": false,
+    "threw": "ModelRefusalError",
+    "replies": 1
+  },
+  "structured-spaces": {
+    "returned": false,
+    "threw": "ModelBehaviorError",
+    "replies": 1
+  },
+  "structured-answer-then-compaction": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "structured-answer-then-reasoning": {
+    "returned": true,
+    "finalOutput": {
+      "n": 1
+    },
+    "replies": 1
+  },
+  "tool-in-a-list-ends-the-run": {
+    "returned": true,
+    "finalOutput": "R",
+    "replies": 1
+  },
+  "refused-computer-call-then-step-limit-handler": {
+    "returned": true,
+    "finalOutput": "I stopped here.",
+    "replies": 1
+  },
+  "message-without-an-id": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "server-tool-search-alone": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "server-program-alone": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "hosted-search-alone": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 2
+  },
+  "server-tool-search-and-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "server-program-and-text": {
+    "returned": true,
+    "finalOutput": "Hi.",
+    "replies": 1
+  },
+  "approval-waits": {
+    "returned": true,
+    "finalOutput": null,
+    "waitsFor": 1,
+    "replies": 1
+  }
+}

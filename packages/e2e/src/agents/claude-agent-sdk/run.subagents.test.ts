@@ -10,6 +10,7 @@ import type { UUID } from "node:crypto";
 import {
   AGENT_TOOL,
   captureIsolationOptions,
+  modelEnv,
   captureQueryExtras,
   claudeSubagentOptions,
   mergeHooks,
@@ -196,5 +197,12 @@ describe("the recording of a background command that fails late", () => {
     expect([results.length, frames[notice]?.status, frames[results[1] ?? -1]?.origin?.kind]).toEqual([2, "failed", "task-notification"]);
     expect(notice).toBeGreaterThan(results[0] as number);
     expect(notice).toBeLessThan(results[1] as number);
+  });
+});
+
+describe("the way of a capture to the model", () => {
+  it("with a relay it goes through it, and Claude Code's address stays its own; without one nothing is set", () => {
+    expect(modelEnv({ modelProxy: { url: "http://127.0.0.1:1", caFile: "/x/ca.pem" } })).toEqual({ HTTPS_PROXY: "http://127.0.0.1:1", NODE_EXTRA_CA_CERTS: "/x/ca.pem" });
+    expect(modelEnv({})).toEqual({});
   });
 });

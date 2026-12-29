@@ -30,14 +30,8 @@
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e"
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
-    "seq": 4
-  },
-  {
     "type": "text.end",
-    "seq": 5,
+    "seq": 4,
     "id": "text:0",
     "messageId": "msg_turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e"
@@ -48,11 +42,11 @@
       "answer": "I am going to echo the requested message."
     },
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
-    "seq": 6
+    "seq": 5
   },
   {
     "type": "tool.start",
-    "seq": 7,
+    "seq": 6,
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
     "toolCallId": "call_906056959511699867",
     "name": "echo",
@@ -60,13 +54,13 @@
   },
   {
     "type": "tool.args.delta",
-    "seq": 8,
+    "seq": 7,
     "toolCallId": "call_906056959511699867",
     "delta": "{\"message\":\"conformance-probe-sse-text-tool\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 9,
+    "seq": 8,
     "toolCallId": "call_906056959511699867",
     "input": {
       "message": "conformance-probe-sse-text-tool"
@@ -79,11 +73,11 @@
       "answer": "I am going to echo the requested message."
     },
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
-    "seq": 10
+    "seq": 9
   },
   {
     "type": "tool.done",
-    "seq": 11,
+    "seq": 10,
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
     "toolCallId": "call_906056959511699867",
     "content": [
@@ -96,26 +90,20 @@
   },
   {
     "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
-    "seq": 12
-  },
-  {
-    "type": "state.delta",
     "patch": {
       "answer": "I am going to echo the requested message."
     },
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
-    "seq": 13
+    "seq": 11
   },
   {
     "type": "message.end",
-    "seq": 14,
+    "seq": 12,
     "id": "msg_turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e"
   },
   {
     "type": "turn.done",
-    "seq": 15,
+    "seq": 13,
     "turnId": "turn_adk_e-1db1f49b-8b3b-43ce-a2c3-5cc0f7127d7e",
     "outcome": {
       "type": "success"

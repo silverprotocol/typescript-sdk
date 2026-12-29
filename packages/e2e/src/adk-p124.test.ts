@@ -107,12 +107,12 @@ function closes(events: AgEvent[]): Close[] {
   return events
     .filter((e) => e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort")
     .map((e) => {
-      const v = e as { type: string; turnId: string; outcome?: { type?: string; asks?: Array<{ toolCallId?: string }> }; reason?: string; code?: string };
+      const v = e as { type: string; turnId: string; outcome?: { type?: string; asks?: Array<{ toolCallId?: string; metadata?: { requestCallId?: string } }> }; reason?: string; code?: string };
       return {
         type: v.type,
         turnId: v.turnId,
         ...(v.outcome?.type !== undefined ? { outcome: v.outcome.type } : {}),
-        ...(v.outcome?.asks !== undefined ? { asks: v.outcome.asks.map((a) => a.toolCallId ?? "") } : {}),
+        ...(v.outcome?.asks !== undefined ? { asks: v.outcome.asks.map((a) => a.metadata?.requestCallId ?? a.toolCallId ?? "") } : {}),
         ...(v.reason !== undefined ? { reason: v.reason } : {}),
         ...(v.code !== undefined ? { code: v.code } : {}),
       };

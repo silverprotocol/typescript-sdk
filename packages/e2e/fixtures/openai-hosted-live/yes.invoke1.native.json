@@ -1,0 +1,841 @@
+[
+ {
+  "data": {
+   "type": "response_started",
+   "providerData": {
+    "type": "response.created",
+    "response": {
+     "id": "resp_3",
+     "object": "response",
+     "created_at": 1798444218,
+     "status": "in_progress",
+     "background": false,
+     "completed_at": null,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "auto",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": null,
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 0
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.created",
+    "response": {
+     "id": "resp_3",
+     "object": "response",
+     "created_at": 1798444218,
+     "status": "in_progress",
+     "background": false,
+     "completed_at": null,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "auto",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": null,
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 0
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.in_progress",
+    "response": {
+     "id": "resp_3",
+     "object": "response",
+     "created_at": 1798444218,
+     "status": "in_progress",
+     "background": false,
+     "completed_at": null,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "auto",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": null,
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 1
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.added",
+    "item": {
+     "id": "mcpl_2",
+     "type": "mcp_list_tools",
+     "server_label": "wiki",
+     "tools": []
+    },
+    "output_index": 0,
+    "sequence_number": 2
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.mcp_list_tools.in_progress",
+    "item_id": "mcpl_2",
+    "output_index": 0,
+    "sequence_number": 3
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.mcp_list_tools.completed",
+    "item_id": "mcpl_2",
+    "output_index": 0,
+    "sequence_number": 4
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.done",
+    "item": {
+     "id": "mcpl_2",
+     "type": "mcp_list_tools",
+     "server_label": "wiki",
+     "tools": [
+      {
+       "annotations": {
+        "read_only": false
+       },
+       "description": "Get a list of documentation topics for a GitHub repository.",
+       "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "repoName": {
+          "description": "GitHub repository in owner/repo format (e.g. \"facebook/react\").",
+          "type": "string"
+         }
+        },
+        "required": [
+         "repoName"
+        ]
+       },
+       "name": "read_wiki_structure"
+      }
+     ]
+    },
+    "output_index": 0,
+    "sequence_number": 5
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.added",
+    "item": {
+     "id": "mcpr_2",
+     "type": "mcp_approval_request",
+     "arguments": "{\"repoName\":\"modelcontextprotocol/typescript-sdk\"}",
+     "name": "read_wiki_structure",
+     "server_label": "wiki"
+    },
+    "output_index": 1,
+    "sequence_number": 6
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.output_item.done",
+    "item": {
+     "id": "mcpr_2",
+     "type": "mcp_approval_request",
+     "arguments": "{\"repoName\":\"modelcontextprotocol/typescript-sdk\"}",
+     "name": "read_wiki_structure",
+     "server_label": "wiki"
+    },
+    "output_index": 1,
+    "sequence_number": 7
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "response_done",
+   "response": {
+    "id": "resp_3",
+    "output": [
+     {
+      "type": "hosted_tool_call",
+      "id": "mcpl_2",
+      "name": "mcp_list_tools",
+      "status": "completed",
+      "providerData": {
+       "id": "mcpl_2",
+       "type": "mcp_list_tools",
+       "server_label": "wiki",
+       "tools": [
+        {
+         "annotations": {
+          "read_only": false
+         },
+         "description": "Get a list of documentation topics for a GitHub repository.",
+         "input_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "repoName": {
+            "description": "GitHub repository in owner/repo format (e.g. \"facebook/react\").",
+            "type": "string"
+           }
+          },
+          "required": [
+           "repoName"
+          ]
+         },
+         "name": "read_wiki_structure"
+        }
+       ]
+      }
+     },
+     {
+      "type": "hosted_tool_call",
+      "id": "mcpr_2",
+      "name": "mcp_approval_request",
+      "status": "completed",
+      "providerData": {
+       "id": "mcpr_2",
+       "type": "mcp_approval_request",
+       "arguments": "{\"repoName\":\"modelcontextprotocol/typescript-sdk\"}",
+       "name": "read_wiki_structure",
+       "server_label": "wiki"
+      }
+     }
+    ],
+    "usage": {
+     "inputTokens": 215,
+     "outputTokens": 28,
+     "totalTokens": 243,
+     "inputTokensDetails": {
+      "cache_write_tokens": 0,
+      "cache_write_tokens_details": {
+       "ttl_12h_tokens": 0,
+       "ttl_30m_tokens": 0
+      },
+      "cached_tokens": 0
+     },
+     "outputTokensDetails": {
+      "reasoning_tokens": 0
+     },
+     "requestUsageEntries": [
+      {
+       "inputTokens": 215,
+       "outputTokens": 28,
+       "totalTokens": 243,
+       "inputTokensDetails": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": {
+         "ttl_12h_tokens": 0,
+         "ttl_30m_tokens": 0
+        },
+        "cached_tokens": 0
+       },
+       "outputTokensDetails": {
+        "reasoning_tokens": 0
+       },
+       "endpoint": "responses.create"
+      }
+     ]
+    },
+    "providerData": {
+     "object": "response",
+     "created_at": 1798444218,
+     "status": "completed",
+     "background": false,
+     "completed_at": 1798444221,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "default",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "user": null,
+     "metadata": {}
+    }
+   },
+   "providerData": {
+    "type": "response.completed",
+    "sequence_number": 8
+   }
+  },
+  "type": "raw_model_stream_event"
+ },
+ {
+  "data": {
+   "type": "model",
+   "event": {
+    "type": "response.completed",
+    "response": {
+     "id": "resp_3",
+     "object": "response",
+     "created_at": 1798444218,
+     "status": "completed",
+     "background": false,
+     "completed_at": 1798444221,
+     "error": null,
+     "frequency_penalty": 0,
+     "image": {
+      "context_compression": "disabled"
+     },
+     "incomplete_details": null,
+     "input_transformations": [],
+     "instructions": "Do exactly what the user asks.",
+     "max_output_tokens": 1500,
+     "max_tool_calls": null,
+     "model": "gpt-6.1-terra",
+     "moderation": null,
+     "output": [
+      {
+       "id": "mcpl_2",
+       "type": "mcp_list_tools",
+       "server_label": "wiki",
+       "tools": [
+        {
+         "annotations": {
+          "read_only": false
+         },
+         "description": "Get a list of documentation topics for a GitHub repository.",
+         "input_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+           "repoName": {
+            "description": "GitHub repository in owner/repo format (e.g. \"facebook/react\").",
+            "type": "string"
+           }
+          },
+          "required": [
+           "repoName"
+          ]
+         },
+         "name": "read_wiki_structure"
+        }
+       ]
+      },
+      {
+       "id": "mcpr_2",
+       "type": "mcp_approval_request",
+       "arguments": "{\"repoName\":\"modelcontextprotocol/typescript-sdk\"}",
+       "name": "read_wiki_structure",
+       "server_label": "wiki"
+      }
+     ],
+     "parallel_tool_calls": true,
+     "presence_penalty": 0,
+     "previous_response_id": null,
+     "prompt_cache_key": null,
+     "prompt_cache_retention": "24h",
+     "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+     },
+     "safety_identifier": null,
+     "service_tier": "default",
+     "store": true,
+     "temperature": 1,
+     "text": {
+      "format": {
+       "type": "text"
+      },
+      "verbosity": "medium"
+     },
+     "tool_choice": "auto",
+     "tool_usage": {
+      "image_gen": {
+       "input_tokens": 0,
+       "input_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "output_tokens": 0,
+       "output_tokens_details": {
+        "image_tokens": 0,
+        "text_tokens": 0
+       },
+       "total_tokens": 0
+      },
+      "web_search": {
+       "num_requests": 0
+      }
+     },
+     "tools": [
+      {
+       "type": "mcp",
+       "allowed_tools": {
+        "read_only": null,
+        "tool_names": [
+         "read_wiki_structure"
+        ]
+       },
+       "headers": null,
+       "require_approval": "always",
+       "server_description": null,
+       "server_label": "wiki",
+       "server_url": "https://mcp.deepwiki.com/mcp"
+      }
+     ],
+     "top_logprobs": 0,
+     "top_p": 0.98,
+     "truncation": "disabled",
+     "usage": {
+      "input_tokens": 215,
+      "input_tokens_details": {
+       "cache_write_tokens": 0,
+       "cache_write_tokens_details": {
+        "ttl_12h_tokens": 0,
+        "ttl_30m_tokens": 0
+       },
+       "cached_tokens": 0
+      },
+      "output_tokens": 28,
+      "output_tokens_details": {
+       "reasoning_tokens": 0
+      },
+      "total_tokens": 243
+     },
+     "user": null,
+     "metadata": {}
+    },
+    "sequence_number": 8
+   },
+   "providerData": {
+    "rawModelEventSource": "openai-responses"
+   }
+  },
+  "source": "openai-responses",
+  "type": "raw_model_stream_event"
+ },
+ {
+  "name": "tool_called",
+  "item": {
+   "type": "tool_call_item",
+   "rawItem": {
+    "providerData": {
+     "id": "mcpl_2",
+     "type": "mcp_list_tools",
+     "server_label": "wiki",
+     "tools": [
+      {
+       "annotations": {
+        "read_only": false
+       },
+       "description": "Get a list of documentation topics for a GitHub repository.",
+       "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+         "repoName": {
+          "description": "GitHub repository in owner/repo format (e.g. \"facebook/react\").",
+          "type": "string"
+         }
+        },
+        "required": [
+         "repoName"
+        ]
+       },
+       "name": "read_wiki_structure"
+      }
+     ]
+    },
+    "id": "mcpl_2",
+    "type": "hosted_tool_call",
+    "name": "mcp_list_tools",
+    "status": "completed"
+   },
+   "agent": {
+    "name": "assistant"
+   }
+  },
+  "type": "run_item_stream_event"
+ },
+ {
+  "name": "tool_called",
+  "item": {
+   "type": "tool_call_item",
+   "rawItem": {
+    "providerData": {
+     "id": "mcpr_2",
+     "type": "mcp_approval_request",
+     "arguments": "{\"repoName\":\"modelcontextprotocol/typescript-sdk\"}",
+     "name": "read_wiki_structure",
+     "server_label": "wiki"
+    },
+    "id": "mcpr_2",
+    "type": "hosted_tool_call",
+    "name": "mcp_approval_request",
+    "status": "completed"
+   },
+   "agent": {
+    "name": "assistant"
+   }
+  },
+  "type": "run_item_stream_event"
+ },
+ {
+  "name": "tool_approval_requested",
+  "item": {
+   "type": "tool_approval_item",
+   "rawItem": {
+    "type": "hosted_tool_call",
+    "name": "read_wiki_structure",
+    "id": "mcpr_2",
+    "status": "in_progress",
+    "providerData": {
+     "id": "mcpr_2",
+     "type": "mcp_approval_request",
+     "arguments": "{\"repoName\":\"modelcontextprotocol/typescript-sdk\"}",
+     "name": "read_wiki_structure",
+     "server_label": "wiki"
+    }
+   },
+   "agent": {
+    "name": "assistant"
+   },
+   "toolName": "read_wiki_structure"
+  },
+  "type": "run_item_stream_event"
+ }
+]

@@ -46,11 +46,15 @@
  *   CAPTURE=1 CAPTURE_SCENARIO=<scenario> CAPTURE_FRAMEWORK=<claude|openai|adk|vercel|pi> \
  *     ANTHROPIC_API_KEY=... pnpm e2e:capture
  *
+ * A claude capture also needs CAPTURE_DOLLARS=<the sum that was agreed>: it goes through the relay (parity/proxy.ts), which
+ * holds the key, stops at that sum, and knows a price only for the models in its PRICES.
+ *
  * (`pnpm e2e:capture` = `vitest run --config ../../vitest.config.ts
  * src/capture-cli.test.ts`, per package.json — the explicit `--config` is
  * required since vitest 5, which no longer resolves a parent config; the
  * root config supplies the `@silverprotocol/*` src aliases.)
  */
+import { CARRY_ALL } from "./carry-all.js";
 import { createRequire } from "node:module";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -63,6 +67,8 @@ import { serveMock } from "./mcp-mocks/serve.js";
 import { Scenario } from "./scenario.js";
 import { runCapture, type CaptureDeps, type CaptureRunOptions, type Cassette } from "./capture.js";
 import type { ProvenanceSidecar } from "./provenance.js";
+import { refuseRedirects } from "./no-redirects.js";
+import { startRelayProxy } from "./parity/proxy.js";
 import { overPiRecords } from "./pi-record.js";
 import { piKeyEnvVar } from "./agents/pi/provider.js";
 
@@ -235,6 +241,19 @@ export async function resolveSdkVersion(framework: Framework): Promise<string | 
 
 // ─── layer 1: keyless-testable (fake CaptureDeps + explicit outDir) ──────────
 
+/** A new run would put a third party's real pages in the place of the invented ones, and a label beside them that says "capture". */
+async function assertNotInvented(outDir: string, framework: Framework): Promise<void> {
+  let label: { kind?: unknown };
+  try {
+    label = JSON.parse(await readFile(join(outDir, `${framework}.provenance.json`), "utf8")) as { kind?: unknown };
+  } catch {
+    return; // nothing there yet
+  }
+  if (label.kind === "capture-invented") {
+    throw new Error(`e2e:capture: ${outDir} holds a recording with invented content (kind "capture-invented"). A real run would replace that by a third party's text. No capture attempted.`);
+  }
+}
+
 /**
  * Runs one capture via `runCapture` and writes the corpus triple + a
  * `kind:"capture"` provenance sidecar into `outDir`. Keyless-testable: pass a
@@ -247,6 +266,7 @@ export async function runCaptureAndWrite(
   outDir: string,
   provenanceMeta: { sdkVersion: string | null; model: string | null },
 ): Promise<{ outDir: string; cassette: Cassette }> {
+  await assertNotInvented(outDir, opts.framework);
   const cassette = await runCapture(scenario, deps, opts);
   await mkdir(outDir, { recursive: true });
 
@@ -282,7 +302,7 @@ export async function runCaptureAndWrite(
 
 // ─── layer 2: real-wiring CLI entry (OPERATOR-GATED) ─────────────────────────
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const srv = createServer();
     srv.listen(0, "127.0.0.1", () => {
@@ -451,7 +471,7 @@ export async function loadFrameworkDeps(
     // The same fixed id stem replay uses (replay.ts), so a capture that hits the
     // claude facet's fallback id path (a frame with no uuid)
     // replays identically; the facet's default stem is random.
-    return { runAgentCapture: agent.runClaudeCapture, createNormalizer: () => createClaudeNormalizer({ carryErrorText: true, carryAgentInstructions: true, invokeId: "claude" }) };
+    return { runAgentCapture: agent.runClaudeCapture, createNormalizer: () => createClaudeNormalizer({ ...CARRY_ALL, invokeId: "claude" }) };
   }
   if (framework === "openai") {
     const [agent, { createOpenaiNormalizer }] = await Promise.all([
@@ -480,7 +500,7 @@ export async function loadFrameworkDeps(
     assertKnobsHonored(scenario, framework, agent);
     // The same fixed id stem replay uses (replay.ts); each line carries the
     // run's abort signal beside the event (pi-record.ts).
-    return { runAgentCapture: agent.runPiCapture, createNormalizer: () => overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true })) };
+    return { runAgentCapture: agent.runPiCapture, createNormalizer: () => overPiRecords(createPiNormalizer({ invokeId: "pi", carryErrorText: true, carryCost: true, carrySessionSettings: true, carryDiagnostics: true, carryOriginal: true })) };
   }
   const [adkAgent, workflowAgent, liveAgent, { createAdkNormalizer }] = await Promise.all([
     import("./agents/google-adk/run.js"),
@@ -637,6 +657,37 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
     if (runKey === "") throw new Error(`e2e:capture: ${providerKey} is required for ${knob} "${provider}". No capture attempted.`);
   }
 
+  // Before a framework is loaded: some keep the `fetch` that they find.
+  const restore = refuseRedirects();
+  try {
+    return await captureWith(scenario, framework, runKey);
+  } finally {
+    restore();
+  }
+}
+
+/** What a claude capture may cost, in dollars: its CLI is a process of its own, so the relay holds the key and the limit. */
+function agreedDollars(): number {
+  const dollars = Number(process.env["CAPTURE_DOLLARS"]);
+  if (!(dollars > 0)) throw new Error("e2e:capture: CAPTURE_DOLLARS is required for a claude capture: the sum that was agreed. No capture attempted.");
+  return dollars;
+}
+
+/**
+ * Where a capture is written: the corpus, which is public, but for a run with a web search. Its pages are other people's, so
+ * it goes to a folder that git ignores. Into the corpus go only its shape, order, ids and counts, with invented pages, queries
+ * and answer, a `kind` of "capture-invented" and a `note` that says so (FIXTURES.md).
+ */
+export function captureDir(scenario: Scenario): string {
+  const searches = scenario.openaiWebSearch === true || scenario.vercelWebSearch === true || scenario.adkGoogleSearch === true;
+  return searches ? join(PACKAGE_ROOT, ".tmp", "capture-private", scenario.name) : join(PACKAGE_ROOT, "corpus", scenario.name);
+}
+
+async function captureWith(scenario: Scenario, framework: Framework, runKey: string): Promise<string> {
+  const dollars = framework === "claude" ? agreedDollars() : undefined;
+  if (framework === "claude" && !("modelEnv" in (await import("./agents/claude-agent-sdk/run.js")))) {
+    throw new Error("e2e:capture: this tree's claude capture agent does not export modelEnv, so it can't go through the relay. No capture attempted.");
+  }
   const ports = await Promise.all(scenario.mcpServers.map(() => freePort()));
   const { runAgentCapture, createNormalizer, hostCompletion } = await loadFrameworkDeps(framework, scenario);
   const deps: CaptureDeps = {
@@ -649,7 +700,7 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
 
   const sdkVersion = await resolveSdkVersion(framework);
   const model = resolveModel(framework);
-  const outDir = join(PACKAGE_ROOT, "corpus", scenarioName);
+  const outDir = captureDir(scenario);
   const openaiResume = framework === "openai" && scenario.resumeFrom !== undefined;
   const resumeSessionId =
     scenario.resumeFrom !== undefined && !openaiResume ? await resumeSessionFrom(scenario.resumeFrom, framework) : undefined;
@@ -662,13 +713,15 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
   let runState: string | undefined;
   const onRunState = scenario.toolApproval === "interrupt" ? (s: string) => void (runState = s) : undefined;
 
+  const relay = dollars === undefined ? undefined : await startRelayProxy({ key: runKey, dollars });
   const { outDir: written } = await runCaptureAndWrite(
     scenario,
     deps,
     {
       ports,
       framework,
-      apiKey: runKey,
+      apiKey: relay === undefined ? runKey : "held-by-the-relay",
+      ...(relay !== undefined ? { modelProxy: { url: relay.url, caFile: relay.caFile } } : {}),
       model,
       ...(resumeSessionId !== undefined ? { resumeSessionId } : {}),
       ...(resumeRunState !== undefined ? { resumeRunState } : {}),
@@ -676,7 +729,8 @@ export async function runCaptureCli(scenarioName: string, framework: Framework):
     },
     outDir,
     { sdkVersion, model },
-  );
+  ).finally(() => relay?.close());
+  if (relay !== undefined && relay.refused().length > 0) console.warn(`e2e:capture: the relay did not pass on: ${[...new Set(relay.refused())].join(" ")}`);
 
   if (onRunState !== undefined) {
     if (runState === undefined) throw new Error(`e2e:capture: "${scenario.name}" is a toolApproval "interrupt" leg but no RunState was reported`);

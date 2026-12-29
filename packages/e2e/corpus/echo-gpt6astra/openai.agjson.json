@@ -123,16 +123,7 @@
   {
     "type": "message.end",
     "seq": 17,
-    "id": "msg_turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
-  },
-  {
-    "type": "turn.done",
-    "seq": 18,
-    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5",
-    "outcome": {
-      "type": "success"
-    },
-    "finishReason": "stop",
+    "id": "msg_turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5",
     "usage": {
       "cumulative": false,
       "inputTokens": 110,
@@ -144,26 +135,20 @@
     }
   },
   {
-    "type": "turn.start",
-    "seq": 19,
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "threadId": "openai"
-  },
-  {
     "type": "message.start",
-    "seq": 20,
+    "seq": 18,
     "id": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5",
     "threadId": "openai",
     "role": "assistant",
     "model": "gpt-6-astra"
   },
   {
     "type": "text.start",
-    "seq": 21,
+    "seq": 19,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5",
     "role": "assistant",
     "providerMetadata": {
       "phase": "final_answer"
@@ -171,93 +156,102 @@
   },
   {
     "type": "text.delta",
-    "seq": 22,
+    "seq": 20,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
     "delta": "con",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
+  },
+  {
+    "type": "text.delta",
+    "seq": 21,
+    "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
+    "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
+    "delta": "formance",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
+  },
+  {
+    "type": "text.delta",
+    "seq": 22,
+    "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
+    "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
+    "delta": "-pro",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "text.delta",
     "seq": 23,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "delta": "formance",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "delta": "be",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "text.delta",
     "seq": 24,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "delta": "-pro",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "delta": "-g",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "text.delta",
     "seq": 25,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "delta": "be",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "delta": "pt",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "text.delta",
     "seq": 26,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "delta": "-g",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "delta": "6",
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "text.delta",
     "seq": 27,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "delta": "pt",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
-  },
-  {
-    "type": "text.delta",
-    "seq": 28,
-    "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
-    "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "delta": "6",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
-  },
-  {
-    "type": "text.delta",
-    "seq": 29,
-    "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
-    "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
     "delta": "astra",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "text.end",
-    "seq": 30,
+    "seq": 28,
     "id": "msg_049872164be6d604006ab2e2a93f6087d0b552461502b1ba4c",
     "messageId": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5"
   },
   {
     "type": "message.end",
-    "seq": 31,
-    "id": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c"
+    "seq": 29,
+    "id": "msg_turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
+    "usage": {
+      "cumulative": false,
+      "inputTokens": 152,
+      "outputTokens": 12,
+      "totalTokens": 164,
+      "cacheReadTokens": 0,
+      "cacheWriteTokens": 0,
+      "reasoningTokens": 0
+    }
   },
   {
     "type": "turn.done",
-    "seq": 32,
-    "turnId": "turn_resp_049872164be6d604006ab2e2a7d6fc87d082d96e51ec7de19c",
+    "seq": 30,
+    "turnId": "turn_resp_049872164be6d604006ab2e2a5784c87d09eaa8c90f94cc6e5",
     "outcome": {
       "type": "success"
     },
     "finishReason": "stop",
     "usage": {
       "cumulative": false,
-      "inputTokens": 152,
-      "outputTokens": 12,
-      "totalTokens": 164,
+      "inputTokens": 262,
+      "outputTokens": 36,
+      "totalTokens": 298,
       "cacheReadTokens": 0,
       "cacheWriteTokens": 0,
       "reasoningTokens": 0

@@ -1,0 +1,40 @@
+{
+  "recordings": [
+    {
+      "files": [
+        "adk-1.4.0-none.json",
+        "adk-1.4.0-sse.json"
+      ],
+      "filesHash": "ffa87cb52de57f05",
+      "kind": "live",
+      "framework": "@google/adk",
+      "frameworkVersion": "1.4.0",
+      "model": "gemini-3.8-flash",
+      "date": "2026-12-28",
+      "script": null,
+      "note": "`events` are ADK's events, `raw` are Google's answers beside them.",
+      "knownFaults": [
+        "signatures are replaced by a fixed text, and the ids of runs, interactions, calls and events by numbered ones",
+        "response headers are removed"
+      ]
+    },
+    {
+      "files": [
+        "adk-2.7.0-none.json",
+        "adk-2.7.0-sse.json"
+      ],
+      "filesHash": "a360f37f17e3efd9",
+      "kind": "live",
+      "framework": "@google/adk",
+      "frameworkVersion": "2.7.0",
+      "model": "gemini-3.8-flash",
+      "date": "2026-12-28",
+      "script": null,
+      "note": "`events` are ADK's events, `raw` are Google's answers beside them.",
+      "knownFaults": [
+        "signatures are replaced by a fixed text, and the ids of runs, interactions, calls and events by numbered ones",
+        "response headers are removed"
+      ]
+    }
+  ]
+}

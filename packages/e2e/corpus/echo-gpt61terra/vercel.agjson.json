@@ -29,10 +29,15 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 4,
     "id": "rs_0db267d683e98ea5006b238afe8f7087d0a4c6a2a709a708ba:0",
     "messageId": "msg_turn_vercel_1_s1",
-    "turnId": "turn_vercel_1"
+    "providerMetadata": {
+      "openai": {
+        "itemId": "rs_0db267d683e98ea5006b238afe8f7087d0a4c6a2a709a708ba"
+      }
+    },
+    "turnId": "turn_vercel_1",
+    "seq": 4
   },
   {
     "type": "reasoning.opaque",
@@ -131,6 +136,11 @@
     "toolCallId": "call_cbed59d1c86e41f9a4895fac1c90d572",
     "input": {
       "message": "conformance-probe-gpt61terra"
+    },
+    "providerMetadata": {
+      "openai": {
+        "itemId": "fc_0db267d683e98ea5006b238affacc487d099a397204463d57b"
+      }
     }
   },
   {

@@ -12,6 +12,7 @@
     "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "threadId": "google",
     "role": "assistant",
+    "model": "gemini-3.8-flash",
     "agentName": "spike"
   },
   {
@@ -47,32 +48,13 @@
     }
   },
   {
-    "type": "state.delta",
-    "patch": {},
-    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
-    "seq": 5
-  },
-  {
-    "type": "content.block",
-    "seq": 6,
-    "block": {
-      "type": "provider-raw",
-      "vendor": "google",
-      "raw": {
-        "modelVersion": "gemini-3.8-flash"
-      }
-    },
-    "messageId": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
-    "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2"
-  },
-  {
     "type": "message.end",
-    "seq": 7,
+    "seq": 5,
     "id": "msg_turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2"
   },
   {
     "type": "turn.done",
-    "seq": 8,
+    "seq": 6,
     "turnId": "turn_adk_e-4489175f-c1fa-4f45-a0fc-f4ece857dcb2",
     "outcome": {
       "type": "success"

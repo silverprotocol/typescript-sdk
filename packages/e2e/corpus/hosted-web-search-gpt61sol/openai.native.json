@@ -378,10 +378,10 @@
           "action": {
             "type": "search",
             "queries": [
-              "site.nodejs.org release schedule 2026 active LTS Node.js",
-              "site:github.com/nodejs/Release schedule 2026 24 26"
+              "site.bluejs.org release schedule 2026 active LTS Blue.js",
+              "site:releases.example/schedule schedule 2026 24 26"
             ],
-            "query": "site.nodejs.org release schedule 2026 active LTS Node.js"
+            "query": "site.bluejs.org release schedule 2026 active LTS Blue.js"
           }
         },
         "output_index": 0,
@@ -403,7 +403,7 @@
           "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABrL3U4L_9a1Nbe1jKRMYeBx5ghzw9DVkB6p06obtK2ceQqLLOhraV-DwuVUx52l34cwe3flOvmG1xyWdqJmiuK4TqTY_30ChTOB36ZXkmuShlgKkM1lIj0JqiHhalN4AR34Rvw-SJp90heHZYJN-gYetSCWIX-bJ_ocM0DXD-M3qAJqVLm4G3WfEIOu4gqU91ZWmgctbHXdwAERasnn_Isr6N2PgMb0EGSudlnrp9B39XrTNtlWifWP50UBcNXmCjlZK64N44KitkL-toswgqoDsHChhaPeUJOq7bTlz6J2WH3J-kE0teDirMcUYfpB411rRTHVSzxGJ_1QXMR1Ysew8bZyIlN6a8hRY3WaTflot25fJcZZPdzH4rszlC7zmAQPzZbZ6PbxZf1EgUKa_TdO4eKP4nDktSuTgZJWQp9uc70jCYvC3z5oiKQErAvLEePogqRhuB6W18JSdgkRCHSwkrn0Xeo7JeC9G2BYK_CWwCtMTMY359Zg3zTln4Xh2gB5s9EvJujUi_2hw7rvpkDrAXBytdqXdEkdAIuKznZxOWKKPYtyclFHCI9sxc0y078OhKQoOvNTSDe8sJx6b3SudWhwjiEA_0OerkTXYCiOuZCQBsV65AdQtu4ZwhOjNvgCHwHc8m7wTiE0JXb-ZNvx8pELx2gzFag2aFXrJZtS9L4KDvRVM-LDJg8hhp2B8ZaxrKr0TMBvWicur2A55TqlU1HTyfRV7iCuY3MFG8vc9YVLXZgjq-PCea6qmJluLl60v1I23X91c0rKkLGGfg-8qqFS3yoYSRBJxeSwx0iQmI55QdD9ea8reJ6zsX6kqpV9U_C4yjOiFXiqduvq3qV-6cNOT5BrmWJ3xdZaGZrLn5MfhfXpDCylr0FUO3oPaiKz2lEOFa2BflohCwhGV7YtPJiunM9FVGg7Uq0s_8QT270Lik6c1m2kGrk-75Y_wyteuHoVDbQweaNOkCv553OGYhx8950xu4kdyoGZcR1VOHk429nmMsZ9aKtsqkcR8onhQ3Zfnf8zVXaCTBxLSZlzBqJDEm4Z7zKEeCp7_KkPRpNmtOywo1XX2kY9nJ3agA8XzijOMZTA8O7A4TCHfZ5i59_CJQ5TRZv8L-YF2K6oumIwLLwieQ5vi2ldsgKJV8VJxk6KhO_W-wFMSu08BS6a5EeHDs4lECN0jpaO5vRrt40XqJERCOuRfWI49MlIZSawKEk2OFATWwZvrzKAUCHRg55Rv_-2H1n_xAebZsa0rEn-VpZ61GkhhssQu3fshkcIgnH6vT1C-U9Die2T-HTibyGYcFwCx_6mNHrl1oKCfxCtqOMG-VTCr0NO4VsSPs8l6MU0iaZofTzsSa-6KyO_bWMRQfnjuI9NDb5eR7tqUIGq3E=",
+          "encrypted_content": "gAAAAMADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-",
           "summary": []
         },
         "output_index": 1,
@@ -425,7 +425,7 @@
           "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABrL3U4ujdR3GUE_Tr9yHk8qj4oG18QrjkgUljqi9JETVuTtLnPzRoeUxKHpWPwcXfJ7AgtoZKLD-9C3Y-Y1hhnLbLp3i5f91wXt5dH_mkwxaI3Bsgz9FwcpvYdw_b3m8TrGee3mP_VqUng-byd-Bl1xHYVsG9UlGvpIs7SRmlA13ftOx1QWC6pePpIM50dCuQDPngzRYwWDllcDVUeXwJFzBbwahEYmtQrUoG4giHunNk6Lznu6VgQ_HjXYmlCkvbYxFVHd-oOg69K7DgzxRtgBC0dNPXHyaQREx86JABZ3WqEUPLvr9lVZCVSizV2ixLzwsUWoIfNxYqarFHLnI3Vb9zQHTYebygviWeJ58KLvXnbOPwl-ddrl2lczjXs0-GChT2Ayhpr5b_Cdnn93_ZhPyEvXQL96pX5lWCBKGWfuOJy9EGL3gF6B7ydPtmeZryn0wCaKU6nt-buuocIqEPogQOYGd7QoZ7F353D94ctmV-rf9dEH1Itvgr0sdWncUBDolVs6X_we5hfv2HAmo5w0pIIeLRNHOx75tL39BINcdrFoudUEG6ZxdiLGUvQBOhi8rhgJUzCx5t4ewvxj_5pPrFl_oxvFWrtchPPhDmHct7bSLkBsD62CLOWARcz5i7kuTSsA0JmEgKyNuzjtO5nkZf7ZOjupXZQzJ2s8Z57AfptakPQWMK5L5aVISF4eo3TujN4a7bkf7AJyxaHJ2sNv5ZuWkCMt2dJscZnlzm9t4i6T8j_KUb7U5KPLjB4Ag54pHQC8OdzmarkI8wAiQBwDqBLS2eKw1YQKgolopI5sJruhWdOrmGqSwZvoM2G_CPPCLqr90e0A1cBlsm8lYuEhsNCfHdD0jQTP0TGTJSILVPPThK04dpnY8wL0DASwGI0VuQLthEm60lMi6lP3XKQpggbeTnneOl7L6pp-3R-yH0XoG2rT5nKr3CA6X6HbVt6wXxKcbTw68F7eVlODs4-KV9d3_OiaLcuaQfRTAdTIaqJWr2YRVoJtYw1UkHH2JRa9snMnzGaSI84g0ArGnWp0RNgD9Zkng7-GKc8-_oIKjEp98SSY4tWAqwT8JZ4YqtImsvX3uJ0oiCZzVwo2UuG8xC3asUrMc049siP1s8TvJSdD7V3TbuP797eadD_Iw2sb5PAkcWvVY5WninlFWYPE-MBL-PHUxJK_9FPbCwhp7qIDqRodtrgtFiwaLmeGwUNE0MChm83807-yo8-LiNG4TqxHjdFVG9kS7l4JyU5m56rgplUC1A8wSxzG_muuuf5xFyZT0WGN7C_7WD7mIUKGNvLbrBiYi0YIjRpQb7J-cj0lNFIbiCdDJHDo0QJZd8BT4VITIKRQINRNl_HHIb7DejV_kXSvV9nu32az__0L8JyZE2A-liYufhvel-Zt8HEwOphCu6ExfMgAG5tuVZ3tttT1ziIfoMwRTZQufn7Q2cNCG6PDg807DLLbmV1g7A_lGh0zz3DyGeoemu7uOjVPf1FXOqSwnNfzoSIVI0I6Xu2dG2dAci-vy6XSA69pAMjiBud8wAgUOnCdD-e8Kdwr8ZjZfmdvOvQCNEYmrMOg6mP-mxRS5qKsLtVMwOqQnEa0a9VYC2iN_IW4CgKuUFI6b6D0afM_eQv9MAAtpZDbdG6x-9WznYaUTEtdts73IFYEkEOfgSTG4U9G1sP69NOse8NpWNJErmam5GkGr9P_83IdPUQVWrDpzhQf8nGZw4MmM2AldnHfbMSCjsXY_5UNTPyzKR0n0Oz8IJz_1TY-KH-hrHlvYhnSfyWpxEeJFlqli3I_uQvkiEMWS1Nn02x4-p34k1ZuRASzGcvotz5Qm_Z72gx0V8PMQ4NVmPqAhXioE4oHuXGpFXuHlXOS1HHJlQ66SK3Fxug5fBA5MOBK6YAn52jETKGwuWIJkUaHiz_Q1M7X3kCuntktiwsJCHPVMY4k9T1TWZSDJubi3mzxCVIQdpDAmjTo_XZgbxhAfC_lsqyMgmskispnDrWngFWh8VGHLIK337_AXDt-5mfzrbnlukZAqfkbi5mJyok7OoeajEVzpvwnLqvcOStOqdcRK9dQlw47L1oLvwBsFkGdSb8k01rBhSW6FT3GpMRrEXEPu5DfVbmu56oDl5m3Gg-v3ipz34Et9SUuIpoaHYUUHNmuXHUNHT6ihO8ZqlIhRf0Ao5bCjs4HI3VVGJEreQB5GU03mugxRIrIa12QmkkSVsNhfmlgzTmIRbv2sf8KSwK2qnk4wJ6K1WwUrEPp0SGGpM0NzJNcsxPfKz5sn7TC2Gue3pXPvt4gGMNwcM1hMC0XQXpw6Fqy-CLxT01jim_Md2fiBVAZgHpQqd7TNa0c_b3ybBIa16yO_-GGkuj1z2A_wxqGabzJ-zZTsnDpaBcymeaLdD5f_QrxSwDnXzZUIPD0flU2ioMFDtx9jugWdOEDyVVOqwH6R_EUqAP3Mcb3LeeXmN3U6FofhRqVeA1b6Lof4Sso-JEO8hHVT0JeHXe5RrO29YqyhAtjactbZtga7jPB1NWct3CNFpY4CvLCcsjc4xziNDS6GUS-8brKPvKCpLVHbpl4_fxmODI9G7bYimU1V3MeywLp7C2Grvv52whcILdr5KU0XCPBsiamATlxe1fP-maEBmAI0BsYvLOBhIJBvoGkZTIcWi4elkpK8xAxZuTR2oFWSIDx4R6O89xxHQc1egedGM9TCZsmW-Qds0Rfg==",
+          "encrypted_content": "gAAAAMADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT",
           "summary": []
         },
         "output_index": 1,
@@ -517,7 +517,7 @@
           "status": "completed",
           "action": {
             "type": "open_page",
-            "url": "https://github.com/nodejs/Release"
+            "url": "https://releases.example/schedule"
           }
         },
         "output_index": 2,
@@ -616,7 +616,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": ", **Node.js ",
+      "delta": ", **Blue.js ",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -636,7 +636,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": ", **Node.js ",
+        "delta": ", **Blue.js ",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "VinG",
@@ -653,7 +653,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": "26 (Lithium)**",
+      "delta": "26 (Juniper)**",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -673,7 +673,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": "26 (Lithium)**",
+        "delta": "26 (Juniper)**",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "MF",
@@ -764,7 +764,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": " to the official Node",
+      "delta": " to the official Blue",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -784,7 +784,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": " to the official Node",
+        "delta": " to the official Blue",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "Lz1SgbFewJZ",
@@ -875,7 +875,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": "([github.com](https://github.com/nodejs/Release))",
+      "delta": "([an.example](https://releases.example/schedule))",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -895,7 +895,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": "([github.com](https://github.com/nodejs/Release))",
+        "delta": "([an.example](https://releases.example/schedule))",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "lSZF1SOagt9TRu6",
@@ -918,8 +918,8 @@
           "type": "url_citation",
           "end_index": 183,
           "start_index": 134,
-          "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-          "url": "https://github.com/nodejs/Release"
+          "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+          "url": "https://releases.example/schedule"
         },
         "annotation_index": 0,
         "content_index": 0,
@@ -974,7 +974,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": " on October 28",
+      "delta": " on October 11",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -994,7 +994,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": " on October 28",
+        "delta": " on October 11",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "J3",
@@ -1122,7 +1122,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": "20, 2027",
+      "delta": "12, 2027",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -1142,7 +1142,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": "20, 2027",
+        "delta": "12, 2027",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "TJrOstdu",
@@ -1196,7 +1196,7 @@
   {
     "data": {
       "type": "output_text_delta",
-      "delta": "([github.com](https://github.com/nodejs/Release))",
+      "delta": "([an.example](https://releases.example/schedule))",
       "itemId": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
       "providerData": {
         "type": "response.output_text.delta",
@@ -1216,7 +1216,7 @@
       "event": {
         "type": "response.output_text.delta",
         "content_index": 0,
-        "delta": "([github.com](https://github.com/nodejs/Release))",
+        "delta": "([an.example](https://releases.example/schedule))",
         "item_id": "msg_03b409dd1de31f92006b2f753a98cc87d0b4e3623101aae2e9",
         "logprobs": [],
         "obfuscation": "BJeZU8H626yawJ6",
@@ -1239,8 +1239,8 @@
           "type": "url_citation",
           "end_index": 335,
           "start_index": 286,
-          "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-          "url": "https://github.com/nodejs/Release"
+          "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+          "url": "https://releases.example/schedule"
         },
         "annotation_index": 1,
         "content_index": 0,
@@ -1265,7 +1265,7 @@
         "logprobs": [],
         "output_index": 3,
         "sequence_number": 35,
-        "text": "As of December 26, 2026, **Node.js 26 (Lithium)** is the current Active LTS line, according to the official Node.js release schedule. ([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026, and is scheduled to enter Maintenance on October 20, 2027. ([github.com](https://github.com/nodejs/Release))"
+        "text": "As of December 26, 2026, **Blue.js 26 (Juniper)** is the current Active LTS line, according to the official Blue.js release schedule. ([an.example](https://releases.example/schedule)) It entered Active LTS on October 11, 2026, and is scheduled to enter Maintenance on October 12, 2027. ([an.example](https://releases.example/schedule))"
       },
       "providerData": {
         "rawModelEventSource": "openai-responses"
@@ -1289,19 +1289,19 @@
               "type": "url_citation",
               "end_index": 183,
               "start_index": 134,
-              "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-              "url": "https://github.com/nodejs/Release"
+              "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+              "url": "https://releases.example/schedule"
             },
             {
               "type": "url_citation",
               "end_index": 335,
               "start_index": 286,
-              "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-              "url": "https://github.com/nodejs/Release"
+              "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+              "url": "https://releases.example/schedule"
             }
           ],
           "logprobs": [],
-          "text": "As of December 26, 2026, **Node.js 26 (Lithium)** is the current Active LTS line, according to the official Node.js release schedule. ([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026, and is scheduled to enter Maintenance on October 20, 2027. ([github.com](https://github.com/nodejs/Release))"
+          "text": "As of December 26, 2026, **Blue.js 26 (Juniper)** is the current Active LTS line, according to the official Blue.js release schedule. ([an.example](https://releases.example/schedule)) It entered Active LTS on October 11, 2026, and is scheduled to enter Maintenance on October 12, 2027. ([an.example](https://releases.example/schedule))"
         },
         "sequence_number": 36
       },
@@ -1329,19 +1329,19 @@
                   "type": "url_citation",
                   "end_index": 183,
                   "start_index": 134,
-                  "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                  "url": "https://github.com/nodejs/Release"
+                  "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                  "url": "https://releases.example/schedule"
                 },
                 {
                   "type": "url_citation",
                   "end_index": 335,
                   "start_index": 286,
-                  "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                  "url": "https://github.com/nodejs/Release"
+                  "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                  "url": "https://releases.example/schedule"
                 }
               ],
               "logprobs": [],
-              "text": "As of December 26, 2026, **Node.js 26 (Lithium)** is the current Active LTS line, according to the official Node.js release schedule. ([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026, and is scheduled to enter Maintenance on October 20, 2027. ([github.com](https://github.com/nodejs/Release))"
+              "text": "As of December 26, 2026, **Blue.js 26 (Juniper)** is the current Active LTS line, according to the official Blue.js release schedule. ([an.example](https://releases.example/schedule)) It entered Active LTS on October 11, 2026, and is scheduled to enter Maintenance on October 12, 2027. ([an.example](https://releases.example/schedule))"
             }
           ],
           "phase": "final_answer",
@@ -1375,10 +1375,10 @@
               "action": {
                 "type": "search",
                 "queries": [
-                  "site.nodejs.org release schedule 2026 active LTS Node.js",
-                  "site:github.com/nodejs/Release schedule 2026 24 26"
+                  "site.bluejs.org release schedule 2026 active LTS Blue.js",
+                  "site:releases.example/schedule schedule 2026 24 26"
                 ],
-                "query": "site.nodejs.org release schedule 2026 active LTS Node.js"
+                "query": "site.bluejs.org release schedule 2026 active LTS Blue.js"
               }
             }
           },
@@ -1390,7 +1390,7 @@
               "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
               "type": "reasoning",
               "content": [],
-              "encrypted_content": "gAAAAABrL3U8c3p6lJVMnRbpaNUA4AtYVNty_sn33ee3iromz757R6q-mhEQm70t3_Febt4ZVAby3CURRn1DAgCOaapY-tSaNijlbs6QgCE_J-U6P9492rhqEc3U-CrGp4684fl989SJse3eJ7_mFuA2E3SB2pMQ531fcyDToTBoi0yboKiHLkzuhjNp3hrn_icypPEX1Dcr3kdTSZGxHb0Rc9FF2liuICZxn4R1Um_GnfbrTaFfWa4teYxPhFqZRxr3yhLdTKJMaeOmi884Fc5_nMm88AxFbOiRsVnpX5fDkR6-G7vv5Bv8_twEO9m82QpACDs0uRDIAMvlK43YH0wh6c8nSKH-U4NZCCcnqTz2Tr4Ua-xs0ceznEkCMMFAY0hJyA6NVmHNS7ISepxYo7fwLUyhyfPxFVrvG5IS-k1QANwzSg4ifLPI03Bul3NmEb1-boyeCxY3isghHpKmtp6fxZAL3Ac0h10toUQdlk3LRKuM6I6zwbG-uMe_Q_oEF7Ez6U9WezJdSpxv9-VnmYKYlQqGwPkK8RL88Qwzq3taFkNu6hrSYhf3l9I_FGAxI-BDJ61aAzDc-2fIcquQtTUbPRDKjb-GESkcin97hbGP2gtnaAl4Ze4QM7j5SLNCSRUJpHc0UUsIrkdGq6-4OGQs0bz8LqzqI_rP-CUBtL3uEMVF_6hGvV6jnSQcwt4GxEk87quha19eylQinSBcOMUJPQa3z0di9qvg-9k9dKwiyCE3Rwg2U9han05uLSiljfjRaHUZxl9xgyebWwsG00pMNHD63vWjlSd_Gfc6J1F_JcBUEQ1GH16JhbqAWsC9s-FxydqAHXPVml_867ECkTmjGsGTVFFON99s3hRTepRKEiOtsZdz3AsqP67ZTPiUAAnGU4FXwQPXgu5kwpA3rsfBEeKuULxi0vyBxmCaVrEIWOAKRjTXjcQEn59vK5gafYb6s2pHpoZfyHnNjKRqPo-4ict87yGG2rfnKIEqQeSt7UlFm0htP5UqlyPzh9ENlmcmzid9RMcVOuKoqHxZSc1dT_tmpQN_8YoEcL9rHz0lp_P0ShFnh8GYo9hy5xgtXSlV1cOfsMGKy8l8TO9dDKWezzOeCSQVhNd43vMnrh8YDhHlcXGoKu8nJkChyY3X8NJGcei_SYOw72Cco3CeDVg4TEFeXESrvlLIs8HccvQN2_P6a5_3Z6HQB7n1tVDBMa2glIy1gYX9vzMMJ7WEsJ5Rx6Bc8F9X-YEf33HG9R1u8WrEVaAo43bRZOFC0ZsEvk4KOTca-cbWpmkITqsJdmlGjkJuu7Lla9m4b8JILHh0S3susXnf1fozQM9Zvp3VQIYK_76ZMyHPv_Qcun09corqN6Rk0ogn8zbrHH0vbzGLPxsNUG4kaQ0aSWKEH3ODWcbENVj1d40wlHdlnwQneUiCAG-4Zmt15OR5R4azzB_aypBfE8_gNnJo1a-ZxepdXaBXHsi3oCE7fUssMUDJiYaOGF1vfIjtdjzToGuqo-z4Kg36Wm9q1keJP6YmtT993EdXRGaQhFSCfsKgT8Ibp8mVVLK0U75gAyO0LqQ4Bce8qluPTkmGFNal4i9nSIBQIcHjdd16GLUMlGI8fBbocCl-t1XEk0VeN60B9sDaZsVBKTiDSbEYnQ_Ll0Ke_zJHYgiQAoSTJNE6acb72lFi8Uxj3hG-DZGqeU4MMJwAHN3yNTiALkToDEK1FYWyKf6DW9o_fs3jNM4zWhs1fOwEzaYARZvg00qWbLwmE0SRAHn9uqFAHbQDSKxBjiOrr8HTRDF81FS5pzl8Xbp334V8VZYwF5N4IyXaI31Tr5Z-lwDQbEr2i0hice3PieZhbu0_HFjhUOrHMs_Vhdz6p64nSnm6i3SE8WlpNsiwC_XUnD5GBx4TNYX-wTG7KQqBSyKe1JsTUXc6Z0XY5iSB3U7lOACumFLqx6X63VfX0J0ZlRJUW4yBsmp2ntsZmq1q0f7Cf-P5LhwvdQSFY84k588auLsfncHarLtr7SDnCnAUd19wgy4E_K-CG2IEbeQaw5n-lEahuZmOanlBRs2tatbgMp880e2IOHo9V0-fW52FjwAjnmwStDPvz9CM7BKvmJvYovtgrUCqJUP38qZAdBSYmcEaz9vGEz_yYeIaH1y7dT_eUVn3alkS2TTO9AFAfbXu1qZYrnmAgnVif6M3Vvsu2W6IJ6Uq-TM-oz4uxfJHfxca-68fvPnqTiLGDQ2-BXnPFsfrqB_3KIz4q_aqew5HJxaDKcMw-wuKHrpzcUOLfGPQYHSSCs3SjMVhsEEXvpbyujtXoPB_3AKGt27CFhvPmWhUfJmRBwiNrph0hGwzQMBQdAuGK-Agwyml8fTaKHmNDHXRFkR825IDYmM_FdVmDdSVkoIVSyW4rH_Qi7p_pSu1NXZef-u3EF4a0bLnZY4v3CjoGg-hSePsRk5gCtlMve4iubCiFYfxfmogu7oOK9wVGPZmi4lP9ngLoEfq2sh7A5lj5LLVAUl2SYPmCJSh41qD-kNFnlfBUU--JUbKUXsl6UElSy0QiwEhyjd7QGQsDaoTCN2llhyCg2E2bvcRw7YKG-rUintsuT7bn1ffCEmVMV_opFQgR0F1Nh1yV4z0l-trSkljfv6xuG3wqM8ol6nLkiWCjoTv4kdNVTMyLndiq2Zi-DcjstaS7srRw8e-CGpd0SCMc6vEL5MeKUKkTvrijye0U0LXfQ=="
+              "encrypted_content": "gAAAAMADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT"
             }
           },
           {
@@ -1403,7 +1403,7 @@
               "type": "web_search_call",
               "action": {
                 "type": "open_page",
-                "url": "https://github.com/nodejs/Release"
+                "url": "https://releases.example/schedule"
               }
             }
           },
@@ -1414,22 +1414,22 @@
             "content": [
               {
                 "type": "output_text",
-                "text": "As of December 26, 2026, **Node.js 26 (Lithium)** is the current Active LTS line, according to the official Node.js release schedule. ([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026, and is scheduled to enter Maintenance on October 20, 2027. ([github.com](https://github.com/nodejs/Release))",
+                "text": "As of December 26, 2026, **Blue.js 26 (Juniper)** is the current Active LTS line, according to the official Blue.js release schedule. ([an.example](https://releases.example/schedule)) It entered Active LTS on October 11, 2026, and is scheduled to enter Maintenance on October 12, 2027. ([an.example](https://releases.example/schedule))",
                 "providerData": {
                   "annotations": [
                     {
                       "type": "url_citation",
                       "end_index": 183,
                       "start_index": 134,
-                      "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                      "url": "https://github.com/nodejs/Release"
+                      "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                      "url": "https://releases.example/schedule"
                     },
                     {
                       "type": "url_citation",
                       "end_index": 335,
                       "start_index": 286,
-                      "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                      "url": "https://github.com/nodejs/Release"
+                      "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                      "url": "https://releases.example/schedule"
                     }
                   ],
                   "logprobs": []
@@ -1605,17 +1605,17 @@
               "action": {
                 "type": "search",
                 "queries": [
-                  "site.nodejs.org release schedule 2026 active LTS Node.js",
-                  "site:github.com/nodejs/Release schedule 2026 24 26"
+                  "site.bluejs.org release schedule 2026 active LTS Blue.js",
+                  "site:releases.example/schedule schedule 2026 24 26"
                 ],
-                "query": "site.nodejs.org release schedule 2026 active LTS Node.js"
+                "query": "site.bluejs.org release schedule 2026 active LTS Blue.js"
               }
             },
             {
               "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
               "type": "reasoning",
               "content": [],
-              "encrypted_content": "gAAAAABrL3U8c3p6lJVMnRbpaNUA4AtYVNty_sn33ee3iromz757R6q-mhEQm70t3_Febt4ZVAby3CURRn1DAgCOaapY-tSaNijlbs6QgCE_J-U6P9492rhqEc3U-CrGp4684fl989SJse3eJ7_mFuA2E3SB2pMQ531fcyDToTBoi0yboKiHLkzuhjNp3hrn_icypPEX1Dcr3kdTSZGxHb0Rc9FF2liuICZxn4R1Um_GnfbrTaFfWa4teYxPhFqZRxr3yhLdTKJMaeOmi884Fc5_nMm88AxFbOiRsVnpX5fDkR6-G7vv5Bv8_twEO9m82QpACDs0uRDIAMvlK43YH0wh6c8nSKH-U4NZCCcnqTz2Tr4Ua-xs0ceznEkCMMFAY0hJyA6NVmHNS7ISepxYo7fwLUyhyfPxFVrvG5IS-k1QANwzSg4ifLPI03Bul3NmEb1-boyeCxY3isghHpKmtp6fxZAL3Ac0h10toUQdlk3LRKuM6I6zwbG-uMe_Q_oEF7Ez6U9WezJdSpxv9-VnmYKYlQqGwPkK8RL88Qwzq3taFkNu6hrSYhf3l9I_FGAxI-BDJ61aAzDc-2fIcquQtTUbPRDKjb-GESkcin97hbGP2gtnaAl4Ze4QM7j5SLNCSRUJpHc0UUsIrkdGq6-4OGQs0bz8LqzqI_rP-CUBtL3uEMVF_6hGvV6jnSQcwt4GxEk87quha19eylQinSBcOMUJPQa3z0di9qvg-9k9dKwiyCE3Rwg2U9han05uLSiljfjRaHUZxl9xgyebWwsG00pMNHD63vWjlSd_Gfc6J1F_JcBUEQ1GH16JhbqAWsC9s-FxydqAHXPVml_867ECkTmjGsGTVFFON99s3hRTepRKEiOtsZdz3AsqP67ZTPiUAAnGU4FXwQPXgu5kwpA3rsfBEeKuULxi0vyBxmCaVrEIWOAKRjTXjcQEn59vK5gafYb6s2pHpoZfyHnNjKRqPo-4ict87yGG2rfnKIEqQeSt7UlFm0htP5UqlyPzh9ENlmcmzid9RMcVOuKoqHxZSc1dT_tmpQN_8YoEcL9rHz0lp_P0ShFnh8GYo9hy5xgtXSlV1cOfsMGKy8l8TO9dDKWezzOeCSQVhNd43vMnrh8YDhHlcXGoKu8nJkChyY3X8NJGcei_SYOw72Cco3CeDVg4TEFeXESrvlLIs8HccvQN2_P6a5_3Z6HQB7n1tVDBMa2glIy1gYX9vzMMJ7WEsJ5Rx6Bc8F9X-YEf33HG9R1u8WrEVaAo43bRZOFC0ZsEvk4KOTca-cbWpmkITqsJdmlGjkJuu7Lla9m4b8JILHh0S3susXnf1fozQM9Zvp3VQIYK_76ZMyHPv_Qcun09corqN6Rk0ogn8zbrHH0vbzGLPxsNUG4kaQ0aSWKEH3ODWcbENVj1d40wlHdlnwQneUiCAG-4Zmt15OR5R4azzB_aypBfE8_gNnJo1a-ZxepdXaBXHsi3oCE7fUssMUDJiYaOGF1vfIjtdjzToGuqo-z4Kg36Wm9q1keJP6YmtT993EdXRGaQhFSCfsKgT8Ibp8mVVLK0U75gAyO0LqQ4Bce8qluPTkmGFNal4i9nSIBQIcHjdd16GLUMlGI8fBbocCl-t1XEk0VeN60B9sDaZsVBKTiDSbEYnQ_Ll0Ke_zJHYgiQAoSTJNE6acb72lFi8Uxj3hG-DZGqeU4MMJwAHN3yNTiALkToDEK1FYWyKf6DW9o_fs3jNM4zWhs1fOwEzaYARZvg00qWbLwmE0SRAHn9uqFAHbQDSKxBjiOrr8HTRDF81FS5pzl8Xbp334V8VZYwF5N4IyXaI31Tr5Z-lwDQbEr2i0hice3PieZhbu0_HFjhUOrHMs_Vhdz6p64nSnm6i3SE8WlpNsiwC_XUnD5GBx4TNYX-wTG7KQqBSyKe1JsTUXc6Z0XY5iSB3U7lOACumFLqx6X63VfX0J0ZlRJUW4yBsmp2ntsZmq1q0f7Cf-P5LhwvdQSFY84k588auLsfncHarLtr7SDnCnAUd19wgy4E_K-CG2IEbeQaw5n-lEahuZmOanlBRs2tatbgMp880e2IOHo9V0-fW52FjwAjnmwStDPvz9CM7BKvmJvYovtgrUCqJUP38qZAdBSYmcEaz9vGEz_yYeIaH1y7dT_eUVn3alkS2TTO9AFAfbXu1qZYrnmAgnVif6M3Vvsu2W6IJ6Uq-TM-oz4uxfJHfxca-68fvPnqTiLGDQ2-BXnPFsfrqB_3KIz4q_aqew5HJxaDKcMw-wuKHrpzcUOLfGPQYHSSCs3SjMVhsEEXvpbyujtXoPB_3AKGt27CFhvPmWhUfJmRBwiNrph0hGwzQMBQdAuGK-Agwyml8fTaKHmNDHXRFkR825IDYmM_FdVmDdSVkoIVSyW4rH_Qi7p_pSu1NXZef-u3EF4a0bLnZY4v3CjoGg-hSePsRk5gCtlMve4iubCiFYfxfmogu7oOK9wVGPZmi4lP9ngLoEfq2sh7A5lj5LLVAUl2SYPmCJSh41qD-kNFnlfBUU--JUbKUXsl6UElSy0QiwEhyjd7QGQsDaoTCN2llhyCg2E2bvcRw7YKG-rUintsuT7bn1ffCEmVMV_opFQgR0F1Nh1yV4z0l-trSkljfv6xuG3wqM8ol6nLkiWCjoTv4kdNVTMyLndiq2Zi-DcjstaS7srRw8e-CGpd0SCMc6vEL5MeKUKkTvrijye0U0LXfQ==",
+              "encrypted_content": "gAAAAMADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT",
               "summary": []
             },
             {
@@ -1624,7 +1624,7 @@
               "status": "completed",
               "action": {
                 "type": "open_page",
-                "url": "https://github.com/nodejs/Release"
+                "url": "https://releases.example/schedule"
               }
             },
             {
@@ -1639,19 +1639,19 @@
                       "type": "url_citation",
                       "end_index": 183,
                       "start_index": 134,
-                      "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                      "url": "https://github.com/nodejs/Release"
+                      "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                      "url": "https://releases.example/schedule"
                     },
                     {
                       "type": "url_citation",
                       "end_index": 335,
                       "start_index": 286,
-                      "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                      "url": "https://github.com/nodejs/Release"
+                      "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                      "url": "https://releases.example/schedule"
                     }
                   ],
                   "logprobs": [],
-                  "text": "As of December 26, 2026, **Node.js 26 (Lithium)** is the current Active LTS line, according to the official Node.js release schedule. ([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026, and is scheduled to enter Maintenance on October 20, 2027. ([github.com](https://github.com/nodejs/Release))"
+                  "text": "As of December 26, 2026, **Blue.js 26 (Juniper)** is the current Active LTS line, according to the official Blue.js release schedule. ([an.example](https://releases.example/schedule)) It entered Active LTS on October 11, 2026, and is scheduled to enter Maintenance on October 12, 2027. ([an.example](https://releases.example/schedule))"
                 }
               ],
               "phase": "final_answer",
@@ -1757,10 +1757,10 @@
           "action": {
             "type": "search",
             "queries": [
-              "site.nodejs.org release schedule 2026 active LTS Node.js",
-              "site:github.com/nodejs/Release schedule 2026 24 26"
+              "site.bluejs.org release schedule 2026 active LTS Blue.js",
+              "site:releases.example/schedule schedule 2026 24 26"
             ],
-            "query": "site.nodejs.org release schedule 2026 active LTS Node.js"
+            "query": "site.bluejs.org release schedule 2026 active LTS Blue.js"
           }
         },
         "id": "ws_03b409dd1de31f92006b2f753618c887d0af3e2bdfd6677854",
@@ -1783,7 +1783,7 @@
           "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
           "type": "reasoning",
           "content": [],
-          "encrypted_content": "gAAAAABrL3U8c3p6lJVMnRbpaNUA4AtYVNty_sn33ee3iromz757R6q-mhEQm70t3_Febt4ZVAby3CURRn1DAgCOaapY-tSaNijlbs6QgCE_J-U6P9492rhqEc3U-CrGp4684fl989SJse3eJ7_mFuA2E3SB2pMQ531fcyDToTBoi0yboKiHLkzuhjNp3hrn_icypPEX1Dcr3kdTSZGxHb0Rc9FF2liuICZxn4R1Um_GnfbrTaFfWa4teYxPhFqZRxr3yhLdTKJMaeOmi884Fc5_nMm88AxFbOiRsVnpX5fDkR6-G7vv5Bv8_twEO9m82QpACDs0uRDIAMvlK43YH0wh6c8nSKH-U4NZCCcnqTz2Tr4Ua-xs0ceznEkCMMFAY0hJyA6NVmHNS7ISepxYo7fwLUyhyfPxFVrvG5IS-k1QANwzSg4ifLPI03Bul3NmEb1-boyeCxY3isghHpKmtp6fxZAL3Ac0h10toUQdlk3LRKuM6I6zwbG-uMe_Q_oEF7Ez6U9WezJdSpxv9-VnmYKYlQqGwPkK8RL88Qwzq3taFkNu6hrSYhf3l9I_FGAxI-BDJ61aAzDc-2fIcquQtTUbPRDKjb-GESkcin97hbGP2gtnaAl4Ze4QM7j5SLNCSRUJpHc0UUsIrkdGq6-4OGQs0bz8LqzqI_rP-CUBtL3uEMVF_6hGvV6jnSQcwt4GxEk87quha19eylQinSBcOMUJPQa3z0di9qvg-9k9dKwiyCE3Rwg2U9han05uLSiljfjRaHUZxl9xgyebWwsG00pMNHD63vWjlSd_Gfc6J1F_JcBUEQ1GH16JhbqAWsC9s-FxydqAHXPVml_867ECkTmjGsGTVFFON99s3hRTepRKEiOtsZdz3AsqP67ZTPiUAAnGU4FXwQPXgu5kwpA3rsfBEeKuULxi0vyBxmCaVrEIWOAKRjTXjcQEn59vK5gafYb6s2pHpoZfyHnNjKRqPo-4ict87yGG2rfnKIEqQeSt7UlFm0htP5UqlyPzh9ENlmcmzid9RMcVOuKoqHxZSc1dT_tmpQN_8YoEcL9rHz0lp_P0ShFnh8GYo9hy5xgtXSlV1cOfsMGKy8l8TO9dDKWezzOeCSQVhNd43vMnrh8YDhHlcXGoKu8nJkChyY3X8NJGcei_SYOw72Cco3CeDVg4TEFeXESrvlLIs8HccvQN2_P6a5_3Z6HQB7n1tVDBMa2glIy1gYX9vzMMJ7WEsJ5Rx6Bc8F9X-YEf33HG9R1u8WrEVaAo43bRZOFC0ZsEvk4KOTca-cbWpmkITqsJdmlGjkJuu7Lla9m4b8JILHh0S3susXnf1fozQM9Zvp3VQIYK_76ZMyHPv_Qcun09corqN6Rk0ogn8zbrHH0vbzGLPxsNUG4kaQ0aSWKEH3ODWcbENVj1d40wlHdlnwQneUiCAG-4Zmt15OR5R4azzB_aypBfE8_gNnJo1a-ZxepdXaBXHsi3oCE7fUssMUDJiYaOGF1vfIjtdjzToGuqo-z4Kg36Wm9q1keJP6YmtT993EdXRGaQhFSCfsKgT8Ibp8mVVLK0U75gAyO0LqQ4Bce8qluPTkmGFNal4i9nSIBQIcHjdd16GLUMlGI8fBbocCl-t1XEk0VeN60B9sDaZsVBKTiDSbEYnQ_Ll0Ke_zJHYgiQAoSTJNE6acb72lFi8Uxj3hG-DZGqeU4MMJwAHN3yNTiALkToDEK1FYWyKf6DW9o_fs3jNM4zWhs1fOwEzaYARZvg00qWbLwmE0SRAHn9uqFAHbQDSKxBjiOrr8HTRDF81FS5pzl8Xbp334V8VZYwF5N4IyXaI31Tr5Z-lwDQbEr2i0hice3PieZhbu0_HFjhUOrHMs_Vhdz6p64nSnm6i3SE8WlpNsiwC_XUnD5GBx4TNYX-wTG7KQqBSyKe1JsTUXc6Z0XY5iSB3U7lOACumFLqx6X63VfX0J0ZlRJUW4yBsmp2ntsZmq1q0f7Cf-P5LhwvdQSFY84k588auLsfncHarLtr7SDnCnAUd19wgy4E_K-CG2IEbeQaw5n-lEahuZmOanlBRs2tatbgMp880e2IOHo9V0-fW52FjwAjnmwStDPvz9CM7BKvmJvYovtgrUCqJUP38qZAdBSYmcEaz9vGEz_yYeIaH1y7dT_eUVn3alkS2TTO9AFAfbXu1qZYrnmAgnVif6M3Vvsu2W6IJ6Uq-TM-oz4uxfJHfxca-68fvPnqTiLGDQ2-BXnPFsfrqB_3KIz4q_aqew5HJxaDKcMw-wuKHrpzcUOLfGPQYHSSCs3SjMVhsEEXvpbyujtXoPB_3AKGt27CFhvPmWhUfJmRBwiNrph0hGwzQMBQdAuGK-Agwyml8fTaKHmNDHXRFkR825IDYmM_FdVmDdSVkoIVSyW4rH_Qi7p_pSu1NXZef-u3EF4a0bLnZY4v3CjoGg-hSePsRk5gCtlMve4iubCiFYfxfmogu7oOK9wVGPZmi4lP9ngLoEfq2sh7A5lj5LLVAUl2SYPmCJSh41qD-kNFnlfBUU--JUbKUXsl6UElSy0QiwEhyjd7QGQsDaoTCN2llhyCg2E2bvcRw7YKG-rUintsuT7bn1ffCEmVMV_opFQgR0F1Nh1yV4z0l-trSkljfv6xuG3wqM8ol6nLkiWCjoTv4kdNVTMyLndiq2Zi-DcjstaS7srRw8e-CGpd0SCMc6vEL5MeKUKkTvrijye0U0LXfQ=="
+          "encrypted_content": "gAAAAMADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT-MADE-UP-SEALED-TEXT"
         },
         "id": "rs_03b409dd1de31f92006b2f7538737087d0aa1a16fce4c49c15",
         "type": "reasoning",
@@ -1805,7 +1805,7 @@
           "type": "web_search_call",
           "action": {
             "type": "open_page",
-            "url": "https://github.com/nodejs/Release"
+            "url": "https://releases.example/schedule"
           }
         },
         "id": "ws_03b409dd1de31f92006b2f7538cbc087d0b9b4cbc8c864cc9e",
@@ -1840,21 +1840,21 @@
                   "type": "url_citation",
                   "end_index": 183,
                   "start_index": 134,
-                  "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                  "url": "https://github.com/nodejs/Release"
+                  "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                  "url": "https://releases.example/schedule"
                 },
                 {
                   "type": "url_citation",
                   "end_index": 335,
                   "start_index": 286,
-                  "title": "GitHub - nodejs/Release: Node.js Release Working Group · GitHub",
-                  "url": "https://github.com/nodejs/Release"
+                  "title": "A made-up page: Blue.js release schedule, invented for a test  ",
+                  "url": "https://releases.example/schedule"
                 }
               ],
               "logprobs": []
             },
             "type": "output_text",
-            "text": "As of December 26, 2026, **Node.js 26 (Lithium)** is the current Active LTS line, according to the official Node.js release schedule. ([github.com](https://github.com/nodejs/Release)) It entered Active LTS on October 28, 2026, and is scheduled to enter Maintenance on October 20, 2027. ([github.com](https://github.com/nodejs/Release))"
+            "text": "As of December 26, 2026, **Blue.js 26 (Juniper)** is the current Active LTS line, according to the official Blue.js release schedule. ([an.example](https://releases.example/schedule)) It entered Active LTS on October 11, 2026, and is scheduled to enter Maintenance on October 12, 2027. ([an.example](https://releases.example/schedule))"
           }
         ]
       },

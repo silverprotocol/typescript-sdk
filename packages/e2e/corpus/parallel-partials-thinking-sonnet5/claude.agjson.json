@@ -2,6 +2,145 @@
   {
     "seq": 0,
     "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "5defcb3d-2697-4aae-bdd6-985defda549d",
+      "tools": [
+        "mcp__d__find_doc",
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "d",
+          "status": "connected",
+          "source": "dynamic"
+        },
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-sonnet-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "advisor",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "goal",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.280",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator"
+      ],
+      "plugins": [
+        {
+          "name": "agents-md",
+          "path": "builtin",
+          "source": "agents-md@builtin"
+        },
+        {
+          "name": "telemetry",
+          "path": "builtin",
+          "source": "telemetry@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "msg_lifecycle_v1",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "uuid": "f4036bc5-2be1-4934-8972-b6c73a90a389",
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required"
+    }
+  },
+  {
+    "seq": 1,
+    "type": "ext.anthropic.frame",
     "kind": "status",
     "frame": {
       "type": "system",
@@ -13,13 +152,13 @@
   },
   {
     "type": "turn.start",
-    "seq": 1,
+    "seq": 2,
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "threadId": "5defcb3d-2697-4aae-bdd6-985defda549d"
   },
   {
     "type": "message.start",
-    "seq": 2,
+    "seq": 3,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq",
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "threadId": "5defcb3d-2697-4aae-bdd6-985defda549d",
@@ -33,17 +172,17 @@
       "ttft_ms": 985
     },
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 3
+    "seq": 4
   },
   {
     "type": "reasoning.start",
-    "seq": 4,
+    "seq": 5,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
-    "seq": 5,
+    "seq": 6,
     "type": "ext.anthropic.frame",
     "kind": "thinking_tokens",
     "frame": {
@@ -57,113 +196,46 @@
   },
   {
     "type": "reasoning.delta",
+    "seq": 7,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "delta": "I",
-    "_meta": {
-      "estimated_tokens": null
-    },
-    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 6
-  },
-  {
-    "seq": 7,
-    "type": "ext.anthropic.frame",
-    "kind": "thinking_tokens",
-    "frame": {
-      "type": "system",
-      "subtype": "thinking_tokens",
-      "estimated_tokens": 7,
-      "estimated_tokens_delta": 6,
-      "session_id": "5defcb3d-2697-4aae-bdd6-985defda549d",
-      "uuid": "0a564369-53fe-4371-9697-93ba6fe04c44"
-    }
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "reasoning.delta",
+    "seq": 8,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "delta": "'ll go ahead and call",
-    "_meta": {
-      "estimated_tokens": null
-    },
-    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 8
-  },
-  {
-    "seq": 9,
-    "type": "ext.anthropic.frame",
-    "kind": "thinking_tokens",
-    "frame": {
-      "type": "system",
-      "subtype": "thinking_tokens",
-      "estimated_tokens": 11,
-      "estimated_tokens_delta": 4,
-      "session_id": "5defcb3d-2697-4aae-bdd6-985defda549d",
-      "uuid": "fc18722c-6940-4c63-b1b5-34ae35cda40c"
-    }
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "reasoning.delta",
+    "seq": 9,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "delta": " both tools in",
-    "_meta": {
-      "estimated_tokens": null
-    },
-    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 10
-  },
-  {
-    "seq": 11,
-    "type": "ext.anthropic.frame",
-    "kind": "thinking_tokens",
-    "frame": {
-      "type": "system",
-      "subtype": "thinking_tokens",
-      "estimated_tokens": 17,
-      "estimated_tokens_delta": 6,
-      "session_id": "5defcb3d-2697-4aae-bdd6-985defda549d",
-      "uuid": "88282d3c-90e5-495e-a97a-b966511f9298"
-    }
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "reasoning.delta",
+    "seq": 10,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "delta": " parallel as instructed.",
-    "_meta": {
-      "estimated_tokens": null
-    },
-    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 12
-  },
-  {
-    "seq": 13,
-    "type": "ext.anthropic.frame",
-    "kind": "thinking_tokens",
-    "frame": {
-      "type": "system",
-      "subtype": "thinking_tokens",
-      "estimated_tokens": 18,
-      "estimated_tokens_delta": 1,
-      "session_id": "5defcb3d-2697-4aae-bdd6-985defda549d",
-      "uuid": "de978e70-f19c-4ce8-9aa6-d636667dbe27"
-    }
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "reasoning.delta",
+    "seq": 11,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "delta": "\n\n",
-    "_meta": {
-      "estimated_tokens": null
-    },
-    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 14
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
-    "seq": 15,
+    "seq": 12,
     "type": "ext.anthropic.frame",
     "kind": "thinking_tokens",
     "frame": {
@@ -177,14 +249,14 @@
   },
   {
     "type": "reasoning.end",
-    "seq": 16,
+    "seq": 13,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "reasoning.opaque",
-    "seq": 17,
+    "seq": 14,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq:reasoning:0",
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "kind": "signature",
@@ -194,119 +266,123 @@
   },
   {
     "type": "tool.start",
-    "seq": 18,
+    "seq": 15,
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "name": "mcp__d__find_doc",
+    "serverName": "d",
     "index": 1,
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
-    "seq": 19,
+    "seq": 16,
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "delta": ""
   },
   {
     "type": "tool.args.delta",
-    "seq": 20,
+    "seq": 17,
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "delta": "{\"topic\": \"streamed tool"
   },
   {
     "type": "tool.args.delta",
-    "seq": 21,
+    "seq": 18,
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "delta": " execution"
   },
   {
     "type": "tool.args.delta",
-    "seq": 22,
+    "seq": 19,
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "delta": "\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 23,
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "input": {
       "topic": "streamed tool execution"
-    }
+    },
+    "title": "Find Doc",
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
+    "seq": 20
   },
   {
     "type": "tool.start",
-    "seq": 24,
+    "seq": 21,
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "name": "mcp__t__echo",
+    "serverName": "t",
     "index": 2,
     "messageId": "msg_011CfRPNuaDNi59kYrZDiErq",
     "providerExecuted": false
   },
   {
     "type": "tool.args.delta",
-    "seq": 25,
+    "seq": 22,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": ""
   },
   {
     "type": "tool.args.delta",
-    "seq": 26,
+    "seq": 23,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "{\"message\": \"A tool result can ar"
   },
   {
     "type": "tool.args.delta",
-    "seq": 27,
+    "seq": 24,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "rive before the"
   },
   {
     "type": "tool.args.delta",
-    "seq": 28,
+    "seq": 25,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " next tool call finishes stre"
   },
   {
     "type": "tool.args.delta",
-    "seq": 29,
+    "seq": 26,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "aming because conc"
   },
   {
     "type": "tool.args.delta",
-    "seq": 30,
+    "seq": 27,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "urrent tool invocations"
   },
   {
     "type": "tool.args.delta",
-    "seq": 31,
+    "seq": 28,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " are often execut"
   },
   {
     "type": "tool.args.delta",
-    "seq": 32,
+    "seq": 29,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ed as"
   },
   {
     "type": "tool.args.delta",
-    "seq": 33,
+    "seq": 30,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ynchronously and independently once"
   },
   {
     "type": "tool.args.delta",
-    "seq": 34,
+    "seq": 31,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " their"
   },
   {
     "type": "tool.done",
-    "seq": 35,
+    "seq": 32,
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "toolCallId": "toolu_01QbJb53yYRDo6wwWsJM2YQW",
     "content": [
@@ -344,345 +420,347 @@
   },
   {
     "type": "tool.args.delta",
-    "seq": 36,
+    "seq": 33,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " input par"
   },
   {
     "type": "tool.args.delta",
-    "seq": 37,
+    "seq": 34,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ameters are"
   },
   {
     "type": "tool.args.delta",
-    "seq": 38,
+    "seq": 35,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " fully parsed,"
   },
   {
     "type": "tool.args.delta",
-    "seq": 39,
+    "seq": 36,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " rather than wa"
   },
   {
     "type": "tool.args.delta",
-    "seq": 40,
+    "seq": 37,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "iting for every"
   },
   {
     "type": "tool.args.delta",
-    "seq": 41,
+    "seq": 38,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " subsequent call"
   },
   {
     "type": "tool.args.delta",
-    "seq": 42,
+    "seq": 39,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " in the same bat"
   },
   {
     "type": "tool.args.delta",
-    "seq": 43,
+    "seq": 40,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ch to compl"
   },
   {
     "type": "tool.args.delta",
-    "seq": 44,
+    "seq": 41,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ete its own streaming ph"
   },
   {
     "type": "tool.args.delta",
-    "seq": 45,
+    "seq": 42,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ase. If"
   },
   {
     "type": "tool.args.delta",
-    "seq": 46,
+    "seq": 43,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " one"
   },
   {
     "type": "tool.args.delta",
-    "seq": 47,
+    "seq": 44,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " tool has"
   },
   {
     "type": "tool.args.delta",
-    "seq": 48,
+    "seq": 45,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " a small"
   },
   {
     "type": "tool.args.delta",
-    "seq": 49,
+    "seq": 46,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " pay"
   },
   {
     "type": "tool.args.delta",
-    "seq": 50,
+    "seq": 47,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "load or"
   },
   {
     "type": "tool.args.delta",
-    "seq": 51,
+    "seq": 48,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " a"
   },
   {
     "type": "tool.args.delta",
-    "seq": 52,
+    "seq": 49,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " fast back"
   },
   {
     "type": "tool.args.delta",
-    "seq": 53,
+    "seq": 50,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "end response"
   },
   {
     "type": "tool.args.delta",
-    "seq": 54,
+    "seq": 51,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": ", its exec"
   },
   {
     "type": "tool.args.delta",
-    "seq": 55,
+    "seq": 52,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ution can finish and return output"
   },
   {
     "type": "tool.args.delta",
-    "seq": 56,
+    "seq": 53,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " while"
   },
   {
     "type": "tool.args.delta",
-    "seq": 57,
+    "seq": 54,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " a s"
   },
   {
     "type": "tool.args.delta",
-    "seq": 58,
+    "seq": 55,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ibling tool call"
   },
   {
     "type": "tool.args.delta",
-    "seq": 59,
+    "seq": 56,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": ", espec"
   },
   {
     "type": "tool.args.delta",
-    "seq": 60,
+    "seq": 57,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ially one with a"
   },
   {
     "type": "tool.args.delta",
-    "seq": 61,
+    "seq": 58,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " larger or"
   },
   {
     "type": "tool.args.delta",
-    "seq": 62,
+    "seq": 59,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " more complex arg"
   },
   {
     "type": "tool.args.delta",
-    "seq": 63,
+    "seq": 60,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ument object"
   },
   {
     "type": "tool.args.delta",
-    "seq": 64,
+    "seq": 61,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": ", is still being inc"
   },
   {
     "type": "tool.args.delta",
-    "seq": 65,
+    "seq": 62,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "rementally transmitted token"
   },
   {
     "type": "tool.args.delta",
-    "seq": 66,
+    "seq": 63,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " by"
   },
   {
     "type": "tool.args.delta",
-    "seq": 67,
+    "seq": 64,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " token from"
   },
   {
     "type": "tool.args.delta",
-    "seq": 68,
+    "seq": 65,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " the model"
   },
   {
     "type": "tool.args.delta",
-    "seq": 69,
+    "seq": 66,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": ". Network"
   },
   {
     "type": "tool.args.delta",
-    "seq": 70,
+    "seq": 67,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " latency,"
   },
   {
     "type": "tool.args.delta",
-    "seq": 71,
+    "seq": 68,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " pay"
   },
   {
     "type": "tool.args.delta",
-    "seq": 72,
+    "seq": 69,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "load size, and processing time all"
   },
   {
     "type": "tool.args.delta",
-    "seq": 73,
+    "seq": 70,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " v"
   },
   {
     "type": "tool.args.delta",
-    "seq": 74,
+    "seq": 71,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ary independently between"
   },
   {
     "type": "tool.args.delta",
-    "seq": 75,
+    "seq": 72,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " calls, so complet"
   },
   {
     "type": "tool.args.delta",
-    "seq": 76,
+    "seq": 73,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ion ordering is dec"
   },
   {
     "type": "tool.args.delta",
-    "seq": 77,
+    "seq": 74,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "oupled from the order cal"
   },
   {
     "type": "tool.args.delta",
-    "seq": 78,
+    "seq": 75,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ls were initiated in"
   },
   {
     "type": "tool.args.delta",
-    "seq": 79,
+    "seq": 76,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": ", me"
   },
   {
     "type": "tool.args.delta",
-    "seq": 80,
+    "seq": 77,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "aning results sur"
   },
   {
     "type": "tool.args.delta",
-    "seq": 81,
+    "seq": 78,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "face as"
   },
   {
     "type": "tool.args.delta",
-    "seq": 82,
+    "seq": 79,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ynchronously as each"
   },
   {
     "type": "tool.args.delta",
-    "seq": 83,
+    "seq": 80,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " under"
   },
   {
     "type": "tool.args.delta",
-    "seq": 84,
+    "seq": 81,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "lying operation act"
   },
   {
     "type": "tool.args.delta",
-    "seq": 85,
+    "seq": 82,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ually resolves rather than in"
   },
   {
     "type": "tool.args.delta",
-    "seq": 86,
+    "seq": 83,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": " strict s"
   },
   {
     "type": "tool.args.delta",
-    "seq": 87,
+    "seq": 84,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "equential l"
   },
   {
     "type": "tool.args.delta",
-    "seq": 88,
+    "seq": 85,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "ockstep with stre"
   },
   {
     "type": "tool.args.delta",
-    "seq": 89,
+    "seq": 86,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "aming."
   },
   {
     "type": "tool.args.delta",
-    "seq": 90,
+    "seq": 87,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "delta": "\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 91,
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "input": {
       "message": "A tool result can arrive before the next tool call finishes streaming because concurrent tool invocations are often executed asynchronously and independently once their input parameters are fully parsed, rather than waiting for every subsequent call in the same batch to complete its own streaming phase. If one tool has a small payload or a fast backend response, its execution can finish and return output while a sibling tool call, especially one with a larger or more complex argument object, is still being incrementally transmitted token by token from the model. Network latency, payload size, and processing time all vary independently between calls, so completion ordering is decoupled from the order calls were initiated in, meaning results surface asynchronously as each underlying operation actually resolves rather than in strict sequential lockstep with streaming."
-    }
+    },
+    "title": "Echo",
+    "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
+    "seq": 88
   },
   {
     "type": "tool.done",
-    "seq": 92,
+    "seq": 89,
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "toolCallId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w",
     "content": [
@@ -696,7 +774,7 @@
     "messageId": "toolu_01Xmzus8U4iveSZ2zj2mUi1w:result"
   },
   {
-    "seq": 93,
+    "seq": 90,
     "type": "ext.anthropic.frame",
     "kind": "status",
     "frame": {
@@ -709,7 +787,7 @@
   },
   {
     "type": "message.end",
-    "seq": 94,
+    "seq": 91,
     "id": "msg_011CfRPNuaDNi59kYrZDiErq",
     "usage": {
       "inputTokens": 1306,
@@ -722,7 +800,7 @@
   },
   {
     "type": "message.start",
-    "seq": 95,
+    "seq": 92,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "threadId": "5defcb3d-2697-4aae-bdd6-985defda549d",
@@ -736,18 +814,18 @@
       "ttft_ms": 1174
     },
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
-    "seq": 96
+    "seq": 93
   },
   {
     "type": "text.start",
-    "seq": 97,
+    "seq": 94,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "text.delta",
-    "seq": 98,
+    "seq": 95,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "Here are",
@@ -755,7 +833,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 99,
+    "seq": 96,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " both results:\n\n**1.",
@@ -763,7 +841,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 100,
+    "seq": 97,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " Document search** —",
@@ -771,7 +849,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 101,
+    "seq": 98,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " Found a",
@@ -779,7 +857,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 102,
+    "seq": 99,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " document on",
@@ -787,7 +865,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 103,
+    "seq": 100,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " \"stre",
@@ -795,7 +873,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 104,
+    "seq": 101,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "amed tool execution\":",
@@ -803,7 +881,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 105,
+    "seq": 102,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "\n📄 [",
@@ -811,7 +889,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 106,
+    "seq": 103,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "conformance-probe-res",
@@ -819,7 +897,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 107,
+    "seq": 104,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ource-link.md](file",
@@ -827,7 +905,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 108,
+    "seq": 105,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": ":///docs/conformance",
@@ -835,7 +913,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 109,
+    "seq": 106,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "-probe-resource-link",
@@ -843,7 +921,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 110,
+    "seq": 107,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": ".md) — *",
@@ -851,7 +929,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 111,
+    "seq": 108,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "\"A document the find_doc",
@@ -859,7 +937,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 112,
+    "seq": 109,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " tool links to instead of in",
@@ -867,7 +945,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 113,
+    "seq": 110,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "lining.\"*",
@@ -875,7 +953,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 114,
+    "seq": 111,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " (It",
@@ -883,7 +961,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 115,
+    "seq": 112,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "'s a res",
@@ -891,7 +969,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 116,
+    "seq": 113,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ource link, not inlined content",
@@ -899,7 +977,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 117,
+    "seq": 114,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": ", so you'd need to open",
@@ -907,7 +985,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 118,
+    "seq": 115,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " it separately to",
@@ -915,7 +993,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 119,
+    "seq": 116,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " read",
@@ -923,7 +1001,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 120,
+    "seq": 117,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " the full cont",
@@ -931,7 +1009,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 121,
+    "seq": 118,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ents.)\n\n**2.",
@@ -939,7 +1017,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 122,
+    "seq": 119,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " Echoed paragraph**",
@@ -947,7 +1025,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 123,
+    "seq": 120,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " — The",
@@ -955,7 +1033,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 124,
+    "seq": 121,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " t",
@@ -963,7 +1041,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 125,
+    "seq": 122,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ool echoed back my",
@@ -971,7 +1049,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 126,
+    "seq": 123,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " ",
@@ -979,7 +1057,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 127,
+    "seq": 124,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "~120-word explanation ver",
@@ -987,7 +1065,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 128,
+    "seq": 125,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "batim:\n\n> A t",
@@ -995,7 +1073,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 129,
+    "seq": 126,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ool result can arrive before the",
@@ -1003,7 +1081,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 130,
+    "seq": 127,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " next tool call finishes stre",
@@ -1011,7 +1089,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 131,
+    "seq": 128,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "aming because concurrent t",
@@ -1019,7 +1097,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 132,
+    "seq": 129,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ool invocations are often executed",
@@ -1027,7 +1105,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 133,
+    "seq": 130,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " asynchronously and independently",
@@ -1035,7 +1113,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 134,
+    "seq": 131,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " once their input parameters are f",
@@ -1043,7 +1121,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 135,
+    "seq": 132,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ully parsed, rather than",
@@ -1051,7 +1129,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 136,
+    "seq": 133,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " waiting for every subsequ",
@@ -1059,7 +1137,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 137,
+    "seq": 134,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ent call in the same batch to",
@@ -1067,7 +1145,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 138,
+    "seq": 135,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " complete its own streaming ph",
@@ -1075,7 +1153,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 139,
+    "seq": 136,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ase. If one tool has a",
@@ -1083,7 +1161,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 140,
+    "seq": 137,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " small payload or a fast back",
@@ -1091,7 +1169,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 141,
+    "seq": 138,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "end response, its execution can fin",
@@ -1099,7 +1177,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 142,
+    "seq": 139,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ish and return output while a sib",
@@ -1107,7 +1185,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 143,
+    "seq": 140,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ling tool call, especially one",
@@ -1115,7 +1193,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 144,
+    "seq": 141,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " with a larger or more complex",
@@ -1123,7 +1201,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 145,
+    "seq": 142,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " argument object, is still being inc",
@@ -1131,7 +1209,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 146,
+    "seq": 143,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "rementally transmitted token",
@@ -1139,7 +1217,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 147,
+    "seq": 144,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " by token from the model. Network",
@@ -1147,7 +1225,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 148,
+    "seq": 145,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " latency, payload size, and",
@@ -1155,7 +1233,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 149,
+    "seq": 146,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " processing time all vary independently",
@@ -1163,7 +1241,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 150,
+    "seq": 147,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " between calls, so completion ",
@@ -1171,7 +1249,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 151,
+    "seq": 148,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ordering is decoupled from",
@@ -1179,7 +1257,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 152,
+    "seq": 149,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " the order calls were initiated",
@@ -1187,7 +1265,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 153,
+    "seq": 150,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " in, meaning results surface",
@@ -1195,7 +1273,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 154,
+    "seq": 151,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": " asynchronously as each under",
@@ -1203,7 +1281,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 155,
+    "seq": 152,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "lying operation actually resol",
@@ -1211,7 +1289,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 156,
+    "seq": 153,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "ves rather than in strict s",
@@ -1219,7 +1297,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 157,
+    "seq": 154,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "equential lockstep with stre",
@@ -1227,7 +1305,7 @@
   },
   {
     "type": "text.delta",
-    "seq": 158,
+    "seq": 155,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "delta": "aming.",
@@ -1235,14 +1313,14 @@
   },
   {
     "type": "text.end",
-    "seq": 159,
+    "seq": 156,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr:text:0",
     "messageId": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq"
   },
   {
     "type": "message.end",
-    "seq": 160,
+    "seq": 157,
     "id": "msg_011CfRPPFV2k2Z56ypCG2fyr",
     "usage": {
       "inputTokens": 2095,
@@ -1254,7 +1332,7 @@
     }
   },
   {
-    "seq": 161,
+    "seq": 158,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "queuedTurnCount": 0,
@@ -1298,11 +1376,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 162,
+    "seq": 159,
     "turnId": "turn_msg_011CfRPNuaDNi59kYrZDiErq",
     "outcome": {
-      "type": "success",
-      "result": "Here are both results:\n\n**1. Document search** — Found a document on \"streamed tool execution\":\n📄 [conformance-probe-resource-link.md](file:///docs/conformance-probe-resource-link.md) — *\"A document the find_doc tool links to instead of inlining.\"* (It's a resource link, not inlined content, so you'd need to open it separately to read the full contents.)\n\n**2. Echoed paragraph** — The tool echoed back my ~120-word explanation verbatim:\n\n> A tool result can arrive before the next tool call finishes streaming because concurrent tool invocations are often executed asynchronously and independently once their input parameters are fully parsed, rather than waiting for every subsequent call in the same batch to complete its own streaming phase. If one tool has a small payload or a fast backend response, its execution can finish and return output while a sibling tool call, especially one with a larger or more complex argument object, is still being incrementally transmitted token by token from the model. Network latency, payload size, and processing time all vary independently between calls, so completion ordering is decoupled from the order calls were initiated in, meaning results surface asynchronously as each underlying operation actually resolves rather than in strict sequential lockstep with streaming."
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {

@@ -90,12 +90,11 @@ describe("adk Google credential resume oauth-exchange: the facet's wire", () => 
   const i1 = load(ADK_GOOGLE_CREDENTIALS_DIR, "oauth-exchange.invoke1.native.json");
   const i2 = load(ADK_GOOGLE_CREDENTIALS_DIR, "oauth-exchange.invoke2.native.json");
 
-  it("the resume's state.delta holds no reserved entry (an all-reserved map is the empty patch), and no emitted event holds a synthetic credential value", () => {
+  it("the resume's state.delta holds no reserved entry (an all-reserved map gives no event), and no emitted event holds a synthetic credential value", () => {
     const wire = [...fold(i1, "adk_cred_1"), ...fold(i2, "adk_cred_2")];
     const deltas = stateDeltas(wire);
-    expect(deltas.length).toBeGreaterThan(0);
     for (const d of deltas) expect(Object.keys(d.patch ?? {}).filter(reserved)).toEqual([]);
-    expect(stateDeltas(fold(i2, "adk_cred_2"))[0]?.patch).toEqual({});
+    expect(stateDeltas(fold([i2[0]], "adk_cred_2"))).toEqual([]);
     const text = JSON.stringify(wire);
     expect(SYNTHETIC.filter((v) => text.includes(v))).toEqual([]);
   });
@@ -114,11 +113,11 @@ describe("adk Google credential resume oauth-exchange: the facet's wire", () => 
 describe("adk confirmation batch credential-beside-gated: the facet's wire", () => {
   const i2 = load(ADK_CONFIRM_BATCH_DIR, "credential-beside-gated.invoke2.native.json");
 
-  it("the resume's first event carries only a reserved entry, and its state.delta is the empty patch", () => {
+  it("the resume's first event carries only a reserved entry, and gives no state.delta", () => {
     const keys = Object.keys(i2[0]?.actions?.stateDelta ?? {});
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.every(reserved)).toBe(true);
-    expect(stateDeltas(fold([i2[0]], "adk_batch_2")).map((d) => d.patch)).toEqual([{}]);
+    expect(stateDeltas(fold([i2[0]], "adk_batch_2"))).toEqual([]);
   });
 
   it("planted control: the same entry under a key that is not reserved is emitted", () => {

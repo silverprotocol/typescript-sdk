@@ -53,14 +53,20 @@ permissions:
 
 jobs:
   gate:
-    name: Publish gate (full CI)
+    name: Publish gate (full CI, Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 is the oldest line that the packages support. Its engine runs some patterns
+        # over a long text far slower than 24 does, so a green 24 says nothing about it.
+        node: ["22", "24"]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck

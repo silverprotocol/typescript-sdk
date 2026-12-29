@@ -29,9 +29,12 @@ const modeOf = (l: Listed): string => {
   return without === 0 ? " Only when streaming." : without === l.where.length ? " Only when not streaming." : "";
 };
 
-/** Nobody can stop an answer in the middle that arrives in one piece, and the AI SDK and Pi have no second agent of their own. */
+/** Nobody can stop an answer in the middle that arrives in one piece, the AI SDK and Pi have no second agent of their own,
+ *  only the Claude Agent SDK goes on by itself when work in the background is done, and Anthropic's models, which the Claude
+ *  Agent SDK and Pi run on here, make no pictures.
+ *  ADK takes no message into a run outside of its Live mode, and Pi leaves a limit of steps to the app. */
 export const runsOn = (framework: string, scenario: string): boolean =>
-  !(framework.endsWith("not streaming") && scenario === "cancel") && !((framework === "vercel-ai" || framework === "pi") && scenario === "helper");
+  !(framework.endsWith("not streaming") && scenario === "cancel") && !((framework === "vercel-ai" || framework === "pi") && ["helper", "helper-approval"].includes(scenario)) && !(scenario === "background" && !framework.startsWith("claude")) && !(scenario === "file" && (framework.startsWith("claude") || framework === "pi")) && !(scenario === "meanwhile" && framework.startsWith("google-adk")) && !(scenario === "step-limit" && framework === "pi");
 
 export const readDifferences = (): Listed[] => JSON.parse(readFileSync(join(import.meta.dirname, "differences.json"), "utf8")) as Listed[];
 
@@ -50,12 +53,15 @@ difference from the expected view it finds.
 scripted tokens, and one "finished" for each answer. Two parts are our own choice: a run that waits for a person
 says \`paused\` as its finish reason, and a reply names its model. Text that only the framework writes, such as the
 result of a refused tool, is not compared. With a second agent, only its answer is compared, and whose it is: each
-framework has its own way back to the first agent. For Claude that takes the SDK's forwardSubagentText option.
+framework has its own way back to the first agent. For Claude that takes the SDK's forwardSubagentText option. With a
+question to the user, only the request and the texts are compared: each framework asks with a tool of its own.
 
 **What this does not cover.** One setup for each framework. Runs without streaming are here only where the framework
-offers them in its event stream. The AI SDK and Pi run on the Anthropic format only. The client takes one user
+offers them in its event stream. The AI SDK and Pi run on the Anthropic format only, but for a picture that the model
+makes, where the AI SDK runs on Google's. The client takes one user
 message for each run, and it shows text, not data. "not run": without streaming there is no middle to stop an answer
-in, and the AI SDK and Pi have no second agent of their own. "same" means the same for what this client shows, not for every field.
+in, the AI SDK and Pi have no second agent of their own, only the Claude Agent SDK goes on by itself when work in the
+background is done, and Anthropic's models make no pictures. "same" means the same for what this client shows, not for every field.
 
 ${row(["Scenario", ...frameworks])}
 ${row(["---", ...frameworks.map(() => "---")])}

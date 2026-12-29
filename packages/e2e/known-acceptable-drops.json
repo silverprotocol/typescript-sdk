@@ -1,5 +1,53 @@
 [
   {
+    "path": "[*].attachment.type",
+    "reason": "claude: a member of the record that a resumed run keeps of one of the app's own hooks (attachment/hook_success). It holds the hook's command, so it stays on the server; the package's MAPPING.md lists it under what is never sent.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].attachment.hookName",
+    "reason": "claude: a member of the record that a resumed run keeps of one of the app's own hooks (attachment/hook_success). It holds the hook's command, so it stays on the server; the package's MAPPING.md lists it under what is never sent.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].attachment.toolUseID",
+    "reason": "claude: a member of the record that a resumed run keeps of one of the app's own hooks (attachment/hook_success). It holds the hook's command, so it stays on the server; the package's MAPPING.md lists it under what is never sent.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].attachment.hookEvent",
+    "reason": "claude: a member of the record that a resumed run keeps of one of the app's own hooks (attachment/hook_success). It holds the hook's command, so it stays on the server; the package's MAPPING.md lists it under what is never sent.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].attachment.content",
+    "reason": "claude: a member of the record that a resumed run keeps of one of the app's own hooks (attachment/hook_success). It holds the hook's command, so it stays on the server; the package's MAPPING.md lists it under what is never sent.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
+    "path": "[*].attachment.command",
+    "reason": "claude: a member of the record that a resumed run keeps of one of the app's own hooks (attachment/hook_success). It holds the hook's command, so it stays on the server; the package's MAPPING.md lists it under what is never sent.",
+    "reviewed": "any",
+    "frameworks": [
+      "claude"
+    ]
+  },
+  {
     "path": "[*].agents[*]",
     "reason": "claude: field on the SDK's system/init bootstrap event (session/CLI/environment metadata) \u2014 createClaudeNormalizer only handles msg.type===\"system\" for the model_refusal_fallback subtype (index.ts:730); every other system-event field (including this one) falls through the final no-op comment (\"Other SDKMessage variants (system, partial-assistant, status, \u2026) carry no AgJSON-relevant content on this seam \u2192 no events\", index.ts:742-743) \u2014 first observed live (a 2026-07-03 capture, echo-sonnet5): no prior committed claude cassette ever carried a system/init event. Session capability-catalog listing (available slash-commands/agents/skills), not turn content.",
     "reviewed": "any",
@@ -2739,7 +2787,7 @@
   },
   {
     "path": "[*].providerMetadata.openai.itemId",
-    "reason": "vercel: OpenAI Responses item-id echo the AI SDK attaches to reasoning-start/end (rs_\u2026), tool-call/tool-result (fc_\u2026) and text-start/end (msg_\u2026) parts. Since 2026-09-23 the text-start/end bag rides text.start/text.end providerMetadata verbatim, so the msg_ echo is carried. The rs_ and fc_ echoes are still not read, and their load-bearing correlations are carried elsewhere: the reasoning part id `<itemId>:<idx>` is carried verbatim as the reasoning.start/end id (rs_ recoverable as its prefix), and tool correlation rides toolCallId (call_\u2026); the fc_ id has no replay role (Responses replay pairs function items on call_id). First vercel triage 2026-07-25 (echo-gpt56 @ai 7.0.34).",
+    "reason": "vercel: OpenAI Responses item-id echo the AI SDK attaches to reasoning-start/end (rs_\u2026), tool-call/tool-result (fc_\u2026) and text-start/end (msg_\u2026) parts. Since 2026-09-23 the text-start/end bag rides text.start/text.end providerMetadata verbatim, so the msg_ echo is carried. The rs_ echo on reasoning-end and the fc_ echo on tool-call are carried too, as providerMetadata of reasoning.end and tool.args.assembled, because the provider package finds a thinking or a hosted call again by it. Not read: the same id once more on reasoning-start and on tool-result. First vercel triage 2026-07-25 (echo-gpt56 @ai 7.0.34).",
     "reviewed": "any",
     "frameworks": [
       "vercel"
@@ -3656,6 +3704,30 @@
   {
     "path": "[*].outputTranscription.finished",
     "reason": "adk: the Live transcription's end-of-utterance flag. The facet consumes it (a finished aggregate that repeats the streamed chunks is not re-emitted; the text itself is guarded by the [*].outputTranscription.text transform); it has no wire field of its own. First observed live: live-bargein-gemini38live.",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
+  },
+  {
+    "path": "[*].inputTranscription.finished",
+    "reason": "adk: the Live transcription's end-of-utterance flag for what the person said, as for [*].outputTranscription.finished. The facet consumes it; the text goes out in the person's message. First observed live: live-voice-tools-gemini38live.",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
+  },
+  {
+    "path": "[*].actions.requestedToolConfirmations.{id}.hint",
+    "reason": "adk: ADK's own English sentence to the model's framework on how to answer the request (\"Please approve or reject the tool call …\"). It is no question of the app's, so the ask goes out without it. First observed live: live-voice-tools-gemini38live.",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
+  },
+  {
+    "path": "[*].actions.skipSummarization",
+    "reason": "adk: ADK's own control flag: the model gets no turn after this result, since a person is asked first. The ask itself is on the wire. First observed live: live-voice-tools-gemini38live.",
     "reviewed": "any",
     "frameworks": [
       "adk"

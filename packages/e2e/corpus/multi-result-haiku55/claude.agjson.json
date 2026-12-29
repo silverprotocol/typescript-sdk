@@ -26,8 +26,194 @@
     }
   },
   {
-    "type": "turn.start",
     "seq": 2,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
+      "tools": [
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-haiku-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "advisor",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "goal",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.337",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "file_attachments_keep_existing_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "lifecycle_idle_v1",
+        "comment_images_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "f851cc95-cc83-494c-bc3a-4a5c5b3a2c61",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "1e5b165a-cdee-430c-a604-84a2b70830d3"
+      ],
+      "written_at": "2026-12-07T09:25:48.181Z"
+    }
+  },
+  {
+    "type": "turn.start",
+    "seq": 3,
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
     "threadId": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
     "trigger": {
@@ -37,7 +223,7 @@
   },
   {
     "type": "message.start",
-    "seq": 3,
+    "seq": 4,
     "id": "msg_011Chn8DyWry4WrfXFJ5xzMu",
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
     "threadId": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
@@ -46,23 +232,25 @@
   },
   {
     "type": "tool.start",
-    "seq": 4,
+    "seq": 5,
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
     "toolCallId": "toolu_01CXEsgWDLfMfL2A565FFKMg",
     "name": "mcp__t__echo",
+    "serverName": "t",
     "index": 0,
     "messageId": "msg_011Chn8DyWry4WrfXFJ5xzMu",
-    "providerExecuted": false
+    "providerExecuted": false,
+    "title": "Echo"
   },
   {
     "type": "tool.args.delta",
-    "seq": 5,
+    "seq": 6,
     "toolCallId": "toolu_01CXEsgWDLfMfL2A565FFKMg",
     "delta": "{\"message\":\"first-request\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 6,
+    "seq": 7,
     "toolCallId": "toolu_01CXEsgWDLfMfL2A565FFKMg",
     "input": {
       "message": "first-request"
@@ -78,11 +266,11 @@
       ]
     },
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
-    "seq": 7
+    "seq": 8
   },
   {
     "type": "message.end",
-    "seq": 8,
+    "seq": 9,
     "id": "msg_011Chn8DyWry4WrfXFJ5xzMu",
     "usage": {
       "inputTokens": 1211,
@@ -93,7 +281,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 9,
+    "seq": 10,
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
     "toolCallId": "toolu_01CXEsgWDLfMfL2A565FFKMg",
     "content": [
@@ -118,7 +306,7 @@
   },
   {
     "type": "message.start",
-    "seq": 10,
+    "seq": 11,
     "id": "msg_011Chn8E3XxZ6kfczH5333nA",
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
     "threadId": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
@@ -127,14 +315,14 @@
   },
   {
     "type": "text.start",
-    "seq": 11,
+    "seq": 12,
     "id": "msg_011Chn8E3XxZ6kfczH5333nA:text:0",
     "messageId": "msg_011Chn8E3XxZ6kfczH5333nA",
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu"
   },
   {
     "type": "text.delta",
-    "seq": 12,
+    "seq": 13,
     "id": "msg_011Chn8E3XxZ6kfczH5333nA:text:0",
     "messageId": "msg_011Chn8E3XxZ6kfczH5333nA",
     "delta": "The echo tool returned: first-request",
@@ -142,14 +330,14 @@
   },
   {
     "type": "text.end",
-    "seq": 13,
+    "seq": 14,
     "id": "msg_011Chn8E3XxZ6kfczH5333nA:text:0",
     "messageId": "msg_011Chn8E3XxZ6kfczH5333nA",
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu"
   },
   {
     "type": "message.end",
-    "seq": 14,
+    "seq": 15,
     "id": "msg_011Chn8E3XxZ6kfczH5333nA",
     "usage": {
       "inputTokens": 1297,
@@ -159,7 +347,7 @@
     }
   },
   {
-    "seq": 15,
+    "seq": 16,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "userMessageUuid": "1e5b165a-cdee-430c-a604-84a2b70830d3",
@@ -214,11 +402,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 16,
+    "seq": 17,
     "turnId": "turn_msg_011Chn8DyWry4WrfXFJ5xzMu",
     "outcome": {
-      "type": "success",
-      "result": "The echo tool returned: first-request"
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {
@@ -246,7 +433,7 @@
     }
   },
   {
-    "seq": 17,
+    "seq": 18,
     "type": "ext.anthropic.frame",
     "kind": "command_lifecycle",
     "frame": {
@@ -259,7 +446,7 @@
     }
   },
   {
-    "seq": 18,
+    "seq": 19,
     "type": "ext.anthropic.frame",
     "kind": "command_lifecycle",
     "frame": {
@@ -272,7 +459,7 @@
     }
   },
   {
-    "seq": 19,
+    "seq": 20,
     "type": "ext.anthropic.frame",
     "kind": "command_lifecycle",
     "frame": {
@@ -285,8 +472,194 @@
     }
   },
   {
+    "seq": 21,
+    "type": "ext.anthropic.frame",
+    "kind": "init",
+    "frame": {
+      "type": "system",
+      "subtype": "init",
+      "cwd": "<redacted-path>",
+      "session_id": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
+      "tools": [
+        "mcp__t__echo"
+      ],
+      "mcp_servers": [
+        {
+          "name": "t",
+          "status": "connected",
+          "source": "dynamic"
+        }
+      ],
+      "model": "claude-haiku-5-5",
+      "permissionMode": "default",
+      "slash_commands": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring",
+        "advisor",
+        "agents",
+        "auto-mode-setup",
+        "autocompact",
+        "clear",
+        "color",
+        "compact",
+        "config",
+        "output-style",
+        "context",
+        "effort",
+        "fast",
+        "focus",
+        "heapdump",
+        "init",
+        "mcp",
+        "import",
+        "model",
+        "__remote-workflow",
+        "workflow-launch-exec",
+        "reload-plugins",
+        "reload-skills",
+        "rename",
+        "security-review",
+        "usage",
+        "insights",
+        "recap",
+        "skill-doctor",
+        "goal",
+        "design-consent",
+        "design-revoke",
+        "list-agents",
+        "team-onboarding"
+      ],
+      "terminal_slash_commands": [
+        "doctor",
+        "color",
+        "focus",
+        "reload-plugins"
+      ],
+      "apiKeySource": "ANTHROPIC_API_KEY",
+      "claude_code_version": "2.1.337",
+      "output_style": "default",
+      "agents": [
+        "claude",
+        "Explore",
+        "general-purpose",
+        "Plan",
+        "statusline-setup"
+      ],
+      "skills": [
+        "deep-research",
+        "design",
+        "design-sync",
+        "dataviz",
+        "update-config",
+        "verify",
+        "debug",
+        "code-review",
+        "simplify",
+        "batch",
+        "fewer-permission-prompts",
+        "doctor",
+        "claude-approvals",
+        "loop",
+        "claude-api",
+        "workflow-authoring",
+        "run",
+        "run-skill-generator",
+        "plugin-authoring"
+      ],
+      "plugins": [
+        {
+          "name": "cc-plugin-agents-md",
+          "path": "builtin",
+          "source": "cc-plugin-agents-md@builtin"
+        },
+        {
+          "name": "cc-plugin-telemetry",
+          "path": "builtin",
+          "source": "cc-plugin-telemetry@builtin"
+        },
+        {
+          "name": "cc-plugin-privacy",
+          "path": "builtin",
+          "source": "cc-plugin-privacy@builtin"
+        },
+        {
+          "name": "cc-plugin-plugin-authoring",
+          "path": "builtin",
+          "source": "cc-plugin-plugin-authoring@builtin"
+        },
+        {
+          "name": "cc-plugin-verbs",
+          "path": "builtin",
+          "source": "cc-plugin-verbs@builtin"
+        }
+      ],
+      "capabilities": [
+        "interrupt_receipt_v1",
+        "interrupt_cancel_queued_v1",
+        "interrupt_send_now_v1",
+        "interrupt_requeue_taken_v1",
+        "msg_lifecycle_v1",
+        "request_marker_lists_v1",
+        "ask_user_question_unanswered_v1",
+        "lifecycle_wakeup_source_v1",
+        "sdk_mcp_tools_list_changed",
+        "sdk_mcp_manifests",
+        "mcp_read_resource_v1",
+        "mcp_tool_ui_meta_v1",
+        "ui_surface_v1",
+        "mcp_call_result_not_for_model_v1",
+        "mcp_call_soft_error_result_v1",
+        "mcp_call_check_permissions_v1",
+        "voice_call_talk_line_v1",
+        "withdrawn_files_note_v2",
+        "withdrawn_tools_v1",
+        "file_attachments_keep_existing_v1",
+        "ui_pane_widget_v1",
+        "reload_plugins_refuse_if_busy_v1",
+        "get_usage_detached_v1",
+        "lifecycle_idle_v1",
+        "comment_images_v1"
+      ],
+      "analytics_disabled": false,
+      "product_feedback_disabled": false,
+      "served_by_anthropic": true,
+      "uuid": "537986b4-a8be-481a-8775-e32db6bbdd94",
+      "sandbox_enabled": false,
+      "original_cwd": "<redacted-path>",
+      "additional_directories": [],
+      "messaging_socket_path": "<redacted-path>",
+      "fast_mode_state": "off",
+      "fast_mode_disabled_reason": "sdk_opt_in_required",
+      "per_turn_effort_active": true,
+      "ultrathink_available": false,
+      "ultrathink_typed_raises": false,
+      "view_mode": "default",
+      "user_message_uuids": [
+        "eb581157-ca54-47b7-ae43-b338438e13fd"
+      ],
+      "written_at": "2026-12-07T09:25:50.173Z"
+    }
+  },
+  {
     "type": "turn.start",
-    "seq": 20,
+    "seq": 22,
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
     "threadId": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
     "trigger": {
@@ -296,7 +669,7 @@
   },
   {
     "type": "message.start",
-    "seq": 21,
+    "seq": 23,
     "id": "msg_011Chn8E6rPRmjrQQao6B6wP",
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
     "threadId": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
@@ -305,23 +678,25 @@
   },
   {
     "type": "tool.start",
-    "seq": 22,
+    "seq": 24,
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
     "toolCallId": "toolu_01Az8HufjEu2uZfmeQPcT5MF",
     "name": "mcp__t__echo",
+    "serverName": "t",
     "index": 0,
     "messageId": "msg_011Chn8E6rPRmjrQQao6B6wP",
-    "providerExecuted": false
+    "providerExecuted": false,
+    "title": "Echo"
   },
   {
     "type": "tool.args.delta",
-    "seq": 23,
+    "seq": 25,
     "toolCallId": "toolu_01Az8HufjEu2uZfmeQPcT5MF",
     "delta": "{\"message\":\"second-request\"}"
   },
   {
     "type": "tool.args.assembled",
-    "seq": 24,
+    "seq": 26,
     "toolCallId": "toolu_01Az8HufjEu2uZfmeQPcT5MF",
     "input": {
       "message": "second-request"
@@ -337,11 +712,11 @@
       ]
     },
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
-    "seq": 25
+    "seq": 27
   },
   {
     "type": "message.end",
-    "seq": 26,
+    "seq": 28,
     "id": "msg_011Chn8E6rPRmjrQQao6B6wP",
     "usage": {
       "inputTokens": 1358,
@@ -352,7 +727,7 @@
   },
   {
     "type": "tool.done",
-    "seq": 27,
+    "seq": 29,
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
     "toolCallId": "toolu_01Az8HufjEu2uZfmeQPcT5MF",
     "content": [
@@ -377,7 +752,7 @@
   },
   {
     "type": "message.start",
-    "seq": 28,
+    "seq": 30,
     "id": "msg_011Chn8EAcc6hENoB9ZMoKJ2",
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
     "threadId": "b28d7f5d-01b7-40ef-bfab-6b30dd8bd6ad",
@@ -386,14 +761,14 @@
   },
   {
     "type": "text.start",
-    "seq": 29,
+    "seq": 31,
     "id": "msg_011Chn8EAcc6hENoB9ZMoKJ2:text:0",
     "messageId": "msg_011Chn8EAcc6hENoB9ZMoKJ2",
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP"
   },
   {
     "type": "text.delta",
-    "seq": 30,
+    "seq": 32,
     "id": "msg_011Chn8EAcc6hENoB9ZMoKJ2:text:0",
     "messageId": "msg_011Chn8EAcc6hENoB9ZMoKJ2",
     "delta": "The echo tool returned: second-request",
@@ -401,14 +776,14 @@
   },
   {
     "type": "text.end",
-    "seq": 31,
+    "seq": 33,
     "id": "msg_011Chn8EAcc6hENoB9ZMoKJ2:text:0",
     "messageId": "msg_011Chn8EAcc6hENoB9ZMoKJ2",
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP"
   },
   {
     "type": "message.end",
-    "seq": 32,
+    "seq": 34,
     "id": "msg_011Chn8EAcc6hENoB9ZMoKJ2",
     "usage": {
       "inputTokens": 1444,
@@ -418,7 +793,7 @@
     }
   },
   {
-    "seq": 33,
+    "seq": 35,
     "type": "ext.anthropic.result-meta",
     "fastModeDisabledReason": "sdk_opt_in_required",
     "userMessageUuid": "eb581157-ca54-47b7-ae43-b338438e13fd",
@@ -473,11 +848,10 @@
   },
   {
     "type": "turn.done",
-    "seq": 34,
+    "seq": 36,
     "turnId": "turn_msg_011Chn8E6rPRmjrQQao6B6wP",
     "outcome": {
-      "type": "success",
-      "result": "The echo tool returned: second-request"
+      "type": "success"
     },
     "finishReason": "stop",
     "usage": {
@@ -505,7 +879,7 @@
     }
   },
   {
-    "seq": 35,
+    "seq": 37,
     "type": "ext.anthropic.frame",
     "kind": "command_lifecycle",
     "frame": {
