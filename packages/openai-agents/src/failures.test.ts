@@ -345,18 +345,24 @@ describe("what a hosted call that failed gave back", () => {
   const content = (events: AgEvent[]): unknown => (one(events, "tool.done") as { content?: unknown } | undefined)?.content;
 
   for (const status of ["failed", "incomplete"]) {
-    it(`${status}: the fixed text stands for its words, and with carryErrorText they come without known forms of keys`, () => {
+    it(`${status}: the fixed text stands for a server's words, and with carryErrorText they come without known forms of keys`, () => {
       for (const secret of SECRETS) {
-        const words = `db7 said no: ${secret} is over its limit`;
-        for (const [natives, by] of [
-          [call("mcp_call", status, words), (text: string) => [{ type: "text", text }]],
-          [call("code_interpreter_call", status, undefined, printed(words)), (logs: string) => [{ type: "data", name: "code_interpreter_outputs", data: [{ type: "logs", logs }, { type: "image", url: "https://x.example/plot.png" }] }]],
-        ] as const) {
-          const { events, all } = run(natives);
+        const natives = call("mcp_call", status, `db7 said no: ${secret} is over its limit`);
+        const { events, all } = run(natives);
+        expect(one(events, "tool.done")).toMatchObject({ outcome: "error", isError: true, content: [{ type: "text", text: TOOL_FAILED }] });
+        expect(all).not.toContain("db7");
+        expect(JSON.stringify(content(run(natives, true).events))).toMatch(/db7 said no: .*\[removed\]/);
+      }
+    });
+
+    it(`${status}: what a program printed goes out without known forms of keys, and its pictures stay`, () => {
+      for (const secret of SECRETS) {
+        const natives = call("code_interpreter_call", status, undefined, printed(`line 1\ndb7 said no: ${secret} is over its limit`));
+        for (const carry of [undefined, true]) {
+          const { events } = run(natives, carry);
           expect(one(events, "tool.done")).toMatchObject({ outcome: "error", isError: true });
-          expect(content(events)).toEqual(by(TOOL_FAILED));
-          expect(all).not.toContain("db7");
-          expect(JSON.stringify(content(run(natives, true).events))).toMatch(/db7 said no: .*\[removed\]/);
+          expect(JSON.stringify(content(events))).toMatch(/line 1\\ndb7 said no: .*\[removed\]/);
+          expect(content(events)).toMatchObject([{ data: [{ type: "logs" }, { type: "image", url: "https://x.example/plot.png" }] }]);
         }
       }
     });
@@ -389,6 +395,52 @@ describe("what a hosted call that failed gave back", () => {
         expect(content(plain(call("mcp_call", status, text)))).toEqual([{ type: "text", text }]);
         expect(content(plain(call("code_interpreter_call", status, undefined, printed(text))))).toEqual([{ type: "data", name: "code_interpreter_outputs", data: [{ type: "logs", logs: text }, { type: "image", url: "https://x.example/plot.png" }] }]);
       }
+    }
+  });
+});
+
+describe("a result that is marked as cut short, or of which one command failed", () => {
+  const cutFunction = (output: JsonValue, status = "incomplete"): Json[] => [created, added("c1", "look_up"), args("c1"), completed, item("tool_output", { type: "function_call_result", callId: "c1", name: "look_up", status, output })];
+  const cutProgram = (output: string, status = "incomplete"): Json[] => [created, completed, item("tool_output", { type: "program_output", callId: "c1", status, output })];
+
+  it("a function's text and a program's print lose known forms of keys", () => {
+    for (const secret of SECRETS) {
+      const words = `db7 said no: ${secret} is over its limit`;
+      for (const natives of [cutFunction(words), cutFunction({ type: "text", text: words }), cutFunction([{ type: "input_text", text: words }, { type: "input_text", text: "b" }]), cutProgram(words)]) {
+        const done = one(run(natives).events, "tool.done");
+        expect(done).toMatchObject({ outcome: "error", isError: true });
+        expect(JSON.stringify(done)).toMatch(/db7 said no: .*\[removed\]/);
+      }
+    }
+    // What the SDK itself writes for a run that was stopped.
+    expect(one(run(cutFunction({ type: "text", text: "aborted" })).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: "aborted" }] });
+  });
+
+  it("each command of a shell result with one failure", () => {
+    const natives = shell([entry(REASON, "", 0), entry("", "x", 1)]);
+    expect(one(run(natives).events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: CLEAN }, { type: "text", text: "x" }], structuredContent: [entry(CLEAN, "", 0), entry("", "x", 1)] });
+  });
+
+  it("control: the same results that went well are untouched", () => {
+    for (const natives of [cutFunction(REASON, "completed"), cutProgram(REASON, "completed"), shell([entry(REASON, "", 0), entry("", "", 0)])]) {
+      expect(one(plain(natives), "tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "text", text: REASON }] });
+    }
+  });
+
+  it("a text that a provider sealed stays as it was, by the name of its member, at any depth", () => {
+    const names = ["encrypted_content", "encryptedContent", "signature", "thoughtSignature", "thought_signature", "encrypted_stdout", "encrypted_index", "encryptedValue"];
+    const values = [`sk-proj-${"Ab3de".repeat(9)}`, `EqQB${"Ab3de".repeat(40)}sk-proj-${"Ab3de".repeat(9)}==`, `${"QUJD".repeat(60)}==`];
+    for (const name of names) {
+      for (const value of values) {
+        const sealed = { [name]: value, later: { list: [{ [name]: value }] } };
+        const done = one(run(shell([{ ...entry("", REASON, 1), ...sealed }])).events, "tool.done");
+        expect(done).toMatchObject({ outcome: "error", structuredContent: [{ stderr: CLEAN, ...sealed }] });
+      }
+    }
+    // Control: a name that only looks like one, and what stands beside a sealed text.
+    for (const name of ["encrypted", "encryptedly", "my_encrypted_content", "signatures"]) {
+      const natives = shell([{ ...entry("", REASON, 1), [name]: `Bearer ${KEY}`, encrypted_stdout: "QUJD", note: `Bearer ${KEY}` }]);
+      expect(JSON.stringify(one(run(natives).events, "tool.done"))).toContain('"encrypted_stdout":"QUJD"');
     }
   });
 });

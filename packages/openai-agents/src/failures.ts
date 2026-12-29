@@ -8,6 +8,8 @@
  */
 import { failureOf, type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
 
+import { isSealed } from "./new-members.js";
+
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -25,7 +27,7 @@ export function cleanTexts(value: JsonValue): JsonValue {
   if (typeof value === "string") return publicErrorText(value);
   if (Array.isArray(value)) return value.map(cleanTexts);
   if (!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, cleanTexts(v)]));
+  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, isSealed(k, v) ? v : cleanTexts(v)]));
 }
 
 /** What the SDK wrote when the app's shell tool threw: one entry with the reason and no exit
@@ -44,13 +46,14 @@ export function failureTexts(carry: boolean) {
 
   /** A shell result: what the SDK wrote for a tool that threw, else the tool's own output, of
    *  which a failed command loses known forms of keys. `ran` is whether the SDK marks the call as
-   *  executed: a refused call has the same form without the mark, and says that it was refused. */
-  function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue, ran = true): JsonValue {
+   *  executed: a refused call has the same form without the mark, and says that it was refused.
+   *  `failed`: the whole result reads as a failure, so what its other commands printed loses them too. */
+  function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue, ran = true, failed = false): JsonValue {
     if (!Array.isArray(output)) return output;
     if (ran && isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...(known(entry) as Json), stderr: failureOf("tool", { text: entry["stderr"] }, carry).message } : entry));
     return output.map((entry) => {
       const outcome = isObject(entry) && isObject(entry["outcome"]) ? entry["outcome"] : undefined;
-      return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? known(entry) : cleanStreams(known(entry));
+      return !failed && (outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0)) ? known(entry) : cleanStreams(known(entry));
     });
   }
 
@@ -78,9 +81,9 @@ export function failureTexts(carry: boolean) {
   /** What a hosted call that failed or was cut short gave back: nobody can tell the server's words from OpenAI's. */
   const failedOutput = (output: string): string => (output.length > 0 ? failureOf("tool", { text: output }, carry).message : output);
 
-  /** What a program printed before it failed; its pictures stay. */
+  /** What a program printed before it failed, without known forms of keys; its pictures stay. */
   const failedPrint = (outputs: JsonValue): JsonValue =>
-    Array.isArray(outputs) ? outputs.map((entry) => (isObject(entry) && typeof entry["logs"] === "string" ? { ...entry, logs: failedOutput(entry["logs"]) } : entry)) : outputs;
+    Array.isArray(outputs) ? outputs.map((entry) => (isObject(entry) && typeof entry["logs"] === "string" ? { ...entry, logs: publicErrorText(entry["logs"]) } : entry)) : outputs;
 
   /** What the SDK wrote for a tool of the app that threw, wherever it stands in a value. Core
    *  can't know these forms: nothing in them is named for an error. */

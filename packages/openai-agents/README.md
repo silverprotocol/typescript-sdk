@@ -359,8 +359,7 @@ text is one of two, exported by `@silverprotocol/core`:
   `turn.error`, in `ext.openai.error`, and in the notice of a blocked reply that has no
   explanation.
 - `TOOL_FAILED`, "The tool call failed. Details are not shown.": a call to a hosted MCP server
-  that failed or was cut short, also what it gave back; what a program of the code interpreter printed before it
-  failed; a failed image, and a function, shell or patch tool of yours that threw.
+  that failed or was cut short, also what it gave back (but for the answer of the server's own tool, below); a failed image, and a function, shell or patch tool of yours that threw.
 
 **Log the reason on your server:** the SDK's events and the error it throws have it. To send it to
 your clients, turn it on. Known forms of keys, tokens and passwords are removed from it:
@@ -373,7 +372,8 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
 
 - **These always go out,** also without known forms of keys: your own text in a `__host_error__`,
   the answer of a hosted MCP server's own tool that failed, the output of a shell command that
-  failed, and why a shell or patch call was refused.
+  failed, what a program that OpenAI runs printed before it failed, a function's result that the SDK marks as cut
+  short, and why a shell or patch call was refused.
 - **A shell or patch tool of yours that reports a failure itself** can look like one that threw: a
   patch result with the status `failed`, or a single shell entry with no output and
   `exitCode: null`. Then clients get the fixed text too.
