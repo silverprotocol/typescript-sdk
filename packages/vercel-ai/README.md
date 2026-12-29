@@ -267,7 +267,8 @@ run and inside your tools:
 | A tool throws, or its MCP server can't be reached | `tool.done` with "The tool call failed. Details are not shown." |
 | The model calls a tool in a way that can't be read | `ext.vercel.invalid-tool-call` with the same text |
 | A call to an MCP server that OpenAI runs | the result as usual, with "The tool call failed. Details are not shown." in its `error` and its `output`. It counts as a success, as in the SDK |
-| Another tool that the provider runs, if its result says that it failed: `isError` or `is_error` is `true`, its `type` ends in `error`, or it has an `error` | the result, with that sentence for each text of the failure. It counts as a success, too |
+| Another tool that the provider runs, if its result says that it failed: `isError` or `is_error` is `true`, or its `type` ends in `error` | the result, with that sentence for each of its texts. It counts as a success, too |
+| Such a result that only has an `error` | the result as it is, with that sentence for each text in its `error`, and for nothing beside it. It counts as a success, too |
 | A program that the provider runs, by its exit code or outcome | what the program printed, without known forms of keys. It counts as a success, too |
 | A file can't be downloaded | "Failed to download a file", with the HTTP status |
 
