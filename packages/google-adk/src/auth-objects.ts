@@ -49,35 +49,39 @@ export function snakeKey(k: string): string {
   return k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 }
 
-/** Up to where the host ends, and a password that holds a sign which ends the host early: "user:" has no port after it then.
- *  An address of the sixth version, in brackets, has colons of its own. */
-const LOGIN = /^[^\s"'<>\\/?#]{0,2000}@/;
-const BROKEN_LOGIN = /^[^\s"'<>\\/?#@:[]{0,200}:(?!\d{1,5}(?:[\\/?#\s"'<>]|$))[^\s"'<>]{1,400}@/;
-/** Whether a text holds an address with a user name or a password in it, also one that stands encoded inside another. */
-function holdsLogin(text: string, depth = 5): boolean {
-  if (URL.canParse(text)) {
-    const { username, password } = new URL(text);
-    if (username !== "" || password !== "") return true;
-  }
-  let inParameters = false; // whether the text since the last gap has a "?" or a "#"
-  let read = 0;
-  for (let at = text.indexOf("://"); at !== -1; at = text.indexOf("://", at + 3)) {
-    for (; read < at; read++) {
-      const sign = text[read] ?? "";
-      if (/[\s"'<>]/.test(sign)) inParameters = false;
-      else if (sign === "?" || sign === "#") inParameters = true;
-    }
-    const all = text.slice(at + 3, at + 2603);
-    // An address that is a parameter's value ends with the parameter: the next one can be somebody's e-mail address.
-    const rest = inParameters ? (all.split(/[&;]/, 1)[0] ?? "") : all;
-    if (LOGIN.test(rest) || BROKEN_LOGIN.test(rest)) return true;
-  }
-  // Each value by itself, before it is decoded: what one of them holds is no part of the next.
-  return depth > 0 && text.includes("%") && text.split(/[\s"'<>\\/?&#;=]+/).some((value) => {
-    const decoded = value.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
-    return decoded !== value && holdsLogin(decoded, depth - 1);
-  });
+const decoded = (text: string): string => text.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+/** From where an address begins in a word, encoded or not; undefined: none does. */
+function addressIn(word: string): string | undefined {
+  const plain = !word.includes("://") && /%(?:25)*3A/i.test(word) ? decoded(decoded(decoded(word))) : word;
+  const at = plain.indexOf("://");
+  if (at === -1) return undefined;
+  const scheme = /[a-z][a-z0-9+.-]*$/i.exec(plain.slice(Math.max(0, at - 40), at))?.[0];
+  return scheme === undefined ? undefined : plain.slice(at - scheme.length);
 }
+/** An address as a browser reads it. One without a scheme is read as a part of some page. */
+const readAddress = (address: string): URL | undefined => (URL.canParse(address) ? new URL(address) : URL.canParse(address, "https://page.invalid") ? new URL(address, "https://page.invalid") : undefined);
+/** How deep one address may stand in another. */
+const DEPTH = 5;
+/** Whether an address has a user name or a password in it, or another one inside does. `URL` gives each value of the query by
+ *  itself and decoded, so that an e-mail address in the next value is no login. */
+function hasLogin(address: string, inside = DEPTH): boolean {
+  const read = readAddress(address);
+  if (read === undefined) return address.includes("@"); // no browser opens it: a password with a "/" in it, for example
+  // Inside another address, "https://a.example|me@b.example" is a list.
+  if (read.password !== "" || (read.username !== "" && !(inside < DEPTH && read.username.includes("%7C")))) return true;
+  if (inside === 0) return false;
+  const values = [...read.searchParams, ...new URLSearchParams(read.hash.slice(1)), [read.pathname]].flat();
+  return values.some((value) => (URL.canParse(value) ? hasLogin(value, inside - 1) : wordsHoldLogin(value.split(/[\s"'<>&|;,]+/), inside - 1)));
+}
+const wordsHoldLogin = (words: readonly string[], inside: number): boolean =>
+  words.some((word) => {
+    const address = /^[/?]/.test(word) && inside === DEPTH ? word : addressIn(word);
+    return address !== undefined && hasLogin(address, inside);
+  });
+/** The same for any text: one that is an address, or the words of one that is not. */
+const holdsLogin = (text: string): boolean =>
+  (text.includes("@") || text.includes("%")) &&
+  (URL.canParse(text) && (!/\s/.test(text.trim()) || new URL(text).password !== "" || new URL(text).username !== "") ? hasLogin(text) : wordsHoldLogin(text.split(/[\s"'<>]+/), DEPTH));
 /** The text, or what stands for it when it holds such an address. */
 export const textWithoutLogin = (text: string): string => (holdsLogin(text) ? "[removed]" : text);
 /** A value of a sign-in request in which each text with such an address is replaced whole. Everything else stays as it is. */
