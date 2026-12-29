@@ -49,6 +49,34 @@ export function snakeKey(k: string): string {
   return k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 }
 
+const LOGIN_IN_ADDRESS = /:\/\/[^\s\\/?#"'<>]*@/;
+/** Whether a text holds an address with a user name or a password in it, also one that stands encoded inside another. */
+function holdsLogin(text: string): boolean {
+  if (URL.canParse(text)) {
+    const { username, password } = new URL(text);
+    if (username !== "" || password !== "") return true;
+  }
+  let now = text;
+  for (let round = 0; round < 4; round++) {
+    if (LOGIN_IN_ADDRESS.test(now)) return true;
+    const next = now.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+    if (next === now) return false;
+    now = next;
+  }
+  return false;
+}
+/** The text, or what stands for it when it holds such an address. */
+export const textWithoutLogin = (text: string): string => (holdsLogin(text) ? "[removed]" : text);
+/** A value of a sign-in request in which each text with such an address is replaced whole. Everything else stays as it is. */
+export function withoutLogins(v: JsonValue): JsonValue {
+  if (typeof v === "string") return textWithoutLogin(v);
+  if (Array.isArray(v)) return v.map(withoutLogins);
+  if (!isJsonObject(v)) return v;
+  const out: { [k: string]: JsonValue } = {};
+  for (const [key, one] of Object.entries(v)) if (key !== "__proto__") out[key] = withoutLogins(one);
+  return out;
+}
+
 /** Copy only the allowlisted members of `v` (camel or snake spelling), each
  *  either verbatim (`true`) or through its nested allowlist. */
 export function pickAllowed(v: JsonValue | undefined, spec: AllowSpec): JsonValue | undefined {
@@ -60,7 +88,7 @@ export function pickAllowed(v: JsonValue | undefined, spec: AllowSpec): JsonValu
       const member = v[key];
       if (member === undefined) continue;
       const kept = rule === true ? member : rule(member);
-      if (kept !== undefined) out[key] = kept;
+      if (kept !== undefined) out[key] = withoutLogins(kept);
     }
   }
   return out;
@@ -319,7 +347,14 @@ export function scrubbedResponse(response: unknown): { readonly [k: string]: Jso
  *  response named adk_request_credential, or an entry under an OAuth-flow state
  *  key. Never throws. */
 export function holdsCredentialMaterial(v: unknown): boolean {
-  return holdsAuthCredential(v) || holdsObject(v, (o) => isCredentialRequestResponse(o) || Object.keys(o).some(isAdkOauthStateKey));
+  return holdsAuthCredential(v) || holdsObject(v, (o) => isCredentialRequestResponse(o) || Object.keys(o).some(isAdkOauthStateKey) || schemeHoldsLogin(o));
+}
+
+const isSchemeKey = (k: string): boolean => k === "authScheme" || k === "auth_scheme";
+/** Whether an ADK AuthConfig has a scheme with a login in one of its addresses. */
+function schemeHoldsLogin(o: { readonly [k: string]: unknown }): boolean {
+  const holds = (v: unknown): boolean => (typeof v === "string" ? holdsLogin(v) : typeof v === "object" && v !== null && Object.values(v).some(holds));
+  return Object.keys(o).some((k) => isSchemeKey(k) && holds(o[k]));
 }
 
 function copyWithoutOauthEntries(v: JsonValue): JsonValue {
@@ -368,7 +403,7 @@ function reduceCredentialCarry(v: JsonValue): JsonValue {
   return Object.fromEntries(
     Object.entries(v)
       .filter(([k]) => !isReservedMapKey(k) && !isAdkOauthStateKey(k))
-      .map(([k, x]): [string, JsonValue] => [k, reduceCredentialCarry(x)]),
+      .map(([k, x]): [string, JsonValue] => [k, reduceCredentialCarry(isSchemeKey(k) ? withoutLogins(x) : x)]),
   );
 }
 
@@ -448,7 +483,8 @@ export function scrubCredentialCallArgs(args: JsonValue): JsonValue {
   );
 }
 
-export function adkAuthConfigView(native: JsonValue): AgAuthConfig | undefined {
+export function adkAuthConfigView(given: JsonValue): AgAuthConfig | undefined {
+  const native = withoutLogins(given);
   if (!isJsonObject(native)) return undefined;
   const authScheme = native["authScheme"];
   const scheme = stringMember(authScheme, "type");
