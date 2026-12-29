@@ -1417,7 +1417,7 @@ describe("what stays off the stream", () => {
 describe("a failed result: known forms of keys in its parts", () => {
   const KEY = `sk-proj-${"Fake0".repeat(8)}`; // made up
   /** With the form of a key at its beginning, by chance within a long run, and plain. */
-  const SEALS = [KEY, `gAAAAAB${"x7Yq-sk-proj-Fake0Fake1Fake2Fake3Fake4_".repeat(20)}`, `${"QUJDREVG".repeat(40)}==`];
+  const SEALS = [`gAAAAAB${"x7Yq-sk-proj-Fake0Fake1Fake2Fake3Fake4_".repeat(20)}`, `${"QUJDREVG".repeat(40)}==`];
   const OPTIONS: PiNormalizerOptions[] = [{}, { carryErrorText: true }];
   const PARTS: [string, unknown][] = [
     ["a text", text(`see ${KEY}`)],

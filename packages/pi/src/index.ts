@@ -342,9 +342,13 @@ function withArgumentsError(c: JsonValue, carry: boolean): JsonValue {
     : c;
 }
 
-/** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package, and Pi's own
- *  two names for a signature. */
-const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|textSignature|thinkingSignature|encrypted(?:_|[A-Z]).*)$/.test(name);
+/** The names of what a provider signed or sealed and needs back unchanged. The same list in every package, and Pi's own two
+ *  names for a signature. A name that ends like a login's is none. */
+const SEALED = /^(?:signature|thought_?[sS]ignature|textSignature|thinkingSignature|encrypted[_A-Z].*)$/s;
+const OF_A_LOGIN = /(?:password|passwd|passphrase|secret|token|credentials?|cookie|authorization|api_?key|(?:private|secret|access)_?key)$/i;
+/** A name alone proves nothing: the value has to look sealed too, and to be no key. A longer one can hold the form of a key by chance. */
+const goesBack = (name: string, v: string): boolean =>
+  SEALED.test(name) && !OF_A_LOGIN.test(name) && /^[\w+/=-]+$/.test(v) && (v.length > 300 || publicErrorText(v.replace(/={1,2}$/, "")) !== "[removed]");
 /** The bytes of a file. */
 const isBytes = (name: string, v: string): boolean => /^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v);
 
@@ -355,8 +359,10 @@ function withSeals(was: JsonValue, now: JsonValue): JsonValue {
   if (before === undefined || after === undefined) return now;
   const out: Rec = { ...after };
   for (const [k, x] of Object.entries(before)) {
-    if (typeof x === "string" && goesBack(k)) out[k] = x;
-    else if (Object.hasOwn(after, k)) out[k] = withSeals(x, after[k]!);
+    const y = Object.hasOwn(after, k) ? after[k] : undefined;
+    if (typeof x === "string" && goesBack(k, x)) out[k] = x;
+    else if (SEALED.test(k) && typeof y === "string") out[k] = publicErrorText(y); // no sealed one
+    else if (y !== undefined) out[k] = withSeals(x, y);
   }
   return out;
 }
@@ -367,17 +373,19 @@ function cleanContent(content: JsonValue | undefined): JsonValue {
   const limit = readLimit(); // one for all parts
   return arr(content).map((c): JsonValue => {
     const b = rec(c);
-    if (b?.["type"] === "text" && typeof b["text"] === "string") return { ...b, text: publicErrorText(b["text"]) };
+    if (b?.["type"] === "text" && typeof b["text"] === "string") return { ...b, text: publicErrorText(b["text"]), ...(typeof b["textSignature"] === "string" ? { textSignature: cleanMember("textSignature", b["textSignature"]) } : {}) };
     if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") return c; // only its bytes go out
     return withSeals(c, publicNative(c, { carryErrorText: true, limit })); // the caller decides whether the words go out
   });
 }
 
+const cleanMember = (name: string, v: string): string => (goesBack(name, v) || isBytes(name, v) ? v : publicErrorText(v));
+
 /** Every text in `v`, at any depth, but for what goes back and for bytes. */
 function cleanTexts(v: JsonValue): JsonValue {
   if (typeof v === "string") return publicErrorText(v);
   if (Array.isArray(v)) return v.map(cleanTexts);
-  return isObj(v) ? Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, typeof x === "string" && (goesBack(k) || isBytes(k, x)) ? x : cleanTexts(x)])) : v;
+  return isObj(v) ? Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, typeof x === "string" ? cleanMember(k, x) : cleanTexts(x)])) : v;
 }
 
 /** What Pi says in the same words each time, so it names nothing. */
