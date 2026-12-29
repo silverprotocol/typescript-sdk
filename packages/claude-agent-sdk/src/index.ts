@@ -448,8 +448,11 @@ function toolResultContentToAgBlocks(content: NonNullable<ToolResultContent>, un
     return content.length > 0 ? [{ type: "text", text: content }] : [];
   }
   const out: AgBlock[] = [];
-  for (const part of content) {
-    if (part.type === "text") {
+  // The types say a text or a list. An app's hook can put any value in its place, and Claude Code hands it on as it is.
+  for (const part of Array.isArray(content) ? content : [content]) {
+    if (typeof part !== "object" || part === null) {
+      out.push({ type: "provider-raw", vendor: "anthropic", raw: JsonValue.parse(part) });
+    } else if (part.type === "text") {
       if (typeof part.text === "string") out.push({ type: "text", text: part.text });
       else unreadable();
     } else if (part.type === "image") {
