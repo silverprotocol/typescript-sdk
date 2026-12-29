@@ -30,8 +30,13 @@
   "files": [
     "dist",
     "src",
+    "MAPPING.md",
+    "mapping.json",
+    "mapping-changes.json",
     "!src/**/*.test.ts",
-    "!dist/**/*.test.*"
+    "!dist/**/*.test.*",
+    "!src/mapping-samples.json",
+    "!src/mapping-members.md"
   ],
   "scripts": {
     "build": "tsc -b --force",
@@ -43,7 +48,7 @@
     "@silverprotocol/core": "workspace:*"
   },
   "peerDependencies": {
-    "@earendil-works/pi-agent-core": ">=1.1.0 <1.13.0"
+    "@earendil-works/pi-agent-core": ">=1.3.0 <1.13.0"
   },
   "peerDependenciesMeta": {
     "@earendil-works/pi-agent-core": {

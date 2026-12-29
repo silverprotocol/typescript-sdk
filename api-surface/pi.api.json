@@ -13,6 +13,13 @@
       "export { AgEvent } from \"@silverprotocol/core\""
     ]
   },
+  "AgPausedAsk": {
+    "module": "@silverprotocol/core",
+    "tag": "public",
+    "decl": [
+      "export { AgPausedAsk } from \"@silverprotocol/core\""
+    ]
+  },
   "JsonValue": {
     "module": "@silverprotocol/core",
     "tag": "public",
@@ -28,24 +35,94 @@
     ]
   },
   "PI_HOST_ASK": {
-    "module": "index",
+    "module": "host-events",
     "tag": "beta",
     "decl": [
       "export declare const PI_HOST_ASK = \"__host_ask__\";"
     ]
   },
+  "PI_HOST_ASK_END": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_ASK_END = \"__host_ask_end__\";"
+    ]
+  },
+  "PI_HOST_CANCELLED": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_CANCELLED = \"__host_cancelled__\";"
+    ]
+  },
+  "PI_HOST_COMPLETE": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_COMPLETE = \"__host_complete__\";"
+    ]
+  },
   "PI_HOST_DENIED": {
-    "module": "index",
+    "module": "host-events",
     "tag": "beta",
     "decl": [
       "export declare const PI_HOST_DENIED = \"__host_denied__\";"
     ]
   },
   "PI_HOST_ERROR": {
-    "module": "index",
+    "module": "host-events",
     "tag": "public",
     "decl": [
       "export declare const PI_HOST_ERROR = \"__host_error__\";"
+    ]
+  },
+  "PI_HOST_INPUT_REPORT": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_INPUT_REPORT = \"__host_input_report__\";"
+    ]
+  },
+  "PI_HOST_PROVIDER_EVENT": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_PROVIDER_EVENT = \"__host_provider_event__\";"
+    ]
+  },
+  "PI_HOST_STARTED": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_STARTED = \"__host_started__\";"
+    ]
+  },
+  "PiCallOutcome": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiCallOutcome {\n    result: {\n        content: unknown[];\n    };\n    isError: boolean;\n    durationMs?: number;\n}"
+    ]
+  },
+  "PiInputConverter": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiInputConverter<Call extends PiToolCall = PiToolCall, Reply = unknown> extends AgInputConverter<PiUserMessage, PiSettings, readonly PiParkedCall<Call, Reply>[], PiStep<Call, Reply>, PiStop, readonly PiParkedCall<Call, Reply>[]> {\n    afterRestart(saved: readonly PiParkedCall<Call, Reply>[], messages: readonly unknown[]): PiParkedCall<Call, Reply>[];\n    answers(pause: readonly PiParkedCall<Call, Reply>[], given: readonly AgGiven[], host: AgHostWord<PiCallOutcome>): Omit<AgConverted<PiStep<Call, Reply>>, \"report\"> & {\n        report: readonly PiInputReport[];\n    };\n    askAgain(pause: readonly PiParkedCall<Call, Reply>[], keys: readonly string[]): Omit<AgConverted<readonly PiParkedCall<Call, Reply>[]>, \"report\"> & {\n        report: readonly PiQuestionReport[];\n    };\n}"
+    ]
+  },
+  "PiInputReport": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type PiInputReport = {\n    type: typeof PI_HOST_DENIED | typeof PI_HOST_STARTED;\n    toolCallId: string;\n};"
+    ]
+  },
+  "PiInputSetup": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiInputSetup {\n    question?: (toolCall: PiToolCall) => string;\n    editFits?: (toolCall: PiToolCall, edited: Record<string, unknown>) => boolean;\n    models?: readonly string[];\n    thinkingLevels?: readonly string[];\n    temperature?: boolean;\n    maxTokens?: number;\n    toolChoice?: boolean;\n    thinkingBudget?: number;\n    grantModes?: boolean;\n}"
     ]
   },
   "PiNormalizer": {
@@ -59,7 +136,101 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface PiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    carryErrorText?: boolean;\n    target?: string;\n}"
+      "export interface PiNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    invokeId?: string;\n    threadId?: string;\n    toolTitle?: (toolName: string) => string | undefined;\n    failedReply?: (message: unknown) => {\n        code?: string;\n        retriable?: boolean;\n    } | undefined;\n    hostCompletion?: boolean;\n    carryErrorText?: boolean;\n    carryOriginal?: boolean;\n    spares?: number;\n    target?: string;\n}"
+    ],
+    "uses": {
+      "CARRY_OPTIONS": [
+        "export declare const CARRY_OPTIONS: readonly [\n    \"carryOriginal\",\n    \"carryErrorText\",\n    \"carryCost\",\n    \"carryAccountState\",\n    \"carryToolList\",\n    \"carrySessionSettings\",\n    \"carryAgentInstructions\",\n    \"carryDiagnostics\",\n    \"carrySummary\",\n    \"carryDocumentAddress\"\n];"
+      ],
+      "CarryOption": [
+        "export type CarryOption = (typeof CARRY_OPTIONS)[number];"
+      ],
+      "CarryOptions": [
+        "export type CarryOptions = {\n    readonly [name in CarryOption]?: boolean | undefined;\n};"
+      ],
+      "GrantModeOptions": [
+        "export interface GrantModeOptions {\n    readonly grantModes?: ((toolName: string, serverName: string | undefined) => readonly AgGrantMode[] | undefined) | undefined;\n    readonly onGrantModesProblem?: ((problem: GrantModesProblem) => void) | undefined;\n}"
+      ],
+      "ToolViewOptions": [
+        "export interface ToolViewOptions {\n    readonly toolView?: ((toolName: string, serverName: string | undefined) => ToolView | undefined) | undefined;\n    readonly onToolViewProblem?: ((problem: ToolViewProblem) => void) | undefined;\n}"
+      ]
+    }
+  },
+  "PiParkedCall": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiParkedCall<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    ask: AgPausedAsk;\n    toolCall: Call;\n    assistantMessage: Reply;\n    runBy?: \"client\";\n    mayHaveRun?: true;\n    fromSession?: true;\n    older?: true;\n    settled?: PiSettledCall;\n    askedAgain?: true;\n}"
+    ]
+  },
+  "PiQuestionReport": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type PiQuestionReport = {\n    type: typeof PI_HOST_ASK;\n    ask: AgPausedAsk;\n    toolName: string;\n};"
+    ]
+  },
+  "PiResultEvent": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiResultEvent {\n    type: \"message_start\" | \"message_end\";\n    message: PiToolResultMessage;\n}"
+    ]
+  },
+  "PiSettings": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiSettings {\n    model?: string;\n    thinkingLevel?: string;\n    stream?: {\n        temperature?: number;\n        maxTokens?: number;\n        toolChoice?: \"auto\" | \"none\";\n        thinkingBudgets?: Record<string, number>;\n    };\n}"
+    ]
+  },
+  "PiSettledCall": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiSettledCall {\n    result: PiToolResultMessage;\n    as?: \"denied\" | \"started\";\n}"
+    ]
+  },
+  "PiStep": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiStep<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    pause: readonly PiParkedCall<Call, Reply>[];\n    calls: readonly {\n        key: string;\n        toolCall: Call;\n        assistantMessage: Reply;\n    }[];\n    history<Message>(messages: readonly Message[], outcomes?: readonly PiCallOutcome[]): Message[];\n    earlier(outcomes: readonly PiCallOutcome[]): PiResultEvent[];\n    prompt(outcomes: readonly PiCallOutcome[]): (PiToolResultMessage | PiUserMessage)[];\n}"
+    ]
+  },
+  "PiStop": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type PiStop = readonly [\n    \"clearAllQueues\",\n    \"abort\"\n];"
+    ]
+  },
+  "PiToolCall": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiToolCall {\n    type: \"toolCall\";\n    id: string;\n    name: string;\n    arguments: Record<string, unknown>;\n}"
+    ]
+  },
+  "PiToolResultMessage": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiToolResultMessage {\n    role: \"toolResult\";\n    toolCallId: string;\n    toolName: string;\n    content: Content[];\n    isError: boolean;\n    timestamp: number;\n    settles?: true;\n    resultFor?: string;\n}"
+    ]
+  },
+  "PiUserMessage": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiUserMessage {\n    role: \"user\";\n    content: Content[];\n    timestamp: number;\n}"
+    ]
+  },
+  "createPiInput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export declare function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unknown>(setup?: PiInputSetup): PiInputConverter<Call, Reply>;"
     ]
   },
   "createPiNormalizer": {

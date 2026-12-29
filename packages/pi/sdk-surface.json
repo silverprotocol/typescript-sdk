@@ -1,6 +1,6 @@
 {
   "$comment": "Ratchet manifest for the fixture-drift gate (scripts/check-fixture-drift.mjs), pi facet. `sections.streamMember` lists every member of Pi's event stream with what src/index.ts does with it: a member Pi adds or removes fails the gate until it is triaged here. `verified` renders into the README's compat table; its newest entry must name the version packages/e2e pins.",
-  "verifiedAt": "1.11.0",
+  "verifiedAt": "1.12.0",
   "verified": [
     {
       "sdkVersion": "1.11.0",
@@ -8,13 +8,20 @@
       "silverprotocol": "1.0.0-rc.19",
       "tier": "live",
       "evidence": "First version. Ten live runs at Pi 1.11.0 join the replay gate with exact events and no unreviewed field: an echo and a thinking run each on Claude Haiku 5.5, Gemini 3.8 Flash and OpenAI's Responses API, a failed tool, two tools at once, a tool added after the first turn, and a cancelled run. 45 runs of the real Agent, recorded with Pi's own fake provider or a scripted stream (fixtures/record.mjs), replay to exact goldens and fold with no resync; the same runs made on 1.1.0, 1.6.0 and 1.12.0 give the same events apart from timings. Rule tests cover the provider shapes the fake provider cannot make. A model refusal and a blocked Google prompt could not be triggered live. Chat Completions was run live twice, once with an invalid key; neither run is in the gate."
+    },
+    {
+      "sdkVersion": "1.12.0",
+      "date": "2026-12-29",
+      "silverprotocol": "1.0.0-rc.32",
+      "tier": "fixture",
+      "evidence": "Pi 1.12.0 changes nothing in the event stream: its event types and its agent loop are the same as in 1.11.0, so the package treats every event as before. The lowest version is now 1.3.0. 46 runs of the real Agent, made with Pi's own fake provider or a scripted stream, were repeated on 1.3.0, 1.6.0, 1.11.0 and 1.12.0: they give the same events apart from times, random ids and where a text is cut into pieces, and fold with no resync. This package's tests and the examples of its README also pass on 1.3.0 and 1.12.0. No live run was made at 1.12.0; the ten in the replay gate are from 1.11.0."
     }
   ],
   "sections": {
     "streamMember": {
       "$comment": "Names are `<event type>.<field>`, `<Type>.<field>`, `Usage.cost.<field>` and `StopReason=<value>`, from pi-agent-core's dist/types.d.ts and pi-ai's dist/types.d.ts and dist/utils/diagnostics.d.ts.",
       "sdkPackage": "@earendil-works/pi-agent-core",
-      "verifiedAt": "1.11.0",
+      "verifiedAt": "1.12.0",
       "members": {
         "agent_start.type": {
           "disposition": "handled",

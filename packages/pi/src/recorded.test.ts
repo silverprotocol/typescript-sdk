@@ -87,6 +87,8 @@ if (process.env["UPDATE_PI_GOLDEN"] !== undefined) {
 }
 const golden = JSON.parse(readFileSync(file("agent.golden.json"), "utf8")) as Record<string, unknown>;
 
+const EVERYTHING: PiNormalizerOptions = { carryErrorText: true, carryCost: true, carrySessionSettings: true, carryDiagnostics: true };
+
 describe("recorded runs of the real Agent", () => {
   it("covers every scene", () => {
     expect(scenes.map((s) => s.name).sort()).toEqual(Object.keys(EXPECTED).sort());
@@ -103,6 +105,47 @@ describe("recorded runs of the real Agent", () => {
     expect(summary(out)).toBe(EXPECTED[name]);
     expect(JSON.parse(JSON.stringify(out))).toEqual(golden[name]);
   });
+
+  /** Runs where a later event depends on a small fact of an earlier one, made up. */
+  const MADE_UP = ((): { name: string; runs: Push[][] }[] => {
+    const text = [{ type: "text", text: "x" }];
+    const calls = (...ids: string[]) => ({ type: "message_end", message: { role: "assistant", api: "a", provider: "p", model: "m", thinkingLevel: "off", stopReason: "toolUse", content: ids.map((id) => ({ type: "toolCall", id, name: "t", arguments: {} })) } });
+    const said = (toolCallId: string, more: object = {}) => ({ type: "message_end", message: { role: "toolResult", toolCallId, toolName: "t", content: text, isError: false, ...more } });
+    const begin = (toolCallId: string) => ({ type: "tool_execution_start", toolCallId, toolName: "t", args: {} });
+    const end = (toolCallId: string, more: object = {}, result: object = {}) => ({ type: "tool_execution_end", toolCallId, toolName: "t", isError: false, durationMs: 1, result: { content: text, details: {}, ...result }, ...more });
+    const ask = (id: string) => ({ type: "__host_ask__", ask: { askId: `ask-${id}`, kind: "approval", toolCallId: id } });
+    const parkedEnd = (id: string) => end(id, { isError: true, durationMs: undefined }, { terminate: true });
+    const all: { [name: string]: object[] } = {
+      "the end of a second call with the id is hidden": [calls("c"), begin("c"), end("c"), said("c"), { type: "turn_start" }, calls("c"), said("c")],
+      "a result of the app, then its id again": [said("old"), calls("old"), said("old")],
+      "a call asks to stop beside a parked one": [calls("a", "b"), begin("a"), end("a", {}, { terminate: true }), begin("b"), ask("b"), parkedEnd("b"), said("a"), said("b", { isError: true })],
+      "a call asks to stop beside a parked one, without an end": [calls("a", "b"), begin("a"), end("a", {}, { terminate: true }), begin("b"), ask("b"), parkedEnd("b")],
+      "an unknown member, twice": [{ type: "turn_start", odd: 1 }, { type: "turn_start", odd: { text } }],
+      "a refusal of an earlier call that gets no result": [{ type: "__host_denied__", toolCallId: "gone" }, calls("c"), said("c")],
+      "a call that may have run": [{ type: "__host_started__", toolCallId: "old" }, said("old", { isError: true })],
+      "a refusal of an earlier call": [{ type: "__host_denied__", toolCallId: "old" }, said("old", { isError: true })],
+      "an app's own message between": [{ type: "message_start", message: { role: "note", text } }, { type: "message_end", message: { role: "note", text } }, calls("c"), said("c")],
+    };
+    return Object.entries(all).map(([name, events]) => ({ name, runs: [[{ type: "agent_start" }, { type: "turn_start" }, ...events, ...(name.endsWith("without an end") ? [] : [{ type: "agent_end", messages: [] }])].map((event) => ({ event }))] }));
+  })();
+
+  // An event that can't be read makes core rebuild the package from what it kept of the run.
+  it("say the same after an event that can't be read, wherever it comes", () => {
+    const broken = () => Object.defineProperty({}, "type", { enumerable: true, get() { throw new Error("no"); } });
+    for (const options of [{}, { ...EVERYTHING, carryOriginal: true }]) {
+      for (const { name, runs } of [...scenes, ...MADE_UP]) {
+        for (const [r, pushes] of runs.entries()) {
+          const plain = replay([pushes], options)[0]!.map(({ seq: _seq, ...e }) => e);
+          for (let at = 1; at <= pushes.length; at++) {
+            const [out] = replay([[...pushes.slice(0, at), { event: broken() }, ...pushes.slice(at)]], options);
+            const faults = out!.filter((e) => e.type === "error" && e.message === "normalizer error");
+            expect(faults, `${name}, run ${r}, after ${at}`).toHaveLength(1);
+            expect(out!.filter((e) => e !== faults[0]).map(({ seq: _seq, ...e }) => e), `${name}, run ${r}, after ${at}`).toEqual(plain);
+          }
+        }
+      }
+    }
+  }, 120_000);
 
   const of = (name: string) => reduce(replay(scenes.find((s) => s.name === name)!.runs).flat()).result;
 
@@ -127,7 +170,7 @@ describe("recorded runs of the real Agent", () => {
     const name = "the same id twice, the same text, different structured results";
     const results = of(name).messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
     for (const r of results) expect(r).not.toHaveProperty("structuredContent");
-    const carried = replay(scenes.find((s) => s.name === name)!.runs).flat().filter((e) => e.type.endsWith(".frame"));
+    const carried = replay(scenes.find((s) => s.name === name)!.runs).flat().filter((e) => e.type.endsWith(".unparsed"));
     expect(carried).toHaveLength(2);
     const matched = of("the same id twice in one message, the second ends first").messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result");
     expect(matched).toMatchObject([{ toolCallId: "c", structuredContent: { x: 1 } }, { toolCallId: "c~2", structuredContent: { x: 2 } }]);
@@ -145,6 +188,14 @@ describe("recorded runs of the real Agent", () => {
     const found = scenes.flatMap(({ name, runs }) => differences(replay(runs), replay(runs, { carryErrorText: true }), name));
     expect(found.filter((d) => d !== "text")).toEqual([]);
     expect(found.length).toBeGreaterThan(10); // the control: the option does change texts
+  });
+
+  it("lose nothing but the cost, the thinking level and diagnostics by default", () => {
+    const reasons = scenes.map(({ runs }) => replay(runs, { carryErrorText: true }));
+    const everything = scenes.map(({ runs }) => replay(runs, EVERYTHING));
+    const without = (v: unknown): unknown => JSON.parse(JSON.stringify(v, (k, x: unknown) => (["costUsd", "cost", "thinkingLevel", "providerThinkingLevel", "diagnostics"].includes(k) ? undefined : x)));
+    expect(without(everything)).toEqual(JSON.parse(JSON.stringify(reasons)));
+    expect(JSON.stringify(everything).length).toBeGreaterThan(JSON.stringify(reasons).length); // the control
   });
 
   it("cut off after any event, close what is open and add nothing (SPEC INV-FLUSH)", () => {
