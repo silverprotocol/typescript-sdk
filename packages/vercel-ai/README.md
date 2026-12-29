@@ -210,10 +210,11 @@ agEvents.push(...n.flush());
 - **Never send the thrown error's own message.** It can quote an address, a key or a whole
   answer.
 - **A tool that the provider runs can fail without the SDK saying so.** Its result then counts as a
-  success. If the result says itself that it failed (`isError` or `is_error` is `true`, its `type`
-  ends in `error`, or it has an `error`), known forms of keys and named passwords are taken out of
-  it; out of what a failed program printed, known forms of keys. Some versions of a provider's package pass a failure on without any sign, and it goes out as
-  it is: `@ai-sdk/google` before 4.0.138, with the Interactions API. For ai 6 no
+  success. If the result says itself that it failed (`isError` or `is_error` is `true`, or its `type`
+  ends in `error`), known forms of keys and named passwords are taken out of it. If it only has an
+  `error`, they are taken out of what stands there, and nothing beside it is changed. Out of what a
+  failed program printed, known forms of keys are taken. Some versions of a provider's package pass
+  a failure on without any sign, and it goes out as it is: `@ai-sdk/google` before 4.0.138, with the Interactions API. For ai 6 no
   version has the repair yet. So keep the providers' packages up to date.
 
 **Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
