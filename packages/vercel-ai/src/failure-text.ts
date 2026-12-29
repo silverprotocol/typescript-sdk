@@ -36,13 +36,18 @@ export function withoutFailureText(part: { [k: string]: unknown }, output: JsonV
 
 /** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package. */
 const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|encrypted(?:_|[A-Z]).*)$/.test(name);
+/** One run of base64 letters that is no key by itself, as core reads it: any other text under such a name is not sealed. Nor is
+ *  one whose name says a credential, such as `encrypted_password`: core takes that member out. */
+const looksSealed = (name: string, v: JsonValue): v is string =>
+  typeof v === "string" && goesBack(name) && /^[\w+/=-]+$/.test(v) && (v.length > 300 || publicErrorText(v.replace(/={1,2}$/, "")) !== "[removed]") && Object.hasOwn(publicNative({ [name]: "" }, { carryErrorText: true }) as object, name);
 /** `now`, with each such text of `was` in its place unchanged, also in a failure. */
 function withSeals(was: JsonValue, now: JsonValue): JsonValue {
   if (Array.isArray(was) && Array.isArray(now)) return now.map((x, i) => (i < was.length ? withSeals(was[i]!, x) : x));
   if (!isObj(was) || !isObj(now)) return now;
   const out: Obj = { ...now };
   for (const [k, x] of Object.entries(was)) {
-    if (typeof x === "string" && goesBack(k)) out[k] = x;
+    if (looksSealed(k, x)) out[k] = x;
+    else if (goesBack(k) && typeof now[k] === "string") out[k] = publicErrorText(now[k]); // core reads a key that is filled up like base64 as a sealed text
     else if (Object.hasOwn(now, k)) out[k] = withSeals(x, now[k]!);
   }
   return out;
@@ -56,8 +61,14 @@ function programFailed({ return_code: code, outcome }: Obj): boolean {
   if (isObj(outcome)) return outcome["type"] === "timeout" || (typeof outcome["exitCode"] === "number" && outcome["exitCode"] !== 0);
   return outcome === "OUTCOME_FAILED" || outcome === "OUTCOME_DEADLINE_EXCEEDED";
 }
-/** What it printed is its own answer and stays, without known forms of keys. */
-const printed = (v: Obj): Obj => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:stdout|stderr|output)$/.test(k) && typeof x === "string" ? publicErrorText(x) : x]));
+/** What it printed is its own answer and stays, without known forms of keys. So does a text that only has the name of a sealed one. */
+function printed(v: Obj): Obj {
+  const read = (x: JsonValue, name = ""): JsonValue =>
+    typeof x === "string" ? (goesBack(name) && !looksSealed(name, x) ? publicErrorText(x) : x)
+    : Array.isArray(x) ? x.map((one) => read(one, name))
+    : isObj(x) ? Object.fromEntries(Object.entries(x).map(([k, one]) => [k, read(one, k)])) : x;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, /^(?:stdout|stderr|output)$/.test(k) && typeof x === "string" ? publicErrorText(x) : read(x, k)]));
+}
 
 /** A result that says itself that it is a failure: as MCP and the providers mark one, or by its `error`. Not every provider's
  *  package makes a `tool-error` of it. A failure without such a mark looks like any other result. */

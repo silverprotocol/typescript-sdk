@@ -462,7 +462,7 @@ describe("known forms of keys in what a provider writes beside the answer", () =
     };
     const words = { message: `no access with ${KEY}`, password: "hunter2" };
     /** With the form of a key at its beginning, by chance within a long run, and plain. */
-    const SEALS = [`sk-proj-${"Fake0".repeat(8)}`, `gAAAAAB${"x7Yq-sk-proj-Fake0Fake1Fake2Fake3Fake4_".repeat(20)}`, `${"QUJDREVG".repeat(40)}==`];
+    const SEALS = [`sk-proj-${"Fake0".repeat(80)}`, `gAAAAAB${"x7Yq-sk-proj-Fake0Fake1Fake2Fake3Fake4_".repeat(20)}`, `${"QUJDREVG".repeat(40)}==`];
     const FAILURES: [string, object | object[]][] = [
       ["marked as MCP does", { isError: true, content: [{ type: "text", text: words.message }], ...words }],
       ["marked as Google's API does", { is_error: true, ...words }],
@@ -517,6 +517,22 @@ describe("known forms of keys in what a provider writes beside the answer", () =
       const [bad, good] = [failed, { ...failed, ...well }].map((o) => JSON.parse(JSON.stringify(o).replaceAll("KEY", KEY)) as object) as [object, object];
       expect(JSON.stringify(result(bad).done["structuredContent"])).toBe(JSON.stringify(failed).replaceAll("KEY", "[removed]"));
       expect(result(good).done["structuredContent"]).toEqual(good);
+    });
+
+    /** A key alone, one filled up like base64, and words: under the name of a sealed value they are none. */
+    const PLAIN = [KEY, `${KEY}==`, `the key is ${KEY}`];
+    const NAMES = ["signature", "thoughtSignature", "thought_signature", "encrypted_content", "encryptedContent", "encrypted_stdout", "encryptedIndex", "encrypted_new"];
+    it.each(NAMES)("`%s` keeps no secret whole that is not sealed, wherever it stands in a failure", (name) => {
+      for (const plain of PLAIN) {
+        const held = { [name]: plain, nested: [{ [name]: plain }] };
+        for (const output of [{ isError: true, ...held }, { type: "x_error", ...held }, { error: { message: "no", ...held } }, [{ error: held }], { stdout: "a", return_code: 1, ...held }, { output: [{ stdout: "a", outcome: { type: "timeout" }, ...held }] }, { type: "call", serverLabel: "s", name: "look", output: held, error: { message: "no", ...held } }])
+          expect(JSON.stringify([result(output).all, result(output, undefined, { carryErrorText: true }).all]), JSON.stringify(output)).not.toContain(KEY);
+      }
+    });
+
+    it("a password that somebody encrypted is one all the same", () => {
+      const secret = "QUJDREVGR0hJSktMTU5PUA==";
+      expect(result({ isError: true, encrypted_password: secret, error: { message: "no", encryptedApiKey: secret } }).all).not.toContain(secret);
     });
 
     it("sealed output of a failed program goes back unchanged, and so does what is sealed in its error", () => {
