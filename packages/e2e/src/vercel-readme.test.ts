@@ -148,7 +148,7 @@ function stoppable() {
     ran.length = 0; turns = 0;
     return { stored, calls, asks };
   };
-  return { run, ask, ran, turns: () => turns };
+  return { run, ask, ran, tools, turns: () => turns };
 }
 const PAY = (n: number) => ({ type: "tool-call", toolCallId: `p${n}`, toolName: "pay", input: JSON.stringify({ n }) });
 const FREE = [{ type: "tool-call", toolCallId: "free", toolName: "look", input: '{"n":50}' }, FINISH("tool-calls")];
@@ -172,6 +172,34 @@ describe("closeCalls() in the AI SDK README", () => {
     const { stored, asks } = await a.ask([PAY(1)]);
     await a.run([...stored, makeAnswers(stored, asks as AgPausedAsk[], {})], [FREE, TEXT]);
     expect([a.turns(), a.ran]).toEqual([2, ["look 50"]]);
+  });
+
+  it("the finished steps of a run that was stopped or broke, as printed: the next request has each call once, with its result", async () => {
+    const code = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((c) => c.includes("const finished"));
+    expect(code).toHaveLength(1);
+    for (const how of ["stop", "break"]) {
+      const a = stoppable();
+      const { stored, calls, asks } = await a.ask([PAY(1)]);
+      const answers = makeAnswers(stored, asks as AgPausedAsk[], { [asks[0]!.askId]: true }) as ToolModelMessage;
+      const stop = new AbortController();
+      let step = 0;
+      const model = new MockLanguageModelV4({ doStream: async () => ({ stream: new ReadableStream({ start(c) {
+        for (const p of [{ type: "stream-start", warnings: [] }, ...(step++ === 0 ? FREE : [{ type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "half" }])]) c.enqueue(p);
+        if (step === 1) return c.close();
+        if (how === "stop") stop.abort();
+        c.error(how === "stop" ? new DOMException("stopped", "AbortError") : new Error("cut"));
+      } }) as never }) });
+      const start = (options: Parameters<typeof streamText>[0]) => streamText({ ...options, maxRetries: 0, stopWhen: isStepCount(3), abortSignal: stop.signal, onError: () => {} });
+      const { finished, result } = (new Function("streamText", "model", "tools", "storedMessages", `${stripTypeScriptTypes(code[0]!.replace(/^import .*$/m, ""))}\nreturn { finished, result };`) as (...args: unknown[]) => { finished: ModelMessage[]; result: ReturnType<typeof streamText> })(start, model, a.tools, [...stored, answers]);
+      const seen: TextStreamPart<ToolSet>[] = [];
+      try { for await (const p of result.stream) seen.push(p as TextStreamPart<ToolSet>); } catch { /* the broken one */ }
+      await expect(Promise.resolve(result.responseMessages)).rejects.toThrow();
+      expect(a.ran).toEqual(["pay 1", "look 50"]);
+      const next = await a.run([...stored, answers, ...closeCallsOf(asks, calls)(seen, answers), ...finished, { role: "user", content: "and now?" }], [TEXT]);
+      expect(next.errors).toEqual([]);
+      for (const text of ["PAID 1", '"seen"']) expect(next.prompt.split(text), `${how} ${text}`).toHaveLength(2);
+      expect(a.ran).toEqual(["pay 1", "look 50"]);
+    }
   });
 
   it("when the answering run fails, the model still learns what ran, what failed and what was refused", async () => {
