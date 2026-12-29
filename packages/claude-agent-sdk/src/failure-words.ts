@@ -8,6 +8,7 @@ import { type JsonValue, publicErrorCode, publicErrorText, publicNative, type Re
 import { isKnownKind, readPassedOn, readUndeclaredMembers } from "./declared-members.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
+import { readServedResult } from "./served-results.js";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -123,10 +124,14 @@ function isOwnWords(frame: Json): boolean {
   return (typeof source === "string" && source.startsWith("<local-command-stderr>")) || (isObject(message) && message["model"] === "<synthetic>");
 }
 
+/** A tool's result in the assistant's own message. */
+const served = (block: JsonValue): JsonValue => readServedResult(block, { clean: cleaned, code: (v) => (typeof v === "string" ? (publicErrorCode(v) ?? "unknown") : v) });
+
 /** The API's account of an error beside a message. */
 const codes = { api_error: code, api_error_code: code, api_error_params: cleaned, local_command_source: cleaned };
 
-function assistant(frame: Json): Json {
+function assistant(given: Json): Json {
+  const frame = changed(given, { message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map(served) : c) }) : m) });
   const error = frame["error"];
   if ((error === undefined || error === null) && !isOwnWords(frame)) return changed(frame, codes);
   const texts = (c: JsonValue): JsonValue => (Array.isArray(c) ? c.map((b) => (isObject(b) && b["type"] === "text" ? cleanedIn(b, "text") : b)) : c);
@@ -265,8 +270,9 @@ export function createFailureCleaner(limitOf: () => ReadLimit): (frame: JsonValu
       }
       case "stream_event": {
         const event = frame["event"];
-        noteCalls(isObject(event) ? [event["content_block"] ?? null] : undefined);
-        return frame;
+        if (!isObject(event) || !isObject(event["content_block"])) return frame;
+        noteCalls([event["content_block"]]);
+        return changed(frame, { event: () => changed(event, { content_block: served }) });
       }
       case "user":
         return toolResults(frame, toolByCall, ownFileCalls);
