@@ -8,13 +8,17 @@ type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 type Change = (v: JsonValue) => JsonValue;
 
-/** The names of sealed values: a later request returns them, byte for byte. */
+/** The names of sealed values: a later request returns them, byte for byte. A name that ends like a login's is none. */
 const SEALED = /^(?:encrypted[_A-Z].*|signature|thought_?[Ss]ignature)$/s;
+const OF_A_LOGIN = /(?:password|passwd|passphrase|secret|token|credentials?|cookie|authorization|api_?key|(?:private|secret|access)_?key)$/i;
+/** A name alone proves nothing: the value has to look sealed too, and to be no key. A longer one can hold the form of a key by chance. */
+const isSealed = (name: string, v: JsonValue, clean: Change): boolean =>
+  SEALED.test(name) && !OF_A_LOGIN.test(name) && typeof v === "string" && /^[\w+/=-]+$/.test(v) && !(v.length <= 300 && clean(v.replace(/={1,2}$/, "")) === "[removed]");
 /** Every text at any depth, less the sealed values. */
-const texts = (v: JsonValue, change: Change): JsonValue =>
-  typeof v === "string" ? change(v) : Array.isArray(v) ? v.map((x) => texts(x, change)) : isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, SEALED.test(k) ? x : texts(x, change)])) : v;
+const texts = (v: JsonValue, change: Change, clean: Change): JsonValue =>
+  typeof v === "string" ? change(v) : Array.isArray(v) ? v.map((x) => texts(x, change, clean)) : isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, isSealed(k, x, clean) ? x : texts(x, change, clean)])) : v;
 /** The same for an object, whose kind and code stay. */
-const allBut = (o: Json, change: Change): Json => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "type" || k === "error_code" || SEALED.test(k) ? v : texts(v, change)]));
+const allBut = (o: Json, change: Change, clean: Change): Json => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, k === "type" || k === "error_code" || isSealed(k, v, clean) ? v : texts(v, change, clean)]));
 
 /**
  * The block with a failure's words changed: `clean` for a text whose words stay, and for what a command wrote before it
@@ -28,11 +32,11 @@ export function readServedResult(block: JsonValue, { instead, clean, code }: { r
   if (isObject(content)) {
     const { type, error_code: error, return_code: end } = content;
     if (error !== undefined || (typeof type === "string" && type.endsWith("_error"))) {
-      const read = allBut(content, instead ?? clean);
+      const read = allBut(content, instead ?? clean, clean);
       return { ...block, content: error === undefined ? read : { ...read, error_code: code(error) } };
     }
-    if (typeof end === "number" && end !== 0) return { ...block, content: allBut(content, clean) };
+    if (typeof end === "number" && end !== 0) return { ...block, content: allBut(content, clean, clean) };
   }
   if (!block["is_error"]) return block;
-  return { ...block, content: instead !== undefined ? instead(content) : texts(content, clean) };
+  return { ...block, content: instead !== undefined ? instead(content) : texts(content, clean, clean) };
 }
