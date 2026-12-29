@@ -31,7 +31,7 @@ count that these versions can't read.
      edit those, then re-run `node scripts/render-compat.mjs`. -->
 ## Upstream compatibility
 
-Supported peer range: `@openai/agents` `>=0.2.0 <0.26` (npm-enforced, optional — this package never imports the SDK).
+Supported peer range: `@openai/agents` `>=0.15.0 <0.26` (npm-enforced, optional — this package never imports the SDK).
 
 Wire shapes outside the verified set never crash the normalizer, and the
 fixture-drift gate (`scripts/check-fixture-drift.mjs`) turns every newly-appeared
@@ -65,6 +65,10 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 ## Usage
 
 > **Usage semantics (spec draft.5).** `usage.inputTokens` is OpenAI's `input_tokens`, which includes cached input: `cacheReadTokens` (`input_tokens_details.cached_tokens`) and `cacheWriteTokens` (`input_tokens_details.cache_write_tokens`) are breakdowns of it, so never add them to `inputTokens`. This follows OpenAI's documentation of those fields as a detailed breakdown of the input tokens; every capture in this package's corpus reports zero cached tokens. Likewise `outputTokens` includes reasoning, and `reasoningTokens` is its breakdown. A usage number that isn't a real number (`NaN`, `Infinity`, `null` or a text) in `input_tokens`, `output_tokens`, `total_tokens` or `cost` is left out, and the other counts still arrive. Usage is reported per response, on the round's `turn.done` (`cumulative: false`), so a provider-reported cost such as OpenRouter's `usage.cost`, carried as `costUsd`, is per response and sums across turns; `costScope` is not set. A round closed at `flush()` with `turn.abort` carries that usage, cost included, on its `message.end`. OpenAI's own wire has no other detail keys (openai 7.43.0 types); any other key an OpenAI-compatible provider sends in `input_tokens_details` or `output_tokens_details` (a flat counter or a nested breakdown) maps to no `AgUsage` field, so it rides one `ext.openai.unparsed` event, `{name: "usage-details", raw}`, emitted before the round's terminal, with `raw` holding only those entries as received. A mapped detail key whose value is not a number sets no counter and rides there too. Nothing from that event is added to `usage`.
+
+> **What OpenAI's own tools used is beside `usage`, never in it.** The web searches that OpenAI bills and the tokens of pictures
+> go out in an `ext.openai.unparsed` event with `name: "usage-details"`, as `raw.tool_usage.web_search.num_requests` and
+> `raw.tool_usage.image_gen`, if they aren't 0. If you bill by these events, read them too.
 
 ```ts
 import { Agent, run } from "@openai/agents";
@@ -419,6 +423,8 @@ for what a call or a program gave back before it failed or was cut short.
 - **What your own code returns for a failed tool goes out as it is,** for example from a tool's
   `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
   tool failed. Write that text for your clients too.
+- **A text that is equal to such a reason** loses the same forms where this package only passes it on, in the same event or a later
+  one of the run: in `_meta`, in `providerMetadata` and in the `ext.openai.*` events. Everything else there goes out as it came.
 - **What this can't catch:** a secret with no known form.
 - **To keep the reason from your clients,** replace the text on your server before the events go
   out. A function tool that threw has the outcome `ok`: its text begins with "An error occurred
@@ -610,9 +616,6 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 - **A request without an answer keeps waiting.** The next section shows how to show it again.
 - **An edited input is not supported by the SDK.** Reject the call, or let your tool read the
   edited input from the run's context.
-- **Before `@openai/agents` 0.15.0,** if a call id comes back in the same run, the SDK itself
-  runs that call on the first yes, without asking. Nothing in your app or in this package
-  can stop that. Update the SDK. From 0.15.0 on, the run fails instead.
 
 ### Stop while a request is open
 
@@ -649,8 +652,8 @@ We ran this against a scripted server, not against OpenAI.
 
 ### A tool with defaults or conversions
 
-Let the tool note the values that it will run with, show those to the person, and let it
-refuse anything else:
+**This example needs `@openai/agents` 0.19.0 or later.** Let the tool note the values that it will run with, show those
+to the person, and let it refuse anything else:
 
 ```ts
 type Noted = { values: Record<string, unknown> }; // ask id → the values to show
@@ -696,6 +699,9 @@ const toShow = (paused: Awaited<ReturnType<typeof start>>) => {
 
 ## When an approval is not in the stream
 
+**The SDK's own shell and computer tools:** this version shows the request, but its turn closes as `aborted` and not as
+`paused`. The code below adds the paused turn for them, too.
+
 Two kinds of paused runs send no request in the SDK's stream, so this package can't show
 one, and the open turn closes as `aborted` with the reason `stream-truncated`:
 
@@ -707,15 +713,28 @@ paused turn of your own for the requests that were not shown:
 
 ```ts
 agEvents.push(...n.flush());
-const reducer = new Reducer(); // from @silverprotocol/core
+const reducer = new Reducer(); // from @silverprotocol/core, as `publicErrorText`
 agEvents.forEach((ev) => reducer.push(ev));
 const shown = new Set(
   reducer.result().turns.flatMap(({ outcome }) => (outcome?.type === "paused" ? outcome.asks.map((ask) => ask.askId) : [])),
 );
+// What OpenAI warns of before a computer action.
+const warningOf = (callId: string) => {
+  const item = stream.interruptions.find((one) => requestIdOf(one) === callId)?.rawItem;
+  const checks: unknown = item?.type === "computer_call" ? item.providerData?.pending_safety_checks : undefined;
+  if (!Array.isArray(checks) || checks.length === 0) return {};
+  const words = checks.flatMap((check) => {
+    const text = check?.message || check?.code;
+    return typeof text === "string" ? [publicErrorText(text).replace(/[\r\n]+/g, " ")] : [];
+  });
+  if (words.length === 0) return { message: "OpenAI warns about this action. The reason can't be shown." };
+  return { message: ["OpenAI warns about this action:", ...words].join("\n") };
+};
 const asks = stream.interruptions
   .map(requestIdOf) // see "Answering an approval"
   .map((callId) => ({ askId: `approval_${callId}`, kind: "approval" as const, toolCallId: callId }))
-  .filter((ask) => !shown.has(ask.askId));
+  .filter((ask) => !shown.has(ask.askId))
+  .map((ask) => ({ ...ask, ...warningOf(ask.toolCallId) }));
 if (asks.length > 0) {
   const turnId = `turn_${runId}_waiting`; // runId: yours, another one for each run
   let seq = agEvents.at(-1)?.seq ?? -1; // of this run
@@ -727,6 +746,11 @@ if (asks.length > 0) {
 }
 ```
 
+- **OpenAI can warn of a computer action,** for example because a page tries to give the model orders. The person has to
+  read it before a yes. The warning is the question's `message`, on `hitl.ask` and in the paused turn, so show that `message`
+  wherever you ask. The message names up to ten warnings, each on one line of up to 500 characters.
+  The call's `tool.start` has them in full, in `providerMetadata.pendingSafetyChecks`. A warning that OpenAI sends only in
+  its finished reply, on neither the call nor the request, is not shown.
 - **`agEvents` holds the events of this run only,** and yours continue its `seq`.
 - **`shown` counts only the requests that a paused turn names.** In some versions of this
   package, a restored run asks again for a hosted MCP request under another id, without a
@@ -734,7 +758,8 @@ if (asks.length > 0) {
 - **Give the turn an id of its own.** Naming the turn that has closed stops the fold.
 - **Keep the ask id as it is here:** `approval_` and the id of the call or request. The
   package makes the same one for the approvals it shows, and you can match an answer to
-  it within its pause.
+  it within its pause. **Never use an earlier answer for a new request, even if the `askId` is the same:** see
+  "Answering an approval".
 - **The earlier turn stays `aborted`.** A client that shows every aborted turn as a failure
   still shows one here; this version can't avoid that. To show how the run ended, use the
   last turn.

@@ -5,12 +5,13 @@
  */
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
-import { stripTypeScriptTypes } from "node:module";
+import { createRequire, stripTypeScriptTypes } from "node:module";
 import type { AddressInfo } from "node:net";
+import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Agent, hostedMcpTool, OpenAIProvider, RunState, Runner, tool, type Model, type StreamedRunResult } from "@openai/agents";
 import { z } from "zod";
-import { AgEvent, Reducer, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, publicErrorText, Reducer, toJsonValue } from "@silverprotocol/core";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 
 type AnyAgent = Agent<any, any>;
@@ -32,6 +33,14 @@ const oldForm = (code: string): string =>
 const hosted = (id: string): Item => ({ type: "mcp_approval_request", id, name: "send", arguments: "{}", server_label: "x" });
 const call = (id: string, name = "t"): Item => ({ type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "{}", status: "completed" });
 const done: Item = { type: "message", id: "msg_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Done", annotations: [] }] };
+
+/** The version of the installed `@openai/agents`. */
+const entry = pathToFileURL(createRequire(import.meta.url).resolve("@openai/agents"));
+const { version } = z.object({ version: z.string() }).parse(JSON.parse(readFileSync(new URL("../package.json", entry), "utf8")));
+const [major = 0, minor = 0] = version.split(".").map(Number);
+/** Before 0.19.0 the SDK gives `needsApproval` the values before the schema. The tool then refuses each approved call that the schema changes. */
+const givesFinalValues = major > 0 || minor >= 19;
+const NEEDS_0_19 = `the example needs @openai/agents 0.19.0 or later, and ${version} is installed`;
 
 describe("the approval examples in the OpenAI README", () => {
   let script: Item[][] = [];
@@ -93,9 +102,9 @@ describe("the approval examples in the OpenAI README", () => {
       // Nothing has run or been released that the user did not say yes to.
       expect([...ran, ...[...sent].flatMap(([id, ok]) => (ok ? [id] : []))].filter((id) => !yes.has(id))).toEqual([]);
       const { resume, pause } = new Function(
-        ...["agent", "run", "RunState", "Reducer", "stream", "n", "agEvents", "sessionId", "runId", "threadId"],
+        ...["agent", "run", "RunState", "Reducer", "publicErrorText", "stream", "n", "agEvents", "sessionId", "runId", "threadId"],
         `${answer}\n${WAITING}\nreturn { resume, pause };`,
-      )(agent, run, RunState, Reducer, stream, n, agEvents, "s", runId, "t") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
+      )(agent, run, RunState, Reducer, publicErrorText, stream, n, agEvents, "s", runId, "t") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
       agEvents.forEach((ev) => reducer.push(AgEvent.parse(ev)));
       // What waits: the asks of every turn of this run that closed as paused.
       const own = new Set(agEvents.map((ev) => ev.turnId));
@@ -350,13 +359,15 @@ describe("the approval examples in the OpenAI README", () => {
       return { shown, sentMoney };
     }
 
-    it("two conversations with one call id: each shows the final values, and runs with exactly those", async () => {
+    it("two conversations with one call id: each shows the final values, and runs with exactly those", async ({ skip }) => {
+      skip(!givesFinalValues, NEEDS_0_19);
       const { shown, sentMoney } = await pausedRuns([{ to: "alice", amount: "5" }, { to: "bob", amount: 900, account: "other" }]);
       expect(sentMoney).toEqual([{ to: "alice", amount: 5, account: "main" }, { to: "bob", amount: 900, account: "other" }]);
       expect(shown).toEqual(sentMoney);
     });
 
-    it("a second pause shows only what is still open; a run without the context fails before it asks", async () => {
+    it("a second pause shows only what is still open; a run without the context fails before it asks", async ({ skip }) => {
+      skip(!givesFinalValues, NEEDS_0_19);
       const { transfer, start, toShow } = new Function("tool", "z", "run", "sendMoney", `${idOf}\n${NOTED}\nreturn { transfer, start, toShow };`)(
         tool,
         z,
@@ -397,7 +408,8 @@ describe("the approval examples in the OpenAI README", () => {
       expect(sentMoney).not.toEqual(shown);
     });
 
-    it("control: with one object for all runs, the second person is shown the first one's values, and the tool refuses", async () => {
+    it("control: with one object for all runs, the second person is shown the first one's values, and the tool refuses", async ({ skip }) => {
+      skip(!givesFinalValues, NEEDS_0_19);
       const shared = NOTED.replace("context: { values: {} }", "context: { values: everyRun }");
       expect(shared).not.toBe(NOTED);
       const { shown, sentMoney } = await pausedRuns([{ to: "alice", amount: 5 }, { to: "bob", amount: 900 }], `const everyRun = {};\n${shared}`);

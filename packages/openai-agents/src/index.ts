@@ -112,15 +112,17 @@ import {
   type Normalizer,
   StreamAssembler,
   NORMALIZER_ERROR_MESSAGE,
-  publicErrorText,
   readLimit,
+  publicErrorText,
   withAtomicPush,
   toJsonValueSafeWithIssues,
   type ToolOutcome,
   type TurnDoneFields,
 } from "@silverprotocol/core";
+import { CleanedTexts, failureText, withoutCopies } from "./failure-copies.js";
 import { carried, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
 import { cleanNew, keepSealed, KNOWN } from "./new-members.js";
+import { warningsOn, warningText, withWarning } from "./warnings.js";
 import { readable } from "./readable.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1333,7 +1335,7 @@ function finishReasonFields(
 ): { finishReason: AgFinishReason; finishReasonRaw?: string } {
   const finishReason = mapFinishReason(reason);
   const isFallback = finishReason === "other" || finishReason === "unknown";
-  return isFallback && typeof reason === "string" ? { finishReason, finishReasonRaw: publicErrorText(reason) } : { finishReason };
+  return isFallback && typeof reason === "string" ? { finishReason, finishReasonRaw: failureText(reason) } : { finishReason };
 }
 
 /** A Chat Completions or AI SDK finish reason as the Responses reason
@@ -1537,7 +1539,7 @@ function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], ca
   unmapped: JsonValue[];
   omitted: OmittedToolPart[];
 } {
-  const said = failed ? publicErrorText : functionText;
+  const said = failed ? failureText : functionText;
   if (typeof output === "string") {
     return { content: output.length > 0 ? [{ type: "text", text: said(output) }] : [], unmapped: [], omitted: [] };
   }
@@ -1628,6 +1630,16 @@ function unmappedUsageDetails(usage: unknown): { [k: string]: JsonValue } | unde
     if (Object.keys(rest).length > 0) out[field] = rest;
   }
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Whether a count in it is not 0: OpenAI sends the zeros with every reply. */
+const hasCount = (v: JsonValue): boolean => (typeof v === "number" ? v !== 0 : typeof v === "object" && v !== null && Object.values(v).some(hasCount));
+
+/** What tools of OpenAI used beside the reply's own tokens: billed searches, tokens of pictures. Only of a tool that used something. */
+function usedByTools(usage: unknown): JsonValue | undefined {
+  const copy = isJsonObject(usage) ? carriedToolConfig(usage) : undefined;
+  const used = copy !== undefined && isJsonObject(copy) ? Object.entries(copy).filter(([, one]) => hasCount(one)) : [];
+  return used.length > 0 ? Object.fromEntries(used) : undefined;
 }
 
 // ─── output_text annotations → AgCitation ──────────────────────────────────
@@ -2125,7 +2137,13 @@ export function createOpenaiNormalizer(options: OpenaiNormalizerOptions = {}): N
   const threadId = options.threadId ?? "openai";
   const carryMedia = options.carryToolImagesAndFiles === true;
   const inner = withAtomicPush(() => createInnerOpenaiNormalizer(invokeStem, threadId, carryMedia));
-  return { push: (native) => inner.push(plainHostError(native)), flush: () => inner.flush() };
+  // The failures of this run whose text lost a key: a copy of one, in what is only passed on, loses it too.
+  const cleaned = new CleanedTexts();
+  const pass = (events: () => AgEvent[]): AgEvent[] => {
+    const made = cleaned.during(events);
+    return cleaned.size === 0 ? made : made.map((event) => withoutCopies(event, cleaned));
+  };
+  return { push: (native) => pass(() => inner.push(plainHostError(native))), flush: () => pass(() => inner.flush()) };
 }
 
 /** The output items that the SDK's converter turns into a `hosted_tool_call`. */
@@ -2204,6 +2222,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   // emitted for it. A deferred round whose still-pending call has one flushes
   // as `paused` naming that ask (INV-FLUSH (2)).
   const askedApprovals = new Map<string, string>();
+  const warnings = new Map<string, unknown>(); // by the id of a call: what OpenAI warned of
+  /** Whichever item of a call has the warning, the call and its question get it, the newest one if there are several.
+   *  A question that went out before has it in the turn's close. */
+  function noteWarning(callId: string, rawItem: unknown): void {
+    const found = warningsOn(rawItem);
+    if (found !== undefined) warnings.set(callId, found);
+  }
   // HO-P, the handoff round release (§8.0 item 14, draft.5): function calls
   // started from the raw stream (`tool.start` this invoke) that no run-item has
   // yet named, with their names. A run-item names a call when its `rawItem`
@@ -2488,7 +2513,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const asks: AgPausedAsk[] = [];
     for (const callId of pendingToolsByTurn.get(tid) ?? []) {
       const askId = askedApprovals.get(callId);
-      if (askId !== undefined) asks.push({ askId, kind: "approval", toolCallId: callId });
+      if (askId !== undefined) asks.push({ askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningText(warnings.get(callId))) });
     }
     if (asks.length > 0) {
       emitRoundClose(tid, stashed.msgId, stashed.openTextStreamIds, { ...stashed.fields, outcome: { type: "paused", asks } });
@@ -2626,7 +2651,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const noticeId = `notice_misalignment_${responseIdForNotice}`;
     const textId = `${noticeId}_text`;
     const explanation = misalignment.detailed_explanation;
-    const text = typeof explanation === "string" && explanation.length > 0 ? publicErrorText(explanation) : publicErrorText(errorMessage ?? "");
+    const text = typeof explanation === "string" && explanation.length > 0 ? failureText(explanation) : failureText(errorMessage ?? "");
     a.openMessage({ id: noticeId, role: "notice", noticeSource: "adapter", turnId: tid, threadId });
     a.emit({
       type: "text.start",
@@ -2689,7 +2714,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const rawModelId: unknown = ev.response.model;
         ensureResponseOpen(
           ev.response.id,
-          typeof rawModelId === "string" && rawModelId.length > 0 ? rawModelId : undefined,
+          typeof rawModelId === "string" && rawModelId.length > 0 ? publicErrorText(rawModelId) : undefined,
         );
         return;
       }
@@ -2908,7 +2933,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const textStreamIds = Array.from(openTextStreams);
         const reason = ev.response.incomplete_details?.reason;
         const usage = mapUsage(ev.response.usage);
-        const unmappedDetails = unmappedUsageDetails(ev.response.usage);
+        const toolUsage = usedByTools(Reflect.get(ev.response, "tool_usage"));
+        const details = unmappedUsageDetails(ev.response.usage);
+        const unmappedDetails = toolUsage !== undefined ? { ...details, tool_usage: toolUsage } : details;
         if (unmappedDetails !== undefined) a.emitExt("openai", "unparsed", { name: "usage-details", raw: withoutNew("usage", unmappedDetails) });
         // `status` is OPTIONAL upstream and its enum is OPEN ("clients must
         // accept additional values"), so it is read through `unknown` + a typeof
@@ -2954,7 +2981,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         } else if (ev.type === "response.incomplete") {
           endOpenStreamsAndCloseMessage();
           a.closeTurnError(currentTurnId, {
-            message: reason === undefined ? "incomplete" : publicErrorText(reason),
+            message: reason === undefined ? "incomplete" : failureText(reason),
             ...codeOf(reason),
             ...(usage !== undefined ? { usage } : {}),
           });
@@ -2986,7 +3013,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             unsuccessfulStatus === "incomplete" ? (reason ?? unsuccessfulStatus) : unsuccessfulStatus;
           endOpenStreamsAndCloseMessage();
           a.closeTurnError(currentTurnId, {
-            message: publicErrorText(unsuccessfulCode),
+            message: failureText(unsuccessfulCode),
             ...codeOf(unsuccessfulCode),
             ...(usage !== undefined ? { usage } : {}),
           });
@@ -3032,7 +3059,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const misalignment = err?.misalignment;
         if (isJsonObject(misalignment)) emitMisalignmentNotice(ev.response.id, turnId, misalignment, err?.message);
         a.closeTurnError(turnId, {
-          message: err?.message === undefined ? "response.failed" : publicErrorText(err.message),
+          message: err?.message === undefined ? "response.failed" : failureText(err.message),
           ...codeOf(err?.code),
         });
         resetResponseState();
@@ -3064,7 +3091,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // `response.failed` arm below is UNAFFECTED by 0.17.1 — it was already a
         // terminal event at 0.17.0 and still closes the turn itself.
         a.emitExt("openai", "error", {
-          message: publicErrorText(ev.message),
+          message: failureText(ev.message),
           ...codeOf(ev.code),
         });
         return;
@@ -3653,7 +3680,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // apply_patch arm); the CLOSED status enum's `incomplete` -> error
       // (same rule as function_call_result — never success).
       outcome = rawItem.status === "incomplete" ? "error" : "ok";
-      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: outcome === "error" ? publicErrorText(rawItem.output) : rawItem.output }] : [];
+      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: outcome === "error" ? failureText(rawItem.output) : rawItem.output }] : [];
     } else {
       content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: patchText(rawItem.status, rawItem.output) }] : [];
       outcome = rawItem.status === "failed" ? "error" : "ok";
@@ -3860,7 +3887,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       rawItem.type === "shell_call" || rawItem.type === "apply_patch_call" || rawItem.type === "hosted_tool_call"
         ? rawItem.caller
         : undefined;
+    // What OpenAI warns of before a computer action: the person who is asked should read it.
+    noteWarning(toolCallId, rawItem);
+    const warned = warnings.get(toolCallId);
+    const checks = Array.isArray(warned) ? warned.filter(isJsonObject) : [];
+    const pendingSafetyChecks = checks.length > 0 ? withoutNew("safetyChecks", carriedToolConfig(checks)) : undefined;
     const startMeta = openaiProviderMeta({
+      pendingSafetyChecks,
       caller: callerOf(caller),
       type: mcp?.name,
       approval_request_id: typeof gate === "string" && gate.length > 0 ? gate : undefined,
@@ -3897,7 +3930,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       const { output } = rawItem;
       // What a failed call gave back loses known forms of keys; the data of an image stays.
       const isImage = rawItem.name === "image_generation_call" && isBase64(String(output));
-      const text = typeof output === "string" && end.outcome === "error" && !isImage ? publicErrorText(output) : output;
+      const text = typeof output === "string" && end.outcome === "error" && !isImage ? failureText(output) : output;
       const content: AgBlock[] = typeof text === "string" && text.length > 0 ? [{ type: "text", text }] : [];
       a.toolDone({ toolCallId, content, ...end });
       // A request for an approval is not over: its turn must not read as finished.
@@ -4058,7 +4091,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     endOpenStreamsAndCloseMessage();
     const usage = hostErrorUsage(event.usage);
     a.closeTurnError(turnId, {
-      message: publicErrorText(event.message),
+      message: failureText(event.message),
       ...codeOf(event.code),
       ...(usage !== undefined ? { usage } : {}),
     });
@@ -4396,7 +4429,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // A saved and restored run has it only in the item's providerData.
           const nativeId: unknown = item.providerData?.id;
           const gatedId = item.callId ?? item.id ?? (typeof nativeId === "string" && nativeId.length > 0 ? nativeId : undefined);
-          const ask: AgPausedAsk = { askId: `approval_${gatedId ?? `${invokeStem}_${++idlessAsks}`}`, kind: "approval", ...(gatedId !== undefined ? { toolCallId: gatedId } : {}) };
+          if (gatedId !== undefined) noteWarning(gatedId, item);
+          // Who is asked reads OpenAI's warning in the question itself, whichever of the call's items has it.
+          const said = withWarning(undefined, warningText(gatedId !== undefined ? warnings.get(gatedId) : warningsOn(item)));
+          const ask: AgPausedAsk = { askId: `approval_${gatedId ?? `${invokeStem}_${++idlessAsks}`}`, kind: "approval", ...(gatedId !== undefined ? { toolCallId: gatedId } : {}), ...said };
           a.emit({ type: "hitl.ask", ...ask });
           if (gatedId !== undefined) askedApprovals.set(gatedId, ask.askId);
           if (item.callId === undefined && hostedTurn !== undefined) hostedAsks.push(ask);

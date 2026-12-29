@@ -2,8 +2,9 @@
  * What a client reads about a failure: every place where this package carries what the SDK,
  * OpenAI or a provider said about one. It goes out without known forms of keys.
  */
-import { type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
+import { type JsonValue, publicErrorCode, publicErrorObject, publicNative, type ReadLimit } from "@silverprotocol/core";
 
+import { failureText } from "./failure-copies.js";
 import { isSealed } from "./new-members.js";
 
 type Json = { readonly [k: string]: JsonValue };
@@ -19,7 +20,7 @@ const cleanStreams = (entry: JsonValue): JsonValue =>
 
 /** `value` with every text in it without known forms of keys. */
 export function cleanTexts(value: JsonValue): JsonValue {
-  if (typeof value === "string") return publicErrorText(value);
+  if (typeof value === "string") return failureText(value);
   if (Array.isArray(value)) return value.map(cleanTexts);
   if (!isObject(value)) return value;
   return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, isSealed(k, v) ? v : cleanTexts(v)]));
@@ -33,7 +34,7 @@ export function codeOf(code: unknown): { code?: string } {
 
 /** A text of a function tool: the SDK's words about a failure, any other text stays as it is. */
 export function functionText(text: string): string {
-  return SDK_SENTENCE.test(text) ? publicErrorText(text) : text;
+  return SDK_SENTENCE.test(text) ? failureText(text) : text;
 }
 
 /** A shell result: a command that failed, or a tool that threw, loses known forms of keys. `failed`: the whole
@@ -48,15 +49,15 @@ export function shellOutput(output: JsonValue, known: (entry: JsonValue) => Json
 
 /** A patch result's text. */
 export function patchText(status: unknown, output: string): string {
-  return status === "failed" ? publicErrorText(output) : output;
+  return status === "failed" ? failureText(output) : output;
 }
 
 /** The text of a hosted call's error: its message, or the answer of the server's own tool, or
  *  the short facts it has. */
 export function hostedErrorText(error: unknown): string | undefined {
-  if (!isObject(error)) return isText(error) ? publicErrorText(error) : undefined;
-  if (isText(error["message"])) return publicErrorText(error["message"]);
-  const answer = Array.isArray(error["content"]) ? error["content"].flatMap((part) => (isObject(part) && isText(part["text"]) ? [publicErrorText(part["text"])] : [])) : [];
+  if (!isObject(error)) return isText(error) ? failureText(error) : undefined;
+  if (isText(error["message"])) return failureText(error["message"]);
+  const answer = Array.isArray(error["content"]) ? error["content"].flatMap((part) => (isObject(part) && isText(part["text"]) ? [failureText(part["text"])] : [])) : [];
   return answer.length > 0 ? answer.join("\n") : JSON.stringify(publicErrorObject(error));
 }
 

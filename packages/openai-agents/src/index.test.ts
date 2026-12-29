@@ -2933,6 +2933,21 @@ describe("createOpenaiNormalizer — OA-12 message.start.model from response.cre
     rawModel({ type: "response.completed", response: { id, status: "completed" } }),
   ];
 
+  it("a known form of a key in the model's name doesn't go out; a name of any provider stays as it is", () => {
+    const modelOf = (model: string, chat = false): unknown => {
+      const n = createOpenaiNormalizer({ invokeId: "i" });
+      const chunk = { model, choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: null }] };
+      const events = chat ? n.push(rawModel(chunk)) : n.push(rawModel({ type: "response.created", response: { id: "r", model } }));
+      return events.flatMap((e) => (e.type === "message.start" ? [e.model] : []))[0];
+    };
+    const key = `sk-proj-${"a1B2c3D4".repeat(6)}`;
+    for (const chat of [false, true]) {
+      expect(modelOf(key, chat)).toBe("[removed]");
+      expect(modelOf(`model ${key}`, chat)).toBe("model [removed]");
+      for (const name of ["gpt-6.2-sol", "ft:gpt-6-luna-2026-07-18:acme-org-123:prod-key-model:9XyZabcd", "anthropic/claude-haiku-5-5", "google.generative-ai:gemini-3.8-flash", "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude", "hf.co/some/Model-GGUF:Q4_K_M", "@cf/meta/llama-4-8b-instruct"]) expect(modelOf(name, chat)).toBe(name);
+    }
+  });
+
   it("response.created's model rides message.start.model and folds to AgMessage.model", () => {
     const stream = textRound("resp_m1", { model: "gpt-6-sol" });
     const evs = run(stream);

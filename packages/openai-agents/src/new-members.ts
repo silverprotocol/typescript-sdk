@@ -28,6 +28,8 @@ export const KNOWN = {
   usage: {},
   annotations: [{ ...ANNOTATION, url_citation: ANNOTATION }],
   caller: CALLER,
+  /** OpenAI's own texts: all of it goes out without known forms of keys, as a new member does. */
+  safetyChecks: [{}],
   action: ACTION,
   actions: [ACTION],
   shellEntry: { stdout: true, stderr: true, outcome: { type: true, exitCode: true } },
