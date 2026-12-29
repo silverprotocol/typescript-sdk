@@ -260,6 +260,8 @@ Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
 version `1.0.0-draft.8`.
 
+**Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
 ## Answering an approval
 
 **An answer counts only for the pause it was given for, and only once.** A call id is not

@@ -101,6 +101,8 @@ Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
 
+**Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
 ### When a run waits for approval
 
 A tool that needs a person's approval ends the `streamText` run. The normalizer

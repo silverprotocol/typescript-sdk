@@ -79,6 +79,38 @@ nothing and goes to the optional `onReject` callback. `Reducer` folds the
 validated stream into the normative snapshot; `AGJSON_VERSION` is the wire
 version this build implements (`1.0.0-draft.8`).
 
+### Before a client opens an address
+
+**Check every address before your client opens it or makes a link of it.** The model, a tool or a web page can have
+written it, and our packages pass it on as it is. An address that begins with `javascript:`, for example, can run code
+in your page.
+
+```ts
+/** The address, if a client may open it; otherwise undefined. */
+export function openable(address: string): string | undefined {
+  if (!URL.canParse(address)) return undefined; // no whole address, such as "/login"
+  const url = new URL(address);
+  if (url.username !== "" || url.password !== "") return undefined; // https://bank.example@evil.test/ leads to evil.test
+  return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+}
+```
+
+Let `URL` read it, as here. Comparing the first letters isn't enough: a browser also accepts ` JavaScript:`, with a
+space and capitals. If your app has addresses of its own kind, allow each by name. Show an address that doesn't pass
+as text, and not as a link.
+
+**That an address passes doesn't say that it is the right one.** Show its host (`new URL(address).host`) where a person
+decides to follow it, above all for a sign-in.
+
+It holds wherever an address stands, for example:
+
+- **a source or a citation:** `url` of `source.source`, and of the entries in a text's `citations`
+- **a link that a tool gives:** `uri` of a `resource-link` block, `url` of a `search-result` block
+- **a sign-in or another page that a person is sent to:** `url` of a question, and the address in its `authConfig` or `metadata`
+- **a link in the text** that the model wrote, or in anything that you show from `_meta` or an `ext` event
+
+**On your server,** never fetch such an address inside your own network, and follow no redirect into it.
+
 ### Stored records and inputs
 
 Messages and memory records you read back from storage, and inputs a client

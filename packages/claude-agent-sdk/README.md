@@ -86,6 +86,8 @@ events.push(...n.flush());        // seal anything still open at end-of-stream
 Malformed input never throws — it routes through the lossless
 `ext.anthropic.unparsed` channel instead.
 
+**Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
 ### Unmapped frames
 
 A `system` frame whose subtype the facet neither maps nor has reviewed as

@@ -96,6 +96,8 @@ Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
 version `1.0.0-draft.8`.
 
+**Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
 ## MCP tool results: `structuredContent`, `_meta`, `uiData`
 
 The OpenAI Agents SDK does not put an MCP result's `structuredContent` or
