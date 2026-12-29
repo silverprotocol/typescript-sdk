@@ -25,11 +25,24 @@ export function withoutKeysInFailure(part: { [k: string]: unknown }, output: Jso
   if (error === undefined) return output;
   // What the server answered beside the failure belongs to it.
   const call: Obj = isNone(error) || output["output"] === undefined ? output : { ...output, output: withoutSecrets(output["output"]) };
-  return { ...call, error: isObj(error) ? publicErrorObject(error) : cleanedResult(error) };
+  return { ...call, error: isObj(error) ? withSeals(error, publicErrorObject(error)) : cleanedResult(error) };
 }
 
+/** What a provider signed or sealed and needs back unchanged, by its name. The same list in every package. */
+const goesBack = (name: string): boolean => /^(?:signature|thought_?[sS]ignature|encrypted(?:_|[A-Z]).*)$/.test(name);
+/** `now`, with each such text of `was` in its place unchanged, also in a failure. */
+function withSeals(was: JsonValue, now: JsonValue): JsonValue {
+  if (Array.isArray(was) && Array.isArray(now)) return now.map((x, i) => (i < was.length ? withSeals(was[i]!, x) : x));
+  if (!isObj(was) || !isObj(now)) return now;
+  const out: Obj = { ...now };
+  for (const [k, x] of Object.entries(was)) {
+    if (typeof x === "string" && goesBack(k)) out[k] = x;
+    else if (Object.hasOwn(now, k)) out[k] = withSeals(x, now[k]!);
+  }
+  return out;
+}
 /** Known forms of keys, and what its name alone says to be a credential. */
-const withoutSecrets = (v: JsonValue): JsonValue => publicNative(v);
+const withoutSecrets = (v: JsonValue): JsonValue => withSeals(v, publicNative(v));
 const isNone = (v: JsonValue | undefined): boolean => v === undefined || v === null || v === false || v === "";
 /** A program that the provider ran and that failed: by its exit code (Anthropic, OpenAI) or its outcome (OpenAI, Google). */
 function programFailed({ return_code: code, outcome }: Obj): boolean {
