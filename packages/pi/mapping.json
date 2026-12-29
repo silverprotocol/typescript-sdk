@@ -1,0 +1,1463 @@
+{
+  "form": 1,
+  "framework": "Pi's `Agent` (`@earendil-works/pi-agent-core`)",
+  "readAt": "1.12.0",
+  "errorTextOption": "carryErrorText",
+  "kinds": [
+    {
+      "id": "kind-event",
+      "native": "<AgentEvent>",
+      "member": "type",
+      "unit": "event"
+    },
+    {
+      "id": "kind-update",
+      "native": "message_update",
+      "member": "assistantMessageEvent.type",
+      "unit": "part"
+    },
+    {
+      "id": "kind-reply-part",
+      "native": "message_end/assistant",
+      "member": "message.content[].type",
+      "unit": "part"
+    }
+  ],
+  "values": [
+    {
+      "native": "message_end/assistant",
+      "member": "message.stopReason",
+      "goesTo": [
+        "turn.done",
+        "finishReasonRaw"
+      ]
+    }
+  ],
+  "carried": [
+    {
+      "id": "reply-facts",
+      "native": "message_end/assistant",
+      "member": "message",
+      "in": [
+        "message.metadata",
+        "metadata"
+      ],
+      "members": [
+        "responseModel",
+        "responseId",
+        "endTurn",
+        "timestamp",
+        "durationMs"
+      ],
+      "note": "What the provider or Pi says of one reply. The ids are sent as they are."
+    },
+    {
+      "id": "reply-stopreason",
+      "native": "message_end/assistant",
+      "member": "message.stopReason",
+      "in": [
+        "message.metadata",
+        "metadata.stopReason"
+      ],
+      "alsoIn": [
+        [
+          "turn.done",
+          "finishReasonRaw"
+        ]
+      ],
+      "note": "In `turn.done` only for the last reply, and only `deferred` or a word that this package doesn't know."
+    },
+    {
+      "id": "reply-rawstopreason",
+      "native": "message_end/assistant",
+      "member": "message.rawStopReason",
+      "in": [
+        "message.metadata",
+        "metadata.rawStopReason"
+      ],
+      "note": "The provider's own word. A known one of the last reply also decides the `finishReason` of `turn.done`."
+    },
+    {
+      "id": "reply-cachewrite1h",
+      "native": "message_end/assistant",
+      "member": "message.usage.cacheWrite1h",
+      "in": [
+        "message.metadata",
+        "metadata.cacheWrite1h"
+      ]
+    },
+    {
+      "id": "reply-imageoutput",
+      "native": "message_end/assistant",
+      "member": "message.usage.imageOutput",
+      "in": [
+        "message.metadata",
+        "metadata.imageOutput"
+      ]
+    },
+    {
+      "id": "reply-totaltokens",
+      "native": "message_end/assistant",
+      "member": "message.usage.totalTokens",
+      "in": [
+        "message.metadata",
+        "metadata.providerTotalTokens"
+      ],
+      "note": "Only where it isn't the sum of the counts beside it."
+    },
+    {
+      "id": "reply-deferred",
+      "native": "message_end/assistant",
+      "member": "message.deferred",
+      "in": [
+        "message.metadata",
+        "metadata.deferred"
+      ],
+      "members": [
+        "provider",
+        "modelId",
+        "api",
+        "id",
+        "expiresAt",
+        "pollAfterMs"
+      ],
+      "note": "A reply that the provider only promised."
+    },
+    {
+      "id": "call-id",
+      "native": "message_end/assistant",
+      "member": "message.content[].id",
+      "in": [
+        "tool.start",
+        "toolMetadata.piToolCallId"
+      ],
+      "alsoIn": [
+        [
+          "tool.start",
+          "toolCallId"
+        ],
+        [
+          "tool.args.delta",
+          "toolCallId"
+        ],
+        [
+          "tool.args.assembled",
+          "toolCallId"
+        ]
+      ],
+      "note": "Only where Pi uses an id a second time in a run. The second call then has an id of its own in our events, and `toolCallId` is the first call's."
+    },
+    {
+      "id": "tool-usage",
+      "native": "tool_execution_end",
+      "member": "result.usage",
+      "in": [
+        "tool.done",
+        "_meta[\"silverprotocol/piToolRun\"].usage"
+      ],
+      "members": [
+        "input",
+        "output",
+        "cacheRead",
+        "cacheWrite",
+        "cacheWrite1h",
+        "reasoning",
+        "imageOutput",
+        "totalTokens"
+      ],
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage"
+        }
+      ],
+      "note": "The tokens that a tool used itself. They are in no other count."
+    },
+    {
+      "id": "tool-duration",
+      "native": "tool_execution_end",
+      "member": "durationMs",
+      "in": [
+        "tool.done",
+        "_meta[\"silverprotocol/piToolRun\"].durationMs"
+      ],
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.durationMs"
+        }
+      ]
+    },
+    {
+      "id": "tool-terminate",
+      "native": "tool_execution_end",
+      "member": "result.terminate",
+      "in": [
+        "tool.done",
+        "_meta[\"silverprotocol/piToolRun\"].terminate"
+      ],
+      "note": "Whether the tool, or your hook, asked Pi to stop."
+    },
+    {
+      "id": "tool-name-alone",
+      "native": "message_end/toolResult",
+      "member": "message.toolName",
+      "in": [
+        "tool.done",
+        "_meta[\"silverprotocol/piToolRun\"].toolName"
+      ],
+      "note": "Only for a result that your app brings in a later run, where the call itself isn't in the stream."
+    },
+    {
+      "id": "part-resource",
+      "native": "tool_execution_end",
+      "member": "result.content[].resource",
+      "in": [
+        "tool.done",
+        "content[].raw.resource"
+      ],
+      "author": "tool",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.content[].resource"
+        }
+      ],
+      "note": "A part of the type `resource`, from an MCP server. The whole part goes out in the block's `raw`."
+    },
+    {
+      "id": "part-resource-link",
+      "native": "tool_execution_end",
+      "member": "result.content[].uri",
+      "in": [
+        "tool.done",
+        "content[].raw.uri"
+      ],
+      "author": "tool",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.content[].uri"
+        }
+      ],
+      "note": "A part of the type `resource_link`, from an MCP server. The whole part goes out in the block's `raw`."
+    },
+    {
+      "id": "result-text-signature",
+      "native": "tool_execution_end",
+      "member": "result.content[].textSignature",
+      "in": [
+        "tool.done",
+        "content[].providerMetadata.textSignature"
+      ],
+      "author": "tool",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.content[].textSignature"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.content[].textSignature"
+        }
+      ],
+      "note": "Pi's types allow a signature on a text in a tool's result. No provider gets it back from there."
+    },
+    {
+      "id": "result-new-part",
+      "native": "tool_execution_end",
+      "position": "result.content[]",
+      "in": [
+        "tool.done",
+        "content[].raw"
+      ],
+      "author": "tool",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult"
+        },
+        {
+          "native": "tool_execution_update"
+        }
+      ],
+      "note": "A part of a kind that this version doesn't know, or a broken one, in the block's `raw`. Also from a tool server that you connected."
+    },
+    {
+      "id": "result-thinking",
+      "native": "tool_execution_end",
+      "member": "result.content[].thinking",
+      "in": [
+        "tool.done",
+        "content[].raw.thinking"
+      ],
+      "author": "tool",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.content[].thinking"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.content[].thinking"
+        }
+      ],
+      "note": "A part of the type `thinking` belongs to a reply. In a tool's result it goes out whole, in the block's `raw`."
+    },
+    {
+      "id": "result-call",
+      "native": "tool_execution_end",
+      "member": "result.content[].arguments",
+      "in": [
+        "tool.done",
+        "content[].raw.arguments"
+      ],
+      "author": "tool",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.content[].arguments"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.content[].arguments"
+        }
+      ],
+      "note": "The same for a part of the type `toolCall`."
+    },
+    {
+      "id": "reply-picture",
+      "native": "message_end/assistant",
+      "member": "message.content[].data",
+      "in": [
+        "content.block",
+        "block.raw.data"
+      ],
+      "note": "A picture that the model wrote. The whole part goes out in the block's `raw`: `type`, `data` and `mimeType`."
+    },
+    {
+      "id": "system-toolsadded",
+      "native": "message_start/system",
+      "member": "message.toolsAdded",
+      "in": [
+        "ext.silverprotocol.system-message-omitted",
+        "toolsAdded"
+      ],
+      "note": "Only how many tools there are, not which."
+    },
+    {
+      "id": "system-toolsremoved",
+      "native": "message_start/system",
+      "member": "message.toolsRemoved",
+      "in": [
+        "ext.silverprotocol.system-message-omitted",
+        "toolsRemoved"
+      ],
+      "note": "Only how many tools there are, not which."
+    },
+    {
+      "id": "own-message",
+      "native": "<CustomAgentMessages>",
+      "position": "message",
+      "in": [
+        "ext.silverprotocol.frame",
+        "frame"
+      ],
+      "author": "app",
+      "note": "Its role stands in `kind`. Put nothing private there. Live only: it is not in the record."
+    },
+    {
+      "id": "openai-phase",
+      "native": "response.output_item.done",
+      "within": "__host_provider_event__",
+      "member": "data.item.phase",
+      "in": [
+        "text.end",
+        "providerMetadata.phase"
+      ],
+      "alsoSpelled": [
+        {
+          "native": "response.output_item.added"
+        }
+      ],
+      "note": "`commentary` also gives the text's `phase` `interim`."
+    }
+  ],
+  "notCarried": [
+    {
+      "id": "reply-diagnostic-message",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].error.message",
+      "why": "Pi's own words about a failure inside it."
+    },
+    {
+      "id": "reply-diagnostic-name",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].error.name",
+      "why": "As the message."
+    },
+    {
+      "id": "reply-diagnostic-stack",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].error.stack",
+      "why": "Paths on your server."
+    },
+    {
+      "id": "reply-diagnostic-timestamp",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].timestamp",
+      "why": "The reply has a time of its own."
+    },
+    {
+      "id": "reply-deferred-data",
+      "native": "message_end/assistant",
+      "member": "message.deferred.data",
+      "why": "Pi's own state for fetching the reply later."
+    },
+    {
+      "id": "result-details",
+      "native": "tool_execution_end",
+      "member": "result.details",
+      "why": "The tool's own record: it can hold local paths, and the model never reads it.",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.details"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.details"
+        }
+      ],
+      "note": "Where it held something, `detailsOmitted: true` stands in `_meta[\"silverprotocol/piToolRun\"]` of the result, and nothing else of it."
+    },
+    {
+      "id": "result-nested-calls",
+      "native": "tool_execution_end",
+      "member": "result.nestedCalls",
+      "why": "Calls that the tool made itself, with their arguments.",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.nestedCalls"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.nestedCalls"
+        }
+      ],
+      "note": "Where it held something, `nestedCallsOmitted: true` stands in `_meta[\"silverprotocol/piToolRun\"]` of the result, and nothing else of it."
+    },
+    {
+      "id": "reply-diagnostic-details",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].details",
+      "why": "Pi's own record of a failure inside it.",
+      "note": "With `carryDiagnostics`: where it held something, `detailsOmitted: true` stands in the entry of `metadata.diagnostics`, and nothing else of it."
+    },
+    {
+      "id": "reply-provider-thinking-level",
+      "native": "message_end/assistant",
+      "member": "message.providerThinkingLevel",
+      "why": "The provider's name for the thinking level.",
+      "goesBack": true,
+      "providers": [
+        "Anthropic",
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "Pi 1.12.0",
+      "note": "Pi has it in its own messages: keep those for the next request."
+    },
+    {
+      "id": "result-timestamp",
+      "native": "message_end/toolResult",
+      "member": "message.timestamp",
+      "why": "Says only when Pi wrote the message."
+    },
+    {
+      "id": "progress-terminate",
+      "native": "tool_execution_update",
+      "member": "partialResult.terminate",
+      "why": "Counts only on the last result."
+    },
+    {
+      "id": "progress-is-error",
+      "native": "tool_execution_update",
+      "member": "partialResult.isError",
+      "why": "A call that still runs hasn't failed."
+    },
+    {
+      "id": "aborted-reply",
+      "native": "message_end/assistant",
+      "member": "message.errorMessage",
+      "why": "Of a reply that was stopped: that it was stopped is what the turn's end says."
+    },
+    {
+      "id": "result-is-error",
+      "native": "tool_execution_end",
+      "member": "result.isError",
+      "why": "Pi puts its answer into the event's own `isError`, which goes out."
+    },
+    {
+      "id": "call-args",
+      "native": "tool_execution_start",
+      "member": "args",
+      "why": "What the tool gets. The arguments go out as the model wrote them, with the call.",
+      "alsoSpelled": [
+        {
+          "native": "tool_execution_update"
+        }
+      ]
+    },
+    {
+      "id": "system-content",
+      "native": "message_end/system",
+      "member": "message.content",
+      "why": "Your prompt.",
+      "alsoSpelled": [
+        {
+          "member": "message.sections"
+        },
+        {
+          "native": "message_start/system"
+        }
+      ]
+    },
+    {
+      "id": "system-timestamp",
+      "native": "message_end/system",
+      "member": "message.timestamp",
+      "why": "Says only when Pi wrote the message."
+    },
+    {
+      "id": "user-message",
+      "native": "message_end/user",
+      "member": "message",
+      "why": "Pi repeats what your app sent.",
+      "alsoSpelled": [
+        {
+          "native": "message_start/user"
+        }
+      ]
+    },
+    {
+      "id": "update-partial",
+      "native": "message_update",
+      "member": "assistantMessageEvent.partial",
+      "why": "Repeats the reply so far."
+    },
+    {
+      "id": "run-messages",
+      "native": "agent_end",
+      "member": "messages",
+      "why": "Repeats every message of the run."
+    },
+    {
+      "id": "turn-tool-results",
+      "native": "turn_end",
+      "member": "toolResults",
+      "why": "Repeats the results of the step."
+    },
+    {
+      "id": "provider-event",
+      "native": "__host_provider_event__",
+      "why": "Everything else in a provider's own event. Sources, citations, a refusal, a phase and a blocked prompt do go out.",
+      "position": "data"
+    },
+    {
+      "id": "google-document",
+      "native": "__host_provider_event__",
+      "member": "data.candidates[].groundingMetadata.groundingChunks[].retrievedContext.uri",
+      "why": "Where a document of yours is kept."
+    },
+    {
+      "id": "google-document-text",
+      "native": "__host_provider_event__",
+      "member": "data.candidates[].groundingMetadata.groundingChunks[].retrievedContext.text",
+      "why": "What the search read can be more than the answer shows."
+    }
+  ],
+  "onRequest": [
+    {
+      "id": "cost-reply",
+      "option": "carryCost",
+      "native": "message_end/assistant",
+      "member": "message.usage.cost.total",
+      "holds": "number",
+      "what": "What a reply cost",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.cost.total"
+          ]
+        },
+        {
+          "at": [
+            "message.end",
+            "usage.costUsd"
+          ]
+        },
+        {
+          "at": [
+            "step.done",
+            "usage.costUsd"
+          ]
+        },
+        {
+          "at": [
+            "turn.done",
+            "usage.costUsd"
+          ]
+        },
+        {
+          "at": [
+            "turn.error",
+            "usage.costUsd"
+          ],
+          "when": "if the run fails"
+        }
+      ]
+    },
+    {
+      "id": "cost-reply-input",
+      "option": "carryCost",
+      "native": "message_end/assistant",
+      "member": "message.usage.cost.input",
+      "holds": "number",
+      "what": "Of that, the cost of the input",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.cost.input"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-reply-output",
+      "option": "carryCost",
+      "native": "message_end/assistant",
+      "member": "message.usage.cost.output",
+      "holds": "number",
+      "what": "Of that, the cost of the output",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.cost.output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-reply-cacheread",
+      "option": "carryCost",
+      "native": "message_end/assistant",
+      "member": "message.usage.cost.cacheRead",
+      "holds": "number",
+      "what": "Of that, the cost of reading the cache",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.cost.cacheRead"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-reply-cachewrite",
+      "option": "carryCost",
+      "native": "message_end/assistant",
+      "member": "message.usage.cost.cacheWrite",
+      "holds": "number",
+      "what": "Of that, the cost of writing the cache",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.cost.cacheWrite"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-reply-source",
+      "option": "carryCost",
+      "native": "message_end/assistant",
+      "member": "message.usage.cost.totalFromProvider",
+      "holds": "boolean",
+      "what": "Whether the provider reported the cost, or Pi worked it out",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.cost.totalFromProvider"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-tool-source",
+      "option": "carryCost",
+      "native": "tool_execution_end",
+      "member": "result.usage.cost.totalFromProvider",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage.cost.totalFromProvider"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage.cost.totalFromProvider"
+        }
+      ],
+      "holds": "boolean",
+      "what": "The same for a tool's cost",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"silverprotocol/piToolRun\"].usage.cost.totalFromProvider"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-tool-input",
+      "option": "carryCost",
+      "native": "tool_execution_end",
+      "member": "result.usage.cost.input",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage.cost.input"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage.cost.input"
+        }
+      ],
+      "holds": "number",
+      "what": "What a tool cost by itself: the input",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"silverprotocol/piToolRun\"].usage.cost.input"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-tool-output",
+      "option": "carryCost",
+      "native": "tool_execution_end",
+      "member": "result.usage.cost.output",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage.cost.output"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage.cost.output"
+        }
+      ],
+      "holds": "number",
+      "what": "What a tool cost by itself: the output",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"silverprotocol/piToolRun\"].usage.cost.output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-tool-cacheread",
+      "option": "carryCost",
+      "native": "tool_execution_end",
+      "member": "result.usage.cost.cacheRead",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage.cost.cacheRead"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage.cost.cacheRead"
+        }
+      ],
+      "holds": "number",
+      "what": "What a tool cost by itself: reading the cache",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"silverprotocol/piToolRun\"].usage.cost.cacheRead"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-tool-cachewrite",
+      "option": "carryCost",
+      "native": "tool_execution_end",
+      "member": "result.usage.cost.cacheWrite",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage.cost.cacheWrite"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage.cost.cacheWrite"
+        }
+      ],
+      "holds": "number",
+      "what": "What a tool cost by itself: writing the cache",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"silverprotocol/piToolRun\"].usage.cost.cacheWrite"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-tool-total",
+      "option": "carryCost",
+      "native": "tool_execution_end",
+      "member": "result.usage.cost.total",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.usage.cost.total"
+        },
+        {
+          "native": "tool_execution_update",
+          "member": "partialResult.usage.cost.total"
+        }
+      ],
+      "holds": "number",
+      "what": "What a tool cost by itself, all of it",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"silverprotocol/piToolRun\"].usage.cost.total"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thinking-level",
+      "option": "carrySessionSettings",
+      "native": "message_end/assistant",
+      "member": "message.thinkingLevel",
+      "holds": "text",
+      "what": "The thinking level that you set",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.thinkingLevel"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagnostic-type",
+      "option": "carryDiagnostics",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].type",
+      "holds": "text",
+      "what": "What went wrong inside Pi without ending the reply",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.diagnostics[].type"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "diagnostic-code",
+      "option": "carryDiagnostics",
+      "native": "message_end/assistant",
+      "member": "message.diagnostics[].error.code",
+      "holds": "text",
+      "what": "Its error code",
+      "places": [
+        {
+          "at": [
+            "message.metadata",
+            "metadata.diagnostics[].code"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "error-reply",
+      "option": "carryErrorText",
+      "native": "message_end/assistant",
+      "member": "message.errorMessage",
+      "holds": "text",
+      "what": "Why the run failed",
+      "places": [
+        {
+          "at": [
+            "turn.error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "turn.done",
+            "outcome.message"
+          ],
+          "when": "if the model refused, or the reply was blocked",
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "error-tool",
+      "option": "carryErrorText",
+      "native": "tool_execution_end",
+      "member": "result.content[].text",
+      "alsoSpelled": [
+        {
+          "native": "message_end/toolResult",
+          "member": "message.content[].text"
+        }
+      ],
+      "holds": "text",
+      "what": "Why a tool failed, where Pi doesn't say whose words these are",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "error-arguments",
+      "option": "carryErrorText",
+      "native": "message_end/assistant",
+      "member": "message.content[].argumentsError",
+      "holds": "text",
+      "what": "Why Pi couldn't read a call's arguments",
+      "places": [
+        {
+          "at": [
+            "tool.args.assembled",
+            "toolMetadata.argumentsError"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-event",
+      "option": "carryOriginal",
+      "native": "<AgentEvent>",
+      "holds": "object",
+      "what": "An event that this version doesn't know",
+      "places": [
+        {
+          "at": [
+            "ext.silverprotocol.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only its name, in `name`"
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-part",
+      "option": "carryOriginal",
+      "native": "message_end/assistant",
+      "position": "message.content[]",
+      "holds": "object",
+      "what": "A part that this version doesn't know",
+      "places": [
+        {
+          "at": [
+            "content.block",
+            "block.raw"
+          ],
+          "when": "in a reply",
+          "instead": {
+            "says": "only its name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-member",
+      "option": "carryOriginal",
+      "native": "message_end/assistant",
+      "position": "message",
+      "holds": "object",
+      "what": "A member that Pi's types don't declare, for example a new one in `usage`",
+      "places": [
+        {
+          "at": [
+            "ext.silverprotocol.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only its name, in `name`"
+          }
+        }
+      ]
+    }
+  ],
+  "goesBack": [
+    {
+      "id": "back-thinking-signature",
+      "places": [
+        [
+          "reasoning.end",
+          "providerMetadata.thinkingSignature"
+        ]
+      ],
+      "name": "thinkingSignature",
+      "providers": [
+        "OpenAI",
+        "OpenAI-compatible servers"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js"
+    },
+    {
+      "id": "back-thinking-opaque",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "thinkingSignature",
+      "providers": [
+        "Anthropic",
+        "Google",
+        "Amazon Bedrock"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/anthropic-messages.js, api/google-shared.js, api/bedrock-converse-stream.js"
+    },
+    {
+      "id": "back-text-signature",
+      "places": [
+        [
+          "text.end",
+          "providerMetadata.textSignature"
+        ]
+      ],
+      "name": "textSignature",
+      "providers": [
+        "OpenAI",
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js, api/google-shared.js"
+    },
+    {
+      "id": "back-call-signature",
+      "places": [
+        [
+          "tool.args.assembled",
+          "signature"
+        ]
+      ],
+      "name": "thoughtSignature",
+      "providers": [
+        "Google",
+        "OpenAI-compatible servers"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/google-shared.js, api/openai-completions-reasoning.js"
+    },
+    {
+      "id": "back-namespace",
+      "places": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.namespace"
+        ]
+      ],
+      "name": "namespace",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js"
+    },
+    {
+      "id": "back-api",
+      "places": [
+        [
+          "message.metadata",
+          "metadata.api"
+        ]
+      ],
+      "name": "api",
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/transform-messages.js",
+      "except": "a known form of a key in it"
+    },
+    {
+      "id": "back-provider",
+      "places": [
+        [
+          "message.metadata",
+          "metadata.provider"
+        ]
+      ],
+      "name": "provider",
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/transform-messages.js",
+      "except": "a known form of a key in it"
+    },
+    {
+      "id": "back-model",
+      "places": [
+        [
+          "message.start",
+          "model"
+        ]
+      ],
+      "name": "model",
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/transform-messages.js",
+      "except": "a known form of a key in it"
+    }
+  ],
+  "omissions": [
+    {
+      "item": "§13.7",
+      "what": "A member named `__proto__`."
+    },
+    {
+      "item": "§12, withholding",
+      "what": "Known forms of keys inside a name or a stop reason of a reply.",
+      "at": [
+        [
+          "message.start",
+          "model"
+        ],
+        [
+          "message.metadata",
+          "metadata"
+        ],
+        [
+          "turn.done",
+          "finishReasonRaw"
+        ]
+      ]
+    },
+    {
+      "item": "§12, withholding",
+      "what": "The id of a reply, or of a deferred one, whole, if it has a known form of a key in it: with a piece replaced it would lead nowhere.",
+      "at": [
+        [
+          "message.metadata",
+          "metadata.responseId"
+        ],
+        [
+          "message.metadata",
+          "metadata.deferred.id"
+        ]
+      ]
+    },
+    {
+      "item": "§12, withholding",
+      "what": "The `url` of a question, if it is no web address or has a user name or password in it; and any other address of the question that has one in it.",
+      "at": [
+        [
+          "hitl.ask",
+          "url"
+        ],
+        [
+          "turn.done",
+          "outcome.asks[].url"
+        ]
+      ]
+    },
+    {
+      "item": "§12, withholding",
+      "what": "Members named for a credential, in the original of something that this version doesn't know.",
+      "at": [
+        [
+          "ext.silverprotocol.unparsed",
+          "native"
+        ],
+        [
+          "content.block",
+          "block.raw"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 4",
+      "what": "The thinking tokens of a turn, if one of its replies doesn't report them: Pi leaves the count out where a provider gives none, and the sum would be too low. The output tokens hold them too.",
+      "at": [
+        [
+          "turn.done",
+          "usage.reasoningTokens"
+        ],
+        [
+          "turn.error",
+          "usage.reasoningTokens"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 54",
+      "what": "The words of a failure where they stand a second time, whole, in something that goes out unread; the fixed text takes their place, unless `carryErrorText` is on. A single word of up to 24 letters, digits, `_` and `-` stays, and so does what your app or a tool wrote.",
+      "at": [
+        [
+          "message.metadata",
+          "metadata"
+        ],
+        [
+          "tool.done",
+          "_meta[\"silverprotocol/piToolRun\"]"
+        ],
+        [
+          "text.end",
+          "providerMetadata"
+        ],
+        [
+          "ext.silverprotocol.unparsed",
+          "native"
+        ],
+        [
+          "content.block",
+          "block.raw"
+        ]
+      ],
+      "notAt": [
+        [
+          "message.metadata",
+          "metadata.rawStopReason"
+        ]
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "id": "fail-reply",
+      "kind": "A request to the model fails",
+      "native": "message_end/assistant",
+      "member": "message.errorMessage",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-refusal",
+      "kind": "The model refuses, or its reply is blocked",
+      "native": "message_end/assistant",
+      "member": "message.errorMessage",
+      "places": [
+        [
+          "turn.done",
+          "outcome.message"
+        ]
+      ],
+      "byDefault": "request",
+      "when": "`message.rawStopReason` says so",
+      "readAt": "@earendil-works/pi-ai 1.12.0"
+    },
+    {
+      "id": "fail-tool",
+      "kind": "A tool or a hook throws, Pi can't run a call, or your hook blocks one without `terminate: true`",
+      "native": "tool_execution_end",
+      "member": "result.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "`isError` is true, and the result has no `isError` of its own",
+      "readAt": "@earendil-works/pi-agent-core 1.12.0, agent-loop.js"
+    },
+    {
+      "id": "fail-tool-brought",
+      "kind": "A failed result that your app brings after an approval",
+      "native": "message_end/toolResult",
+      "member": "message.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool"
+    },
+    {
+      "id": "fail-arguments",
+      "kind": "Pi can't read a call's arguments",
+      "native": "message_end/assistant",
+      "member": "message.content[].argumentsError",
+      "places": [
+        [
+          "tool.args.assembled",
+          "toolMetadata.argumentsError"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-blocked",
+      "kind": "Your hook blocks a call with `terminate: true`",
+      "native": "tool_execution_end",
+      "member": "result.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "app's words"
+    },
+    {
+      "id": "fail-denied",
+      "kind": "Your hook blocks a call for which you reported a refusal",
+      "native": "tool_execution_end",
+      "member": "result.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "app's words"
+    },
+    {
+      "id": "fail-host-error",
+      "kind": "Your app reports that the run failed",
+      "native": "__host_error__",
+      "member": "message",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "app's words"
+    },
+    {
+      "id": "fail-own",
+      "kind": "A tool returns its failure itself, with `isError: true` in its result",
+      "native": "tool_execution_end",
+      "member": "result.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool's words"
+    }
+  ],
+  "ownWords": [
+    {
+      "text": "The run ended with an error",
+      "when": "The run failed, and neither Pi nor your app gave a reason."
+    },
+    {
+      "text": "It is not known whether this call ran.",
+      "when": "Your app brings a failed result for a call that may have run before your server stopped."
+    },
+    {
+      "text": "The app's report <name> could not be read.",
+      "when": "Your app reported something in a form that this package can't read. The event is an `error` that ends no turn."
+    }
+  ],
+  "sentences": [
+    {
+      "text": "Operation aborted",
+      "readAt": "@earendil-works/pi-agent-core 1.12.0, agent-loop.js",
+      "at": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ]
+    },
+    {
+      "text": "Tool execution was blocked",
+      "readAt": "@earendil-works/pi-agent-core 1.12.0, agent-loop.js",
+      "at": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ]
+    }
+  ],
+  "removed": [
+    "known forms of keys, tokens and passwords"
+  ],
+  "notReached": [
+    {
+      "at": [
+        "tool.done",
+        "content"
+      ],
+      "why": "What a tool returns is its own answer, also with `isError: true` in the tool's result. Known forms of keys are removed from a result that is marked as failed, whether it is your own tool's or an MCP server's. A failure that a tool reports without `isError: true` is an ordinary result and goes out as it is.",
+      "do": "Return a failure with `isError: true`, and word it for your clients in the tool or in Pi's `afterToolCall` hook."
+    },
+    {
+      "at": [
+        "tool.done",
+        "structuredContent"
+      ],
+      "why": "As the content, and known forms of keys are removed here too if the result is marked as failed.",
+      "do": "Put what a client must not see into `details`, which this version doesn't send."
+    },
+    {
+      "at": [
+        "hitl.ask",
+        "message"
+      ],
+      "why": "Your app's own question.",
+      "do": "Never put an error object or its message into a question."
+    }
+  ],
+  "underReview": []
+}

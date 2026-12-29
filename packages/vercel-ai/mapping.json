@@ -1,0 +1,2154 @@
+{
+  "form": 1,
+  "framework": "the Vercel AI SDK (`ai`)",
+  "readAt": "7.1.21",
+  "errorTextOption": "carryErrorText",
+  "kinds": [
+    {
+      "id": "kind-part",
+      "native": "<TextStreamPart>",
+      "member": "type",
+      "unit": "event"
+    },
+    {
+      "id": "kind-custom",
+      "native": "custom",
+      "member": "kind",
+      "unit": "event",
+      "known": [
+        "anthropic.message_start",
+        "anthropic.fallback",
+        "anthropic.container_upload",
+        "anthropic.mcp_tool_listing",
+        "openai.compaction",
+        "azure.compaction",
+        "google.processing_call",
+        "google.processing_result"
+      ]
+    },
+    {
+      "id": "kind-source",
+      "native": "source",
+      "member": "sourceType",
+      "unit": "event",
+      "known": [
+        "url",
+        "document"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "native": "finish-step",
+      "member": "rawFinishReason",
+      "goesTo": [
+        "message.metadata",
+        "metadata.rawFinishReason"
+      ]
+    },
+    {
+      "native": "finish",
+      "member": "rawFinishReason",
+      "goesTo": [
+        "turn.done",
+        "finishReasonRaw"
+      ]
+    },
+    {
+      "native": "finish",
+      "member": "stoppedBy",
+      "goesTo": [
+        "ext.vercel.stopped-by",
+        "stoppedBy"
+      ]
+    },
+    {
+      "native": "tool-input-start",
+      "member": "inputEncoding",
+      "goesTo": [
+        "ext.vercel.input-encoding",
+        "inputEncoding"
+      ]
+    }
+  ],
+  "carried": [
+    {
+      "id": "carried-steering-message",
+      "native": "steering-message",
+      "in": [
+        "ext.vercel.frame",
+        "frame"
+      ],
+      "frameKind": "steering-message",
+      "members": [
+        "type",
+        "id",
+        "message",
+        "stepNumber"
+      ],
+      "note": "`message` goes out whole, because your app wrote it."
+    },
+    {
+      "id": "carried-custom",
+      "native": "custom",
+      "in": [
+        "ext.vercel.frame",
+        "frame"
+      ],
+      "frameKind": "custom",
+      "members": [
+        "type",
+        "kind",
+        {
+          "set": "provider metadata",
+          "at": "providerMetadata"
+        }
+      ],
+      "note": "Of a provider that this package doesn't know, only a part that holds a member of the set “goes back”. What the sets name goes out as a plain value. Only `caller`, `citations`, `from`, `to`, `reasoning_details` and what stands in Cohere's and OpenRouter's documents and files go out whole."
+    },
+    {
+      "id": "carried-reasoning-file",
+      "native": "reasoning-file",
+      "in": [
+        "ext.vercel.frame",
+        "frame"
+      ],
+      "frameKind": "reasoning-file",
+      "members": [
+        "type",
+        "file",
+        {
+          "set": "provider metadata",
+          "at": "providerMetadata"
+        }
+      ],
+      "note": "A file that belongs to the thinking, with its bytes."
+    },
+    {
+      "id": "carried-raw",
+      "native": "raw",
+      "in": [
+        "ext.vercel.frame",
+        "frame"
+      ],
+      "frameKind": "raw",
+      "members": [
+        "type",
+        "rawValue"
+      ],
+      "note": "Only with the SDK's own `includeRawChunks`."
+    },
+    {
+      "id": "carried-tool-approval-request",
+      "native": "tool-approval-request",
+      "in": [
+        "ext.vercel.frame",
+        "frame"
+      ],
+      "frameKind": "tool-approval-request",
+      "members": [
+        "type",
+        "approvalId",
+        "toolCallId",
+        "reason",
+        "isAutomatic",
+        "providerExecuted",
+        "inputSchemaInput",
+        "toolCall.type",
+        "toolCall.toolCallId",
+        "toolCall.toolName",
+        "toolCall.input",
+        "toolCall.title",
+        "toolCall.dynamic",
+        "toolCall.invalid",
+        "toolCall.error",
+        "toolCall.providerExecuted",
+        "toolCall.toolMetadata",
+        {
+          "set": "provider metadata",
+          "at": "toolCall.providerMetadata"
+        }
+      ],
+      "note": "Only a request that your `toolApproval` has already answered, one without a usable id, and a repeated one. Every other one is a question."
+    },
+    {
+      "id": "carried-tool-approval-response",
+      "native": "tool-approval-response",
+      "in": [
+        "ext.vercel.frame",
+        "frame"
+      ],
+      "frameKind": "tool-approval-response",
+      "members": [
+        "type",
+        "approvalId",
+        "toolCallId",
+        "approved",
+        "reason",
+        "providerExecuted",
+        "toolCall.type",
+        "toolCall.toolCallId",
+        "toolCall.toolName",
+        "toolCall.input",
+        "toolCall.title",
+        "toolCall.dynamic",
+        "toolCall.invalid",
+        "toolCall.error",
+        "toolCall.providerExecuted",
+        "toolCall.toolMetadata",
+        {
+          "set": "provider metadata",
+          "at": "toolCall.providerMetadata"
+        }
+      ]
+    },
+    {
+      "id": "carried-warnings",
+      "native": "start-step",
+      "member": "warnings",
+      "in": [
+        "ext.vercel.warnings",
+        "warnings"
+      ],
+      "members": [
+        "[].type",
+        "[].feature",
+        "[].details",
+        "[].setting",
+        "[].message"
+      ],
+      "plain": [
+        "[].type",
+        "[].feature",
+        "[].details",
+        "[].setting",
+        "[].message"
+      ]
+    },
+    {
+      "id": "carried-citations",
+      "native": "text-end",
+      "member": "citations",
+      "in": [
+        "ext.vercel.citations",
+        "citations"
+      ],
+      "members": [
+        "[].source.type",
+        "[].source.sourceType",
+        "[].source.id",
+        "[].source.url",
+        "[].source.title",
+        "[].source.filename",
+        "[].source.mediaType",
+        "[].startIndex",
+        "[].endIndex",
+        "[].citedText",
+        {
+          "set": "provider metadata",
+          "at": "[].source.providerMetadata"
+        }
+      ],
+      "note": "Only the citations that AgJSON has no form for. The others stand at `text.end` `citations`."
+    },
+    {
+      "id": "carried-mcp-members",
+      "native": "tool-result",
+      "position": "output",
+      "in": [
+        "tool.done",
+        "_meta[\"vercel/mcpResult\"]"
+      ],
+      "author": "tool",
+      "note": "Of an MCP tool's result, the members beside `content`, `structuredContent`, `_meta` and `isError`."
+    },
+    {
+      "id": "carried-mcp-content",
+      "native": "tool-result",
+      "position": "output.content[]",
+      "in": [
+        "tool.done",
+        "content[].raw"
+      ],
+      "author": "tool",
+      "note": "Of an MCP tool's result: a piece of a kind that AgJSON has no block for, and members that its block can't hold."
+    },
+    {
+      "id": "carried-stop-details",
+      "native": "finish-step",
+      "member": "providerMetadata.anthropic.stopDetails",
+      "in": [
+        "message.metadata",
+        "metadata.stopDetails"
+      ],
+      "members": [
+        "type",
+        "category",
+        "explanation",
+        "recommendedModel"
+      ],
+      "plain": [
+        "type",
+        "category",
+        "explanation",
+        "recommendedModel"
+      ]
+    },
+    {
+      "id": "carried-grounding",
+      "native": "finish-step",
+      "member": "providerMetadata.google.groundingMetadata",
+      "in": [
+        "message.metadata",
+        "metadata.groundingMetadata"
+      ],
+      "members": [
+        "webSearchQueries",
+        "imageSearchQueries",
+        "retrievalQueries",
+        "groundingSupports[].segment.startIndex",
+        "groundingSupports[].segment.endIndex",
+        "groundingSupports[].segment.partIndex",
+        "groundingSupports[].segment.text",
+        "groundingSupports[].groundingChunkIndices",
+        "groundingSupports[].confidenceScores"
+      ],
+      "plain": [
+        "webSearchQueries",
+        "imageSearchQueries",
+        "retrievalQueries",
+        "groundingSupports[].segment.startIndex",
+        "groundingSupports[].segment.endIndex",
+        "groundingSupports[].segment.partIndex",
+        "groundingSupports[].segment.text",
+        "groundingSupports[].groundingChunkIndices",
+        "groundingSupports[].confidenceScores"
+      ],
+      "alsoSpelled": [
+        {
+          "member": "providerMetadata.googleVertex.groundingMetadata"
+        },
+        {
+          "member": "providerMetadata.vertex.groundingMetadata"
+        }
+      ],
+      "note": "A piece of the answer that rests on a page stands at `text.end` `citations` instead, where its place in the text is right."
+    },
+    {
+      "id": "carried-response-id",
+      "native": "finish-step",
+      "member": "response.id",
+      "in": [
+        "message.metadata",
+        "metadata.responseId"
+      ]
+    },
+    {
+      "id": "carried-response-model",
+      "native": "finish-step",
+      "member": "response.modelId",
+      "in": [
+        "message.metadata",
+        "metadata.model"
+      ]
+    },
+    {
+      "id": "carried-text-start",
+      "native": "text-start",
+      "member": "providerMetadata",
+      "in": [
+        "text.start",
+        "providerMetadata"
+      ],
+      "members": [
+        {
+          "set": "provider metadata"
+        }
+      ],
+      "note": "What the sets name goes out as a plain value. Only `caller`, `citations`, `from`, `to`, `reasoning_details` and what stands in Cohere's and OpenRouter's documents and files go out whole."
+    },
+    {
+      "id": "carried-text-delta",
+      "native": "text-delta",
+      "member": "providerMetadata",
+      "in": [
+        "text.delta",
+        "providerMetadata"
+      ],
+      "members": [
+        {
+          "set": "provider metadata"
+        }
+      ],
+      "note": "Of a piece that has a text, only Google's `thoughtSignature` goes out; no provider that we read puts anything else there. What the sets name goes out as a plain value. Only `caller`, `citations`, `from`, `to`, `reasoning_details` and what stands in Cohere's and OpenRouter's documents and files go out whole."
+    },
+    {
+      "id": "carried-text-end",
+      "native": "text-end",
+      "member": "providerMetadata",
+      "in": [
+        "text.end",
+        "providerMetadata"
+      ],
+      "members": [
+        {
+          "set": "provider metadata"
+        }
+      ],
+      "note": "What the sets name goes out as a plain value. Only `caller`, `citations`, `from`, `to`, `reasoning_details` and what stands in Cohere's and OpenRouter's documents and files go out whole."
+    },
+    {
+      "id": "carried-source",
+      "native": "source",
+      "member": "providerMetadata",
+      "in": [
+        "source",
+        "providerMetadata"
+      ],
+      "members": [
+        {
+          "set": "provider metadata"
+        }
+      ],
+      "note": "What the sets name goes out as a plain value. Only `caller`, `citations`, `from`, `to`, `reasoning_details` and what stands in Cohere's and OpenRouter's documents and files go out whole."
+    },
+    {
+      "id": "carried-file",
+      "native": "file",
+      "member": "providerMetadata",
+      "in": [
+        "content.block",
+        "block.providerMetadata"
+      ],
+      "members": [
+        {
+          "set": "provider metadata"
+        }
+      ],
+      "note": "What the sets name goes out as a plain value. Only `caller`, `citations`, `from`, `to`, `reasoning_details` and what stands in Cohere's and OpenRouter's documents and files go out whole."
+    }
+  ],
+  "notCarried": [
+    {
+      "id": "out-ping",
+      "native": "ping",
+      "why": "Says only that the connection is alive."
+    },
+    {
+      "id": "out-request",
+      "native": "start-step",
+      "member": "request",
+      "why": "The request to the provider, with its messages and headers."
+    },
+    {
+      "id": "out-performance",
+      "native": "finish-step",
+      "member": "performance",
+      "why": "Speed figures of a step."
+    },
+    {
+      "id": "out-usage-raw",
+      "native": "finish-step",
+      "member": "usage.raw",
+      "why": "The provider's own form of the token counts."
+    },
+    {
+      "id": "out-total-usage-raw",
+      "native": "finish",
+      "member": "totalUsage.raw",
+      "why": "The same for the whole run."
+    },
+    {
+      "id": "out-response-headers",
+      "native": "finish-step",
+      "member": "response.headers",
+      "why": "The provider's answer: its headers."
+    },
+    {
+      "id": "out-response-timestamp",
+      "native": "finish-step",
+      "member": "response.timestamp",
+      "why": "When the answer began."
+    },
+    {
+      "id": "out-finish-step-nocachetokens",
+      "native": "finish-step",
+      "member": "usage.inputTokenDetails.noCacheTokens",
+      "why": "Tokens that no cache was used for: the count less the cached ones."
+    },
+    {
+      "id": "out-finish-step-texttokens",
+      "native": "finish-step",
+      "member": "usage.outputTokenDetails.textTokens",
+      "why": "Tokens of the text: the count less those of the thinking."
+    },
+    {
+      "id": "out-finish-nocachetokens",
+      "native": "finish",
+      "member": "totalUsage.inputTokenDetails.noCacheTokens",
+      "why": "Tokens that no cache was used for: the count less the cached ones."
+    },
+    {
+      "id": "out-finish-texttokens",
+      "native": "finish",
+      "member": "totalUsage.outputTokenDetails.textTokens",
+      "why": "Tokens of the text: the count less those of the thinking."
+    },
+    {
+      "id": "out-file-uint8array",
+      "native": "file",
+      "member": "file.uint8Array",
+      "why": "The same bytes in another form."
+    },
+    {
+      "id": "out-file-text",
+      "native": "file",
+      "member": "file.text",
+      "why": "The same bytes as text."
+    },
+    {
+      "id": "out-file-providermetadata",
+      "native": "file",
+      "member": "file.providerMetadata",
+      "why": "In a stream the SDK never fills it. The part's own metadata goes out."
+    },
+    {
+      "id": "out-reasoning-file-uint8array",
+      "native": "reasoning-file",
+      "member": "file.uint8Array",
+      "why": "The same bytes in another form."
+    },
+    {
+      "id": "out-reasoning-file-text",
+      "native": "reasoning-file",
+      "member": "file.text",
+      "why": "The same bytes as text."
+    },
+    {
+      "id": "out-reasoning-file-providermetadata",
+      "native": "reasoning-file",
+      "member": "file.providerMetadata",
+      "why": "In a stream the SDK never fills it. The part's own metadata goes out."
+    },
+    {
+      "id": "out-thinking-start-item",
+      "native": "reasoning-start",
+      "member": "providerMetadata.*.itemId",
+      "why": "The end of the thinking has it, too.",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-thinking-delta-item",
+      "native": "reasoning-delta",
+      "member": "providerMetadata.*.itemId",
+      "why": "The end of the thinking has it, too.",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-tool-result-name",
+      "native": "tool-result",
+      "member": "toolName",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-result-title",
+      "native": "tool-result",
+      "member": "title",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-result-server",
+      "native": "tool-result",
+      "member": "toolMetadata.clientName",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-result-item",
+      "native": "tool-result",
+      "member": "providerMetadata.*.itemId",
+      "why": "No provider that we read takes it back from a result.",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-tool-error-name",
+      "native": "tool-error",
+      "member": "toolName",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-error-title",
+      "native": "tool-error",
+      "member": "title",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-error-server",
+      "native": "tool-error",
+      "member": "toolMetadata.clientName",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-error-item",
+      "native": "tool-error",
+      "member": "providerMetadata.*.itemId",
+      "why": "No provider that we read takes it back from a result.",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-denied-name",
+      "native": "tool-output-denied",
+      "member": "toolName",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-denied-dynamic",
+      "native": "tool-output-denied",
+      "member": "dynamic",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-result-ran",
+      "native": "tool-result",
+      "member": "providerExecuted",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-error-ran",
+      "native": "tool-error",
+      "member": "providerExecuted",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-tool-output-denied-ran",
+      "native": "tool-output-denied",
+      "member": "providerExecuted",
+      "why": "The call has it, too."
+    },
+    {
+      "id": "out-logprobs",
+      "native": "finish-step",
+      "member": "providerMetadata.openai.logprobs",
+      "why": "Word probabilities."
+    },
+    {
+      "id": "out-service-tier",
+      "native": "finish-step",
+      "member": "providerMetadata.openai.serviceTier",
+      "why": "The provider's price class."
+    },
+    {
+      "id": "out-step-metadata",
+      "native": "finish-step",
+      "position": "providerMetadata",
+      "why": "What a provider says of a whole step, such as its safety ratings, its own token counts, or what it did with the context. All of it stays here, but for Anthropic's reason to stop and what Google says of its search (section 1, and the pages as sources and citations). No notice tells of a new member either."
+    },
+    {
+      "id": "out-step-container",
+      "native": "finish-step",
+      "member": "providerMetadata.anthropic.container",
+      "why": "The container in which its code ran. Your app can take it from the SDK's own steps and give it to the next request as a setting; the SDK doesn't do that by itself.",
+      "goesBack": true,
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "out-step-responseid",
+      "native": "finish-step",
+      "member": "providerMetadata.openai.responseId",
+      "why": "The provider's id of the reply, for `previousResponseId`. Your app can take it from the SDK's own steps and give it to the next request as a setting; the SDK doesn't do that by itself.",
+      "goesBack": true,
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/openai 4.0.145"
+    },
+    {
+      "id": "out-step-interactionid",
+      "native": "finish-step",
+      "member": "providerMetadata.google.interactionId",
+      "why": "The id of the interaction, for `previousInteractionId`. Your app can take it from the SDK's own steps and give it to the next request as a setting; the SDK doesn't do that by itself.",
+      "goesBack": true,
+      "providers": [
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "out-retrieved-text",
+      "native": "finish-step",
+      "member": "providerMetadata.google.groundingMetadata.groundingChunks[].retrievedContext.text",
+      "why": "The text of a document that Google found."
+    },
+    {
+      "id": "out-running-tools",
+      "native": "finish-step",
+      "member": "runningToolResults",
+      "why": "What the model is told of a tool that goes on in the background: that it still runs. The SDK puts it into the messages itself.",
+      "goesBack": true,
+      "known": "source",
+      "readAt": "ai 7.1.21"
+    },
+    {
+      "id": "out-late-tools",
+      "native": "finish-step",
+      "member": "lateToolCallIds",
+      "why": "Which calls of earlier steps, whose tools went on in the background, had their result ready in this step."
+    },
+    {
+      "id": "out-tool-input-start-metadata",
+      "native": "tool-input-start",
+      "member": "providerMetadata",
+      "why": "The finished call has it, too."
+    },
+    {
+      "id": "out-tool-input-delta-metadata",
+      "native": "tool-input-delta",
+      "member": "providerMetadata",
+      "why": "The finished call has it, too."
+    },
+    {
+      "id": "out-tool-input-end-metadata",
+      "native": "tool-input-end",
+      "member": "providerMetadata",
+      "why": "The finished call has it, too."
+    },
+    {
+      "id": "out-mcp-tool-name",
+      "native": "tool-call",
+      "member": "toolMetadata.toolName",
+      "why": "The tool's name at its server. The call has the tool's name for your app."
+    },
+    {
+      "id": "out-mcp-hints",
+      "native": "tool-call",
+      "member": "toolMetadata.annotations",
+      "why": "What an MCP server says of its tool. Hints from outside, not to be trusted."
+    },
+    {
+      "id": "out-error-url",
+      "native": "error",
+      "member": "error.url",
+      "why": "The address that was asked."
+    },
+    {
+      "id": "out-error-requestbodyvalues",
+      "native": "error",
+      "member": "error.requestBodyValues",
+      "why": "The request to the provider."
+    },
+    {
+      "id": "out-error-responseheaders",
+      "native": "error",
+      "member": "error.responseHeaders",
+      "why": "The provider's answer."
+    },
+    {
+      "id": "out-error-responsebody",
+      "native": "error",
+      "member": "error.responseBody",
+      "why": "The provider's answer."
+    },
+    {
+      "id": "out-error-data",
+      "native": "error",
+      "member": "error.data",
+      "why": "The provider's answer."
+    },
+    {
+      "id": "out-error-cause",
+      "native": "error",
+      "member": "error.cause",
+      "why": "The error behind it."
+    },
+    {
+      "id": "out-caller-result",
+      "native": "tool-result",
+      "member": "providerMetadata.*.caller",
+      "why": "Says which program made the call.",
+      "goesBack": true,
+      "providers": [
+        "OpenAI",
+        "Anthropic"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/openai 4.0.145, @ai-sdk/anthropic 4.0.129",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-signature-call",
+      "native": "tool-call",
+      "member": "providerMetadata.*.signature",
+      "why": "Google's signature on a call in its Interactions API. A request goes without it.",
+      "goesBack": true,
+      "providers": [
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-signature-result",
+      "native": "tool-result",
+      "member": "providerMetadata.*.signature",
+      "why": "The same on a result.",
+      "goesBack": true,
+      "providers": [
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-interaction-thinking",
+      "native": "reasoning-end",
+      "member": "providerMetadata.*.interactionId",
+      "why": "The id of the interaction. A text has it, too.",
+      "goesBack": true,
+      "providers": [
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-interaction-call",
+      "native": "tool-call",
+      "member": "providerMetadata.*.interactionId",
+      "why": "The id of the interaction.",
+      "goesBack": true,
+      "providers": [
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-interaction-result",
+      "native": "tool-result",
+      "member": "providerMetadata.*.interactionId",
+      "why": "The id of the interaction.",
+      "goesBack": true,
+      "providers": [
+        "Google"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-server-name",
+      "native": "tool-call",
+      "member": "providerMetadata.*.serverName",
+      "why": "The MCP server that Anthropic reached.",
+      "goesBack": true,
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "source",
+      "readAt": "@ai-sdk/anthropic 4.0.129",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-details-thinking",
+      "native": "reasoning-end",
+      "member": "providerMetadata.*.reasoning_details",
+      "why": "OpenRouter's own form of the thinking.",
+      "goesBack": true,
+      "providers": [
+        "OpenRouter"
+      ],
+      "known": "source",
+      "readAt": "@openrouter/ai-sdk-provider",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-details-call",
+      "native": "tool-call",
+      "member": "providerMetadata.*.reasoning_details",
+      "why": "The same on a call.",
+      "goesBack": true,
+      "providers": [
+        "OpenRouter"
+      ],
+      "known": "source",
+      "readAt": "@openrouter/ai-sdk-provider",
+      "note": "With `carryOriginal: true` it goes out all the same."
+    },
+    {
+      "id": "out-details-step",
+      "native": "finish-step",
+      "member": "providerMetadata.*.reasoning_details",
+      "why": "The same at the end of a step.",
+      "goesBack": true,
+      "providers": [
+        "OpenRouter"
+      ],
+      "known": "source",
+      "readAt": "@openrouter/ai-sdk-provider"
+    },
+    {
+      "id": "out-annotations-step",
+      "native": "finish-step",
+      "member": "providerMetadata.*.annotations",
+      "why": "What OpenRouter read out of a file.",
+      "goesBack": true,
+      "providers": [
+        "OpenRouter"
+      ],
+      "known": "source",
+      "readAt": "@openrouter/ai-sdk-provider"
+    }
+  ],
+  "onRequest": [
+    {
+      "id": "ask-error",
+      "option": "carryErrorText",
+      "native": "error",
+      "member": "error",
+      "what": "Why a run or a reply failed",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "turn.error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-tool-error",
+      "option": "carryErrorText",
+      "native": "tool-error",
+      "member": "error",
+      "what": "Why a tool failed",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "errorText"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-invalid-call",
+      "option": "carryErrorText",
+      "native": "tool-call",
+      "member": "error",
+      "what": "Why a call can't be read",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.vercel.invalid-tool-call",
+            "error"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-hosted-mcp",
+      "option": "carryErrorText",
+      "native": "tool-result",
+      "member": "output.error",
+      "what": "Why a tool that the provider runs failed, by its result",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "errorText"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "structuredContent.error"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "instead": {
+            "says": "the result as text, with the fixed text in it"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-cost-text-start",
+      "option": "carryCost",
+      "native": "text-start",
+      "member": "providerMetadata.*",
+      "what": "What a reply cost, by a member that is named as a cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "providerMetadata.*.*"
+          ]
+        }
+      ],
+      "named": "(^|_)cost(?![a-z])|[a-z0-9]Cost(?![a-z])",
+      "alsoFrom": [
+        "the provider's own answer, with the SDK's `includeRawChunks`"
+      ]
+    },
+    {
+      "id": "ask-cost-text-delta",
+      "option": "carryCost",
+      "native": "text-delta",
+      "member": "providerMetadata.*",
+      "what": "What a reply cost, by a member that is named as a cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "text.delta",
+            "providerMetadata.*.*"
+          ]
+        }
+      ],
+      "named": "(^|_)cost(?![a-z])|[a-z0-9]Cost(?![a-z])",
+      "alsoFrom": [
+        "the provider's own answer, with the SDK's `includeRawChunks`"
+      ]
+    },
+    {
+      "id": "ask-cost-text-end",
+      "option": "carryCost",
+      "native": "text-end",
+      "member": "providerMetadata.*",
+      "what": "What a reply cost, by a member that is named as a cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "text.end",
+            "providerMetadata.*.*"
+          ]
+        }
+      ],
+      "named": "(^|_)cost(?![a-z])|[a-z0-9]Cost(?![a-z])",
+      "alsoFrom": [
+        "the provider's own answer, with the SDK's `includeRawChunks`"
+      ]
+    },
+    {
+      "id": "ask-cost-source",
+      "option": "carryCost",
+      "native": "source",
+      "member": "providerMetadata.*",
+      "what": "What a reply cost, by a member that is named as a cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "source",
+            "providerMetadata.*.*"
+          ]
+        }
+      ],
+      "named": "(^|_)cost(?![a-z])|[a-z0-9]Cost(?![a-z])",
+      "alsoFrom": [
+        "the provider's own answer, with the SDK's `includeRawChunks`"
+      ]
+    },
+    {
+      "id": "ask-cost-file",
+      "option": "carryCost",
+      "native": "file",
+      "member": "providerMetadata.*",
+      "what": "What a reply cost, by a member that is named as a cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "content.block",
+            "block.providerMetadata.*.*"
+          ]
+        }
+      ],
+      "named": "(^|_)cost(?![a-z])|[a-z0-9]Cost(?![a-z])",
+      "alsoFrom": [
+        "the provider's own answer, with the SDK's `includeRawChunks`"
+      ]
+    },
+    {
+      "id": "ask-cost-custom",
+      "option": "carryCost",
+      "native": "custom",
+      "member": "providerMetadata.*",
+      "what": "What a reply cost, by a member that is named as a cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "ext.vercel.frame",
+            "frame.providerMetadata.*.*"
+          ]
+        }
+      ],
+      "named": "(^|_)cost(?![a-z])|[a-z0-9]Cost(?![a-z])",
+      "alsoFrom": [
+        "the provider's own answer, with the SDK's `includeRawChunks`"
+      ]
+    },
+    {
+      "id": "ask-summary",
+      "option": "carrySummary",
+      "native": "text-delta",
+      "member": "text",
+      "what": "The summary that stands for earlier messages (Anthropic)",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "content.block",
+            "block.text"
+          ],
+          "instead": {
+            "says": "a block of the type `compaction` without a text"
+          }
+        }
+      ],
+      "leavesWithIt": [
+        [
+          "content.block",
+          "block.opaque.value"
+        ]
+      ]
+    },
+    {
+      "id": "ask-tool-list",
+      "option": "carryToolList",
+      "native": "custom",
+      "member": "providerMetadata.anthropic.tools",
+      "what": "Every tool that a connected server offers, with its description",
+      "holds": "object",
+      "places": [
+        {
+          "at": [
+            "ext.vercel.frame",
+            "frame.providerMetadata.anthropic.tools"
+          ],
+          "instead": {
+            "says": "the list's sign, with the server's name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-part",
+      "option": "carryOriginal",
+      "native": "<TextStreamPart>",
+      "what": "A part that this version doesn't know",
+      "holds": "object",
+      "places": [
+        {
+          "at": [
+            "ext.vercel.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only its name, in `name`"
+          }
+        }
+      ],
+      "alsoFrom": [
+        "what else you turn on: an original can hold a provider's own words"
+      ]
+    },
+    {
+      "id": "ask-member",
+      "option": "carryOriginal",
+      "native": "<TextStreamPart>",
+      "member": "providerMetadata.*",
+      "what": "A member that a provider added, and of a thinking, a call or a result everything in the metadata",
+      "holds": "object",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "text.delta",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "text.end",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "reasoning.delta",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "reasoning.end",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "tool.args.assembled",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "source",
+            "providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "content.block",
+            "block.providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        },
+        {
+          "at": [
+            "ext.vercel.frame",
+            "frame.providerMetadata.*.*"
+          ],
+          "instead": {
+            "says": "nothing there; a notice tells the member's name"
+          }
+        }
+      ]
+    }
+  ],
+  "goesBack": [
+    {
+      "id": "back-item-id",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "text.delta",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "text.end",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "reasoning.end",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "content.block",
+          "block._meta[\"vercel/itemId\"]"
+        ]
+      ],
+      "name": "itemId",
+      "providers": [
+        "OpenAI",
+        "Azure",
+        "xAI"
+      ],
+      "anyName": true,
+      "known": "recorded",
+      "readAt": "@ai-sdk/openai 4.0.145, @ai-sdk/xai 5.0.70"
+    },
+    {
+      "id": "back-phase",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.*.phase"
+        ],
+        [
+          "text.delta",
+          "providerMetadata.*.phase"
+        ],
+        [
+          "text.end",
+          "providerMetadata.*.phase"
+        ]
+      ],
+      "name": "phase",
+      "providers": [
+        "OpenAI",
+        "Azure"
+      ],
+      "anyName": true,
+      "known": "recorded",
+      "readAt": "@ai-sdk/openai 4.0.145"
+    },
+    {
+      "id": "back-sealed-reasoning",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "reasoningEncryptedContent",
+      "providers": [
+        "OpenAI",
+        "Azure",
+        "xAI"
+      ],
+      "anyName": true,
+      "known": "recorded",
+      "readAt": "@ai-sdk/openai 4.0.145, @ai-sdk/xai 5.0.70"
+    },
+    {
+      "id": "back-sealed-summary",
+      "places": [
+        [
+          "content.block",
+          "block.opaque.value"
+        ]
+      ],
+      "name": "encryptedContent",
+      "providers": [
+        "OpenAI",
+        "Azure"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/openai 4.0.145"
+    },
+    {
+      "id": "back-namespace",
+      "places": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.namespace"
+        ]
+      ],
+      "name": "namespace",
+      "providers": [
+        "OpenAI",
+        "Azure"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/openai 4.0.145"
+    },
+    {
+      "id": "back-caller",
+      "places": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.caller"
+        ]
+      ],
+      "name": "caller",
+      "providers": [
+        "OpenAI",
+        "Azure",
+        "Anthropic"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/openai 4.0.145, @ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "back-signature",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "signature",
+      "providers": [
+        "Anthropic"
+      ],
+      "anyName": true,
+      "known": "recorded",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "back-signature-others",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "signature",
+      "providers": [
+        "Google",
+        "Amazon Bedrock"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-redacted-data",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "redactedData",
+      "providers": [
+        "Anthropic",
+        "Amazon Bedrock"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "back-redacted-content",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "redactedContent",
+      "providers": [
+        "Amazon Bedrock"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/amazon-bedrock"
+    },
+    {
+      "id": "back-thought-signature",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.*.thoughtSignature"
+        ],
+        [
+          "text.delta",
+          "providerMetadata.*.thoughtSignature"
+        ],
+        [
+          "text.end",
+          "providerMetadata.*.thoughtSignature"
+        ],
+        [
+          "reasoning.opaque",
+          "value"
+        ],
+        [
+          "tool.args.assembled",
+          "signature"
+        ],
+        [
+          "tool.done",
+          "providerMetadata.*.thoughtSignature"
+        ]
+      ],
+      "name": "thoughtSignature",
+      "providers": [
+        "Google",
+        "Perplexity"
+      ],
+      "anyName": true,
+      "known": "recorded",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-interaction-id",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.*.interactionId"
+        ],
+        [
+          "text.delta",
+          "providerMetadata.*.interactionId"
+        ],
+        [
+          "text.end",
+          "providerMetadata.*.interactionId"
+        ]
+      ],
+      "name": "interactionId",
+      "providers": [
+        "Google"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-processing-id",
+      "places": [
+        [
+          "ext.vercel.frame",
+          "frame.providerMetadata.*.processingId"
+        ]
+      ],
+      "name": "processingId",
+      "providers": [
+        "Google"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-processing-call-id",
+      "places": [
+        [
+          "ext.vercel.frame",
+          "frame.providerMetadata.*.processingCallId"
+        ]
+      ],
+      "name": "processingCallId",
+      "providers": [
+        "Google"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-server-call-id",
+      "places": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.serverToolCallId"
+        ],
+        [
+          "tool.done",
+          "providerMetadata.*.serverToolCallId"
+        ]
+      ],
+      "name": "serverToolCallId",
+      "providers": [
+        "Google"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-server-type",
+      "places": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.serverToolType"
+        ],
+        [
+          "tool.done",
+          "providerMetadata.*.serverToolType"
+        ]
+      ],
+      "name": "serverToolType",
+      "providers": [
+        "Google"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/google 4.0.149"
+    },
+    {
+      "id": "back-citations",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.*.citations"
+        ],
+        [
+          "text.delta",
+          "providerMetadata.*.citations"
+        ],
+        [
+          "text.end",
+          "providerMetadata.*.citations"
+        ]
+      ],
+      "name": "citations",
+      "providers": [
+        "Anthropic"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "back-from",
+      "places": [
+        [
+          "ext.vercel.frame",
+          "frame.providerMetadata.*.from"
+        ]
+      ],
+      "name": "from",
+      "providers": [
+        "Anthropic"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "back-to",
+      "places": [
+        [
+          "ext.vercel.frame",
+          "frame.providerMetadata.*.to"
+        ]
+      ],
+      "name": "to",
+      "providers": [
+        "Anthropic"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "back-reasoning-details",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.*.reasoning_details"
+        ],
+        [
+          "text.delta",
+          "providerMetadata.*.reasoning_details"
+        ],
+        [
+          "text.end",
+          "providerMetadata.*.reasoning_details"
+        ]
+      ],
+      "name": "reasoning_details",
+      "providers": [
+        "OpenRouter"
+      ],
+      "anyName": true,
+      "known": "source",
+      "readAt": "@openrouter/ai-sdk-provider"
+    }
+  ],
+  "omissions": [
+    {
+      "item": "§8.0 item 53",
+      "what": "The signature of a request for approval"
+    },
+    {
+      "item": "§8.0 item 54",
+      "what": "The exact words of a failure, where a later part that is only passed on repeats them. The fixed text stands there. A message that your app adds during the run is not touched, nor a text like a code, up to 24 letters, digits, `_` and `-`"
+    },
+    {
+      "item": "§13.7",
+      "what": "A member named `__proto__`"
+    },
+    {
+      "item": "§13.10",
+      "what": "A token for credit that Anthropic gives with a refusal"
+    },
+    {
+      "item": "§13.21",
+      "what": "Known forms of keys, tokens and passwords in what a provider or the SDK wrote beside the answer. The ids by which calls, texts and messages are found stay as they are"
+    },
+    {
+      "item": "§13.21",
+      "what": "A value that its name says to be a credential, inside an object that goes back to a provider under any name"
+    },
+    {
+      "item": "§13.21",
+      "what": "An item id, or a reply's id, that is very long, or that a cleaner would change. It's left out whole, because a wrong id is worse than none",
+      "at": [
+        [
+          "message.metadata",
+          "metadata.responseId"
+        ],
+        [
+          "ext.vercel.frame",
+          "frame.providerMetadata.*.id"
+        ],
+        [
+          "text.start",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.itemId"
+        ],
+        [
+          "reasoning.end",
+          "providerMetadata.*.itemId"
+        ]
+      ]
+    },
+    {
+      "item": "§13.21",
+      "what": "In the provider's own answer: the credentials that a request gave it for an MCP server",
+      "at": [
+        [
+          "ext.vercel.frame",
+          "frame.rawValue"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0, On request",
+      "what": "On a call: a `caller` of the type `direct`. It says only that the model made the call itself. With `carryOriginal: true` it goes out",
+      "at": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.*.caller"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0, Members",
+      "what": "A member that this version doesn't know, in a place that isn't passed on itself: the `providerMetadata` of a step's end, a tool's `toolMetadata`, a `usage`, and beside the known members of a part. No notice tells of it"
+    }
+  ],
+  "failures": [
+    {
+      "id": "fail-run",
+      "kind": "A run or a reply fails",
+      "native": "error",
+      "member": "error",
+      "places": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-tool",
+      "kind": "A tool throws, or its MCP server can't be reached",
+      "native": "tool-error",
+      "member": "error",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool"
+    },
+    {
+      "id": "fail-call",
+      "kind": "The model calls a tool in a way that can't be read",
+      "native": "tool-call",
+      "member": "error",
+      "places": [
+        [
+          "ext.vercel.invalid-tool-call",
+          "error"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-hosted-mcp",
+      "kind": "A call to an MCP server that OpenAI runs",
+      "native": "tool-result",
+      "member": "output.error",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "structuredContent.error"
+        ],
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "its result has the type `call`, a `serverLabel` and an `error` that is not `null`; the call counts as failed. An `error` without a `message`, such as one that holds the tool's own answer, gives the fixed text on request, too",
+      "readAt": "@ai-sdk/openai 4.0.145"
+    },
+    {
+      "id": "fail-provider-tool",
+      "kind": "Another tool that the provider runs",
+      "native": "tool-result",
+      "member": "output",
+      "places": [
+        [
+          "tool.done",
+          "structuredContent.*"
+        ],
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "its result has `isError` or `is_error` as `true`, or a `type` that ends in `error`; if it only has an `error`, only the texts in that member",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "fail-program",
+      "kind": "A program that the provider runs",
+      "native": "tool-result",
+      "member": "output.stderr",
+      "places": [
+        [
+          "tool.done",
+          "structuredContent.stderr"
+        ],
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "what it printed; its exit code or outcome says that it ended badly, and the call counts as a success",
+      "readAt": "@ai-sdk/anthropic 4.0.129"
+    },
+    {
+      "id": "fail-app",
+      "kind": "Your app reports a failure",
+      "native": "__host_error__",
+      "member": "message",
+      "places": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "app's words",
+      "when": "`message` is a text. A thrown error there gets the fixed text"
+    },
+    {
+      "id": "fail-subagent",
+      "kind": "A subagent fails",
+      "none": true
+    }
+  ],
+  "ownWords": [
+    {
+      "text": "Failed to download a file: HTTP <status>",
+      "when": "A file for the model could not be loaded. Without a status, only the first part."
+    },
+    {
+      "text": "The agent reached its step limit.",
+      "when": "The run ended at the limit you made with `stepLimit()`."
+    },
+    {
+      "text": "provider error",
+      "when": "The run ended with an error, and the SDK gave none."
+    },
+    {
+      "text": "normalizer error",
+      "when": "This package failed on a part. The run goes on."
+    },
+    {
+      "text": "A report of the app can't be read.",
+      "when": "Your app pushed a report in a wrong form."
+    },
+    {
+      "text": "Unknown error",
+      "when": "With the option on: an error that nobody can read."
+    },
+    {
+      "text": "host iteration error",
+      "when": "Your app reported a failure without a text."
+    }
+  ],
+  "sentences": [],
+  "removed": [
+    "known forms of keys, tokens and passwords"
+  ],
+  "notReached": [
+    {
+      "at": [
+        "ext.vercel.frame",
+        "frame.rawValue"
+      ],
+      "why": "The provider's own answer, which your app turned on.",
+      "do": "Leave `includeRawChunks` off if a client may not read all of it."
+    },
+    {
+      "at": [
+        "tool.done",
+        "content"
+      ],
+      "why": "What a tool itself returns as its failure is the tool's answer. Out of a failed result of an MCP server or of a provider's tool, known forms of keys are taken. What your own tool returns goes out as it is, a key in it too.",
+      "do": "Word that text for your clients in your tool, and keep keys out of it."
+    }
+  ],
+  "sets": {
+    "goes back": [
+      "itemId",
+      "phase",
+      "reasoningEncryptedContent",
+      "encryptedContent",
+      "namespace",
+      "thoughtSignature",
+      "signature",
+      "interactionId",
+      "processingId",
+      "processingCallId",
+      "serverToolCallId",
+      "serverToolType",
+      "redactedData",
+      "redactedContent",
+      "serverName",
+      "caller",
+      "citations",
+      "from",
+      "to",
+      "reasoning_details"
+    ],
+    "openai metadata": [
+      "annotations[].type",
+      "annotations[].file_id",
+      "annotations[].filename",
+      "annotations[].index",
+      "annotations[].container_id",
+      "annotations[].start_index",
+      "annotations[].end_index",
+      "annotations[].url",
+      "annotations[].title",
+      "type",
+      "fileId",
+      "containerId",
+      "index"
+    ],
+    "anthropic metadata": [
+      "type",
+      "fileId",
+      "requestId",
+      "pageAge",
+      "citedText",
+      "encryptedIndex",
+      "startPageNumber",
+      "endPageNumber",
+      "startCharIndex",
+      "endCharIndex",
+      "cited_text",
+      "encrypted_index",
+      "url",
+      "title",
+      "source",
+      "file_id",
+      "document_index",
+      "document_title",
+      "search_result_index",
+      "start_char_index",
+      "end_char_index",
+      "start_page_number",
+      "end_page_number",
+      "start_block_index",
+      "end_block_index",
+      "id",
+      "model",
+      "usage.input_tokens",
+      "usage.output_tokens",
+      "usage.cache_creation_input_tokens",
+      "usage.cache_read_input_tokens",
+      "usage.service_tier",
+      "usage.inference_geo",
+      "usage.speed",
+      "usage.output_tokens_details.thinking_tokens",
+      "usage.iterations[].type",
+      "usage.iterations[].model",
+      "usage.iterations[].input_tokens",
+      "usage.iterations[].output_tokens",
+      "usage.iterations[].cache_creation_input_tokens",
+      "usage.iterations[].cache_read_input_tokens",
+      "usage.iterations[].cache_creation.ephemeral_5m_input_tokens",
+      "usage.iterations[].cache_creation.ephemeral_1h_input_tokens",
+      "usage.cache_creation.ephemeral_5m_input_tokens",
+      "usage.cache_creation.ephemeral_1h_input_tokens",
+      "usage.server_tool_use.web_search_requests",
+      "usage.server_tool_use.web_fetch_requests"
+    ],
+    "google metadata": [
+      "thought",
+      "promptFeedback.blockReason"
+    ],
+    "cohere metadata": [
+      "start",
+      "end",
+      "text",
+      "sources[].type",
+      "sources[].id",
+      "sources[].document",
+      "sources[].tool_output",
+      "citationType"
+    ],
+    "perplexity metadata": [
+      "resultId",
+      "snippet",
+      "date",
+      "lastUpdated",
+      "source"
+    ],
+    "openrouter metadata": [
+      "content",
+      "startIndex",
+      "endIndex",
+      "annotations[].type",
+      "annotations[].file.hash",
+      "annotations[].file.name",
+      "annotations[].file.content"
+    ],
+    "provider metadata": [
+      {
+        "set": "goes back",
+        "at": ".*"
+      },
+      {
+        "set": "openai metadata",
+        "at": "openai"
+      },
+      {
+        "set": "openai metadata",
+        "at": "azure"
+      },
+      {
+        "set": "anthropic metadata",
+        "at": "anthropic"
+      },
+      {
+        "set": "google metadata",
+        "at": "google"
+      },
+      {
+        "set": "google metadata",
+        "at": "googleVertex"
+      },
+      {
+        "set": "google metadata",
+        "at": "vertex"
+      },
+      {
+        "set": "cohere metadata",
+        "at": "cohere"
+      },
+      {
+        "set": "perplexity metadata",
+        "at": "perplexity"
+      },
+      {
+        "set": "openrouter metadata",
+        "at": "openrouter"
+      }
+    ]
+  }
+}

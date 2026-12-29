@@ -1,0 +1,5251 @@
+{
+  "form": 1,
+  "framework": "the Claude Agent SDK (`@anthropic-ai/claude-agent-sdk`)",
+  "readAt": "0.3.358",
+  "errorTextOption": "carryErrorText",
+  "kinds": [
+    {
+      "id": "kind-frame",
+      "native": "<SDKMessage>",
+      "member": "type",
+      "unit": "event"
+    },
+    {
+      "id": "kind-system",
+      "native": "system",
+      "member": "subtype",
+      "unit": "event"
+    },
+    {
+      "id": "kind-stream",
+      "native": "stream_event",
+      "member": "event.type",
+      "unit": "event"
+    },
+    {
+      "id": "kind-block",
+      "native": "assistant",
+      "member": "message.content[].type",
+      "unit": "part"
+    },
+    {
+      "id": "kind-user-part",
+      "native": "user",
+      "member": "message.content[].type",
+      "unit": "part"
+    }
+  ],
+  "values": [
+    {
+      "native": "result",
+      "member": "stop_reason",
+      "goesTo": [
+        "turn.done",
+        "finishReasonRaw"
+      ]
+    },
+    {
+      "native": "result",
+      "member": "terminal_reason",
+      "goesTo": [
+        "ext.anthropic.result-meta",
+        "terminalReason"
+      ]
+    },
+    {
+      "native": "result",
+      "member": "subtype",
+      "goesTo": [
+        "turn.error",
+        "code"
+      ]
+    },
+    {
+      "native": "assistant",
+      "member": "error",
+      "goesTo": [
+        "turn.error",
+        "code"
+      ]
+    },
+    {
+      "native": "system/task_notification",
+      "member": "status",
+      "goesTo": [
+        "tool.late.result",
+        "statusRaw"
+      ]
+    }
+  ],
+  "carried": [
+    {
+      "id": "frame-background-tasks-changed",
+      "native": "system/background_tasks_changed",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "background_tasks_changed",
+      "members": [
+        "type",
+        "subtype",
+        "tasks[].task_id",
+        "tasks[].run_id",
+        "tasks[].tool_use_id",
+        "tasks[].task_type",
+        "tasks[].subagent_type",
+        "tasks[].description",
+        "tasks[].parent_task_id",
+        "tasks[].ambient",
+        "tasks[].skip_transcript",
+        "tasks[].start_time",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-files-persisted",
+      "native": "system/files_persisted",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "files_persisted",
+      "members": [
+        "type",
+        "subtype",
+        "files[].filename",
+        "files[].file_id",
+        "failed[].filename",
+        "processed_at",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-hook-progress",
+      "native": "system/hook_progress",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "hook_progress",
+      "members": [
+        "type",
+        "subtype",
+        "hook_id",
+        "hook_name",
+        "hook_event",
+        "stdout",
+        "stderr",
+        "output",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-hook-response",
+      "native": "system/hook_response",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "hook_response",
+      "members": [
+        "type",
+        "subtype",
+        "hook_id",
+        "hook_name",
+        "hook_event",
+        "stdout",
+        "stderr",
+        "output",
+        "exit_code",
+        "outcome",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-local-command-output",
+      "native": "system/local_command_output",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "local_command_output",
+      "members": [
+        "type",
+        "subtype",
+        "content",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-memory-recall",
+      "native": "system/memory_recall",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "memory_recall",
+      "members": [
+        "type",
+        "subtype",
+        "mode",
+        "memories[].scope",
+        "memories[].content",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-mirror-error",
+      "native": "system/mirror_error",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "mirror_error",
+      "members": [
+        "type",
+        "subtype",
+        "key.sessionId",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-model-refusal-fallback",
+      "native": "system/model_refusal_fallback",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "model_refusal_fallback",
+      "members": [
+        "type",
+        "subtype",
+        "trigger",
+        "direction",
+        "scope",
+        "original_model",
+        "fallback_model",
+        "request_id",
+        "api_refusal_category",
+        "api_refusal_explanation",
+        "retracted_message_uuids",
+        "refused_user_message_uuid",
+        "content",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-model-refusal-no-fallback",
+      "native": "system/model_refusal_no_fallback",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "model_refusal_no_fallback",
+      "members": [
+        "type",
+        "subtype",
+        "original_model",
+        "request_id",
+        "api_refusal_category",
+        "api_refusal_explanation",
+        "refused_user_message_uuid",
+        "content",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-notification",
+      "native": "system/notification",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "notification",
+      "members": [
+        "type",
+        "subtype",
+        "key",
+        "text",
+        "priority",
+        "color",
+        "timeout_ms",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-permission-check-status",
+      "native": "system/permission_check_status",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "permission_check_status",
+      "members": [
+        "type",
+        "subtype",
+        "tool_use_id",
+        "status",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-session-writes-lost",
+      "native": "system/session_writes_lost",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "session_writes_lost",
+      "members": [
+        "type",
+        "subtype",
+        "error_code",
+        "lost",
+        "transcript_session_ids",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-status",
+      "native": "system/status",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "status",
+      "members": [
+        "type",
+        "subtype",
+        "status",
+        "compact_result",
+        "compact_output_chars",
+        "user_message_uuids",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-task-notification",
+      "native": "system/task_notification",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "task_notification",
+      "members": [
+        "type",
+        "subtype",
+        "task_id",
+        "run_id",
+        "tool_use_id",
+        "task_type",
+        "subagent_type",
+        "description",
+        "parent_task_id",
+        "ambient",
+        "skip_transcript",
+        "status",
+        "reason",
+        "summary",
+        "usage.total_tokens",
+        "usage.tool_uses",
+        "usage.duration_ms",
+        "duration_ms",
+        "resource_links",
+        "report_message_uuids",
+        "summary_is_report",
+        "owned_by_subagent",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-task-progress",
+      "native": "system/task_progress",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "task_progress",
+      "members": [
+        "type",
+        "subtype",
+        "task_id",
+        "run_id",
+        "tool_use_id",
+        "task_type",
+        "subagent_type",
+        "description",
+        "parent_task_id",
+        "ambient",
+        "skip_transcript",
+        "usage.total_tokens",
+        "usage.tool_uses",
+        "usage.duration_ms",
+        "last_tool_name",
+        "summary",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-task-started",
+      "native": "system/task_started",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "task_started",
+      "members": [
+        "type",
+        "subtype",
+        "task_id",
+        "run_id",
+        "tool_use_id",
+        "task_type",
+        "subagent_type",
+        "description",
+        "parent_task_id",
+        "ambient",
+        "skip_transcript",
+        "is_backgrounded",
+        "spawn_depth",
+        "workflow_name",
+        "prompt",
+        "owned_by_subagent",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-task-updated",
+      "native": "system/task_updated",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "task_updated",
+      "members": [
+        "type",
+        "subtype",
+        "task_id",
+        "run_id",
+        "patch.status",
+        "patch.description",
+        "patch.end_time",
+        "patch.total_paused_ms",
+        "patch.is_backgrounded",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-thinking-tokens",
+      "native": "system/thinking_tokens",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "thinking_tokens",
+      "members": [
+        "type",
+        "subtype",
+        "estimated_tokens",
+        "estimated_tokens_delta",
+        "user_message_uuid",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-auth-status",
+      "native": "auth_status",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "auth_status",
+      "members": [
+        "type",
+        "isAuthenticating",
+        "output",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-command-lifecycle",
+      "native": "command_lifecycle",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "command_lifecycle",
+      "members": [
+        "type",
+        "command_uuid",
+        "state",
+        "idle",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-conversation-reset",
+      "native": "conversation_reset",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "conversation_reset",
+      "members": [
+        "type",
+        "new_conversation_id",
+        "trigger",
+        "user_message_uuid",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-prompt-suggestion",
+      "native": "prompt_suggestion",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "prompt_suggestion",
+      "members": [
+        "type",
+        "suggestion",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-use-summary",
+      "native": "tool_use_summary",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "tool_use_summary",
+      "members": [
+        "type",
+        "summary",
+        "preceding_tool_use_ids",
+        {
+          "set": "every frame"
+        }
+      ]
+    },
+    {
+      "id": "frame-user",
+      "native": "user",
+      "in": [
+        "ext.anthropic.frame",
+        "frame"
+      ],
+      "frameKind": "user",
+      "members": [
+        "type",
+        "isReplay",
+        "isSynthetic",
+        "message.role",
+        "message.content[].text",
+        "priority",
+        "origin.kind",
+        "origin.server",
+        "origin.from",
+        "origin.fromMode",
+        "origin.name",
+        "origin.fromSession",
+        "origin.senderTaskId",
+        "origin.body",
+        "origin.verifiedPeerPid",
+        "origin.subkind",
+        "origin.fireReason",
+        "origin.runId",
+        "origin.producer",
+        "origin.taskKind",
+        "shouldQuery",
+        "pasted_content",
+        "inline_pastes",
+        "file_attachments",
+        "agent_id",
+        "subagent_type",
+        "task_description",
+        "hook_feedback.event",
+        "hook_feedback.text_at",
+        {
+          "set": "every frame"
+        },
+        {
+          "set": "subagent report",
+          "at": "tool_use_result"
+        },
+        "tool_use_result.outputFile",
+        "tool_use_result.canReadOutputFile",
+        "tool_use_result.content",
+        "tool_use_result.prompt",
+        {
+          "set": "note on a tool result",
+          "at": "tool_result_meta[]"
+        }
+      ],
+      "except": "the text, where Claude Code marks the message as its own (`isSynthetic`): that is on request",
+      "note": "Only a message without a tool's result, which Claude Code adds in the user's place. A picture or a document in it goes out whole; a part of an unknown kind leaves a notice. Marks that Claude Code itself sets on a message, such as who wrote it, are passed on as they are; don't rely on them."
+    },
+    {
+      "id": "message-user-message-uuid",
+      "native": "assistant",
+      "member": "user_message_uuid",
+      "in": [
+        "turn.start",
+        "trigger.ref"
+      ],
+      "alsoIn": [
+        [
+          "text.start",
+          "_meta.user_message_uuid"
+        ],
+        [
+          "reasoning.start",
+          "_meta.user_message_uuid"
+        ],
+        [
+          "message.metadata",
+          "metadata.user_message_uuid"
+        ]
+      ]
+    },
+    {
+      "id": "message-resume-reason",
+      "native": "assistant",
+      "member": "resume_reason",
+      "in": [
+        "text.start",
+        "_meta.resume_reason"
+      ],
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.resume_reason"
+        ],
+        [
+          "message.metadata",
+          "metadata.resume_reason"
+        ]
+      ]
+    },
+    {
+      "id": "message-supersedes",
+      "native": "assistant",
+      "member": "supersedes",
+      "in": [
+        "text.start",
+        "_meta.supersedes"
+      ],
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.supersedes"
+        ],
+        [
+          "message.metadata",
+          "metadata.supersedes"
+        ]
+      ]
+    },
+    {
+      "id": "message-context-usage",
+      "native": "assistant",
+      "member": "context_usage",
+      "in": [
+        "text.start",
+        "_meta.context_usage"
+      ],
+      "members": [
+        "model",
+        "total_tokens",
+        "raw_max_tokens",
+        "percentage",
+        "over_limit.tokens_over",
+        "over_limit.kind",
+        "categories[].id",
+        "categories[].name",
+        "categories[].tokens",
+        "categories[].kind"
+      ],
+      "note": "The answer to `/context` in numbers.",
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.context_usage"
+        ],
+        [
+          "message.metadata",
+          "metadata.context_usage"
+        ]
+      ]
+    },
+    {
+      "id": "message-advisor-model",
+      "native": "assistant",
+      "member": "advisor_model",
+      "in": [
+        "text.start",
+        "_meta.advisor_model"
+      ],
+      "note": "The model of an advisor, if it wrote this message.",
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.advisor_model"
+        ],
+        [
+          "message.metadata",
+          "metadata.advisor_model"
+        ]
+      ]
+    },
+    {
+      "id": "message-attribution-agent",
+      "native": "assistant",
+      "member": "attribution_agent",
+      "in": [
+        "text.start",
+        "_meta.attribution_agent"
+      ],
+      "note": "The name of the agent that made the request.",
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.attribution_agent"
+        ],
+        [
+          "message.metadata",
+          "metadata.attribution_agent"
+        ]
+      ]
+    },
+    {
+      "id": "end-stop-reason-failed",
+      "native": "result",
+      "member": "stop_reason",
+      "in": [
+        "ext.anthropic.result-meta",
+        "stopReason"
+      ],
+      "note": "Of a run that failed or was stopped. Of any other it is the `finishReasonRaw` of the turn's end."
+    },
+    {
+      "id": "message-api-error",
+      "native": "assistant",
+      "member": "api_error",
+      "in": [
+        "text.start",
+        "_meta.api_error"
+      ],
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.api_error"
+        ],
+        [
+          "message.metadata",
+          "metadata.api_error"
+        ]
+      ]
+    },
+    {
+      "id": "message-api-error-code",
+      "native": "assistant",
+      "member": "api_error_code",
+      "in": [
+        "text.start",
+        "_meta.api_error_code"
+      ],
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.api_error_code"
+        ],
+        [
+          "message.metadata",
+          "metadata.api_error_code"
+        ]
+      ]
+    },
+    {
+      "id": "message-api-error-params",
+      "native": "assistant",
+      "member": "api_error_params",
+      "in": [
+        "text.start",
+        "_meta.api_error_params"
+      ],
+      "members": [
+        "effort",
+        "provider",
+        "remedy",
+        "media",
+        "media_reason",
+        "plan_limit_line",
+        "stream_cut_line",
+        "largest_part",
+        "cut",
+        "hold_wording",
+        "hold_admin_required",
+        "hold_url",
+        "launcher_helper",
+        "refusal",
+        "body_kind",
+        "context_full",
+        {
+          "set": "plan limits",
+          "at": "rate_limit_info"
+        }
+      ],
+      "note": "What Claude Code says of a failed request, without the server's words.",
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.api_error_params"
+        ],
+        [
+          "message.metadata",
+          "metadata.api_error_params"
+        ]
+      ]
+    },
+    {
+      "id": "message-stop-details",
+      "native": "assistant",
+      "member": "message.stop_details",
+      "in": [
+        "turn.done",
+        "messageMetadata.stop_details"
+      ],
+      "members": [
+        "type",
+        "category",
+        "explanation",
+        "recommended_model",
+        "fallback_has_prefill_claim",
+        "resumption.type",
+        "fallbacks[].model"
+      ],
+      "note": "Why a reply was refused."
+    },
+    {
+      "id": "stream-ttft-ms",
+      "native": "stream_event",
+      "member": "ttft_ms",
+      "in": [
+        "message.metadata",
+        "metadata.ttft_ms"
+      ]
+    },
+    {
+      "id": "stream-user-message-uuid",
+      "native": "stream_event",
+      "member": "user_message_uuid",
+      "in": [
+        "turn.start",
+        "trigger.ref"
+      ],
+      "alsoIn": [
+        [
+          "message.metadata",
+          "metadata.user_message_uuid"
+        ]
+      ]
+    },
+    {
+      "id": "stream-resume-reason",
+      "native": "stream_event",
+      "member": "resume_reason",
+      "in": [
+        "message.metadata",
+        "metadata.resume_reason"
+      ]
+    },
+    {
+      "id": "result-subagent-report",
+      "native": "user/tool_result",
+      "member": "tool_use_result",
+      "in": [
+        "tool.done",
+        "_meta[\"anthropic/agentOutput\"]"
+      ],
+      "members": [
+        {
+          "set": "subagent report"
+        }
+      ],
+      "note": "Only of a subagent's result. The data of Claude Code's other tools stays on your server."
+    },
+    {
+      "id": "result-note",
+      "native": "user/tool_result",
+      "member": "tool_result_meta[]",
+      "in": [
+        "tool.done",
+        "_meta[\"anthropic/toolResultMeta\"]"
+      ],
+      "members": [
+        {
+          "set": "note on a tool result"
+        }
+      ],
+      "note": "Claude Code's note on why a call was refused, cut off or could not run."
+    },
+    {
+      "id": "result-resource-links",
+      "native": "user/tool_result",
+      "member": "tool_use_result.resourceLinks",
+      "in": [
+        "tool.done",
+        "_meta[\"anthropic/resourceLinks\"]"
+      ]
+    },
+    {
+      "id": "denied-decision-reason-type",
+      "native": "system/permission_denied",
+      "member": "decision_reason_type",
+      "in": [
+        "tool.done",
+        "_meta[\"anthropic/permissionDenied\"].decisionReasonType"
+      ]
+    },
+    {
+      "id": "denied-decision-reason",
+      "native": "system/permission_denied",
+      "member": "decision_reason",
+      "in": [
+        "tool.done",
+        "_meta[\"anthropic/permissionDenied\"].decisionReason"
+      ]
+    },
+    {
+      "id": "denied-agent-id",
+      "native": "system/permission_denied",
+      "member": "agent_id",
+      "in": [
+        "tool.done",
+        "_meta[\"anthropic/permissionDenied\"].agentId"
+      ]
+    },
+    {
+      "id": "block-web-search-tool-result",
+      "native": "assistant/web_search_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-web-fetch-tool-result",
+      "native": "assistant/web_fetch_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-advisor-tool-result",
+      "native": "assistant/advisor_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-code-execution-tool-result",
+      "native": "assistant/code_execution_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-bash-code-execution-tool-result",
+      "native": "assistant/bash_code_execution_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-text-editor-code-execution-tool-result",
+      "native": "assistant/text_editor_code_execution_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-tool-search-tool-result",
+      "native": "assistant/tool_search_tool_result",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6."
+    },
+    {
+      "id": "block-container-upload",
+      "native": "assistant/container_upload",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "As it came."
+    },
+    {
+      "id": "block-fallback",
+      "native": "assistant/fallback",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "As it came."
+    },
+    {
+      "id": "block-mcp-tool-listing",
+      "native": "assistant/mcp_tool_listing",
+      "position": "message.content[]",
+      "in": [
+        "content.block",
+        "block.raw"
+      ],
+      "note": "As it came."
+    },
+    {
+      "id": "result-parts",
+      "native": "user/tool_result",
+      "position": "message.content[].content[]",
+      "in": [
+        "tool.done",
+        "content[].raw"
+      ],
+      "author": "tool",
+      "note": "Parts of the types `search_result`, `document`, `tool_reference`, `browser_state`, `tool_addition`, `tool_removal`, `audio`. A part of a type that this version doesn't know goes out the same way from your own tool, less known forms of keys from an MCP server outside your process, and leaves a notice from a built-in tool of Claude Code. A text, a picture, a resource and a link to one have blocks of their own."
+    },
+    {
+      "id": "end-fast-mode-disabled-reason",
+      "native": "result",
+      "member": "fast_mode_disabled_reason",
+      "in": [
+        "ext.anthropic.result-meta",
+        "fastModeDisabledReason"
+      ]
+    },
+    {
+      "id": "end-user-message-uuid",
+      "native": "result",
+      "member": "user_message_uuid",
+      "in": [
+        "ext.anthropic.result-meta",
+        "userMessageUuid"
+      ]
+    },
+    {
+      "id": "end-resume-reason",
+      "native": "result",
+      "member": "resume_reason",
+      "in": [
+        "ext.anthropic.result-meta",
+        "resumeReason"
+      ]
+    },
+    {
+      "id": "end-queued-turn-count",
+      "native": "result",
+      "member": "queued_turn_count",
+      "in": [
+        "ext.anthropic.result-meta",
+        "queuedTurnCount"
+      ]
+    },
+    {
+      "id": "end-result-index",
+      "native": "result",
+      "member": "result_index",
+      "in": [
+        "ext.anthropic.result-meta",
+        "resultIndex"
+      ]
+    },
+    {
+      "id": "end-local-command",
+      "native": "result",
+      "member": "local_command",
+      "in": [
+        "ext.anthropic.result-meta",
+        "localCommand"
+      ]
+    },
+    {
+      "id": "end-api-error-status",
+      "native": "result",
+      "member": "api_error_status",
+      "in": [
+        "ext.anthropic.result-meta",
+        "apiErrorStatus"
+      ]
+    },
+    {
+      "id": "end-api-error-code",
+      "native": "result",
+      "member": "api_error_code",
+      "in": [
+        "ext.anthropic.result-meta",
+        "apiErrorCode"
+      ]
+    },
+    {
+      "id": "end-startup-failure-reason",
+      "native": "result",
+      "member": "startup_failure_reason",
+      "in": [
+        "ext.anthropic.result-meta",
+        "startupFailureReason"
+      ]
+    },
+    {
+      "id": "end-deferred-tool-use",
+      "native": "result",
+      "member": "deferred_tool_use",
+      "in": [
+        "ext.anthropic.result-meta",
+        "deferredToolUse"
+      ],
+      "members": [
+        "id",
+        "name",
+        "input"
+      ],
+      "note": "The call that a hook paused, with its arguments whole."
+    },
+    {
+      "id": "end-origin",
+      "native": "result",
+      "member": "origin",
+      "in": [
+        "ext.anthropic.result-meta",
+        "origin"
+      ],
+      "members": [
+        "kind",
+        "server",
+        "from",
+        "fromMode",
+        "name",
+        "fromSession",
+        "senderTaskId",
+        "body",
+        "verifiedPeerPid",
+        "subkind",
+        "fireReason",
+        "runId",
+        "producer",
+        "taskKind"
+      ]
+    },
+    {
+      "id": "end-subagent-stats",
+      "native": "result",
+      "member": "subagent_stats",
+      "in": [
+        "ext.anthropic.result-meta",
+        "subagentStats"
+      ],
+      "members": [
+        "spawned",
+        "started_in_background",
+        "max_depth",
+        "spawned_by_subagents",
+        "completed",
+        "failed",
+        "requested.background",
+        "requested.foreground",
+        "requested.unset",
+        "killed.parent",
+        "killed.user",
+        "killed.system",
+        "refused.depth_limit",
+        "refused.concurrency_limit",
+        "refused.budget",
+        "by_type.*"
+      ]
+    },
+    {
+      "id": "end-model-canonical-model",
+      "native": "result",
+      "member": "modelUsage.*.canonicalModel",
+      "in": [
+        "ext.anthropic.result-meta",
+        "modelUsage.*.canonicalModel"
+      ]
+    },
+    {
+      "id": "end-model-provider",
+      "native": "result",
+      "member": "modelUsage.*.provider",
+      "in": [
+        "ext.anthropic.result-meta",
+        "modelUsage.*.provider"
+      ]
+    },
+    {
+      "id": "end-since",
+      "native": "result",
+      "member": "model_usage_since_last_result",
+      "in": [
+        "ext.anthropic.result-meta",
+        "modelUsageSinceLastResult.*"
+      ],
+      "members": [
+        "inputTokens",
+        "outputTokens",
+        "cacheReadTokens",
+        "cacheWriteTokens",
+        "serverToolRequests",
+        "reasoningTokens",
+        "cumulative"
+      ],
+      "note": "The counts of each model since the result before, under AgJSON's names."
+    },
+    {
+      "id": "end-user-message-uuids",
+      "native": "result",
+      "member": "user_message_uuids[]",
+      "in": [
+        "ext.anthropic.result-meta",
+        "userMessageUuids[]"
+      ]
+    },
+    {
+      "id": "message-narration",
+      "native": "assistant",
+      "member": "narration_block_indexes[]",
+      "in": [
+        "reasoning.start",
+        "_meta.narration_block_indexes[]"
+      ],
+      "alsoIn": [
+        [
+          "message.metadata",
+          "metadata.narration_block_indexes[]"
+        ]
+      ],
+      "note": "Which blocks Claude Code shows as a remark between two calls. It stands on the first block, or on the message where that came in pieces."
+    },
+    {
+      "id": "stream-estimate",
+      "native": "stream_event",
+      "member": "event.delta.estimated_tokens",
+      "in": [
+        "reasoning.delta",
+        "_meta.estimated_tokens"
+      ],
+      "note": "Claude Code's estimate of the thinking so far."
+    },
+    {
+      "id": "message-user-message-uuids",
+      "native": "assistant",
+      "member": "user_message_uuids[]",
+      "in": [
+        "message.metadata",
+        "metadata.user_message_uuids[]"
+      ],
+      "note": "Only where the message came in pieces."
+    },
+    {
+      "id": "informational-level",
+      "native": "system/informational",
+      "member": "level",
+      "in": [
+        "content.block",
+        "block._meta.level"
+      ]
+    },
+    {
+      "id": "informational-tool-use-id",
+      "native": "system/informational",
+      "member": "tool_use_id",
+      "in": [
+        "content.block",
+        "block._meta.toolUseId"
+      ]
+    },
+    {
+      "id": "informational-prevent-continuation",
+      "native": "system/informational",
+      "member": "prevent_continuation",
+      "in": [
+        "content.block",
+        "block._meta.preventContinuation"
+      ]
+    },
+    {
+      "id": "result-mcp-meta",
+      "native": "user/tool_result",
+      "position": "tool_use_result._meta",
+      "in": [
+        "tool.done",
+        "_meta"
+      ],
+      "author": "tool",
+      "note": "Of an MCP tool's result. Names that begin with `anthropic/` are taken out."
+    },
+    {
+      "id": "message-resumed",
+      "native": "assistant",
+      "member": "resumed_from_incomplete_thinking",
+      "in": [
+        "text.start",
+        "providerMetadata.resumed_from_incomplete_thinking"
+      ],
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "providerMetadata.resumed_from_incomplete_thinking"
+        ],
+        [
+          "tool.start",
+          "providerMetadata.resumed_from_incomplete_thinking"
+        ],
+        [
+          "message.metadata",
+          "metadata.resumed_from_incomplete_thinking"
+        ]
+      ],
+      "note": "Only as `true`: Claude Code went on from a thinking that was cut off. On the first block, or on the message where that came in pieces."
+    },
+    {
+      "id": "message-aborted",
+      "native": "assistant",
+      "member": "aborted",
+      "in": [
+        "text.start",
+        "_meta.aborted"
+      ],
+      "alsoIn": [
+        [
+          "reasoning.start",
+          "_meta.aborted"
+        ],
+        [
+          "message.metadata",
+          "metadata.aborted"
+        ]
+      ],
+      "note": "Only as `true`: the message was cut off. On the first block, or on the message where that came in pieces."
+    },
+    {
+      "id": "end-stopped-by-permission-check",
+      "native": "result",
+      "member": "stopped_by_permission_check",
+      "in": [
+        "ext.anthropic.result-meta",
+        "stoppedByPermissionCheck"
+      ],
+      "note": "Only as `true`."
+    },
+    {
+      "id": "end-interrupted-by-shutdown",
+      "native": "result",
+      "member": "interrupted_by_shutdown",
+      "in": [
+        "ext.anthropic.result-meta",
+        "interruptedByShutdown"
+      ],
+      "note": "Only as `true`."
+    }
+  ],
+  "notCarried": [
+    {
+      "id": "never-control-request-progress",
+      "native": "system/control_request_progress",
+      "why": "How far a request of your app to Claude Code has come."
+    },
+    {
+      "id": "never-hook-started",
+      "native": "system/hook_started",
+      "why": "That a hook has begun. What it says and how it ends goes out."
+    },
+    {
+      "id": "never-plugin-install",
+      "native": "system/plugin_install",
+      "why": "That a plugin is being installed."
+    },
+    {
+      "id": "never-worker-shutting-down",
+      "native": "system/worker_shutting_down",
+      "why": "That Claude Code's process ends."
+    },
+    {
+      "id": "never-hook-record",
+      "native": "attachment/hook_success",
+      "why": "A resumed run's own record that a hook of yours ran, with its command."
+    },
+    {
+      "id": "never-message-uuid",
+      "native": "assistant",
+      "member": "uuid",
+      "why": "The frame's id. The message has its own."
+    },
+    {
+      "id": "never-message-timestamp",
+      "native": "assistant",
+      "member": "timestamp",
+      "why": "When Claude Code wrote it."
+    },
+    {
+      "id": "never-message-written-at",
+      "native": "assistant",
+      "member": "written_at",
+      "why": "When Claude Code wrote it."
+    },
+    {
+      "id": "never-message-request-id",
+      "native": "assistant",
+      "member": "request_id",
+      "why": "The id of the request at Anthropic."
+    },
+    {
+      "id": "never-message-agent-id",
+      "native": "assistant",
+      "member": "agent_id",
+      "why": "The subagent's own id. Its turn and its call are named."
+    },
+    {
+      "id": "never-message-subagent-type",
+      "native": "assistant",
+      "member": "subagent_type",
+      "why": "The subagent's type. The call has it."
+    },
+    {
+      "id": "never-message-task-description",
+      "native": "assistant",
+      "member": "task_description",
+      "why": "What the subagent was asked to do. The call has it."
+    },
+    {
+      "id": "never-message-local-command-source",
+      "native": "assistant",
+      "member": "local_command_source",
+      "why": "Which command an answer belongs to."
+    },
+    {
+      "id": "never-message-local-command-run",
+      "native": "assistant",
+      "member": "local_command_run",
+      "why": "Which command an answer belongs to."
+    },
+    {
+      "id": "never-message-local-command-outcome",
+      "native": "assistant",
+      "member": "local_command_outcome",
+      "why": "How a command ended."
+    },
+    {
+      "id": "never-message-container",
+      "native": "assistant",
+      "member": "message.container",
+      "why": "The container on Anthropic's servers."
+    },
+    {
+      "id": "never-message-context-management",
+      "native": "assistant",
+      "member": "message.context_management",
+      "why": "What Anthropic took out of the request."
+    },
+    {
+      "id": "never-message-stop-sequence",
+      "native": "assistant",
+      "member": "message.stop_sequence",
+      "why": "The words at which the model stopped."
+    },
+    {
+      "id": "never-message-usage-service-tier",
+      "native": "assistant",
+      "member": "message.usage.service_tier",
+      "why": "The provider's price class."
+    },
+    {
+      "id": "never-message-usage-inference-geo",
+      "native": "assistant",
+      "member": "message.usage.inference_geo",
+      "why": "Where the model ran."
+    },
+    {
+      "id": "never-message-usage-speed",
+      "native": "assistant",
+      "member": "message.usage.speed",
+      "why": "The provider's speed class."
+    },
+    {
+      "id": "never-message-usage-iterations",
+      "native": "assistant",
+      "member": "message.usage.iterations",
+      "why": "The counts of each step of one request. The sums go out."
+    },
+    {
+      "id": "never-message-usage-server-tool-use",
+      "native": "assistant",
+      "member": "message.usage.server_tool_use",
+      "why": "How often a tool of Anthropic's ran."
+    },
+    {
+      "id": "never-message-usage-cache-creation",
+      "native": "assistant",
+      "member": "message.usage.cache_creation",
+      "why": "The cache's counts by their life. The sum goes out."
+    },
+    {
+      "id": "never-end-duration-ms",
+      "native": "result",
+      "member": "duration_ms",
+      "why": "How long the run took."
+    },
+    {
+      "id": "never-end-duration-api-ms",
+      "native": "result",
+      "member": "duration_api_ms",
+      "why": "How long the requests took."
+    },
+    {
+      "id": "never-end-num-turns",
+      "native": "result",
+      "member": "num_turns",
+      "why": "Claude Code's count of its steps."
+    },
+    {
+      "id": "never-end-fast-mode-state",
+      "native": "result",
+      "member": "fast_mode_state",
+      "why": "Whether the fast mode was on."
+    },
+    {
+      "id": "never-end-ttft-ms",
+      "native": "result",
+      "member": "ttft_ms",
+      "why": "How long the first piece took."
+    },
+    {
+      "id": "never-end-first-stream-post-queue-wait-ms",
+      "native": "result",
+      "member": "first_stream_post_queue_wait_ms",
+      "why": "A time inside Claude Code."
+    },
+    {
+      "id": "never-end-first-stream-post-queued-behind",
+      "native": "result",
+      "member": "first_stream_post_queued_behind",
+      "why": "A count inside Claude Code."
+    },
+    {
+      "id": "never-end-uuid",
+      "native": "result",
+      "member": "uuid",
+      "why": "The frame's id."
+    },
+    {
+      "id": "never-end-timestamp",
+      "native": "result",
+      "member": "timestamp",
+      "why": "When Claude Code wrote it."
+    },
+    {
+      "id": "never-end-written-at",
+      "native": "result",
+      "member": "written_at",
+      "why": "When Claude Code wrote it."
+    },
+    {
+      "id": "never-end-context-window",
+      "native": "result",
+      "member": "modelUsage.*.contextWindow",
+      "why": "How much the model can take. It's a fact about the model, not the run."
+    },
+    {
+      "id": "never-tool-data-stdout",
+      "native": "user/tool_result",
+      "member": "tool_use_result.stdout",
+      "why": "The output of a command. Its result has it as text."
+    },
+    {
+      "id": "never-tool-data-stderr",
+      "native": "user/tool_result",
+      "member": "tool_use_result.stderr",
+      "why": "The same for its errors."
+    },
+    {
+      "id": "never-tool-data-original-file",
+      "native": "user/tool_result",
+      "member": "tool_use_result.originalFile",
+      "why": "The whole file as it was before an edit."
+    },
+    {
+      "id": "never-tool-data-file-path",
+      "native": "user/tool_result",
+      "member": "tool_use_result.filePath",
+      "why": "The path of the file. The call has it."
+    },
+    {
+      "id": "never-report-content",
+      "native": "user/tool_result",
+      "member": "tool_use_result.content",
+      "why": "The subagent's answer. The call's result has it."
+    },
+    {
+      "id": "never-report-prompt",
+      "native": "user/tool_result",
+      "member": "tool_use_result.prompt",
+      "why": "What the subagent was asked. The call has it."
+    },
+    {
+      "id": "never-user-priority",
+      "native": "user/tool_result",
+      "member": "priority",
+      "why": "How your app ordered its messages. Only of a frame with a tool's result; any other is passed on."
+    },
+    {
+      "id": "never-user-pasted-content",
+      "native": "user/tool_result",
+      "member": "pasted_content",
+      "why": "What your app said of a pasted text. Only of a frame with a tool's result; any other is passed on."
+    },
+    {
+      "id": "never-user-file-attachments",
+      "native": "user/tool_result",
+      "member": "file_attachments",
+      "why": "What your app said of its files. Only of a frame with a tool's result; any other is passed on."
+    },
+    {
+      "id": "never-caller",
+      "native": "assistant/tool_use",
+      "member": "message.content[].caller",
+      "why": "Which program made the call. The event says only whether the provider runs it."
+    },
+    {
+      "id": "never-stop-details-fallback-credit-token",
+      "native": "assistant",
+      "member": "message.stop_details.fallback_credit_token",
+      "why": "A token for credit after a refusal. It belongs to your account."
+    },
+    {
+      "id": "never-stop-details-resumption-token",
+      "native": "assistant",
+      "member": "message.stop_details.resumption.token",
+      "why": "The same, to go on after a refusal."
+    },
+    {
+      "id": "never-stop-details-fallbacks-fallback-credit-token",
+      "native": "assistant",
+      "member": "message.stop_details.fallbacks[].fallback_credit_token",
+      "why": "The same for another model."
+    },
+    {
+      "id": "never-end-safety-stops",
+      "native": "result",
+      "member": "safety_stops",
+      "why": "A count of safety stops."
+    },
+    {
+      "id": "never-end-begun-message-ids",
+      "native": "result",
+      "member": "begun_message_ids[]",
+      "why": "Which messages had begun."
+    },
+    {
+      "id": "never-end-ttft-stream-ms",
+      "native": "result",
+      "member": "ttft_stream_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-time-to-request-ms",
+      "native": "result",
+      "member": "time_to_request_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-time-to-request-from-spawn-ms",
+      "native": "result",
+      "member": "time_to_request_from_spawn_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-request-sent-wall-ms",
+      "native": "result",
+      "member": "request_sent_wall_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-time-origin-ms",
+      "native": "result",
+      "member": "time_origin_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-content-frame-ms",
+      "native": "result",
+      "member": "first_content_frame_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-stream-post-ms",
+      "native": "result",
+      "member": "first_stream_post_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-stream-post-ack-ms",
+      "native": "result",
+      "member": "first_stream_post_ack_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-stream-post-wall-ms",
+      "native": "result",
+      "member": "first_stream_post_wall_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-text-post-ms",
+      "native": "result",
+      "member": "first_text_post_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-text-post-queue-wait-ms",
+      "native": "result",
+      "member": "first_text_post_queue_wait_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-text-post-queued-behind",
+      "native": "result",
+      "member": "first_text_post_queued_behind",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-text-post-wall-ms",
+      "native": "result",
+      "member": "first_text_post_wall_ms",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-warm-spare-claimed",
+      "native": "result",
+      "member": "warm_spare_claimed",
+      "why": "A time or a count inside Claude Code."
+    },
+    {
+      "id": "never-end-first-request-input-tokens",
+      "native": "result",
+      "member": "first_request_input_tokens",
+      "why": "The counts of the first request alone. The sums go out."
+    },
+    {
+      "id": "never-end-first-request-cache-read-input-tokens",
+      "native": "result",
+      "member": "first_request_cache_read_input_tokens",
+      "why": "The counts of the first request alone. The sums go out."
+    },
+    {
+      "id": "never-end-usage-service-tier",
+      "native": "result",
+      "member": "usage.service_tier",
+      "why": "The provider's price class."
+    },
+    {
+      "id": "never-end-usage-inference-geo",
+      "native": "result",
+      "member": "usage.inference_geo",
+      "why": "Where the model ran."
+    },
+    {
+      "id": "never-end-usage-speed",
+      "native": "result",
+      "member": "usage.speed",
+      "why": "The provider's speed class."
+    },
+    {
+      "id": "never-end-usage-iterations-input-tokens",
+      "native": "result",
+      "member": "usage.iterations",
+      "why": "The counts of each step of one request. The sums go out."
+    },
+    {
+      "id": "never-end-usage-cache-creation-ephemeral-5m-input-tokens",
+      "native": "result",
+      "member": "usage.cache_creation",
+      "why": "The cache's counts by their life. The sum goes out."
+    },
+    {
+      "id": "never-end-usage-fallback-credit-status-reason",
+      "native": "result",
+      "member": "usage.fallback_credit",
+      "why": "Whether a refused request gets a credit. It belongs to your account."
+    },
+    {
+      "id": "never-end-permission-denials-tool-name",
+      "native": "result",
+      "member": "permission_denials[].tool_name",
+      "why": "A refused call. The call and its result say it."
+    },
+    {
+      "id": "never-end-permission-denials-tool-input",
+      "native": "result",
+      "member": "permission_denials[].tool_input",
+      "why": "A refused call. The call and its result say it."
+    },
+    {
+      "id": "never-end-permission-denials-auto-mode-unchecked",
+      "native": "result",
+      "member": "permission_denials[].auto_mode_unchecked",
+      "why": "A refused call. The call and its result say it."
+    },
+    {
+      "id": "never-end-credential-expires-at",
+      "native": "result",
+      "member": "credential_expires_at",
+      "why": "When your server's sign-in ends."
+    },
+    {
+      "id": "never-end-invalid-config-file-path",
+      "native": "result",
+      "member": "invalid_config_file",
+      "why": "Which settings file of your server can't be read."
+    },
+    {
+      "id": "never-end-max-output-tokens",
+      "native": "result",
+      "member": "modelUsage.*.maxOutputTokens",
+      "why": "How much the model can write. It's a fact about the model, not the run."
+    },
+    {
+      "id": "never-end-cache-creation-ephemeral5m-input-tokens",
+      "native": "result",
+      "member": "modelUsage.*.cacheCreationEphemeral5mInputTokens",
+      "why": "The cache's counts by their life. The sum goes out."
+    },
+    {
+      "id": "never-end-cache-creation-ephemeral1h-input-tokens",
+      "native": "result",
+      "member": "modelUsage.*.cacheCreationEphemeral1hInputTokens",
+      "why": "The cache's counts by their life. The sum goes out."
+    },
+    {
+      "id": "never-end-since-context-window",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.contextWindow",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-end-since-max-output-tokens",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.maxOutputTokens",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-end-since-cache-creation-ephemeral5m-input-tokens",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.cacheCreationEphemeral5mInputTokens",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-end-since-cache-creation-ephemeral1h-input-tokens",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.cacheCreationEphemeral1hInputTokens",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-end-since-canonical-model",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.canonicalModel",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-end-since-provider",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.provider",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-end-since-cost-basis",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.costBasis",
+      "why": "Beside the counts since the last result. For the whole session some of it goes out with `modelUsage`."
+    },
+    {
+      "id": "never-message-message-role",
+      "native": "assistant",
+      "member": "message.role",
+      "why": "Always the assistant's."
+    },
+    {
+      "id": "never-message-message-stop-reason",
+      "native": "assistant",
+      "member": "message.stop_reason",
+      "why": "Why this reply ended. The end of the turn has it, from the result."
+    },
+    {
+      "id": "never-message-message-usage-output-tokens",
+      "native": "assistant",
+      "member": "message.usage.output_tokens",
+      "why": "A count that isn't final yet. The end of the turn has the right one."
+    },
+    {
+      "id": "never-message-is-api-error-message",
+      "native": "assistant",
+      "member": "is_api_error_message",
+      "why": "That the message tells of a failed request. The message is a notice then."
+    },
+    {
+      "id": "never-message-thinking-display",
+      "native": "assistant",
+      "member": "thinking_display",
+      "why": "How Claude Code shows the thinking."
+    },
+    {
+      "id": "never-message-thinking-duration-ms",
+      "native": "assistant",
+      "member": "thinking_duration_ms",
+      "why": "How long the thinking took."
+    },
+    {
+      "id": "never-message-tool-use-meta-tool-name",
+      "native": "assistant",
+      "member": "tool_use_meta[].tool_name",
+      "why": "Names of a tool for people. The call has the tool's name and its server's."
+    },
+    {
+      "id": "never-message-tool-use-meta-server-display-name",
+      "native": "assistant",
+      "member": "tool_use_meta[].server_display_name",
+      "why": "Names of a tool for people. The call has the tool's name and its server's."
+    },
+    {
+      "id": "never-stream-event-message-role",
+      "native": "stream_event",
+      "member": "event.message.role",
+      "why": "Always the assistant's."
+    },
+    {
+      "id": "never-stream-uuid",
+      "native": "stream_event",
+      "member": "uuid",
+      "why": "The frame's id. The message has its own."
+    },
+    {
+      "id": "never-stream-api-message-id",
+      "native": "stream_event",
+      "member": "api_message_id",
+      "why": "The message's id at Anthropic, on each piece."
+    },
+    {
+      "id": "never-stream-thinking-display",
+      "native": "stream_event",
+      "member": "thinking_display",
+      "why": "How Claude Code shows the thinking."
+    },
+    {
+      "id": "never-stream-abandoned-blocks-api-message-id",
+      "native": "stream_event",
+      "member": "abandoned_blocks",
+      "why": "Which pieces a new try replaces."
+    },
+    {
+      "id": "never-stream-start-container",
+      "native": "stream_event",
+      "member": "event.message.container",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-start-context-management",
+      "native": "stream_event",
+      "member": "event.message.context_management",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-start-diagnostics",
+      "native": "stream_event",
+      "member": "event.message.diagnostics",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-start-stop-reason",
+      "native": "stream_event",
+      "member": "event.message.stop_reason",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-start-stop-sequence",
+      "native": "stream_event",
+      "member": "event.message.stop_sequence",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-start-stop-details",
+      "native": "stream_event",
+      "member": "event.message.stop_details",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-start-usage",
+      "native": "stream_event",
+      "member": "event.message.usage",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-delta-container",
+      "native": "stream_event",
+      "member": "event.delta.container",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-delta-stop-reason",
+      "native": "stream_event",
+      "member": "event.delta.stop_reason",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-delta-stop-sequence",
+      "native": "stream_event",
+      "member": "event.delta.stop_sequence",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-delta-stop-details",
+      "native": "stream_event",
+      "member": "event.delta.stop_details",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-delta-context",
+      "native": "stream_event",
+      "member": "event.context_management",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-usage-iterations",
+      "native": "stream_event",
+      "member": "event.usage.iterations",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-usage-fallback-credit",
+      "native": "stream_event",
+      "member": "event.usage.fallback_credit",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-usage-server-tool-use",
+      "native": "stream_event",
+      "member": "event.usage.server_tool_use",
+      "why": "The same as in the finished message, or not final yet."
+    },
+    {
+      "id": "never-stream-block-text",
+      "native": "stream_event",
+      "member": "event.content_block.text",
+      "why": "Empty by the API's rules. The text comes in the pieces after it."
+    },
+    {
+      "id": "never-stream-block-thinking",
+      "native": "stream_event",
+      "member": "event.content_block.thinking",
+      "why": "Empty by the API's rules. The text comes in the pieces after it."
+    },
+    {
+      "id": "never-user-tool-result-tool-use-result-text",
+      "native": "user/tool_result",
+      "member": "tool_use_result[].text",
+      "why": "A copy of the result, as a list. So is a plain text in this place."
+    },
+    {
+      "id": "never-user-tool-result-uuid",
+      "native": "user/tool_result",
+      "member": "uuid",
+      "why": "The frame's id."
+    },
+    {
+      "id": "never-user-tool-result-timestamp",
+      "native": "user/tool_result",
+      "member": "timestamp",
+      "why": "When Claude Code wrote it."
+    },
+    {
+      "id": "never-user-tool-result-tool-use-result-interrupted",
+      "native": "user/tool_result",
+      "member": "tool_use_result.interrupted",
+      "why": "Whether a command was cut off. Its result says it."
+    },
+    {
+      "id": "never-user-tool-result-tool-use-result-is-image",
+      "native": "user/tool_result",
+      "member": "tool_use_result.isImage",
+      "why": "What kind of output a command had."
+    },
+    {
+      "id": "never-user-tool-result-tool-use-result-no-output-expected",
+      "native": "user/tool_result",
+      "member": "tool_use_result.noOutputExpected",
+      "why": "What kind of output a command had."
+    },
+    {
+      "id": "never-user-tool-result-tool-use-result-background-task-id",
+      "native": "user/tool_result",
+      "member": "tool_use_result.backgroundTaskId",
+      "why": "Where a command in the background writes. `task_started` names the task."
+    },
+    {
+      "id": "never-user-tool-result-tool-use-result-background-output-path",
+      "native": "user/tool_result",
+      "member": "tool_use_result.backgroundOutputPath",
+      "why": "Where a command in the background writes. `task_started` names the task."
+    },
+    {
+      "id": "never-compact-trigger",
+      "native": "system/compact_boundary",
+      "member": "compact_metadata.trigger",
+      "why": "Who asked to sum up the conversation. A client gets a sign that it was."
+    },
+    {
+      "id": "never-compact-pre-tokens",
+      "native": "system/compact_boundary",
+      "member": "compact_metadata.pre_tokens",
+      "why": "How long the conversation was before and after."
+    },
+    {
+      "id": "never-compact-post-tokens",
+      "native": "system/compact_boundary",
+      "member": "compact_metadata.post_tokens",
+      "why": "How long the conversation was before and after."
+    },
+    {
+      "id": "never-compact-duration-ms",
+      "native": "system/compact_boundary",
+      "member": "compact_metadata.duration_ms",
+      "why": "How long it took."
+    },
+    {
+      "id": "never-compact-preserved-segment-head-uuid",
+      "native": "system/compact_boundary",
+      "member": "compact_metadata.preserved_segment",
+      "why": "Which messages stayed."
+    },
+    {
+      "id": "never-compact-preserved-messages-anchor-uuid",
+      "native": "system/compact_boundary",
+      "member": "compact_metadata.preserved_messages",
+      "why": "Which messages stayed."
+    },
+    {
+      "id": "never-informational-tag",
+      "native": "system/informational",
+      "member": "tag",
+      "why": "Claude Code's own mark on such a line."
+    },
+    {
+      "id": "never-denied-tool-name",
+      "native": "system/permission_denied",
+      "member": "tool_name",
+      "why": "Which call was refused. The call itself says it."
+    },
+    {
+      "id": "never-denied-tool-use-id",
+      "native": "system/permission_denied",
+      "member": "tool_use_id",
+      "why": "Which call was refused. The call itself says it."
+    },
+    {
+      "id": "never-denied-uuid",
+      "native": "system/permission_denied",
+      "member": "uuid",
+      "why": "The frame's id."
+    }
+  ],
+  "onRequest": [
+    {
+      "id": "status-permission-mode",
+      "option": "carrySessionSettings",
+      "native": "system/status",
+      "member": "permissionMode",
+      "what": "A change of the permission mode",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.permissionMode"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "task-output-file",
+      "option": "carryDiagnostics",
+      "native": "system/task_notification",
+      "member": "output_file",
+      "what": "The path of the file with a task's output",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.output_file"
+          ]
+        }
+      ],
+      "alsoFrom": [
+        "the words of a tool's result, which name such a path too"
+      ]
+    },
+    {
+      "id": "report-output-file",
+      "option": "carryDiagnostics",
+      "native": "user/tool_result",
+      "member": "tool_use_result.outputFile",
+      "what": "The same path in a subagent's report",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"anthropic/agentOutput\"].outputFile"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "report-output-readable",
+      "option": "carryDiagnostics",
+      "native": "user/tool_result",
+      "member": "tool_use_result.canReadOutputFile",
+      "what": "Whether that file can be read",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "_meta[\"anthropic/agentOutput\"].canReadOutputFile"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "memory-path",
+      "option": "carryDiagnostics",
+      "native": "system/memory_recall",
+      "member": "memories[].path",
+      "what": "The path of a memory file",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.memories[].path"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror-project",
+      "option": "carryDiagnostics",
+      "native": "system/mirror_error",
+      "member": "key.projectKey",
+      "what": "Where a stored session lies",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.key.projectKey"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror-subpath",
+      "option": "carryDiagnostics",
+      "native": "system/mirror_error",
+      "member": "key.subpath",
+      "what": "Where a stored session lies",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.key.subpath"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cache-miss",
+      "option": "carryDiagnostics",
+      "native": "assistant",
+      "member": "message.diagnostics",
+      "what": "Why a prompt cache was missed",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "_meta.diagnostics"
+          ]
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "_meta.diagnostics"
+          ]
+        },
+        {
+          "at": [
+            "message.metadata",
+            "metadata.diagnostics"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frame-commands-changed",
+      "option": "carrySessionSettings",
+      "native": "system/commands_changed",
+      "member": "commands",
+      "what": "The commands of the session after a change",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.commands"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "commands_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-limit-event",
+      "option": "carryAccountState",
+      "native": "rate_limit_event",
+      "member": "rate_limit_info",
+      "what": "The plan's limits and use",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.rate_limit_info"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "rate_limit_event"
+        }
+      ]
+    },
+    {
+      "id": "progress-api-retry",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "error",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.error"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "progress-session-state-changed",
+      "option": "progress",
+      "native": "system/session_state_changed",
+      "member": "state",
+      "what": "The state of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.state"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "session_state_changed"
+        }
+      ]
+    },
+    {
+      "id": "progress-elicitation-complete",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "elicitation_id",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.elicitation_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "progress-tool-progress",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "tool_use_id",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "init-agents",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "agents",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.agents"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-api-key-source",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "apiKeySource",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.apiKeySource"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-betas",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "betas",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.betas"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-claude-code-version",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "claude_code_version",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.claude_code_version"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-cwd",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "cwd",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.cwd"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-tools",
+      "option": "carryToolList",
+      "native": "system/init",
+      "member": "tools",
+      "what": "The tools of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.tools"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-mcp-servers",
+      "option": "carryToolList",
+      "native": "system/init",
+      "member": "mcp_servers",
+      "what": "The connected servers",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.mcp_servers"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-model",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "model",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.model"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-permission-mode",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "permissionMode",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.permissionMode"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-slash-commands",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "slash_commands",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.slash_commands"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-terminal-slash-commands",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "terminal_slash_commands",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.terminal_slash_commands"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-output-style",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "output_style",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.output_style"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-skills",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "skills",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.skills"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-plugins",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "plugins",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.plugins"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-plugin-errors",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "plugin_errors",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.plugin_errors"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-fast-mode-state",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "fast_mode_state",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.fast_mode_state"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-fast-mode-disabled-reason",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "fast_mode_disabled_reason",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.fast_mode_disabled_reason"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-effort",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "effort",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.effort"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-view-mode",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "view_mode",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.view_mode"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-capabilities",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "capabilities",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.capabilities"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-additional-directories",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "additional_directories",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.additional_directories"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-analytics-disabled",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "analytics_disabled",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.analytics_disabled"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-memory-paths",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "memory_paths",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.memory_paths"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-messaging-socket-path",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "messaging_socket_path",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.messaging_socket_path"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-original-cwd",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "original_cwd",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.original_cwd"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-per-turn-effort-active",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "per_turn_effort_active",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.per_turn_effort_active"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-product-feedback-disabled",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "product_feedback_disabled",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.product_feedback_disabled"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-sandbox-enabled",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "sandbox_enabled",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.sandbox_enabled"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-served-by-anthropic",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "served_by_anthropic",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.served_by_anthropic"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-ultrathink-available",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "ultrathink_available",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.ultrathink_available"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-ultrathink-typed-raises",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "ultrathink_typed_raises",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.ultrathink_typed_raises"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-user-message-uuids",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "user_message_uuids",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.user_message_uuids"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "context-mcp-tools",
+      "option": "carryToolList",
+      "native": "assistant",
+      "member": "context_usage.mcp_tools",
+      "what": "The MCP tools, by the answer to `/context`",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "_meta.context_usage.mcp_tools"
+          ]
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "_meta.context_usage.mcp_tools"
+          ]
+        },
+        {
+          "at": [
+            "message.metadata",
+            "metadata.context_usage.mcp_tools"
+          ]
+        }
+      ],
+      "alsoFrom": [
+        "the answer to `/context` itself, which is a text"
+      ]
+    },
+    {
+      "id": "context-memory-files",
+      "option": "carrySessionSettings",
+      "native": "assistant",
+      "member": "context_usage.memory_files",
+      "what": "The memory files, by the same answer",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "_meta.context_usage.memory_files"
+          ]
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "_meta.context_usage.memory_files"
+          ]
+        },
+        {
+          "at": [
+            "message.metadata",
+            "metadata.context_usage.memory_files"
+          ]
+        }
+      ],
+      "alsoFrom": [
+        "the answer to `/context` itself, which is a text"
+      ]
+    },
+    {
+      "id": "context-agents",
+      "option": "carrySessionSettings",
+      "native": "assistant",
+      "member": "context_usage.agents",
+      "what": "The agents, by the same answer",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "_meta.context_usage.agents"
+          ]
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "_meta.context_usage.agents"
+          ]
+        },
+        {
+          "at": [
+            "message.metadata",
+            "metadata.context_usage.agents"
+          ]
+        }
+      ],
+      "alsoFrom": [
+        "the answer to `/context` itself, which is a text"
+      ]
+    },
+    {
+      "id": "context-skills",
+      "option": "carrySessionSettings",
+      "native": "assistant",
+      "member": "context_usage.skills",
+      "what": "The skills, by the same answer",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "_meta.context_usage.skills"
+          ]
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "_meta.context_usage.skills"
+          ]
+        },
+        {
+          "at": [
+            "message.metadata",
+            "metadata.context_usage.skills"
+          ]
+        }
+      ],
+      "alsoFrom": [
+        "the answer to `/context` itself, which is a text"
+      ]
+    },
+    {
+      "id": "usage-report",
+      "option": "carryAccountState",
+      "native": "assistant",
+      "member": "usage_report",
+      "what": "The answer to `/usage` in numbers",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "text.start",
+            "_meta.usage_report"
+          ]
+        },
+        {
+          "at": [
+            "reasoning.start",
+            "_meta.usage_report"
+          ]
+        },
+        {
+          "at": [
+            "message.metadata",
+            "metadata.usage_report"
+          ]
+        }
+      ],
+      "alsoFrom": [
+        "the answer to `/usage` itself, which is a text"
+      ]
+    },
+    {
+      "id": "cost",
+      "option": "carryCost",
+      "native": "result",
+      "member": "total_cost_usd",
+      "what": "What the run cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "turn.done",
+            "usage.costUsd"
+          ]
+        },
+        {
+          "at": [
+            "turn.error",
+            "usage.costUsd"
+          ]
+        }
+      ],
+      "leavesWithIt": [
+        [
+          "turn.done",
+          "usage.costScope"
+        ],
+        [
+          "turn.error",
+          "usage.costScope"
+        ],
+        [
+          "turn.abort",
+          "usage.costScope"
+        ]
+      ],
+      "alsoFrom": [
+        "the answer to `/usage`, which is a text"
+      ]
+    },
+    {
+      "id": "cost-by-model",
+      "option": "carryCost",
+      "native": "result",
+      "member": "modelUsage.*.costUSD",
+      "what": "What each model cost",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "turn.done",
+            "usage.byModel.*.costUsd"
+          ]
+        },
+        {
+          "at": [
+            "turn.error",
+            "usage.byModel.*.costUsd"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-since",
+      "option": "carryCost",
+      "native": "result",
+      "member": "model_usage_since_last_result.*.costUSD",
+      "what": "What each model cost since the result before",
+      "holds": "number",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.result-meta",
+            "modelUsageSinceLastResult.*.costUsd"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cost-basis",
+      "option": "carryCost",
+      "native": "result",
+      "member": "modelUsage.*.costBasis",
+      "what": "Which prices the cost goes by",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.result-meta",
+            "modelUsage.*.costBasis"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "summary",
+      "option": "carrySummary",
+      "native": "assistant/compaction",
+      "member": "message.content[].content",
+      "what": "The summary that stands for earlier messages",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "content.block",
+            "block.text"
+          ],
+          "instead": {
+            "says": "a block of the type `compaction` without a text"
+          }
+        }
+      ]
+    },
+    {
+      "id": "own-messages",
+      "option": "carryAgentInstructions",
+      "native": "user",
+      "member": "message.content[].text",
+      "what": "A message that Claude Code writes itself for the model, such as a skill's text",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.message.content[].text"
+          ],
+          "instead": {
+            "says": "the frame without its content"
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-frame",
+      "option": "carryOriginal",
+      "native": "<SDKMessage>",
+      "what": "A frame that this version doesn't know",
+      "holds": "object",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only its kind, in `name`"
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-member",
+      "option": "carryOriginal",
+      "native": "system/status",
+      "member": ".*",
+      "what": "A member that this version doesn't know, on any frame that goes out",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.*"
+          ],
+          "instead": {
+            "says": "nothing; a notice tells its name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "original-block",
+      "option": "carryOriginal",
+      "native": "assistant",
+      "position": "message.content[]",
+      "what": "A block that this version doesn't know",
+      "holds": "object",
+      "places": [
+        {
+          "at": [
+            "content.block",
+            "block.raw"
+          ],
+          "instead": {
+            "says": "a `provider-raw` block with only its kind, and `partial: true`"
+          }
+        }
+      ]
+    },
+    {
+      "id": "run-errors",
+      "option": "carryErrorText",
+      "native": "result",
+      "member": "errors",
+      "what": "Why a run failed",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "turn.error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-uuid",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "uuid",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-session-id",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "session_id",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-parent-tool-use-id",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "parent_tool_use_id",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-timestamp",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "timestamp",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-written-at",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "written_at",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-attempt",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "attempt",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.attempt"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-max-retries",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "max_retries",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.max_retries"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-retry-delay-ms",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "retry_delay_ms",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.retry_delay_ms"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-error-status",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "error_status",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.error_status"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-no-response",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "no_response",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.no_response"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-api-retry-usage-limit",
+      "option": "progress",
+      "native": "system/api_retry",
+      "member": "usage_limit",
+      "what": "That a request is tried again",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.usage_limit"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "api_retry"
+        }
+      ]
+    },
+    {
+      "id": "frame-session-state-changed-uuid",
+      "option": "progress",
+      "native": "system/session_state_changed",
+      "member": "uuid",
+      "what": "The state of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "session_state_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-session-state-changed-session-id",
+      "option": "progress",
+      "native": "system/session_state_changed",
+      "member": "session_id",
+      "what": "The state of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "session_state_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-session-state-changed-parent-tool-use-id",
+      "option": "progress",
+      "native": "system/session_state_changed",
+      "member": "parent_tool_use_id",
+      "what": "The state of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "session_state_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-session-state-changed-timestamp",
+      "option": "progress",
+      "native": "system/session_state_changed",
+      "member": "timestamp",
+      "what": "The state of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "session_state_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-session-state-changed-written-at",
+      "option": "progress",
+      "native": "system/session_state_changed",
+      "member": "written_at",
+      "what": "The state of the session",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "session_state_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-elicitation-complete-uuid",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "uuid",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "frame-elicitation-complete-session-id",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "session_id",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "frame-elicitation-complete-parent-tool-use-id",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "parent_tool_use_id",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "frame-elicitation-complete-timestamp",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "timestamp",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "frame-elicitation-complete-written-at",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "written_at",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "frame-elicitation-complete-mcp-server-name",
+      "option": "progress",
+      "native": "system/elicitation_complete",
+      "member": "mcp_server_name",
+      "what": "That a sign-in on a web page has ended",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.mcp_server_name"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "elicitation_complete"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-uuid",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "uuid",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-session-id",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "session_id",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-parent-tool-use-id",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "parent_tool_use_id",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-timestamp",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "timestamp",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-written-at",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "written_at",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-tool-name",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "tool_name",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.tool_name"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-elapsed-time-seconds",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "elapsed_time_seconds",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.elapsed_time_seconds"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-task-id",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "task_id",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.task_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-heartbeat",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "heartbeat",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.heartbeat"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-subagent-type",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "subagent_type",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.subagent_type"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-subagent-retry",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "subagent_retry",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.subagent_retry"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-tool-progress-description",
+      "option": "progress",
+      "native": "tool_progress",
+      "member": "description",
+      "what": "That a tool still runs",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.description"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "tool_progress"
+        }
+      ]
+    },
+    {
+      "id": "frame-commands-changed-uuid",
+      "option": "carrySessionSettings",
+      "native": "system/commands_changed",
+      "member": "uuid",
+      "what": "The commands of the session after a change",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "commands_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-commands-changed-session-id",
+      "option": "carrySessionSettings",
+      "native": "system/commands_changed",
+      "member": "session_id",
+      "what": "The commands of the session after a change",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "commands_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-commands-changed-parent-tool-use-id",
+      "option": "carrySessionSettings",
+      "native": "system/commands_changed",
+      "member": "parent_tool_use_id",
+      "what": "The commands of the session after a change",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "commands_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-commands-changed-timestamp",
+      "option": "carrySessionSettings",
+      "native": "system/commands_changed",
+      "member": "timestamp",
+      "what": "The commands of the session after a change",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "commands_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-commands-changed-written-at",
+      "option": "carrySessionSettings",
+      "native": "system/commands_changed",
+      "member": "written_at",
+      "what": "The commands of the session after a change",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "commands_changed"
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-limit-event-uuid",
+      "option": "carryAccountState",
+      "native": "rate_limit_event",
+      "member": "uuid",
+      "what": "The plan's limits and use",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "rate_limit_event"
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-limit-event-session-id",
+      "option": "carryAccountState",
+      "native": "rate_limit_event",
+      "member": "session_id",
+      "what": "The plan's limits and use",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "rate_limit_event"
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-limit-event-parent-tool-use-id",
+      "option": "carryAccountState",
+      "native": "rate_limit_event",
+      "member": "parent_tool_use_id",
+      "what": "The plan's limits and use",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "rate_limit_event"
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-limit-event-timestamp",
+      "option": "carryAccountState",
+      "native": "rate_limit_event",
+      "member": "timestamp",
+      "what": "The plan's limits and use",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "rate_limit_event"
+        }
+      ]
+    },
+    {
+      "id": "frame-rate-limit-event-written-at",
+      "option": "carryAccountState",
+      "native": "rate_limit_event",
+      "member": "written_at",
+      "what": "The plan's limits and use",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "rate_limit_event"
+        }
+      ]
+    },
+    {
+      "id": "init-uuid",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "uuid",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.uuid"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-session-id",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "session_id",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.session_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-parent-tool-use-id",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "parent_tool_use_id",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.parent_tool_use_id"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-timestamp",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "timestamp",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.timestamp"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    },
+    {
+      "id": "init-written-at",
+      "option": "carrySessionSettings",
+      "native": "system/init",
+      "member": "written_at",
+      "what": "What the session starts with",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.written_at"
+          ]
+        }
+      ],
+      "onlyThen": [
+        {
+          "event": "ext.anthropic.frame",
+          "kind": "init"
+        }
+      ]
+    }
+  ],
+  "goesBack": [
+    {
+      "id": "back-signature",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "signature",
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "recorded",
+      "readAt": "@anthropic-ai/claude-agent-sdk 0.3.358"
+    },
+    {
+      "id": "back-redacted",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "data",
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "source",
+      "readAt": "@anthropic-ai/claude-agent-sdk 0.3.358"
+    },
+    {
+      "id": "back-sealed-summary",
+      "places": [
+        [
+          "content.block",
+          "block.opaque.value"
+        ]
+      ],
+      "name": "encrypted_content",
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "source",
+      "readAt": "@anthropic-ai/claude-agent-sdk 0.3.358"
+    },
+    {
+      "id": "back-server-results",
+      "places": [
+        [
+          "content.block",
+          "block.raw.content"
+        ]
+      ],
+      "name": "content",
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "source",
+      "readAt": "@anthropic-ai/claude-agent-sdk 0.3.358",
+      "except": "the words of a failed result, see section 6"
+    },
+    {
+      "id": "back-wire-input",
+      "places": [
+        [
+          "tool.args.assembled",
+          "providerMetadata.wireInput"
+        ]
+      ],
+      "name": "wire_tool_inputs",
+      "providers": [
+        "Anthropic"
+      ],
+      "known": "recorded",
+      "readAt": "@anthropic-ai/claude-agent-sdk 0.3.358",
+      "except": "an input that is the same as the call's"
+    }
+  ],
+  "omissions": [
+    {
+      "item": "§13.7",
+      "what": "A member named `__proto__`"
+    },
+    {
+      "item": "§13.10",
+      "what": "Every token for credit in the details of a refusal",
+      "at": [
+        [
+          "turn.done",
+          "messageMetadata.stop_details"
+        ]
+      ]
+    },
+    {
+      "item": "§13.21",
+      "what": "Known forms of keys, tokens and passwords in what Claude Code or a service wrote about a failure"
+    },
+    {
+      "item": "§8.0 item 54",
+      "what": "Of a tool's failed result everything but one sentence, unless the app asks for the words: its other parts, pictures too, and its data",
+      "at": [
+        [
+          "tool.done",
+          "content"
+        ],
+        [
+          "tool.done",
+          "structuredContent"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 54",
+      "what": "A word-for-word copy of a failure's text that a fixed one stands for, unless the app asks for the words. A single word stays"
+    },
+    {
+      "item": "§8.0 host obligation 12",
+      "what": "The address of a question, unless it begins with `http:` or `https:` and holds no login",
+      "at": [
+        [
+          "hitl.ask",
+          "url"
+        ],
+        [
+          "turn.done",
+          "outcome.asks[].url"
+        ]
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "id": "fail-run",
+      "kind": "A run fails",
+      "native": "result",
+      "member": "errors[]",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-request",
+      "kind": "A request to the model fails",
+      "native": "assistant",
+      "member": "message.content[].text",
+      "places": [
+        [
+          "text.delta",
+          "delta"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request",
+      "when": "the frame has an `error`"
+    },
+    {
+      "id": "fail-request-details",
+      "kind": "The same, by its details",
+      "native": "assistant",
+      "member": "error_details",
+      "places": [
+        [
+          "text.start",
+          "_meta.error_details"
+        ],
+        [
+          "reasoning.start",
+          "_meta.error_details"
+        ],
+        [
+          "message.metadata",
+          "metadata.error_details"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-result-text",
+      "kind": "The same, by the run's result",
+      "native": "result",
+      "member": "result",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-tool",
+      "kind": "A tool of your app or of an MCP server fails, or a built-in tool that asks a service",
+      "native": "user/tool_result",
+      "member": "message.content[].content",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "the result has `is_error`"
+    },
+    {
+      "id": "fail-local-tool",
+      "kind": "A built-in tool that works on your server fails, such as a command",
+      "native": "user/tool_result",
+      "member": "message.content[].content",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "the result has `is_error`, and the call was one of these tools"
+    },
+    {
+      "id": "fail-refused",
+      "kind": "A person, a rule or a hook refuses a call",
+      "native": "system/permission_denied",
+      "member": "message",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "the words are of whoever refused"
+    },
+    {
+      "id": "fail-subagent",
+      "kind": "A subagent in the background fails",
+      "native": "system/task_notification",
+      "member": "failure.message",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.failure.message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-task-summary",
+      "kind": "The same, by its summary",
+      "native": "system/task_notification",
+      "member": "summary",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.summary"
+        ]
+      ],
+      "byDefault": "request",
+      "when": "its `status` is `failed`"
+    },
+    {
+      "id": "fail-status",
+      "kind": "A compaction fails",
+      "native": "system/status",
+      "member": "compact_error",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.compact_error"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-task-updated",
+      "kind": "A task fails",
+      "native": "system/task_updated",
+      "member": "patch.error",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.patch.error"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-files-persisted",
+      "kind": "A file can't be saved",
+      "native": "system/files_persisted",
+      "member": "failed[].error",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.failed[].error"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-mirror-error",
+      "kind": "A session can't be stored",
+      "native": "system/mirror_error",
+      "member": "error",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.error"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-sign-in",
+      "kind": "A sign-in fails",
+      "native": "auth_status",
+      "member": "error",
+      "places": [
+        [
+          "ext.anthropic.frame",
+          "frame.error"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-server-tool",
+      "kind": "A tool that Anthropic runs fails",
+      "native": "assistant/web_fetch_tool_result",
+      "member": "message.content[].content.error_message",
+      "places": [
+        [
+          "content.block",
+          "block.raw.content.error_message"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "its content is an error"
+    },
+    {
+      "id": "fail-server-program",
+      "kind": "A program that Anthropic runs ends with an error",
+      "native": "assistant/code_execution_tool_result",
+      "member": "message.content[].content.stderr",
+      "places": [
+        [
+          "content.block",
+          "block.raw.content.stderr"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "its `return_code` is not 0"
+    },
+    {
+      "id": "fail-server-mcp",
+      "kind": "A call to an MCP server that Anthropic reaches fails",
+      "native": "assistant/mcp_tool_result",
+      "member": "message.content[].content",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "the result has `is_error`"
+    },
+    {
+      "id": "fail-host",
+      "kind": "Your app reports that `query()` threw",
+      "native": "__host_error__",
+      "member": "message",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "app's words"
+    }
+  ],
+  "ownWords": [
+    {
+      "text": "normalizer error",
+      "when": "This package failed on a frame. The run goes on."
+    },
+    {
+      "text": "malformed host report",
+      "when": "Your app pushed a report in a wrong form."
+    },
+    {
+      "text": "subagent failed",
+      "when": "A subagent failed, and nothing says why."
+    },
+    {
+      "text": "the run threw an error",
+      "when": "Your app reported a failure without a code and a message."
+    },
+    {
+      "text": "The server closed this call. By its record, it did not run.",
+      "when": "A paused call that your server closed with a new message."
+    },
+    {
+      "text": "It is not known whether this call ran.",
+      "when": "A call that had its yes when the server stopped."
+    },
+    {
+      "text": "This was approved before, but the server stopped, and it reports that the call did not run.",
+      "when": "The question for such a call, asked again."
+    }
+  ],
+  "sentences": [],
+  "removed": [
+    "known forms of keys, tokens and passwords"
+  ],
+  "notReached": [
+    {
+      "at": [
+        "tool.done",
+        "content"
+      ],
+      "why": "What a tool gives back when it works is its answer and goes out as it is, a key in it too. The same holds for a failure that nothing marks as one. Where the result is marked as failed (`is_error`), known forms of keys are taken out, for a built-in tool, an MCP server's, your own and one that Anthropic runs.",
+      "do": "Mark a failure with `isError` in your tool, word its text for your clients, and keep keys out of what a tool gives back."
+    },
+    {
+      "at": [
+        "text.delta",
+        "delta"
+      ],
+      "why": "The model's own answer. It can repeat what it has read.",
+      "do": "Keep keys out of what the model or a tool can read."
+    },
+    {
+      "at": [
+        "ext.anthropic.frame",
+        "frame.output"
+      ],
+      "why": "The text of a sign-in (`auth_status`), which your app turned on in Claude Code.",
+      "do": "Empty this event for everyone who must not finish the sign-in."
+    }
+  ],
+  "sets": {
+    "every frame": [
+      "uuid",
+      "session_id",
+      "parent_tool_use_id",
+      "timestamp",
+      "written_at"
+    ],
+    "token counts": [
+      "input_tokens",
+      "output_tokens",
+      "cache_creation_input_tokens",
+      "cache_read_input_tokens",
+      "service_tier",
+      "inference_geo",
+      "speed",
+      "server_tool_use.web_search_requests",
+      "server_tool_use.web_fetch_requests",
+      "cache_creation.ephemeral_1h_input_tokens",
+      "cache_creation.ephemeral_5m_input_tokens",
+      "output_tokens_details.thinking_tokens",
+      "iterations[].type",
+      "iterations[].model",
+      "iterations[].input_tokens",
+      "iterations[].output_tokens",
+      "iterations[].cache_creation_input_tokens",
+      "iterations[].cache_read_input_tokens",
+      "iterations[].cache_creation.ephemeral_1h_input_tokens",
+      "iterations[].cache_creation.ephemeral_5m_input_tokens",
+      "iterations[].output_tokens_details.thinking_tokens",
+      "fallback_credit.status.type",
+      "fallback_credit.status.reason",
+      "fallback_credit.status.remove_to_redeem"
+    ],
+    "plan limits": [
+      "status",
+      "resetsAt",
+      "rateLimitType",
+      "utilization",
+      "overageStatus",
+      "overageResetsAt",
+      "overageDisabledReason",
+      "isUsingOverage",
+      "overageInUse",
+      "overageEnabled",
+      "surpassedThreshold",
+      "dailyCapPaused",
+      "rateLimitGraceActive",
+      "limitScope",
+      "errorCode",
+      "canUserPurchaseCredits",
+      "hasChargeableSavedPaymentMethod",
+      "unifiedWindows.five_hour.utilization",
+      "unifiedWindows.five_hour.resetsAt",
+      "unifiedWindows.five_hour.status",
+      "unifiedWindows.five_hour.surpassedThreshold",
+      "unifiedWindows.seven_day.utilization",
+      "unifiedWindows.seven_day.resetsAt",
+      "unifiedWindows.seven_day.status",
+      "unifiedWindows.seven_day.surpassedThreshold",
+      "unifiedWindows.seven_day_overage_included.utilization",
+      "unifiedWindows.seven_day_overage_included.resetsAt",
+      "unifiedWindows.seven_day_overage_included.status",
+      "unifiedWindows.seven_day_overage_included.surpassedThreshold",
+      "overagePeriodMonthly.utilization",
+      "overagePeriodChannel.utilization",
+      "memberSpendLimit.period"
+    ],
+    "subagent report": [
+      "agentId",
+      "agentType",
+      "description",
+      "resolvedModel",
+      "modelsUsed",
+      "toolsUsed",
+      "totalToolUseCount",
+      "totalDurationMs",
+      "totalTokens",
+      "status",
+      "isAsync",
+      "canContinueAgent",
+      "harnessNoteCount",
+      "harnessTailCount",
+      "harnessSectionHash",
+      "adviceNotes",
+      "toolsUsedLine",
+      "worktreePath",
+      "worktreeBranch",
+      "taskId",
+      "sessionUrl",
+      "taskCalls[].name",
+      "taskCalls[].input",
+      "taskCalls[].result",
+      "toolStats.readCount",
+      "toolStats.searchCount",
+      "toolStats.bashCount",
+      "toolStats.editFileCount",
+      "toolStats.linesAdded",
+      "toolStats.linesRemoved",
+      "toolStats.otherToolCount",
+      "toolStats.frameCount",
+      {
+        "set": "token counts",
+        "at": "usage"
+      }
+    ],
+    "note on a tool result": [
+      "id",
+      "non_execution_kind",
+      "call_ended",
+      "user_feedback",
+      "refused_by",
+      "mcp_error_source",
+      "input_invalid",
+      "input_changed",
+      "built_in_tool",
+      "run_input",
+      "mcp_own_output",
+      "uploaded_files",
+      "rewritten_by_plugin",
+      "screened_by_plugin",
+      "write_kind",
+      "remedy.kind",
+      "remedy.servers",
+      "remedy.sign_in",
+      "remedy.provider",
+      "remedy.path",
+      "remedy.managed",
+      "remedy.feature",
+      "remedy.cause",
+      "remedy.policy_kind",
+      "remedy.blocker",
+      "remedy.tool",
+      "remedy.check_failure",
+      "remedy.removal_risk",
+      "remedy.long_sleep",
+      "remedy.message",
+      "remedy.details",
+      "file_refusal.reason",
+      "file_refusal.matches",
+      "file_refusal.bytes",
+      "file_refusal.suggestion",
+      "permission_decision.decision",
+      "permission_decision.source",
+      "permission_decision.reason_type",
+      "permission_decision.plugin_approval",
+      "permission_decision.auto_mode_rule.list",
+      "permission_decision.auto_mode_rule.name",
+      "permission_decision.hook_framing.lead",
+      "mcp_server.name",
+      "mcp_server.source",
+      "mcp_server.built_in",
+      "mcp_server.opens_mcp_app",
+      "parts[].kind",
+      "parts[].length"
+    ]
+  },
+  "underReview": []
+}

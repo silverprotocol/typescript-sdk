@@ -19,7 +19,24 @@
   "google-adk": {
     "z": "import { z } from \"zod\";",
     "payNow": "declare function payNow(amount: number): Promise<object>;",
-    "sendQuestionToTheUser": "declare function sendQuestionToTheUser(question: { id: string; name: string; args: unknown }): void;"
+    "sendQuestionToTheUser": "declare function sendQuestionToTheUser(question: { id: string; name: string; args: unknown }): void;",
+    "messages": "declare const messages: import(\"@silverprotocol/core\").AgMessage[];",
+    "agent": "declare const agent: import(\"@google/adk\").LlmAgent;",
+    "secret": "declare const secret: string;",
+    "schemas": "declare const schemas: Record<string, import(\"zod\").ZodType | undefined>;",
+    "saved": "declare const saved: import(\"@silverprotocol/core\").AgGiven[];",
+    "started": "declare const started: string[];",
+    "noteStepBegun": "declare function noteStepBegun(sessionId: string): Promise<void>;",
+    "noteStepDone": "declare function noteStepDone(sessionId: string): Promise<void>;",
+    "sessionService": "declare const sessionService: import(\"@google/adk\").BaseSessionService;",
+    "runner": "declare const runner: import(\"@google/adk\").Runner;",
+    "appName": "declare const appName: string;",
+    "userId": "declare const userId: string;",
+    "sessionId": "declare const sessionId: string;",
+    "plugin": "declare const plugin: import(\"@silverprotocol/google-adk/plugin\").AdkPlugin;",
+    "run": "declare const run: import(\"@silverprotocol/core\").AgRunConfig;",
+    "newMessage": "declare const newMessage: { role: string; parts: { text: string }[] };",
+    "yourConfig": "declare const yourConfig: import(\"@google/adk\").RunConfig;"
   },
   "openai-agents": {
     "MCPServerStreamableHttp": "import { MCPServerStreamableHttp } from \"@openai/agents\";",
@@ -34,12 +51,21 @@
     "agent": "declare const agent: import(\"@openai/agents\").Agent;",
     "runId": "declare const runId: string;",
     "sessionId": "declare const sessionId: string;",
-    "threadId": "declare const threadId: string;",
-    "Reducer": "import { Reducer } from \"@silverprotocol/core\";",
     "requestIdOf": "declare function requestIdOf(item: import(\"@openai/agents\").RunToolApprovalItem): string;",
     "tool": "import { tool } from \"@openai/agents\";",
     "z": "import { z } from \"zod\";",
     "Agent": "import type { Agent } from \"@openai/agents\";",
+    "input": "declare const input: { messages: import(\"@silverprotocol/core\").AgMessage[] };",
+    "mayUse": "declare const mayUse: NonNullable<import(\"@silverprotocol/openai-agents\").OpenaiInputSetup[\"allowSource\"]>;",
+    "history": "declare const history: import(\"@openai/agents\").AgentInputItem[];",
+    "saved": "declare const saved: string;",
+    "given": "declare const given: import(\"@silverprotocol/core\").AgGiven[];",
+    "started": "declare const started: string[];",
+    "inputIds": "declare const inputIds: string[];",
+    "convert": "declare const convert: import(\"@silverprotocol/openai-agents\").OpenaiInput;",
+    "key": "declare const key: string;",
+    "keep": "declare function keep(state: string): Promise<void>;",
+    "sendMail": "declare function sendMail(to: string, subject: string): Promise<string>;",
     "sendMoney": "declare function sendMoney(input: { to: string; amount: number; account: string }): Promise<string>;"
   },
   "pi": {
@@ -51,7 +77,15 @@
     "runToolCall": "import { runToolCall } from \"@earendil-works/pi-agent-core\";",
     "call": "declare const call: import(\"@earendil-works/pi-agent-core\").AgentToolCall;",
     "tools": "declare const tools: import(\"@earendil-works/pi-agent-core\").AgentTool<any>[];",
-    "signal": "declare const signal: AbortSignal;"
+    "signal": "declare const signal: AbortSignal;",
+    "input": "declare const input: import(\"@silverprotocol/pi\").PiInputConverter;",
+    "pause": "declare let pause: import(\"@silverprotocol/pi\").PiParkedCall[];",
+    "given": "declare let given: import(\"@silverprotocol/core\").AgGiven[];",
+    "key": "declare const key: string;",
+    "save": "declare function save(pause: readonly import(\"@silverprotocol/pi\").PiParkedCall[]): Promise<void>;",
+    "startRun": "declare function startRun(): void;",
+    "finishRun": "declare function finishRun(): void;",
+    "request": "declare const request: { messages: import(\"@silverprotocol/core\").AgMessage[]; run?: import(\"@silverprotocol/core\").AgRunConfig };"
   },
   "richtext": {
     "parseRichText": "import { parseRichText } from \"@silverprotocol/richtext\";"

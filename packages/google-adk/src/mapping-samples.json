@@ -1,0 +1,4471 @@
+{
+  "kind-part": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "madeUpPart": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "carried-avg-logprobs": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "avgLogprobs": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.avgLogprobs"
+        ]
+      ]
+    }
+  ],
+  "carried-branch": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "branch": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.branch"
+        ]
+      ]
+    }
+  ],
+  "carried-cache-creation-token-count": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "cacheCreationTokenCount": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.cacheCreationTokenCount"
+        ]
+      ]
+    }
+  ],
+  "carried-candidate-index": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "candidateIndex": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.candidateIndex"
+        ]
+      ]
+    }
+  ],
+  "carried-end-time": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "endTime": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.endTime"
+        ]
+      ]
+    }
+  ],
+  "carried-interaction-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "interactionId": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.interactionId"
+        ]
+      ]
+    }
+  ],
+  "carried-is-scratchpad": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "isScratchpad": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.isScratchpad"
+        ]
+      ]
+    }
+  ],
+  "carried-isolation-scope": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "isolationScope": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.isolationScope"
+        ]
+      ]
+    }
+  ],
+  "carried-start-time": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "startTime": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.startTime"
+        ]
+      ]
+    }
+  ],
+  "carried-cache-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "cacheMetadata": {
+            "cacheName": {
+              "$plant": "text"
+            },
+            "contentsCount": {
+              "$plant": "text"
+            },
+            "createdAt": {
+              "$plant": "text"
+            },
+            "expireTime": {
+              "$plant": "text"
+            },
+            "fingerprint": {
+              "$plant": "text"
+            },
+            "invocationsUsed": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.cacheMetadata"
+        ]
+      ]
+    }
+  ],
+  "carried-citation-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "citationMetadata": {
+            "citations": [
+              {
+                "endIndex": {
+                  "$plant": "text"
+                },
+                "license": {
+                  "$plant": "text"
+                },
+                "startIndex": {
+                  "$plant": "text"
+                },
+                "title": {
+                  "$plant": "text"
+                },
+                "uri": {
+                  "$plant": "text"
+                },
+                "publicationDate": {
+                  "day": {
+                    "$plant": "text"
+                  },
+                  "month": {
+                    "$plant": "text"
+                  },
+                  "year": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.citationMetadata"
+        ]
+      ]
+    }
+  ],
+  "carried-logprobs-result": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "logprobsResult": {
+            "chosenCandidates": [
+              {
+                "logProbability": {
+                  "$plant": "text"
+                },
+                "token": {
+                  "$plant": "text"
+                },
+                "tokenId": {
+                  "$plant": "text"
+                }
+              }
+            ],
+            "topCandidates": [
+              {
+                "candidates": [
+                  {
+                    "logProbability": {
+                      "$plant": "text"
+                    },
+                    "token": {
+                      "$plant": "text"
+                    },
+                    "tokenId": {
+                      "$plant": "text"
+                    }
+                  }
+                ]
+              }
+            ],
+            "logProbabilitySum": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.logprobsResult"
+        ]
+      ]
+    }
+  ],
+  "carried-node-info": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "nodeInfo": {
+            "messageAsOutput": {
+              "$plant": "text"
+            },
+            "outputFor": {
+              "$plant": "text"
+            },
+            "path": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.nodeInfo"
+        ]
+      ]
+    }
+  ],
+  "carried-model-version": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "modelVersion": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "message.start",
+          "model"
+        ]
+      ]
+    },
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "a"
+              }
+            ]
+          },
+          "modelVersion": "m"
+        },
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "b"
+              }
+            ]
+          },
+          "modelVersion": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.modelVersion"
+        ]
+      ]
+    }
+  ],
+  "carried-is-compacted": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "isCompacted": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.isCompacted"
+        ]
+      ]
+    }
+  ],
+  "carried-output": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "output": {
+            "$plant": "object"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.output"
+        ]
+      ]
+    }
+  ],
+  "carried-route": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "route": {
+            "$plant": "object"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.route"
+        ]
+      ]
+    }
+  ],
+  "carried-custom-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "customMetadata": {
+            "$plant": "object"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.customMetadata"
+        ]
+      ]
+    }
+  ],
+  "carried-grounding-supports": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "inlineData": {
+                  "mimeType": "image/png",
+                  "data": "AA=="
+                }
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingSupports": [
+              {
+                "segment": {
+                  "text": {
+                    "$plant": "text"
+                  },
+                  "endIndex": 3
+                },
+                "groundingChunkIndices": [
+                  0
+                ],
+                "confidenceScores": [
+                  0.5
+                ]
+              }
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://a.example/",
+                  "title": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.groundingSupports"
+        ]
+      ]
+    }
+  ],
+  "carried-agent-state": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "actions": {
+            "agentState": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.agentState"
+        ]
+      ]
+    }
+  ],
+  "carried-end-of-agent": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "actions": {
+            "endOfAgent": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.endOfAgent"
+        ]
+      ]
+    }
+  ],
+  "carried-rewind-before-invocation-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "actions": {
+            "rewindBeforeInvocationId": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.rewindBeforeInvocationId"
+        ]
+      ]
+    }
+  ],
+  "carried-set-model-response": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "actions": {
+            "setModelResponse": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.setModelResponse"
+        ],
+        [
+          "turn.done",
+          "outcome.result"
+        ]
+      ]
+    }
+  ],
+  "carried-artifact-delta": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "actions": {
+            "artifactDelta": {
+              "a.txt": {
+                "$plant": "number"
+              }
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.artifactDelta"
+        ]
+      ]
+    }
+  ],
+  "carried-render-ui-widgets": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "actions": {
+            "renderUiWidgets": [
+              {
+                "id": {
+                  "$plant": "text"
+                },
+                "provider": {
+                  "$plant": "text"
+                },
+                "payload": {
+                  "$plant": "object"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.renderUiWidgets"
+        ]
+      ]
+    }
+  ],
+  "carried-video-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "videoMetadata": {
+                  "endOffset": {
+                    "$plant": "text"
+                  },
+                  "fps": {
+                    "$plant": "text"
+                  },
+                  "startOffset": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.videoMetadata"
+        ]
+      ]
+    }
+  ],
+  "carried-speech-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "speechMetadata": {
+                  "speaker": {
+                    "$plant": "text"
+                  },
+                  "style": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.speechMetadata"
+        ]
+      ]
+    }
+  ],
+  "carried-media-resolution": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "mediaResolution": {
+                  "level": {
+                    "$plant": "text"
+                  },
+                  "numTokens": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.mediaResolution"
+        ]
+      ]
+    }
+  ],
+  "carried-media-processing": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "mediaProcessing": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.mediaProcessing"
+        ]
+      ]
+    }
+  ],
+  "carried-audio-transcription": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "audioTranscription": {
+                  "endOffset": {
+                    "$plant": "text"
+                  },
+                  "finished": {
+                    "$plant": "text"
+                  },
+                  "languageCode": {
+                    "$plant": "text"
+                  },
+                  "speakerLabel": {
+                    "$plant": "text"
+                  },
+                  "startOffset": {
+                    "$plant": "text"
+                  },
+                  "text": {
+                    "$plant": "text"
+                  },
+                  "words": [
+                    {
+                      "endOffset": {
+                        "$plant": "text"
+                      },
+                      "startOffset": {
+                        "$plant": "text"
+                      },
+                      "word": {
+                        "$plant": "text"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.audioTranscription"
+        ]
+      ]
+    }
+  ],
+  "carried-file-name": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "fileData": {
+                  "fileUri": "https://a.example/f",
+                  "mimeType": "image/png",
+                  "displayName": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.fileData.displayName"
+        ]
+      ]
+    }
+  ],
+  "carried-image-name": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "inlineData": {
+                  "data": "AA==",
+                  "mimeType": "image/png",
+                  "displayName": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.providerMetadata.google.displayName"
+        ]
+      ]
+    }
+  ],
+  "carried-compaction": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": []
+          },
+          "actions": {
+            "compaction": {
+              "startTimestamp": {
+                "$plant": "number"
+              },
+              "endTimestamp": 2
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.compaction"
+        ]
+      ]
+    }
+  ],
+  "carried-part-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "partMetadata": {
+                  "$plant": "object"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.partMetadata"
+        ]
+      ]
+    }
+  ],
+  "carried-tool-call": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "toolCall": {
+                  "$plant": "object"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.toolCall"
+        ]
+      ]
+    }
+  ],
+  "carried-tool-response": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "toolResponse": {
+                  "$plant": "object"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.toolResponse"
+        ]
+      ]
+    }
+  ],
+  "carried-response-scheduling": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "ok": 1
+                  },
+                  "scheduling": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.functionResponse.scheduling"
+        ]
+      ]
+    }
+  ],
+  "carried-response-will-continue": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "ok": 1
+                  },
+                  "willContinue": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.functionResponse.willContinue"
+        ]
+      ]
+    }
+  ],
+  "carried-response-parts": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "ok": 1
+                  },
+                  "parts": [
+                    {
+                      "inlineData": {
+                        "data": {
+                          "$plant": "text"
+                        },
+                        "displayName": {
+                          "$plant": "text"
+                        },
+                        "mimeType": {
+                          "$plant": "text"
+                        }
+                      },
+                      "fileData": {
+                        "displayName": {
+                          "$plant": "text"
+                        },
+                        "fileUri": {
+                          "$plant": "text"
+                        },
+                        "mimeType": {
+                          "$plant": "text"
+                        }
+                      },
+                      "mediaProcessing": {
+                        "$plant": "text"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.functionResponse.parts"
+        ]
+      ]
+    }
+  ],
+  "carried-live-prompt-tokens-details": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "invocationId": "i",
+          "author": "a",
+          "modelVersion": "m",
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "promptTokensDetails": [
+              {
+                "modality": {
+                  "$plant": "text"
+                },
+                "tokenCount": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "invocationId": "i",
+          "author": "a",
+          "modelVersion": "m",
+          "turnComplete": true
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "message.metadata",
+          "metadata.usageDetails[].promptTokensDetails"
+        ]
+      ]
+    }
+  ],
+  "carried-live-candidates-tokens-details": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "invocationId": "i",
+          "author": "a",
+          "modelVersion": "m",
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "candidatesTokensDetails": [
+              {
+                "modality": {
+                  "$plant": "text"
+                },
+                "tokenCount": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "invocationId": "i",
+          "author": "a",
+          "modelVersion": "m",
+          "turnComplete": true
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "message.metadata",
+          "metadata.usageDetails[].responseTokensDetails"
+        ]
+      ]
+    }
+  ],
+  "out-event-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": {
+            "$plant": "text"
+          },
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-timestamp": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": {
+            "$plant": "number"
+          },
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-content-role": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": {
+              "$plant": "text"
+            },
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-attempt-count": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "attemptCount": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-is-node-error": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "isNodeError": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-go-away": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "goAway": {
+            "$plant": "object"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-live-session-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "liveSessionId": {
+            "$plant": "object"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-live-session-resumption-update": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "liveSessionResumptionUpdate": {
+            "$plant": "object"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-error-type": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "errorType": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-custom-metadata-a2a-context-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "custom_metadata": {
+            "a2a:context_id": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-custom-metadata-a2a-task-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "custom_metadata": {
+            "a2a:task_id": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-custom-metadata-a2a-request": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "custom_metadata": {
+            "a2a:request": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-custom-metadata-a2a-response": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "custom_metadata": {
+            "a2a:response": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-event-custom-metadata-a2a-error": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "custom_metadata": {
+            "a2a:error": {
+              "$plant": "object"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-transcription-end-offset": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "outputTranscription": {
+            "text": "hello",
+            "finished": true,
+            "endOffset": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-transcription-start-offset": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "outputTranscription": {
+            "text": "hello",
+            "finished": true,
+            "startOffset": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-transcription-language-code": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "outputTranscription": {
+            "text": "hello",
+            "finished": true,
+            "languageCode": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-transcription-speaker-label": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "outputTranscription": {
+            "text": "hello",
+            "finished": true,
+            "speakerLabel": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-transcription-words": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "outputTranscription": {
+            "text": "hello",
+            "finished": true,
+            "words": [
+              {
+                "word": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-executable-code-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "executableCode": {
+                  "code": "x",
+                  "language": "PYTHON",
+                  "id": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-code-execution-result-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "codeExecutionResult": {
+                  "outcome": "OUTCOME_OK",
+                  "output": "o",
+                  "id": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-metadata-google-maps-widget-context-token": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "googleMapsWidgetContextToken": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-metadata-image-search-queries": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "imageSearchQueries": [
+              {
+                "$plant": "text"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-metadata-web-search-queries": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              {
+                "$plant": "text"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-metadata-retrieval-queries": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "retrievalQueries": [
+              {
+                "$plant": "text"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-metadata-retrieval-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "retrievalMetadata": [
+              {
+                "$plant": "text"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-metadata-source-flagging-uris": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "sourceFlaggingUris": [
+              {
+                "$plant": "text"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-search-entry-point-sdk-blob": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "searchEntryPoint": {
+              "sdkBlob": {
+                "$plant": "text"
+              }
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-web-domain": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "web": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "domain": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-image-domain": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "image": {
+                  "title": "t",
+                  "sourceUri": "https://a.example/",
+                  "domain": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-maps-place-answer-sources": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "maps": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "placeAnswerSources": {
+                    "$plant": "object"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-maps-route": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "maps": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "route": {
+                    "$plant": "object"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-maps-text": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "maps": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "text": {
+                    "$plant": "object"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-custom-metadata": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "customMetadata": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-document-name": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "documentName": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-file-search-store": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "fileSearchStore": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-media-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "mediaId": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-page-number": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "pageNumber": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-rag-chunk": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "ragChunk": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-grounding-chunk-retrieved-context-text": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "text": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-generate-content-response-prompt-feedback-block-reason-message": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "promptFeedback": {
+            "blockReason": "SAFETY",
+            "blockReasonMessage": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-safety-rating-overwritten-threshold": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "safetyRatings": [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "probability": "LOW",
+              "blocked": true,
+              "overwrittenThreshold": {
+                "$plant": "text"
+              }
+            }
+          ]
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-safety-rating-probability-score": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "safetyRatings": [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "probability": "LOW",
+              "blocked": true,
+              "probabilityScore": {
+                "$plant": "text"
+              }
+            }
+          ]
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-safety-rating-severity": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "safetyRatings": [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "probability": "LOW",
+              "blocked": true,
+              "severity": {
+                "$plant": "text"
+              }
+            }
+          ]
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-safety-rating-severity-score": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "safetyRatings": [
+            {
+              "category": "HARM_CATEGORY_HARASSMENT",
+              "probability": "LOW",
+              "blocked": true,
+              "severityScore": {
+                "$plant": "text"
+              }
+            }
+          ]
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-usage-metadata-cache-tokens-details": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "cacheTokensDetails": [
+              {
+                "modality": {
+                  "$plant": "text"
+                },
+                "tokenCount": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-usage-metadata-tool-use-prompt-tokens-details": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "toolUsePromptTokensDetails": [
+              {
+                "modality": {
+                  "$plant": "text"
+                },
+                "tokenCount": 1
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-usage-metadata-service-tier": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "serviceTier": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-usage-metadata-traffic-type": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "trafficType": {
+              "$plant": "text"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "out-usage-metadata-initial-prompt-token-count": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "usageMetadata": {
+            "promptTokenCount": 1,
+            "candidatesTokenCount": 1,
+            "totalTokenCount": 2,
+            "initialPromptTokenCount": {
+              "$plant": "number"
+            }
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ]
+    }
+  ],
+  "ask-error": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "errorCode": "500",
+          "errorMessage": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ]
+    }
+  ],
+  "ask-tool-error": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "error": {
+                      "$plant": "text"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    }
+  ],
+  "ask-retry": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "response_type": "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN",
+                    "error_type": "E",
+                    "error_details": {
+                      "$plant": "text"
+                    },
+                    "retry_count": 1,
+                    "reflection_guidance": {
+                      "$plant": "text"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "content[].data.error_details"
+        ],
+        [
+          "tool.done",
+          "content[].data.reflection_guidance"
+        ]
+      ]
+    }
+  ],
+  "ask-summary": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": []
+          },
+          "isCompacted": true,
+          "compactedContent": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.text"
+        ]
+      ]
+    }
+  ],
+  "ask-document": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "source",
+          "providerMetadata.google.uri"
+        ]
+      ]
+    },
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/PLANTEDVALUE"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "source",
+          "source.url"
+        ],
+        [
+          "source",
+          "source.type"
+        ]
+      ]
+    }
+  ],
+  "back-signature": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello",
+                "thoughtSignature": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "text.start",
+          "providerMetadata.google.thoughtSignature"
+        ],
+        [
+          "text.end",
+          "providerMetadata.google.thoughtSignature"
+        ]
+      ]
+    },
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                },
+                "thoughtSignature": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.args.assembled",
+          "signature"
+        ]
+      ]
+    },
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "t",
+                "thought": true,
+                "thoughtSignature": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ]
+    },
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "inlineData": {
+                  "mimeType": "image/png",
+                  "data": "AA=="
+                },
+                "thoughtSignature": {
+                  "$plant": "text"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.providerMetadata.google.thoughtSignature"
+        ]
+      ]
+    },
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "ok": 1
+                  },
+                  "thoughtSignature": {
+                    "$plant": "text"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "providerMetadata.google.thoughtSignature"
+        ]
+      ]
+    }
+  ],
+  "back-call-id": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": {
+                    "$plant": "text"
+                  },
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.start",
+          "toolCallId"
+        ],
+        [
+          "tool.args.delta",
+          "toolCallId"
+        ],
+        [
+          "tool.args.assembled",
+          "toolCallId"
+        ]
+      ]
+    }
+  ],
+  "back-server-call": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "toolCall": {
+                  "$plant": "object"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.toolCall"
+        ]
+      ]
+    }
+  ],
+  "back-server-response": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "toolResponse": {
+                  "$plant": "object"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.toolResponse"
+        ]
+      ]
+    }
+  ],
+  "back-interaction": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "interactionId": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.interactionId"
+        ]
+      ]
+    }
+  ],
+  "fail-request": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "errorCode": "500",
+          "errorMessage": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ]
+    }
+  ],
+  "fail-remote-agent": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "errorCode": "A2A_CLIENT_ERROR",
+          "errorMessage": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ]
+    }
+  ],
+  "fail-uncoded": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "errorMessage": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.errorMessage"
+        ]
+      ]
+    }
+  ],
+  "fail-tool": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "error": {
+                      "$plant": "text"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    }
+  ],
+  "fail-tool-retry": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "response_type": "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN",
+                    "error_type": "E",
+                    "error_details": {
+                      "$plant": "text"
+                    },
+                    "retry_count": 1,
+                    "reflection_guidance": {
+                      "$plant": "text"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "content[].data.error_details"
+        ],
+        [
+          "tool.done",
+          "content[].data.reflection_guidance"
+        ]
+      ]
+    }
+  ],
+  "fail-mcp": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "functionCall": {
+                  "id": "c",
+                  "name": "f",
+                  "args": {}
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "e2",
+          "timestamp": 2,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "user",
+            "parts": [
+              {
+                "functionResponse": {
+                  "id": "c",
+                  "name": "f",
+                  "response": {
+                    "isError": true,
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": {
+                          "$plant": "text"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ]
+    }
+  ],
+  "fail-host": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_error__",
+          "code": "E",
+          "message": {
+            "$plant": "text"
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ]
+    }
+  ]
+}

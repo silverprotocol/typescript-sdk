@@ -1,0 +1,2232 @@
+{
+  "form": 1,
+  "framework": "the OpenAI Agents SDK (`@openai/agents`)",
+  "readAt": "0.25.0",
+  "errorTextOption": "carryErrorText",
+  "kinds": [
+    {
+      "id": "kind-stream-event",
+      "native": "<RunStreamEvent>",
+      "member": "type",
+      "unit": "event",
+      "known": [
+        "raw_model_stream_event",
+        "run_item_stream_event",
+        "agent_updated_stream_event"
+      ]
+    },
+    {
+      "id": "kind-run-item",
+      "native": "run_item_stream_event",
+      "member": "name",
+      "unit": "event"
+    },
+    {
+      "id": "kind-model-event",
+      "native": "raw_model_stream_event",
+      "member": "data.type",
+      "unit": "event",
+      "known": [
+        "model",
+        "response_started",
+        "output_text_delta",
+        "response_done"
+      ]
+    },
+    {
+      "id": "kind-api-event",
+      "native": "<ResponseStreamEvent>",
+      "member": "type",
+      "unit": "event"
+    },
+    {
+      "id": "kind-output-item",
+      "native": "<ResponseOutputItem>",
+      "member": "type",
+      "unit": "part"
+    },
+    {
+      "id": "kind-message-part",
+      "native": "message",
+      "within": "response.output[]",
+      "member": "content[].type",
+      "unit": "part",
+      "known": [
+        "output_text",
+        "refusal"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "native": "response.incomplete",
+      "member": "response.incomplete_details.reason",
+      "goesTo": [
+        "turn.done",
+        "finishReasonRaw"
+      ]
+    },
+    {
+      "native": "message",
+      "member": "phase",
+      "goesTo": [
+        "text.start",
+        "providerMetadata.phase"
+      ]
+    },
+    {
+      "native": "tool_output",
+      "member": "executionStatus",
+      "goesTo": [
+        "tool.done",
+        "providerMetadata.executionStatus"
+      ]
+    }
+  ],
+  "carried": [
+    {
+      "id": "carried-file-citation",
+      "native": "file_citation",
+      "in": [
+        "ext.openai.late-citations",
+        "annotations[]"
+      ],
+      "members": [
+        "type",
+        "file_id",
+        "filename",
+        "index"
+      ],
+      "alsoIn": [
+        [
+          "source",
+          "sourceId"
+        ],
+        [
+          "source",
+          "source.filename"
+        ]
+      ],
+      "note": "Its file is a `source` of the turn, with name and id."
+    },
+    {
+      "id": "carried-container-file-citation",
+      "native": "container_file_citation",
+      "in": [
+        "ext.openai.late-citations",
+        "annotations[]"
+      ],
+      "members": [
+        "type",
+        "container_id",
+        "file_id",
+        "filename",
+        "start_index",
+        "end_index"
+      ],
+      "alsoIn": [
+        [
+          "source",
+          "sourceId"
+        ],
+        [
+          "source",
+          "source.filename"
+        ],
+        [
+          "text.end",
+          "citations[]"
+        ]
+      ],
+      "note": "Its file is a `source` of the turn, and its place in the text a citation, if it comes before the text has ended."
+    },
+    {
+      "id": "carried-file-path",
+      "native": "file_path",
+      "in": [
+        "ext.openai.late-citations",
+        "annotations[]"
+      ],
+      "members": [
+        "type",
+        "file_id",
+        "index"
+      ],
+      "alsoIn": [
+        [
+          "source",
+          "sourceId"
+        ]
+      ]
+    },
+    {
+      "id": "carried-late-url-citation",
+      "native": "url_citation",
+      "in": [
+        "ext.openai.late-citations",
+        "annotations[]"
+      ],
+      "members": [
+        "type",
+        "url",
+        "title",
+        "start_index",
+        "end_index"
+      ],
+      "note": "Only one that comes after its text has ended. In time, it is a citation of the text."
+    },
+    {
+      "id": "carried-web-sources",
+      "native": "web_search_call",
+      "member": "action.sources",
+      "in": [
+        "tool.done",
+        "content[].data"
+      ],
+      "members": [
+        "[].type",
+        "[].url",
+        "[].name"
+      ]
+    },
+    {
+      "id": "carried-file-hits",
+      "native": "file_search_call",
+      "member": "results",
+      "in": [
+        "tool.done",
+        "content[].data"
+      ],
+      "members": [
+        "[].file_id",
+        "[].filename",
+        "[].score",
+        "[].text",
+        "[].attributes"
+      ],
+      "plain": [
+        "[].file_id",
+        "[].filename",
+        "[].score",
+        "[].text"
+      ],
+      "note": "`attributes` go out whole: they are your own, from when you stored the file."
+    },
+    {
+      "id": "carried-code-outputs",
+      "native": "code_interpreter_call",
+      "member": "outputs",
+      "in": [
+        "tool.done",
+        "content[].data"
+      ],
+      "members": [
+        "[].type",
+        "[].logs",
+        "[].url"
+      ]
+    },
+    {
+      "id": "carried-image-revised-prompt",
+      "native": "image_generation_call",
+      "member": "revised_prompt",
+      "in": [
+        "tool.done",
+        "providerMetadata.revised_prompt"
+      ]
+    },
+    {
+      "id": "carried-image-size",
+      "native": "image_generation_call",
+      "member": "size",
+      "in": [
+        "tool.done",
+        "providerMetadata.size"
+      ]
+    },
+    {
+      "id": "carried-image-quality",
+      "native": "image_generation_call",
+      "member": "quality",
+      "in": [
+        "tool.done",
+        "providerMetadata.quality"
+      ]
+    },
+    {
+      "id": "carried-image-background",
+      "native": "image_generation_call",
+      "member": "background",
+      "in": [
+        "tool.done",
+        "providerMetadata.background"
+      ]
+    },
+    {
+      "id": "carried-image-action",
+      "native": "image_generation_call",
+      "member": "action",
+      "in": [
+        "tool.done",
+        "providerMetadata.action"
+      ]
+    },
+    {
+      "id": "carried-image-output-format",
+      "native": "image_generation_call",
+      "member": "output_format",
+      "in": [
+        "tool.done",
+        "providerMetadata.output_format"
+      ]
+    },
+    {
+      "id": "carried-hosted-status",
+      "native": "mcp_call",
+      "member": "status",
+      "in": [
+        "tool.done",
+        "providerMetadata.status"
+      ],
+      "note": "Any but `completed`."
+    },
+    {
+      "id": "carried-pending-checks",
+      "native": "computer_call",
+      "member": "pending_safety_checks",
+      "in": [
+        "tool.start",
+        "providerMetadata.pendingSafetyChecks"
+      ],
+      "members": [
+        "[].id",
+        "[].code",
+        "[].message"
+      ],
+      "plain": [
+        "[].id",
+        "[].code",
+        "[].message"
+      ],
+      "alsoIn": [
+        [
+          "hitl.ask",
+          "message"
+        ],
+        [
+          "turn.done",
+          "outcome.asks[].message"
+        ]
+      ],
+      "note": "The question has the messages, or the codes where there is no message: up to ten, each on one line of up to 500 characters. Known forms of keys are taken out."
+    },
+    {
+      "id": "carried-refusal-status",
+      "native": "computer_call_result",
+      "member": "output.providerData.approvalStatus",
+      "in": [
+        "tool.done",
+        "providerMetadata.approvalStatus"
+      ],
+      "note": "Of a refused action."
+    },
+    {
+      "id": "carried-refusal-message",
+      "native": "computer_call_result",
+      "member": "output.providerData.message",
+      "in": [
+        "tool.done",
+        "providerMetadata.message"
+      ],
+      "alsoIn": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "author": "app",
+      "note": "The reason of a no, unless it's a sentence of this package's converter."
+    },
+    {
+      "id": "carried-mcp-answer-reason",
+      "native": "mcp_approval_response",
+      "member": "reason",
+      "in": [
+        "tool.done",
+        "providerMetadata.reason"
+      ],
+      "author": "app",
+      "note": "The reason of a no, unless it's a sentence of this package's converter."
+    },
+    {
+      "id": "carried-mcp-approved-by",
+      "native": "mcp_call",
+      "member": "approval_request_id",
+      "in": [
+        "tool.start",
+        "providerMetadata.approval_request_id"
+      ],
+      "alsoIn": [
+        [
+          "tool.start",
+          "approvalCallId"
+        ]
+      ],
+      "note": "The request that this call was approved with."
+    },
+    {
+      "id": "carried-search-agent",
+      "native": "tool_search_output",
+      "member": "toolSearchAgentName",
+      "in": [
+        "tool.done",
+        "providerMetadata.toolSearchAgentName"
+      ],
+      "note": "The agent whose tools were searched."
+    },
+    {
+      "id": "carried-program-code",
+      "native": "program",
+      "member": "code",
+      "in": [
+        "tool.args.assembled",
+        "input.code"
+      ],
+      "alsoIn": [
+        [
+          "tool.args.delta",
+          "delta"
+        ]
+      ],
+      "note": "What the model wrote."
+    },
+    {
+      "id": "carried-program-fingerprint",
+      "native": "program",
+      "member": "fingerprint",
+      "in": [
+        "tool.args.assembled",
+        "input.fingerprint"
+      ],
+      "alsoIn": [
+        [
+          "tool.args.delta",
+          "delta"
+        ]
+      ]
+    },
+    {
+      "id": "carried-accepted-checks",
+      "native": "computer_call_result",
+      "member": "providerData.acknowledgedSafetyChecks",
+      "in": [
+        "tool.done",
+        "providerMetadata.acknowledgedSafetyChecks"
+      ],
+      "members": [
+        "[].id",
+        "[].code",
+        "[].message"
+      ],
+      "plain": [
+        "[].id",
+        "[].code",
+        "[].message"
+      ]
+    },
+    {
+      "id": "carried-shell-result",
+      "native": "shell_call_output",
+      "member": "output",
+      "in": [
+        "tool.done",
+        "structuredContent"
+      ],
+      "members": [
+        "[].stdout",
+        "[].stderr",
+        "[].outcome.type",
+        "[].outcome.exitCode"
+      ],
+      "alsoIn": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ]
+    },
+    {
+      "id": "carried-caller",
+      "native": "function_call",
+      "member": "caller",
+      "in": [
+        "tool.start",
+        "providerMetadata.caller"
+      ],
+      "members": [
+        "type",
+        "callerId"
+      ],
+      "note": "Which program made the call. It goes out in the SDK's spelling."
+    },
+    {
+      "id": "carried-result-caller",
+      "native": "function_call_result",
+      "member": "caller",
+      "in": [
+        "tool.done",
+        "providerMetadata.caller"
+      ],
+      "members": [
+        "type",
+        "callerId"
+      ]
+    },
+    {
+      "id": "carried-new-result-part",
+      "native": "function_call_result",
+      "position": "output[]",
+      "in": [
+        "tool.done",
+        "content[].raw"
+      ],
+      "author": "tool",
+      "note": "A part of a kind that this version doesn't know, also from a tool server that you connected. If the tool failed: less credentials, known forms of keys and a failure's reason."
+    },
+    {
+      "id": "carried-dropped-result",
+      "native": "function_call_result",
+      "in": [
+        "ext.openai.dropped-call",
+        "result"
+      ],
+      "members": [
+        "type",
+        "id",
+        "name",
+        "namespace",
+        "callId",
+        "status",
+        "caller.type",
+        "caller.callerId",
+        "output"
+      ],
+      "note": "Only a result that comes after its run has ended, or for a call that a handoff gave up."
+    },
+    {
+      "id": "carried-counts",
+      "native": "response.completed",
+      "member": "response.usage",
+      "in": [
+        "ext.openai.usage-details",
+        "raw"
+      ],
+      "members": [
+        "input_tokens_details.audio_tokens",
+        "input_tokens_details.text_tokens",
+        "input_tokens_details.image_tokens",
+        "input_tokens_details.cache_write_tokens_details.ttl_30m_tokens",
+        "input_tokens_details.cache_write_tokens_details.ttl_12h_tokens",
+        "output_tokens_details.audio_tokens",
+        "output_tokens_details.text_tokens",
+        "output_tokens_details.image_tokens",
+        "output_tokens_details.accepted_prediction_tokens",
+        "output_tokens_details.rejected_prediction_tokens"
+      ],
+      "note": "Counts that have no field of ours."
+    },
+    {
+      "id": "carried-tool-usage",
+      "native": "response.completed",
+      "member": "response.tool_usage",
+      "in": [
+        "ext.openai.usage-details",
+        "raw.tool_usage"
+      ],
+      "members": [
+        "image_gen.input_tokens",
+        "image_gen.output_tokens",
+        "image_gen.total_tokens",
+        "image_gen.cached_tokens",
+        "image_gen.input_tokens_details.image_tokens",
+        "image_gen.input_tokens_details.text_tokens",
+        "image_gen.output_tokens_details.image_tokens",
+        "image_gen.output_tokens_details.text_tokens",
+        "image_gen.cached_tokens_details.cached_image_tokens",
+        "image_gen.cached_tokens_details.cached_text_tokens",
+        "web_search.num_requests"
+      ],
+      "note": "Only of a tool that used something."
+    },
+    {
+      "id": "carried-svg-usage",
+      "native": "image_generation_call",
+      "member": "svg_usage",
+      "in": [
+        "tool.done",
+        "providerMetadata.svg_usage"
+      ],
+      "members": [
+        "input_tokens",
+        "output_tokens",
+        "total_tokens",
+        "model",
+        "reasoning_tokens"
+      ],
+      "note": "Only if it isn't all zeros."
+    },
+    {
+      "id": "carried-blocked",
+      "native": "response.failed",
+      "member": "response.error.misalignment",
+      "in": [
+        "text.start",
+        "_meta[\"openai/misalignment\"]"
+      ],
+      "members": [
+        "detailed_explanation",
+        "error_type",
+        "review_target",
+        "steer.message"
+      ],
+      "alsoIn": [
+        [
+          "text.delta",
+          "delta"
+        ]
+      ],
+      "note": "The explanation is the text of the notice."
+    },
+    {
+      "id": "carried-mcp-structured",
+      "native": "tool_output",
+      "position": "customData.structuredContent",
+      "in": [
+        "tool.done",
+        "structuredContent"
+      ],
+      "author": "app",
+      "note": "What your `customDataExtractor` puts there."
+    },
+    {
+      "id": "carried-mcp-meta",
+      "native": "tool_output",
+      "position": "customData._meta",
+      "in": [
+        "tool.done",
+        "_meta"
+      ],
+      "author": "app",
+      "note": "What your `customDataExtractor` puts there."
+    },
+    {
+      "id": "carried-api-error-code",
+      "native": "error",
+      "member": "code",
+      "in": [
+        "ext.openai.error",
+        "code"
+      ],
+      "note": "Only a short name without spaces."
+    },
+    {
+      "id": "carried-search-input",
+      "native": "web_search_call",
+      "in": [
+        "tool.args.assembled",
+        "input"
+      ],
+      "alsoIn": [
+        [
+          "tool.args.delta",
+          "delta"
+        ]
+      ],
+      "members": [
+        "type",
+        "query",
+        "queries",
+        "url",
+        "pattern"
+      ],
+      "member": "action"
+    },
+    {
+      "id": "carried-shell-input",
+      "native": "shell_call",
+      "in": [
+        "tool.args.assembled",
+        "input"
+      ],
+      "alsoIn": [
+        [
+          "tool.args.delta",
+          "delta"
+        ]
+      ],
+      "members": [
+        "type",
+        "commands",
+        "timeoutMs",
+        "timeout_ms",
+        "maxOutputLength",
+        "max_output_length"
+      ],
+      "member": "action"
+    },
+    {
+      "id": "carried-patch-input",
+      "native": "apply_patch_call",
+      "in": [
+        "tool.args.assembled",
+        "input"
+      ],
+      "alsoIn": [
+        [
+          "tool.args.delta",
+          "delta"
+        ]
+      ],
+      "members": [
+        "type",
+        "path",
+        "diff",
+        "moveTo",
+        "move_to"
+      ],
+      "member": "operation"
+    },
+    {
+      "id": "carried-computer-input",
+      "native": "computer_call",
+      "in": [
+        "tool.args.assembled",
+        "input"
+      ],
+      "alsoIn": [
+        [
+          "tool.args.delta",
+          "delta"
+        ]
+      ],
+      "members": [
+        "type",
+        "button",
+        "x",
+        "y",
+        "text",
+        "keys",
+        "path[].x",
+        "path[].y",
+        "scroll_x",
+        "scroll_y"
+      ],
+      "member": "action"
+    }
+  ],
+  "notCarried": [
+    {
+      "id": "out-keepalive",
+      "native": "keepalive",
+      "why": "Says only that the connection is alive."
+    },
+    {
+      "id": "out-queued",
+      "native": "response.queued",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-in-progress",
+      "native": "response.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-content-part-added",
+      "native": "response.content_part.added",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-content-part-done",
+      "native": "response.content_part.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-output-text-annotation-added",
+      "native": "response.output_text.annotation.added",
+      "why": "The finished text has it, too."
+    },
+    {
+      "id": "out-reasoning-summary-part-added",
+      "native": "response.reasoning_summary_part.added",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-reasoning-summary-part-done",
+      "native": "response.reasoning_summary_part.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-reasoning-summary-text-done",
+      "native": "response.reasoning_summary_text.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-reasoning-text-delta",
+      "native": "response.reasoning_text.delta",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-reasoning-text-done",
+      "native": "response.reasoning_text.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-compaction-compacting",
+      "native": "response.compaction.compacting",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-file-search-call-in-progress",
+      "native": "response.file_search_call.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-file-search-call-searching",
+      "native": "response.file_search_call.searching",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-file-search-call-completed",
+      "native": "response.file_search_call.completed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-web-search-call-in-progress",
+      "native": "response.web_search_call.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-web-search-call-searching",
+      "native": "response.web_search_call.searching",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-web-search-call-completed",
+      "native": "response.web_search_call.completed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-code-interpreter-call-in-progress",
+      "native": "response.code_interpreter_call.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-code-interpreter-call-interpreting",
+      "native": "response.code_interpreter_call.interpreting",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-code-interpreter-call-completed",
+      "native": "response.code_interpreter_call.completed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-code-interpreter-call-code-delta",
+      "native": "response.code_interpreter_call_code.delta",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-code-interpreter-call-code-done",
+      "native": "response.code_interpreter_call_code.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-image-generation-call-in-progress",
+      "native": "response.image_generation_call.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-image-generation-call-generating",
+      "native": "response.image_generation_call.generating",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-image-generation-call-completed",
+      "native": "response.image_generation_call.completed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-mcp-call-in-progress",
+      "native": "response.mcp_call.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-mcp-call-completed",
+      "native": "response.mcp_call.completed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-mcp-call-failed",
+      "native": "response.mcp_call.failed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-mcp-call-arguments-delta",
+      "native": "response.mcp_call_arguments.delta",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-mcp-call-arguments-done",
+      "native": "response.mcp_call_arguments.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-mcp-list-tools-in-progress",
+      "native": "response.mcp_list_tools.in_progress",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-mcp-list-tools-completed",
+      "native": "response.mcp_list_tools.completed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-mcp-list-tools-failed",
+      "native": "response.mcp_list_tools.failed",
+      "why": "A step on the way. The finished item says how it ended."
+    },
+    {
+      "id": "out-shell-call-command-added",
+      "native": "response.shell_call_command.added",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-shell-call-command-delta",
+      "native": "response.shell_call_command.delta",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-shell-call-command-done",
+      "native": "response.shell_call_command.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-shell-call-output-content-delta",
+      "native": "response.shell_call_output_content.delta",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-shell-call-output-content-done",
+      "native": "response.shell_call_output_content.done",
+      "why": "The finished item has it, too."
+    },
+    {
+      "id": "out-custom-tool-call-input-delta",
+      "native": "response.custom_tool_call_input.delta",
+      "why": "The finished call is named in a notice; its input is not sent."
+    },
+    {
+      "id": "out-custom-tool-call-input-done",
+      "native": "response.custom_tool_call_input.done",
+      "why": "The finished call is named in a notice; its input is not sent."
+    },
+    {
+      "id": "out-audio-delta",
+      "native": "response.audio.delta",
+      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+    },
+    {
+      "id": "out-audio-done",
+      "native": "response.audio.done",
+      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+    },
+    {
+      "id": "out-audio-transcript-delta",
+      "native": "response.audio.transcript.delta",
+      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+    },
+    {
+      "id": "out-audio-transcript-done",
+      "native": "response.audio.transcript.done",
+      "why": "Sound and its transcript have no place in AgJSON. Nothing says that they are missing."
+    },
+    {
+      "id": "out-ai-sdk-stream-start",
+      "native": "stream-start",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-response-metadata",
+      "native": "response-metadata",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-text-start",
+      "native": "text-start",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-text-delta",
+      "native": "text-delta",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-text-end",
+      "native": "text-end",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-reasoning-end",
+      "native": "reasoning-end",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-reasoning-file",
+      "native": "reasoning-file",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-tool-input-start",
+      "native": "tool-input-start",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-tool-input-delta",
+      "native": "tool-input-delta",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-tool-input-end",
+      "native": "tool-input-end",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-tool-result",
+      "native": "tool-result",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-tool-approval-request",
+      "native": "tool-approval-request",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-file",
+      "native": "file",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-source",
+      "native": "source",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-custom",
+      "native": "custom",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-finish",
+      "native": "finish",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-ai-sdk-raw",
+      "native": "raw",
+      "why": "A part of an AI SDK model. What the SDK makes of it comes in the SDK's own events.",
+      "note": "Only with a model of the AI SDK adapter."
+    },
+    {
+      "id": "out-chat-chunk",
+      "native": "<ChatCompletionChunk>",
+      "why": "What the SDK makes of it comes in the SDK's own events. Its reasoning, its finish reason and its model's name are read."
+    },
+    {
+      "id": "out-logprobs",
+      "native": "response.output_text.delta",
+      "member": "logprobs",
+      "why": "Word probabilities."
+    },
+    {
+      "id": "out-error-param",
+      "native": "error",
+      "member": "param",
+      "why": "Which part of your request was wrong. It is for your log."
+    },
+    {
+      "id": "out-image-moderation",
+      "native": "image_generation_call",
+      "member": "error.moderation_details",
+      "why": "Why OpenAI's own check held a picture back."
+    },
+    {
+      "id": "out-request-id",
+      "native": "response_done",
+      "member": "response.requestId",
+      "why": "OpenAI's id of the request, for a question to its support. Your server has it in the SDK's event."
+    },
+    {
+      "id": "out-usage-endpoint",
+      "native": "response_done",
+      "member": "response.usage.requestUsageEntries[].endpoint",
+      "why": "Which of OpenAI's addresses was called."
+    },
+    {
+      "id": "out-obfuscation",
+      "native": "response.output_text.delta",
+      "member": "obfuscation",
+      "why": "Random characters of OpenAI's, so that nobody can tell a text by the length of its pieces."
+    },
+    {
+      "id": "out-event-source",
+      "native": "raw_model_stream_event",
+      "member": "data.providerData.rawModelEventSource",
+      "why": "Which of OpenAI's interfaces the SDK used."
+    },
+    {
+      "id": "out-item-response-id",
+      "native": "message",
+      "member": "providerData.responseId",
+      "why": "The reply's id, which the SDK notes on the items of some models."
+    },
+    {
+      "id": "out-tool-state-key",
+      "native": "tool_approval_requested",
+      "member": "functionToolStateKey",
+      "why": "A note of the SDK's for itself."
+    },
+    {
+      "id": "out-failed-param",
+      "native": "response.failed",
+      "member": "response.error.param",
+      "why": "Which part of your request was wrong. It is for your log."
+    },
+    {
+      "id": "out-event-number",
+      "native": "response.output_text.delta",
+      "member": "sequence_number",
+      "why": "OpenAI's own count of its events. Ours is `seq`."
+    },
+    {
+      "id": "out-delta-content-index",
+      "native": "response.output_text.delta",
+      "member": "content_index",
+      "why": "The place of a part in OpenAI's message."
+    },
+    {
+      "id": "out-delta-output-index",
+      "native": "response.output_text.delta",
+      "member": "output_index",
+      "why": "The place of an item in OpenAI's reply."
+    },
+    {
+      "id": "out-result-namespace",
+      "native": "function_call_result",
+      "member": "namespace",
+      "why": "The group of a tool. The call has the tool's name."
+    },
+    {
+      "id": "out-shell-result-length",
+      "native": "shell_call_output",
+      "member": "maxOutputLength",
+      "why": "The limit that the model had asked for. The call has it, too."
+    },
+    {
+      "id": "out-search-result-execution",
+      "native": "tool_search_output",
+      "member": "execution",
+      "why": "Who ran the search."
+    },
+    {
+      "id": "out-cost-details",
+      "native": "response.completed",
+      "member": "response.usage.cost_details",
+      "why": "How a cost is made up. `carryCost` gives the sum."
+    },
+    {
+      "id": "out-reasoning-status",
+      "native": "reasoning",
+      "member": "status",
+      "why": "A reasoning item that is there is finished."
+    },
+    {
+      "id": "out-search-execution",
+      "native": "tool_search_call",
+      "member": "execution",
+      "why": "Who runs the search. If it is OpenAI, the call has `providerExecuted`."
+    },
+    {
+      "id": "out-call-async",
+      "native": "function_call",
+      "member": "async",
+      "why": "Whether the call may go on in the background."
+    },
+    {
+      "id": "out-shell-environment",
+      "native": "shell_call",
+      "member": "environment",
+      "why": "Where a shell call runs."
+    },
+    {
+      "id": "out-shell-call-created-by",
+      "native": "shell_call",
+      "member": "created_by",
+      "why": "Which part of OpenAI made the item."
+    },
+    {
+      "id": "out-apply-patch-call-created-by",
+      "native": "apply_patch_call",
+      "member": "created_by",
+      "why": "Which part of OpenAI made the item."
+    },
+    {
+      "id": "out-compaction-created-by",
+      "native": "compaction",
+      "member": "created_by",
+      "why": "Which part of OpenAI made the item."
+    },
+    {
+      "id": "out-tool-search-call-created-by",
+      "native": "tool_search_call",
+      "member": "created_by",
+      "why": "Which part of OpenAI made the item."
+    },
+    {
+      "id": "out-response-instructions",
+      "native": "response.completed",
+      "member": "response.instructions",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-metadata",
+      "native": "response.completed",
+      "member": "response.metadata",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-frequency-penalty",
+      "native": "response.completed",
+      "member": "response.frequency_penalty",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-presence-penalty",
+      "native": "response.completed",
+      "member": "response.presence_penalty",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-parallel-tool-calls",
+      "native": "response.completed",
+      "member": "response.parallel_tool_calls",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-temperature",
+      "native": "response.completed",
+      "member": "response.temperature",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-tool-choice",
+      "native": "response.completed",
+      "member": "response.tool_choice",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-tools",
+      "native": "response.completed",
+      "member": "response.tools",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-top-p",
+      "native": "response.completed",
+      "member": "response.top_p",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-background",
+      "native": "response.completed",
+      "member": "response.background",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-conversation",
+      "native": "response.completed",
+      "member": "response.conversation",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-max-output-tokens",
+      "native": "response.completed",
+      "member": "response.max_output_tokens",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-max-tool-calls",
+      "native": "response.completed",
+      "member": "response.max_tool_calls",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-previous-response-id",
+      "native": "response.completed",
+      "member": "response.previous_response_id",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-prompt",
+      "native": "response.completed",
+      "member": "response.prompt",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-prompt-cache-key",
+      "native": "response.completed",
+      "member": "response.prompt_cache_key",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-prompt-cache-options",
+      "native": "response.completed",
+      "member": "response.prompt_cache_options",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-prompt-cache-retention",
+      "native": "response.completed",
+      "member": "response.prompt_cache_retention",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-reasoning",
+      "native": "response.completed",
+      "member": "response.reasoning",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-safety-identifier",
+      "native": "response.completed",
+      "member": "response.safety_identifier",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-text",
+      "native": "response.completed",
+      "member": "response.text",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-top-logprobs",
+      "native": "response.completed",
+      "member": "response.top_logprobs",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-truncation",
+      "native": "response.completed",
+      "member": "response.truncation",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-user",
+      "native": "response.completed",
+      "member": "response.user",
+      "why": "OpenAI repeats your request here."
+    },
+    {
+      "id": "out-response-access-programs",
+      "native": "response.completed",
+      "member": "response.access_programs",
+      "why": "Programs of OpenAI that your account takes part in."
+    },
+    {
+      "id": "out-response-created-at",
+      "native": "response.completed",
+      "member": "response.created_at",
+      "why": "When the reply began."
+    },
+    {
+      "id": "out-response-completed-at",
+      "native": "response.completed",
+      "member": "response.completed_at",
+      "why": "When the reply ended."
+    },
+    {
+      "id": "out-response-image",
+      "native": "response.completed",
+      "member": "response.image",
+      "why": "Settings of pictures."
+    },
+    {
+      "id": "out-response-input-transformations",
+      "native": "response.completed",
+      "member": "response.input_transformations",
+      "why": "How OpenAI changed the input."
+    },
+    {
+      "id": "out-response-moderation",
+      "native": "response.completed",
+      "member": "response.moderation",
+      "why": "OpenAI's own check of the text."
+    },
+    {
+      "id": "out-response-prompt-cache-diagnostics",
+      "native": "response.completed",
+      "member": "response.prompt_cache_diagnostics",
+      "why": "How the prompt's cache was used."
+    },
+    {
+      "id": "out-response-service-tier",
+      "native": "response.completed",
+      "member": "response.service_tier",
+      "why": "OpenAI's price class."
+    },
+    {
+      "id": "out-call-namespace",
+      "native": "function_call",
+      "member": "namespace",
+      "why": "The group of a tool, for an app that sorts its tools into groups. To continue a conversation, use the SDK's `history`: it has this.",
+      "goesBack": true,
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "out-compaction-id",
+      "native": "compaction",
+      "member": "id",
+      "why": "The id of the sealed summary. To continue a conversation, use the SDK's `history`: it has this.",
+      "goesBack": true,
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "out-result-id",
+      "native": "function_call_result",
+      "member": "id",
+      "why": "The id of a result. To continue a conversation, use the SDK's `history`: it has this.",
+      "goesBack": true,
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "@openai/agents 0.25.0"
+    }
+  ],
+  "onRequest": [
+    {
+      "id": "carrycost-usage",
+      "option": "carryCost",
+      "native": "response.completed",
+      "member": "response.usage.cost",
+      "holds": "number",
+      "what": "What a reply cost, if a provider reports it",
+      "places": [
+        {
+          "at": [
+            "message.end",
+            "usage.costUsd"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carrytoollist-mcp",
+      "option": "carryToolList",
+      "native": "mcp_list_tools",
+      "member": "tools",
+      "holds": "object",
+      "what": "The tools that a hosted MCP server lists, with their descriptions",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carrytoollist-search",
+      "option": "carryToolList",
+      "native": "tool_search_output",
+      "member": "tools",
+      "holds": "object",
+      "what": "The tools that a search found, with their descriptions",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].data"
+          ],
+          "instead": {
+            "says": "the names of the tools, as a list of texts"
+          }
+        }
+      ]
+    },
+    {
+      "id": "carrytoollist-mcp-names",
+      "option": "carryToolList",
+      "native": "tool_search_output",
+      "member": "toolSearchMcpToolNames",
+      "holds": "text",
+      "what": "The names of the tools that a search found at an MCP server",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "providerMetadata.toolSearchMcpToolNames"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-reply",
+      "option": "carryErrorText",
+      "native": "response.failed",
+      "member": "response.error.message",
+      "holds": "text",
+      "what": "Why a reply failed",
+      "places": [
+        {
+          "at": [
+            "turn.error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-event",
+      "option": "carryErrorText",
+      "native": "error",
+      "member": "message",
+      "holds": "text",
+      "what": "What an error event of the stream says",
+      "places": [
+        {
+          "at": [
+            "ext.openai.error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-mcp",
+      "option": "carryErrorText",
+      "native": "mcp_call",
+      "member": "error",
+      "holds": "text",
+      "what": "Why a call to a hosted MCP server failed",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "errorText"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "providerMetadata.error.message"
+          ],
+          "when": "the error is an object",
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-mcp-list",
+      "option": "carryErrorText",
+      "native": "mcp_list_tools",
+      "member": "error",
+      "holds": "text",
+      "what": "Why a hosted MCP server gave no list",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "errorText"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-mcp-output",
+      "option": "carryErrorText",
+      "native": "mcp_call",
+      "member": "output",
+      "holds": "text",
+      "what": "What a call to a hosted MCP server gave back although it failed or was cut short",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "when": "the call failed or was cut short",
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-image",
+      "option": "carryErrorText",
+      "native": "image_generation_call",
+      "member": "error.message",
+      "holds": "text",
+      "what": "Why no picture was made",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "errorText"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "providerMetadata.error.message"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-function",
+      "option": "carryErrorText",
+      "native": "function_call_result",
+      "member": "output.text",
+      "holds": "text",
+      "what": "What a tool of yours threw",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "when": "the text is the SDK's own sentence for a tool that threw",
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-shell",
+      "option": "carryErrorText",
+      "native": "shell_call_output",
+      "member": "output[].stderr",
+      "holds": "text",
+      "what": "What a shell tool of yours threw",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "when": "the result is one entry without output and exit code",
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "structuredContent[].stderr"
+          ],
+          "when": "the same",
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryerrortext-patch",
+      "option": "carryErrorText",
+      "native": "apply_patch_call_output",
+      "member": "output",
+      "holds": "text",
+      "what": "What a patch tool of yours threw or gave back as a failure",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].text"
+          ],
+          "when": "the result's status is `failed`",
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryoriginal-event",
+      "option": "carryOriginal",
+      "native": "<ResponseStreamEvent>",
+      "holds": "object",
+      "what": "An event that this version doesn't know or can't use",
+      "places": [
+        {
+          "at": [
+            "ext.openai.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only its name, in `name`"
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryoriginal-item",
+      "option": "carryOriginal",
+      "native": "<ResponseOutputItem>",
+      "holds": "object",
+      "what": "An output item that this version doesn't know or can't use",
+      "places": [
+        {
+          "at": [
+            "ext.openai.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only its name, in `name`"
+          }
+        }
+      ]
+    },
+    {
+      "id": "carryoriginal-web-results",
+      "option": "carryOriginal",
+      "native": "web_search_call",
+      "member": "results",
+      "holds": "object",
+      "what": "What a web search found, if your app asks the API for it",
+      "places": [
+        {
+          "at": [
+            "ext.openai.unparsed",
+            "native"
+          ],
+          "instead": {
+            "says": "only the name `results`"
+          }
+        }
+      ]
+    }
+  ],
+  "goesBack": [
+    {
+      "id": "back-reasoning",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "encrypted_content",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "recorded",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "back-late-reasoning",
+      "places": [
+        [
+          "ext.openai.late-reasoning",
+          "encryptedContent"
+        ]
+      ],
+      "name": "encrypted_content",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "back-compaction",
+      "places": [
+        [
+          "content.block",
+          "block.opaque.value"
+        ]
+      ],
+      "name": "encrypted_content",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "back-reasoning-id",
+      "places": [
+        [
+          "reasoning.start",
+          "itemId"
+        ],
+        [
+          "reasoning.opaque",
+          "itemId"
+        ]
+      ],
+      "name": "id",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "recorded",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "back-program-fingerprint",
+      "places": [
+        [
+          "tool.args.assembled",
+          "input.fingerprint"
+        ]
+      ],
+      "name": "fingerprint",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "back-call-item-id",
+      "places": [
+        [
+          "tool.start",
+          "itemId"
+        ]
+      ],
+      "name": "id",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "recorded",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "back-phase",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.phase"
+        ]
+      ],
+      "name": "phase",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "recorded",
+      "readAt": "openai 7.82.1"
+    }
+  ],
+  "omissions": [
+    {
+      "item": "§13.7",
+      "what": "A member named `__proto__`"
+    },
+    {
+      "item": "§13.21",
+      "what": "Known forms of keys, tokens and passwords in what OpenAI, the SDK or a failed tool wrote. Not in the ids by which calls, messages and questions find each other, nor in a message's `phase`, which OpenAI needs back as it was"
+    },
+    {
+      "item": "§13.21",
+      "what": "A value that its name says to be a credential, in every object that goes out as it came, but not in what your tools and the servers in `mcpServers` returned, unless they failed"
+    },
+    {
+      "item": "§13.21",
+      "what": "The settings of an MCP server: its address, its headers and how it is reached"
+    },
+    {
+      "item": "§8.0 item 54",
+      "what": "A copy of a failure's text that a fixed one stands for, in the same event or a later one of the run: a text that is equal to it and hasn't the form of a code (up to 24 letters, digits, `_` and `-`)",
+      "at": [
+        [
+          "tool.done",
+          "_meta"
+        ],
+        [
+          "tool.done",
+          "providerMetadata"
+        ],
+        [
+          "ext.openai.unparsed",
+          "native"
+        ],
+        [
+          "ext.openai.dropped-call",
+          "result"
+        ],
+        [
+          "ext.openai.late-citations",
+          "annotations[]"
+        ]
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "id": "fail-reply",
+      "kind": "A reply fails",
+      "native": "response.failed",
+      "member": "response.error.message",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-stream",
+      "kind": "The stream reports an error",
+      "native": "error",
+      "member": "message",
+      "places": [
+        [
+          "ext.openai.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-mcp",
+      "kind": "A hosted MCP server can't be reached, or refuses",
+      "native": "mcp_call",
+      "member": "error.message",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "providerMetadata.error.message"
+        ]
+      ],
+      "byDefault": "tool"
+    },
+    {
+      "id": "fail-mcp-tool",
+      "kind": "The hosted server's own tool answers with a failure",
+      "native": "mcp_call",
+      "member": "error.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "the error's `type` is `mcp_tool_execution_error`",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "fail-mcp-list",
+      "kind": "A hosted MCP server gives no list of its tools",
+      "native": "mcp_list_tools",
+      "member": "error",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ]
+      ],
+      "byDefault": "tool"
+    },
+    {
+      "id": "fail-mcp-output",
+      "kind": "A call to a hosted MCP server is cut short and gives something back",
+      "native": "mcp_call",
+      "member": "output",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "its `status` is `failed` or `incomplete`",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "fail-image",
+      "kind": "No picture is made",
+      "native": "image_generation_call",
+      "member": "error.message",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "providerMetadata.error.message"
+        ]
+      ],
+      "byDefault": "tool"
+    },
+    {
+      "id": "fail-code",
+      "kind": "A program that OpenAI runs fails",
+      "native": "code_interpreter_call",
+      "member": "outputs[].logs",
+      "places": [
+        [
+          "tool.done",
+          "content[].data[].logs"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "its `status` is `failed` or `incomplete`",
+      "readAt": "openai 7.82.1"
+    },
+    {
+      "id": "fail-function",
+      "kind": "A tool of yours throws",
+      "native": "function_call_result",
+      "member": "output.text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "the text begins with the SDK's sentence for a tool that threw",
+      "readAt": "@openai/agents 0.25.0"
+    },
+    {
+      "id": "fail-function-cut",
+      "kind": "A tool of yours is stopped before its end",
+      "native": "function_call_result",
+      "member": "output",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "its `status` is `incomplete`",
+      "readAt": "@openai/agents 0.25.0"
+    },
+    {
+      "id": "fail-function-marked",
+      "kind": "Your app says that a tool of its MCP server failed",
+      "native": "function_call_result",
+      "member": "output",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "app's words",
+      "when": "your `customDataExtractor` gives `isError: true`",
+      "readAt": "@openai/agents 0.25.0"
+    },
+    {
+      "id": "fail-shell",
+      "kind": "A shell tool of yours throws",
+      "native": "shell_call_output",
+      "member": "output[].stderr",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ],
+        [
+          "tool.done",
+          "structuredContent[].stderr"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "it is one entry without output and exit code, and the call had started",
+      "readAt": "@openai/agents 0.25.0"
+    },
+    {
+      "id": "fail-command",
+      "kind": "A shell command fails",
+      "native": "shell_call_output",
+      "member": "output[].stderr",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ],
+        [
+          "tool.done",
+          "structuredContent[].stderr"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "its command ran, and its exit code isn't 0",
+      "readAt": "@openai/agents 0.25.0"
+    },
+    {
+      "id": "fail-patch",
+      "kind": "A patch can't be applied",
+      "native": "apply_patch_call_output",
+      "member": "output",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "its `status` is `failed`",
+      "readAt": "@openai/agents 0.25.0"
+    },
+    {
+      "id": "fail-app",
+      "kind": "Your app reports a failure",
+      "native": "__host_error__",
+      "member": "message",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "app's words",
+      "when": "it is a plain object. A thrown error that is pushed gets the fixed text"
+    },
+    {
+      "id": "fail-subagent",
+      "kind": "An agent used as a tool fails",
+      "none": true
+    }
+  ],
+  "ownWords": [
+    {
+      "text": "full",
+      "when": "In `providerMetadata.reasoningText` of `reasoning.delta`: this is the model's whole reasoning, not its summary."
+    },
+    {
+      "text": "omitted",
+      "when": "In the same place: the model's whole reasoning came too, and only the summary goes out."
+    },
+    {
+      "text": "refusal",
+      "when": "In `providerMetadata.type` of `text.start`: the model refuses, in this text."
+    },
+    {
+      "text": "synthesized",
+      "when": "In the same place: the SDK itself put this text into the run. It is no reply that the model streamed."
+    },
+    {
+      "text": "mcp_approval_request",
+      "when": "In `providerMetadata.type` of `tool.start`: the card is a request for approval to a hosted MCP server."
+    },
+    {
+      "text": "mcp_call",
+      "when": "In the same place: the card is a call to a hosted MCP server."
+    },
+    {
+      "text": "OpenAI warns about this action:",
+      "when": "OpenAI warns before a computer action. Its own words follow, in the question's `message`. After ten warnings, a last line such as `and 3 more` says how many are left."
+    },
+    {
+      "text": "OpenAI warns about this action. The reason can't be shown.",
+      "when": "The same, and OpenAI gave no words that can be read."
+    },
+    {
+      "text": "incomplete",
+      "when": "A reply ended early, and OpenAI gave no reason."
+    },
+    {
+      "text": "response.failed",
+      "when": "A reply failed, and OpenAI gave neither a reason nor a code."
+    },
+    {
+      "text": "The server stopped, and it reports that this call did not run.",
+      "when": "Your server stopped before the call, and your app said so."
+    },
+    {
+      "text": "Handoff invocation failed",
+      "when": "A handoff to another agent failed."
+    },
+    {
+      "text": "normalizer error",
+      "when": "This package failed on an event, or your app pushed a report in a wrong form. The run goes on."
+    },
+    {
+      "text": "It is not known whether this call ran.",
+      "when": "Your server stopped while the call may have been running."
+    }
+  ],
+  "sentences": [],
+  "removed": [
+    "known forms of keys, tokens and passwords"
+  ],
+  "notReached": [
+    {
+      "at": [
+        "tool.done",
+        "content"
+      ],
+      "why": "What a tool of your app returns, also as its failure, is the tool's answer. The SDK doesn't mark it, so it goes out as it is, and known forms of keys are not taken out. This holds for your own tools and for those of a server in `mcpServers`, not for hosted servers and OpenAI's own tools.",
+      "do": "Word that text for your clients in your tool or its `errorFunction`. For a tool of your MCP server, your `customDataExtractor` can say `isError: true`: then known forms of keys are taken out."
+    }
+  ],
+  "underReview": []
+}

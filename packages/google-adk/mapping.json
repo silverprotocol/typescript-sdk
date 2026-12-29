@@ -1,0 +1,1457 @@
+{
+  "form": 1,
+  "framework": "Google's Agent Development Kit (`@google/adk`)",
+  "readAt": "2.7.0",
+  "errorTextOption": "carryErrorText",
+  "kinds": [
+    {
+      "id": "kind-part",
+      "native": "<Part>",
+      "byMemberName": true,
+      "unit": "part",
+      "known": [
+        "audioTranscription",
+        "codeExecutionResult",
+        "executableCode",
+        "fileData",
+        "functionCall",
+        "functionResponse",
+        "inlineData",
+        "mediaProcessing",
+        "mediaResolution",
+        "partMetadata",
+        "speechMetadata",
+        "text",
+        "toolCall",
+        "toolResponse",
+        "videoMetadata"
+      ]
+    }
+  ],
+  "values": [
+    {
+      "native": "<Event>",
+      "member": "finishReason",
+      "goesTo": [
+        "turn.done",
+        "finishReasonRaw"
+      ]
+    },
+    {
+      "native": "<Event>",
+      "member": "finishReason",
+      "goesTo": [
+        "message.metadata",
+        "metadata.rawFinishReason"
+      ]
+    },
+    {
+      "native": "<GenerateContentResponsePromptFeedback>",
+      "member": "blockReason",
+      "goesTo": [
+        "prompt.blocked",
+        "reasonRaw"
+      ]
+    }
+  ],
+  "carried": [
+    {
+      "id": "carried-avg-logprobs",
+      "native": "<Event>",
+      "member": "avgLogprobs",
+      "in": [
+        "content.block",
+        "block.raw.avgLogprobs"
+      ]
+    },
+    {
+      "id": "carried-branch",
+      "native": "<Event>",
+      "member": "branch",
+      "in": [
+        "content.block",
+        "block.raw.branch"
+      ]
+    },
+    {
+      "id": "carried-cache-creation-token-count",
+      "native": "<Event>",
+      "member": "cacheCreationTokenCount",
+      "in": [
+        "content.block",
+        "block.raw.cacheCreationTokenCount"
+      ]
+    },
+    {
+      "id": "carried-candidate-index",
+      "native": "<Event>",
+      "member": "candidateIndex",
+      "in": [
+        "content.block",
+        "block.raw.candidateIndex"
+      ]
+    },
+    {
+      "id": "carried-end-time",
+      "native": "<Event>",
+      "member": "endTime",
+      "in": [
+        "content.block",
+        "block.raw.endTime"
+      ]
+    },
+    {
+      "id": "carried-interaction-id",
+      "native": "<Event>",
+      "member": "interactionId",
+      "in": [
+        "content.block",
+        "block.raw.interactionId"
+      ]
+    },
+    {
+      "id": "carried-is-scratchpad",
+      "native": "<Event>",
+      "member": "isScratchpad",
+      "in": [
+        "content.block",
+        "block.raw.isScratchpad"
+      ]
+    },
+    {
+      "id": "carried-isolation-scope",
+      "native": "<Event>",
+      "member": "isolationScope",
+      "in": [
+        "content.block",
+        "block.raw.isolationScope"
+      ]
+    },
+    {
+      "id": "carried-start-time",
+      "native": "<Event>",
+      "member": "startTime",
+      "in": [
+        "content.block",
+        "block.raw.startTime"
+      ]
+    },
+    {
+      "id": "carried-cache-metadata",
+      "native": "<Event>",
+      "member": "cacheMetadata",
+      "in": [
+        "content.block",
+        "block.raw.cacheMetadata"
+      ],
+      "members": [
+        "cacheName",
+        "contentsCount",
+        "createdAt",
+        "expireTime",
+        "fingerprint",
+        "invocationsUsed"
+      ]
+    },
+    {
+      "id": "carried-citation-metadata",
+      "native": "<Event>",
+      "member": "citationMetadata",
+      "in": [
+        "content.block",
+        "block.raw.citationMetadata"
+      ],
+      "members": [
+        "citations[].endIndex",
+        "citations[].license",
+        "citations[].startIndex",
+        "citations[].title",
+        "citations[].uri",
+        "citations[].publicationDate.day",
+        "citations[].publicationDate.month",
+        "citations[].publicationDate.year"
+      ]
+    },
+    {
+      "id": "carried-logprobs-result",
+      "native": "<Event>",
+      "member": "logprobsResult",
+      "in": [
+        "content.block",
+        "block.raw.logprobsResult"
+      ],
+      "members": [
+        "chosenCandidates[].logProbability",
+        "chosenCandidates[].token",
+        "chosenCandidates[].tokenId",
+        "topCandidates[].candidates[].logProbability",
+        "topCandidates[].candidates[].token",
+        "topCandidates[].candidates[].tokenId",
+        "logProbabilitySum"
+      ]
+    },
+    {
+      "id": "carried-node-info",
+      "native": "<Event>",
+      "member": "nodeInfo",
+      "in": [
+        "content.block",
+        "block.raw.nodeInfo"
+      ],
+      "members": [
+        "messageAsOutput",
+        "outputFor",
+        "path"
+      ]
+    },
+    {
+      "id": "carried-model-version",
+      "native": "<Event>",
+      "member": "modelVersion",
+      "in": [
+        "content.block",
+        "block.raw.modelVersion"
+      ],
+      "alsoIn": [
+        [
+          "message.start",
+          "model"
+        ]
+      ],
+      "note": "In the block only if the model changes within a message."
+    },
+    {
+      "id": "carried-is-compacted",
+      "native": "<Event>",
+      "member": "isCompacted",
+      "in": [
+        "content.block",
+        "block.raw.isCompacted"
+      ],
+      "note": "Says that ADK put a summary in the place of older conversation."
+    },
+    {
+      "id": "carried-output",
+      "native": "<Event>",
+      "member": "output",
+      "in": [
+        "content.block",
+        "block.raw.output"
+      ],
+      "author": "app",
+      "note": "What a step of a Workflow gave out."
+    },
+    {
+      "id": "carried-route",
+      "native": "<Event>",
+      "member": "route",
+      "in": [
+        "content.block",
+        "block.raw.route"
+      ],
+      "author": "app"
+    },
+    {
+      "id": "carried-custom-metadata",
+      "native": "<Event>",
+      "member": "customMetadata",
+      "in": [
+        "content.block",
+        "block.raw.customMetadata"
+      ],
+      "note": "What your app wrote there goes out whole. The entries of ADK's relay to a remote agent stay out."
+    },
+    {
+      "id": "carried-grounding-supports",
+      "native": "<GroundingMetadata>",
+      "member": "groundingSupports",
+      "in": [
+        "content.block",
+        "block.raw.groundingSupports"
+      ],
+      "members": [
+        "[].confidenceScores",
+        "[].groundingChunkIndices",
+        "[].renderedParts",
+        "[].segment.endIndex",
+        "[].segment.partIndex",
+        "[].segment.startIndex",
+        "[].segment.text"
+      ],
+      "note": "Only if they belong to no text. For a text they are its citations, without `renderedParts` and `partIndex`."
+    },
+    {
+      "id": "carried-agent-state",
+      "native": "<EventActions>",
+      "member": "agentState",
+      "in": [
+        "content.block",
+        "block.raw.agentState"
+      ],
+      "author": "app"
+    },
+    {
+      "id": "carried-end-of-agent",
+      "native": "<EventActions>",
+      "member": "endOfAgent",
+      "in": [
+        "content.block",
+        "block.raw.endOfAgent"
+      ]
+    },
+    {
+      "id": "carried-rewind-before-invocation-id",
+      "native": "<EventActions>",
+      "member": "rewindBeforeInvocationId",
+      "in": [
+        "content.block",
+        "block.raw.rewindBeforeInvocationId"
+      ]
+    },
+    {
+      "id": "carried-set-model-response",
+      "native": "<EventActions>",
+      "member": "setModelResponse",
+      "in": [
+        "content.block",
+        "block.raw.setModelResponse"
+      ],
+      "alsoIn": [
+        [
+          "turn.done",
+          "outcome.result"
+        ]
+      ],
+      "author": "model",
+      "note": "The answer of an agent that has a schema. The turn's result is the last agent's."
+    },
+    {
+      "id": "carried-artifact-delta",
+      "native": "<EventActions>",
+      "member": "artifactDelta",
+      "in": [
+        "content.block",
+        "block.raw.artifactDelta"
+      ],
+      "note": "The names of saved files, each with the number of its version."
+    },
+    {
+      "id": "carried-render-ui-widgets",
+      "native": "<EventActions>",
+      "member": "renderUiWidgets",
+      "in": [
+        "content.block",
+        "block.raw.renderUiWidgets"
+      ],
+      "members": [
+        "[].id",
+        "[].provider",
+        "[].payload"
+      ],
+      "note": "`payload` goes out whole, because your app wrote it."
+    },
+    {
+      "id": "carried-video-metadata",
+      "native": "<Part>",
+      "member": "videoMetadata",
+      "in": [
+        "content.block",
+        "block.raw.videoMetadata"
+      ],
+      "members": [
+        "endOffset",
+        "fps",
+        "startOffset"
+      ]
+    },
+    {
+      "id": "carried-speech-metadata",
+      "native": "<Part>",
+      "member": "speechMetadata",
+      "in": [
+        "content.block",
+        "block.raw.speechMetadata"
+      ],
+      "members": [
+        "speaker",
+        "style"
+      ]
+    },
+    {
+      "id": "carried-media-resolution",
+      "native": "<Part>",
+      "member": "mediaResolution",
+      "in": [
+        "content.block",
+        "block.raw.mediaResolution"
+      ],
+      "members": [
+        "level",
+        "numTokens"
+      ]
+    },
+    {
+      "id": "carried-media-processing",
+      "native": "<Part>",
+      "member": "mediaProcessing",
+      "in": [
+        "content.block",
+        "block.raw.mediaProcessing"
+      ]
+    },
+    {
+      "id": "carried-audio-transcription",
+      "native": "<Part>",
+      "member": "audioTranscription",
+      "in": [
+        "content.block",
+        "block.raw.audioTranscription"
+      ],
+      "members": [
+        "endOffset",
+        "finished",
+        "languageCode",
+        "speakerLabel",
+        "startOffset",
+        "text",
+        "words[].endOffset",
+        "words[].startOffset",
+        "words[].word"
+      ]
+    },
+    {
+      "id": "carried-file-name",
+      "native": "fileData",
+      "member": "displayName",
+      "in": [
+        "content.block",
+        "block.raw.fileData.displayName"
+      ]
+    },
+    {
+      "id": "carried-image-name",
+      "native": "inlineData",
+      "member": "displayName",
+      "in": [
+        "content.block",
+        "block.providerMetadata.google.displayName"
+      ]
+    },
+    {
+      "id": "carried-compaction",
+      "native": "<EventActions>",
+      "member": "compaction",
+      "in": [
+        "content.block",
+        "block.raw.compaction"
+      ],
+      "members": [
+        "startTimestamp",
+        "endTimestamp"
+      ],
+      "except": "the summary itself; see section 3"
+    },
+    {
+      "id": "carried-part-metadata",
+      "native": "<Part>",
+      "member": "partMetadata",
+      "in": [
+        "content.block",
+        "block.raw.partMetadata"
+      ],
+      "author": "app"
+    },
+    {
+      "id": "carried-tool-call",
+      "native": "<Part>",
+      "member": "toolCall",
+      "in": [
+        "content.block",
+        "block.raw.toolCall"
+      ],
+      "note": "A call of a tool that Google runs. It goes out whole, because a later request has to give it back."
+    },
+    {
+      "id": "carried-tool-response",
+      "native": "<Part>",
+      "member": "toolResponse",
+      "in": [
+        "content.block",
+        "block.raw.toolResponse"
+      ],
+      "note": "The answer of such a tool. It goes out whole, for the same reason."
+    },
+    {
+      "id": "carried-response-scheduling",
+      "native": "functionResponse",
+      "member": "scheduling",
+      "in": [
+        "content.block",
+        "block.raw.functionResponse.scheduling"
+      ]
+    },
+    {
+      "id": "carried-response-will-continue",
+      "native": "functionResponse",
+      "member": "willContinue",
+      "in": [
+        "content.block",
+        "block.raw.functionResponse.willContinue"
+      ]
+    },
+    {
+      "id": "carried-response-parts",
+      "native": "functionResponse",
+      "member": "parts",
+      "in": [
+        "content.block",
+        "block.raw.functionResponse.parts"
+      ],
+      "members": [
+        "[].inlineData.data",
+        "[].inlineData.displayName",
+        "[].inlineData.mimeType",
+        "[].fileData.displayName",
+        "[].fileData.fileUri",
+        "[].fileData.mimeType",
+        "[].mediaProcessing"
+      ]
+    },
+    {
+      "id": "carried-live-prompt-tokens-details",
+      "native": "<UsageMetadata>",
+      "member": "promptTokensDetails",
+      "in": [
+        "message.metadata",
+        "metadata.usageDetails[].promptTokensDetails"
+      ],
+      "members": [
+        "[].modality",
+        "[].tokenCount"
+      ],
+      "note": "Only in a live session, where text and speech have prices of their own."
+    },
+    {
+      "id": "carried-live-candidates-tokens-details",
+      "native": "<UsageMetadata>",
+      "member": "candidatesTokensDetails",
+      "in": [
+        "message.metadata",
+        "metadata.usageDetails[].responseTokensDetails"
+      ],
+      "members": [
+        "[].modality",
+        "[].tokenCount"
+      ],
+      "note": "Only in a live session, where text and speech have prices of their own."
+    }
+  ],
+  "notCarried": [
+    {
+      "id": "out-event-id",
+      "native": "<Event>",
+      "member": "id",
+      "why": "ADK's own number for the event. Ours have their own."
+    },
+    {
+      "id": "out-event-timestamp",
+      "native": "<Event>",
+      "member": "timestamp",
+      "why": "The time at which ADK made the event."
+    },
+    {
+      "id": "out-content-role",
+      "native": "<Content>",
+      "member": "role",
+      "why": "The message says who speaks."
+    },
+    {
+      "id": "out-event-attempt-count",
+      "native": "<Event>",
+      "member": "attemptCount",
+      "why": "How often a step of a Workflow was tried, and whether it failed. The result or the error says what came of it."
+    },
+    {
+      "id": "out-event-is-node-error",
+      "native": "<Event>",
+      "member": "isNodeError",
+      "why": "How often a step of a Workflow was tried, and whether it failed. The result or the error says what came of it."
+    },
+    {
+      "id": "out-event-go-away",
+      "native": "<Event>",
+      "member": "goAway",
+      "why": "It is about the connection of a live session, and with it somebody could go on with the session."
+    },
+    {
+      "id": "out-event-live-session-id",
+      "native": "<Event>",
+      "member": "liveSessionId",
+      "why": "It is about the connection of a live session, and with it somebody could go on with the session."
+    },
+    {
+      "id": "out-event-live-session-resumption-update",
+      "native": "<Event>",
+      "member": "liveSessionResumptionUpdate",
+      "why": "It is about the connection of a live session, and with it somebody could go on with the session."
+    },
+    {
+      "id": "out-event-error-type",
+      "native": "<Event>",
+      "member": "errorType",
+      "why": "The class of an error in ADK for Python."
+    },
+    {
+      "id": "out-event-custom-metadata-a2a-context-id",
+      "native": "<Event>",
+      "member": "custom_metadata[\"a2a:context_id\"]",
+      "why": "ADK's relay to a remote agent keeps its own records there. They can hold the whole request."
+    },
+    {
+      "id": "out-event-custom-metadata-a2a-task-id",
+      "native": "<Event>",
+      "member": "custom_metadata[\"a2a:task_id\"]",
+      "why": "ADK's relay to a remote agent keeps its own records there. They can hold the whole request."
+    },
+    {
+      "id": "out-event-custom-metadata-a2a-request",
+      "native": "<Event>",
+      "member": "custom_metadata[\"a2a:request\"]",
+      "why": "ADK's relay to a remote agent keeps its own records there. They can hold the whole request."
+    },
+    {
+      "id": "out-event-custom-metadata-a2a-response",
+      "native": "<Event>",
+      "member": "custom_metadata[\"a2a:response\"]",
+      "why": "ADK's relay to a remote agent keeps its own records there. They can hold the whole request."
+    },
+    {
+      "id": "out-event-custom-metadata-a2a-error",
+      "native": "<Event>",
+      "member": "custom_metadata[\"a2a:error\"]",
+      "why": "ADK's relay to a remote agent keeps its own records there. They can hold the whole request."
+    },
+    {
+      "id": "out-transcription-end-offset",
+      "native": "<Transcription>",
+      "member": "endOffset",
+      "why": "The text of the speech goes out, and not when or in which language it was said."
+    },
+    {
+      "id": "out-transcription-start-offset",
+      "native": "<Transcription>",
+      "member": "startOffset",
+      "why": "The text of the speech goes out, and not when or in which language it was said."
+    },
+    {
+      "id": "out-transcription-language-code",
+      "native": "<Transcription>",
+      "member": "languageCode",
+      "why": "The text of the speech goes out, and not when or in which language it was said."
+    },
+    {
+      "id": "out-transcription-speaker-label",
+      "native": "<Transcription>",
+      "member": "speakerLabel",
+      "why": "The text of the speech goes out, and not when or in which language it was said."
+    },
+    {
+      "id": "out-transcription-words",
+      "native": "<Transcription>",
+      "member": "words",
+      "why": "The text of the speech goes out, and not when or in which language it was said."
+    },
+    {
+      "id": "out-executable-code-id",
+      "native": "executableCode",
+      "member": "id",
+      "why": "The code and its result follow each other, so clients need no number. ADK's own session keeps it and sends it back to Gemini."
+    },
+    {
+      "id": "out-code-execution-result-id",
+      "native": "codeExecutionResult",
+      "member": "id",
+      "why": "The code and its result follow each other, so clients need no number. ADK's own session keeps it and sends it back to Gemini."
+    },
+    {
+      "id": "out-grounding-metadata-google-maps-widget-context-token",
+      "native": "<GroundingMetadata>",
+      "member": "googleMapsWidgetContextToken",
+      "why": "A key for a map that your server can load."
+    },
+    {
+      "id": "out-grounding-metadata-image-search-queries",
+      "native": "<GroundingMetadata>",
+      "member": "imageSearchQueries",
+      "why": "What the model searched for, or how. The sources it used go out."
+    },
+    {
+      "id": "out-grounding-metadata-web-search-queries",
+      "native": "<GroundingMetadata>",
+      "member": "webSearchQueries",
+      "why": "What the model searched for, or how. The sources it used go out."
+    },
+    {
+      "id": "out-grounding-metadata-retrieval-queries",
+      "native": "<GroundingMetadata>",
+      "member": "retrievalQueries",
+      "why": "What the model searched for, or how. The sources it used go out."
+    },
+    {
+      "id": "out-grounding-metadata-retrieval-metadata",
+      "native": "<GroundingMetadata>",
+      "member": "retrievalMetadata",
+      "why": "What the model searched for, or how. The sources it used go out."
+    },
+    {
+      "id": "out-grounding-metadata-source-flagging-uris",
+      "native": "<GroundingMetadata>",
+      "member": "sourceFlaggingUris",
+      "why": "What the model searched for, or how. The sources it used go out."
+    },
+    {
+      "id": "out-search-entry-point-sdk-blob",
+      "native": "<SearchEntryPoint>",
+      "member": "sdkBlob",
+      "why": "The same suggestions as in `renderedContent`, in another form."
+    },
+    {
+      "id": "out-grounding-chunk-web-domain",
+      "native": "<GroundingChunkWeb>",
+      "member": "domain",
+      "why": "The source itself goes out; this says more about how it was found."
+    },
+    {
+      "id": "out-grounding-chunk-image-domain",
+      "native": "<GroundingChunkImage>",
+      "member": "domain",
+      "why": "The source itself goes out; this says more about how it was found."
+    },
+    {
+      "id": "out-grounding-chunk-maps-place-answer-sources",
+      "native": "<GroundingChunkMaps>",
+      "member": "placeAnswerSources",
+      "why": "The source itself goes out; this says more about how it was found."
+    },
+    {
+      "id": "out-grounding-chunk-maps-route",
+      "native": "<GroundingChunkMaps>",
+      "member": "route",
+      "why": "The source itself goes out; this says more about how it was found."
+    },
+    {
+      "id": "out-grounding-chunk-maps-text",
+      "native": "<GroundingChunkMaps>",
+      "member": "text",
+      "why": "The source itself goes out; this says more about how it was found."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-custom-metadata",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "customMetadata",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-document-name",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "documentName",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-file-search-store",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "fileSearchStore",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-media-id",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "mediaId",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-page-number",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "pageNumber",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-rag-chunk",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "ragChunk",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-grounding-chunk-retrieved-context-text",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "text",
+      "why": "It is about a document of your app, and not every client may know of it."
+    },
+    {
+      "id": "out-generate-content-response-prompt-feedback-block-reason-message",
+      "native": "<GenerateContentResponsePromptFeedback>",
+      "member": "blockReasonMessage",
+      "why": "Google's words on why a request was refused. The reason goes out as a word of its own."
+    },
+    {
+      "id": "out-safety-rating-overwritten-threshold",
+      "native": "<SafetyRating>",
+      "member": "overwrittenThreshold",
+      "why": "The rating goes out with its class and how likely it is, and only if it blocked something."
+    },
+    {
+      "id": "out-safety-rating-probability-score",
+      "native": "<SafetyRating>",
+      "member": "probabilityScore",
+      "why": "The rating goes out with its class and how likely it is, and only if it blocked something."
+    },
+    {
+      "id": "out-safety-rating-severity",
+      "native": "<SafetyRating>",
+      "member": "severity",
+      "why": "The rating goes out with its class and how likely it is, and only if it blocked something."
+    },
+    {
+      "id": "out-safety-rating-severity-score",
+      "native": "<SafetyRating>",
+      "member": "severityScore",
+      "why": "The rating goes out with its class and how likely it is, and only if it blocked something."
+    },
+    {
+      "id": "out-usage-metadata-cache-tokens-details",
+      "native": "<UsageMetadata>",
+      "member": "cacheTokensDetails",
+      "why": "The sums go out in `usage`."
+    },
+    {
+      "id": "out-usage-metadata-tool-use-prompt-tokens-details",
+      "native": "<UsageMetadata>",
+      "member": "toolUsePromptTokensDetails",
+      "why": "The sums go out in `usage`."
+    },
+    {
+      "id": "out-usage-metadata-service-tier",
+      "native": "<UsageMetadata>",
+      "member": "serviceTier",
+      "why": "It says how the model's server worked, and nothing about the answer."
+    },
+    {
+      "id": "out-usage-metadata-traffic-type",
+      "native": "<UsageMetadata>",
+      "member": "trafficType",
+      "why": "It says how the model's server worked, and nothing about the answer."
+    },
+    {
+      "id": "out-usage-metadata-initial-prompt-token-count",
+      "native": "<UsageMetadata>",
+      "member": "initialPromptTokenCount",
+      "why": "A count that a later one corrects."
+    }
+  ],
+  "onRequest": [
+    {
+      "id": "ask-error",
+      "option": "carryErrorText",
+      "native": "<Event>",
+      "member": "errorMessage",
+      "holds": "text",
+      "what": "Why a request to the model failed",
+      "places": [
+        {
+          "at": [
+            "error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "turn.error",
+            "message"
+          ],
+          "instead": {
+            "fixed": "The request failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-tool-error",
+      "option": "carryErrorText",
+      "native": "functionResponse",
+      "member": "response.error",
+      "holds": "text",
+      "what": "Why a tool failed",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "errorText"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "content[].data.error"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-retry",
+      "option": "carryErrorText",
+      "native": "functionResponse",
+      "member": "response.error_details",
+      "holds": "text",
+      "what": "Why a tool failed that ADK's retry plugin will call again",
+      "places": [
+        {
+          "at": [
+            "tool.done",
+            "content[].data.error_details"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        },
+        {
+          "at": [
+            "tool.done",
+            "content[].data.reflection_guidance"
+          ],
+          "instead": {
+            "fixed": "The tool call failed. Details are not shown."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-summary",
+      "option": "carrySummary",
+      "native": "<Event>",
+      "member": "compactedContent",
+      "holds": "text",
+      "what": "The summary of older conversation that ADK had a model write",
+      "places": [
+        {
+          "at": [
+            "content.block",
+            "block.text"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ask-document",
+      "option": "carryDocumentAddress",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "uri",
+      "holds": "text",
+      "what": "The address of a document of yours that the model used",
+      "places": [
+        {
+          "at": [
+            "source",
+            "providerMetadata.google.uri"
+          ],
+          "when": "if it is no web address"
+        },
+        {
+          "at": [
+            "source",
+            "source.url"
+          ],
+          "when": "if it is a web address; without the option the source is a document without one"
+        },
+        {
+          "at": [
+            "source",
+            "source.type"
+          ],
+          "when": "if it is a web address; then it is gone",
+          "instead": {
+            "fixed": "document"
+          }
+        }
+      ]
+    }
+  ],
+  "goesBack": [
+    {
+      "id": "back-signature",
+      "places": [
+        [
+          "text.start",
+          "providerMetadata.google.thoughtSignature"
+        ],
+        [
+          "text.end",
+          "providerMetadata.google.thoughtSignature"
+        ],
+        [
+          "tool.args.assembled",
+          "signature"
+        ],
+        [
+          "reasoning.opaque",
+          "value"
+        ],
+        [
+          "content.block",
+          "block.providerMetadata.google.thoughtSignature"
+        ],
+        [
+          "tool.done",
+          "providerMetadata.google.thoughtSignature"
+        ]
+      ],
+      "name": "thoughtSignature",
+      "providers": [
+        "Gemini"
+      ],
+      "known": "recorded",
+      "readAt": "@google/genai 2.32.0"
+    },
+    {
+      "id": "back-call-id",
+      "places": [
+        [
+          "tool.start",
+          "toolCallId"
+        ],
+        [
+          "tool.args.delta",
+          "toolCallId"
+        ],
+        [
+          "tool.args.assembled",
+          "toolCallId"
+        ]
+      ],
+      "name": "functionCall.id",
+      "providers": [
+        "Gemini"
+      ],
+      "known": "recorded",
+      "readAt": "@google/genai 2.32.0"
+    },
+    {
+      "id": "back-server-call",
+      "places": [
+        [
+          "content.block",
+          "block.raw.toolCall"
+        ]
+      ],
+      "name": "toolCall",
+      "providers": [
+        "Gemini"
+      ],
+      "known": "source",
+      "readAt": "@google/genai 2.32.0"
+    },
+    {
+      "id": "back-server-response",
+      "places": [
+        [
+          "content.block",
+          "block.raw.toolResponse"
+        ]
+      ],
+      "name": "toolResponse",
+      "providers": [
+        "Gemini"
+      ],
+      "known": "source",
+      "readAt": "@google/genai 2.32.0"
+    },
+    {
+      "id": "back-interaction",
+      "places": [
+        [
+          "content.block",
+          "block.raw.interactionId"
+        ]
+      ],
+      "name": "interactionId",
+      "providers": [
+        "Gemini (Interactions API)"
+      ],
+      "known": "source",
+      "readAt": "@google/adk 2.7.0"
+    }
+  ],
+  "omissions": [
+    {
+      "item": "§8.0 item 28",
+      "what": "A credential of ADK in its own form: every key, token, password and secret in it, and which account and project it belongs to.",
+      "keeps": [
+        "authType",
+        "oauth2.clientId",
+        "oauth2.authUri",
+        "oauth2.redirectUri",
+        "oauth2.scopes",
+        "oauth2.codeChallengeMethod",
+        "oauth2.tokenEndpointAuthMethod",
+        "oauth2.expiresAt",
+        "oauth2.expiresIn",
+        "oauth2.audience",
+        "serviceAccount.scopes",
+        "serviceAccount.useDefaultCredential",
+        "serviceAccount.useIdToken",
+        "serviceAccount.audience",
+        "serviceAccount.serviceAccountCredential.tokenUri",
+        "serviceAccount.serviceAccountCredential.universeDomain"
+      ]
+    },
+    {
+      "item": "§8.0 item 28",
+      "what": "An address in your app's sign-in settings that holds a user name or a password, `authUri`, `redirectUri` and `tokenUri` too. `[removed]` stands in its place.",
+      "at": [
+        [
+          "hitl.ask",
+          "authConfig.*"
+        ],
+        [
+          "hitl.ask",
+          "metadata.authConfig"
+        ],
+        [
+          "turn.done",
+          "outcome.asks[]"
+        ],
+        [
+          "content.block",
+          "block.raw"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 28",
+      "what": "What answers ADK's own request for a sign-in (`adk_request_credential`), but for its `id`, its `name` and what a credential keeps. In the input and the result of an ordinary tool nothing is left out for this item.",
+      "at": [
+        [
+          "content.block",
+          "block.raw.functionResponse.response"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 28",
+      "what": "What ADK keeps in the shared state for itself.",
+      "keyBegins": "__adk_internal_",
+      "depth": "top",
+      "at": [
+        [
+          "state.delta",
+          "patch.*"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 28",
+      "what": "What ADK for Python keeps in the shared state while a person signs in.",
+      "at": [
+        [
+          "state.delta",
+          "patch.*"
+        ]
+      ]
+    },
+    {
+      "item": "§8.0 item 28",
+      "what": "What ADK keeps in the shared state for one run only.",
+      "keyBegins": "temp:",
+      "depth": "top",
+      "at": [
+        [
+          "state.delta",
+          "patch.*"
+        ]
+      ]
+    },
+    {
+      "item": "§13.9",
+      "what": "In an entry of a tool's `content` whose `type` MCP does not have: members named like a credential, and keys in a known form. The rest of the entry goes out whole.",
+      "at": [
+        [
+          "tool.done",
+          "content[].raw"
+        ]
+      ]
+    },
+    {
+      "item": "§13.7",
+      "what": "A member named `__proto__`"
+    }
+  ],
+  "failures": [
+    {
+      "id": "fail-request",
+      "kind": "A request to the model fails",
+      "native": "<Event>",
+      "member": "errorMessage",
+      "places": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "request"
+    },
+    {
+      "id": "fail-remote-agent",
+      "kind": "A call to a remote agent fails, with ADK's relay",
+      "native": "A2A_CLIENT_ERROR",
+      "member": "errorMessage",
+      "places": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "own words",
+      "readAt": "google-adk 2.17.1 (Python)"
+    },
+    {
+      "id": "fail-uncoded",
+      "kind": "ADK reports a text and no code",
+      "native": "<Event>",
+      "member": "errorMessage",
+      "places": [
+        [
+          "content.block",
+          "block.raw.errorMessage"
+        ]
+      ],
+      "byDefault": "own words",
+      "when": "the event has no `errorCode`"
+    },
+    {
+      "id": "fail-tool",
+      "kind": "A tool throws",
+      "native": "functionResponse",
+      "member": "response.error",
+      "places": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ],
+      "byDefault": "tool"
+    },
+    {
+      "id": "fail-tool-retry",
+      "kind": "A tool fails and ADK's retry plugin has it called again",
+      "native": "functionResponse",
+      "member": "response.error_details",
+      "places": [
+        [
+          "tool.done",
+          "content[].data.error_details"
+        ],
+        [
+          "tool.done",
+          "content[].data.reflection_guidance"
+        ]
+      ],
+      "byDefault": "tool",
+      "when": "`response_type` is `ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN`",
+      "readAt": "@google/adk 2.7.0"
+    },
+    {
+      "id": "fail-mcp",
+      "kind": "An MCP server says that its tool failed",
+      "native": "functionResponse",
+      "member": "response.content[].text",
+      "places": [
+        [
+          "tool.done",
+          "content[].text"
+        ]
+      ],
+      "byDefault": "tool's words",
+      "when": "the result has `isError: true`"
+    },
+    {
+      "id": "fail-host",
+      "kind": "Your app reports a failure",
+      "native": "__host_error__",
+      "member": "message",
+      "places": [
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "byDefault": "app's words"
+    }
+  ],
+  "ownWords": [
+    {
+      "text": "ADK reported an error message without an error code. The message is left out.",
+      "when": "An error of ADK has a text and no code."
+    },
+    {
+      "text": "ADK reported that a call to a remote agent failed. The message is left out.",
+      "when": "ADK's relay to a remote agent failed."
+    }
+  ],
+  "sentences": [
+    {
+      "text": "This tool call requires confirmation, please approve or reject.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    },
+    {
+      "text": "This tool call is rejected.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    },
+    {
+      "text": "Tool call rejected from confirmation flow.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    },
+    {
+      "text": "This tool call is rejected by policy engine.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ],
+      "varies": "then own words"
+    },
+    {
+      "text": "This tool call is rejected by policy engine due to an unrecognized policy outcome.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    },
+    {
+      "text": "Inline script execution was not confirmed and was rejected.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    },
+    {
+      "text": "Invocation was aborted by client.",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "tool.done",
+          "errorText"
+        ],
+        [
+          "tool.done",
+          "content[].data.error"
+        ]
+      ]
+    },
+    {
+      "text": "Max number of llm calls limit of <number> exceeded",
+      "readAt": "@google/adk 2.7.0",
+      "at": [
+        [
+          "error",
+          "message"
+        ],
+        [
+          "turn.error",
+          "message"
+        ]
+      ],
+      "varies": "number"
+    }
+  ],
+  "removed": [
+    "known forms of keys, tokens and passwords"
+  ],
+  "notReached": [
+    {
+      "at": [
+        "tool.done",
+        "content"
+      ],
+      "why": "What a tool gives back when it succeeds, its texts and its data, goes out as the tool gave it, a key or a password in it too. That holds for a tool of your app and for one of a server that you connect, and for a part of a new kind in the response's `parts`. Only an entry of its `content` whose `type` MCP doesn't have is cleaned.",
+      "do": "Take out what a client must not see in the tool, or in ADK's `afterToolCallback`."
+    },
+    {
+      "at": [
+        "tool.done",
+        "content"
+      ],
+      "why": "A tool of your app that returns its failure in words of its own, and not as an `error`, gives an ordinary answer. It goes out as the tool wrote it.",
+      "do": "Return a failure as `{ error: \"…\" }`, or word that text for your clients in your tool."
+    },
+    {
+      "at": [
+        "state.delta",
+        "patch"
+      ],
+      "why": "What your app writes into the shared state goes out as it is, but for what section 5 names. That holds for an address with a password in it, too.",
+      "do": "Keep such values out of the state. What only one run needs can stand under a name that begins with `temp:`, which never goes out."
+    },
+    {
+      "at": [
+        "content.block",
+        "block.raw.toolResponse"
+      ],
+      "why": "The answer of a tool that Google runs, a failure in it included. Gemini needs it back unchanged. Only a text in it that is an exact copy of a failure told before is replaced.",
+      "do": "Don't send this block to clients who may not read it."
+    }
+  ]
+}
