@@ -283,8 +283,8 @@ function compareSets(label, specValues, schemaValues, sides = ["SPEC.md", "agjso
 // SPEC-INTERNAL, and the `AgEvent.type` / `AgInput.kind` rows, are covered
 // by checks 1-3 above and are exempt from (c).
 const TABLE_HEADER = "| set | where | class |";
-const TABLE_CLASSES = ["FROZEN", "OPEN STRING", "ADDITIVE-EVENT", "BLOCK-KIND", "SPEC-INTERNAL"];
-const TABLE_DIRECTIONS = ["in", "out", "both", "—"];
+const TABLE_CLASSES = ["FROZEN", "OPEN STRING", "ADDITIVE-EVENT", "BLOCK-KIND", "SPEC-INTERNAL", "MUST-UNDERSTAND"];
+const TABLE_DIRECTIONS = ["in", "out", "receipt", "both", "—"];
 // z.enum sites represented by another row's set (their values equal that set's).
 const TABLE_ENUM_ALIASES = { "AgMcpAppViewMessage.mode": "`AgDisplayMode`", "AgOpenAiWidgetAction.mode": "`AgDisplayMode`" };
 
@@ -436,7 +436,9 @@ const SPEC_LOCATION_MAP = {
   "AgInputToolResult.results.scheduling": "AgInputToolResult.scheduling",
   // SPEC inlines an export's set at a location the export covers in the schema
   "AgClosedEvent[reasoning.opaque].kind": "AgOpaque.kind",
-  "AgInputToolResult.results.outcome": "ToolOutcome",
+  "AgInputToolResult.results.outcome": "ToolOutcome", "AgInputToolResult.outcome": "ToolOutcome",
+  // the input shape of an earlier revision that §12 quotes, whose fence names no owner
+  "?.results.outcome": "ToolOutcome", "?.results.scheduling": "AgInputToolResult.scheduling",
   "AgMcpAppViewMessage.params.mode": "AgDisplayMode", "AgOpenAiWidgetAction.mode": "AgDisplayMode",
   "AgClosedEvent[ui.display-mode].mode": "AgDisplayMode", "AgClosedEvent[ui.display-mode].granted": "AgDisplayMode",
 };
@@ -451,7 +453,7 @@ const EXPECTED_SPEC_UNIONS = 54;
 // The number of z.enum sites agjson.ts declares at the current draft — the same ratchet on the schema side: a site the
 // keyer stops reaching (a chain-broken `z\n  .enum(`, a second z.enum on one line) or a site removed fails --self-test
 // until the count is updated in the same commit.
-const EXPECTED_ENUM_SITES = 40;
+const EXPECTED_ENUM_SITES = 41;
 
 function stripTrailer(l) { return l.replace(/(?<!:)\/\/.*$/, ""); }
 function braceDelta(l) { let d = 0, inStr = false; for (const ch of l) { if (ch === '"') inStr = !inStr; else if (!inStr) { if (ch === "{") d++; else if (ch === "}") d--; } } return d; }
@@ -954,7 +956,7 @@ async function main() {
       { name: "multi-line alias grows (AgFinishReason)", spec: (s) => s.replace('| "other" | "unknown";', '| "other" | "unknown" | "phantom_alias";'), expect: (f) => f.includes("phantom_alias") && f.includes("`AgFinishReason`") },
       { name: "hyphenated value added (AgSurfaceEnvelope.surface)", spec: (s) => s.replace('surface: "a2ui" | "mcp-app" | "openai-app"', 'surface: "a2ui" | "mcp-app" | "openai-app" | "phantom-kebab"'), expect: (f) => f.includes("phantom-kebab") && f.includes("`AgSurfaceEnvelope.surface`") },
       { name: "a value dropped so the set equals another row's (AgMemoryRecord.scope loses thread)", spec: (s) => s.replace('scope: "agent" | "user" | "skill" | "thread";', 'scope: "agent" | "user" | "skill";'), expect: (f) => f.includes("`AgMemoryRecord.scope`") && f.includes("≠ agjson.ts") },
-      { name: "one twin z.enum site grown alone (the second resumeBinding)", ts: (t) => { const needle = 'resumeBinding: z.enum(["id", "positional"])'; const k = t.lastIndexOf(needle); return k < 0 ? t : t.slice(0, k) + 'resumeBinding: z.enum(["id", "positional", "phantom_twin"])' + t.slice(k + needle.length); }, expect: (f) => f.includes("phantom_twin") && f.includes("`AgClosedEvent[hitl.ask].resumeBinding`") },
+      { name: "one twin z.enum site grown alone (the second handoff kind)", ts: (t) => { const needle = 'kind: z.enum(["transfer", "escalate"])'; const k = t.lastIndexOf(needle); return k < 0 ? t : t.slice(0, k) + 'kind: z.enum(["transfer", "escalate", "phantom_twin"])' + t.slice(k + needle.length); }, expect: (f) => f.includes("phantom_twin") && f.includes("`AgClosedEvent[handoff].kind`") },
       { name: "a closed union no §12 row names (a phantom interface) → completeness", spec: (s) => s.replace("interface AgMemoryRecord {", 'interface AgPhantomInjectedBySelfTest { kind: "alpha" | "beta" }\ninterface AgMemoryRecord {'), expect: (f) => f.includes("`AgPhantomInjectedBySelfTest.kind`") && f.includes("no §12 table row names that location") },
       { name: "the AgFinishReason alias removed → its z.enum site unpinned (reverse direction)", spec: (s) => s.replace(/type AgFinishReason =\n(?:\s*\|[^\n]*\n)+/, ""), expect: (f) => f.includes("`AgFinishReason` is compared against no SPEC closed union") },
       { name: "a chain-broken z.enum (`z` then `.enum(` on the next line) keeps its key and is compared", ts: (t) => t.replace('mode: z.enum(["enabled", "disabled"])', 'mode: z\n    .enum(["enabled", "disabled", "phantom_split"])'), expect: (f) => f.includes("phantom_split") && f.includes("`AgReasoningConfig.mode`") },
