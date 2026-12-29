@@ -171,7 +171,7 @@ it("carryAgentInstructions sends the command", () => {
 
 /** Made up, in the form of a real one. */
 const KEY = `sk-ant-api03-${"Zq7".repeat(12)}Zq7Z`;
-const EVERY = { carryAgentInstructions: true, carryErrorText: true };
+const EVERY = { carryOriginal: true, carryErrorText: true, carryCost: true, carryAccountState: true, carryToolList: true, carrySessionSettings: true, carryAgentInstructions: true, carryDiagnostics: true, carrySummary: true };
 describe("a key of a known form in what a hook that refused says", () => {
   const COMMANDS: [string, string][] = [["in its command", `[/srv/check.sh ${KEY}]: not on Fridays`], ["in its reason", `[/srv/check.sh]: not on Fridays, says ${KEY}`]];
   const texts = (quoted: string): [string, JsonValue[]][] => {
@@ -206,17 +206,24 @@ describe("a key of a known form in what a hook that refused says", () => {
 });
 
 describe("a long text", () => {
-  const times = (text: string, isMarked: boolean): number => {
-    const [asks = {}, answer = {}] = refusedCall("Bash", text, `Error: ${text}`);
-    const frames = [asks, { ...answer, ...(isMarked ? { tool_result_meta: [{ id: "t1", non_execution_kind: "permission-rule", refused_by: "hook" }] } : {}) }];
-    const n = createClaudeNormalizer({ invokeId: "i" });
-    const from = performance.now();
-    for (const frame of frames) n.push(frame);
-    return performance.now() - from;
-  };
-  // A pattern that starts again at every bracket took 19 seconds for the first of these.
-  it.each(["[", "[]", "]: ", "hook [", "hook error: [", "\n\nOriginal prompt: "])("of %j alone is read in one go", (unit) => {
-    for (const before of ["", "PreToolUse:Bash hook error: ", "PreToolUse:Bash hook error: ["])
-      for (const isMarked of [true, false]) expect(times(before + unit.repeat(Math.ceil(80_000 / unit.length)), isMarked)).toBeLessThan(2_000);
-  });
+  // Every pattern here reads a text of any length in one go. One that began again at every bracket took 19 seconds for the
+  // first of these.
+  const PIECES = ["[", "]", "[]", "]:", "]: ", "[x]: ", "hook ", "hook [", "hook error: ", "Error: ", "\n\nOriginal prompt: ", " ", "\n", "a", "a:"];
+  const BEGINNINGS = ["", "PreToolUse:Bash hook error: ", "PreToolUse:Bash hook error: [", "TaskCompleted hook feedback:\n[", "hook ["];
+  const shapes: [string, (text: string) => Json[]][] = [
+    ["marked as a hook's refusal", (text) => refusedCall("Bash", text, `Error: ${text}`).map((f) => (f["type"] === "user" ? { ...f, tool_result_meta: [{ id: "t1", non_execution_kind: "permission-rule", refused_by: "hook" }] } : f))],
+    ["without a mark", (text) => refusedCall("Bash", text, `Error: ${text}`)],
+    ["not marked as an error", (text) => refusedCall("TaskUpdate", text, { success: false, error: text }, false)],
+    ["Claude Code's own", own],
+  ];
+  it.each(shapes)("is read in one go: %s", (_, frames) => {
+    for (const before of BEGINNINGS)
+      for (const piece of PIECES) {
+        const all = frames(before + piece.repeat(Math.ceil(80_000 / piece.length)));
+        const n = createClaudeNormalizer({ invokeId: "i" });
+        const from = performance.now();
+        for (const frame of all) n.push(frame);
+        expect(performance.now() - from, JSON.stringify([before, piece])).toBeLessThan(2_000);
+      }
+  }, 60_000);
 });

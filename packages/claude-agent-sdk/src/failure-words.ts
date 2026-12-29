@@ -5,6 +5,8 @@
  */
 import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNative, type ReadLimit, REQUEST_FAILED } from "@silverprotocol/core";
 import { isKnownKind, readPassedOn, readUndeclared, readUndeclaredMembers } from "./declared-members.js";
+import { createModelNames } from "./model-names.js";
+import { forgetOldest } from "./newest.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
 import { readServedResult } from "./served-results.js";
@@ -20,6 +22,40 @@ function cleaned(v: JsonValue): JsonValue {
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleaned(x)]));
 }
 
+/** Ids go out as they came, wherever they stand: a client joins events by them. */
+const AS_IT_CAME: ReadonlySet<string> = new Set([
+  ...["id", "uuid", "session_id", "parent_tool_use_id", "tool_use_id", "task_id", "run_id", "parent_task_id", "agent_id", "request_id", "hook_id", "command_uuid", "file_id", "api_message_id"],
+  ...["user_message_uuid", "user_message_uuids", "supersedes", "retracted_message_uuids", "refused_user_message_uuid", "report_message_uuids", "preceding_tool_use_ids", "new_conversation_id", "transcript_session_ids"],
+  ...["agentId", "taskId", "sessionId", "runId", "senderTaskId", "fromSession", "uploaded_files"],
+]);
+const PATHS: ReadonlySet<string> = new Set(["cwd", "original_cwd", "auto", "team", "path", "additional_directories", "filename", "output_file", "outputFile", "worktreePath", "projectKey", "subpath"]);
+/**
+ * A path without known forms of keys. What only a name before it marks, as in `token=…`, stays: a host opens a file by its
+ * path. The signs between a name and its value are put aside for the reading.
+ */
+const cleanPath = (path: string): string => {
+  const plain = path.replaceAll("=", "\u0001").replaceAll(/:(?!\/\/)/g, "\u0002");
+  const read = publicErrorText(plain);
+  return read === plain ? path : read.replaceAll("\u0001", "=").replaceAll("\u0002", ":");
+};
+const asItCame = (name: string, v: JsonValue): boolean => AS_IT_CAME.has(name) && (Array.isArray(v) ? v.every((x) => typeof x !== "object") : typeof v !== "object");
+const pathOr = (name: string, v: JsonValue): JsonValue | undefined => {
+  if (!PATHS.has(name)) return undefined;
+  if (typeof v === "string") return cleanPath(v);
+  return Array.isArray(v) && v.every((x) => typeof x === "string") ? v.map((x) => (typeof x === "string" ? cleanPath(x) : x)) : undefined;
+};
+/** An object of Claude Code's own, without known forms of keys. Its ids and paths are known by their names. Not for what a tool wrote. */
+function cleanedRecord(v: JsonValue, text: (v: string) => JsonValue = publicErrorText): JsonValue {
+  if (typeof v === "string") return text(v);
+  if (Array.isArray(v)) return v.map((x) => cleanedRecord(x, text));
+  if (!isObject(v)) return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asItCame(k, x) ? x : pathOr(k, x) ?? cleanedRecord(x, text)]));
+}
+/** What of a subagent's report is the conversation's. */
+const OF_THE_TASK: ReadonlySet<string> = new Set(["content", "prompt", "description", "taskCalls"]);
+const isReport = (v: JsonValue): v is Json => isObject(v) && typeof v["agentId"] === "string";
+/** The sibling of a tool's result: what the tool gave. Claude Code's report on a subagent is read later (`writtenByOthers`). */
+const cleanedSibling = (v: JsonValue): JsonValue => (isReport(v) ? v : cleaned(v));
 /** `o` with some members changed, each only if it is there; undefined takes a member out. */
 function changed(o: Json, by: { readonly [k: string]: (v: JsonValue) => JsonValue | undefined }): Json {
   return Object.fromEntries(
@@ -37,66 +73,6 @@ const NOT_A_CALL = /^\s*<tool_use_error>\s*(?:Error: No such tool available|Inpu
 const NOTE_OF_A_FAILURE = /(^|\n)[^\S\n]*Agent terminated early due to an API error[\s\S]*?(?=Everything below is PARTIAL output|$)/;
 /** The same as the whole answer in older versions, where the subagent used no tokens. */
 const REQUEST_FAILED_TEXT = /^\s*(?:Failed to authenticate\. )?API Error: /;
-/** Ids join events with each other, so none may change. A message, an event and a tool's result are read member by member. */
-const JOINS = ["uuid", "session_id", "parent_tool_use_id", "message", "event", "tool_use_result", "tool_result_meta"];
-/** What a model, a tool or the app wrote. */
-const CONTENT = ["prompt", "description", "task_description", "suggestion", "memories", "resource_links", "result", "structured_output", "deferred_tool_use", "permission_denials"];
-/** Cleaned by the reader of their kind, as the words of a failure. */
-const READ = ["summary", "failure", "output", "stdout", "stderr", "decision_reason", "content", "api_refusal_explanation", "text", "compact_error", "error", "errors", "stop_reason", "api_error", "api_error_code", "api_error_params", "local_command_source", "startup_failure_reason"];
-const NOT_HERE: ReadonlySet<string> = new Set([...JOINS, ...CONTENT]);
-/** The text of a sign-in holds its address and code, which the person needs as they are. */
-const OF_A_SIGN_IN: ReadonlySet<string> = new Set([...NOT_HERE, "output"]);
-const IS_READ: ReadonlySet<string> = new Set(READ);
-/** Below these, some members are content. */
-const LISTS: ReadonlySet<string> = new Set(["patch", "tasks", "failed"]);
-
-const TASK: ReadonlySet<string> = new Set(["description"]);
-/** What a piece of a stream holds beside the model's words. */
-const PIECE: ReadonlySet<string> = new Set(["type", "text", "thinking", "signature", "partial_json", "citation", "content", "encrypted_content"]);
-const STREAMED: ReadonlySet<string> = new Set(["message_start", "message_delta", "message_stop", "content_block_start", "content_block_delta", "content_block_stop"]);
-const EVENT: ReadonlySet<string> = new Set(["type", "delta", "content_block", "message"]);
-
-/**
- * Everything else that Claude Code or the provider writes beside the content: reports, reasons, names and settings. None is
- * known to hold a key, and known forms are removed all the same. What the kind's own reader has cleaned is not read again, and
- * neither is what `isDone` knows: the members that nobody declared.
- */
-function writtenByOthers(frame: Json, isDone: (v: JsonValue) => boolean, text: (v: string) => JsonValue): Json {
-  const clean = (v: JsonValue): JsonValue => {
-    if (isDone(v)) return v;
-    if (Array.isArray(v)) return v.map(clean);
-    if (typeof v === "string") return text(v);
-    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x)])) : v;
-  };
-  /** The words of a failure are texts, and those are clean. */
-  const cleanedBut = (o: Json, skipped: ReadonlySet<string>): Json =>
-    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, skipped.has(k) || LISTS.has(k) || (IS_READ.has(k) && typeof v !== "object") ? v : clean(v)]));
-  const each = (v: JsonValue, by: (o: Json) => Json): JsonValue => (Array.isArray(v) ? v.map((x) => (isObject(x) ? by(x) : clean(x))) : isObject(v) ? by(v) : clean(v));
-  /** The API's message beside its content. */
-  const beside = (m: JsonValue): JsonValue => (isObject(m) ? changed(m, { model: clean, stop_details: clean }) : m);
-  const words = (o: Json): Json => cleanedBut(o, TASK);
-  // Of a kind that nobody knows, core reads everything later, up to its limit. Here only its name.
-  if (!isKnownKind(frame)) return changed(frame, { type: cleaned, subtype: cleaned });
-  const read = changed(cleanedBut(frame, frame["type"] === "auth_status" ? OF_A_SIGN_IN : NOT_HERE), {
-    patch: (v) => each(v, words),
-    tasks: (v) => each(v, words),
-    failed: (v) => each(v, words),
-    memories: (v) => each(v, (o) => cleanedBut(o, new Set(["content"]))),
-  });
-  switch (frame["type"]) {
-    case "assistant":
-      return changed(read, { message: beside });
-    case "stream_event":
-      return changed(read, { event: (e) => (isObject(e) && STREAMED.has(String(e["type"])) ? changed(cleanedBut(e, EVENT), { delta: (d) => (isObject(d) ? cleanedBut(d, PIECE) : d), message: beside }) : e) });
-    case "user":
-      return changed(read, { message: (m) => (isObject(m) ? cleanedBut(m, new Set(["content"])) : m) });
-    case "tool_use_summary":
-      return changed(read, { summary: clean });
-    default:
-      return read;
-  }
-}
-
 /**
  * The built-in tools that work on the server itself: what one of them says is its own. Any other can ask a provider or
  * another server, a search on the web or a subagent for example, and can hand on that one's reason, also in a result
@@ -119,6 +95,69 @@ function textOf(content: JsonValue | undefined): string {
   return Array.isArray(content) ? content.map((p) => (isObject(p) && typeof p["text"] === "string" ? p["text"] : "")).join("\n") : "";
 }
 
+/** A message, an event and a tool's result are read member by member, and Claude Code's notes on a result by their own reader. */
+const APART = ["message", "event", "tool_use_result", "tool_result_meta"];
+/** What a model, a tool or the app wrote. */
+const CONTENT = ["prompt", "description", "task_description", "suggestion", "memories", "resource_links", "result", "structured_output", "deferred_tool_use", "permission_denials"];
+/** Cleaned by the reader of their kind, as the words of a failure. */
+const READ = ["summary", "failure", "output", "stdout", "stderr", "decision_reason", "content", "api_refusal_explanation", "text", "compact_error", "error", "errors", "stop_reason", "api_error", "api_error_code", "api_error_params", "local_command_source", "startup_failure_reason"];
+const NOT_HERE: ReadonlySet<string> = new Set([...APART, ...CONTENT]);
+/** The text of a sign-in holds its address and code, which the person needs as they are. */
+const OF_A_SIGN_IN: ReadonlySet<string> = new Set([...NOT_HERE, "output"]);
+const IS_READ: ReadonlySet<string> = new Set(READ);
+/** Below these, some members are content. */
+const LISTS: ReadonlySet<string> = new Set(["patch", "tasks", "failed"]);
+const TASK: ReadonlySet<string> = new Set(["description"]);
+/** What a piece of a stream holds beside the model's words. */
+const PIECE: ReadonlySet<string> = new Set(["type", "text", "thinking", "signature", "partial_json", "citation", "content", "encrypted_content"]);
+const STREAMED: ReadonlySet<string> = new Set(["message_start", "message_delta", "message_stop", "content_block_start", "content_block_delta", "content_block_stop"]);
+const EVENT: ReadonlySet<string> = new Set(["type", "delta", "content_block", "message"]);
+
+/**
+ * Everything else that Claude Code or the provider writes beside the content: reports, reasons, names and settings. None is
+ * known to hold a key, and known forms are removed all the same. What the kind's own reader has cleaned is not read again, and
+ * neither is what `isDone` knows: the members that nobody declared.
+ */
+function writtenByOthers(frame: Json, isDone: (v: JsonValue) => boolean, text: (v: string) => JsonValue): Json {
+  const clean = (v: JsonValue): JsonValue => {
+    if (isDone(v)) return v;
+    if (Array.isArray(v)) return v.map(clean);
+    if (typeof v === "string") return text(v);
+    return isObject(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, asItCame(k, x) ? x : pathOr(k, x) ?? clean(x)])) : v;
+  };
+  /** The words of a failure are texts, and those are clean. */
+  const cleanedBut = (o: Json, skipped: ReadonlySet<string>): Json =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, skipped.has(k) || LISTS.has(k) || asItCame(k, v) || (IS_READ.has(k) && typeof v !== "object") ? v : pathOr(k, v) ?? clean(v)]));
+  const each = (v: JsonValue, by: (o: Json) => Json): JsonValue => (Array.isArray(v) ? v.map((x) => (isObject(x) ? by(x) : clean(x))) : isObject(v) ? by(v) : clean(v));
+  /** The API's message beside its content. */
+  const beside = (m: JsonValue): JsonValue => (isObject(m) ? changed(m, { model: clean, stop_details: clean }) : m);
+  const words = (o: Json): Json => cleanedBut(o, TASK);
+  // Of a kind that nobody knows, core reads everything later, up to its limit. Here only its name.
+  if (!isKnownKind(frame)) return changed(frame, { type: cleaned, subtype: cleaned });
+  const read = changed(cleanedBut(frame, frame["type"] === "auth_status" ? OF_A_SIGN_IN : NOT_HERE), {
+    patch: (v) => each(v, words),
+    tasks: (v) => each(v, words),
+    failed: (v) => each(v, words),
+    memories: (v) => each(v, (o) => cleanedBut(o, new Set(["content"]))),
+  });
+  switch (frame["type"]) {
+    case "assistant":
+      return changed(read, { message: beside });
+    case "stream_event":
+      return changed(read, { event: (e) => (isObject(e) && STREAMED.has(String(e["type"])) ? changed(cleanedBut(e, EVENT), { delta: (d) => (isObject(d) ? cleanedBut(d, PIECE) : d), message: beside }) : e) });
+    case "user":
+      return changed(read, {
+        message: (m) => (isObject(m) ? cleanedBut(m, new Set(["content"])) : m),
+        tool_result_meta: (v) => cleanedRecord(v, text),
+        tool_use_result: (v) => (isReport(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => (OF_THE_TASK.has(k) ? [k, x] : Object.entries(cleanedRecord({ [k]: x }, text) ?? {})[0] ?? [k, x]))) : v),
+      });
+    case "tool_use_summary":
+      return changed(read, { summary: clean });
+    default:
+      return read;
+  }
+}
+
 /** Whether Claude Code wrote this message itself: it says so by the model it names. */
 const isOwnWords = (frame: Json): boolean => isObject(frame["message"]) && frame["message"]["model"] === "<synthetic>";
 /** What older versions write when `/compact` fails, without any mark of a failure. */
@@ -137,9 +176,10 @@ function isFailedCommand(frame: Json, words: string): boolean {
  * Code or the provider said, and for a failed tool result unless the package
  * can show that the words are the tool's own: a built-in tool's, or the reason
  * a person, a rule or a hook gave for a refusal. A frame that says nothing of a
- * failure comes back as it is.
+ * failure comes back as it is. `onReplaced` hears each text that a fixed one stands for.
  */
-export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (frame: JsonValue) => JsonValue {
+export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onReplaced: (text: string) => void = () => {}): (frame: JsonValue) => JsonValue {
+  const modelNames = createModelNames();
   /** The tool each call names, from the calls seen so far. */
   const toolByCall = new Map<string, string>();
   /** What was said about the failure of the subagent that each call started. Its result can repeat it. */
@@ -150,18 +190,32 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     // A very short text could stand anywhere.
     for (const s of said) if (typeof s === "string" && s.trim().length >= 8) known.add(s.trim());
     failuresByCall.set(callId, known);
+    forgetOldest(failuresByCall);
   };
   /** Whether the last message of this run was the model's; else the words of a failure in it, if it told of one. A result
    *  that counts as successful repeats them. */
   let modelSpoke = false;
   let failureSaid: string | undefined;
   // Where nothing was said, nothing is put in its place.
-  const request = (text: string): string => (text === "" ? "" : failureOf("request", { text }, carry).message);
-  const tool = (text: string): string => (text === "" ? "" : failureOf("tool", { text }, carry).message);
+  const fixed = (what: "request" | "tool", text: string): string => {
+    if (text === "") return "";
+    if (!carry) onReplaced(text);
+    return failureOf(what, { text }, carry).message;
+  };
+  const request = (text: string): string => fixed("request", text);
+  const tool = (text: string): string => fixed("tool", text);
+  /** The words of a failed tool. The app's hook can put a value without any in their place: that is no empty failure. */
+  const failedResult = (v: JsonValue): string => {
+    const text = textOf(v);
+    if (!carry && Array.isArray(v)) for (const p of v) if (isObject(p) && typeof p["text"] === "string") onReplaced(p["text"]);
+    const isEmpty = v === "" || (Array.isArray(v) && v.every((p) => isObject(p) && p["type"] === "text"));
+    return text.trim() !== "" || isEmpty ? tool(text) : failureOf("tool", { text: "failed" }, carry).message;
+  };
   // One fixed text stands for a whole list.
   const texts = (v: JsonValue): JsonValue => {
     if (!Array.isArray(v)) return v;
     const words = v.filter((x) => typeof x === "string" && x.trim() !== "");
+    if (!carry) for (const x of words) said(x);
     return carry ? v.map(said) : words.slice(0, 1).map(said);
   };
   const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
@@ -169,7 +223,7 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
   const said = (v: JsonValue): JsonValue => (typeof v === "string" ? request(v) : v);
   /** A tool's result in the assistant's own message. */
   const served = (block: JsonValue): JsonValue =>
-    readServedResult(block, { instead: carry ? undefined : (v) => tool(textOf(v)), clean: cleaned, code: (v) => (typeof v === "string" ? (publicErrorCode(v) ?? "unknown") : v) });
+    readServedResult(block, { instead: carry ? undefined : failedResult, clean: cleaned, code: (v) => (typeof v === "string" ? (publicErrorCode(v) ?? "unknown") : v) });
   /** What was read of the current frame because nobody declared it. */
   const done = new Set<JsonValue>();
   /** The short texts read last: a stream repeats the same few on every piece. */
@@ -202,7 +256,10 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     const read = isObject(all) ? all[name] : undefined;
     if (read !== undefined && (typeof read === "object" || String(read).length > 200)) done.add(read);
     if (read !== undefined) now.add(read);
-    if (typeof v !== "object" && String(v).length <= 200 && !/^\s*data:/i.test(String(v))) lastRead.set(name, { value: v, read });
+    if (typeof v !== "object" && String(v).length <= 200 && !/^\s*data:/i.test(String(v))) {
+      lastRead.set(name, { value: v, read });
+      forgetOldest(lastRead, 100);
+    }
     return read;
   };
   const nameOf = (callId: JsonValue | undefined): string | undefined => (typeof callId === "string" ? toolByCall.get(callId) : undefined);
@@ -218,17 +275,22 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     }
   };
 
-  /** The API's account of an error beside a message. It holds the server's text once more, beside what a host needs to
+  /** The API's account of an error beside a message. It holds the server's text once more, or Claude Code's own, beside what a host needs to
    *  offer a fix. */
   const codes = {
     api_error: code,
     api_error_code: code,
-    api_error_params: (v: JsonValue): JsonValue => (isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["server_message", "remedy"]), unread), { server_message: said })) : said(v)),
+    api_error_params: (v: JsonValue): JsonValue => (isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["server_message", "own_words", "remedy"]), unread), { server_message: said, own_words: said })) : said(v)),
     local_command_source: text,
   };
 
+  /** The report that comes with the answer to `/usage` has the same table. */
+  const usageReport = (v: JsonValue): JsonValue => {
+    const session = isObject(v) ? v["session"] : undefined;
+    return isObject(v) && isObject(session) ? changed(v, { session: () => changed(session, { model_usage: modelNames([session["model_usage"]]) }) }) : v;
+  };
   function assistant(given: Json): Json {
-    const frame = changed(given, { message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map(served) : c) }) : m) });
+    const frame = changed(given, { usage_report: usageReport, message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map(served) : c) }) : m) });
     const message = frame["message"];
     const blocks = isObject(message) && Array.isArray(message["content"]) ? message["content"] : [];
     blocks.forEach(noteCall);
@@ -255,7 +317,9 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     });
   }
 
-  function result(frame: Json): Json {
+  function result(given: Json): Json {
+    const named = modelNames([given["modelUsage"], given["model_usage_since_last_result"]]);
+    const frame = changed(given, { modelUsage: named, model_usage_since_last_result: named });
     const answered = frame["subtype"] === "success";
     // Why the model stopped is no failure's text, and stays.
     const [repeats, failed] = [!modelSpoke, failureSaid !== undefined && failureSaid === frame["result"]];
@@ -273,7 +337,7 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     const frame = isQuiet
       ? changed(given, {
           message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map((b) => (isUnmarkedRefusal(given, b) ? cleaned(b) : b)) : c) }) : m),
-          tool_use_result: cleaned,
+          tool_use_result: cleanedSibling,
         })
       : given;
     const message = frame["message"];
@@ -297,18 +361,19 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     const block = (b: JsonValue): JsonValue => {
       if (!isObject(b) || !failed.includes(b)) return b;
       if (carry || kept.has(b)) return changed(b, { content: cleaned, structuredContent: cleaned });
-      return changed(b, { content: (v) => tool(textOf(v)), structuredContent: () => undefined });
+      return changed(b, { content: failedResult, structuredContent: () => undefined });
     };
     const keptIds = new Set([...kept].map((b) => b["tool_use_id"]));
     const copied = (v: JsonValue): JsonValue => (typeof v === "string" ? tool(v) : v);
     /** Claude Code's note on a result: its advice can repeat the result's words. */
     const note = (n: JsonValue): JsonValue => {
-      if (!isObject(n) || carry || keptIds.has(n["id"] ?? null)) return cleaned(n);
-      return cleaned(changed(n, { remedy: (v) => (isObject(v) ? changed(v, { message: copied, details: copied }) : v) }));
+      if (!isObject(n) || carry || keptIds.has(n["id"] ?? null)) return cleanedRecord(n);
+      return cleanedRecord(changed(n, { remedy: (v) => (isObject(v) ? changed(v, { message: copied, details: copied }) : v) }));
     };
     // The sibling repeats the content of the frame's one result. The tool's own `_meta` is no result (SPEC §2.1) and stays.
     const sibling = (v: JsonValue): JsonValue | undefined => {
-      if (carry || kept.size === failed.length) return cleaned(v);
+      if (carry || kept.size === failed.length) return cleanedSibling(v);
+      if (isReport(v)) return changed(v, { content: () => undefined, structuredContent: () => undefined });
       return isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["_meta"]), unread), { content: () => undefined, structuredContent: () => undefined })) : undefined;
     };
     return changed(frame, {
@@ -349,7 +414,7 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     const all = new Set(answers.flatMap((b) => [...knownOf(b)]));
     return changed(frame, {
       message: () => ({ ...message, content: content.map((b) => (isAnswer(b) ? changed(b, { content: (v) => answer(v, knownOf(b)), structuredContent: cleaned }) : b)) }),
-      tool_use_result: (v) => (isObject(v) ? cleaned(changed(v, { content: (c) => answer(c, all) })) : answer(v, all)),
+      tool_use_result: (v) => (isObject(v) ? cleanedSibling(changed(v, { content: (c) => answer(c, all) })) : answer(v, all)),
     });
   }
 
@@ -387,6 +452,9 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
         return changed(frame, { compact_error: said });
       case "mirror_error":
         return changed(frame, { error: said });
+      // They go out only if the app asks for them. What a plugin's failure says is a failure's words.
+      case "init":
+        return changed(frame, { plugin_errors: (v) => (Array.isArray(v) ? v.map((e) => (isObject(e) ? changed(e, { message: said }) : e)) : v) });
       case "files_persisted":
         return changed(frame, { failed: (v) => (Array.isArray(v) ? v.map((f) => (isObject(f) ? changed(f, { error: said }) : f)) : v) });
       default:

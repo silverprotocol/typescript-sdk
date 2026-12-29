@@ -174,7 +174,7 @@ describe("a member of the wrong type", () => {
 
   it("an answer that failed still fails when its error cannot be read; null names no failure", () => {
     const close = (error: JsonValue) => run([assistant("m1", [TEXT], { error }), result()]).at(-1);
-    expect(close(7)).toMatchObject({ type: "turn.error", message: "unknown", code: "unknown" });
+    expect(close(7)).toMatchObject({ type: "turn.error", message: "The request failed. Details are not shown.", code: "unknown" });
     expect(close(null)).toMatchObject({ type: "turn.done" });
   });
 

@@ -8,7 +8,8 @@ import createNormalizer, { type ClaudeNormalizerOptions, CLAUDE_HOST_ERROR_TYPE,
 
 // These tests look at where each frame's content goes, the words of a failure
 // among it, so they ask for those words. failure-words.test.ts has the default.
-const createClaudeNormalizer = (options: ClaudeNormalizerOptions = {}) => createNormalizer({ carryErrorText: true, carryAgentInstructions: true, ...options });
+const EVERYTHING = { carryOriginal: true, carryErrorText: true, carryCost: true, carryAccountState: true, carryToolList: true, carrySessionSettings: true, carryAgentInstructions: true, carryDiagnostics: true };
+const createClaudeNormalizer = (options: ClaudeNormalizerOptions = {}) => createNormalizer({ ...EVERYTHING, ...options });
 
 // Types DERIVED from SDKMessage so the fixtures track the EXACT Anthropic SDK the
 // Claude Agent SDK bundles (a root-level @anthropic-ai/sdk copy may differ).
@@ -865,14 +866,15 @@ describe("createClaudeNormalizer — split-frame id coalesce (INV-MSG)", () => {
 });
 
 describe("createClaudeNormalizer — nested subagent turn (assembled golden)", () => {
-  it("seeds the nested turn via subagent.start so there is NO synthesized turn.start", () => {
+  it("opens the nested turn by subagent.start alone, under a top-level turn that opens for it where the run never saw the call", () => {
     const evs = run(
       assistantMsg([{ type: "text", text: "sub", citations: null }], "toolu_parent_1"),
     );
     // The subagent.start seeds the nested turn, so openMessage does NOT
-    // synthesize a turn.start. B-strict: the run never got its Task result, so
+    // synthesize a turn.start for it. B-strict: the run never got its Task result, so
     // flush closes it with its nested terminal, immediately before subagent.done.
     expect(evs.map((e) => e.type)).toEqual([
+      "turn.start",
       "subagent.start",
       "message.start",
       "text.start",
@@ -881,26 +883,23 @@ describe("createClaudeNormalizer — nested subagent turn (assembled golden)", (
       "message.end",
       "turn.abort",
       "subagent.done",
+      "turn.abort",
     ]);
+    const parentTurnId = evs[0]?.turnId;
+    expect(parentTurnId).toBe("turn_00000000-0000-0000-0000-000000000001_parent");
     expect(evs.find((e) => e.type === "turn.abort")).toMatchObject({ turnId: TOP_TURN, reason: "stream-truncated" });
+    expect(evs.at(-1)).toMatchObject({ turnId: parentTurnId, reason: "stream-truncated" });
     const start = evs.find((e) => e.type === "subagent.start");
-    expect(start).toMatchObject({ turnId: TOP_TURN, parentTurnId: "turn_toolu_parent_1" });
+    expect(start).toMatchObject({ turnId: TOP_TURN, parentTurnId });
     const done = evs.find((e) => e.type === "subagent.done");
-    expect(done).toMatchObject({ turnId: TOP_TURN, parentTurnId: "turn_toolu_parent_1" });
+    expect(done).toMatchObject({ turnId: TOP_TURN, parentTurnId });
     assertAllValid(evs);
   });
 });
 
 // ─── inner tool-results route to the SUBAGENT's real turn ─────────────────────
-// A reference host's fold-identity check: the wire-visible `subagent.start.parentTurnId`
-// label (e.g. `turn_${TASK_TOOL_ID}`) is a synthetic cross-ref, never opened
-// as a real turn. Before this fix, an INNER tool_result belonging to the
-// subagent's own session (a `user` message whose `parent_tool_use_id` matches
-// the spawning Task call) routed its `tool.done.turnId` to that synthetic
-// label — which the reducer's adoption path then fabricated into a phantom
-// turn (or, once the never-opened-turn guard landed, parked loudly). The facet now tracks
-// `parent_tool_use_id → subagent turnId` (derived from `subagentStart`) so
-// inner results route to the SUBAGENT's OWN turnId instead.
+// A result of an INNER call (a `user` message whose `parent_tool_use_id` names the
+// call that started the subagent) goes to the subagent's own turn.
 describe("createClaudeNormalizer — inner tool-result routes to the subagent turn", () => {
   const TASK_TOOL_ID = "toolu_task";
   const INNER_TOOL_ID = "toolu_inner_search";
@@ -1094,12 +1093,13 @@ describe("createClaudeNormalizer — result success with usage", () => {
 });
 
 describe("createClaudeNormalizer — result error", () => {
-  it("maps error_max_turns to turn.error with retriable: false", () => {
+  it("maps error_max_turns to turn.error with the shared code step_limit and retriable: false; the SDK's own word rides result-meta", () => {
     const evs = run(resultError("error_max_turns"));
-    expect(evs.map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
-    expect(evs[1]).toMatchObject({
+    expect(evs.map((e) => e.type)).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);
+    expect(evs[1]).toMatchObject({ resultSubtype: "error_max_turns" });
+    expect(evs[2]).toMatchObject({
       type: "turn.error",
-      code: "error_max_turns",
+      code: "step_limit",
       retriable: false,
       message: "max turns reached",
     });
@@ -1152,7 +1152,7 @@ describe("createClaudeNormalizer — usage and retriable of an error result", ()
   ] as const) {
     it(`${subtype}: the close carries the tokens, the cost and the per-model split; retriable ${retriable}`, () => {
       expect(close(stopped(subtype))).toMatchObject({
-        type: "turn.error", code: subtype, retriable,
+        type: "turn.error", code: subtype === "error_max_turns" ? "step_limit" : subtype, retriable,
         usage: {
           inputTokens: 17, outputTokens: 18, cacheReadTokens: 10, cacheWriteTokens: 5, cumulative: false,
           costUsd: 0.25, costScope: "query",
@@ -1422,11 +1422,12 @@ describe("createClaudeNormalizer — permission_denials on an error-subtype resu
       "tool.start",
       "tool.done",
       "message.end",
+      "ext.anthropic.result-meta",
       "turn.error",
     ]);
     expect(evs[1]).toMatchObject({ type: "message.start", id: `${ERROR_RESULT_TURN}:denials`, turnId: ERROR_RESULT_TURN });
     expect(evs.filter((e) => e.type === "tool.done").map((e) => ("outcome" in e ? e.outcome : undefined))).toEqual(["denied", "denied"]);
-    expect(evs[7]).toMatchObject({ type: "turn.error", turnId: ERROR_RESULT_TURN, code: "error_max_turns" });
+    expect(evs[8]).toMatchObject({ type: "turn.error", turnId: ERROR_RESULT_TURN, code: "step_limit" });
     const r = new Reducer();
     for (const e of evs) r.push(e);
     expect(r.needsResync).toBe(false);
@@ -1467,7 +1468,7 @@ describe("createClaudeNormalizer — permission_denials on an error-subtype resu
 
   it("NEGATIVE CONTROL: empty denials stay byte-identical; malformed denials are skipped and reported, never thrown on", () => {
     const bare = drive([resultError("error_max_turns")]);
-    expect(bare.map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
+    expect(bare.map((e) => e.type)).toEqual(["turn.start", "ext.anthropic.result-meta", "turn.error"]);
     expect(JSON.stringify(drive([{ ...resultError("error_max_turns"), permission_denials: [] }]))).toBe(JSON.stringify(bare));
     for (const bad of ["nope", null, 7, [{ tool_name: 1 }], [{ tool_use_id: "x" }], [null]]) {
       expect(() => drive([{ ...resultError("error_max_turns"), permission_denials: bad }])).not.toThrow();
@@ -1763,7 +1764,7 @@ describe("createClaudeNormalizer — structured_output", () => {
 });
 
 describe("createClaudeNormalizer — parent_tool_use_id on tool.done", () => {
-  it("a nested tool_result for a run this invoke never opened opens a run named by its frame (INV-TURN), never the synthetic parent label", () => {
+  it("a nested tool_result for a run this invoke never opened opens a run named by its frame (INV-TURN), under a turn of its own", () => {
     const content: UserContent = [
       {
         type: "tool_result",
@@ -1782,9 +1783,9 @@ describe("createClaudeNormalizer — parent_tool_use_id on tool.done", () => {
     const evs = run(msg);
     // subagent.start opens the run's turn, the tool.done lands in it, and flush
     // closes it (B-strict: turn.abort, then subagent.done).
-    expect(evs.map((e) => e.type)).toEqual(["subagent.start", "tool.done", "turn.abort", "subagent.done"]);
-    expect(evs[0]).toMatchObject({ turnId: "turn_00000000-0000-0000-0000-000000000003", parentTurnId: "turn_toolu_parent_subagent_1" });
-    expect(evs[1]).toMatchObject({
+    expect(evs.map((e) => e.type)).toEqual(["turn.start", "subagent.start", "tool.done", "turn.abort", "subagent.done", "turn.abort"]);
+    expect(evs[1]).toMatchObject({ turnId: "turn_00000000-0000-0000-0000-000000000003", parentTurnId: evs[0]?.turnId, toolCallId: "toolu_parent_subagent_1" });
+    expect(evs[2]).toMatchObject({
       type: "tool.done",
       toolCallId: "toolu_fixture_1",
       turnId: "turn_00000000-0000-0000-0000-000000000003",
@@ -1906,7 +1907,7 @@ describe("createClaudeNormalizer — deferral c: assistant error → turn.error"
       expect.objectContaining({
         type: "turn.error",
         code: "verification_required",
-        message: "verification_required",
+        message: "The request failed. Details are not shown.",
         retriable: false,
       }),
     );
@@ -1919,7 +1920,7 @@ describe("createClaudeNormalizer — deferral c: assistant error → turn.error"
       expect.objectContaining({
         type: "turn.error",
         code: "cloud_credential_error",
-        message: "cloud_credential_error",
+        message: "The request failed. Details are not shown.",
         retriable: false,
       }),
     );
@@ -2133,7 +2134,7 @@ describe("createClaudeNormalizer — INV-TURN: one turnId per turn (B, 2026-09-2
     };
   }
 
-  it("nested turns: one per subagent RUN (keyed by parent_tool_use_id), ONE bracket each, never the parentTurnId label; B-strict: unreported runs outlive the parent's close", () => {
+  it("nested turns: one per subagent RUN (keyed by parent_tool_use_id), ONE bracket each, under the turn that is open; B-strict: unreported runs outlive the parent's close", () => {
     const evs = events([
       asst("msg_top", "delegating", "00000000-0000-0000-0000-0000000000e2"),
       asst("msg_run_a1", "a1", "00000000-0000-0000-0000-0000000000e3", "toolu_task_a"),
@@ -2149,10 +2150,10 @@ describe("createClaudeNormalizer — INV-TURN: one turnId per turn (B, 2026-09-2
     // flush, innermost (latest-opened) first, each with its nested terminal
     // immediately before its subagent.done.
     expect(brackets).toEqual([
-      ["subagent.start", "turn_msg_run_a1", "turn_toolu_task_a"],
-      ["subagent.start", "turn_msg_run_b1", "turn_toolu_task_b"],
-      ["subagent.done", "turn_msg_run_b1", "turn_toolu_task_b"],
-      ["subagent.done", "turn_msg_run_a1", "turn_toolu_task_a"],
+      ["subagent.start", "turn_msg_run_a1", "turn_msg_top"],
+      ["subagent.start", "turn_msg_run_b1", "turn_msg_top"],
+      ["subagent.done", "turn_msg_run_b1", "turn_msg_top"],
+      ["subagent.done", "turn_msg_run_a1", "turn_msg_top"],
     ]);
     expect(evs.findIndex((e) => e.type === "turn.done")).toBeLessThan(evs.findIndex((e) => e.type === "subagent.done"));
     for (const [i, e] of evs.entries()) {
@@ -3095,14 +3096,14 @@ describe("createClaudeNormalizer — SDKInformationalMessage → notice message 
 
 describe("createClaudeNormalizer — server blocks semantic homes", () => {
   it("maps compaction block to content.block with type: compaction", () => {
-    const evs = run(
-      assistantMsg([
+    const evs = createClaudeNormalizer({ carrySummary: true }).push(
+      JsonValue.parse(assistantMsg([
         {
           type: "compaction",
           content: "previous context summary",
           encrypted_content: null,
         },
-      ]),
+      ])),
     );
     const cb = evs.find((e) => e.type === "content.block");
     expect(cb).toMatchObject({
@@ -3211,11 +3212,10 @@ describe("result-arm hardening: malformed results never throw (SPEC §8.0)", () 
 });
 
 // ─── Subagent inner-tool-result routing contract ──────────────────────────────
-// Pins the existing routing: a user message with parent_tool_use_id set routes
-// tool.done.turnId to turn_<parent_tool_use_id> (no implicit nesting inference).
+// A user message with parent_tool_use_id set goes to the turn of that subagent.
 
 describe("subagent inner-tool-result routing contract", () => {
-  it("a nested tool.done with no frame uuid lands in a run opened under this invoke's fallback stem, parented by the spawning call's label", () => {
+  it("a nested tool.done with no frame uuid lands in a run opened under this invoke's fallback stem, and so does the turn above it", () => {
     const n = createClaudeNormalizer();
     // Plain JSON object literal — valid JsonValue, no cast required.
     const evs = n.push({
@@ -3230,7 +3230,7 @@ describe("subagent inner-tool-result routing contract", () => {
     });
     const done = evs.find((e) => e.type === "tool.done");
     const start = evs.find((e) => e.type === "subagent.start");
-    expect(start).toMatchObject({ parentTurnId: "turn_toolu_parent", turnId: expect.stringMatching(/^turn_claude_[0-9a-f]{16}_frame_1$/) });
+    expect(start).toMatchObject({ toolCallId: "toolu_parent", parentTurnId: expect.stringMatching(/^turn_claude_[0-9a-f]{16}_parent_1$/), turnId: expect.stringMatching(/^turn_claude_[0-9a-f]{16}_frame_1$/) });
     expect(done).toMatchObject({ turnId: start !== undefined && "turnId" in start ? start.turnId : "missing" });
   });
 });
@@ -3721,8 +3721,10 @@ describe("createClaudeNormalizer — uniform vendor-frame carry (ext.anthropic.f
     "$armName emits exactly one ext.anthropic.frame{kind:$kind}, byte-preserved, no park on fold",
     ({ kind, msg }) => {
       const n = createClaudeNormalizer();
-      const evs = [...n.push(JsonValue.parse(msg)), ...n.flush()];
-      assertAllValid(evs);
+      const all = [...n.push(JsonValue.parse(msg)), ...n.flush()];
+      assertAllValid(all);
+      // The end of a task is told by a late result too, which has tests of its own.
+      const evs = all.filter((e) => e.type !== "tool.late.result");
       expect(evs).toHaveLength(1);
       expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind });
       // `frame` rides the VERBATIM native message — no field-by-field
@@ -3814,7 +3816,7 @@ describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides 
 
   // SPEC §8.0: "MUST NOT silently drop a native event it cannot map". Through
   // 0.12.12 / 1.0.0-rc.8 an undeclared subtype emitted nothing.
-  it("an undeclared system subtype rides exactly one ext.anthropic.frame{kind: <subtype>}, verbatim, no park", () => {
+  it("an undeclared system subtype gets exactly one notice with its name, with carryOriginal the frame itself, no park", () => {
     const others: unknown[] = [
       { type: "system", subtype: "ui_placed", uuid: "00000000-0000-0000-0000-0000000000f9", session_id: SESSION },
       { type: "system", subtype: "ui_notify", title: "Plugin", text: "Indexed 3 files", uuid: "00000000-0000-0000-0000-0000000000fa", session_id: SESSION },
@@ -3825,35 +3827,35 @@ describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides 
       assertAllValid(evs);
       expect(evs).toHaveLength(1);
       const kind = typeof other === "object" && other !== null && "subtype" in other ? other.subtype : undefined;
-      expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind });
-      expect((evs[0] as { frame?: unknown }).frame).toEqual(other);
+      expect(evs[0]).toEqual({ type: "ext.anthropic.unparsed", seq: 0, unit: "event", reason: "unknown", name: kind, native: other });
+      expect(createNormalizer().push(JsonValue.parse(other))).toEqual([{ type: "ext.anthropic.unparsed", seq: 0, unit: "event", reason: "unknown", name: kind }]);
       const r = new Reducer();
       for (const e of evs) r.push(e);
       expect(r.needsResync).toBe(false);
     }
   });
 
-  it("inside an open turn the carry rides right after the open turn's events and changes neither the turn's events nor its fold", () => {
+  it("inside an open turn the notice rides right after the open turn's events and changes neither the turn's events nor its fold", () => {
     const other: unknown = { type: "system", subtype: "ui_placed", uuid: "00000000-0000-0000-0000-0000000000f9", session_id: SESSION };
     const text = assistantMsg([{ type: "text", text: "done", citations: null }]);
     const withCarry = drive([text, other, resultSuccess("end_turn")]);
     const without = drive([text, resultSuccess("end_turn")]);
-    // Where the carry sits: right after what the assistant frame alone emits.
+    // Where the notice sits: right after what the assistant frame alone emits.
     const k = createClaudeNormalizer().push(JsonValue.parse(text)).length;
     expect(k).toBeGreaterThan(0);
     expect(withCarry.map((e) => e.type)).toEqual([
       ...without.slice(0, k).map((e) => e.type),
-      "ext.anthropic.frame",
+      "ext.anthropic.unparsed",
       ...without.slice(k).map((e) => e.type),
     ]);
-    // Every other event is unchanged (seq shifts by the one carry).
+    // Every other event is unchanged (seq shifts by the one notice).
     const noSeq = (e: AgEvent): Record<string, unknown> => {
       const o: Record<string, unknown> = { ...e };
       delete o["seq"];
       return o;
     };
-    expect(withCarry.filter((e) => e.type !== "ext.anthropic.frame").map(noSeq)).toEqual(without.map(noSeq));
-    expect(withCarry[k]).toMatchObject({ type: "ext.anthropic.frame", kind: "ui_placed" });
+    expect(withCarry.filter((e) => e.type !== "ext.anthropic.unparsed").map(noSeq)).toEqual(without.map(noSeq));
+    expect(withCarry[k]).toMatchObject({ type: "ext.anthropic.unparsed", name: "ui_placed" });
     expect(fold(withCarry).result().turns.map((t) => t.outcome?.type)).toEqual(["success"]);
   });
 
@@ -3881,14 +3883,14 @@ describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides 
     const evs = [...n.push(JsonValue.parse(withTokens)), ...n.flush()];
     assertAllValid(evs);
     expect(evs).toHaveLength(1);
-    expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind: "ui_notify" });
+    expect(evs[0]).toMatchObject({ type: "ext.anthropic.unparsed", name: "ui_notify" });
     const ev: unknown = evs[0];
-    expect(typeof ev === "object" && ev !== null && "frame" in ev ? ev.frame : undefined).toEqual(stripped);
+    expect(typeof ev === "object" && ev !== null && "native" in ev ? ev.native : undefined).toEqual(stripped);
     expect(JSON.stringify(evs)).not.toContain("fallback_credit_token");
     expect(JSON.stringify(evs)).not.toContain("tok-");
   });
 
-  it("a system frame whose subtype is not a string rides as kind 'system', never throws", () => {
+  it("a system frame whose subtype is not a string gets a notice named 'system', never throws", () => {
     const odd: unknown = { type: "system", subtype: 7, uuid: "00000000-0000-0000-0000-0000000000fb", session_id: SESSION };
     const n = createClaudeNormalizer();
     let evs: AgEvent[] = [];
@@ -3896,26 +3898,23 @@ describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides 
       evs = [...n.push(JsonValue.parse(odd)), ...n.flush()];
     }).not.toThrow();
     expect(evs).toHaveLength(1);
-    expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind: "system" });
-    expect((evs[0] as { frame?: unknown }).frame).toEqual(odd);
+    expect(evs[0]).toMatchObject({ type: "ext.anthropic.unparsed", reason: "malformed", name: "system" });
+    expect((evs[0] as { native?: unknown }).native).toEqual(odd);
   });
 
   // The studied set is the router-plane system members of sdk-surface.json; a
   // member re-disposed there must change the facet's set too.
   const STUDIED_BY_MEMBER: Readonly<Record<string, string>> = {
-    SDKSystemMessage: "init",
-    SDKCompactBoundaryMessage: "compact_boundary",
     SDKAPIRetryMessage: "api_retry",
     SDKControlRequestProgressMessage: "control_request_progress",
     SDKHookStartedMessage: "hook_started",
     SDKPluginInstallMessage: "plugin_install",
     SDKSessionStateChangedMessage: "session_state_changed",
     SDKWorkerShuttingDownMessage: "worker_shutting_down",
-    SDKCommandsChangedMessage: "commands_changed",
     SDKElicitationCompleteMessage: "elicitation_complete",
   };
   // The router-plane members that are not system frames.
-  const ROUTER_PLANE_NON_SYSTEM: readonly string[] = ["SDKToolProgressMessage", "SDKRateLimitEvent"];
+  const ROUTER_PLANE_NON_SYSTEM: readonly string[] = ["SDKToolProgressMessage"];
 
   it("the studied set matches the router-plane members of sdk-surface.json", () => {
     const manifest: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../sdk-surface.json", import.meta.url)), "utf8"));
@@ -3928,9 +3927,9 @@ describe("createClaudeNormalizer — system/session_writes_lost (0.3.317) rides 
     expect(routerPlane).toEqual([...Object.keys(STUDIED_BY_MEMBER), ...ROUTER_PLANE_NON_SYSTEM].sort());
   });
 
-  it("NEGATIVE CONTROL: the ten studied uncarried subtypes still emit nothing", () => {
+  it("NEGATIVE CONTROL: the studied uncarried subtypes emit nothing, with every option on", () => {
     const subtypes = Object.values(STUDIED_BY_MEMBER);
-    expect(subtypes).toHaveLength(10);
+    expect(subtypes).toHaveLength(7);
     for (const subtype of subtypes) {
       const n = createClaudeNormalizer();
       const f: unknown = { type: "system", subtype, uuid: "00000000-0000-0000-0000-0000000000fc", session_id: SESSION };
@@ -3996,9 +3995,8 @@ describe("createClaudeNormalizer — runtime-only top-level types (command_lifec
 
   it("NEGATIVE CONTROL: a KNOWN router-plane type still emits nothing (the net covers only undeclared types)", () => {
     for (const f of [
-      { type: "rate_limit_event", rate_limit_info: { status: "allowed" }, uuid: "00000000-0000-0000-0000-0000000000b1", session_id: SESSION },
       { type: "tool_progress", tool_use_id: "toolu_x", tool_name: "Bash", parent_tool_use_id: null, elapsed_time_seconds: 1, uuid: "00000000-0000-0000-0000-0000000000b2", session_id: SESSION },
-      { type: "system", subtype: "init", uuid: "00000000-0000-0000-0000-0000000000b3", session_id: SESSION },
+      { type: "system", subtype: "hook_started", uuid: "00000000-0000-0000-0000-0000000000b3", session_id: SESSION },
     ]) {
       const n = createClaudeNormalizer();
       expect([...n.push(JsonValue.parse(f)), ...n.flush()], f.type).toEqual([]);
@@ -4789,7 +4787,7 @@ describe("createClaudeNormalizer — 0.3.220 result-meta carry (fast_mode_disabl
     // modelUsage identity field — exactly the pre-0.3.220 wire.
     const success = run(resultSuccess("end_turn"));
     expect(success.map((e) => e.type)).toEqual(["turn.start", "turn.done"]);
-    const error = run(resultError("error_max_turns"));
+    const error = run(resultError("error_during_execution"));
     expect(error.map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
   });
 
@@ -5020,7 +5018,7 @@ describe("createClaudeNormalizer — 0.3.258 result-meta additions (ModelUsage.c
     expect(meta.queuedTurnCount).toBeUndefined();
     // The frozen fixtures (no identity, no siblings) still emit NO result-meta at all.
     expect(run(resultSuccess("end_turn")).map((e) => e.type)).toEqual(["turn.start", "turn.done"]);
-    expect(run(resultError("error_max_turns")).map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
+    expect(run(resultError("error_during_execution")).map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
   });
 
   // ── 0.3.259 (0.3.261 bump): `user_message_uuids` on BOTH result arms — the
@@ -5187,7 +5185,7 @@ describe("createClaudeNormalizer — 0.3.258 result-meta additions (ModelUsage.c
     // And the frozen fixtures (no siblings at all) still emit NO result-meta
     // (a result-only turn opens with its own turn.start, INV-TURN).
     expect(run(resultSuccess("end_turn")).map((e) => e.type)).toEqual(["turn.start", "turn.done"]);
-    expect(run(resultError("error_max_turns")).map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
+    expect(run(resultError("error_during_execution")).map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
   });
 
   it("fold: the 0.3.268 siblings inside a real turn fold clean through Reducer — needsResync===false", () => {
@@ -6030,11 +6028,11 @@ describe("createClaudeNormalizer — stream_event partials (workspace#7)", () =>
     expect(r.needsResync).toBe(false);
   });
 
-  it("orphan stream frames (no message_start observed) ride the lossless ext.anthropic.frame carry", () => {
+  it("orphan stream frames (no message_start observed) get a notice: known, and without a place", () => {
     const n = createClaudeNormalizer();
     const evs = n.push(JsonValue.parse(streamFrame(cbDeltaText(0, "orphan"))));
     expect(evs).toHaveLength(1);
-    expect(evs[0]).toMatchObject({ type: "ext.anthropic.frame", kind: "stream_event" });
+    expect(evs[0]).toMatchObject({ type: "ext.anthropic.unparsed", unit: "event", reason: "unplaced", name: "content_block_delta" });
   });
 
   it("wrapper carry on a SUPPRESSED complete frame rides message.metadata (no first-block anchor exists)", () => {
@@ -6581,11 +6579,11 @@ describe("createClaudeNormalizer — thinking_delta.estimated_tokens (runtime-on
     }>;
   }
 
-  it("carries a numeric estimate verbatim and a null estimate as null on _meta, never providerMetadata", () => {
+  it("carries a numeric estimate verbatim on _meta, never providerMetadata, and leaves out null, which says that there is none", () => {
     const out = reasoningDeltas([thinkingDelta({ estimated_tokens: 50 }), thinkingDelta({ estimated_tokens: null })]);
     expect(out).toHaveLength(2);
     expect(out[0]).toMatchObject({ delta: "", _meta: { estimated_tokens: 50 } });
-    expect(out[1]).toMatchObject({ delta: "", _meta: { estimated_tokens: null } });
+    expect(out[1]).toEqual(expect.not.objectContaining({ _meta: expect.anything() }));
     for (const d of out) expect("providerMetadata" in d).toBe(false);
   });
 
@@ -6777,7 +6775,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
       type: "turn.error",
       seq: expect.any(Number),
       turnId: API_ERROR_TURN,
-      message: "rate_limit",
+      message: API_ERROR_TEXT,
       code: "rate_limit",
       retriable: true,
       usage: RESULT_USAGE,
@@ -6806,7 +6804,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     const r = fold(drive([apiErrorAssistantFrame(), apiErrorResultFrame()]));
     expect(r.needsResync).toBe(false);
     const turn = r.result().turns.find((t) => t.turnId === API_ERROR_TURN);
-    expect(turn?.outcome).toEqual({ type: "error", message: "rate_limit", code: "rate_limit", retriable: true });
+    expect(turn?.outcome).toEqual({ type: "error", message: API_ERROR_TEXT, code: "rate_limit", retriable: true });
     expect(turn?.usage).toEqual(RESULT_USAGE);
   });
 
@@ -6898,7 +6896,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
         type: "turn.error",
         seq: expect.any(Number),
         turnId: API_ERROR_TURN,
-        message: "rate_limit",
+        message: API_ERROR_TEXT,
         code: "rate_limit",
         retriable: true,
         usage: RESULT_USAGE,
@@ -6909,7 +6907,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     const carrier = r.result().messages.find((m) => m.id === `${API_ERROR_TURN}:denials`);
     expect(carrier?.content.filter((b) => b.type === "tool-result" && b.outcome === "denied")).toHaveLength(2);
     const turn = r.result().turns.find((t) => t.turnId === API_ERROR_TURN);
-    expect(turn?.outcome).toEqual({ type: "error", message: "rate_limit", code: "rate_limit", retriable: true });
+    expect(turn?.outcome).toEqual({ type: "error", message: API_ERROR_TEXT, code: "rate_limit", retriable: true });
     expect(turn?.usage).toEqual(RESULT_USAGE);
   });
 
@@ -6943,7 +6941,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
         type: "turn.error",
         seq: expect.any(Number),
         turnId: API_ERROR_TURN,
-        message: "rate_limit",
+        message: API_ERROR_TEXT,
         code: "rate_limit",
         retriable: true,
         usage: normalDone?.usage,
@@ -6986,7 +6984,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
       type: "turn.error",
       seq: expect.any(Number),
       turnId: API_ERROR_TURN,
-      message: "rate_limit",
+      message: API_ERROR_TEXT,
       code: "rate_limit",
       retriable: true,
       usage: RESULT_USAGE,
@@ -6994,7 +6992,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     const r = fold(evs);
     expect(r.needsResync).toBe(false);
     const turn = r.result().turns.find((t) => t.turnId === API_ERROR_TURN);
-    expect(turn?.outcome).toEqual({ type: "error", message: "rate_limit", code: "rate_limit", retriable: true });
+    expect(turn?.outcome).toEqual({ type: "error", message: API_ERROR_TEXT, code: "rate_limit", retriable: true });
     expect(turn?.usage).toEqual(RESULT_USAGE);
 
     // Without a stash the close has the result's own fields and the same usage.
@@ -7056,7 +7054,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
         type: "turn.error",
         seq: expect.any(Number),
         turnId: API_ERROR_TURN,
-        message: "rate_limit",
+        message: API_ERROR_TEXT,
         code: "rate_limit",
         retriable: true,
       },
@@ -7069,7 +7067,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     expect(r.needsResync).toBe(false);
     expect(r.result().turns.find((t) => t.turnId === API_ERROR_TURN)?.outcome).toEqual({
       type: "error",
-      message: "rate_limit",
+      message: API_ERROR_TEXT,
       code: "rate_limit",
       retriable: true,
     });
@@ -7085,7 +7083,7 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     expect(closes).toHaveLength(1);
     expect(closes[0]).toMatchObject({
       turnId: API_ERROR_TURN,
-      message: "authentication_failed",
+      message: API_ERROR_TEXT,
       code: "authentication_failed",
       retriable: false,
       usage: RESULT_USAGE,
@@ -7173,19 +7171,18 @@ describe("createClaudeNormalizer — an API-error turn closes as turn.error, nev
     expect(nestedErrors(alone)).toEqual([{ turnId: API_ERROR_TURN, code: "rate_limit", retriable: true }]);
   });
 
-  it("a NESTED error frame with NO top-level turn open fabricates no TOP-LEVEL close (the nested turn closes as its own error), and a later turn is not tainted", () => {
+  it("a NESTED error frame with NO top-level turn open gives the turn above it none of its failure (the nested turn closes as its own error), and a later turn is not tainted", () => {
     const nested = apiErrorAssistantFrame({ parent_tool_use_id: "toolu_parent_1" });
-    // Stream starts inside a subagent, then a result: the result closes its own
-    // result-only turn with ITS fields (not the nested frame's rate_limit).
+    // Stream starts inside a subagent, then a result: the result closes the turn that opened
+    // above the subagent's, with ITS fields (not the nested frame's rate_limit).
     const evs = drive([nested, apiErrorResultFrame()]);
     expect(turnCloses(evs)).toHaveLength(2);
-    expect(turnCloses(evs)[0]).toMatchObject({ turnId: RESULT_ONLY_TURN, code: "api_error", retriable: true });
+    expect(turnCloses(evs)[0]).toMatchObject({ turnId: expect.stringMatching(/_parent$/), code: "api_error", retriable: true });
     expect(turnCloses(evs)[1]).toMatchObject({ type: "turn.error", turnId: API_ERROR_TURN, code: "rate_limit" });
-    // Nested frame alone: no top-level turn ever opened, so no TOP-LEVEL terminal
-    // at flush; the nested turn closes with its own failure (B-strict), after its
-    // live non-terminal `error`.
+    // Nested frame alone: the nested turn closes with its own failure (B-strict), after its
+    // live non-terminal `error`, and the turn that opened above it as cut off, without that failure.
     const nestedAlone = drive([nested]);
-    expect(turnCloses(nestedAlone).map((e) => [e.type, "turnId" in e ? e.turnId : undefined])).toEqual([["turn.error", API_ERROR_TURN]]);
+    expect(turnCloses(nestedAlone).map((e) => [e.type, "turnId" in e ? e.turnId : undefined])).toEqual([["turn.error", API_ERROR_TURN], ["turn.abort", expect.stringMatching(/_parent$/)]]);
     expect(nestedErrors(nestedAlone)).toEqual([{ turnId: API_ERROR_TURN, code: "rate_limit", retriable: true }]);
     // Background subagent frames AFTER a result (review of 7751528, MAJOR 1):
     // the next turn is named by ITS first message and closes as it ended.
@@ -7488,7 +7485,7 @@ describe("createClaudeNormalizer — API-error turn LIVE: the captured invalid-A
         type: "turn.error",
         seq: expect.any(Number),
         turnId: LIVE_TURN,
-        message: "authentication_failed",
+        message: LIVE_API_ERROR_TEXT,
         code: "authentication_failed",
         retriable: false,
         // The live result's usage: zero tokens and zero cost (the request never
@@ -7515,7 +7512,7 @@ describe("createClaudeNormalizer — API-error turn LIVE: the captured invalid-A
     const turn = r.result().turns.find((t) => t.turnId === LIVE_TURN);
     expect(turn?.outcome).toEqual({
       type: "error",
-      message: "authentication_failed",
+      message: LIVE_API_ERROR_TEXT,
       code: "authentication_failed",
       retriable: false,
     });
@@ -7557,7 +7554,7 @@ const REFUSAL_STOP_DETAILS_CARRIED = {
 };
 const REFUSAL_MESSAGE_ID = "msg_refusal_1";
 const REFUSAL_TURN = "turn_msg_refusal_1";
-const REFUSAL_OUTCOME = { type: "error", message: "invalid_request", code: "invalid_request", retriable: false };
+const REFUSAL_OUTCOME = { type: "error", message: REFUSAL_TEXT, code: "invalid_request", retriable: false };
 const REFUSAL_SAFETY = [{ category: "refusal", blocked: true }];
 
 function refusalFrame(stopDetails: unknown, parentToolUseId: string | null = null, id = REFUSAL_MESSAGE_ID): unknown {
@@ -7742,14 +7739,14 @@ describe("createClaudeNormalizer — a refusal the CLI does not retry closes as 
 
   it("the default shape (the refused response's text frame, the notice, then a synthetic frame): the carry names the synthetic message, the refused text frame carries none, and the turn closes turn.done refusal", () => {
     const evs = drive([refusedResponseFrame(), modelRefusalNoFallbackMsg(), syntheticFrame(), refusalResult()]);
-    const carries = stopDetailsCarries(evs);
-    expect(carries).toEqual([expect.objectContaining({ messageId: SYNTHETIC_ID, metadata: { stop_details: REFUSAL_STOP_DETAILS_CARRIED } })]);
-    expect(evs.indexOf(carries[0] as AgEvent)).toBeLessThan(messageEndAt(evs, SYNTHETIC_ID));
+    // Claude Code's own message is a notice: the details stand on its first block, and on the turn's close as before.
+    expect(stopDetailsCarries(evs)).toEqual([]);
+    expect(evs.find((e) => e.type === "text.start" && e.messageId === SYNTHETIC_ID)).toMatchObject({ _meta: { stop_details: REFUSAL_STOP_DETAILS_CARRIED } });
     expect(turnCloses(evs)).toEqual([expect.objectContaining({ type: "turn.done", finishReason: "refusal", outcome: REFUSAL_OUTCOME, messageId: SYNTHETIC_ID })]);
     const r = fold(evs);
     expect(r.needsResync).toBe(false);
     expect(r.result().messages.find((m) => m.id === "msg_refused_x")?.metadata).toBeUndefined();
-    expect(r.result().messages.find((m) => m.id === SYNTHETIC_ID)?.metadata).toEqual({ stop_details: REFUSAL_STOP_DETAILS_CARRIED });
+    expect(r.result().messages.find((m) => m.id === SYNTHETIC_ID)).toMatchObject({ role: "notice", messageMetadata: { stop_details: REFUSAL_STOP_DETAILS_CARRIED } });
   });
 
   it("the streaming path (content, then the refusal): the refused response's stream events, the notice and the synthetic frame close exactly one turn.done refusal; every event parses producer-strict; the fold records finishReason refusal; a following round without a refusal closes stop", () => {
@@ -8284,7 +8281,7 @@ describe("createClaudeNormalizer — startup_failure_reason (0.3.274, SDKResultE
     expect(during.map((e) => e.type)).toEqual(["turn.start", "turn.error"]);
     expect(during[1]).toMatchObject({ code: "error_during_execution", retriable: true });
     const maxTurns = run(resultError("error_max_turns"));
-    expect(maxTurns[1]).toMatchObject({ code: "error_max_turns", retriable: false });
+    expect(maxTurns.at(-1)).toMatchObject({ code: "step_limit", retriable: false });
     const malformed = drive([{ ...resultError("error_during_execution"), startup_failure_reason: 3 }]);
     expect(malformed).toEqual(during);
   });
@@ -9437,8 +9434,8 @@ describe("createClaudeNormalizer — verbatim carries drop provider credit token
     const evs = drive([
       { type: "system", subtype: "a_later_subtype", uuid: "00000000-0000-0000-0000-0000000000f1", session_id: "sess_fixture", token: "KEEP_top", list: [{ resumption: { type: "available", token: "SECRET_resume" }, token: "KEEP_deep" }], resumption_note: { token: "KEEP_note" } },
     ]);
-    const frame = evs.find((e) => e.type === "ext.anthropic.frame");
-    expect(frame).toMatchObject({ frame: { token: "KEEP_top", list: [{ resumption: { type: "available" }, token: "KEEP_deep" }], resumption_note: { token: "KEEP_note" } } });
+    const frame = evs.find((e) => e.type === "ext.anthropic.unparsed");
+    expect(frame).toMatchObject({ native: { token: "KEEP_top", list: [{ resumption: { type: "available" }, token: "KEEP_deep" }], resumption_note: { token: "KEEP_note" } } });
     expect(JSON.stringify(evs)).not.toContain("SECRET_resume");
   });
 
@@ -11558,10 +11555,12 @@ describe("createClaudeNormalizer — a success result auto mode marked as an err
       });
     });
 
-    it("the host turned the marking off (is_error false, no errors): turn.done success with the answer, as through SDK 0.3.336", () => {
+    it("the host turned the marking off (is_error false, no errors): turn.done success, the answer in its message, as through SDK 0.3.336", () => {
       const frame = { ...(Object(withoutKey(uncheckedMarkedResult(), "errors"))), is_error: false };
       const evs = uncheckedRun(frame);
-      expect(closeOf(evs)).toMatchObject({ type: "turn.done", outcome: { type: "success", result: UNCHECKED_ANSWER } });
+      expect(closeOf(evs)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
+      // The answer is the last message's text, so the outcome does not repeat it.
+      expect(evs.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])).join("")).toContain(UNCHECKED_ANSWER);
       const r = fold(evs);
       expect(r.needsResync).toBe(false);
       expect(r.result().turns.find((t) => t.turnId === UNCHECKED_TURN)?.outcome).toMatchObject({ type: "success" });
@@ -11809,9 +11808,9 @@ describe("createClaudeNormalizer — __host_error__ (the host reports that query
 
   it("CONTROL: after a success, or once the next prompt has started, a new turn carries the error", () => {
     expect(run([text, resultSuccess("end_turn"), HOST_ERROR]).terminals).toEqual(["turn.done", "turn.error:run_failed"]);
-    expect(run([text, maxTurns, init, HOST_ERROR]).terminals).toEqual(["turn.error:error_max_turns", "turn.error:run_failed"]);
+    expect(run([text, maxTurns, init, HOST_ERROR]).terminals).toEqual(["turn.error:step_limit", "turn.error:run_failed"]);
     const next = { ...text, uuid: "00000000-0000-0000-0000-00000000aa02", message: { ...betaMessage([{ type: "text", text: "next", citations: null }]), id: "msg_next" } };
-    expect(run([text, maxTurns, next, HOST_ERROR]).terminals).toEqual(["turn.error:error_max_turns", "turn.error:run_failed"]);
+    expect(run([text, maxTurns, next, HOST_ERROR]).terminals).toEqual(["turn.error:step_limit", "turn.error:run_failed"]);
   });
 
   it("a subagent run still open closes first, inside the same push", () => {

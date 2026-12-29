@@ -18,7 +18,7 @@ interface Run {
 }
 /** A streamed run with these counts, as a client gets it: through JSON, and only what the schema takes. */
 function received({ step = TOKENS, turn = TOKENS, model = MODEL, cost = 0.5, subtype = "success" }: Run) {
-  const n = createClaudeNormalizer({ invokeId: "usage" });
+  const n = createClaudeNormalizer({ carryCost: true, invokeId: "usage" });
   const frame = (type: string, more: Counts) => ({ type, uuid: "u1", session_id: "s1", parent_tool_use_id: null, ...more });
   const message = (content: unknown[], usage: Counts) => ({ id: "m1", type: "message", role: "assistant", model: "m", content, stop_reason: null, usage });
   const frames = [

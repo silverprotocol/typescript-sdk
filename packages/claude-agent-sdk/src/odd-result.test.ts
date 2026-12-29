@@ -9,9 +9,9 @@ const usage = { input_tokens: 1, output_tokens: 1 };
 const call = frame("assistant", "u1", { message: { id: "m1", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id: "t1", name: "mcp__s__get", input: {} }], stop_reason: null, usage } });
 const answer = (content: JsonValue, more: Json = {}): Json => frame("user", "a1", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content, ...more }] }, tool_use_result: { content, structuredContentOmitted: true } });
 
-function run(content: JsonValue, more: Json = {}) {
+function run(frames: readonly Json[]) {
   const n = createClaudeNormalizer({ invokeId: "i" });
-  const evs = [call, answer(content, more)].flatMap((f) => n.push(f)).concat(n.flush());
+  const evs = [...frames.flatMap((f) => n.push(f)), ...n.flush()];
   const reducer = new Reducer();
   for (const e of evs) {
     expect(AgEvent.safeParse(e).success, JSON.stringify(e)).toBe(true);
@@ -23,20 +23,21 @@ function run(content: JsonValue, more: Json = {}) {
 }
 const raw = (value: JsonValue) => ({ type: "provider-raw", vendor: "anthropic", raw: value });
 
-describe("a tool's result of a form that the types don't know", () => {
+describe("a tool's result that is neither a text nor a list", () => {
   it.each<[string, JsonValue, unknown[]]>([
     ["an object", { a: 1 }, [raw({ a: 1 })]],
     ["a number", 5, [raw(5)]],
     ["false", false, [raw(false)]],
-    ["null", null, [raw(null)]],
     ["a single part", { type: "text", text: "x" }, [{ type: "text", text: "x" }]],
-    ["a list that holds no parts", ["x", null, 5, { type: "text", text: "y" }], [raw("x"), raw(null), raw(5), { type: "text", text: "y" }]],
+    ["null", null, [raw(null)]],
   ])("closes its call and goes out: %s", (_, content, expected) => {
-    expect(run(content)).toEqual([{ outcome: "ok", content: expected }]);
+    expect(run([call, answer(content)])).toEqual([{ outcome: "ok", content: expected }]);
   });
-  it.each<[string, JsonValue]>([["an object", { a: "WORDS" }], ["a number", 5], ["null", null], ["a list", ["WORDS"]], ["a list of objects", [{ a: "WORDS" }]]])("closes its call when it failed, without its words: %s", (_, content) => {
-    const done = run(content, { is_error: true });
-    expect(done.map((d) => d.outcome)).toEqual(["error"]);
-    expect(JSON.stringify(done)).not.toContain("WORDS");
+  it.each<[string, JsonValue]>([["an object", { a: "WORDS" }], ["a number", 5], ["null", null], ["a list of objects", [{ a: "WORDS" }]]])("closes its call when it failed, without its words: %s", (_, content) => {
+    const done = run([call, answer(content, { is_error: true })]);
+    expect(done).toEqual([{ outcome: "error", content: [{ type: "text", text: "The tool call failed. Details are not shown." }] }]);
+  });
+  it.each<[string, JsonValue]>([["a text", ""], ["a list", []]])("and an empty failure stays empty: %s", (_, content) => {
+    expect(run([call, answer(content, { is_error: true })])).toEqual([{ outcome: "error", content: [] }]);
   });
 });

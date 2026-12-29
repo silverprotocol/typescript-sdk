@@ -30,8 +30,12 @@
   "files": [
     "dist",
     "src",
+    "MAPPING.md",
+    "mapping.json",
+    "mapping-changes.json",
     "!src/**/*.test.ts",
-    "!dist/**/*.test.*"
+    "!dist/**/*.test.*",
+    "!src/mapping-samples.json"
   ],
   "scripts": {
     "build": "tsc -b --force",
@@ -51,7 +55,7 @@
     }
   },
   "devDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "^0.3.348",
+    "@anthropic-ai/claude-agent-sdk": "^0.3.358",
     "@anthropic-ai/sdk": "^1.3.0"
   }
 }

@@ -37,7 +37,7 @@ describe("beside the content no known form of a key goes out", () => {
     ["how a run ended", (v) => [says(), ends({ subtype: v })]],
     ["a hook's name", (v) => [system("hook_response", { hook_name: v, output: v, outcome: v })]],
     ["the state of a task", (v) => [system("task_updated", { task_id: "a", patch: { status: v, error: v } }), system("background_tasks_changed", { tasks: [{ task_id: "a", task_type: v }] })]],
-    ["a file", (v) => [system("files_persisted", { files: [{ filename: v }], failed: [{ filename: v, error: v }] }), system("memory_recall", { memories: [{ path: v, content: "x" }] })]],
+    ["a file that was not kept", (v) => [system("files_persisted", { files: [], failed: [{ filename: "a.txt", error: v }], processed_at: v }), system("memory_recall", { mode: v, memories: [{ scope: v, path: "p", content: "x" }] })]],
     ["the summary of tool calls", (v) => [{ type: "tool_use_summary", uuid: "u1", session_id: "s1", summary: v, preceding_tool_use_ids: [] }]],
     ["a message that Claude Code hands on", (v) => [{ type: "user", ...base, message: { role: "user", content: "x", later: v } }]],
     ["CONTROL: the words of a failure", (v) => [says({ error: "unknown" }, { content: [{ type: "text", text: typeof v === "string" ? v : SAID }] }), ends()]],
@@ -53,6 +53,51 @@ describe("what goes out as it is", () => {
     const result: Json = { type: "user", ...base, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: `result ${SAID}` }] } };
     const out = run([call, result, system("task_started", { task_id: "a", prompt: `prompt ${SAID}`, description: "d" }), system("memory_recall", { memories: [{ path: "p", content: `memory ${SAID}` }] }), ends()]);
     for (const what of ["answer", "input", "result", "prompt", "memory"]) expect(out).toContain(`${what} ${SAID}`);
+  });
+  it("ids, also in the form of a key; and a path with a part that only its name marks", () => {
+    for (const [v, path] of [[KEY, "/srv/token=abcdef0123456789abcd/a.txt"], ["/srv/token=abcdef0123456789abcd", "/srv/api_key:abcdef0123456789abcd/b.txt"]] as const) {
+      const out = run([
+        system("task_started", { task_id: v, tool_use_id: v, parent_task_id: v, description: "d" }),
+        system("files_persisted", { files: [{ filename: path, file_id: v }], failed: [] }),
+        system("task_notification", { task_id: v, status: "completed", output_file: path, summary: "s" }),
+        says(), ends({ user_message_uuid: v }),
+      ], { carryDiagnostics: true });
+      expect(out.split(JSON.stringify(v)).length - 1).toBe(7); // six members, and the call once more in its late result
+      expect(out.split(JSON.stringify(path)).length - 1).toBe(2);
+      expect(out).not.toContain("[removed");
+    }
+  });
+  const agent = says({}, { content: [{ type: "tool_use", id: "t1", name: "Agent", input: {} }], stop_reason: "tool_use" });
+  const answer = (more: Json, isError = false): Json[] => [agent, { type: "user", ...base, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "ok", ...(isError ? { is_error: true } : {}) }] }, ...more }, ends()];
+  const EVERY: ClaudeNormalizerOptions = { carrySessionSettings: true, carryDiagnostics: true, carryToolList: true, carryErrorText: true };
+  it.each<[string, (v: string) => Json[]]>([
+    ["a subagent's report", (v) => answer({ tool_use_result: { agentId: v, taskId: v, status: "completed" } })],
+    ["the report of a failed subagent", (v) => answer({ tool_use_result: { agentId: v, status: "completed" } }, true)],
+    ["what woke a run", (v) => [says(), ends({ origin: { kind: "peer", fromSession: v, senderTaskId: v, runId: v } })]],
+    ["the state of a check", (v) => [system("permission_check_status", { tool_use_id: v, status: "x" })]],
+  ])("an id in the form of a key: %s", (_, frames) => {
+    expect(run(frames(KEY), EVERY)).toContain(JSON.stringify(KEY));
+    expect(run(frames(KEY), EVERY)).not.toContain("[removed]");
+  });
+  it.each<[string, (v: string) => Json[]]>([
+    ["a session's start", (v) => [system("init", { cwd: v, memory_paths: { auto: v }, plugins: [{ name: "p", path: v }], additional_directories: [v] })]],
+    ["a subagent's report", (v) => answer({ tool_use_result: { agentId: "a", outputFile: v, worktreePath: v } })],
+    ["a note on a result", (v) => answer({ tool_result_meta: [{ id: "t1", remedy: { kind: "x", path: v } }] })],
+    ["a note on a failed result", (v) => answer({ tool_result_meta: [{ id: "t1", remedy: { kind: "x", path: v } }] }, true)],
+    ["the report of /context", (v) => [says({ context_usage: { memory_files: [{ path: v }] } }), ends()]],
+  ])("a path: %s", (_, frames) => {
+    const marked = "/srv/token=abcdef0123456789abcd/x";
+    expect(run(frames(marked), EVERY)).toContain(JSON.stringify(marked));
+    expect(run(frames(marked), EVERY)).not.toContain("[removed]");
+    const known = run(frames(`/srv/${KEY}/x`), EVERY);
+    expect(known).toContain('"/srv/[removed]/x"');
+    expect(known).not.toContain("Zq7");
+  });
+  it("a known form of a key in a path is removed, and the rest of the path stays", () => {
+    const out = run([system("files_persisted", { files: [{ filename: `/srv/${KEY}/a.txt` }], failed: [] }), system("task_notification", { task_id: "a", status: "completed", output_file: `/srv/token=${KEY}/b.txt`, summary: "s" }), says(), ends()], { carryDiagnostics: true });
+    expect(out).not.toContain("Zq7");
+    expect(out).toContain('"/srv/[removed]/a.txt"');
+    expect(out).toContain('"/srv/token=[removed]/b.txt"');
   });
   it("the text of a sign-in, with its address", () => {
     const address = "https://example.com/oauth/authorize?code=true&client_id=abc&state=Ab1234567890123456789012";

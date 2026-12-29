@@ -13,11 +13,133 @@
       "export declare const CLAUDE_HOST_ERROR_TYPE = \"__host_error__\";"
     ]
   },
+  "ClaudeCalls": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeCalls {\n    hooks: {\n        PreToolUse: [\n            {\n                hooks: [\n                    HookCallback\n                ];\n            }\n        ];\n    };\n    canUseTool: CanUseTool;\n}"
+    ]
+  },
+  "ClaudeGiven": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeGiven extends AgGiven {\n    forInputId?: string;\n}"
+    ]
+  },
+  "ClaudeImageType": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type ClaudeImageType = \"image/png\" | \"image/jpeg\" | \"image/gif\" | \"image/webp\";"
+    ]
+  },
+  "ClaudeInputConverter": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeInputConverter extends AgInputConverter<ClaudeInputMessage, ClaudeSettings, ClaudePause, ClaudeStep, ClaudeStop, ClaudePause> {\n    calls(run: ClaudeRun): ClaudeCalls;\n    check(pause: ClaudePause, given: readonly ClaudeGiven[], host: AgHostWord): AgAnswerCheck;\n    answers(pause: ClaudePause, given: readonly ClaudeGiven[], host: AgHostWord): AgConverted<ClaudeStep>;\n}"
+    ]
+  },
+  "ClaudeInputMessage": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeInputMessage {\n    type: \"user\";\n    uuid: `${string}-${string}-${string}-${string}-${string}`;\n    parent_tool_use_id: null;\n    message: {\n        role: \"user\";\n        content: ClaudeInputPart[];\n    };\n    client_composed: true;\n}"
+    ]
+  },
+  "ClaudeInputPart": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type ClaudeInputPart = {\n    type: \"text\";\n    text: string;\n} | {\n    type: \"image\";\n    source: {\n        type: \"base64\";\n        media_type: ClaudeImageType;\n        data: string;\n    } | {\n        type: \"url\";\n        url: string;\n    };\n} | {\n    type: \"document\";\n    source: {\n        type: \"base64\";\n        media_type: \"application/pdf\";\n        data: string;\n    } | {\n        type: \"text\";\n        media_type: \"text/plain\";\n        data: string;\n    } | {\n        type: \"url\";\n        url: string;\n    };\n    title?: string;\n};"
+    ]
+  },
+  "ClaudeInputSetup": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeInputSetup {\n    models?: readonly string[];\n    efforts?: readonly EffortLevel[];\n    responseFormat?: boolean;\n    clientTools?: readonly string[];\n    readInput?: (toolName: string, input: {\n        readonly [k: string]: JsonValue;\n    }) => unknown;\n    grantModes?: boolean;\n    mcpServers?: readonly string[];\n    allowLink?: (url: string) => boolean;\n}"
+    ]
+  },
   "ClaudeNormalizerOptions": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface ClaudeNormalizerOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    carryAgentInstructions?: boolean;\n}"
+      "export interface ClaudeNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n    spares?: number;\n    fileChanges?: boolean;\n    lateResults?: boolean;\n    progress?: boolean;\n}"
+    ],
+    "uses": {
+      "CARRY_OPTIONS": [
+        "export declare const CARRY_OPTIONS: readonly [\n    \"carryOriginal\",\n    \"carryErrorText\",\n    \"carryCost\",\n    \"carryAccountState\",\n    \"carryToolList\",\n    \"carrySessionSettings\",\n    \"carryAgentInstructions\",\n    \"carryDiagnostics\",\n    \"carrySummary\",\n    \"carryDocumentAddress\"\n];"
+      ],
+      "CarryOption": [
+        "export type CarryOption = (typeof CARRY_OPTIONS)[number];"
+      ],
+      "CarryOptions": [
+        "export type CarryOptions = {\n    readonly [name in CarryOption]?: boolean | undefined;\n};"
+      ],
+      "GrantModeOptions": [
+        "export interface GrantModeOptions {\n    readonly grantModes?: ((toolName: string, serverName: string | undefined) => readonly AgGrantMode[] | undefined) | undefined;\n    readonly onGrantModesProblem?: ((problem: GrantModesProblem) => void) | undefined;\n}"
+      ],
+      "ToolViewOptions": [
+        "export interface ToolViewOptions {\n    readonly toolView?: ((toolName: string, serverName: string | undefined) => ToolView | undefined) | undefined;\n    readonly onToolViewProblem?: ((problem: ToolViewProblem) => void) | undefined;\n}"
+      ]
+    }
+  },
+  "ClaudePause": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type ClaudePause = {\n    type: \"parked\";\n    sessionId: string;\n    call: {\n        id: string;\n        name: string;\n        input: {\n            readonly [k: string]: unknown;\n        };\n    };\n    inputIds: readonly string[];\n    resumedWith?: ClaudeStep;\n    asked?: AgPausedAsk;\n} | {\n    type: \"waiting\";\n    calls: readonly ClaudeWaitingCall[];\n} | {\n    type: \"elicitation\";\n    askId: string;\n    request: ElicitationRequest;\n};"
+    ]
+  },
+  "ClaudePermission": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type ClaudePermission = {\n    behavior: \"allow\";\n    updatedInput: {\n        [k: string]: unknown;\n    };\n} | {\n    behavior: \"deny\";\n    message: string;\n};"
+    ]
+  },
+  "ClaudeRun": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeRun {\n    paused: readonly (string | ClaudePause)[];\n    remember(toolUseID: string): void | Promise<void>;\n    step?: Extract<ClaudeStep, {\n        type: \"parked\";\n    }>;\n    hook?: HookCallback;\n    canUseTool?: CanUseTool;\n    report?(native: JsonValue): void;\n}"
+    ]
+  },
+  "ClaudeSettings": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type ClaudeSettings = Pick<Options, \"model\" | \"effort\" | \"outputFormat\">;"
+    ]
+  },
+  "ClaudeStep": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type ClaudeStep = {\n    type: \"parked\";\n    sessionId: string;\n    call: {\n        id: string;\n        name: string;\n        input: {\n            readonly [k: string]: unknown;\n        };\n    };\n    hook: {\n        hookEventName: \"PreToolUse\";\n        permissionDecision: \"allow\";\n        updatedInput?: {\n            [k: string]: unknown;\n        };\n    } | {\n        hookEventName: \"PreToolUse\";\n        permissionDecision: \"deny\";\n        permissionDecisionReason: string;\n    };\n    permission: ClaudePermission;\n    result?: ClaudeToolReturn;\n    was: \"yes\" | \"no\" | \"unknown\";\n} | {\n    type: \"waiting\";\n    permissions: Array<{\n        toolUseID: string;\n        permission: ClaudePermission;\n    }>;\n    results: Array<{\n        toolUseID: string;\n        result: ClaudeToolReturn;\n    }>;\n} | {\n    type: \"elicitation\";\n    result: ElicitationResult;\n};"
+    ]
+  },
+  "ClaudeStop": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeStop {\n    interrupt: \"query\";\n    then: \"abortController\";\n}"
+    ]
+  },
+  "ClaudeToolReturn": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeToolReturn {\n    [k: string]: unknown;\n    content: Array<{\n        type: \"text\";\n        text: string;\n    } | {\n        type: \"image\" | \"audio\";\n        data: string;\n        mimeType: string;\n    }>;\n    structuredContent?: {\n        [k: string]: unknown;\n    };\n    isError: boolean;\n}"
+    ]
+  },
+  "ClaudeWaitingCall": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface ClaudeWaitingCall {\n    toolUseID: string;\n    toolName: string;\n    input: {\n        readonly [k: string]: unknown;\n    };\n    askId: string;\n    waitsFor: \"permission\" | \"result\";\n}"
     ]
   },
   "PACKAGE": {
@@ -25,6 +147,13 @@
     "tag": "public",
     "decl": [
       "export declare const PACKAGE: {\n    readonly name: string;\n    readonly version: string;\n};"
+    ]
+  },
+  "createClaudeInput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export declare function createClaudeInput(setup?: ClaudeInputSetup): ClaudeInputConverter;"
     ]
   },
   "createClaudeNormalizer": {

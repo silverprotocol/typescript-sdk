@@ -1,6 +1,6 @@
 // What Claude Code writes for the model: a client learns that it came, not what it says.
 import { describe, expect, it } from "vitest";
-import { AgEvent, type JsonValue, Reducer, UnsupportedOptionError } from "@silverprotocol/core";
+import { AgEvent, type JsonValue, Reducer } from "@silverprotocol/core";
 import { createClaudeNormalizer } from "./index.js";
 
 type Json = { [k: string]: JsonValue };
@@ -16,7 +16,9 @@ describe("a message that Claude Code writes for the model", () => {
   it("says that it came, and nothing of its text", () => {
     for (const text of ["PLANTED", [{ type: "text", text: "PLANTED" }]]) {
       const evs = sent(message({ isSynthetic: true, timestamp: "t", later_member: "PLANTED" }, text));
-      expect(evs).toEqual([{ type: "ext.anthropic.frame", seq: 0, kind: "user", frame: { type: "user", message: { role: "user" }, uuid: "u1", session_id: "s1", parent_tool_use_id: null, isSynthetic: true, timestamp: "t" } }]);
+      // A member that this version doesn't know goes out by its name.
+      expect(evs.slice(0, 1)).toEqual([{ type: "ext.anthropic.unparsed", seq: 0, unit: "member", reason: "unknown", name: "later_member" }]);
+      expect(evs.slice(1)).toEqual([{ type: "ext.anthropic.frame", seq: 1, kind: "user", frame: { type: "user", message: { role: "user" }, uuid: "u1", session_id: "s1", parent_tool_use_id: null, isSynthetic: true, timestamp: "t" } }]);
     }
   });
   const u: Json = { uuid: "u1", session_id: "s1", parent_tool_use_id: null, isSynthetic: true };
@@ -39,7 +41,7 @@ describe("a message that Claude Code writes for the model", () => {
   ];
   it.each(odd)("stays silent about its text in any form: %s", (_, native) => {
     const evs = sent(native);
-    expect(evs).toHaveLength(1);
+    expect(evs.filter((e) => !(e.type === "ext.anthropic.unparsed" && ["member", "part"].includes(String(Reflect.get(e, "unit")))))).toHaveLength(1);
     expect(JSON.stringify(evs)).not.toContain("PLANTED");
   });
   it("stays silent in a list of messages too, and leaves the others as they are", () => {
@@ -59,8 +61,6 @@ describe("a message that Claude Code writes for the model", () => {
     const native = message({ isSynthetic: true });
     expect(sent(native, { carryAgentInstructions: true })).toEqual([{ type: "ext.anthropic.frame", seq: 0, kind: "user", frame: native }]);
     expect(JSON.stringify(sent(native, { carryAgentInstructions: false }))).not.toContain("PLANTED");
-    // @ts-expect-error the types take a boolean only
-    expect(() => createClaudeNormalizer({ carryAgentInstructions: "yes" })).toThrow(UnsupportedOptionError);
   });
 });
 
@@ -99,7 +99,8 @@ describe("a summary of the conversation that the API writes", () => {
   ];
   it.each(unread)("its text stays back where the package passes a message on unread: %s", (label, native) => {
     expect(sent2([native]).wire, label).not.toContain("PLANTED");
-    if (label !== "a user message that holds one") expect(JSON.stringify(sent2([native], { carryAgentInstructions: true }).wire)).toContain("PLANTED");
+    expect(sent2([native], { carryOriginal: true, carryAgentInstructions: true }).wire, label).not.toContain("PLANTED");
+    expect(sent2([native], { carryOriginal: true, carrySummary: true }).wire, label).toContain("PLANTED");
   });
   it("one that breaks off is not shown at all", () => {
     expect(sent2(cut).wire).not.toContain("PLANTED");
@@ -108,8 +109,50 @@ describe("a summary of the conversation that the API writes", () => {
     const { wire, blocks } = sent2(frames);
     expect(wire).not.toMatch(/PLANTED|summary"/);
     expect(blocks).toEqual([{ type: "compaction", opaque: { kind: "ciphertext", value: "c2VhbGVk", provider: "anthropic" }, provider: "anthropic" }]);
-    const carried = sent2(frames, { carryAgentInstructions: true });
+    expect(sent2(frames, { carryAgentInstructions: true }).wire).not.toContain("PLANTED");
+    const carried = sent2(frames, { carrySummary: true });
     expect(carried.wire).toContain("PLANTED");
     expect(carried.blocks).toMatchObject([{ type: "compaction", text: "PLANTED summary" }]);
+  });
+});
+
+describe("Claude Code's own summary of the conversation", () => {
+  const boundary: Json = { type: "system", subtype: "compact_boundary", uuid: "b1", session_id: "s1", compact_metadata: { trigger: "auto", pre_tokens: 9 } };
+  const status: Json = { type: "system", subtype: "status", status: null, uuid: "x1", session_id: "s1" };
+  const marked = (text: string, more: Json = {}): Json => message({ isSynthetic: true, ...more }, text);
+  const wire = (frames: readonly JsonValue[], options: Parameters<typeof createClaudeNormalizer>[0]): string => {
+    const n = createClaudeNormalizer(options);
+    return JSON.stringify([...frames.flatMap((f) => n.push(f)), ...n.flush()]);
+  };
+  const SUMMARY = { carrySummary: true } as const;
+  const REST = { carryAgentInstructions: true } as const;
+
+  it("is the marked message after the boundary; what Claude Code writes later is not", () => {
+    const frames = [marked("SKILL one"), boundary, status, marked("THE SUMMARY"), marked("SKILL two")];
+    expect(wire(frames, SUMMARY)).toContain("THE SUMMARY");
+    expect(wire(frames, SUMMARY)).not.toContain("SKILL");
+    expect(wire(frames, REST)).not.toContain("THE SUMMARY");
+    for (const text of ["SKILL one", "SKILL two"]) expect(wire(frames, REST)).toContain(text);
+    for (const text of ["THE SUMMARY", "SKILL"]) expect(wire(frames, {})).not.toContain(text);
+  });
+  it("the sign ends with the next message of the conversation", () => {
+    for (const next of [message({}, "hi"), { type: "assistant", uuid: "u5", session_id: "s1", parent_tool_use_id: null, message: { id: "m1", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } }]) {
+      expect(wire([boundary, next, marked("LATER")], SUMMARY)).not.toContain("LATER");
+    }
+  });
+  it("a subagent's has no sign: how a text begins is none, and it does not use up the sign of the conversation", () => {
+    const inSubagent = marked("This session is being continued from a previous conversation: SUBAGENT", { parent_tool_use_id: "t1" });
+    const frames = [inSubagent, boundary, inSubagent, marked("THE SUMMARY")];
+    expect(wire(frames, SUMMARY)).not.toContain("SUBAGENT");
+    expect(wire(frames, SUMMARY)).toContain("THE SUMMARY");
+    expect(wire(frames, REST)).toContain("SUBAGENT");
+  });
+  it("a list of messages has no order the package can go by", () => {
+    expect(wire([boundary, [marked("IN A LIST")]], SUMMARY)).not.toContain("IN A LIST");
+  });
+  it("an object that cannot be read does not stop the package", () => {
+    const n = createClaudeNormalizer(SUMMARY);
+    const broken = new Proxy({}, { get: () => { throw new Error("no"); }, ownKeys: () => { throw new Error("no"); } });
+    expect(() => Reflect.apply(n.push, n, [broken])).not.toThrow();
   });
 });

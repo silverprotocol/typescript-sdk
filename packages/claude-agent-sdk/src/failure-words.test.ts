@@ -40,7 +40,10 @@ const FAILURES: { readonly [name: string]: readonly Json[] } = {
     assistant("m1", [text(WORDS)], { error: "authentication_failed", api_error_params: { server_message: WORDS } }),
     result({ is_error: true, result: WORDS }),
   ],
-  "a failed message that cannot be read": [frame("assistant", { error: "unknown", message: { content: [text(WORDS)] }, api_error_params: { server_message: WORDS } }), result()],
+  "the request fails, and Claude Code says so in its own words": [
+    assistant("m1", [text(WORDS)], { error: "authentication_failed", api_error_params: { own_words: WORDS } }),
+    result({ is_error: true, result: WORDS, api_error_params: { own_words: WORDS } }),
+  ],
   "only the result says that the request failed": [result({ is_error: true, result: WORDS })],
   "a run ends early": [assistant("m1", [text("hi")]), result({ subtype: "error_during_execution", is_error: true, errors: [WORDS, WORDS] })],
   "a tool server or a tool of the app fails": [
@@ -86,12 +89,6 @@ const FAILURES: { readonly [name: string]: readonly Json[] } = {
     frame("system", { subtype: "status", status: null, compact_result: "failed", compact_error: WORDS }),
     frame("auth_status", { isAuthenticating: false, output: [], error: WORDS }),
     frame("stream_event", { event: { type: "error", error: { type: "api_error", message: WORDS } } }),
-    result(),
-  ],
-  "a frame of an unknown kind tells of a failure": [
-    frame("system", { subtype: "some_new_kind", last_error: WORDS, headers: { authorization: KEY } }),
-    frame("some_new_type", { status: "failed", message: WORDS }),
-    { type: "assistant", error: { message: WORDS, headers: { authorization: KEY } } },
     result(),
   ],
 };
@@ -143,7 +140,7 @@ describe("the words of a failure", () => {
   it("the code of a failure and its place stay", () => {
     const failed = run(FAILURES["the request fails"] ?? []);
     expect(failed.evs.filter((e) => e.type === "text.delta")).toEqual([expect.objectContaining({ delta: REQUEST_FAILED })]);
-    expect(failed.evs.at(-1)).toMatchObject({ type: "turn.error", code: "authentication_failed", message: "authentication_failed" });
+    expect(failed.evs.at(-1)).toMatchObject({ type: "turn.error", code: "authentication_failed", message: REQUEST_FAILED });
     const early = run(FAILURES["a run ends early"] ?? []);
     expect(early.evs.at(-1)).toMatchObject({ type: "turn.error", code: "error_during_execution", message: REQUEST_FAILED });
   });
@@ -265,12 +262,32 @@ describe("the words of a failure", () => {
   });
 
   it("a member that no type declares and that repeats on every piece is read by its value each time", () => {
-    const piece = (more: Json): Json => frame("stream_event", { event: { type: "some_new_event" }, ...more });
-    const { wire } = run([piece({ api_message_id: "m1", password: 7 }), piece({ api_message_id: "m1", password: 7 }), piece({ api_message_id: KEY }), piece({ api_message_id: "m2" }), result()]);
+    const piece = (more: Json): Json => frame("system", { subtype: "a_later_kind", ...more });
+    const n = createClaudeNormalizer({ carryOriginal: true });
+    const wire = JSON.stringify([piece({ api_message_id: "m1", password: 77_123 }), piece({ api_message_id: "m1", password: 77_123 }), piece({ api_message_id: KEY }), piece({ api_message_id: "m2" })].flatMap((f) => n.push(f)));
     expect(wire.split('"api_message_id":"m1"').length).toBe(3);
     expect(wire).toContain('"api_message_id":"m2"');
     expect(wire).not.toContain(KEY);
+    expect(wire).not.toContain("77123");
     expect(wire).not.toContain("password");
+  });
+
+  it.each([
+    frame("assistant", { error: "unknown", message: { content: [text(WORDS)] }, api_error_params: { server_message: WORDS } }),
+    frame("system", { subtype: "some_new_kind", last_error: WORDS, note: "kept", headers: { authorization: KEY } }),
+    frame("some_new_type", { status: "failed", message: WORDS, note: "kept" }),
+    { type: "assistant", error: { message: WORDS, headers: { authorization: KEY } } },
+  ])("a frame nobody can read says nothing of a failure; with the original, only values it had (%#)", (native) => {
+    const plain = createClaudeNormalizer().push(native);
+    expect(plain).toHaveLength(1);
+    expect(Object.keys(plain[0] ?? {}).sort()).toEqual(["name", "reason", "seq", "type", "unit"]);
+    for (const carryErrorText of [false, true]) {
+      const [e] = createClaudeNormalizer({ carryOriginal: true, carryErrorText }).push(native);
+      const wire = JSON.stringify(e);
+      for (const gone of [KEY, "the reason", REQUEST_FAILED, "[removed]"]) expect(wire).not.toContain(gone);
+      expect(e).toMatchObject({ type: "ext.anthropic.unparsed", partial: true });
+      if ("note" in native) expect(wire).toContain('"note":"kept"');
+    }
   });
 
   it("no other copy holds the key", () => {
@@ -324,7 +341,7 @@ describe("the words of a failure", () => {
     // A subagent's answer can hold the reason of a failure without a mark, so known forms of keys go there too.
     expect(done.map((e) => JSON.stringify(e).includes(KEY))).toEqual([false, true]);
     expect(evs.filter((e) => e.type === "text.delta" && e.delta === WORDS)).toHaveLength(2);
-    expect(JSON.stringify(evs.at(-1))).toContain(KEY);
+    expect(JSON.stringify(run([assistant("m1", [text("hi")]), result({ result: WORDS })]).evs.at(-1))).toContain(KEY);
   });
 
   it.each([false, true])("a subagent is stopped after it worked, in a result that counts as successful: only the reason goes (one text: %s)", (inOne) => {
