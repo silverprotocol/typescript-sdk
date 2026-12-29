@@ -126,6 +126,7 @@ import {
   pickAllowed,
   isAdkReservedStateKey,
   scrubStateMap,
+  textWithoutLogin,
   scrubAdkAuthConfig,
   scrubbedResponse,
   carryNodeValue,
@@ -1296,7 +1297,7 @@ function reservedCallAsk(
         kind: "auth",
         toolCallId: callId,
         resumeBinding: "id",
-        ...(message !== undefined ? { message } : {}),
+        ...(message !== undefined ? { message: textWithoutLogin(message) } : {}),
         ...(view !== undefined ? { authConfig: view } : {}),
         metadata: {
           authConfig: scrubAdkAuthConfig(authConfig),
