@@ -25,7 +25,12 @@ const shown = sdk({ type: "response_done", response: { id: "r1", output: [messag
 const stop: Json = { type: "__host_cancelled__" };
 
 function run(natives: Json[]): { events: AgEvent[]; named: unknown[]; text: string } {
-  const n = createOpenaiNormalizer({ invokeId: "i" });
+  // Also with the original asked for: what the request held never goes out.
+  runWith(natives, true);
+  return runWith(natives, false);
+}
+function runWith(natives: Json[], carryOriginal: boolean): { events: AgEvent[]; named: unknown[]; text: string } {
+  const n = createOpenaiNormalizer({ invokeId: "i", carryOriginal });
   const events = [...natives.flatMap((native) => n.push(native)), ...n.flush()];
   const view = new Reducer();
   for (const event of events) view.push(event);
@@ -34,7 +39,7 @@ function run(natives: Json[]): { events: AgEvent[]; named: unknown[]; text: stri
   expect(JSON.stringify(natives)).toContain(MARK);
   expect(all).not.toContain(MARK);
   expect(all).not.toContain("0.123");
-  return { events, named: events.flatMap((e) => (e.type === "ext.openai.unparsed" ? [[Reflect.get(e, "name"), Reflect.get(e, "event")]] : [])), text: events.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])).join("") };
+  return { events, named: events.flatMap((e) => (e.type === "ext.openai.unparsed" ? [[Reflect.get(e, "reason"), Reflect.get(e, "name")]] : [])), text: events.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])).join("") };
 }
 
 describe("the settings of a request that a reply repeats", () => {
@@ -45,14 +50,15 @@ describe("the settings of a request that a reply repeats", () => {
   it("after a stop: each event is named by its type", () => {
     const [first, ...rest] = reply;
     if (first === undefined) throw new Error("no reply");
-    const { named, text: seen } = run([first, stop, ...rest, shown, { type: "run_item_stream_event", name: "tool_output", item: { rawItem: { type: "function_call_result", callId: "c", output: MARK } } }]);
-    expect(named).toEqual([...Array.from({ length: 4 }, () => ["native-after-stop", "raw_model_stream_event"]), ["native-after-stop", "run_item_stream_event"]]);
+    const { events, named, text: seen } = run([first, stop, ...rest, shown, { type: "run_item_stream_event", name: "tool_output", item: { rawItem: { type: "function_call_result", callId: "c", output: "LATE" } } }]);
+    expect(named).toEqual([...Array.from({ length: 4 }, () => ["unplaced", "raw_model_stream_event"]), ["unplaced", "run_item_stream_event"]]);
     expect(seen).toBe("");
+    expect(JSON.stringify(events)).not.toContain("LATE");
   });
 
   it("a late copy of a reply that clients have already: each event is named by its type", () => {
-    expect(run([shown, ...reply])).toMatchObject({ named: [["late-response-event", "response.created"], ["late-response-event", "response.in_progress"], ["late-response-event", "response.output_text.delta"], ["late-response-event", "response.completed"]], text: "Hello" });
-    expect(run([shown, shown])).toMatchObject({ named: [["late-response-event", "response_done"]], text: "Hello" });
+    expect(run([shown, ...reply])).toMatchObject({ named: [["unplaced", "response.created"], ["unplaced", "response.in_progress"], ["unplaced", "response.output_text.delta"], ["unplaced", "response.completed"]], text: "Hello" });
+    expect(run([shown, shown])).toMatchObject({ named: [["unplaced", "response_done"]], text: "Hello" });
   });
 
   it("a late copy can hold one thing the client doesn't have, why the reply ended: it stays unknown", () => {

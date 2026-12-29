@@ -14,6 +14,8 @@ const item = (name: string, body: Json): Json => ({ type: "run_item_stream_event
 const created = raw({ type: "response.created", response: { id: "r1" } });
 const end = (type: string, response: Json): Json => raw({ type, response: { id: "r1", output: [], ...response } });
 const completed = end("response.completed", {});
+/** What the reply's end lists when its text is "Hello". */
+const hello = [{ type: "message", id: "m1", role: "assistant", content: [{ type: "output_text", text: "Hello" }] }];
 const added = raw({ type: "response.output_item.added", item: { type: "function_call", id: "fc_1", call_id: "c1", name: "look_up", arguments: "" } });
 const argsDelta = raw({ type: "response.function_call_arguments.delta", item_id: "fc_1", delta: "{}" });
 const argsDone = raw({ type: "response.function_call_arguments.done", item_id: "fc_1", arguments: "{}" });
@@ -48,7 +50,7 @@ function put(native: Json, path: string, value: JsonValue): Json {
 }
 
 function run(natives: Json[]): AgEvent[] {
-  const n = createOpenaiNormalizer({ invokeId: "i" });
+  const n = createOpenaiNormalizer({ invokeId: "i", carryCost: true, carryToolList: true });
   return [...natives.flatMap((native) => n.push(native)), ...n.flush()];
 }
 
@@ -77,14 +79,14 @@ type Row = [what: string, natives: Json[], at: Json, path: string, nullToo: bool
 /** The native with the wrong member is skipped. */
 const SKIPPED: Row[] = [
   ["a text piece", [created, text, completed], text, `${EVENT}delta`, true],
-  ["the id of a text piece", [created, text, completed], text, `${EVENT}item_id`, true],
+  ["the id of a text piece", [created, text, completed], text, `${EVENT}item_id`, false],
   ...(["delta", "item_id"] as const).map((m): Row => {
     const refusal = raw({ type: "response.refusal.delta", item_id: "m1", delta: "No" });
-    return [`${m} of a refusal piece`, [created, refusal, completed], refusal, EVENT + m, true];
+    return [`${m} of a refusal piece`, [created, refusal, completed], refusal, EVENT + m, m !== "item_id"];
   }),
   ...(["refusal", "item_id"] as const).map((m): Row => {
     const refusal = raw({ type: "response.refusal.done", item_id: "m1", refusal: "No" });
-    return [`${m} of a whole refusal`, [created, refusal, completed], refusal, EVENT + m, true];
+    return [`${m} of a whole refusal`, [created, refusal, completed], refusal, EVENT + m, m !== "item_id"];
   }),
   ["a piece of the arguments", [created, added, argsDelta, argsDone, completed, result], argsDelta, `${EVENT}delta`, true],
   ["the id of a piece of the arguments", [created, added, argsDelta, argsDone, completed, result], argsDelta, `${EVENT}item_id`, true],
@@ -111,12 +113,15 @@ const SKIPPED: Row[] = [
 const hostedAsk = item("tool_approval_requested", { rawItem: { type: "hosted_tool_call", id: "mcpr_1", name: "mcp_approval_request" } });
 SKIPPED.push(["the id of an ask for a hosted call", [created, completed, hostedAsk], hostedAsk, `${RAW_ITEM}id`, false]);
 
-const incomplete = end("response.incomplete", { incomplete_details: { reason: "max_output_tokens" } });
+const incomplete = end("response.incomplete", { incomplete_details: { reason: "a_new_reason" } });
 const cut = end("response.completed", { incomplete_details: { reason: "max_output_tokens" } });
 const failed = end("response.failed", { error: { message: "no", code: "server_error" } });
 const searchTool = item("tool_search_called", { rawItem: { type: "tool_search_call", id: "ts_1", callId: "s1", arguments: {} } });
 
 /** Only the wrong member is left out: the event it would be in still comes. */
+/** The app says that the run is over: these replies have no text. */
+const over: Json = { type: "__host_complete__" };
+
 const LEFT_OUT: [...Row, still: string][] = [
   ["the item id of a function call", [created, added, argsDone, completed, result], added, `${EVENT}item.id`, false, "tool.start"],
   ["the item id of a hosted call", [created, completed, hosted], hosted, `${RAW_ITEM}id`, false, "tool.done"],
@@ -131,8 +136,8 @@ const LEFT_OUT: [...Row, still: string][] = [
   ["the output of a patch", [created, completed, patched], patched, `${RAW_ITEM}output`, false, "tool.done"],
   ["the output of a program", [created, completed, computed], computed, `${RAW_ITEM}output`, true, "tool.done"],
   ["the name of the agent a handoff goes to", [created, added, argsDone, completed, handoffAsked, handedOff], handedOff, "item.targetAgent.name", true, "handoff"],
-  ["why a reply is incomplete", [created, incomplete], incomplete, `${EVENT}response.incomplete_details.reason`, false, "turn.error"],
-  ["the reason in a completed reply", [created, cut], cut, `${EVENT}response.incomplete_details.reason`, false, "turn.done"],
+  ["why a reply is incomplete", [created, incomplete], incomplete, `${EVENT}response.incomplete_details.reason`, false, "turn.done"],
+  ["the reason in a completed reply", [created, cut, over], cut, `${EVENT}response.incomplete_details.reason`, false, "turn.done"],
   ["the text of a failure", [created, failed], failed, `${EVENT}response.error.message`, false, "turn.error"],
   ["the code of a failure", [created, failed], failed, `${EVENT}response.error.code`, false, "turn.error"],
 ];
@@ -167,9 +172,9 @@ describe("a member of another type", () => {
     for (const type of ["response.completed", "response.incomplete"]) {
       const closing = end(type, { usage });
       for (const [counter, field] of [["input_tokens", "inputTokens"], ["output_tokens", "outputTokens"], ["total_tokens", "totalTokens"], ["cost", "costUsd"]] as const) {
-        const whole = checkedRun([created, closing]).at(-1);
+        const whole = checkedRun([created, closing, over]).at(-1);
         for (const value of [NaN, Infinity, "5", "", ...WRONG.slice(1), null]) {
-          const events = checkedRun(change([created, closing], closing, `${EVENT}response.usage.${counter}`, value));
+          const events = checkedRun(change([created, closing, over], closing, `${EVENT}response.usage.${counter}`, value));
           const last = events.at(-1);
           if ((last?.type !== "turn.done" && last?.type !== "turn.error") || (whole?.type !== "turn.done" && whole?.type !== "turn.error")) throw new Error("the turn did not end");
           expect(last.type).toBe(whole.type);
@@ -193,7 +198,7 @@ describe("a member of another type", () => {
   });
 
   it("the result of a call that was not opened, and the reply after it, still arrive", () => {
-    const next = [raw({ type: "response.created", response: { id: "r2" } }), text, raw({ type: "response.completed", response: { id: "r2", output: [] } })];
+    const next = [raw({ type: "response.created", response: { id: "r2" } }), text, raw({ type: "response.completed", response: { id: "r2", output: hello } })];
     const runs: Json[][] = [
       [created, completed, call({ type: "new_call", callId: "c1" }), result],
       [created, put(added, `${EVENT}item.call_id`, 1), argsDone, completed, result],
@@ -211,7 +216,8 @@ describe("a member of another type", () => {
   it("a kind of call this package doesn't know is not opened as a call with no id", () => {
     const events = checkedRun([created, completed, call({ type: "new_call", callId: "n1", name: "n" })]);
     expect(has(events, "tool.start")).toBe(false);
-    expect(errors(events)).toHaveLength(1);
+    expect(errors(events)).toEqual([]);
+    expect(events.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ unit: "part", reason: "unknown", name: "new_call" }]);
   });
 
   it("a program with a member missing keeps the other one as its input", () => {
@@ -222,7 +228,7 @@ describe("a member of another type", () => {
   });
 
   it("the next natives go on as before", () => {
-    const events = checkedRun([created, put(text, `${EVENT}delta`, 1), text, completed]);
+    const events = checkedRun([created, put(text, `${EVENT}delta`, 1), text, end("response.completed", { output: hello })]);
     expect(events.find((e) => e.type === "text.delta")).toMatchObject({ delta: "Hello" });
     expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
   });

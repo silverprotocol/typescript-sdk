@@ -6,11 +6,53 @@
       "export declare const ACCEPTED_REVISIONS: readonly string[];"
     ]
   },
+  "OPENAI_CARRIED": {
+    "module": "unread",
+    "tag": "beta",
+    "decl": [
+      "export declare const OPENAI_CARRIED: readonly {\n    kind: string;\n    carrier: `ext.openai.${string}`;\n}[];"
+    ]
+  },
+  "OPENAI_HOST_ASK": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const OPENAI_HOST_ASK = \"__host_ask__\";"
+    ]
+  },
+  "OPENAI_HOST_COMPLETE": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const OPENAI_HOST_COMPLETE = \"__host_complete__\";"
+    ]
+  },
+  "OPENAI_HOST_DENIED": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export declare const OPENAI_HOST_DENIED = \"__host_denied__\";"
+    ]
+  },
+  "OPENAI_NOT_CARRIED": {
+    "module": "unread",
+    "tag": "beta",
+    "decl": [
+      "export declare const OPENAI_NOT_CARRIED: readonly string[];"
+    ]
+  },
   "OpenAIAgentRef": {
     "module": "index",
     "tag": "beta",
     "decl": [
       "export interface OpenAIAgentRef {\n    name: string;\n}"
+    ]
+  },
+  "OpenAIAgentUpdatedEvent": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenAIAgentUpdatedEvent {\n    type: \"agent_updated_stream_event\";\n    agent: {\n        name: string;\n    };\n}"
     ]
   },
   "OpenAIAnnotation": {
@@ -90,11 +132,25 @@
       "export interface OpenAIFunctionCallResultItem {\n    type: \"function_call_result\";\n    name: string;\n    callId: string;\n    status: \"in_progress\" | \"completed\" | \"incomplete\";\n    output: string | OpenAIToolOutputText | OpenAIToolOutputInputText[];\n    caller?: OpenAIToolCaller;\n    providerData?: {\n        [k: string]: JsonValue;\n    };\n}"
     ]
   },
+  "OpenAIHostAsk": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenAIHostAsk {\n    type: typeof OPENAI_HOST_ASK;\n    ask: AgPausedAsk;\n}"
+    ]
+  },
   "OpenAIHostCancelled": {
     "module": "index",
     "tag": "public",
     "decl": [
       "export interface OpenAIHostCancelled {\n    type: \"__host_cancelled__\";\n}"
+    ]
+  },
+  "OpenAIHostDenied": {
+    "module": "index",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenAIHostDenied {\n    type: typeof OPENAI_HOST_DENIED;\n    toolCallId: string;\n}"
     ]
   },
   "OpenAIHostError": {
@@ -192,7 +248,7 @@
     "module": "index",
     "tag": "beta",
     "decl": [
-      "export type OpenAIStreamEvent = OpenAIMessageOutputEvent | OpenAIToolCalledEvent | OpenAIToolOutputEvent | OpenAIToolSearchCalledEvent | OpenAIToolSearchOutputCreatedEvent | OpenAIReasoningEvent | OpenAIHandoffRequestedEvent | OpenAIHandoffOccurredEvent | OpenAIToolApprovalRequestedEvent | OpenAICompactionItemCreatedEvent | OpenAIRawModelStreamEvent | OpenAIHostError | OpenAIHostCancelled;"
+      "export type OpenAIStreamEvent = OpenAIMessageOutputEvent | OpenAIToolCalledEvent | OpenAIToolOutputEvent | OpenAIToolSearchCalledEvent | OpenAIToolSearchOutputCreatedEvent | OpenAIReasoningEvent | OpenAIHandoffRequestedEvent | OpenAIHandoffOccurredEvent | OpenAIToolApprovalRequestedEvent | OpenAICompactionItemCreatedEvent | OpenAIAgentUpdatedEvent | OpenAIRawModelStreamEvent | OpenAIHostError | OpenAIHostAsk | OpenAIHostDenied | OpenAIHostCancelled;"
     ]
   },
   "OpenAIToolCaller": {
@@ -237,11 +293,98 @@
       "export interface OpenAIUrlCitationAnnotation {\n    type: \"url_citation\";\n    url: string;\n    title?: string;\n    start_index?: number;\n    end_index?: number;\n}"
     ]
   },
+  "OpenaiFunctionTool": {
+    "module": "input-tools",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiFunctionTool {\n    readonly type: \"function\";\n    readonly name: string;\n    readonly invoke: Invoke;\n}"
+    ]
+  },
+  "OpenaiGiven": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiGiven extends AgGiven {\n    forInputId?: string;\n}"
+    ]
+  },
+  "OpenaiHostWord": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiHostWord extends AgHostWord {\n    inputIds?: readonly string[];\n}"
+    ]
+  },
+  "OpenaiInput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiInput extends AgInputConverter<OpenaiUserMessage, OpenaiRunSettings, OpenaiPause, OpenaiPause, OpenaiStop, OpenaiPause> {\n    check(pause: OpenaiPause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgAnswerCheck;\n    answers<Pause extends OpenaiPause>(pause: Pause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgConverted<Pause>;\n    askAgain<Pause extends OpenaiPause>(pause: Pause, keys: readonly string[]): AgConverted<Pause>;\n}"
+    ]
+  },
+  "OpenaiInputSetup": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiInputSetup {\n    allowSource?: (source: Exclude<AgSource, {\n        type: \"base64\";\n    }>) => boolean;\n    grantModes?: boolean;\n}"
+    ]
+  },
   "OpenaiNormalizerOptions": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface OpenaiNormalizerOptions {\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n}"
+      "export interface OpenaiNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    agentName?: string;\n    invokeId?: string;\n    threadId?: string;\n    target?: string;\n    carryErrorText?: boolean;\n    hostCompletion?: boolean;\n    spares?: number;\n}"
+    ],
+    "uses": {
+      "CARRY_OPTIONS": [
+        "export declare const CARRY_OPTIONS: readonly [\n    \"carryOriginal\",\n    \"carryErrorText\",\n    \"carryCost\",\n    \"carryAccountState\",\n    \"carryToolList\",\n    \"carrySessionSettings\",\n    \"carryAgentInstructions\",\n    \"carryDiagnostics\",\n    \"carrySummary\",\n    \"carryDocumentAddress\"\n];"
+      ],
+      "CarryOption": [
+        "export type CarryOption = (typeof CARRY_OPTIONS)[number];"
+      ],
+      "CarryOptions": [
+        "export type CarryOptions = {\n    readonly [name in CarryOption]?: boolean | undefined;\n};"
+      ],
+      "GrantModeOptions": [
+        "export interface GrantModeOptions {\n    readonly grantModes?: ((toolName: string, serverName: string | undefined) => readonly AgGrantMode[] | undefined) | undefined;\n    readonly onGrantModesProblem?: ((problem: GrantModesProblem) => void) | undefined;\n}"
+      ],
+      "ToolViewOptions": [
+        "export interface ToolViewOptions {\n    readonly toolView?: ((toolName: string, serverName: string | undefined) => ToolView | undefined) | undefined;\n    readonly onToolViewProblem?: ((problem: ToolViewProblem) => void) | undefined;\n}"
+      ]
+    }
+  },
+  "OpenaiPause": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiPause {\n    getInterruptions(): readonly {\n        readonly rawItem: unknown;\n    }[];\n    approve(item: never): void;\n    reject(item: never, options?: {\n        message?: string;\n    }): void;\n    addInput(input: OpenaiUserMessage[]): void;\n}"
+    ]
+  },
+  "OpenaiReasoningEffort": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export type OpenaiReasoningEffort = (typeof EFFORTS)[number];"
+    ]
+  },
+  "OpenaiRunSettings": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiRunSettings {\n    model?: string;\n    modelSettings?: {\n        temperature?: number;\n        topP?: number;\n        maxTokens?: number;\n        toolChoice?: string;\n        reasoning?: {\n            effort: OpenaiReasoningEffort;\n        };\n    };\n}"
+    ]
+  },
+  "OpenaiStop": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiStop {\n    abort: true;\n    push: {\n        type: \"__host_cancelled__\";\n    };\n}"
+    ]
+  },
+  "OpenaiUserMessage": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiUserMessage {\n    role: \"user\";\n    content: ({\n        type: \"input_text\";\n        text: string;\n    } | {\n        type: \"input_image\";\n        image: string | {\n            id: string;\n        };\n    } | {\n        type: \"input_file\";\n        file: {\n            id: string;\n        } | {\n            url: string;\n        } | string;\n        filename?: string;\n    })[];\n}"
     ]
   },
   "PACKAGE": {
@@ -251,11 +394,39 @@
       "export declare const PACKAGE: {\n    readonly name: string;\n    readonly version: string;\n};"
     ]
   },
+  "UNKNOWN_RESULT_TEXT": {
+    "module": "server-words",
+    "tag": "public",
+    "decl": [
+      "export declare const UNKNOWN_RESULT_TEXT = \"It is not known whether this call ran. It was not run again. Check before you call the tool again.\";"
+    ]
+  },
+  "clientTool": {
+    "module": "input-tools",
+    "tag": "beta",
+    "decl": [
+      "export declare function clientTool<Tool extends OpenaiFunctionTool>(tool: Tool): Tool;"
+    ]
+  },
+  "createOpenaiInput": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export declare function createOpenaiInput(setup?: OpenaiInputSetup): OpenaiInput;"
+    ]
+  },
   "createOpenaiNormalizer": {
     "module": "index",
     "tag": "public",
     "decl": [
       "export declare function createOpenaiNormalizer(options?: OpenaiNormalizerOptions): Normalizer;"
+    ]
+  },
+  "editable": {
+    "module": "input-tools",
+    "tag": "beta",
+    "decl": [
+      "export declare function editable<Tool extends OpenaiFunctionTool>(tool: Tool, fits: (input: unknown) => boolean): Tool;"
     ]
   },
   "mapFinishReason": {

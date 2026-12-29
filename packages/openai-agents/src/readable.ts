@@ -6,21 +6,23 @@
  *
  * A required member of the wrong type makes the native unreadable. Any other is left out, and the
  * rest of the native is mapped: an optional one may be absent or `null`, an expected one is
- * always there. Usage counters are
+ * always there. An `ifThere` one is required, unless it is absent or `null`. Usage counters are
  * not checked here: `mapUsage` takes numbers only.
  */
 import type { JsonValue } from "@silverprotocol/core";
 
 type Json = { readonly [k: string]: JsonValue };
-type Members = { readonly required?: readonly string[]; readonly expected?: readonly string[]; readonly optional?: readonly string[] };
+type Members = { readonly required?: readonly string[]; readonly ifThere?: readonly string[]; readonly expected?: readonly string[]; readonly optional?: readonly string[] };
 
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Paths inside `data.event`, by its `type`. */
 const EVENTS: { readonly [type: string]: Members } = {
-  "response.output_text.delta": { required: ["item_id", "delta"] },
-  "response.refusal.delta": { required: ["item_id", "delta"] },
-  "response.refusal.done": { required: ["item_id", "refusal"] },
+  // A server can give a message no id: its pieces of text have none either.
+  "response.output_text.delta": { required: ["delta"], ifThere: ["item_id"] },
+  "response.reasoning_summary_text.delta": { required: ["item_id", "delta"] },
+  "response.refusal.delta": { required: ["delta"], ifThere: ["item_id"] },
+  "response.refusal.done": { required: ["refusal"], ifThere: ["item_id"] },
   "response.function_call_arguments.delta": { required: ["item_id", "delta"] },
   "response.function_call_arguments.done": { required: ["item_id"] },
   "response.completed": { optional: ["response.incomplete_details.reason"] },
@@ -72,8 +74,9 @@ function membersOf(name: JsonValue | undefined, body: JsonValue): Members | unde
     return typeof type === "string" && Object.hasOwn(EVENTS, type) ? EVENTS[type] : {};
   }
   const type = read(body, "rawItem.type");
-  if (name === "tool_called") return typeof type === "string" && Object.hasOwn(CALLS, type) ? CALLS[type] : undefined;
-  if (name === "tool_output") return typeof type === "string" && Object.hasOwn(RESULTS, type) ? RESULTS[type] : { required: ["rawItem.callId"] };
+  // A kind that is not known is named later, by its own notice.
+  if (name === "tool_called") return typeof type !== "string" ? undefined : Object.hasOwn(CALLS, type) ? CALLS[type] : {};
+  if (name === "tool_output") return typeof type === "string" && Object.hasOwn(RESULTS, type) ? RESULTS[type] : typeof type === "string" ? {} : { required: ["rawItem.callId"] };
   if (name === "tool_search_called") return { optional: ["rawItem.id"] };
   if (name === "handoff_occurred") return { required: ["rawItem.callId"], expected: ["targetAgent.name"] };
   if (name === "tool_approval_requested") {
@@ -94,7 +97,8 @@ export function readable(native: Json): { native: Json | undefined; whole: boole
   const at = runItem ? ["item"] : ["data", "event"];
   const body = read(native, at.join(".")) ?? null;
   const members = membersOf(runItem ? (native.name ?? null) : undefined, body);
-  if (members === undefined || members.required?.some((path) => typeof read(body, path) !== "string")) return { native: undefined, whole: false };
+  const isNoText = (path: string): boolean => typeof read(body, path) !== "string";
+  if (members === undefined || members.required?.some(isNoText) || members.ifThere?.some((path) => (read(body, path) ?? null) !== null && isNoText(path))) return { native: undefined, whole: false };
   let out: JsonValue = native;
   let whole = true;
   for (const path of [...(members.expected ?? []), ...(members.optional ?? [])]) {

@@ -30,8 +30,12 @@
   "files": [
     "dist",
     "src",
+    "MAPPING.md",
+    "mapping.json",
+    "mapping-changes.json",
     "!src/**/*.test.ts",
-    "!dist/**/*.test.*"
+    "!dist/**/*.test.*",
+    "!src/mapping-samples.json"
   ],
   "scripts": {
     "build": "tsc -b --force",
@@ -43,7 +47,7 @@
     "@silverprotocol/core": "workspace:*"
   },
   "peerDependencies": {
-    "@openai/agents": ">=0.15.0 <0.26"
+    "@openai/agents": ">=0.21.0 <0.26"
   },
   "peerDependenciesMeta": {
     "@openai/agents": {

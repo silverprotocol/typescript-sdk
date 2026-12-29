@@ -44,12 +44,13 @@ const PLACES: [string, (m: Json) => Json[]][] = [
   ["a computer result", (m) => [created, done(), item("tool_output", { type: "computer_call_result", callId: "c1", output: { type: "computer_screenshot", data: "AAAA" }, providerData: { acknowledgedSafetyChecks: [{ id: "s", ...m }] } })]],
   ["a tool that a search listed", (m) => [created, done(), item("tool_search_called", { type: "tool_search_call", id: "t1", callId: "s1", arguments: {} }), item("tool_search_output_created", { type: "tool_search_output", id: "o1", callId: "s1", status: "completed", tools: [{ type: "namespace", tools: [{ type: "function", name: "f", ...m }], ...m }] })]],
   ["a result of a search with no call", (m) => [created, item("tool_search_output_created", { type: "tool_search_output", id: "o1", status: "completed", tools: [], ...m })]],
-  ["a part of a result with no call", (m) => [created, item("tool_output", { type: "function_call_result", callId: "none", name: "f", status: "completed", output: [{ type: "odd", ...m }, { type: "input_image", image: "https://a.example/i.png", providerData: m }] })]],
+  ["a part of a result with no call", (m) => [created, item("tool_output", { type: "function_call_result", callId: "none", name: "f", status: "completed", output: [{ type: "input_image", image: "https://a.example/i.png", providerData: m }] })]],
+  ["a part of a new kind in a result that failed", (m) => [created, item("tool_output", { type: "function_call_result", callId: "none", name: "f", status: "incomplete", output: [{ type: "odd", ...m }] })]],
   ["an approval answer with no request", (m) => [created, done(), hosted("mcp_approval_response", { approve: true, ...m })]],
 ];
 
 function run(natives: Json[]): { events: string; stored: string } {
-  const n = createOpenaiNormalizer({ invokeId: "i" });
+  const n = createOpenaiNormalizer({ invokeId: "i", carryCost: true, carryToolList: true, carryOriginal: true });
   const events = [...natives.flatMap((native) => n.push(native)), ...n.flush()];
   const view = new Reducer();
   for (const event of events) view.push(event);
@@ -68,7 +69,7 @@ describe("what is carried as it came holds no credential that has a name", () =>
   it("other members stay, and so does a property of a schema with such a name", () => {
     const schema = { type: "object", properties: { password: { type: "string" }, api_key: { type: "string" } }, required: ["password", "api_key"] };
     const native = { type: "later", keep: "K", tokens: 3, key: "k", password: null, tools: [{ type: "function", name: "f", parameters: schema }] };
-    const n = createOpenaiNormalizer({ invokeId: "i" });
+    const n = createOpenaiNormalizer({ invokeId: "i", carryCost: true, carryToolList: true, carryOriginal: true });
     expect(n.push(native)[0]).toMatchObject({ native });
   });
 });

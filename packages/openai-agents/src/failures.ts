@@ -6,9 +6,8 @@
  * Not for what the app wrote, nor for what a tool answered: those go out, only without known
  * forms of keys.
  */
-import { failureOf, type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
-
-import { isSealed } from "./new-members.js";
+import { failureOf, type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
+import { type ReplacedTexts } from "./failure-copies.js";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -27,7 +26,19 @@ export function cleanTexts(value: JsonValue): JsonValue {
   if (typeof value === "string") return publicErrorText(value);
   if (Array.isArray(value)) return value.map(cleanTexts);
   if (!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, isSealed(k, v) ? v : cleanTexts(v)]));
+  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, cleanTexts(v)]));
+}
+
+/** What a provider sealed is read by the provider only, and a changed one is worth nothing. */
+const SEALED = /^(?:encrypted[_A-Z].*|signature|thought_?[sS]ignature)$/;
+/** One run of base64 letters that isn't a key by itself, as core reads it: any other text under such a name is no sealed one. */
+const looksSealed = (v: JsonValue): boolean => typeof v === "string" && /^[\w+/=-]+$/.test(v) && (v.length > 300 || publicErrorText(v.replace(/={1,2}$/, "")) !== "[removed]");
+
+/** The data beside a failed result's text: without known forms of keys, and what a provider sealed as it was. */
+export function cleanData(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(cleanData);
+  if (!isObject(value)) return cleanTexts(value);
+  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, SEALED.test(k) && looksSealed(v) ? v : cleanData(v)]));
 }
 
 /** What the SDK wrote when the app's shell tool threw: one entry with the reason and no exit
@@ -38,10 +49,18 @@ function isSdkShellFailure(output: JsonValue): boolean {
   return isObject(entry) && entry["stdout"] === "" && isObject(entry["outcome"]) && entry["outcome"]["type"] === "exit" && entry["outcome"]["exitCode"] === null;
 }
 
-export function failureTexts(carry: boolean) {
+/** `said`: the texts in whose place a fixed one goes out. */
+export function failureTexts(carry: boolean, said: ReplacedTexts) {
+  function told(what: "request" | "tool", failure: { readonly text?: unknown; readonly code?: unknown }): { message: string; code?: string } {
+    const out = failureOf(what, failure, carry);
+    const { text } = failure;
+    if (!carry && isText(text) && (out.message === REQUEST_FAILED || out.message === TOOL_FAILED)) SDK_SENTENCE.test(text) ? said.addSentence(text) : said.add(text);
+    return out;
+  }
+
   /** A text of a function tool: the SDK's words about a failure are replaced, any other text stays. */
   function functionText(text: string): string {
-    return SDK_SENTENCE.test(text) ? failureOf("tool", { text }, carry).message : text;
+    return SDK_SENTENCE.test(text) ? told("tool", { text }).message : text;
   }
 
   /** A shell result: what the SDK wrote for a tool that threw, else the tool's own output, of
@@ -50,7 +69,7 @@ export function failureTexts(carry: boolean) {
    *  `failed`: the whole result reads as a failure, so what its other commands printed loses them too. */
   function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue, ran = true, failed = false): JsonValue {
     if (!Array.isArray(output)) return output;
-    if (ran && isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...(known(entry) as Json), stderr: failureOf("tool", { text: entry["stderr"] }, carry).message } : entry));
+    if (ran && isSdkShellFailure(output)) return output.map((entry) => (isObject(entry) ? { ...(known(entry) as Json), stderr: told("tool", { text: entry["stderr"] }).message } : entry));
     return output.map((entry) => {
       const outcome = isObject(entry) && isObject(entry["outcome"]) ? entry["outcome"] : undefined;
       return !failed && (outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0)) ? known(entry) : cleanStreams(known(entry));
@@ -61,25 +80,27 @@ export function failureTexts(carry: boolean) {
    *  Without `ran`, as above, the call was refused. */
   function patchText(status: unknown, output: string, ran = true): string {
     if (status !== "failed") return output;
-    return ran ? failureOf("tool", { text: output }, carry).message : publicErrorText(output);
+    return ran ? told("tool", { text: output }).message : publicErrorText(output);
   }
 
   /** The error of a hosted call: the text, the code, and the object as it may go out. */
   function hostedError(error: unknown): { text?: string; code?: string; object?: JsonValue } {
-    if (!isObject(error)) return isText(error) ? { text: failureOf("tool", { text: error }, carry).message } : {};
+    if (!isObject(error)) return isText(error) ? { text: told("tool", { text: error }).message } : {};
     const code = publicErrorCode(error["type"]);
     // Core's list leaves out what is no short fact; the type and the code are checked as codes too.
     const { type: _type, code: _code, ...facts } = publicErrorObject(error, { message: carry });
     const nativeCode = typeof error["code"] === "number" ? error["code"] : publicErrorCode(error["code"]);
-    const object = { ...facts, ...(code !== undefined ? { type: code } : {}), ...(nativeCode !== undefined ? { code: nativeCode } : {}) };
+    // Each copy of the words is replaced and none is left out, so a client finds the same members either way.
+    const said = error["message"] === "" ? "" : isText(error["message"]) ? told("tool", { text: error["message"], code: error["type"] }).message : undefined;
+    const object = { ...facts, ...(said !== undefined ? { message: said } : {}), ...(code !== undefined ? { type: code } : {}), ...(nativeCode !== undefined ? { code: nativeCode } : {}) };
     // The answer of the server's own tool, not somebody's words about it: the one failure text that goes out by default.
     const answer = error["type"] === "mcp_tool_execution_error" && Array.isArray(error["content"]) ? error["content"].flatMap((part) => (isObject(part) && isText(part["text"]) ? [publicErrorText(part["text"])] : [])) : [];
-    const text = answer.length > 0 ? answer.join("\n") : failureOf("tool", { text: error["message"], code: error["type"] }, carry).message;
+    const text = answer.length > 0 ? answer.join("\n") : told("tool", { text: error["message"], code: error["type"] }).message;
     return { text, ...(code !== undefined ? { code } : {}), ...(Object.keys(object).length > 0 ? { object } : {}) };
   }
 
   /** What a hosted call that failed or was cut short gave back: nobody can tell the server's words from OpenAI's. */
-  const failedOutput = (output: string): string => (output.length > 0 ? failureOf("tool", { text: output }, carry).message : output);
+  const failedOutput = (output: string): string => (output.length > 0 ? told("tool", { text: output }).message : output);
 
   /** What a program printed before it failed, without known forms of keys; its pictures stay. */
   const failedPrint = (outputs: JsonValue): JsonValue =>
@@ -92,15 +113,9 @@ export function failureTexts(carry: boolean) {
     if (Array.isArray(value)) return value.map(toolFailures);
     if (!isObject(value)) return value;
     const { type, status, output } = value;
-    if (type === "shell_call_output" && output !== undefined) return { ...value, output: shellOutput(output, (entry) => entry) }; // all of it is cleaned below
+    if (type === "shell_call_output" && output !== undefined) return { ...value, output: shellOutput(output, (entry) => entry) }; // all of it is cleaned afterwards
     if (type === "apply_patch_call_output" && typeof output === "string") return { ...value, output: patchText(status, output) };
     return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, toolFailures(v)]));
-  }
-
-  /** A native event or item that this package can't read, as core carries one. A notice for the
-   *  user stays with its error. `limit`: the one of the native, for all that is carried of it. */
-  function carried(value: JsonValue, limit: ReadLimit): JsonValue {
-    return publicNative(toolFailures(value), { limit, carryErrorText: carry, keepInErrors: ["misalignment"] });
   }
 
   /** A function's result that is carried whole because its call was given up. */
@@ -111,6 +126,6 @@ export function failureTexts(carry: boolean) {
     return output === undefined ? item : { ...item, output: Array.isArray(output) ? output.map(said) : said(output) };
   }
 
-  return { functionText, shellOutput, patchText, hostedError, failedOutput, failedPrint, carried, lateResult, request: (text: unknown, code: unknown) => failureOf("request", { text, code }, carry) };
+  return { functionText, shellOutput, patchText, hostedError, failedOutput, failedPrint, toolFailures, lateResult, request: (text: unknown, code: unknown) => told("request", { text, code }) };
 }
 

@@ -8,7 +8,8 @@ it doesn't replace the SDK you already use.
 > **You need a streamed run** (`{ stream: true }`): a run without it has no event
 > stream to normalize. Models on the Responses API, on Chat Completions, through the
 > AI SDK adapter and of your own class all work; see "Models that are not on the
-> Responses API" for what differs.
+> Responses API" for what differs. **Not covered:** the SDK's realtime (voice) agents. OpenAI's hosted sub-agents, an experimental
+> mode, read as the text of one agent.
 
 ## Install
 
@@ -27,7 +28,7 @@ feed it already-captured events it's just a type-level peer.)
      edit those, then re-run `node scripts/render-compat.mjs`. -->
 ## Upstream compatibility
 
-Supported peer range: `@openai/agents` `>=0.15.0 <0.26` (npm-enforced, optional — this package never imports the SDK).
+Supported peer range: `@openai/agents` `>=0.21.0 <0.26` (npm-enforced, optional — this package never imports the SDK).
 
 Wire shapes outside the verified set never crash the normalizer, and the
 fixture-drift gate (`scripts/check-fixture-drift.mjs`) turns every newly-appeared
@@ -66,21 +67,50 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 
 ## Usage
 
-> **Usage semantics (spec draft.5).** `usage.inputTokens` is OpenAI's `input_tokens`, which includes cached input: `cacheReadTokens` (`input_tokens_details.cached_tokens`) and `cacheWriteTokens` (`input_tokens_details.cache_write_tokens`) are breakdowns of it, so never add them to `inputTokens`. This follows OpenAI's documentation of those fields as a detailed breakdown of the input tokens; every capture in this package's corpus reports zero cached tokens. Likewise `outputTokens` includes reasoning, and `reasoningTokens` is its breakdown. A usage number that isn't a real number (`NaN`, `Infinity`, `null` or a text) in `input_tokens`, `output_tokens`, `total_tokens` or `cost` is left out, and the other counts still arrive. Usage is reported per response, on the round's `turn.done` (`cumulative: false`), so a provider-reported cost such as OpenRouter's `usage.cost`, carried as `costUsd`, is per response and sums across turns; `costScope` is not set. A round closed at `flush()` with `turn.abort` carries that usage, cost included, on its `message.end`. OpenAI's own wire has one more detail key, typed since openai 7.50.0: `input_tokens_details.cache_write_tokens_details`, a breakdown of `cache_write_tokens` by cache retention (`ttl_12h_tokens`, `ttl_30m_tokens`); every response in this package's captures at `@openai/agents` 0.22.0 carries it, with zero counts. It, and any other key an OpenAI-compatible provider sends in `input_tokens_details` or `output_tokens_details` (a flat counter or a nested breakdown), maps to no `AgUsage` field, so it rides one `ext.openai.unparsed` event, `{name: "usage-details", raw}`, emitted before the round's terminal, with `raw` holding only those entries as received. A mapped detail key whose value is not a number sets no counter and rides there too. Nothing from that event is added to `usage`.
+**Your server has to report how each run ended,** as the example does: the SDK's stream doesn't say it. Without
+the report, a run that went well can reach your clients as a turn that was cut off, and one that failed as a
+success. **Send it after the run has returned, never before:** a report in the middle of a run closes the turn
+there, and what follows gets a turn of its own.
+
+**The end of a turn isn't the end of a person's input,** and this package never reports that. If your clients show whether an
+input is done, your server sends an `input.update` itself: after `flush()` of each run, and at once when it accepts an answer.
+It names the input (`inputId`), a `reportNumber` that grows with each report on it, all its turns so far (`turnIds`), what
+still runs for it (`running`) and its open questions (`asks`). An empty list says "none"; leave out a list that you don't
+know. Take the number from the one record of the input that all your servers share, in the same step in which you read what
+the report says: two servers that count for themselves give one number to two different reports, and a client keeps the wrong one. See "Consume AgJSON" in the README of `@silverprotocol/core` for how a client reads it.
+
+> **Usage semantics (spec draft.5).** `usage.inputTokens` is OpenAI's `input_tokens`, which includes cached input: `cacheReadTokens` (`input_tokens_details.cached_tokens`) and `cacheWriteTokens` (`input_tokens_details.cache_write_tokens`) are breakdowns of it, so never add them to `inputTokens`. This follows OpenAI's documentation of those fields as a detailed breakdown of the input tokens; every capture in this package's corpus reports zero cached tokens. Likewise `outputTokens` includes reasoning, and `reasoningTokens` is its breakdown. A usage number that isn't a real number (`NaN`, `Infinity`, `null` or a text) in `input_tokens`, `output_tokens`, `total_tokens` or `cost` is left out, and the other counts still arrive. Each model reply's usage is on its `message.end` (`cumulative: false`), and the turn has the sum of its replies: **count one of the two, never both.** A count that one of the replies doesn't have is missing from the sum, as it would be too low. That includes a provider-reported cost such as OpenRouter's `usage.cost`, carried as `costUsd` when you turn `carryCost` on; `costScope` is not set. A turn that closes with `turn.abort` has no usage of its own: add up its messages. OpenAI's own wire has one more detail key, typed since openai 7.50.0: `input_tokens_details.cache_write_tokens_details`, a breakdown of `cache_write_tokens` by cache retention (`ttl_12h_tokens`, `ttl_30m_tokens`); every response in this package's captures at `@openai/agents` 0.22.0 carries it, with zero counts. It and the other counts that this package knows, such as `audio_tokens` or `text_tokens`, map to no `AgUsage` field, so they ride one `ext.openai.usage-details` event, `{raw}`, emitted before the reply's message ends. A key that this package doesn't know is only named in a notice (see "What this package can't read"). A mapped detail key whose value is not a number sets no counter and rides there too. Nothing from that event is added to `usage`.
 
 ```ts
 import { Agent, run } from "@openai/agents";
-import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+import type { AgEvent } from "@silverprotocol/core";
+import { createOpenaiInput, createOpenaiNormalizer, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 
 const agent = new Agent({ name: "Assistant", instructions: "Use the echo tool." });
-const n = createOpenaiNormalizer();
-const agEvents = [];
+const n = createOpenaiNormalizer({ hostCompletion: true });
+const agEvents: AgEvent[] = [];
+
+// Whether a turn has said already that the run failed or was cut.
+function saidWhy(): boolean {
+  return agEvents.some((e) => e.type === "turn.error" || (e.type === "turn.done" && (e.outcome as { type?: string }).type === "error"));
+}
 
 // `run(..., { stream: true })` is the OpenAI Agents SDK's own streamed run —
 // you keep using your framework as-is; this package normalizes what it emits.
 const stream = await run(agent, "call the echo tool", { stream: true });
-for await (const native of stream) agEvents.push(...n.push(native));
-await stream.completed;              // let the run finish
+try {
+  for await (const native of stream) agEvents.push(...n.push(native));
+  await stream.completed;            // let the run finish
+  // Report each open approval: the stream doesn't show those inside an agent that is used as a tool.
+  const isAsked = (askId: string) => agEvents.some((e) => e.type === "hitl.ask" && e.askId === askId);
+  for (const { ask } of createOpenaiInput().openAsks(stream.state)) if (!isAsked(ask.askId)) agEvents.push(...n.push({ type: OPENAI_HOST_ASK, ask }));
+  // Say how it ended: the SDK's stream doesn't. A run that waits for an answer hasn't ended.
+  if (stream.cancelled) agEvents.push(...n.push({ type: "__host_cancelled__" }));
+  else if (stream.interruptions.length === 0) agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
+} catch {
+  // The reason of a reply that failed or was cut is on its turn already. A second report would hide it.
+  if (!saidWhy()) agEvents.push(...n.push({ type: "__host_error__", code: "run_failed", message: "The run failed." }));
+}
 agEvents.push(...n.flush());         // seal anything still open
 ```
 
@@ -90,15 +120,35 @@ agEvents.push(...n.flush());         // seal anything still open
 drains buffered end-of-stream state. Any async/sync iterable of those native
 events works — a live streamed run, or events you captured earlier.
 
+**One run is one turn.** Each reply of the model is a message in it, and a tool's result is in the
+message that called it. The turn stays open while the agent works, so a client can show it as working
+until the turn closes. A run that you resume after an approval is a turn of its own.
+
+**What happens without the report:** the package closes the turn after a reply that looks like the last one: it asks for no work, and
+its last message has a text and is no commentary. That is right for most runs, and wrong for these:
+
+| Without your report | What clients see |
+| --- | --- |
+| a tool's result ends the run, or a handler answers at the step limit | a turn that reads as cut off |
+| the last message is a commentary, a refusal or empty | the same |
+| the reply holds an item that this package doesn't know | the same |
+| the SDK throws after the reply: a guardrail, an answer that doesn't fit your schema | a success, or nothing about the error |
+
 Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
 
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
-version `1.0.0-rc.9`.
+version `1.0.0-rc.10`.
 
 **Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
+### Tools that change something
+
+**If a tool pays, deletes, sends or changes something, make its arguments required, give them no default values, and let the tool itself refuse a call that lacks one.** Let it check the values too, also when a person has approved the call: what people are shown can be less than the model meant.
+
+With a Zod schema, the SDK refuses such a call before your tool runs. With a plain JSON schema it checks nothing but that it is JSON, and tools for commands, for patches and for operating a screen have no schema of yours: there your code has to check.
 
 ## MCP tool results: `structuredContent`, `_meta`, `uiData`
 
@@ -129,13 +179,51 @@ new MCPServerStreamableHttp({
 
 Without `_meta` the output is unchanged.
 
+**The model reads the text of a result or its data, never both.** By default the SDK gives it the text
+and drops the data without a word. With `useStructuredContent: true` on the server it's the other way
+round. So put what the model needs into the one that it reads. Your clients get both with the
+extractor above.
+
+## The view of a tool
+
+The SDK doesn't say which view a tool's server has declared. Say it with the option `toolView`, as the README of
+`@silverprotocol/core` shows under "The view of a tool". The value that clients then find in
+`toolMetadata["agjson/view"]` is your app's word, not the server's.
+
+- **The name of the MCP server** comes with hosted tools only. For a tool of your own MCP servers the function gets
+  `undefined`: the SDK hands it on as a function like any other.
+- **A result whose call was in an earlier run** has the view too, as the SDK names the tool on it. The results of a
+  shell, a patch and a computer call name none.
+
 ## When a tool fails
 
 **`outcome: "ok"` on the result of a function tool or a local MCP tool doesn't mean that it
 succeeded.** The SDK turns a failure into an ordinary result and doesn't mark it, so this
 package can't tell the two apart. That holds for a tool that throws or runs into its time
-limit, for input that doesn't fit the tool's schema, and for an MCP result with
-`isError: true`.
+limit, and for input that doesn't fit the tool's schema.
+
+**A tool of your own MCP server can show that it failed.** Return `isError` from the server's
+`customDataExtractor`, beside `structuredContent` and `_meta` if you return those. The call then ends with the outcome
+`error`, and its text goes out without known forms of keys. Without that it ends with `ok`, also for a result with
+`isError: true`: the SDK tells only the extractor. A tool that throws doesn't reach it.
+
+```ts
+new MCPServerStreamableHttp({
+  url,
+  customDataExtractor: ({ isError }) => (isError === true ? { isError: true } : undefined),
+});
+```
+
+**A call that was refused has `outcome: "denied"`,** if your app gave no text of its own with
+the refusal. It never ran. That says nothing about who refused it: a guardrail of yours that rejects
+a call with exactly the SDK's sentence ends in `denied` too. So don't show "you refused this".
+
+**With a text of your own, report the refusal.** There are three ways to one:
+`state.reject(item, { message })`, the run setting `toolErrorFormatter`, and a tool guardrail that
+rejects the call. This package can't tell such a call from others that did not run: a function's
+result has `ok`, and a shell or patch call's `error`. Your server knows. Push
+`{ type: OPENAI_HOST_DENIED, toolCallId }` before the result comes, and the call closes as `denied`.
+A tool guardrail knows the id as `toolCall.callId`.
 
 If a client has to know, let the tool catch its own errors and return a result that says so,
 for example `{ ok: false, reason: "…" }`.
@@ -155,8 +243,8 @@ them. A block carries the source, the file name, and the part's `detail` and
   place to load it from, so a host that wants to show it fetches the file and
   serves its own copy.
 
-A part that fits no block, such as a relative path, rides
-`ext.openai.unparsed` with the call's `toolCallId`. The SDK itself turns audio
+A part that fits no block, such as a relative path, leaves a short notice (see "What
+this package can't read"). The SDK itself turns audio
 and MCP resources into JSON text before they reach the stream, so those arrive
 as text.
 
@@ -178,7 +266,8 @@ Don't return that link as a file or an image, because OpenAI's servers then down
 it themselves and your app refuses them.
 
 To keep these parts from clients, take the blocks out of the `tool.done` event, and
-empty the two `ext` events that can hold a part. Do not leave an event out: a
+empty `ext.openai.dropped-call`, which can hold a part. With `carryOriginal` on, empty
+`ext.openai.unparsed` too. Do not leave an event out: a
 missing event leaves a gap in `seq`, and the client stops updating until it gets a
 snapshot.
 
@@ -188,7 +277,7 @@ import type { AgBlock, AgEvent } from "@silverprotocol/core";
 const forClient = (e: AgEvent): AgEvent => {
   if (e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call") return { type: e.type, seq: e.seq };
   if (e.type !== "tool.done") return e;
-  const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file");
+  const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file" && block.type !== "provider-raw");
   return { ...e, content };
 };
 ```
@@ -196,14 +285,15 @@ const forClient = (e: AgEvent): AgEvent => {
 `ext.openai.dropped-call` holds a tool result that arrived after a handoff had
 released its call, images and files included. The code also takes out the screenshots
 of a computer tool, which can show anything on the screen, and generated images: both
-are `file` blocks in a `tool.done`. It empties every `ext.openai.unparsed` event, not
-only those of tool results. It leaves text alone:
+are `image` blocks in a `tool.done`. A `provider-raw` block holds a part of a kind that this package doesn't know
+yet, so it can be a picture, too. The code leaves text alone:
 a picture that a function tool returns as base64 text, and a URL or a file the SDK
 turned into text, still reach clients. Change what the tool returns.
 
 To show a screenshot, build its URL from the block's `source`. 1.0.0-rc.1 and the 0.x
 versions before 0.12.20 put a whole `data:` URL in `source.data`, so stored events can
-hold either form. This reads both:
+hold either form. Versions before this one stored a screenshot and a generated image as a `file` block whose `source.mediaType` begins with
+`image/`: show such a block as a picture, too. This reads both forms of `source.data`:
 
 ```ts
 const pictureUrl = (source: { mediaType: string; data: string }): string =>
@@ -236,21 +326,23 @@ SDK's own result (`stream.finalOutput` or `stream.history`), remove that: your u
 would see each answer twice. Full reasoning reaches clients too: see "Reasoning text".
 The `error` event with the code `unsupported_model_stream`, which 1.0.0-rc.17, 1.0.0-rc.18
 and 0.12 versions from 0.12.18 send for such a reply, is no longer sent: remove code that
-waits for it. A reply that is cut closes its turn as `aborted`; one cut before anything of it
-arrived leaves no event.
+waits for it. A run whose last reply is cut closes its turn as `aborted`; a reply cut before anything of
+it arrived leaves no event, unless you report the stop.
 
 What differs from the Responses API:
-- **Reasoning comes after text that streamed,** as one block, because the SDK sends it when the
+- **Reasoning streams live from Chat Completions and the AI SDK adapter,** in its place before the text. Its block ends with
+  the reply. From a `Model` class of your own it comes after the text, as one block, because the SDK sends it only when the
   reply is complete. It is usually the full reasoning: see "Reasoning text".
-- **Tool arguments arrive whole,** in `tool.args.assembled`, with no deltas.
+- **Text after a second piece of reasoning** joins the text before it, in one block.
+- **Tool arguments arrive whole,** in `tool.args.assembled`, with no deltas, when the reply is complete.
 - **The finish reason** is read from the Chat Completions chunk or the adapter's
   `finish` part. For a `Model` class of your own it is `"unknown"`, also when the reply
   was cut short.
 - **Usage is absent when every count is zero.** That is what the SDK reports when the
   provider sent none.
-- **A reply cut at the token limit** closes as `success` with the finish reason
-  `"token_limit"`. On the Responses API it closes as an error with the code
-  `max_output_tokens`.
+- **A reply cut at the token limit** ends its turn as `success` with the finish reason
+  `"token_limit"`, if the run ends there. On the Responses API the outcome is `error` with the code
+  `max_output_tokens`, and the finish reason is the same. So read the finish reason to know that a reply was cut.
 - **Ids are this package's own.** The SDK can give a message and a tool call the same
   id, and every reply the id `FAKE_ID`. Tool calls keep their `callId`, but for one that
   is empty or already used in this run: that call gets an id of its own, and its result
@@ -264,7 +356,8 @@ What differs from the Responses API:
   So call ids must be unique in a conversation for approvals to work. Current SDK versions
   reject an empty one, and most ids repeated within a run.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
-  arguments) shows as a call with no result, and its turn closes as `aborted`.
+  arguments) shows as a call with no result. Without your word on the end of the run, its turn
+  closes as `aborted`.
 - **`providerData` on these items is not carried,** apart from encrypted reasoning and the
   annotations of a text.
   It can hold a signature the provider wants back on the next request, so continue a
@@ -272,12 +365,11 @@ What differs from the Responses API:
 
 Each reply is mapped from one source, chosen by what arrives first. If you filter or
 reorder the stream and a Responses event comes after its reply was started from the
-SDK's events, it is only named, in an `ext.openai.unparsed` event
-(`{name: "late-response-event", event}`). The same happens to a Responses reply when
+SDK's events, it leaves only a short notice (`reason: "unplaced"`). The same happens to a Responses reply when
 the first event of it that you push is one of the SDK's own. The reply then has this
 package's ids, no deltas for tool arguments and the finish reason `"unknown"`. So push
 every event, in order, from the start. An error inside an AI SDK stream is only
-named there (`{name: "ai-sdk-error"}`): the SDK throws it to you, and it can hold the
+named there (`reason: "other"`, `name: "error"`): the SDK throws it to you, and it can hold the
 request.
 
 ## Reasoning text
@@ -285,9 +377,10 @@ request.
 **Full reasoning is sent to clients by default.** It can quote your system prompt, tool
 results and user data. The filter below keeps it back.
 
-A reasoning block holds the model's summary when there is one. A model that sends
+A reasoning block holds the model's summary when there is one, and it comes as the model writes
+it. (Before, it came whole at the end of the reply.) A model that sends
 no summary but its full reasoning (`reasoning.content`) has that as the block's
-text, and it is marked: each `reasoning.delta` and the stored block have
+text, on the Responses API at the end of the reply, and it is marked: each `reasoning.delta` and the stored block have
 `providerMetadata.reasoningText` set to `"full"`.
 
 On the Responses API, a finished reply's reasoning item with no id, or with the id of an
@@ -305,37 +398,88 @@ const forClients = (ev: AgEvent): AgEvent => {
 
 Every delta that holds full reasoning has the mark, so the check holds on a live stream.
 The AI SDK adapter does not say whether its text is a summary, so there it is always
-marked. An `ext.openai.unparsed` event can hold reasoning without the mark: empty those
-too, as "Images and files in tool results" shows. Don't drop the event:
+marked. With `carryOriginal` on, an `ext.openai.unparsed` event can hold reasoning without the
+mark: empty those too, as "Images and files in tool results" shows. Don't drop the event:
 `seq` must stay without gaps. Hiding the text in the client is too late: it has been
 sent.
 
 With both a summary and the full text, the block holds the summary, and
 `providerMetadata.reasoningText` is `"omitted"`. A block has one of the two values,
-or neither, and it never changes. It is for your code: don't send it to a provider. The
-key is this package's own, not one OpenAI sends: the keys this package adds are at the
-top level of `providerMetadata`, and no field of the provider's reasoning item is
-copied there.
+or neither, and it never changes. This package writes the mark itself. Read it on your server
+only, not in a client, and don't send it to a provider. A later version gives it a place of its
+own. No field of the provider's reasoning item is in `providerMetadata`.
 
-## Output this package does not know
+## What this package can't read
 
-OpenAI adds new kinds of output, and some have no counterpart in the SDK's stream, such as
-a `custom_tool_call`. Such an item is named in an `ext.openai.unparsed` event with
-`name: "output-item"` and its `itemType`, or `name: "content-part"` and its `partType` for
-a part of a message. For these, the content is not sent, since it can be private. If your
-app needs it, read it from the SDK's own events on your server.
+OpenAI and the SDK add new kinds of events and output. One that this package doesn't know, can't
+use or gets too late leaves a short notice in the stream, and nothing of itself:
 
-An event that comes too late is only named as well: `late-response-event` (see "Models that are
-not on the Responses API") and `native-after-stop` (see "When you stop a run"). OpenAI repeats
-your request's settings in its events, your instructions and tools too.
+```json
+{ "type": "ext.openai.unparsed", "seq": 12, "unit": "part", "reason": "unknown", "name": "custom_tool_call" }
+```
 
-**With models that are not on the Responses API, a message part of another kind is sent with
-its content,** for example audio and its transcript: `name: "response_done"` and the `part`.
-So are the SDK's events that this package does not know. **With every model, a tool call's
-arguments that are not valid JSON** are sent there as they came. If your clients must not see
-that, empty `ext.openai.unparsed` events on your server, before they go out: keep only their
-`type` and `seq`. Don't drop them: a missing event leaves a gap in `seq`, and the client
-stops updating.
+- **`unit`** says what it was: an `event`, a `part` of one (an output item, a part of a message, or
+  a part of a tool's result that can't be used), or a `member`.
+- **`reason`** says why: `unknown` (a new kind), `malformed` (a known kind with a value that can't
+  be used, such as arguments that are no JSON), `unplaced` (it came late or twice, or what it
+  answers is missing), or `other`.
+- **`name`** is its kind, if that is one short word. Treat it as text from outside.
+
+Read the content from the SDK's own events on your server. **To send it to your clients too, turn
+it on:**
+
+```ts
+import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+
+const n = createOpenaiNormalizer({ carryOriginal: true });
+```
+
+The notice then has the original in `native`. That can be private: audio and its transcript, or a
+tool's arguments. Still left out are credentials, the settings of a server, what "What stays
+out unless you ask for it" names, a failure's reason, and what OpenAI repeats of your request:
+your instructions, tools and settings. `partial: true` says that something is missing.
+
+**A part of a new kind in a tool's result leaves no notice: it goes out whole,** as a `provider-raw` block in its place in the
+result. **Nothing is taken out of it, no password and no key,** just as with a tool's texts and data: the SDK doesn't say whether your own
+tool or a server that you connected returned it. So such a server can put anything in front of your clients. If a result can hold what
+they shouldn't see, take these blocks out on your server. If the tool failed (the SDK calls its result incomplete, or your `customDataExtractor` says
+`isError: true`), credentials, known forms of keys, a server's settings and a failure's reason are left out. **With the SDK of today you won't
+see such a block:** it turns a new kind of part from your own tool into text, which goes out like any other text of a tool, and its MCP
+client refuses the whole result of a server that sends one.
+
+**Some kinds leave no notice, because this package knows them and leaves them out.** They are in
+`OPENAI_NOT_CARRIED`, which this package exports; so are the raw parts of an AI SDK model and the chunks of a Chat Completions
+model, whose content the SDK sends in its own events. What they hold comes with another event. Two are
+different: **audio** and **the input of a custom tool call** are not passed on, and nothing in
+our stream says so. Read them from the SDK's events.
+
+**One value is left out of an event that is read, without a notice:** the probabilities of a text's
+tokens (`logprobs`), which the API sends if you ask for them. Read them from the SDK's events.
+
+**Some objects of OpenAI or the SDK are passed on inside our events:** the sources of a web search, the hits of
+a file search, what a program gave, an annotation without a citation of ours, accepted safety checks, who
+called a tool, the late result of a call that a handoff gave up, the token counts that have no field of ours, the notice
+of a blocked reply, what a model asked a built-in tool for, and the entries of a shell result. Of these you get the members that this
+package knows. A new one is missing there, and a notice with `unit: "member"` tells its name, once in a run. With `carryOriginal` it stays in its place, without known forms of keys.
+A hit's own `attributes` go out whole: they are yours.
+
+- **Our recordings hold only two of these kinds,** token counts and what a web search was asked for, so the lists rest on the types
+  of the API and the SDK.
+  OpenAI can send a member before its types have it.
+- **For the next request, keep the SDK's own `history`.** Our events are for clients. The SDK sends these objects
+  back to OpenAI with every member, so a request that you build from our events lacks the ones that are only named.
+
+**Some values are sent as they came, each in an event of its own** (`OPENAI_CARRIED` has this list):
+
+| Event | What it holds |
+| --- | --- |
+| `ext.openai.usage-details` | token counts that have no field of ours, and under `raw.tool_usage` what OpenAI's own tools used beside the reply: the tokens of pictures (`image_gen`) and the web searches that it bills (`web_search.num_requests`). A tool that used nothing is left out |
+| `ext.openai.error` | an error event of the stream, by the rule for failures |
+| `ext.openai.dropped-call` | a call that a handoff gave up, and its result if one came later |
+| `ext.openai.late-message`, `late-citations`, `late-phase`, `late-reasoning` | a part of a reply that came after its message had ended |
+
+**If a client must not see one of these, empty the event** on your server: keep only its `type` and
+`seq`. Don't drop it: a missing event leaves a gap in `seq`, and the client stops updating.
 
 ## When part of an event can't be read
 
@@ -372,22 +516,26 @@ import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 const n = createOpenaiNormalizer({ carryErrorText: true });
 ```
 
+- **A copy of such a reason is replaced, too,** with `REQUEST_FAILED`: a text that is equal to it, in the same event or a later one of the
+  run, in what this package passes on without reading it. That is `_meta`, `providerMetadata`, an `ext.openai.*` event, and an original that you asked for. **A `_meta` from your `customDataExtractor` counts as well,**
+  since nobody can tell whether you or a server wrote it: so a value of your own that is equal to such a reason becomes the fixed text. **A text in the form of a code
+  stays:** up to 24 letters, digits, `_` and `-`, such as `failed`, if it's no known form of a key. A longer text that only contains the reason
+  stays as well, and so does what the model says or a tool gives, also a part of a new kind. The package keeps the last 1,000 reasons of a run, up to
+  4,000,000 characters in all. A copy of an older one goes out. What went out before the failure was known stays as it went.
 - **These always go out,** also without known forms of keys: your own text in a `__host_error__`,
   the answer of a hosted MCP server's own tool that failed, the output of a shell command that
   failed, what a program that OpenAI runs printed before it failed, a function's result that the SDK marks as cut
-  short, and why a shell or patch call was refused.
+  short or your app marks as failed, with the `structuredContent` and `_meta` beside it, and why a shell or patch call was refused.
 - **A shell or patch tool of yours that reports a failure itself** can look like one that threw: a
   patch result with the status `failed`, or a single shell entry with no output and
   `exitCode: null`. Then clients get the fixed text too.
-- **`providerMetadata.error` of a hosted call** holds only short facts, such as `type` and `code`.
+- **`providerMetadata.error` of a hosted call** holds short facts, such as `type` and `code`, and the fixed text in place of its `message`.
 - **A code** goes out only when it is a short name without spaces, also your own in a
   `__host_error__`.
-- **An event or item that this package does not know** goes through core's `publicNative`: an error in it
-  keeps its name and its codes, and members such as `authorization`, `apiKey` or `password` are left out.
-  They are left out of everything else that is carried as it came, too: annotations, the
-  details of a usage, the input of a hosted, shell, patch or computer call.
-- **A new member of such an object,** one that this package doesn't know, goes out without known forms of keys.
-  What a model, a tool or your app wrote goes out as it is.
+- **Members such as `authorization`, `apiKey` or `password` are left out** of everything that is
+  carried as it came: annotations, the details of a usage, the input of a hosted, shell, patch or
+  computer call, and an original that you asked for with `carryOriginal`. An original has no text
+  of ours in place of its own reason either: without `carryErrorText` the reason is missing there.
 - **An `Error` that you push as a `__host_error__`** (`Object.assign(error, { type, code })`) counts as
   the error that was thrown: clients get its code and the fixed text. Push a plain object with
   your own text instead.
@@ -396,6 +544,64 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
   tool failed. Write that text for your clients too.
 - **What this can't catch:** a secret with no known form, in a text that goes out.
 
+## What stays out unless you ask for it
+
+| Option | What it lets out |
+| --- | --- |
+| `carryCost` | what a reply cost, when a provider reports it, as `usage.costUsd` |
+| `carryToolList` | the tools that a hosted MCP server lists and that a tool search finds, with their descriptions, as `data` blocks of that call's result. Without it, a search gives only the names of the tools it found, as a list of texts in its block `tool_search_results`; an empty list means that it found none |
+
+```ts
+import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+
+const n = createOpenaiNormalizer({ carryCost: true, carryToolList: true });
+```
+
+- **An option is for every client of the stream.** If only your server needs a value, leave the
+  option off and read the value from the SDK.
+- **If your server takes a reply's cost from our events,** for a bill or a limit, it no longer finds
+  it. Read `usage.cost` from OpenAI's `response.completed` event in
+  the SDK's stream, or turn `carryCost` on. The SDK's own `usage` doesn't have it.
+- **The tokens are always sent,** and so is a `costUsd` that your app puts into a `__host_error__`, if no reply of the turn had finished (see "When a reply fails while it streams").
+- **The call stays:** a client still sees that a server was asked for its tools, or that a search
+  ran, and whether it worked.
+- **To continue a conversation, use the SDK's `history`,** not our events: it has the lists.
+- **`carryErrorText` and `carryOriginal`** are for the reasons of failures and for what this package
+  can't read. They have sections of their own.
+- **The other packages' options are accepted too:** `carryAccountState`, `carrySessionSettings`,
+  `carryAgentInstructions`, `carryDiagnostics` and `carrySummary` do nothing here, because the SDK's
+  stream has none of that: OpenAI's summary of earlier messages comes encrypted. Another name that begins with `carry` throws an `UnsupportedOptionError`.
+
+## The checked answer of a run
+
+With an `outputType`, the SDK checks the answer against your schema. Its stream has only the text, so
+tell the normalizer when the run has returned:
+
+```ts
+import { createOpenaiNormalizer, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+
+const n = createOpenaiNormalizer({ hostCompletion: true });
+const stream = await run(agent, history, { stream: true });
+try {
+  for await (const event of stream) agEvents.push(...n.push(event));
+  await stream.completed;
+  if (!stream.cancelled) agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
+} catch {
+  agEvents.push(...n.push({ type: "__host_error__", code: "run_failed", message: "The run failed." }));
+}
+agEvents.push(...n.flush());
+```
+
+The value is in `outcome.result` of the turn. Its text stays in the message. If the answer doesn't
+fit your schema, the run throws, and the turn closes as failed.
+
+**`hostCompletion: true` turns the package's guess off:** the turn stays open until you push one of the
+two reports, so **push one at the end of each run.** Without one, `flush()` closes the turn as cut off.
+Your report counts without the option too, but then the turn may have been closed on the guess
+already, and an error after that gets a turn of its own. For a run that waits for an approval you can
+push the report all the same: the turn closes as `paused`. For a run that you stopped, see the next
+section.
+
 ## When you stop a run
 
 If you abort a run (`signal`), the SDK's stream just ends, as it does when a connection
@@ -403,9 +609,11 @@ is lost, and the turn closes as `aborted` with the reason `stream-truncated`. On
 know that it was a stop. Say so before `flush()`:
 
 ```ts
+import { OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+
 for await (const native of stream) agEvents.push(...n.push(native));
 await stream.completed;
-if (stream.cancelled) agEvents.push(...n.push({ type: "__host_cancelled__" }));
+agEvents.push(...n.push(stream.cancelled ? { type: "__host_cancelled__" } : { type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
 agEvents.push(...n.flush());
 ```
 
@@ -413,15 +621,76 @@ The open turn then closes as `aborted` with the reason `cancelled`. It means tha
 code stopped the run: `stream.cancelled` is also true when your own timeout did.
 
 - **A tool that had not answered** gets no result.
-- **A turn that waits for an approval** still closes as `paused`, because you can resume
-  the saved run with an answer. If the request should be gone, decline it.
-- **If every turn has already closed,** a stop changes nothing.
+- **A turn that waits for an approval** still closes as `paused`: the run had paused before your stop. The request
+  is over all the same. Delete the saved run, and refuse a later answer (see "Answering an approval"). A question that your server has
+  reported (`OPENAI_HOST_ASK`) ends with the stop, and also with a run that fails.
+- **If the turn has already closed,** a stop changes nothing.
+- **If nothing of the run has come yet,** the stop gives a turn that opens and closes as `aborted`. A resumed run is silent while
+  its approved calls work, so its clients learn only this way that it was stopped. This package can't tell a run that is silent from
+  one that never began: **push a stop only for a run that you started.**
 - **Push it once, last.** With a `__host_error__` too, the first of the two decides. But an error
-  after a stop that found every turn closed still gets its turn, as a run can be stopped
-  and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none: it is only named, in an
-  `ext.openai.unparsed` event (`{name: "native-after-stop", event}`).
+  after a stop that found the turn closed still gets a turn, as a run can be stopped
+  and also fail (at a guardrail, for example). An SDK event that you push after it opens no turn and closes none: it leaves
+  a short notice (`reason: "unplaced"`).
+
+## An error that you report after the turn has closed
+
+Report an error only for a run whose turn is still open; the first example does it so. This is what a `__host_error__` gives
+otherwise:
+
+| The turn has closed | Your error then |
+| --- | --- |
+| as `error`, because the stream itself told of it | a second turn that opens and closes with your error |
+| as `paused` | the same: the paused turn and its questions stay |
+| as `success`, or as `aborted` after `flush()` | the same |
+| as `aborted`, because you reported a stop | nothing |
+| with an earlier `__host_error__` of yours | nothing but a short notice |
+
+## When a run reaches its step limit
+
+**With a handler for the limit** (`errorHandlers.maxTurns`), the handler's answer is the last message
+of the turn. No model wrote it, so the message names no model, and its text has
+`providerMetadata.type: "synthesized"`. **Report the end of the run** (see "The checked answer of a
+run"): without that the answer is there, but the turn reads as cut off. An answer that the handler
+keeps out of the history (`includeInHistory: false`) can be missing from the SDK's stream: with 0.25.0
+it is only in `stream.finalOutput`.
+
+The same goes for the answers of `errorHandlers.modelRefusal` and `errorHandlers.invalidFinalOutput`.
+For the second one, `hostCompletion: true` matters too: without it the turn has closed on the model's
+own answer by then, and the handler's gets a turn of its own.
+
+**Without a handler,** the SDK throws a `MaxTurnsExceededError`. Push a `__host_error__` with the code `step_limit`,
+so that the turn closes with it and clients see why there is no answer. All packages use that code; this one can't set it by
+itself, because no event of the SDK's stream names the limit:
+
+```ts
+import { MaxTurnsExceededError } from "@openai/agents";
+
+const failure = (err: unknown) =>
+  err instanceof MaxTurnsExceededError
+    ? { type: "__host_error__", code: "step_limit", message: "The assistant stopped at its step limit." }
+    : { type: "__host_error__", code: "run_failed", message: "The run failed." };
+```
+
+## When a reply is cut
+
+**The turn's finish reason says it:** `"token_limit"` for the length limit, `"safety_blocked"` for a filter. If the
+run goes on after a cut reply, the turn has the finish reason of its last reply, and nothing says that an earlier
+one was cut.
+
+**You need not report the SDK's error about such a reply.** If you do:
+- the turn closed at the cut already: your error gets a turn of its own, after it;
+- the turn still waits for a call of the cut reply: it closes once, with that finish reason and your `code` and
+  `message`.
+
+**If a tool pays, deletes, sends or changes something,** make its arguments required, give them no default
+values, and let the tool itself refuse a call that lacks one. What a person is shown for approval can be less than
+the model meant.
 
 ## Before you update the Agents SDK
+
+This package needs `@openai/agents` 0.21.0 or later: an older one can't read the token counts that
+OpenAI's service sends now, and a streamed run fails at the end of a reply.
 
 **Finish or drop open approvals before you update `@openai/agents` to 0.19.0 or later.** A
 run that was paused with an SDK before 0.19.0 can't be resumed with 0.19.0 or later: the SDK
@@ -441,9 +710,12 @@ reason `stream-truncated`. To show it as an error, catch the SDK's error and pus
 own before `flush()`:
 
 ```ts
+import { OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+
 try {
   for await (const native of stream) agEvents.push(...n.push(native));
   await stream.completed;
+  agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
 } catch {
   agEvents.push(...n.push({
     type: "__host_error__",
@@ -454,19 +726,25 @@ try {
 agEvents.push(...n.flush());
 ```
 
-The open turn then closes with `turn.error`, and the text that had streamed stays.
+The open turn then closes with `turn.error`, and the text that had streamed stays. The replies' usage
+is on that turn already, so give `usage` in your error only for work that the stream didn't show, such as a reply that broke
+off: it is added. **A count that not every finished reply reported is left out, also if your report has it,** since a part would read as
+the whole. OpenAI's replies tell no cost, so a `costUsd` of yours goes out only if no reply had finished. Without a `totalTokens` in
+your report the turn has none either.
 
 **Write the message yourself, never pass on the message of the error that was thrown.** It is your
 text, so it goes to your clients, and the SDK's can quote the request.
 
 **When the API itself reports the failure** (`response.failed`), the turn has already
-closed as an error, with the API's code and message. Your error then gets a turn of its
-own. To avoid two, push yours only when no `turn.error` has gone out for this run.
+closed as an error, with the API's code and message. An error that you push then gets a turn of its own, after it. So your
+clients see two failed turns for one failure. **To avoid that, leave your report out** if a `turn.error` or `turn.done`
+that `push()` gave you says already that the run failed, as `saidWhy()` in the first example under "Usage" does. **But a guardrail
+that trips beside a failed reply** is another failure: report that one. A second error of your own adds nothing.
 
-**Known limit, with `@openai/agents` 0.17.0 and older:** a reply that is cut off at the token
-limit can still hold a complete function call, and the SDK runs it. But the turn has already
-closed with `turn.error`, and when the call's result arrives, the client stops updating.
-Update the SDK to 0.17.1 or later: it ends such a run with an error instead.
+**What the SDK's stream still brings after your error opens nothing:** each event leaves a short notice (`reason: "unplaced"`).
+
+**A very long run** survives two events that can't be read; `createOpenaiNormalizer({ spares: 5 })` makes
+it five. See "Very long runs" in the README of `@silverprotocol/core`.
 
 ## Answering an approval
 
@@ -484,10 +762,16 @@ it is then the same, but the request is another one.
 - **Before it runs, compare its tool and arguments with what the user was shown.** Take what
   will run from the saved call, not from the card. If they differ, and the user did not edit
   them, ask again.
-- **Remove the open request from your store before the call runs,** in one step that only
-  one server can win. Otherwise the same yes can run the call twice, for example after a
-  restart. If the server stops after that step, the yes is used up, and your app can't tell
-  whether the call ran: check that first, then ask again if it did not.
+- **Before the call runs, your store must no longer hold the request as open.** Remove it, or
+  replace it with what this package gives you for that, in one step that only one server can
+  win: do it only if your record is still the open request, and check that it succeeded. A
+  plain overwrite lets two servers run the same call. Without this step, the same yes can run
+  the call twice after a restart, and the package can't protect you from that.
+- **If the server stops after that step, first check whether the call ran.** If you can't tell,
+  don't ask again as if nothing had happened: tell the person that it may already have run.
+- With `answers()`, replace it: save the state's text from after the answers. By hand, as in
+  the example below, remove it. The yes is then used up: ask again only if the call did not
+  run.
 - **An answer that finds no open request runs nothing.** When a pause is over, delete what
   is left of it, its answers too.
 - **Check who answers.** An answer counts only when your server has checked that this
@@ -516,7 +800,33 @@ it is then the same, but the request is another one.
 - **Answers that you have stored so far:** delete those that are not tied to one pause, and
   ask again for requests that are still open.
 
+### What the SDK can take
+
+| | With the OpenAI Agents SDK |
+| --- | --- |
+| **Where the open requests stand** | In the run's state: `stream.interruptions`, or the state that you saved with `stream.state.toString()`. `createOpenaiInput().openAsks(state)` lists them all, also those inside an agent that is used as a tool. |
+| **Several requests at once** | Possible. Give all answers to `answers()` in one call; it refuses a set that isn't complete, and nothing runs. |
+| **Requests that can't be answered in one call** | None. The one exception are two requests with the same id: `answers()` gives both a no. |
+| **A message while a request waits** | The paused run can't take it before the answers. A new run over `stream.history` works, but the model then doesn't see the call that waits, and the request stays open in the saved state. |
+| **A message beside the answers** | Possible: `{ answers, messages }`. The model reads it after the results. |
+| **A run that ends without a result for an approved call** | Possible: if a tool with `errorFunction: null` throws, or somebody stops the run, the result of another call that has already run can be missing. |
+| **What a message can hold** | Text, pictures, files and documents. A link or a file id only if `allowSource` says yes. Sound and film are left out and named in `notApplied`. |
+
+**After a run that failed or was stopped, ask `openAsks()` before you go on.** An approved call can have run although no result of
+it is there. Then the converter lists it as open and "may have run", and an answer through the converter does not run it again. If your
+app has the call's result, give it as `finished`; else name the call in `started`.
+
+- **Save the run's state again after a run that failed or was stopped,** not only before the answers: the older state doesn't have
+  the results. If the request to the model failed, or somebody stopped the run, the new state has them, and you can go on with it.
+- **If a tool with `errorFunction: null` ended the run, the new state doesn't have them.** Don't go on with it directly, or the SDK
+  can run the approved calls a second time. Answer through the converter instead.
+- **A resumed run is silent while its approved calls work.** If you stop it then, report the stop: clients get a turn that is
+  `aborted`. Without your report they get nothing.
+
 ### With the OpenAI Agents SDK
+
+**Which questions are open is in `stream.interruptions`, never in the events alone.** A turn that
+closes as `paused` can name fewer than wait (see "When an approval is not in the stream").
 
 Save the run's state when it pauses, and answer that state. It holds the calls themselves:
 
@@ -547,6 +857,8 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 }
 ```
 
+- **Tools wrapped with `editable()` or `clientTool()`** can't be approved like this: their call doesn't
+  run, and the run fails. Answer them with `answers()`, see "From an AgJSON input to the SDK's calls".
 - **A client's message:** build the input yourself, with the history from your own store:
   `run(agent, [...history, { role: "user", content: text }], { stream: true })`. Pass only
   the text: also an ordinary user message from a client can carry more than its text.
@@ -575,8 +887,8 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
 - **Remove the pause before you call `run`:** the SDK runs the tools again if the same state is
   resumed twice.
 - **A request without an answer keeps waiting.** The next section shows how to show it again.
-- **An edited input is not supported by the SDK.** Reject the call, or let your tool read the
-  edited input from the run's context.
+- **A person can change the arguments only of a tool that you wrap with `editable()`:** see "Changed arguments, and
+  tools that a client runs". The SDK itself takes a yes or a no. For any other tool don't offer the change.
 
 ### Stop while a request is open
 
@@ -649,64 +961,261 @@ const toShow = (paused: Awaited<ReturnType<typeof start>>) => {
 - **Start every run of such an agent with this `context`,** beside your own members. Without
   it, the run fails before it asks.
 - **Use a plain object for `values`, not a `Map`.** A `Map` doesn't survive in the saved state.
-- **Before `@openai/agents` 0.19.0,** the SDK gives `needsApproval` the values before the
-  schema. The tool then refuses every call that the schema changes.
 - **A default that changes,** such as the current time, is computed again when the tool runs.
   The tool refuses that call too.
 - The state now holds these values. It stays on your server, like the rest of it.
 
+## From an AgJSON input to the SDK's calls
+
+`createOpenaiInput` turns what a client sends into what the SDK takes. It starts no run and stores
+nothing: your app does both, and it also decides who may send what.
+
+```ts
+import { createOpenaiInput } from "@silverprotocol/openai-agents";
+
+const convert = createOpenaiInput({ allowSource: mayUse });
+
+// A new message.
+const { native: messages, notApplied } = convert.messages(input.messages);
+const stream = await run(agent, [...history, ...messages], { stream: true });
+
+// Every question of a pause has its answer. `saved` is the text of the SDK's state, `given` the inputs
+// that your clients sent for this pause, each of them whole. `inputIds` you saved with the state: the ids of
+// the inputs whose run paused. `started` is yours to say: the keys of calls that may have run before your
+// server stopped. Usually it is empty.
+const { native: state, report } = convert.answers(await RunState.fromString(agent, saved), given, { started, inputIds });
+for (const event of report) agEvents.push(...n.push(event)); // `n`: the normalizer of the resumed run
+// In place of `saved`, until the run has ended: this text knows who has a yes. `keep` is your own. It has
+// to throw if another server has saved here since you loaded `saved`.
+await keep(state.toString());
+const resumed = await run(agent, state, { stream: true });
+```
+
+- **Save the ids of the inputs whose run paused with the state, and give them in `inputIds`.** They are the `inputIds` of the
+  paused turn. The SDK's text has no place for them. An answer counts only if its input names one of them in
+  `forInputId`:
+
+  | The input with the answer | What happens |
+  | --- | --- |
+  | names one of them | it counts |
+  | names another input, for example of an earlier pause | refused as `not-open` |
+  | has no `forInputId`, an empty one, or one that is no text | refused as `malformed`. An input whose lists are empty answers nothing and needs to name none |
+
+  **If you give no `inputIds`, every yes is refused as `not-open`,** and so is a client's result: nobody can tell for which
+  pause it was meant. A no still counts.
+- **A run that you saved without these ids can only be refused.** If your own records say which input it was for, add that
+  input's id to the stored run, and a yes counts again. **Never take the id from the answer itself:** then every answer would fit.
+- **An input that brings answers starts the run that goes on.** If that run pauses again, save the id of this input with the new
+  pause, or of all of them if there were several. After `askAgain()`, save the ids that you put on the turn with the new question.
+- **Resume the very object that `answers()` gave back.** What the answers bring, such as changed
+  arguments, isn't in the saved text.
+- **After `answers()`, save the state's text again before you resume, in place of the first one.** It
+  knows which calls have their yes. If the server stops before the run has ended, load that text:
+  `openAsks()` gives such a call with `mayHaveRun: true`, and `answers()` refuses the set until you say
+  what became of it, by its key. No answer of a client counts for it, so don't show it as a question.
+  When the run has failed or was stopped, save `resumed.state.toString()` in its place (see "What the SDK can take").
+
+  | You say | What happens |
+  | --- | --- |
+  | `started`: you don't know | it never runs again, and the model reads that nobody knows its result |
+  | `finished`: you have saved its result | the model reads that result. For function calls only |
+
+- **If your own record says that the call had not begun, ask the person again** with `askAgain()`. The old yes
+  is not used: only a yes to the new question runs the call. So write down that a call begins before it does.
+
+  ```ts
+  const { native, report: asked } = convert.askAgain(await RunState.fromString(agent, saved), [key]); // no run starts
+  await keep(native.toString()); // before you show anything
+  for (const event of asked) agEvents.push(...n.push(event)); // `n`: a new normalizer
+  agEvents.push(...n.flush()); // a paused turn with the new question
+  ```
+
+  If the server stops before a client has the question, name the new key: `report` then shows the same question
+  again. Each time, take a new normalizer, and don't give it an `invokeId` that you have used: a client that has
+  the first turn takes nothing more for it.
+
+  For a plain no, ask again first and then name the new key in `deny`.
+- **Beside `answers()` and `askAgain()`, never call `state.approve()` yourself, and never load an older saved
+  text.** The SDK keeps a yes by the id of the call and can't tell an old one from a new one, so the tool can run
+  once more. Only your store can know that a text is an older one. A tool wrapped with `editable()` or
+  `clientTool()` doesn't run in either case; the run fails.
+- **Let your store count its saves, and compare that number,** not the text: "replace it if it is still
+  number 3". The new text can be the same as the old one, for example when every request already had its no.
+- **When the person writes something new meanwhile,** put the message beside your word on that call:
+  `answers(state, [{ messages }], { started, inputIds })`. A new run with an older history would work too, but the
+  call isn't in there. The model then doesn't hear of it, and can ask for the same thing again.
+- **The text from before the answers can't know that.** If you load that one after a restart, an empty
+  `started` is your word that no call had begun, and a second yes runs it again: a second mail, a second
+  payment.
+- **All answers or none.** The SDK runs an approved call as soon as the run is resumed. So
+  `answers()` throws an `AgInputRefusedError` while a question has no answer. What counts is the
+  SDK's own list, also for questions that its stream doesn't show. `check()` says for one person's
+  answers what is missing and what can't be applied. It never throws.
+- **Nothing has changed when it throws.** It also throws for an answer to a question that isn't open,
+  for a second one to the same question, and for changed arguments that can't be used: the original
+  never runs in their place.
+- **Two requests with one id both get a no,** and so does one without an id: no answer can say which
+  of them it means. To refuse one yourself, give its `key` from `openAsks()` in `deny`, beside `started`.
+- **`report` says which calls were refused.** Push it before the resumed run's events: a refusal in
+  your own words closes as `denied` only with it. If you refuse a call yourself with
+  `state.reject(item, { message })`, push `{ type: OPENAI_HOST_DENIED, toolCallId }`.
+- **`notApplied` names what was left out,** with its place in the input: sound, film, and a kind of
+  block that a user's message can't have.
+- **A link or a file id is left out unless `allowSource` says yes.** OpenAI's servers fetch a link, and
+  a file id can name another person's file in your account.
+- **A message beside the answers** goes along (`{ answers, messages }`). The model reads it after the
+  results.
+- **A message into a running run** is `stream.state.addInput([...messages])`. The next model call reads
+  it. If none comes, nothing reads it, and no error says so. So when the run has ended, failed or
+  stopped, look into `stream.state.pendingInput`: what is left there was never sent to the model.
+  After a normal end, start the next run with it. If you resume the saved state of a run that failed
+  or was stopped, the SDK sends it itself: don't add it a second time.
+- **To stop a run,** abort the `signal` that you gave to `run()`, and see "When you stop a run". While
+  a question waits, no run is active: delete the saved state, and refuse its requests.
+- **Thinking has no switch of its own in the SDK.** `reasoning: { mode: "disabled" }` becomes the effort `none`, which older
+  reasoning models refuse. `mode: "enabled"` works together with an `effort`; alone it is named in `notApplied`.
+- **`settings()` gives what a `Runner` takes.** Say first which settings this sender may choose. It
+  leaves out the instructions and the tools: your agent has them.
+- **Resume a saved state once:** delete it first (see "Answering an approval"), or put the text from after
+  `answers()` in its place.
+
+### Changed arguments, and tools that a client runs
+
+The SDK can approve a call only as the model wrote it, and has no tool that a client runs. Wrap those
+tools:
+
+```ts
+import { Agent, tool } from "@openai/agents";
+import { clientTool, editable } from "@silverprotocol/openai-agents";
+import { z } from "zod";
+
+const args = z.object({ to: z.string(), subject: z.string() });
+const mail = tool({
+  name: "send_mail",
+  description: "Sends a mail.",
+  parameters: args,
+  needsApproval: true,
+  execute: async ({ to, subject }) => sendMail(to, subject),
+});
+const pick = tool({
+  name: "pick_date",
+  description: "Asks the user for a date.",
+  parameters: z.object({}),
+  needsApproval: true, // the run waits for the client
+  execute: async () => "", // never runs
+});
+
+const agent = new Agent({
+  name: "Assistant",
+  tools: [editable(mail, (changed) => args.strict().safeParse(changed).success), clientTool(pick)],
+});
+```
+
+- **`editable`:** a person's yes can carry changed arguments (`reply`). They go through the tool's own
+  schema. **But the tool's input guardrails see only the model's arguments, so your function is the one
+  other check on the changed ones:** put there what a guardrail would refuse. With a tool that isn't
+  wrapped, or if your function says no, a changed yes is refused as `edit-not-applicable`.
+- **`clientTool`:** the client's result goes into `given` as `{ forInputId, results }`. The model reads its text, or
+  its structured content if it has no text. A failure has no flag in the SDK, so it's only in the text.
+  A yes alone is refused: it's no result.
+- **A limit:** this package finds a paused run by a member of the SDK's state that the SDK doesn't
+  document (`_context`). It is there in 0.21.0 to 0.25.0. In a version without it, answers for wrapped
+  tools are refused as `not-offered`, and nothing runs.
+- **An answer belongs to the one pause it was given for,** also when another conversation has the same
+  call id or shares your `context`. While it waits there, no other run gets it.
+- **Resume right after `answers()`, in the same process.** What it brings isn't in the saved state. An
+  approved call of such a tool that has no answer in its own run doesn't run, and the run fails: this is
+  so if you called `state.approve()` yourself. After a restart such a call is one that may have run, like
+  any other (see above).
+
+**A provider's or framework's id is sent as it is.** Your server must never fetch, cancel or delete by
+an id that a client sent without checking that the id belongs to that client's conversation.
+
+### "Once" or "always"
+
+A person can choose how far a yes reaches. The three steps are the same in every framework package: see
+['"Once" or "always"' in the README of `@silverprotocol/core`](https://github.com/silverprotocol/typescript-sdk/blob/main/packages/core/README.md#once-or-always-the-modes-of-an-approval).
+In short: `grantModes` on `createOpenaiNormalizer()` names the modes, `createOpenaiInput({ grantModes: true })` takes the
+answer, and `answers()` gives back `granted`, from which your app stores its own rule.
+
+**With the OpenAI Agents SDK:**
+- **The SDK remembers nothing.** This package never uses its `alwaysApprove`: your app keeps the only rule. So the next
+  call of the tool asks again, unless your tool's `needsApproval` looks into your rules.
+- **Only a hosted MCP server has a `serverName`.** For your own tools and for the tools of a server in `mcpServers` it is
+  `undefined`. Two of those with one name can't be told apart: give them different names, or offer no "always".
+- **A request inside an agent used as a tool** gets no modes by itself, because the stream doesn't show its call. Name its tool
+  when you report it: `{ type: OPENAI_HOST_ASK, ask, toolName }`. For a question that is asked again after a restart,
+  `askAgain()` names it for you.
+
 ## When an approval is not in the stream
 
-Two kinds of paused runs send no request in the SDK's stream, so this package can't show
-one, and the open turn closes as `aborted` with the reason `stream-truncated`:
+Two kinds of paused runs send no request in the SDK's stream, so this package can't see one:
 
 - **an agent used as a tool** (`agent.asTool()`) waits for an approval of one of its own tools;
 - **a resumed run answered only some** of the approvals that were open.
 
-The run is only paused: `stream.interruptions` lists what waits. After `flush()`, add a
-paused turn of your own for the requests that were not shown:
+A request like this can also wait beside one that is shown. **So when the SDK's stream has ended, report
+each request that it lists,** before `flush()`:
 
 ```ts
-agEvents.push(...n.flush());
-const reducer = new Reducer(); // from @silverprotocol/core
-agEvents.forEach((ev) => reducer.push(ev));
-const shown = new Set(
-  reducer.result().turns.flatMap(({ outcome }) => (outcome?.type === "paused" ? outcome.asks.map((ask) => ask.askId) : [])),
-);
-const asks = stream.interruptions
-  .map(requestIdOf) // see "Answering an approval"
-  .map((callId) => ({ askId: `approval_${callId}`, kind: "approval" as const, toolCallId: callId }))
-  .filter((ask) => !shown.has(ask.askId));
-if (asks.length > 0) {
-  const turnId = `turn_${runId}_waiting`; // runId: yours, another one for each run
-  let seq = agEvents.at(-1)?.seq ?? -1; // of this run
-  agEvents.push(
-    { type: "turn.start", seq: ++seq, turnId, threadId },
-    ...asks.map((ask) => ({ type: "hitl.ask" as const, seq: ++seq, turnId, ...ask })),
-    { type: "turn.done", seq: ++seq, turnId, outcome: { type: "paused", asks }, finishReason: "paused" },
-  );
+import { OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+
+for (const item of stream.interruptions) {
+  const id = requestIdOf(item); // see "Answering an approval"
+  agEvents.push(...n.push({ type: OPENAI_HOST_ASK, ask: { askId: `approval_${id}`, kind: "approval", toolCallId: id } }));
 }
+agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput })); // only after the requests
+agEvents.push(...n.flush());
 ```
 
-- **`agEvents` holds the events of this run only,** and yours continue its `seq`.
-- **`shown` counts only the requests that a paused turn names.** In some versions of this
-  package, a restored run asks again for a hosted MCP request under another id, without a
-  `toolCallId`, and that turn looks cut off. The requests in `stream.interruptions` count.
-- **Give the turn an id of its own.** Naming the turn that has closed stops the fold.
-- **Keep the ask id as it is here:** `approval_` and the id of the call or request. The
-  package makes the same one for the approvals it shows, and you can match an answer to
-  it within its pause.
-- **The earlier turn stays `aborted`.** A client that shows every aborted turn as a failure
-  still shows one here; this version can't avoid that. To show how the run ended, use the
-  last turn.
-- An inner agent's call is not in the stream either: only your code knows the tool's name
-  and arguments (`interruption.name`, `interruption.arguments`). They can be private.
+The turn then closes as `paused` and names them all. Without this it closes as `aborted` with the reason
+`stream-truncated`, like a lost connection, or names only the requests that the stream has shown.
+
+- **Report the requests first, and then the end of the run.** The other way round, the turn can close
+  as a success, and the request gets a turn of its own.
+- **Use `hostCompletion: true` if your server reports questions.** Without it, the turn can have closed on the
+  model's last text before your question comes: then too the question gets a turn of its own.
+- **A question's `url` goes out only as a web address,** `http:` or `https:`, without a user name or a password in it. Any
+  other is left out, and `[removed]` stands wherever the question repeats it, for example in `message` or `metadata`. No other
+  address in the question goes out with a login in it. The question is asked all the same.
+- **The result of its call ends such a question** by itself, if you gave the call's id in `toolCallId`.
+- **If such a question is answered while the run goes on,** push `{ type: "__host_ask_end__", askId }`: the turn no
+  longer waits for it. An end that can't be read leaves the
+  sign described next, with the name `__host_ask_end__`; one that names no open question gives nothing.
+- **You can report every open request,** also those that the stream has shown: nobody is asked twice for one `askId`. A
+  question that nobody is asked leaves one sign, `ext.openai.unparsed` with `unit: "event"` and the name `__host_ask__`. Its
+  `reason` is `"malformed"` for one that is no question. It is `"unplaced"` for an `askId` that has been asked, for a call that
+  has its result, and after a run that failed or was stopped. **Look for it, and don't wait for an answer** to such a question,
+  but for one that the stream has shown.
+- **A question that you report while no run is open** gets a turn of its own, which closes as `paused`. If the run itself waits
+  in the question, set `duringRun: true` in the `ask`: then the turn is the run's, unless a run of this normalizer has ended
+  before.
+- **If a question has ended and no run follows,** push `OPENAI_HOST_COMPLETE` before `flush()`. Without it its turn closes as
+  `aborted`, like a cut stream.
+- **Take a new normalizer for each run.** One that has asked a question never asks it again. If a question still waits when
+  the next run starts, report it to that run's normalizer too: its turn then names the question as well.
+- **Two requests can share one id if an agent is used as a tool:** its own model gives its calls their ids, and your server
+  can't prevent that. The person then sees one question for two requests, and `answers()` gives both a no. If you call the
+  SDK's own `approve()` instead, you choose the item, and so which of the two runs.
+- **Keep the ask id as it is here:** `approval_` and the id of the call or request. This package makes
+  the same one for the approvals it shows, and you can match an answer to it within its pause.
+- **A client can't find the call of an agent used as a tool:** the inner call is not in the stream, so
+  the `toolCallId` names a call that the client has never seen. Only your code knows the tool's name
+  and arguments (`interruption.name`, `interruption.arguments`). You can put a sentence for the user into
+  the ask's `message`. Names and arguments can be private.
+- **A turn that you append yourself after `flush()`** still works, as earlier versions of this README
+  showed it. Use one of the two for a run, never both for one request.
+- **The one exception: a run that fails while a question that you reported is still open.** Its turn closes as an error and
+  names no question. Then append a paused turn with the question yourself after `flush()`: only there does a client that comes
+  later find it. A question that you
+  reported while no run was open needs none: its own turn has closed as `paused`.
 
 ## When a guardrail blocks a reply
 
-**A blocked reply's turn can still have the outcome `success`.** Check
-`turn.guardrails` for an entry with `passed: false` as well as `outcome`. A client
-that looks only at `outcome` shows the blocked reply as fine.
+**Use `hostCompletion: true` if you have guardrails** (see "The checked answer of a run"): then the turn
+of a blocked reply closes as an error. **Without it, that turn can have the outcome `success`:** the
+reply looked like the last one before the guardrail tripped. A client then has to check
+`turn.guardrails` for an entry with `passed: false` as well as `outcome`.
 
 The Agents SDK runs an output guardrail after the reply has streamed, and by
 default an input guardrail beside the model. When one trips, the SDK throws. Its
@@ -714,10 +1223,12 @@ stream says nothing, so the events can say it only if you pass the error in:
 
 ```ts
 import { InputGuardrailTripwireTriggered, OutputGuardrailTripwireTriggered } from "@openai/agents";
+import { OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 
 try {
   for await (const native of stream) agEvents.push(...n.push(native));
   await stream.completed;
+  agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
 } catch (err) {
   const output = err instanceof OutputGuardrailTripwireTriggered;
   if (!output && !(err instanceof InputGuardrailTripwireTriggered)) throw err;
@@ -731,10 +1242,10 @@ try {
 agEvents.push(...n.flush());
 ```
 
-The turn of the run's last reply then gets a `guardrail.result` event with
+The run's turn then gets a `guardrail.result` event with
 `passed: false` and `action: "terminate"`, and the error arrives as a `turn.error`:
-on a turn of its own when that reply had finished, on the reply's turn when it had
-not. If this run has no reply, both are on the turn opened for the error.
+on the same turn while that is open, on one of its own when the turn had closed.
+If this run has no reply, both are on the turn opened for the error.
 
 - **Write the message yourself.** The SDK's `err.message` can hold the guardrail's
   `outputInfo`, and clients would receive it. The package never sets the event's
@@ -755,7 +1266,7 @@ apps must keep blocked answers for audit.
 - It removes the whole message, a tool call in it included. A tool result stored as
   a message of its own stays, and needs its own `message.remove`.
 - It can't take back what a client has already shown.
-- The turn keeps its `success` outcome, its usage and its entry in `guardrails`.
+- The turn keeps its outcome, its usage and its entry in `guardrails`.
   Nothing on it says that a message was removed.
 
 ## For a client on an older schema
@@ -775,11 +1286,13 @@ package's own revision, so an older schema isn't served yet.**
 ## Ids across invokes
 
 Build one normalizer per invoke. The facet uses ids from the wire where it has
-them (`turn_<response id>`). Where it has to mint its own, it uses a per-invoke
+them: the turn has the id of the run's first response (`turn_<response id>`), and each reply's message
+the id of its own (`msg_turn_<response id>`). Where it has to mint its own, it uses a per-invoke
 stem, so ids stay unique when a host folds every invoke of a conversation into
 one reducer:
-- a response with no `response.created`, or a host error with no turn open,
-  gets a fallback turn `turn_<stem>_<n>`;
+- a response with no `response.created`, a host error with no turn open, and a handler's
+  answer after the turn has closed get a fallback `turn_<stem>_<n>`;
+- a handler's answer is the message `msg_<stem>_own_<n>`;
 - a reply that is not on the Responses API gets `turn_<stem>_r<n>`, and its text,
   reasoning and calls `<stem>_r<n>_m<n>`, `_rs<n>` and `_fc<n>` (a call only when the
   provider's id is empty or repeated). The `itemId` of an `ext.openai.late-*` event can be
@@ -822,16 +1335,23 @@ host that persists by `threadId` supplies its own.
 
 ## Handoffs
 
+**Whose message is it?** After a handoff, each message has the name of the agent that took over in
+`agentName`. The agent that began the run stays without a name, also in a run that you resume:
+the SDK names it only after its first reply, when its message has already gone out. Your server
+knows which agent it started: pass `createOpenaiNormalizer({ agentName: agent.name })`, and for a resumed run the name of the
+agent that goes on. The nested turn of a
+handoff has no name when it opens either: the SDK says it only when the handoff is done.
+
 An Agents SDK handoff is a transfer: the source agent does not resume, and the
-target agent's model rounds are ordinary top-level turns. The facet brackets
+target agent's replies are the next messages of the same turn. The facet brackets
 the transfer itself, from `handoff_requested` to `handoff_occurred`, as a nested
-turn under the source round. At `handoff_occurred` it emits:
+turn under it. At `handoff_occurred` it emits:
 - the nested turn's `turn.done` (`success`, `finishReason: "unknown"`, no
   usage), then its `subagent.done`;
 - `handoff` (`kind: "transfer"`, `toAgentName`);
 - `tool.done` for the transfer call (`transfer_to_<agent>`), whose result the
-  SDK delivers only on `handoff_occurred`. This closes the source round with
-  its own `turn.done`.
+  SDK delivers only on `handoff_occurred`. This ends the source reply's
+  message; the turn goes on with the target agent.
 
 A transfer whose call gets an ordinary tool result instead of
 `handoff_occurred` did not complete. Its nested turn closes at that result,
@@ -845,10 +1365,10 @@ why the transfer did not complete:
   `executionStatus: "executed"`. The nested turn closes with `turn.error`. Its
   message is always the fixed string `"Handoff invocation failed"`; whatever
   the `errorFunction` returns is the `tool.done` content. That result also
-  releases the source round as `handoff_occurred` does (see below). With no
+  ends the source reply's message as `handoff_occurred` does (see below). With no
   `errorFunction`, the SDK rejects the run and streams no result, and the
   nested turn closes at `flush()` with `turn.abort` (`stream-truncated`).
-  The `turn.error` close and the release need the transfer and its result in
+  The `turn.error` close and the end of that message need the transfer and its result in
   one invoke: when the handoff runs only after a resume (an approval beside
   the transfer), the earlier invoke has already closed the nested turn at
   `flush()` with `turn.abort` (`stream-truncated`), and the result lands as a
@@ -861,68 +1381,82 @@ the run's history; only when the conversation is server-managed
 (`conversationId` or `previousResponseId`) does it send the model a
 synthetic result for each. When the transfer's result lands, at
 `handoff_occurred` or, from 0.22.0, as the `executed` result of a transfer
-whose handoff failed (see above), each call of the source round that still
+whose handoff failed (see above), each call of the source reply that still
 has no result, is a function call, and has had no run-item naming it stops
 being pending: it gets no `tool.done` and is carried as
 `ext.openai.dropped-call` (`reason: "no-run-item-at-handoff"`, or
 `"no-run-item-at-failed-handoff"` after a failed handoff). If nothing else
-of the round is pending, the source round closes with its own `turn.done`
-in the same batch, after that transfer's `tool.done`. A call the
+of the reply is pending, its message ends in the same batch, after that
+transfer's `tool.done`. A call the
 SDK acknowledged (a `tool_called`, an approval request, or any run-item
-naming it) stays pending, and the round closes when its result lands. A
+naming it) stays pending, and the message ends when its result lands. A
 result that still arrives for a released call is carried the same way
-(`reason: "result-after-release"`), never as a `tool.done`.
+(`reason: "result-after-release"`), never as a `tool.done`. So is the result of a function that comes
+after its turn has closed as failed or cut off (`reason: "result-after-turn"`).
 
-The source round is still closed at `flush()` when:
-- a handoff input filter removes `handoff_occurred` or the round's tool
+The source reply's message stays open until `flush()`, and the turn closes there, when:
+- a handoff input filter removes `handoff_occurred` or the reply's tool
   results from the stream (for example `removeAllTools`): `turn.abort`
   (`stream-truncated`);
 - an approval is pending beside the transfer: `turn.done` (`paused`), naming
-  that approval. Before `@openai/agents` 0.17.1, the SDK makes the transfer
-  without waiting and never runs the call, so nobody can answer that approval:
-  `stream.interruptions` is empty;
-- a program, hosted-shell or tool-search call of the round is still pending.
+  that approval;
+- a program, hosted-shell or tool-search call of the reply is still pending.
 
 A call replayed on a resumed invoke gets no `tool.start` from the facet, so it
 is never released this way.
 
 ## Built-in and hosted tools
 
-The OpenAI Agents SDK reports a built-in tool call as a `tool_called` (or
+**The card of a call that OpenAI runs stands where the stream announces it, before the text that uses its result.** So do the
+stored messages. That is a web search, a file search, a program, a picture, and a call to a hosted MCP server or its list
+of tools. If the stream breaks off after the announcement, the call stays without a result.
+
+The OpenAI Agents SDK reports every built-in tool call as a `tool_called` (or
 `tool_search_called`) run-item that arrives after the response's
-`response.completed`. Built-in calls are hosted web search, file search,
+`response.completed`. For the calls above it then adds nothing, unless the raw events didn't bring the call; the cards of
+all others come from it. Built-in calls are hosted web search, file search,
 code interpreter, image generation and MCP calls, plus shell, apply-patch,
 computer, program and tool-search calls. The facet keeps each call in the
-turn of the model round that produced it:
-- A round whose final `response.output` lists a built-in call holds its
-  `message.end` and `turn.done` until each listed call's run-item, and any
+message of the model reply that produced it:
+- A reply whose final `response.output` lists a built-in call holds its
+  `message.end` until each listed call's run-item, and any
   result the call waits for, has arrived. It also waits for its messages'
   `message_output_created`.
-- The next `response.created` releases a round that still waits only on
+- The next `response.created` ends a message that still waits only on
   listed calls whose run-item never arrived. Those calls stop being results
-  the round waits for, and the next round keeps its own turn.
-- At flush, a round still held closes as INV-FLUSH (2) directs:
-  - `paused` when an approval ask names a pending call of the round;
-  - its own outcome when that is not `success` (a `content_filter` round);
+  the reply waits for.
+- At flush, a message still held ends, and the turn closes as INV-FLUSH (2) directs:
+  - `paused` when an approval ask names a pending call;
+  - the last reply's own outcome when that is not `success` (a `content_filter` reply);
   - otherwise `turn.abort` (`stream-truncated`), whether it waits on a
     run-item that never arrived or on a pending result.
 
 A hosted call, which the provider runs, emits `tool.start` with
 `providerExecuted: true`, and, unless it is an MCP approval request (below),
-its `tool.done` from its one run-item:
+its one `tool.done`, both from OpenAI's own item in the stream, else from its run-item:
 - Its arguments are read from the item: an MCP call's `arguments`, a web
   search's `action` without its `sources`, a file search's `queries`, or a
   code interpreter's `code` and `container_id`.
 - An MCP item's `server_label` lands in `tool.start.serverName`. An MCP call
   and an MCP approval request name the MCP tool (`providerData.name`) in
-  `tool.start.name`, and their item type (`mcp_call`,
-  `mcp_approval_request`) rides `tool.start.providerMetadata.type`. An
-  `mcp_call` that an approval gated names that request in
-  `tool.start.providerMetadata.approval_request_id`.
+  `tool.start.name`. The item's other short members ride
+  `tool.start.providerMetadata`, which a client passes on and doesn't read: it
+  knows the card of a request by the ask that names it. All of this is from
+  the API's types and runs of the SDK with a scripted API; there is no
+  recording of a real server yet.
 - A web search's `sources`, a file search's `results`, a code interpreter's
-  `outputs` and an `mcp_list_tools` listing land as `data` blocks. An image
-  generation result lands as a `file` block, and its own fields (such as
+  `outputs` land as `data` blocks, and so does an `mcp_list_tools` listing when you turn
+  `carryToolList` on. An image
+  generation result lands as an `image` block in the result of the tool's call, **so a client finds
+  the picture on the tool's card, not in the answer's text.** A draft of it leaves only a notice. If neither OpenAI nor the data
+  itself says what kind of image it is, it lands as a `file` block. Its own fields (such as
   `revised_prompt`, `size` and `quality`) ride `tool.done.providerMetadata`.
+- **OpenAI can warn of a computer action,** for example because a page tries to give the model orders. The warning is on the
+  call's `tool.start`, in `providerMetadata.pendingSafetyChecks`, each with an `id`, a `code` and a `message`. **The person has to
+  read it before a yes:** its words are also the question's own `message`, on `hitl.ask`, in the paused turn and in
+  `openAsks()`. So show that `message` wherever you ask. **Show the question as the paused turn names it:** a
+  warning can come after `hitl.ask`, and the paused turn has the newest one. It names up to ten
+  warnings, each on one line of up to 500 characters; the call has them in full. A warning that OpenAI sends only in its finished reply, on neither the call nor the request, is not shown. The ones that your code accepted are in `acknowledgedSafetyChecks` of the result.
 - A call whose status is `failed` or `incomplete`, or which carries a
   non-null `error` (an empty string included, even with a `completed`
   status), closes with `outcome: "error"`.
@@ -935,8 +1469,12 @@ its `tool.done` from its one run-item:
   empty string rides `tool.done.providerMetadata.error`.
 
 A `url_citation` lands as `citations` on the message's text block, also in the
-shape Chat Completions sends, with its fields nested under `url_citation`. Any
-other annotation (such as a `file_citation`) rides `ext.openai.late-citations`.
+shape Chat Completions sends, with its fields nested under `url_citation`. **A file that the answer
+cites** is in the turn's `sources`, live as a `source` event and in the stored turn, with its name and, as `sourceId`, OpenAI's
+file id. **The name is stored as OpenAI gives it, and it can name a person or a customer:** take the `source` events out on your
+server if your clients shouldn't read it, and the annotations too. A file that a program made (`container_file_citation`) also has its place in the text, in the block's `citations`; for
+a `file_citation` OpenAI gives none. That place is read as OpenAI's types describe it, like a `url_citation`'s; no recording of ours
+has one yet. All annotations but a `url_citation` ride `ext.openai.late-citations` too, live only.
 So does every annotation of a message whose id is not the one its text streamed
 under, and a `url_citation` that only the message's own item brings, after its
 round has closed.
@@ -962,8 +1500,8 @@ and the `mcp_call` it gates is a separate call under its own id.
   before the next model round opens.
 - A decision the run keeps for later calls of the same tool (for example
   `approve(item, { alwaysApprove: true })`) answers a later request in the
-  round that makes it: the request's ask still lands, its answer closes it
-  `ok` in that round, and the round closes `success`, not `paused`.
+  reply that makes it: the request's ask still lands, its answer closes it
+  `ok` in that reply, and the run goes on without a pause.
 - On a resumed invoke, the items that answer the paused round arrive before
   any model round, and the SDK streams an approved call's tool result before
   any hosted answer. The invoke's first leading item, a tool result or an
@@ -972,11 +1510,10 @@ and the `mcp_call` it gates is a separate call under its own id.
   `<call id>:result`, and the resumed response then opens `msg_<that turn>`
   there with its model.
 
-Current limit: a resumed invoke that answers some of a paused round's
-approvals and leaves others unanswered, a hosted request's or a function
-call's, carries no ask for them; the SDK streams none. Its resume turn closes
-as `turn.abort` (`stream-truncated`), and the unanswered asks are those of
-the paused round.
+A resumed run that answers some of a paused run's approvals and leaves others
+open has no request for them in the SDK's stream. **Report them,** as "When an
+approval is not in the stream" shows: the turn then closes as `paused` and names
+them. Without the report it closes as `turn.abort` (`stream-truncated`).
 
 ## Refusals
 
@@ -991,23 +1528,32 @@ rather than `output_text`; this package does not convert AgJSON back into
 Responses input. The item's `phase` marker rides beside it, as it does on an
 `output_text` block.
 
-A refusal round whose terminal response arrives (`response.completed` or
-`response.incomplete`) closes with a `turn.done`:
+**The SDK throws at a reply that only refuses,** unless you have a handler for it
+(`errorHandlers.modelRefusal`). So such a reply doesn't close the turn by itself:
+
+| What happens then | `outcome` | `finishReason` |
+|---|---|---|
+| the SDK throws, and you push your `__host_error__` | `error`, with your code and message | `"refusal"`, if the reply ends in the refusal alone |
+| a handler answers, and you report the end of the run | `success` | `"refusal"` |
+| you say nothing | `aborted`, as if it had been cut off | none |
+
+In every case the refusal's text is shown, and its block says that the model refused
+(`providerMetadata.type: "refusal"`). When another reply follows, the turn has the last one's finish reason.
+
+A refusal that was also cut closes the turn at once, with a `turn.done`:
 
 | The API says | `outcome` | `finishReason` |
 |---|---|---|
-| completed | `success` | `"refusal"` |
 | incomplete (`max_output_tokens`, for example) | `error`, with the reason as `code` | `"refusal"` |
 | incomplete, `content_filter` | `error`, with the `safety` entry | `"safety_blocked"` |
 | completed, with the status `failed` or `cancelled` | `error`, with the status as `code` | `"refusal"` |
 
-While it waits on an approval, the outcome is `paused` instead. The refusal's text is
-shown in every case. No live recording of a refusal exists yet: these are the endings the
-API's types allow, and the last one is the least likely. A cut reply without a refusal
-closes with `turn.error`, so to count cut replies, read the turn's `outcome`, not the
-event's name. A round
-that `response.failed` ends closes with `turn.error`. A round cut off at the
-end of the stream, or deferred behind a tool call whose result never
+While the turn waits for an approval, the outcome is `paused` instead. No live recording of a refusal
+exists yet: these are the endings that the API's types allow, and the last one is the least likely. A reply
+that is cut without a refusal has the finish reason `"token_limit"`; one that ends incomplete for another reason has
+`"unknown"`, with OpenAI's word in `finishReasonRaw`. A run
+that `response.failed` ends closes with `turn.error`. One cut off at the
+end of the stream, or waiting for a tool call whose result never
 arrives, closes with `turn.abort` and no `finishReason`.
 
 The text comes from one source per round, so it lands once:

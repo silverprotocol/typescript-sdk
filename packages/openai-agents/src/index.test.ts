@@ -3,6 +3,9 @@ import { describe, it, expect, vi } from "vitest";
 import { AgBlock, AgEvent, AgProviderMeta, AgReduceResult, AG_EVENT_MAX_DEPTH, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler, ingestAgEvent, REQUEST_FAILED, TOOL_FAILED } from "@silverprotocol/core";
 import { createOpenaiNormalizer, mapFinishReason } from "./index.js";
 
+/** The texts of the reply that is being written down, by message. */
+let streamed: { [id: string]: { text: string; phase?: JsonValue } } = {};
+
 describe("mapFinishReason", () => {
   it("maps the OpenAI finish/incomplete reasons to the AgFinishReason superset", () => {
     expect(mapFinishReason(undefined)).toBe("stop");
@@ -86,6 +89,7 @@ describe("createOpenaiNormalizer — turn.done.finishReasonRaw", () => {
 // `push` takes `JsonValue`.
 // ─────────────────────────────────────────────────────────────────────────────
 
+const HELLO: JsonValue = [{ type: "message", id: "msg_text_1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Hello", annotations: [] }] }];
 const TEXT_TURN: JsonValue[] = [
   // SDK turn-start literal (IGNORE — duplicate of response.created).
   { type: "raw_model_stream_event", data: { type: "response_started" } },
@@ -140,6 +144,7 @@ const TEXT_TURN: JsonValue[] = [
         response: {
           id: "resp_text_1",
           status: "completed",
+          output: HELLO,
           usage: { input_tokens: 5, output_tokens: 2, total_tokens: 7 },
         },
       },
@@ -155,6 +160,7 @@ const TEXT_TURN: JsonValue[] = [
         response: {
           id: "resp_text_1",
           status: "completed",
+          output: HELLO,
           usage: { input_tokens: 5, output_tokens: 2, total_tokens: 7 },
         },
       },
@@ -236,6 +242,7 @@ describe("createOpenaiNormalizer — cache_write_tokens usage detail (openai ≥
             response: {
               id: "resp_text_1",
               status: "completed",
+              output: HELLO,
               usage: {
                 input_tokens: 5,
                 input_tokens_details: { cached_tokens: 3, cache_write_tokens: 2 },
@@ -258,19 +265,19 @@ describe("createOpenaiNormalizer — cache_write_tokens usage detail (openai ≥
   });
 });
 
-describe("createOpenaiNormalizer — unmapped usage details ride ext.openai.unparsed (SPEC §8.0 graceful degradation)", () => {
+describe("createOpenaiNormalizer — unmapped usage details ride ext.openai.usage-details", () => {
   // openai 7.43.0's ResponseUsage types define only cached_tokens and
   // cache_write_tokens (input) and reasoning_tokens (output). Every other
   // detail key here is what an OpenAI-compatible provider can send on the same
   // Responses wire (flat counters such as audio_tokens, or a nested breakdown,
   // which @openai/agents 0.21 keeps through a streamed run as a nested
   // TokenDetails record). AgUsage has no field for them, so they ride one
-  // ext.openai.unparsed beside the mapped usage, never inside it.
+  // ext.openai.usage-details beside the mapped usage, never inside it.
   const usageTurn = (usage: JsonValue): JsonValue[] => [
     ...TEXT_TURN.slice(0, 8), // through response.output_text.done
     {
       type: "raw_model_stream_event",
-      data: { type: "model", event: { type: "response.completed", response: { id: "resp_text_1", status: "completed", usage } } },
+      data: { type: "model", event: { type: "response.completed", response: { id: "resp_text_1", status: "completed", output: HELLO, usage } } },
     },
   ];
   const run = (usage: JsonValue): AgEvent[] => {
@@ -278,10 +285,10 @@ describe("createOpenaiNormalizer — unmapped usage details ride ext.openai.unpa
     return usageTurn(usage).flatMap((e) => n.push(e)).concat(n.flush());
   };
   const usageDetails = (evs: AgEvent[]): AgEvent[] =>
-    evs.filter((e) => e.type === "ext.openai.unparsed" && Reflect.get(e, "name") === "usage-details");
+    evs.filter((e) => e.type === "ext.openai.usage-details");
   const isRecord = (v: unknown): v is { [k: string]: unknown } => typeof v === "object" && v !== null && !Array.isArray(v);
 
-  it("flat unmapped detail keys ride one ext.openai.unparsed {name:\"usage-details\", raw}, mapped keys omitted, before turn.done", () => {
+  it("flat unmapped detail keys ride one ext.openai.usage-details {raw}, mapped keys omitted, before turn.done", () => {
     const evs = run({
       input_tokens: 9,
       input_tokens_details: { cached_tokens: 3, cache_write_tokens: 1, audio_tokens: 4 },
@@ -303,12 +310,13 @@ describe("createOpenaiNormalizer — unmapped usage details ride ext.openai.unpa
     expect(evs.indexOf(carried[0]!)).toBeLessThan(evs.indexOf(done!));
   });
 
-  it("a nested unmapped breakdown rides verbatim, nested as received", () => {
-    const byModality = { text: 5, image: { tiles: 2, low: 1 } };
-    const evs = run({ input_tokens: 8, input_tokens_details: { cached_tokens: 0, by_modality: byModality }, output_tokens: 1, total_tokens: 9 });
+  it("a known breakdown is sent nested as received, and a new one is only named", () => {
+    const byAge = { ttl_30m_tokens: 5, ttl_12h_tokens: 0 };
+    const evs = run({ input_tokens: 8, input_tokens_details: { cached_tokens: 0, cache_write_tokens_details: byAge, by_modality: { text: 5 } }, output_tokens: 1, output_tokens_details: { by_modality: { text: 1 } }, total_tokens: 9 });
     const carried = usageDetails(evs);
     expect(carried).toHaveLength(1);
-    expect(Reflect.get(carried[0] ?? {}, "raw")).toEqual({ input_tokens_details: { by_modality: byModality } });
+    expect(Reflect.get(carried[0] ?? {}, "raw")).toEqual({ input_tokens_details: { cache_write_tokens_details: byAge } });
+    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ name: "input_tokens_details.by_modality" }, { name: "output_tokens_details.by_modality" }]);
     expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ usage: { inputTokens: 8, cacheReadTokens: 0 } });
   });
 
@@ -347,15 +355,15 @@ describe("createOpenaiNormalizer — unmapped usage details ride ext.openai.unpa
   });
 
   it("an own __proto__ key inside a nested unmapped breakdown is not carried and plants no prototype", () => {
-    const planted: JsonValue = JSON.parse('{"cached_tokens":1,"by_modality":{"__proto__":{"polluted":true},"text":2}}');
+    const planted: JsonValue = JSON.parse('{"cached_tokens":1,"cache_write_tokens_details":{"__proto__":{"polluted":true},"ttl_30m_tokens":2}}');
     const evs = run({ input_tokens: 3, input_tokens_details: planted, output_tokens: 1, total_tokens: 4 });
     const raw = Reflect.get(usageDetails(evs)[0] ?? {}, "raw");
-    expect(raw).toEqual({ input_tokens_details: { by_modality: { text: 2 } } });
+    expect(raw).toEqual({ input_tokens_details: { cache_write_tokens_details: { ttl_30m_tokens: 2 } } });
     const details: unknown = Reflect.get(isRecord(raw) ? raw : {}, "input_tokens_details");
-    const byModality: unknown = Reflect.get(isRecord(details) ? details : {}, "by_modality");
+    const byAge: unknown = Reflect.get(isRecord(details) ? details : {}, "cache_write_tokens_details");
     expect(Object.getPrototypeOf(details)).toBe(Object.prototype);
-    expect(Object.getPrototypeOf(byModality)).toBe(Object.prototype);
-    expect(Object.prototype.hasOwnProperty.call(byModality, "__proto__")).toBe(false);
+    expect(Object.getPrototypeOf(byAge)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(byAge, "__proto__")).toBe(false);
   });
 
   it("negative control: usage whose every detail key is mapped emits no usage-details carry", () => {
@@ -636,8 +644,8 @@ function argsDoneTurn(itemId: string, callId: string, doneEvent: JsonValue): Jso
 }
 
 describe("createOpenaiNormalizer — function_call_arguments.done never crashes out of push() (audit M46)", () => {
-  it("(a) empty-string arguments: push() does not throw; degrades to input:{} + ext.openai.unparsed carrying the empty string", () => {
-    const n = createOpenaiNormalizer();
+  it("(a) empty-string arguments: push() does not throw; degrades to input:{} + a notice, with the empty string as the original", () => {
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     const turn = argsDoneTurn("fc_empty_1", "call_empty_1", {
       type: "response.function_call_arguments.done",
       item_id: "fc_empty_1",
@@ -652,15 +660,15 @@ describe("createOpenaiNormalizer — function_call_arguments.done never crashes 
     expect(assembled).toMatchObject({ toolCallId: "call_empty_1", input: {} });
 
     const unparsed = evs.find((e) => e.type === "ext.openai.unparsed") as
-      | { itemId?: unknown; arguments?: unknown }
+      | { native?: unknown }
       | undefined;
     expect(unparsed).toBeDefined();
-    expect(unparsed?.itemId).toBe("fc_empty_1");
-    expect(unparsed?.arguments).toBe("");
+    expect(unparsed).toMatchObject({ unit: "member", reason: "malformed", name: "arguments" });
+    expect(unparsed?.native).toBe("");
   });
 
-  it("(b) truncated JSON arguments: push() does not throw; degrades to input:{} + ext.openai.unparsed carrying the truncated string verbatim", () => {
-    const n = createOpenaiNormalizer();
+  it("(b) truncated JSON arguments: push() does not throw; degrades to input:{} + a notice, with the truncated string as the original", () => {
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     const truncated = '{"a": tru';
     const turn = argsDoneTurn("fc_trunc_1", "call_trunc_1", {
       type: "response.function_call_arguments.done",
@@ -676,15 +684,15 @@ describe("createOpenaiNormalizer — function_call_arguments.done never crashes 
     expect(assembled).toMatchObject({ toolCallId: "call_trunc_1", input: {} });
 
     const unparsed = evs.find((e) => e.type === "ext.openai.unparsed") as
-      | { itemId?: unknown; arguments?: unknown }
+      | { native?: unknown }
       | undefined;
     expect(unparsed).toBeDefined();
-    expect(unparsed?.itemId).toBe("fc_trunc_1");
-    expect(unparsed?.arguments).toBe(truncated);
+    expect(unparsed).toMatchObject({ unit: "member", reason: "malformed", name: "arguments" });
+    expect(unparsed?.native).toBe(truncated);
   });
 
-  it("(c) ABSENT arguments field: push() does not throw; degrades to input:{} + ext.openai.unparsed carrying a null absent-marker", () => {
-    const n = createOpenaiNormalizer();
+  it("(c) ABSENT arguments field: push() does not throw; degrades to input:{} + a notice, with null as the original", () => {
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     // No `arguments` key at all — a nonconforming provider's payload. `push`
     // takes `JsonValue`, so this is a genuine (not cast-forced) boundary input.
     const turn = argsDoneTurn("fc_absent_1", "call_absent_1", {
@@ -700,12 +708,12 @@ describe("createOpenaiNormalizer — function_call_arguments.done never crashes 
     expect(assembled).toMatchObject({ toolCallId: "call_absent_1", input: {} });
 
     const unparsed = evs.find((e) => e.type === "ext.openai.unparsed") as
-      | { itemId?: unknown; arguments?: unknown }
+      | { native?: unknown }
       | undefined;
     expect(unparsed).toBeDefined();
-    expect(unparsed?.itemId).toBe("fc_absent_1");
+    expect(unparsed).toMatchObject({ unit: "member", reason: "malformed", name: "arguments" });
     // Distinct from case (a)'s `""` — the field never arrived at all.
-    expect(unparsed?.arguments).toBeNull();
+    expect(unparsed?.native).toBeNull();
   });
 
   it("(control) valid arguments: behaves exactly as today — parsed input, no unparsed emission", () => {
@@ -845,14 +853,13 @@ const TOOL_TURN_LATE_RESULT: JsonValue[] = [
 ];
 
 describe("createOpenaiNormalizer — defer turn.done past pending tool results (Task 4b, INV-MSG)", () => {
-  it("late tool_output (after response.completed) ⇒ drained order ends …, tool.done, message.end, turn.done", () => {
+  it("late tool_output (after response.completed) ⇒ tool.done, then message.end; the turn ends with the app's word", () => {
     const n = createOpenaiNormalizer();
-    const evs = TOOL_TURN_LATE_RESULT.flatMap((e) => n.push(e)).concat(n.flush());
+    const evs = [...TOOL_TURN_LATE_RESULT, { type: "__host_complete__" }].flatMap((e) => n.push(e)).concat(n.flush());
     const types = evs.map((e) => e.type);
 
-    // The ENTIRE close (message.end + turn.done) is deferred past the late
-    // tool.done — NOT emitted at response.completed time (which is where
-    // native order would place it).
+    // The message ends after the late tool.done, not at response.completed. The turn ends with the
+    // app's word: the reply asked for work, so another one could follow.
     expect(types).toEqual([
       "turn.start",
       "message.start",
@@ -868,7 +875,7 @@ describe("createOpenaiNormalizer — defer turn.done past pending tool results (
     // Full fold: no resync-park, tool-result attached inside the (one) turn.
     const r = new Reducer();
     const fn = createOpenaiNormalizer();
-    for (const e of TOOL_TURN_LATE_RESULT) for (const ev of fn.push(e)) r.push(ev);
+    for (const e of [...TOOL_TURN_LATE_RESULT, { type: "__host_complete__" }]) for (const ev of fn.push(e)) r.push(ev);
     for (const ev of fn.flush()) r.push(ev);
     expect(r.needsResync).toBe(false);
     const res = r.result();
@@ -940,8 +947,16 @@ describe("createOpenaiNormalizer — defer turn.done past pending tool results (
 //   - message_output_created → citations supplement ONLY (no text re-emit).
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** As the API does, a reply's end lists the messages that have streamed, unless a test gives an `output` of its own. */
 function rawModel(event: JsonValue): JsonValue {
-  return { type: "raw_model_stream_event", data: { type: "model", event } };
+  const e = event as { type?: string; item_id?: string; delta?: string; item?: { id?: string; type?: string; phase?: JsonValue }; response?: { [k: string]: JsonValue } };
+  if (e.type === "response.created") streamed = {};
+  if (e.type === "response.output_item.added" && e.item?.type === "message" && e.item.id !== undefined) streamed[e.item.id] = { text: "", ...(e.item.phase !== undefined ? { phase: e.item.phase } : {}) };
+  if (e.type === "response.output_text.delta" && e.item_id !== undefined) (streamed[e.item_id] ??= { text: "" }).text += e.delta ?? "";
+  const said = Object.entries(streamed).filter(([, { text }]) => text !== "");
+  if (e.type !== "response.completed" || e.response === undefined || (Array.isArray(e.response["output"]) && e.response["output"].length > 0) || said.length === 0) return { type: "raw_model_stream_event", data: { type: "model", event } };
+  const output = said.map(([id, { text, ...more }]) => ({ type: "message", id, role: "assistant", status: "completed", content: [{ type: "output_text", text, annotations: [] }], ...more }));
+  return { type: "raw_model_stream_event", data: { type: "model", event: { ...(event as object), response: { ...e.response, output } } } };
 }
 
 // A `run_item_stream_event` envelope (the SDK's semantic run-item wrapper). Typed
@@ -958,8 +973,8 @@ function hostError(code: string, message: string, usage?: JsonValue): JsonValue 
     : { type: "__host_error__", code, message };
 }
 
-describe("createOpenaiNormalizer — response.incomplete error arm (T5c)", () => {
-  it("response.incomplete(max_turns-style) → turn.error with code + usage", () => {
+describe("createOpenaiNormalizer — a reply that the length limit cut", () => {
+  it("response.incomplete(max_output_tokens) → turn.done with the finish reason, an error outcome and the usage", () => {
     const n = createOpenaiNormalizer();
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_inc_1" } }),
@@ -975,19 +990,9 @@ describe("createOpenaiNormalizer — response.incomplete error arm (T5c)", () =>
     ]
       .flatMap((e) => n.push(e))
       .concat(n.flush());
-    const err = evs.find((e) => e.type === "turn.error") as {
-      turnId?: string;
-      code?: string;
-      message?: string;
-      usage?: { inputTokens?: number };
-    };
-    expect(err).toBeDefined();
-    expect(err?.turnId).toBe("turn_resp_inc_1");
-    expect(err?.code).toBe("max_output_tokens");
-    expect(err?.message).toBe("max_output_tokens");
-    expect(err?.usage?.inputTokens).toBe(8);
-    // No turn.done was emitted for an errored (incomplete) turn.
-    expect(evs.find((e) => e.type === "turn.done")).toBeUndefined();
+    expect(evs.filter((e) => /^turn\.(done|error|abort)$/.test(e.type))).toMatchObject([
+      { type: "turn.done", turnId: "turn_resp_inc_1", outcome: { type: "error", code: "max_output_tokens", message: "max_output_tokens" }, finishReason: "token_limit", usage: { inputTokens: 8 } },
+    ]);
   });
 
   it("content_filter incomplete → turn.done error outcome + safety (NOT turn.error)", () => {
@@ -1078,8 +1083,8 @@ describe("createOpenaiNormalizer — response.completed carrying a NON-completed
 
   it(`MIRROR: status "incomplete" on a response.completed event also errors (upstream's own unsuccessful set)`, () => {
     const evs = runRound({ id: "resp_status_1", status: "incomplete" });
-    expect(evs.find((e) => e.type === "turn.error")).toMatchObject({ code: "incomplete" });
-    expect(evs.find((e) => e.type === "turn.done")).toBeUndefined();
+    expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ outcome: { type: "error", code: "incomplete" }, finishReason: "unknown" });
+    expect(evs.find((e) => e.type === "turn.error")).toBeUndefined();
   });
 
   it('MIRROR: a self-contradictory response.completed{status:"incomplete"} that ALSO carries incomplete_details.reason prefers the sharper reason as the code', () => {
@@ -1092,11 +1097,8 @@ describe("createOpenaiNormalizer — response.completed carrying a NON-completed
       status: "incomplete",
       incomplete_details: { reason: "max_output_tokens" },
     });
-    expect(evs.find((e) => e.type === "turn.error")).toMatchObject({
-      code: "max_output_tokens",
-      message: "max_output_tokens",
-    });
-    expect(evs.find((e) => e.type === "turn.done")).toBeUndefined();
+    expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ outcome: { type: "error", code: "max_output_tokens", message: "max_output_tokens" }, finishReason: "token_limit" });
+    expect(evs.find((e) => e.type === "turn.error")).toBeUndefined();
   });
 
   it('a "failed" status carrying an incomplete_details.reason still reports "failed" — the reason preference is scoped to the incomplete status alone', () => {
@@ -1192,8 +1194,8 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
   // a review condition: the carry must sit in a home that FOLDS):
   // before turn.error the facet emits an adapter NOTICE message — one text block
   // whose text is `detailed_explanation` verbatim (error.message when absent) and
-  // whose text.start `_meta["openai/misalignment"]` holds the WHOLE object
-  // (incl. steer and unknown keys). The live-only ext.openai.misalignment carry
+  // whose text.start `_meta["openai/misalignment"]` holds the members that this package knows
+  // (incl. steer); a notice names a new one. The live-only ext.openai.misalignment carry
   // is RETIRED (the item-21 one-carrier precedent).
   const MISALIGNMENT = {
     error_type: "potentially_unintended_destructive_activity",
@@ -1201,6 +1203,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     steer: { message: "Confirm the deletion scope with the user before continuing." },
     future_key: { nested: true },
   };
+  const { future_key: _new, ...LISTED } = MISALIGNMENT;
   function failedWith(respId: string, misalignment: JsonValue | undefined): JsonValue[] {
     const error: { [k: string]: JsonValue } = { message: "Misalignment policy violation", code: "misalignment_policy_violation" };
     if (misalignment !== undefined) error.misalignment = misalignment;
@@ -1211,7 +1214,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     ];
   }
 
-  it("remedy-shaped data: response.failed with error.misalignment → an adapter NOTICE message (text = detailed_explanation, text.start _meta carries the whole object) right before turn.error; no ext.openai.misalignment", () => {
+  it("remedy-shaped data: response.failed with error.misalignment → an adapter NOTICE message (text = detailed_explanation, text.start _meta carries its known members) right before turn.error; no ext.openai.misalignment", () => {
     const n = createOpenaiNormalizer();
     const evs = failedWith("resp_mis_1", MISALIGNMENT)
       .flatMap((e) => n.push(e))
@@ -1223,7 +1226,9 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     const notice = evs[errIdx - 5];
     expect(notice).toMatchObject({ type: "message.start", role: "notice", noticeSource: "adapter", turnId: "turn_resp_mis_1" });
     const noticeId = Reflect.get(notice ?? {}, "id");
-    expect(evs[errIdx - 4]).toMatchObject({ type: "text.start", messageId: noticeId, _meta: { "openai/misalignment": MISALIGNMENT } });
+    expect(evs[errIdx - 4]).toMatchObject({ type: "text.start", messageId: noticeId, _meta: { "openai/misalignment": LISTED } });
+    expect(Reflect.get(evs[errIdx - 4]?._meta ?? {}, "openai/misalignment")).toEqual(LISTED);
+    expect(evs[errIdx - 6]).toMatchObject({ type: "ext.openai.unparsed", unit: "member", name: "future_key" });
     expect(evs[errIdx - 3]).toMatchObject({ type: "text.delta", delta: MISALIGNMENT.detailed_explanation });
     expect(evs[errIdx - 1]).toMatchObject({ type: "message.end", id: noticeId });
     // The assistant's own message closed BEFORE the notice opened.
@@ -1233,7 +1238,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     for (const e of evs) expect(() => AgEvent.parse(e)).not.toThrow();
   });
 
-  it("remedy-shaped data (readable + durable): the fold keeps the notice message — its text is the explanation and its block `_meta` holds the whole misalignment object; no park", () => {
+  it("remedy-shaped data (readable + durable): the fold keeps the notice message — its text is the explanation and its block `_meta` holds the misalignment object's known members; no park", () => {
     const n = createOpenaiNormalizer();
     const r = new Reducer();
     for (const e of failedWith("resp_mis_fold", MISALIGNMENT)) for (const ev of n.push(e)) r.push(ev);
@@ -1243,7 +1248,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     const notice = res.messages.find((m) => m.role === "notice");
     expect(notice).toMatchObject({ role: "notice", noticeSource: "adapter" });
     expect(notice?.content).toEqual([
-      expect.objectContaining({ type: "text", text: MISALIGNMENT.detailed_explanation, _meta: { "openai/misalignment": MISALIGNMENT } }),
+      expect.objectContaining({ type: "text", text: MISALIGNMENT.detailed_explanation, _meta: { "openai/misalignment": LISTED } }),
     ]);
     expect(res.turns[0]).toMatchObject({ outcome: { type: "error", code: "misalignment_policy_violation" } });
     expect(() => AgReduceResult.parse(res)).not.toThrow();
@@ -1258,7 +1263,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     const noticeText = evs.find((e) => e.type === "text.delta" && Reflect.get(e, "delta") === (carryErrorText ? "Misalignment policy violation" : REQUEST_FAILED));
     expect(noticeText).toBeDefined();
     expect(evs.find((e) => e.type === "text.start" && Reflect.get(e, "_meta") !== undefined)).toMatchObject({
-      _meta: { "openai/misalignment": noExplanation },
+      _meta: { "openai/misalignment": { error_type: LISTED.error_type, steer: LISTED.steer } },
     });
   });
 
@@ -1279,10 +1284,8 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
   });
 
   // openai-node 7.9.0/7.10.0 widened `incomplete_details.reason` with
-  // 'max_messages' and 'steered'. The response.incomplete arm never computes a
-  // finishReason — it closes with turn.error{code: reason, message: reason} —
-  // so a new reason survives verbatim with zero facet change. Regression pin.
-  it("response.incomplete with a new reason ('steered') keeps the raw reason as turn.error code", () => {
+  // 'max_messages' and 'steered': a reason with no AgJSON value of its own is kept as it came.
+  it("response.incomplete with a new reason ('steered') closes as done and keeps the reason", () => {
     const n = createOpenaiNormalizer();
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_steer_1" } }),
@@ -1293,8 +1296,7 @@ describe("createOpenaiNormalizer — response.failed error arm (T5c)", () => {
     ]
       .flatMap((e) => n.push(e))
       .concat(n.flush());
-    const err = evs.find((e) => e.type === "turn.error") as { code?: string } | undefined;
-    expect(err?.code).toBe("steered");
+    expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ outcome: { type: "error", code: "steered" }, finishReason: "unknown", finishReasonRaw: "steered" });
   });
 });
 
@@ -1317,6 +1319,7 @@ describe("createOpenaiNormalizer — refusal arm (T5c)", () => {
         type: "response.completed",
         response: { id: "resp_ref_1", status: "completed" },
       }),
+      { type: "__host_complete__" },
     ]
       .flatMap((e) => n.push(e))
       .concat(n.flush());
@@ -1343,9 +1346,10 @@ describe("createOpenaiNormalizer — refusal arm (T5c)", () => {
   });
   const lateRefusalItem = (id: string): JsonValue =>
     runItem("message_output_created", { type: "message_output_item", rawItem: refusalMessage(id) });
+  /** With the app's word that the run is over: a refusal alone doesn't close the turn. */
   function runRecorded(s: JsonValue[]): AgEvent[] {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
-    return s.flatMap((e) => n.push(e)).concat(n.flush());
+    return [...s, { type: "__host_complete__" }].flatMap((e) => n.push(e)).concat(n.flush());
   }
   const terminals = (evs: AgEvent[], turnId: string): AgEvent[] =>
     evs.filter((e) => (e.type === "turn.done" || e.type === "turn.abort" || e.type === "turn.error") && Reflect.get(e, "turnId") === turnId);
@@ -1361,7 +1365,7 @@ describe("createOpenaiNormalizer — refusal arm (T5c)", () => {
     expect(t[0]).toMatchObject({ type: "turn.done", outcome: { type: "success" }, finishReason: "refusal" });
   });
 
-  it("recorded order: after a refusal round, the next plain round closes with finishReason stop (the refusal does not leak)", () => {
+  it("recorded order: after a refusal round, the next plain reply ends the turn with finishReason stop (the refusal does not leak)", () => {
     const evs = runRecorded([
       rawModel({ type: "response.created", response: { id: "resp_rr_2a" } }),
       rawModel({ type: "response.completed", response: { id: "resp_rr_2a", status: "completed", output: [refusalMessage("msg_rr_2a")] } }),
@@ -1378,8 +1382,7 @@ describe("createOpenaiNormalizer — refusal arm (T5c)", () => {
         },
       }),
     ]);
-    expect(terminals(evs, "turn_resp_rr_2a")).toMatchObject([{ type: "turn.done", finishReason: "refusal" }]);
-    expect(terminals(evs, "turn_resp_rr_2b")).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "stop" }]);
+    expect(terminals(evs, "turn_resp_rr_2a")).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "stop" }]);
   });
 
   it("recorded order: a content_filter round closes once, turn.done error with finishReason safety_blocked and the safety signal", () => {
@@ -1418,7 +1421,7 @@ describe("createOpenaiNormalizer — refusal arm (T5c)", () => {
     expect(evs.indexOf(t[0] as AgEvent)).toBeGreaterThan(iTool);
   });
 
-  it("recorded order: a refusal round deferred behind a pending call closes after that call's tool.done as turn.done success with finishReason refusal, and the next round closes stop", () => {
+  it("recorded order: a refusal round deferred behind a pending call ends after that call's tool.done, and the turn has the finish reason of the reply that ends the run", () => {
     const evs = runRecorded([
       rawModel({ type: "response.created", response: { id: "resp_rr_6a" } }),
       rawModel({ type: "response.output_item.added", item: { id: "fc_rr_6", type: "function_call", call_id: "call_rr_6", name: "echo", arguments: "" } }),
@@ -1442,10 +1445,11 @@ describe("createOpenaiNormalizer — refusal arm (T5c)", () => {
     ]);
     const iTool = evs.findIndex((e) => e.type === "tool.done" && Reflect.get(e, "toolCallId") === "call_rr_6");
     expect(iTool).toBeGreaterThanOrEqual(0);
+    // One turn for both replies. Its reason is the last one's; the refusal keeps its mark on its block.
     const t = terminals(evs, "turn_resp_rr_6a");
-    expect(t).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "refusal" }]);
+    expect(t).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "stop" }]);
     expect(evs.indexOf(t[0] as AgEvent)).toBeGreaterThan(iTool);
-    expect(terminals(evs, "turn_resp_rr_6b")).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "stop" }]);
+    expect(evs.some((e) => e.type === "text.end" || (e.type === "text.start" && JSON.stringify(e).includes("refusal")))).toBe(true);
   });
 
   it("recorded order: a refusal in any message of the response.completed output closes the round as a refusal, not only in the last", () => {
@@ -1526,7 +1530,8 @@ describe("createOpenaiNormalizer — refusal text", () => {
 
   function run(s: JsonValue[]): { evs: AgEvent[]; r: Reducer; batches: AgEvent[][] } {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
-    const batches = s.map((e) => n.push(e));
+    // The app's word that the run is over: a refusal alone doesn't close the turn.
+    const batches = [...s, { type: "__host_complete__" }].map((e) => n.push(e));
     const evs = batches.flat().concat(n.flush());
     const r = new Reducer();
     for (const ev of evs) r.push(ev);
@@ -1546,6 +1551,16 @@ describe("createOpenaiNormalizer — refusal text", () => {
     return i;
   }
   const turnDone = (evs: AgEvent[]) => evs.filter((e) => e.type === "turn.done");
+
+  it("without the app's word a refusal leaves the turn open: the SDK throws after it, and the app's error closes it as refused", () => {
+    const natives = [created("resp_rt_0"), completed("resp_rt_0", [message("msg_rt_0")]), lateItem(message("msg_rt_0"))];
+    const ends = (more: JsonValue[]) => {
+      const n = createOpenaiNormalizer({ invokeId: "inv1" });
+      return [...natives, ...more].flatMap((e) => n.push(e)).concat(n.flush()).filter((e) => e.type.startsWith("turn.") && e.type !== "turn.start");
+    };
+    expect(ends([])).toMatchObject([{ type: "turn.abort", reason: "stream-truncated" }]);
+    expect(ends([{ type: "__host_error__", code: "refused", message: "m" }])).toMatchObject([{ type: "turn.done", turnId: "turn_resp_rt_0", finishReason: "refusal", outcome: { type: "error", code: "refused", message: "m" } }]);
+  });
 
   it("in the order the SDK streams it, refusal deltas become one text block in the round's message, marked as a refusal part; the late run-item adds no second copy", () => {
     const { evs, r, batches } = run([
@@ -1652,7 +1667,7 @@ describe("createOpenaiNormalizer — refusal text", () => {
     const iTool = at(evs, "tool.done", "toolCallId", "call_rt_6");
     const doneA = evs.findIndex((e) => e.type === "turn.done" && Reflect.get(e, "turnId") === "turn_resp_rt_6a");
     expect(doneA).toBeGreaterThan(iTool);
-    expect(turnDone(evs)).toMatchObject([{ turnId: "turn_resp_rt_6a", finishReason: "refusal" }, { turnId: "turn_resp_rt_6b", finishReason: "refusal" }]);
+    expect(turnDone(evs)).toMatchObject([{ turnId: "turn_resp_rt_6a", finishReason: "refusal" }]);
   });
 
   it("a refusal stream its response closes before refusal.done ends with the round, which closes as a refusal", () => {
@@ -1687,10 +1702,10 @@ describe("createOpenaiNormalizer — refusal text", () => {
     // The event alone says it, too.
     expect(terminal(ended("response.incomplete", {}).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error", code: "incomplete" }, finishReason: "refusal" }]);
     for (const status of ["failed", "cancelled"]) expect(terminal(ended("response.completed", { status }).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error", code: status }, finishReason: "refusal" }]);
-    // The stored turn says both. A cut reply with no refusal closes as before.
+    // The stored turn says both. A cut reply with no refusal has the other finish reason.
     expect(ended("response.incomplete", limit).r.result().turns).toMatchObject([{ outcome: { type: "error", code: "max_output_tokens" }, finishReason: "refusal" }]);
     const plain = run([created("resp_t_p"), rawModel({ type: "response.incomplete", response: { id: "resp_t_p", output: [], ...limit } })]);
-    expect(terminal(plain.evs)).toMatchObject([{ type: "turn.error", code: "max_output_tokens" }]);
+    expect(terminal(plain.evs)).toMatchObject([{ type: "turn.done", outcome: { type: "error", code: "max_output_tokens" }, finishReason: "token_limit" }]);
     expect(terminal(ended("response.completed", { status: "completed" }).evs)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, finishReason: "refusal" }]);
   });
 
@@ -1915,7 +1930,7 @@ describe("createOpenaiNormalizer — __host_error__ sentinel (T5c)", () => {
     expect(JSON.stringify(Reflect.get(run(plain).find((e) => e.type === "turn.error") ?? {}, "usage"))).toBe(plain);
   });
 
-  it("a host error whose usage is not a usage closes turn.error without one and carries it on ext.openai.unparsed", () => {
+  it("a host error whose usage is not a usage closes turn.error without one and names it in a notice", () => {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
     const evs = n
       .push(JSON.parse('{"type":"__host_error__","code":"max_turns","message":"Max turns (1) exceeded","usage":{"inputTokens":"12"}}'))
@@ -1923,52 +1938,23 @@ describe("createOpenaiNormalizer — __host_error__ sentinel (T5c)", () => {
     const err = evs.find((e) => e.type === "turn.error");
     expect(err).toMatchObject({ code: "max_turns" });
     expect(err).not.toHaveProperty("usage");
-    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ name: "__host_error__", usage: { inputTokens: "12" } }]);
+    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ unit: "member", reason: "malformed", name: "usage" }]);
     const r = new Reducer();
     for (const e of evs) r.push(e);
     expect(r.needsResync).toBe(false);
   });
 
-  it("with NO turn open (max_turns after last response completed) → opens+closes a fresh terminal turn", () => {
+  it("a run that reached its step limit: its one turn ends as the error, with the replies' usage and what the app adds", () => {
     const n = createOpenaiNormalizer();
     const evs = [
-      // A response completed first; the turn is closed before max_turns fires.
       rawModel({ type: "response.created", response: { id: "resp_mt_2" } }),
-      rawModel({
-        type: "response.completed",
-        response: {
-          id: "resp_mt_2",
-          status: "completed",
-          usage: { input_tokens: 5, output_tokens: 2 },
-        },
-      }),
-      // Now the host feeds the sentinel with NO turn open.
-      hostError("max_turns", "Max turns (2) exceeded", {
-        inputTokens: 20,
-        outputTokens: 4,
-        cumulative: false,
-      }),
-    ]
-      .flatMap((e) => n.push(e))
-      .concat(n.flush());
-    // The first response closed cleanly with turn.done.
-    expect(evs.find((e) => e.type === "turn.done")).toBeDefined();
-    // The sentinel opened+closed a fresh terminal turn carrying turn.error.
-    const err = evs.find((e) => e.type === "turn.error") as {
-      turnId?: string;
-      code?: string;
-      usage?: { inputTokens?: number };
-    };
-    expect(err).toBeDefined();
-    expect(err?.code).toBe("max_turns");
-    expect(err?.usage?.inputTokens).toBe(20);
-    // The fresh terminal turn is a DISTINCT turn from the completed one.
-    expect(err?.turnId).not.toBe("turn_resp_mt_2");
-    // It is well-formed: a turn.start exists for that fresh turn id.
-    const freshStart = evs.find(
-      (e) => e.type === "turn.start" && "turnId" in e && e.turnId === err?.turnId,
-    );
-    expect(freshStart).toBeDefined();
+      rawModel({ type: "response.completed", response: { id: "resp_mt_2", status: "completed", usage: { input_tokens: 5, output_tokens: 2 } } }),
+      hostError("max_turns", "Max turns (2) exceeded", { inputTokens: 20, outputTokens: 4, cumulative: false }),
+    ].flatMap((e) => n.push(e)).concat(n.flush());
+    expect(evs.filter((e) => e.type.startsWith("turn."))).toMatchObject([
+      { type: "turn.start", turnId: "turn_resp_mt_2" },
+      { type: "turn.error", turnId: "turn_resp_mt_2", code: "max_turns", usage: { inputTokens: 25, outputTokens: 6 } },
+    ]);
   });
 
   it("reduces cleanly to an errored turn (fold-identity, no needsResync)", () => {
@@ -2196,8 +2182,7 @@ describe("createOpenaiNormalizer — id-less synthesized final message (agents-c
   // message via createRunErrorFinalOutputItem (errorHandlers.mjs:23 →
   // helpers/message.mjs:45-59): NO id, NO annotations, NO preceding
   // response.output_text.delta events, arriving past the terminal close. Its
-  // text is the SDK-reported final output — it must carry losslessly via
-  // ext.openai.late-message, never vanish and never graft onto the closed turn.
+  // text is the SDK-reported final output: a message of the run, never lost and never on a closed turn.
   const SYNTHESIZED_TEXT = "I could not produce the requested structured output.";
   const CORPUS: JsonValue[] = [
     rawModel({ type: "response.created", response: { id: "resp_inv_final" } }),
@@ -2219,28 +2204,39 @@ describe("createOpenaiNormalizer — id-less synthesized final message (agents-c
     }),
   ];
 
-  it("routes the never-streamed text losslessly via ext.openai.late-message (anchored to the closed turn); no phantom turn/text events", () => {
-    const n = createOpenaiNormalizer();
-    const evs = CORPUS.flatMap((e) => n.push(e)).concat(n.flush());
+  it("the handler's answer becomes a message without a model, marked, on a turn of its own once the run's turn is closed", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i" });
+    const batches = CORPUS.map((e) => n.push(e));
+    const own = batches.at(-1) ?? [];
+    expect(own.map((e) => e.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done"]);
+    expect(own[1]).toMatchObject({ role: "assistant" });
+    expect(own[1]).not.toHaveProperty("model");
+    expect(own[2]).toMatchObject({ providerMetadata: { type: "synthesized" } });
+    expect(own[3]).toMatchObject({ delta: SYNTHESIZED_TEXT });
+    expect(own[5]).not.toHaveProperty("usage");
+    expect(own[6]).toMatchObject({ outcome: { type: "success" }, finishReason: "unknown" });
+    expect(own[6]).not.toHaveProperty("usage");
+    // Once in the chat, and on no other carrier.
+    expect(batches.flat().some((e) => e.type === "ext.openai.late-message")).toBe(false);
+    expect(n.flush()).toEqual([]);
+  });
 
-    const late = evs.find((e) => e.type === "ext.openai.late-message") as {
-      text?: unknown;
-      forTurnId?: unknown;
-    };
-    expect(late).toBeDefined();
-    expect(late?.text).toBe(SYNTHESIZED_TEXT);
-    // Fold anchor: the retained top-level turnId of the turn it belongs to
-    // (`forTurnId` — the envelope's `turnId` is a reserved ext key).
-    expect(late?.forTurnId).toBe("turn_resp_inv_final");
+  it("the handler's answer joins the run's turn while that is open, and the app's word closes it", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i", hostCompletion: true });
+    const r = new Reducer();
+    for (const e of [...CORPUS, { type: "__host_complete__", result: { ok: false } }]) for (const ev of n.push(e)) r.push(ev);
+    expect(n.flush()).toEqual([]);
+    expect(r.needsResync).toBe(false);
+    expect(r.result().turns).toMatchObject([{ turnId: "turn_resp_inv_final", outcome: { type: "success", result: { ok: false } }, finishReason: "stop" }]);
+    expect(r.result().messages.map((m) => m.content.map((b) => (b.type === "text" ? b.text : b.type)))).toEqual([['{"oops": tru'], [SYNTHESIZED_TEXT]]);
+  });
 
-    // Never re-open the turn or emit streamed-text events for it (INV-MSG).
-    const types = evs.map((e) => e.type);
-    expect(types.filter((t) => t === "turn.start")).toHaveLength(1);
-    expect(types.filter((t) => t === "turn.done")).toHaveLength(1);
-    const doneIdx = types.indexOf("turn.done");
-    expect(types.slice(doneIdx + 1)).not.toContain("text.start");
-    expect(types.slice(doneIdx + 1)).not.toContain("text.delta");
-    expect(types.slice(doneIdx + 1)).not.toContain("text.end");
+  it("a message without an id that repeats a text of the last reply is not sent again", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i" });
+    const evs = [...CORPUS.slice(0, -1), runItem("message_output_created", { type: "message_output_item", rawItem: { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: '{"oops": tru' }] } })].flatMap((e) => n.push(e)).concat(n.flush());
+    expect(evs.filter((e) => e.type === "text.start")).toHaveLength(1);
+    expect(evs.some((e) => e.type.startsWith("ext."))).toBe(false);
+    expect(evs.filter((e) => e.type === "turn.start")).toHaveLength(1);
   });
 
   it("fold-identity: the corpus reduces cleanly (needsResync=false)", () => {
@@ -2248,7 +2244,7 @@ describe("createOpenaiNormalizer — id-less synthesized final message (agents-c
     const r = new Reducer();
     for (const e of CORPUS) for (const ev of n.push(e)) r.push(ev);
     for (const ev of n.flush()) r.push(ev);
-    expect(r.result().turns).toHaveLength(1);
+    expect(r.result().turns).toHaveLength(2);
     expect(r.needsResync).toBe(false);
   });
 
@@ -2308,7 +2304,7 @@ describe("createOpenaiNormalizer — id-less synthesized final message (agents-c
     expect(push().find((e: unknown) => (e as { type?: string }).type === "ext.openai.late-message")).toBeUndefined();
   });
 
-  it("id-less post-close part WITH annotations keeps the documented late-citations channel (late-message never absorbs it)", () => {
+  it("id-less post-close part WITH annotations is a message, and its annotations ride the late-citations channel", () => {
     const n = createOpenaiNormalizer();
     const rawAnnotations = [
       { type: "url_citation", url: "https://example.com", start_index: 0, end_index: 4 },
@@ -2328,9 +2324,7 @@ describe("createOpenaiNormalizer — id-less synthesized final message (agents-c
     ]
       .flatMap((e) => n.push(e))
       .concat(n.flush());
-    const late = evs.find((e) => e.type === "ext.openai.late-message") as { annotations?: unknown };
-    expect(late).toBeDefined();
-    expect(late?.annotations).toBeUndefined();
+    expect(evs.find((e) => e.type === "text.delta")).toMatchObject({ delta: "cited" });
     const citations = evs.find((e) => e.type === "ext.openai.late-citations") as {
       annotations?: unknown;
     };
@@ -2437,9 +2431,9 @@ describe("createOpenaiNormalizer — capstone fold-identity over a combined corp
     for (const ev of n.flush()) r.push(ev);
     expect(r.needsResync).toBe(false);
     const res = r.result();
-    // Three turns: text (success), tool (success), error.
-    expect(res.turns).toHaveLength(3);
-    const errorTurn = res.turns.find((t) => t.turnId === "turn_resp_err_cap");
+    // The text ends the first run. The tool's reply and the failed one are one run.
+    expect(res.turns).toHaveLength(2);
+    const errorTurn = res.turns.at(-1);
     expect(errorTurn?.outcome).toMatchObject({ type: "error", code: "server_error" });
     // Full AgReduceResult round-trips through the schema (T3 reviewer deferred-Minor).
     expect(() => AgReduceResult.parse(res)).not.toThrow();
@@ -2876,7 +2870,8 @@ describe("createOpenaiNormalizer — reasoning sourced from the response.complet
   it("response.incomplete carries the same output ⇒ the block is filled there too (the turn still closes as an error)", () => {
     const evs = drive(liveToolRound({ finalBlob: "ENC_FINAL", terminal: "response.incomplete" }));
     expect(evs.find((e) => e.type === "reasoning.opaque")).toMatchObject({ value: "ENC_FINAL", itemId: RS });
-    expect(evs.find((e) => e.type === "turn.error")).toMatchObject({ code: "max_output_tokens" });
+    // The round has a call without a result, so its close waits for the end of the stream.
+    expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ outcome: { type: "error", code: "max_output_tokens" }, finishReason: "token_limit" });
   });
 
   it("defensive: a reasoning item in the completed output with NO output_item.added still folds (opened at the terminal event)", () => {
@@ -2959,6 +2954,21 @@ describe("createOpenaiNormalizer — message.start.model from response.created",
     rawModel({ type: "response.output_text.delta", item_id: `msg_${id}`, delta: "hi" }),
     rawModel({ type: "response.completed", response: { id, status: "completed" } }),
   ];
+
+  it("a known form of a key in the model's name doesn't go out; a name of any provider stays as it is", () => {
+    const modelOf = (model: string, chat = false): unknown => {
+      const n = createOpenaiNormalizer({ invokeId: "i" });
+      const chunk = { model, choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: null }] };
+      const events = chat ? n.push(rawModel(chunk)) : n.push(rawModel({ type: "response.created", response: { id: "r", model } }));
+      return events.flatMap((e) => (e.type === "message.start" ? [e.model] : []))[0];
+    };
+    const key = `sk-proj-${"a1B2c3D4".repeat(6)}`;
+    for (const chat of [false, true]) {
+      expect(modelOf(key, chat)).toBe("[removed]");
+      expect(modelOf(`model ${key}`, chat)).toBe("model [removed]");
+      for (const name of ["gpt-6.2-sol", "ft:gpt-6-luna-2026-07-18:acme-org-123:prod-key-model:9XyZabcd", "anthropic/claude-haiku-5-5", "google.generative-ai:gemini-3.8-flash", "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.anthropic.claude", "hf.co/some/Model-GGUF:Q4_K_M", "@cf/meta/llama-4-8b-instruct"]) expect(modelOf(name, chat)).toBe(name);
+    }
+  });
 
   it("response.created's model rides message.start.model and folds to AgMessage.model", () => {
     const stream = textRound("resp_m1", { model: "gpt-6-sol" });
@@ -3238,16 +3248,16 @@ describe("createOpenaiNormalizer — HO handoff close (the transfer result + the
       isError: false,
     });
     const mainDone = evs.find((e) => e.type === "turn.done" && e.turnId === "turn_resp_ho_main");
-    expect(mainDone).toMatchObject({ outcome: { type: "success" }, usage: { inputTokens: 90, outputTokens: 12 } });
+    expect(mainDone).toMatchObject({ outcome: { type: "success" }, usage: { inputTokens: 180, outputTokens: 24 } });
     const r = fold(evs);
     expect(r.needsResync).toBe(false);
     const res = r.result();
     expect(res.turns.find((t) => t.turnId === "turn_resp_ho_main")?.outcome).toMatchObject({ type: "success" });
-    expect(res.turns.find((t) => t.turnId === "turn_resp_ho_echo")?.outcome).toMatchObject({ type: "success" });
+    expect(res.turns.filter((t) => t.parentTurnId === undefined)).toHaveLength(1);
     expect(() => AgReduceResult.parse(res)).not.toThrow();
   });
 
-  it("the main round closes AT handoff_occurred, not at flush: that one push() batch is the whole close", () => {
+  it("the source reply's message ends AT handoff_occurred, not at flush, and the turn stays open", () => {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
     for (const e of mainRound("resp_ho_main", "call_ho")) n.push(e);
     n.push(requested("call_ho"));
@@ -3261,7 +3271,6 @@ describe("createOpenaiNormalizer — HO handoff close (the transfer result + the
       ["handoff", "turn_resp_ho_main"],
       ["tool.done", "turn_resp_ho_main"],
       ["message.end", "msg_turn_resp_ho_main"],
-      ["turn.done", "turn_resp_ho_main"],
     ]);
   });
 
@@ -3286,8 +3295,11 @@ describe("createOpenaiNormalizer — HO handoff close (the transfer result + the
     expect(iToolDone).toBeGreaterThan(iHandoff);
     expect(iMainEnd).toBeGreaterThan(iToolDone);
     expect(iMainDone).toBeGreaterThan(iMainEnd);
-    // The target agent's round opens only after the source round closed.
-    expect(at((e) => e.type === "turn.start" && e.turnId === "turn_resp_ho_echo")).toBeGreaterThan(iMainDone);
+    // The target agent's reply begins after the source reply's message has ended, in the same turn.
+    const iEcho = at((e) => e.type === "message.start" && e.id === "msg_turn_resp_ho_echo");
+    expect(iEcho).toBeGreaterThan(iMainEnd);
+    expect(iMainDone).toBeGreaterThan(iEcho);
+    expect(evs[iEcho]).toMatchObject({ turnId: "turn_resp_ho_main" });
     // The nested record carries the outcome; the handoff still lands on the parent.
     const res = fold(evs).result();
     expect(res.turns.find((t) => t.turnId === "turn_inv1_handoff_1")).toMatchObject({
@@ -3344,6 +3356,7 @@ describe("createOpenaiNormalizer — HO handoff close (the transfer result + the
         rawItem: { type: "function_call_result", name: "transfer_to_Echoer", callId: "call_plain", status: "completed", output: "Multiple handoffs detected, ignoring this one." },
         output: "Multiple handoffs detected, ignoring this one.",
       }),
+      { type: "__host_complete__" },
     ]);
     expect(evs.filter((e) => e.type === "tool.done")).toHaveLength(1);
     expect(evs.find((e) => e.type === "turn.done" && e.turnId === "turn_resp_ho_plain")).toMatchObject({ outcome: { type: "success" } });
@@ -3480,6 +3493,7 @@ describe("createOpenaiNormalizer — handoff brackets closed by a tool_output (<
       ignoredOutput("call_b", "transfer_to_Shouter"),
       ignoredOutput("call_c", "transfer_to_Whisperer"),
       occurred("call_a", "transfer_to_Echoer", "Echoer"),
+      { type: "__host_complete__" },
     ]);
     expectClosedBracket(evs, "turn_inv1_handoff_1", "turn.done");
     expectClosedBracket(evs, "turn_inv1_handoff_2", "turn.abort");
@@ -3498,6 +3512,7 @@ describe("createOpenaiNormalizer — handoff brackets closed by a tool_output (<
       requested("call_a", "transfer_to_Echoer"),
       abortedOutput("call_a", "transfer_to_Echoer"),
       abortedOutput("call_b", "transfer_to_Shouter"),
+      { type: "__host_complete__" },
     ]);
     expectClosedBracket(evs, "turn_inv1_handoff_1", "turn.abort");
     expect(evs.filter((e) => e.type === "subagent.start")).toHaveLength(1);
@@ -3573,6 +3588,7 @@ describe("createOpenaiNormalizer — handoff brackets closed by a tool_output (<
         rawItem: { type: "function_call_result", name: "echo", callId: "call_p", status: "completed", output: "hi" },
         output: "hi",
       }),
+      { type: "__host_complete__" },
     ]);
     expect(evs.some((e) => e.type === "turn.abort" || e.type === "subagent.done")).toBe(false);
     expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ outcome: { type: "success" } });
@@ -3652,9 +3668,8 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
       ["turn.error", "turn_inv1_handoff_1"],
       ["subagent.done", "turn_inv1_handoff_1"],
       ["tool.done", "turn_resp_src"],
-      // The source round's deferred close, released now that nothing of it is pending.
+      // The source reply's message, now that nothing of it is pending. The run goes on.
       ["message.end", undefined],
-      ["turn.done", "turn_resp_src"],
     ]);
     expect(batch[0]).toEqual({ type: "turn.error", seq: batch[0]?.seq, turnId: "turn_inv1_handoff_1", message: "Handoff invocation failed" });
     expect(batch[2]).toMatchObject({
@@ -3708,17 +3723,14 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     return { batches, flushed, all: [...batches.flat(), ...flushed] };
   }
   const blocksOf = (r: Reducer) => r.result().messages.flatMap((m) => m.content);
-  /** The round's close released in this batch: `doneId`'s tool.done, then the source round's message.end without usage, then one turn.done{success, U}. */
+  /** The source reply ends in this batch: `doneId`'s tool.done, then its message.end with its usage; the turn stays open. */
   function expectReleasedIn(batch: AgEvent[], doneId: string): void {
     const iDone = batch.findIndex((e) => e.type === "tool.done" && e.toolCallId === doneId);
     const iEnd = batch.findIndex((e) => e.type === "message.end" && e.id === SRC_MSG);
-    const dones = batch.filter((e) => e.type === "turn.done" && e.turnId === SRC);
     expect(iDone).toBeGreaterThanOrEqual(0);
     expect(iEnd).toBeGreaterThan(iDone);
-    expect(batch[iEnd]).not.toHaveProperty("usage");
-    expect(dones).toHaveLength(1);
-    expect(batch.findIndex((e) => e.type === "turn.done" && e.turnId === SRC)).toBeGreaterThan(iEnd);
-    expect(dones[0]).toMatchObject({ outcome: { type: "success" }, usage: usageU });
+    expect(batch[iEnd]).toMatchObject({ usage: usageU });
+    expect(terminalsOf(batch, SRC)).toEqual([]);
   }
   /** Nothing closes the source round from push(); flush closes it as message.end{U}, then exactly one turn.abort stream-truncated. */
   function expectFlushAbort(batches: AgEvent[][], flushed: AgEvent[]): void {
@@ -3745,7 +3757,6 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
       // fold time, the source turn that subagent.done just restored.
       ["ext.openai.dropped-call", undefined],
       ["message.end", SRC_MSG],
-      ["turn.done", SRC],
     ]);
     expect(at[2]).toMatchObject({ toolCallId: "call_a" });
     expect(at[3]).toEqual({
@@ -3757,10 +3768,10 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
       reason: "no-run-item-at-failed-handoff",
     });
     expectReleasedIn(at, "call_a");
-    const iNext = all.findIndex((e) => e.type === "turn.start" && e.turnId === NEXT);
-    expect(iNext).toBeGreaterThan(all.findIndex((e) => e.type === "turn.done" && e.turnId === SRC));
-    expect(terminalsOf(all, SRC)).toHaveLength(1);
-    expect(terminalsOf(all, NEXT)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: { inputTokens: 7, outputTokens: 3 } }]);
+    // The next reply is a message of the same turn, which has the usage of both.
+    expect(all.filter((e) => e.type === "turn.start")).toMatchObject([{ turnId: SRC }]);
+    expect(all.find((e) => e.type === "message.start" && e.id === "msg_turn_resp_after")).toMatchObject({ turnId: SRC });
+    expect(terminalsOf(all, SRC)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: { inputTokens: 97, outputTokens: 15 } }]);
     expect(terminalsOf(all, "turn_inv1_handoff_1").map((e) => e.type)).toEqual(["turn.error"]);
     expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
     expect(all.some((e) => e.type === "turn.abort")).toBe(false);
@@ -3774,12 +3785,12 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
   it("two transfers, §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done", () => releaseLeg(false));
   it("two transfers (the terminal lists both calls), §10.46 failed-transfer leg: the executed result of the first releases the source round in its own push — c1's tool.done, the ignored call carried as ext.openai.dropped-call, message.end without usage, one turn.done{success, U} — before the next response's turn.start; c2 never gets a tool.done", () => releaseLeg(true));
 
-  it("§10.46 failed-transfer leg, cut after c1's executed result: the source round closes in that push — c1's tool.done, message.end without usage, one turn.done{success, U}; flush names nothing of the source turn", () => {
+  it("§10.46 failed-transfer leg, cut after c1's executed result: the source reply ends in that push, and flush aborts the run's turn, as the stream was cut", () => {
     const out = failedOutput("call_a", "transfer_to_Echoer");
     const s = [...src("resp_src", TWO, false), requested("call_a", "transfer_to_Echoer"), out];
     const { batches, flushed, all } = pushes(s);
     expectReleasedIn(batches[s.indexOf(out)] ?? [], "call_a");
-    expect(flushed).toEqual([]);
+    expect(flushed).toMatchObject([{ type: "turn.abort", turnId: SRC, reason: "stream-truncated" }]);
     expect(terminalsOf(all, SRC)).toHaveLength(1);
     expect(fold(all).needsResync).toBe(false);
   });
@@ -3864,10 +3875,10 @@ describe("createOpenaiNormalizer — a transfer whose handoff failed (agents-cor
     expect(atOut.filter((e) => e.type === "ext.openai.dropped-call")).toMatchObject([{ toolCallId: "call_b", reason: "no-run-item-at-failed-handoff" }]);
     expect(atOut.filter(closesSrc)).toEqual([]);
     const atCompleted = batches[s.indexOf(completed)] ?? [];
-    expect(terminalsOf(atCompleted, SRC)).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: usageU }]);
+    expect(terminalsOf(atCompleted, SRC)).toEqual([]);
     const endAtCompleted = atCompleted.filter((e) => e.type === "message.end" && e.id === SRC_MSG);
     expect(endAtCompleted).toHaveLength(1);
-    expect(endAtCompleted[0]).not.toHaveProperty("usage");
+    expect(endAtCompleted[0]).toMatchObject({ usage: usageU });
     expect(terminalsOf(all, SRC)).toHaveLength(1);
     expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "call_b")).toBe(false);
     expect(flushed).toEqual([]);
@@ -3972,7 +3983,7 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
     return r;
   }
 
-  it("the source round closes SUCCESS at handoff_occurred: the ignored call is carried as ext.openai.dropped-call, never a tool.done; no turn.abort", () => {
+  it("the source reply ends at handoff_occurred: the ignored call is carried as ext.openai.dropped-call, never a tool.done; no turn.abort", () => {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
     const isRequested = (e: JsonValue): boolean =>
       typeof e === "object" && e !== null && !Array.isArray(e) && e["name"] === "handoff_requested";
@@ -3990,7 +4001,6 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
       // just restored (INV-OWNER).
       ["ext.openai.dropped-call", undefined],
       ["message.end", "msg_turn_resp_p_src"],
-      ["turn.done", "turn_resp_p_src"],
     ]);
     expect(batch.find((e) => e.type === "tool.done")).toMatchObject({ toolCallId: "call_ec" });
     expect(batch.find((e) => e.type === "ext.openai.dropped-call")).toMatchObject({
@@ -3999,7 +4009,7 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
       forTurnId: "turn_resp_p_src",
       reason: "no-run-item-at-handoff",
     });
-    expect(batch.at(-1)).toMatchObject({ outcome: { type: "success" }, usage: { inputTokens: 90, outputTokens: 12 } });
+    expect(batch.at(-1)).toMatchObject({ usage: { inputTokens: 90, outputTokens: 12 } });
   });
 
   it("whole stream: no tool.done for the dropped call, no turn.abort, no park; the fold keeps its tool-call block with no result", () => {
@@ -4056,7 +4066,7 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
     ]);
     expect(evs.filter((e) => e.type === "ext.openai.dropped-call").map((e) => Reflect.get(e, "toolCallId"))).toEqual(["call_sh"]);
     expect(evs.find((e) => e.type === "turn.abort")).toMatchObject({ turnId: "turn_resp_p_old" });
-    expect(evs.find((e) => e.type === "turn.done" && e.turnId === "turn_resp_p_src")).toMatchObject({ outcome: { type: "success" } });
+    expect(evs.filter((e) => e.type === "turn.start" && e.turnId === "turn_resp_p_old")).toHaveLength(1);
   });
 
   // §10 item 44 legs f′, g, h, i (draft.5). Stream: transfers c1 and c2 and a
@@ -4126,24 +4136,24 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
   });
 
   for (const withC2 of [true, false]) {
-    it(`§10.44 leg g${withC2 ? "" : " (no c2)"}: f's result after the handoff drains the round — f's tool.done, message.end without usage, one turn.done{success, U}; ${withC2 ? "c2 never gets a tool.done" : "nothing is released at the handoff"}`, () => {
+    it(`§10.44 leg g${withC2 ? "" : " (no c2)"}: f's result after the handoff drains the round — f's tool.done, message.end{U}, and one turn.done for the run; ${withC2 ? "c2 never gets a tool.done" : "nothing is released at the handoff"}`, () => {
       const s = legStream(toolCalledF, { c2: withC2, fOutput: true });
       const { batches, flushed } = pushes(s);
       const atHandoff = batches[s.findIndex(isNative("handoff_occurred"))] ?? [];
       expect(atHandoff.some((e) => (e.type === "message.end" && e.id === SRC_MSG) || ((e.type === "turn.done" || e.type === "turn.abort") && e.turnId === SRC))).toBe(false);
+      // The target agent's reply can have ended by then: the turn's close waits for f's result too.
       const atF = batches[s.findIndex(isNative("tool_output"))] ?? [];
       const iF = atF.findIndex((e) => e.type === "tool.done" && e.toolCallId === "f");
       const iEnd = atF.findIndex((e) => e.type === "message.end" && e.id === SRC_MSG);
-      const iDone = atF.findIndex((e) => e.type === "turn.done" && e.turnId === SRC);
       expect(iF).toBeGreaterThanOrEqual(0);
       expect(iEnd).toBeGreaterThan(iF);
-      expect(iDone).toBeGreaterThan(iEnd);
-      expect(atF[iEnd]).not.toHaveProperty("usage");
-      expect(atF[iDone]).toMatchObject({ outcome: { type: "success" }, usage: { inputTokens: 90, outputTokens: 12 } });
+      expect(atF[iEnd]).toMatchObject({ usage: { inputTokens: 90, outputTokens: 12 } });
       const all = [...batches.flat(), ...flushed];
-      expect(all.filter((e) => e.type === "turn.done" && e.turnId === SRC)).toHaveLength(1);
+      const done = all.filter((e) => e.type === "turn.done" && e.turnId === SRC);
+      expect(done).toMatchObject([{ outcome: { type: "success" } }]);
+      expect(all.indexOf(done[0] as AgEvent)).toBeGreaterThan(all.indexOf(atF[iEnd] as AgEvent));
       expect(all.some((e) => e.type === "tool.done" && e.toolCallId === "c2")).toBe(false);
-      expect(flushed.some((e) => legOwner(e) === SRC || legOwner(e) === SRC_MSG)).toBe(false);
+      expect(flushed).toEqual([]);
       const r = fold(all);
       expect(r.needsResync).toBe(false);
       const res = r.result();
@@ -4154,7 +4164,7 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
     });
   }
 
-  it("§10.44 leg h: an approval-pending call (tool_approval_requested f) keeps the round deferred; flush releases turn.done{paused} naming only f's ask, with U", () => {
+  it("§10.44 leg h: an approval-pending call (tool_approval_requested f) keeps its message open; flush closes the turn as paused, naming only f's ask, with the usage of both replies", () => {
     const approval = runItem("tool_approval_requested", {
       type: "tool_approval_item",
       rawItem: { type: "function_call", name: "lookup", callId: "f", status: "completed", arguments: "{}" },
@@ -4169,7 +4179,7 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
     expect(done).toHaveLength(1);
     expect(done[0]).toMatchObject({
       outcome: { type: "paused", asks: [{ askId: "approval_f", kind: "approval", toolCallId: "f" }] },
-      usage: { inputTokens: 90, outputTokens: 12 },
+      usage: { inputTokens: 180, outputTokens: 24 },
     });
     expect(Reflect.get(Reflect.get(done[0] ?? {}, "outcome") ?? {}, "asks")).toHaveLength(1);
     expect(all.some((e) => e.type === "turn.abort" && e.turnId === SRC)).toBe(false);
@@ -4211,6 +4221,7 @@ describe("createOpenaiNormalizer — HO-P handoff round release (§8.0 item 14)"
       rawModel({ type: "response.completed", response: { id: "resp_p_one", status: "completed", usage: U } }),
       requested("call_one", "transfer_to_Echoer"),
       occurred("call_one", "transfer_to_Echoer", "Echoer"),
+      { type: "__host_complete__" },
     ]);
     expect(evs.some((e) => e.type === "ext.openai.dropped-call")).toBe(false);
     expect(evs.find((e) => e.type === "turn.done" && e.turnId === "turn_resp_p_one")).toMatchObject({ outcome: { type: "success" } });
@@ -4511,7 +4522,7 @@ describe("createOpenaiNormalizer — context compaction", () => {
     expect(open).toMatchObject({ resync: false, blocks: [["compaction blob_1"]] });
     const late = fold([...reply("r1", [answer]), created]);
     expect(late).toMatchObject({ resync: false, blocks: [["Answer"]], turns: ["success"] });
-    expect(late.evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ name: "late-compaction", item: { encrypted_content: "blob_1" } }]);
+    expect(late.evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ unit: "part", reason: "unplaced", name: "compaction" }]);
   });
 
   it("as the first event of a reply, and in a reply from a model that is not on the Responses API", () => {
@@ -4701,7 +4712,7 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
   /** Pushes the natives, checks the marker is in no event and not in the fold, returns the events. */
   function drive(natives: JsonValue[]): AgEvent[] {
     expect(JSON.stringify(natives)).toContain(MARK);
-    const n = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+    const n = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l", carryToolList: true, carryOriginal: true });
     const out: AgEvent[] = [];
     for (const native of natives) out.push(...n.push(native));
     out.push(...n.flush());
@@ -4765,30 +4776,31 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
   it("an output with no resolvable call id", () => {
     const rawItem = { type: "tool_search_output", status: "completed", tools: [mcpEntry, fnEntry] };
     const evs = drive([{ type: "run_item_stream_event", name: "tool_search_output_created", item: { type: "tool_search_output_item", rawItem } }]);
-    expect(carry(evs)).toMatchObject([{ name: "tool_search_output_created", item: { ...rawItem, tools: [listed, fnEntry] } }]);
+    expect(carry(evs)).toMatchObject([{ unit: "part", reason: "unplaced", name: "tool_search_output", native: { ...rawItem, tools: [listed, fnEntry] } }]);
   });
 
   it("a search call with no resolvable id", () => {
     const rawItem = { type: "tool_search_call", arguments: { q: "x" }, providerData: { tools: [mcpEntry] } };
     const evs = drive([{ type: "run_item_stream_event", name: "tool_search_called", item: { type: "tool_search_call_item", rawItem } }]);
-    expect(carry(evs)).toMatchObject([{ item: { arguments: { q: "x" }, providerData: { tools: [listed] } } }]);
+    expect(carry(evs)).toMatchObject([{ unit: "part", reason: "malformed", name: "tool_search_call", native: { arguments: { q: "x" }, providerData: { tools: [listed] } } }]);
   });
 
   it("a run-item name the facet does not know", () => {
     const item = { type: "later_item", rawItem: { tools: [mcpEntry] }, agent: { name: "A", tools: [{ type: "hosted_tool", name: "hosted_mcp", providerData: mcpEntry }] } };
     const evs = drive([{ type: "run_item_stream_event", name: "later_name", item }]);
-    expect(carry(evs)).toMatchObject([{ name: "later_name", item: { rawItem: { tools: [listed] }, agent: { name: "A", tools: [{ providerData: listed }] } } }]);
+    expect(carry(evs)).toMatchObject([{ unit: "event", reason: "unknown", name: "later_name", native: { item: { rawItem: { tools: [listed] }, agent: { name: "A", tools: [{ providerData: listed }] } } } }]);
   });
 
   it("a native the facet does not recognise", () => {
     const interpreter = { type: "code_interpreter", container: { type: "auto", network_policy: { type: "allowlist", allowed_domains: ["a.example"], domain_secrets: [{ domain: "a.example", name: "K", value: MARK }] } } };
     const evs = drive([
-      { type: "response.created", response: { id: "r", tools: [mcpEntry, interpreter] } },
-      { type: "agent_updated_stream_event", agent: { name: "B", tools: [{ type: "hosted_tool", name: "hosted_mcp", providerData: mcpEntry }] } },
+      { type: "response.created", response: { id: "r", instructions: MARK, tools: [mcpEntry] }, interpreter },
+      { type: "agent_changed_event", agent: { name: "B", tools: [{ type: "hosted_tool", name: "hosted_mcp", providerData: mcpEntry }] } },
       { options: { serverLabel: "crm", serverUrl: `https://x.example/${MARK}`, authorization: MARK, headers: { a: MARK } } },
     ]);
     expect(carry(evs)).toMatchObject([
-      { native: { response: { id: "r", tools: [listed, { type: "code_interpreter", container: { network_policy: { allowed_domains: ["a.example"] } } }] } } },
+      // `response` repeats the request: it never goes out, also not with the original.
+      { native: { type: "response.created", interpreter: { container: { network_policy: { allowed_domains: ["a.example"] } } } }, partial: true },
       { native: { agent: { name: "B" } } },
       { native: { options: { serverLabel: "crm" } } },
     ]);
@@ -4806,8 +4818,8 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
       item("tool_approval_requested", hosted("mcpr_1", "mcp_approval_request", { type: "mcp_approval_request", id: "mcpr_1", name: "find", arguments: "{}" })),
       item("tool_called", hosted("mcpa_0", "mcp_approval_response", { type: "mcp_approval_response", approve: true })),
     ]);
-    // A response naming no request is carried, less the connection settings.
-    expect(carry(evs)).toMatchObject([{ name: "tool_called", item: { id: "mcpa_0", providerData: { server_label: "crm", type: "mcp_approval_response", approve: true } } }]);
+    // A response naming no request is named; the original has no connection settings.
+    expect(carry(evs)).toMatchObject([{ unit: "part", reason: "unplaced", name: "mcp_approval_response", native: { id: "mcpa_0", providerData: { server_label: "crm", type: "mcp_approval_response", approve: true } } }]);
   });
 
   it("an own __proto__ key on an object of another type is not carried, and sets no prototype", () => {
@@ -4817,9 +4829,9 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
     // JSON.parse makes it an own key; an object literal would set the prototype instead.
     const odd: JsonValue = JSON.parse('{"type":"custom_kind","name":"x","__proto__":{"planted":true}}');
     expect(Object.hasOwn(odd as object, "__proto__")).toBe(true);
-    const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+    const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l", carryToolList: true, carryOriginal: true });
     const done = searchRun([odd], "client").flatMap((x) => f.push(x));
-    const g = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+    const g = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l", carryToolList: true, carryOriginal: true });
     const [ext] = g.push({ type: "later_event", odd });
     const listed0: unknown = (doneData(done) as unknown[])[0];
     const carried: unknown = ext !== undefined && "native" in ext ? (ext.native as { odd: unknown }).odd : undefined;
@@ -4898,12 +4910,12 @@ describe("createOpenaiNormalizer — a hosted MCP entry is carried as its listin
       { type: "run_item_stream_event", name: "tool_called", item: { type: "tool_call_item", rawItem: { type: "hosted_tool_call", id: "mcpa_1", name: "mcp_approval_response", status: "completed", providerData } } },
     ]);
     expect(evs.some((ev) => ev.type === "tool.done")).toBe(false);
-    expect(carry(evs)).toMatchObject([{ name: "tool_called", item: { providerData: { approval_request_id: "mcpr_elsewhere", approve: true, server_label: "crm" } } }]);
+    expect(carry(evs)).toMatchObject([{ name: "mcp_approval_response", native: { providerData: { approval_request_id: "mcpr_elsewhere", approve: true, server_label: "crm" } } }]);
   });
 
   it("control: a listing with no hosted MCP entry is carried unchanged, an empty one included", () => {
     const n = (tools: JsonValue[]): unknown => {
-      const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l" });
+      const f = createOpenaiNormalizer({ invokeId: "inv_l", threadId: "t_l", carryToolList: true, carryOriginal: true });
       return doneData(searchRun(tools, "client").flatMap((x) => f.push(x)));
     };
     const other = { type: "custom_kind", name: "x", server_label: "kept", headers_doc: "kept" };
@@ -4916,7 +4928,7 @@ describe("README — keeping a tool's images and files from clients", () => {
   const forClient = (e: AgEvent): AgEvent => {
     if (e.type === "ext.openai.unparsed" || e.type === "ext.openai.dropped-call") return { type: e.type, seq: e.seq };
     if (e.type !== "tool.done") return e;
-    const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file");
+    const content = (e.content as AgBlock[]).filter((block) => block.type !== "image" && block.type !== "file" && block.type !== "provider-raw");
     return { ...e, content };
   };
   const call = (id: string, callId: string, name: string): JsonValue => ({ type: "function_call", id, call_id: callId, name, arguments: "" });
@@ -4968,9 +4980,9 @@ describe("README — keeping a tool's images and files from clients", () => {
     const evs = [rawModel({ type: "response.created", response: { id: "r" } }), ...screenshot(url)].flatMap((e) => n.push(e)).concat(n.flush());
     const r = new Reducer();
     for (const ev of evs) r.push(ev);
-    const file = r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? b.content : []))).find((b) => b.type === "file");
-    if (file?.type !== "file" || file.source.type !== "base64") throw new Error("no screenshot");
-    const { source } = file;
+    const shown = r.result().messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? b.content : []))).find((b) => b.type === "image");
+    if (shown?.type !== "image" || shown.source.type !== "base64") throw new Error("no screenshot");
+    const { source } = shown;
     expect(pictureUrl(source)).toBe(url);
     expect(pictureUrl({ mediaType: "image/png", data: url })).toBe(url);
   });
@@ -5063,7 +5075,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const noItemId = (evs: AgEvent[]): string => shape(evs.map((ev) => (ev.type === "tool.start" ? AgEvent.parse({ ...ev, itemId: undefined }) : ev)));
     expect(ours.evs.filter((ev) => "itemId" in ev)).toEqual([]);
     expect(noItemId(ours.evs)).toBe(noItemId(theirs.evs));
-    expect(ours.r.result().turns).toMatchObject([{ outcome: { type: "success" }, finishReason: "stop", usage: { inputTokens: 3, outputTokens: 2, cacheReadTokens: 1 } }, { outcome: { type: "success" } }]);
+    expect(ours.r.result().turns).toMatchObject([{ outcome: { type: "success" }, finishReason: "stop", usage: { inputTokens: 6, outputTokens: 4, cacheReadTokens: 2 } }]);
     expect(texts(ours.r)).toEqual(["Let me.", "Answer"]);
   });
 
@@ -5071,7 +5083,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const { evs, r } = run([...chat(["one"], "c1"), result("c1"), ...chat(["two"], "c2"), result("c2"), ...chat(["three"])]);
     expect(texts(r)).toEqual(["one", "two", "three"]);
     expect(r.result().messages.flatMap((m) => m.content.filter((b) => b.type === "tool-call"))).toHaveLength(2);
-    expect(new Set(r.result().turns.map((t) => t.turnId)).size).toBe(3);
+    expect(r.result().turns).toHaveLength(1);
     expect(JSON.stringify(evs)).not.toContain("FAKE_ID");
   });
 
@@ -5103,8 +5115,6 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     // It is never the reply before it's.
     const second = run([...chat(["x"], undefined, "length"), delta("y"), done([messageItem([text("y")])])]).r.result().turns;
     expect(second.map((t) => t.finishReason)).toEqual(["token_limit", "unknown"]);
-    const ended = run([chunk({}, "length"), delta("x"), { type: "__host_error__", code: "g", message: "m" }, delta("y"), done([messageItem([text("y")])])]);
-    expect(ended.r.result().turns.map((t) => t.finishReason)).toEqual([undefined, "unknown"]);
     // The model id is that reply's alone, too.
     const models = run([...chat(["x"]), delta("y"), done([messageItem([text("y")])])]).evs.flatMap((ev) => (ev.type === "message.start" ? [ev.model] : []));
     expect(models).toEqual(["m-1", undefined]);
@@ -5120,7 +5130,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(turn({})).toBeUndefined();
     expect(turn({ usage: { inputTokens: 0, outputTokens: 2, totalTokens: 2 } })).toMatchObject({ inputTokens: 0, outputTokens: 2 });
     const { evs } = run([done([messageItem([text("x")])], { usage: { ...usage, inputTokensDetails: { audio_tokens: 4 } } })]);
-    expect(evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "usage-details", raw: { input_tokens_details: { audio_tokens: 4 } } }]);
+    expect(evs.filter((ev) => ev.type === "ext.openai.usage-details")).toMatchObject([{ raw: { input_tokens_details: { audio_tokens: 4 } } }]);
   });
 
   it("reasoning: after the text, in arrival order, marked as full or left out for a summary", () => {
@@ -5156,16 +5166,17 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(two).toMatchObject([{ text: "one" }, { text: "two" }, { text: "A" }]);
   });
 
-  it("text the deltas did not bring is added once; a final text that differs is carried beside what streamed", () => {
+  it("text the deltas did not bring is added once; a final text that differs is named beside what streamed", () => {
     const out = (deltas: string[], items: JsonValue[]): { evs: AgEvent[]; r: Reducer } => run([...deltas.map(delta), done(items), ...items.map(messageRun)]);
     expect(texts(out(["Hel"], [messageItem([text("Hello")])]).r)).toEqual(["Hello"]);
     expect(texts(out(["A", "B"], [messageItem([text("A")]), messageItem([text("B")])]).r).join("")).toBe("AB");
     expect(texts(out(["A"], [messageItem([text("A")]), messageItem([text("B")])]).r)).toEqual(["A", "B"]);
     const differs = out(["Hello"], [messageItem([text("Bye")])]);
     expect(texts(differs.r)).toEqual(["Hello"]);
-    expect(differs.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "response_done", text: "Bye" }]);
+    expect(differs.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ unit: "part", reason: "unplaced", name: "output_text" }]);
+    expect(JSON.stringify(differs.evs)).not.toContain("Bye");
     const image = out([], [messageItem([{ type: "image", image: "x", domain_secrets: ["PRIVATE"] }])]);
-    expect(image.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "response_done", part: { type: "image" } }]);
+    expect(image.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ unit: "part", reason: "unknown", name: "image" }]);
     expect(JSON.stringify(image.evs)).not.toContain("PRIVATE");
     // An empty delta opens no block.
     expect(run([delta(""), done([callItem("c1")])]).evs.some((ev) => ev.type === "text.start")).toBe(false);
@@ -5199,9 +5210,9 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     expect(content(without).evs.filter((ev) => ev.type === "ext.openai.late-citations")).toMatchObject([{ annotations: [without] }]);
   });
 
-  it("a refusal closes as one", () => {
+  it("a refusal closes as one, with the app's word", () => {
     const refusal = messageItem([{ type: "refusal", refusal: "no" }]);
-    const { r } = run([started, chunk({ refusal: "no" }), chunk({}, "stop"), done([refusal]), messageRun(refusal)]);
+    const { r } = run([started, chunk({ refusal: "no" }), chunk({}, "stop"), done([refusal]), messageRun(refusal), { type: "__host_complete__" }]);
     expect(texts(r)).toEqual(["no"]);
     expect(r.result().turns).toMatchObject([{ outcome: { type: "success" }, finishReason: "refusal" }]);
   });
@@ -5262,14 +5273,15 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     for (let i = 0; i <= all.length; i++) run(all.slice(0, i));
     const cut = run(all.slice(0, 4)).r.result().turns;
     expect(cut).toMatchObject([{ outcome: { type: "aborted", reason: "stream-truncated" } }]);
-    // The next reply is a turn of its own, whatever the cut one's shape.
+    // The next reply is a message of its own, whatever the cut one's shape.
     const next = run([started, delta("cut"), ...chat(["whole"])]).r;
     expect(texts(next)).toEqual(["cut", "whole"]);
-    expect(next.result().turns.map((t) => t.outcome?.type)).toEqual(["aborted", "success"]);
+    expect(next.result().messages).toHaveLength(2);
+    expect(next.result().turns.map((t) => t.outcome?.type)).toEqual(["success"]);
     for (const rest of [chat(["x"]), [delta("x"), done([messageItem([text("x")])])]]) {
       const after = run([delta("cut"), { type: "__host_error__", code: "g", message: "m" }, ...rest]).r;
-      expect(after.result().turns.map((t) => t.outcome?.type)).toEqual(["error", "success"]);
-      expect(texts(after)).toEqual(["cut", "x"]);
+      expect(after.result().turns.map((t) => t.outcome?.type)).toEqual(["error"]); // the run is over
+      expect(texts(after)).toEqual(["cut"]);
     }
     expect(signals(run(all.slice(0, 4)).evs)).toEqual([]);
   });
@@ -5302,18 +5314,18 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     }
   });
 
-  it("a reply cut before its text closes as aborted, on a turn of its own", () => {
+  it("a reply cut before its text has a message of its own; the turn is aborted when nothing follows", () => {
     for (const cut of [[started, chunk({ tool_calls: [{ index: 0, id: "c1" }] })], [started, other({ type: "stream-start" }), other({ type: "reasoning-start", id: "0" })]]) {
       const outcomes = (natives: JsonValue[]): unknown[] => run(natives).r.result().turns.map((t) => t.outcome?.type);
       expect(outcomes(cut)).toEqual(["aborted"]);
-      expect(outcomes([...cut, ...chat(["x"])])).toEqual(["aborted", "success"]);
+      expect(outcomes([...cut, ...chat(["x"])])).toEqual(["success"]);
       expect(outcomes([...responses("r1", ["x"]), ...cut])).toEqual(["success", "aborted"]);
-      expect(outcomes([...cut, ...responses("r1", ["x"])])).toEqual(["aborted", "success"]);
+      expect(outcomes([...cut, ...responses("r1", ["x"])])).toEqual(["success"]);
     }
     // A Responses reply that was cut is not joined with the reply after it.
     const { r } = run([...responses("r1", ["par"]).slice(0, 4), ...chat(["whole"])]);
     expect(texts(r)).toEqual(["par", "whole"]);
-    expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["aborted", "success"]);
+    expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success"]);
     // Events that show no reply open no turn.
     const chunkOf = (choices: JsonValue[]): JsonValue => other({ object: "chat.completion.chunk", choices });
     expect(run([started, chunkOf([]), other({ type: "stream-start" }), other({ type: "response-metadata", id: "a" }), other({ type: "keepalive" })].slice(0, 4)).evs).toEqual([]);
@@ -5325,7 +5337,8 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     for (const start of [chunk({ content: "NO" }), other({ type: "stream-start" })]) {
       const { evs, r } = run([started, start, delta("NO"), stop, ...chat(["next"])]);
       expect(evs.filter((ev) => ev.type === "error")).toEqual([]);
-      expect(r.result().turns).toMatchObject([{ outcome: { type: "error", code: "g" }, guardrails: [{ target: "input" }] }, { outcome: { type: "success" } }]);
+      expect(r.result().turns).toMatchObject([{ outcome: { type: "error", code: "g" }, guardrails: [{ target: "input" }] }]);
+      expect(texts(r)).not.toContain("next"); // the run is over
     }
     // Thrown right after `response_done`, before any run-item: the reply is whole.
     const { r } = run([started, chunk({ content: "NO" }), delta("NO"), chunk({}, "stop"), done([messageItem([text("NO")])]), stop]);
@@ -5348,7 +5361,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       const { evs, r } = run([started, done(items), ...items.map(called), out("", "t", "R1"), out("", "u", "R2"), out("", "t", "R3"), ...chat(["A"])]);
       expect(calls(r)).toEqual([["t", { x: 1 }, ["R1"]], ["u", { y: 2 }, ["R2"]], ["t", { x: 3 }, ["R3"]]]);
       expect(texts(r)).toEqual(["A"]);
-      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success"]);
       expect(evs.every((ev) => ev.type !== "tool.start" || ev.toolCallId !== "")).toBe(true);
     });
 
@@ -5418,7 +5431,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       const same = call("c1", "t");
       const { r } = run([started, done([same]), called(same), out("c1", "t", "R1"), started, done([same]), started, done([same]), called(same), out("c1", "t", "R3"), ...chat(["end"])]);
       expect(calls(r)).toEqual([["t", {}, ["R1"]], ["t", {}, []], ["t", {}, ["R3"]]]);
-      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "aborted", "success", "success"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["aborted"]);
     });
 
     it("an own id is never one that was used, by a call or by a result of an earlier run", () => {
@@ -5447,7 +5460,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     it("a Responses call with an empty id keeps its result", () => {
       const { r } = run([...responses("r1", [], ""), result(""), ...chat(["end"])]);
       expect(calls(r)).toEqual([["t", { a: 1 }, ["R"]]]);
-      expect(r.result().turns.map((t) => [t.turnId, t.outcome?.type])).toEqual([["turn_r1", "success"], ["turn_inv_u_r1", "success"]]);
+      expect(r.result().turns.map((t) => [t.turnId, t.outcome?.type])).toEqual([["turn_r1", "success"]]);
     });
 
     it("the limit: a second resumed approval with the same provider id needs a snapshot", () => {
@@ -5478,7 +5491,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
       ]);
       expect(calls(r)).toEqual([["transfer_to_B", {}, ["{}"]]]);
       expect(texts(r)).toEqual(["B here"]);
-      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success", "success"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success"]);
     });
   });
 
@@ -5518,7 +5531,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     const twice = run([...chat(["x"], "c1").slice(0, 5), done([messageItem([text("x")]), callItem("c1")]), callRun("c1"), result("c1")]);
     expect(texts(twice.r)).toEqual(["x"]);
     expect(twice.evs.filter((ev) => ev.type === "tool.start")).toHaveLength(1);
-    expect(twice.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "late-response-event", event: "response_done" }]);
+    expect(twice.evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ unit: "event", reason: "unplaced", name: "response_done" }]);
     // A reply that starts after such late events, with no Responses event of its own.
     expect(texts(run([...list(s0, copy, created), started, delta("new")]).r)).toEqual(["hi", "new"]);
     // Late events inside an open reply don't stop its own deltas.
@@ -5554,7 +5567,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
 
   it("an error inside an AI SDK stream is named, with nothing of it", () => {
     const { evs, r } = run([started, other({ type: "stream-start" }), delta("Hi"), other({ type: "error", error: { name: "AI_APICallError", message: "PRIVATE", requestBodyValues: { key: "PRIVATE" } } })]);
-    expect(evs.filter((ev) => ev.type.startsWith("ext."))).toMatchObject([{ type: "ext.openai.unparsed", name: "ai-sdk-error" }]);
+    expect(evs.filter((ev) => ev.type.startsWith("ext."))).toMatchObject([{ type: "ext.openai.unparsed", unit: "event", reason: "other", name: "error" }]);
     expect(JSON.stringify(evs)).not.toContain("PRIVATE");
     expect(r.result().turns).toMatchObject([{ outcome: { type: "aborted" } }]);
     // The host passes the error it was thrown.
@@ -5577,7 +5590,7 @@ describe("createOpenaiNormalizer — replies from a model that is not on the Res
     for (const natives of [[...withoutCall(chat(["one"], "h1")), ...transfer("h1"), ...responses("r2", ["two"])], [...withoutCall(responses("r1", ["one"], "h1")), ...transfer("h1"), ...chat(["two"])]]) {
       const { r } = run(natives);
       expect(texts(r)).toEqual(["one", "two"]);
-      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success", "success"]);
+      expect(r.result().turns.map((t) => t.outcome?.type)).toEqual(["success", "success"]);
     }
   });
 
@@ -5605,7 +5618,7 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
     rawModel({ type: "response.completed", response: { id: "resp_m", status: "completed", output: [] } }),
   ];
   function run(output: JsonValue): AgEvent[] {
-    const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m" });
+    const n = createOpenaiNormalizer({ invokeId: "inv_m", threadId: "t_m", carryOriginal: true });
     const rawItem = { type: "function_call_result", name: "snap", callId: "call_m", status: "completed", output };
     const out = [...start, runItem("tool_output", { type: "tool_call_output_item", rawItem, output: "" })].flatMap((e) => n.push(e)).concat(n.flush());
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
@@ -5677,13 +5690,12 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
     expect(content(run([{ type: "input_image", image: data }]))).toEqual([{ type: "image", source: { type: "base64", mediaType: "image/png", data } }]);
   });
 
-  it("a part with no block is carried on ext.openai.unparsed, never dropped", () => {
+  it("a part that can't be read gets a notice each, with the part as the original", () => {
     const odd: JsonValue[] = [
       { type: "input_image" },
       { type: "input_image", image: "" },
       { type: "input_image", image: "not base64 !" },
       { type: "input_file", file: { url: 5 } },
-      { type: "input_audio", data: "AA" },
       // Paths and words, also when spelled in the base64 alphabet, padded or not.
       { type: "input_image", image: "/static/img/cat" },
       { type: "input_image", image: "/static/img1" },
@@ -5704,7 +5716,7 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
     ];
     const evs = run([{ type: "input_text", text: "a" }, ...odd]);
     expect(content(evs)).toEqual([{ type: "text", text: "a" }]);
-    expect(exts(evs)).toMatchObject(odd.map((part) => ({ type: "ext.openai.unparsed", name: "tool_output", toolCallId: "call_m", part })));
+    expect(exts(evs)).toMatchObject(odd.map((native) => ({ type: "ext.openai.unparsed", unit: "part", reason: "malformed", native })));
     expect(exts(evs)).toHaveLength(odd.length);
   });
 
@@ -5715,10 +5727,23 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
     expect(content(evs)).toEqual([{ type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: PDF } }]);
   });
 
-  it("a part carried there is reduced as every raw carry is", () => {
-    const part = { type: "later_part", tool: { type: "mcp", server_label: "crm", not_listed: "x" } };
-    expect(exts(run([part]))).toMatchObject([{ part: { type: "later_part", tool: { type: "mcp", server_label: "crm" } } }]);
-    expect(JSON.stringify(run([part]))).not.toContain("not_listed");
+  it("a part of a new kind goes out whole, in its place, and without a notice", () => {
+    const part = { type: "later_part", deep: [{ a: 1, response: "R", usage: { cost: 1 } }], text: "seen" };
+    const evs = run([{ type: "input_text", text: "a" }, part, { type: "input_text", text: "b" }]);
+    expect(content(evs)).toEqual([{ type: "text", text: "a" }, { type: "provider-raw", vendor: "openai", raw: part }, { type: "text", text: "b" }]);
+    expect(exts(evs)).toEqual([]);
+    expect(content(run(part))).toEqual([{ type: "provider-raw", vendor: "openai", raw: part }]);
+  });
+
+  it("nobody can tell who sent it: a key in it stays, as in the texts of a tool, unless the result failed", () => {
+    const part = { type: "later_part", keep: "K", api_key: "abc", note: `sk-proj-${"a1B2c3D4".repeat(6)}`, tool: { type: "mcp", server_label: "crm", not_listed: "x" }, error: { message: "m" } };
+    expect(content(run([part]))).toEqual([{ type: "provider-raw", vendor: "openai", raw: part }]);
+    const n = createOpenaiNormalizer({ invokeId: "i" });
+    const failed = (status: string, customData?: JsonValue) =>
+      content([rawModel({ type: "response.created", response: { id: "r" } }), runItem("tool_output", { type: "tool_call_output_item", rawItem: { type: "function_call_result", name: "t", callId: `c_${status}`, status, output: [part] }, ...(customData !== undefined ? { customData } : {}) })].flatMap((e) => n.push(e)));
+    const clean = [{ type: "provider-raw", vendor: "openai", raw: { type: "later_part", keep: "K", note: "[removed]", tool: { type: "mcp", server_label: "crm" }, error: { message: "The request failed. Details are not shown." } } }];
+    expect(failed("incomplete")).toEqual(clean);
+    expect(failed("completed", { isError: true })).toEqual(clean);
   });
 
   it("a handoff's result carries its parts the same way", () => {
@@ -5736,8 +5761,8 @@ describe("createOpenaiNormalizer — image and file parts of a tool result", () 
         targetAgent: { name: "B" },
       }),
     ].flatMap((e) => n.push(e)).concat(n.flush());
-    expect(content(evs)).toEqual([{ type: "image", source: { type: "file", fileId: "file-1" } }]);
-    expect(exts(evs)).toMatchObject([{ name: "tool_output", toolCallId: "call_h", part: { type: "input_audio", data: "AA" } }]);
+    expect(content(evs)).toEqual([{ type: "image", source: { type: "file", fileId: "file-1" } }, { type: "provider-raw", vendor: "openai", raw: { type: "input_audio", data: "AA" } }]);
+    expect(exts(evs)).toEqual([]);
   });
 
   it("control: a text-only result is unchanged", () => {
@@ -5782,15 +5807,15 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
   it("a finished reply: the record is on its closed turn, and the error keeps its own turn", () => {
     const { evs, r } = run([...reply("r1", "NO"), blocked({ type: "output", name: "policy" })]);
     expect(turns(r)).toEqual([["turn_r1", "success", [{ ...record, guardrailName: "policy" }]], ["turn_inv_g_1", "error", undefined]]);
-    expect(evs.map((ev) => ev.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done", "guardrail.result", "turn.start", "message.start", "message.end", "turn.error"]);
+    expect(evs.map((ev) => ev.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done", "guardrail.result", "turn.start", "turn.error"]);
   });
 
-  it("only the last reply is marked, after a tool round", () => {
+  it("one record on the run's turn, after a tool round", () => {
     const { r } = run([...toolRound("r1", "c1"), result("c1"), ...reply("r2", "NO"), blocked(OUT)]);
-    expect(turns(r)).toEqual([["turn_r1", "success", undefined], ["turn_r2", "success", [record]], ["turn_inv_g_1", "error", undefined]]);
+    expect(turns(r)).toEqual([["turn_r1", "success", [record]], ["turn_inv_g_1", "error", undefined]]);
   });
 
-  it("after a handoff, the reply of the agent handed off to", () => {
+  it("after a handoff, the run's turn, not the nested one", () => {
     const { r } = run([
       ...toolRound("r1", "h1", "transfer_to_B").slice(0, 3),
       runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", id: "fc_h1", callId: "h1", name: "transfer_to_B", arguments: "{}" } }),
@@ -5798,7 +5823,7 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
       ...reply("r2", "NO"),
       blocked(OUT),
     ]);
-    expect(r.result().turns.filter((t) => t.guardrails !== undefined).map((t) => t.turnId)).toEqual(["turn_r2"]);
+    expect(r.result().turns.filter((t) => t.guardrails !== undefined).map((t) => t.turnId)).toEqual(["turn_r1"]);
   });
 
   it("an input guardrail part-way through a reply: the open turn has the record and closes as the error", () => {
@@ -5806,10 +5831,10 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
     expect(turns(r)).toEqual([["turn_r1", "error", [{ ...record, target: "input" }]]]);
   });
 
-  it("an input guardrail while a call waits: the call's turn, once its close is released", () => {
+  it("an input guardrail while a call waits: the run's turn has the record and closes as the error", () => {
     const { evs, r } = run([...toolRound("r1", "c1"), blocked({ type: "input" })]);
-    expect(turns(r)).toEqual([["turn_r1", "aborted", [{ ...record, target: "input" }]], ["turn_inv_g_1", "error", undefined]]);
-    expect(evs.findIndex((ev) => ev.type === "guardrail.result")).toBeGreaterThan(evs.findIndex((ev) => ev.type === "turn.abort"));
+    expect(turns(r)).toEqual([["turn_r1", "error", [{ ...record, target: "input" }]]]);
+    expect(evs.findIndex((ev) => ev.type === "guardrail.result")).toBeLessThan(evs.findIndex((ev) => ev.type === "turn.error"));
   });
 
   it("no reply in this run: the turn opened for the error", () => {
@@ -5840,7 +5865,7 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
     expect(r.result().turns[0]?.guardrails).toEqual([record]);
     // Another guardrail marks the same reply, not the turn opened for the first error.
     const two = run([...reply("r1", "NO"), blocked(OUT), blocked({ type: "output", name: "second" })]).r;
-    expect(turns(two)).toEqual([["turn_r1", "success", [record, { ...record, guardrailName: "second" }]], ["turn_inv_g_1", "error", undefined], ["turn_inv_g_2", "error", undefined]]);
+    expect(turns(two)).toEqual([["turn_r1", "success", [record, { ...record, guardrailName: "second" }]], ["turn_inv_g_1", "error", undefined]]);
   });
 
   it("a removed message leaves the turn's guardrail record in place", () => {
@@ -5863,7 +5888,7 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
     for (const bad of shapes) {
       const { evs } = run([...reply("r1", "x"), blocked(bad)]);
       expect(evs.some((ev) => ev.type === "guardrail.result")).toBe(false);
-      expect(evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ name: "__host_error__", member: "guardrail" }]);
+      expect(evs.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ unit: "member", reason: "malformed", name: "guardrail" }]);
       expect(evs.some((ev) => ev.type === "turn.error")).toBe(true);
       expect(JSON.stringify(evs)).not.toContain("PRIVATE");
     }
@@ -5871,7 +5896,7 @@ describe("createOpenaiNormalizer — a guardrail error the host passes in marks 
 
   it("control: a host error with no guardrail member marks nothing", () => {
     const { evs } = run([...reply("r1", "x"), blocked()]);
-    expect(evs.map((ev) => ev.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done", "turn.start", "message.start", "message.end", "turn.error"]);
+    expect(evs.map((ev) => ev.type)).toEqual(["turn.start", "message.start", "text.start", "text.delta", "text.end", "message.end", "turn.done", "turn.start", "turn.error"]);
   });
 });
 
@@ -5959,7 +5984,7 @@ describe("createOpenaiNormalizer — a run that ends during a handoff", () => {
 
   it("the nested turn closes before its parent, at the end of the stream and on a host error", () => {
     expect(closes([])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"]]);
-    expect(closes([{ type: "__host_error__", code: "x", message: "m" }])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"], ["turn.error", "turn_inv_h_1"]]);
+    expect(closes([{ type: "__host_error__", code: "x", message: "m" }])).toEqual([["turn.abort", "turn_inv_h_handoff_1"], ["turn.error", "turn_r1"]]);
     // Two transfers in one reply (SDK 0.6 and earlier open both): the later one first.
     const second = runItem("handoff_requested", { type: "handoff_call_item", rawItem: { type: "function_call", callId: "h2", name: "transfer_to_C", arguments: "{}" } });
     expect(closes([second])).toEqual([["turn.abort", "turn_inv_h_handoff_2"], ["turn.abort", "turn_inv_h_handoff_1"], ["turn.abort", "turn_r1"]]);
@@ -6013,9 +6038,10 @@ describe("createOpenaiNormalizer — a run the host stopped", () => {
   it("stopped anywhere: what a flush would have closed, at once and with the reason, and the flush adds nothing", () => {
     for (const all of streams) {
       for (let i = 0; i <= all.length; i++) {
-        const plain = run(all.slice(0, i), []).flushed;
+        const { flushed: plain, r } = run(all.slice(0, i), []);
         const { said, flushed } = run(all.slice(0, i), [STOP]);
-        expect(said).toEqual(plain.map((ev) => (ev.type === "turn.abort" ? { ...ev, reason: "cancelled" } : ev)));
+        if (r.result().turns.length === 0) expect(said).toMatchObject([{ type: "turn.start" }, { type: "turn.abort", reason: "cancelled" }]);
+        else expect(said).toEqual(plain.map((ev) => (ev.type === "turn.abort" ? { ...ev, reason: "cancelled" } : ev)));
         expect(flushed).toEqual([]);
       }
     }
@@ -6040,8 +6066,21 @@ describe("createOpenaiNormalizer — a run the host stopped", () => {
     expect(said.flatMap((ev) => (ev.type === "turn.abort" ? [[ev.turnId, ev.reason]] : []))).toEqual([["turn_inv_s_handoff_1", "cancelled"], ["turn_r1", "cancelled"]]);
   });
 
-  it("every turn closed, or none opened: nothing", () => {
-    for (const natives of [[], text("r1", ["a"]), other]) expect(run(natives, [STOP]).said).toEqual([]);
+  it("every turn closed: nothing", () => {
+    for (const natives of [text("r1", ["a"]), other]) expect(run(natives, [STOP]).said).toEqual([]);
+  });
+
+  it("nothing of the run has come yet: one turn, cancelled, and what comes after opens no other", () => {
+    const { said, r } = run([], [STOP, STOP, { type: "__host_error__", code: "x", message: "m" }, ...text("r1", ["a"])]);
+    expect(said.filter((ev) => ev.type.startsWith("turn."))).toMatchObject([{ type: "turn.start" }, { type: "turn.abort", reason: "cancelled" }]);
+    expect(said.filter((ev) => ev.type === "ext.openai.unparsed")).toHaveLength(3);
+    expect(outcomes(r)).toEqual(["cancelled"]);
+    expect(r.needsResync).toBe(false);
+  });
+
+  it("a stop after flush() gives nothing: the stream is over", () => {
+    const n = createOpenaiNormalizer({ invokeId: "i" });
+    expect([...n.flush(), ...n.push(STOP), ...n.push(STOP), ...n.flush()]).toEqual([]);
   });
 
   it("a stop and a host error: the first decides, the second adds nothing", () => {
@@ -6056,7 +6095,7 @@ describe("createOpenaiNormalizer — a run the host stopped", () => {
 
   it("a stop that found every turn closed decides nothing: an error after it is reported, once", () => {
     const error: JsonValue = { type: "__host_error__", code: "x", message: "m", guardrail: { type: "output" } };
-    for (const natives of [[], text("r1", ["a"]), other]) {
+    for (const natives of [text("r1", ["a"]), other]) {
       const plain = run(natives, [error]).said;
       expect(plain.map((ev) => ev.type)).toEqual(expect.arrayContaining(["guardrail.result", "turn.error"]));
       expect(run(natives, [STOP, error]).said).toEqual(plain);
@@ -6533,7 +6572,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
     ]);
   });
 
-  it("in the order the SDK streams it, a client-executed shell round closes only after its tool_output, and the next response keeps its own turn and model", () => {
+  it("in the order the SDK streams it, a client-executed shell call's message ends only after its tool_output, and the next reply keeps its own message, model and usage", () => {
     const MSG2 = { type: "message", id: "msg_c2", role: "assistant", status: "completed", content: [{ type: "output_text", text: "it said hi", annotations: [] }] };
     const { evs, r } = run([
       ...rawRound("resp_c1", [SH]),
@@ -6543,19 +6582,20 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       runItem("message_output_created", { type: "message_output_item", rawItem: MSG2 }),
     ]);
     expect(r.needsResync).toBe(false);
-    expect(turnIds(evs)).toEqual(["turn_resp_c1", "turn_resp_c2"]);
-    expect(idx(evs, "turn.done", "turnId", "turn_resp_c1")).toBeGreaterThan(idx(evs, "tool.done", "toolCallId", "call_sh_1"));
-    expect(idx(evs, "turn.done", "turnId", "turn_resp_c1")).toBeLessThan(idx(evs, "turn.start", "turnId", "turn_resp_c2"));
-    expect(evs.find((e) => e.type === "message.start" && Reflect.get(e, "turnId") === "turn_resp_c2")).toMatchObject({ model: "gpt-6-sol" });
-    expect(idx(evs, "text.start", "id", "msg_c2")).toBeGreaterThan(idx(evs, "turn.start", "turnId", "turn_resp_c2"));
-    expect(r.result().turns.map((t) => t.usage?.inputTokens)).toEqual([10, 10]);
+    expect(turnIds(evs)).toEqual(["turn_resp_c1"]);
+    const ended = idx(evs, "message.end", "id", "msg_turn_resp_c1");
+    expect(ended).toBeGreaterThan(idx(evs, "tool.done", "toolCallId", "call_sh_1"));
+    expect(ended).toBeLessThan(idx(evs, "message.start", "id", "msg_turn_resp_c2"));
+    expect(evs.find((e) => e.type === "message.start" && e.id === "msg_turn_resp_c2")).toMatchObject({ turnId: "turn_resp_c1", model: "gpt-6-sol" });
+    expect(evs.flatMap((e) => (e.type === "message.end" ? [Object(e).usage?.inputTokens] : []))).toEqual([10, 10]);
+    expect(r.result().turns.map((t) => t.usage?.inputTokens)).toEqual([20]);
   });
 
-  it("in the order the SDK streams it, two same-invoke approval answers (onApproval) close their requests ok and denied: round 1 closes at its last answer, before round 2 starts", () => {
+  it("in the order the SDK streams it, two same-invoke approval answers (onApproval) close their requests ok and denied: the first message ends at its last answer, before the second starts", () => {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
     const head = [...rawRound("resp_o1", [request("mcpr_1"), request("mcpr_2")]), calledRequest("mcpr_1"), calledRequest("mcpr_2"), answer("mcpr_1", true)];
     for (const e of head) n.push(e);
-    expect(n.push(answer("mcpr_2", false)).filter((e) => e.type === "turn.done").map((e) => Reflect.get(e, "turnId"))).toEqual(["turn_resp_o1"]);
+    expect(n.push(answer("mcpr_2", false)).filter((e) => e.type === "message.end").map((e) => Reflect.get(e, "id"))).toEqual(["msg_turn_resp_o1"]);
     const { evs, r } = run([
       ...rawRound("resp_o1", [request("mcpr_1"), request("mcpr_2")]),
       calledRequest("mcpr_1"),
@@ -6564,34 +6604,35 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       answer("mcpr_2", false),
       ...rawRound("resp_o2", [MCP]),
       calledMcp,
+      { type: "__host_complete__" },
     ]);
     expect(r.needsResync).toBe(false);
-    expect(turnIds(evs)).toEqual(["turn_resp_o1", "turn_resp_o2"]);
-    expect(idx(evs, "turn.done", "turnId", "turn_resp_o1")).toBeLessThan(idx(evs, "turn.start", "turnId", "turn_resp_o2"));
+    expect(turnIds(evs)).toEqual(["turn_resp_o1"]);
+    expect(idx(evs, "message.end", "id", "msg_turn_resp_o1")).toBeLessThan(idx(evs, "message.start", "id", "msg_turn_resp_o2"));
     expect(terminalsOf(evs, "turn_resp_o1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
     expect(evs.filter((e) => e.type === "tool.done" && String(Reflect.get(e, "toolCallId")).startsWith("mcpr_"))).toMatchObject([
       { toolCallId: "mcpr_1", outcome: "ok", turnId: "turn_resp_o1" },
       { toolCallId: "mcpr_2", outcome: "denied", turnId: "turn_resp_o1" },
     ]);
     expect(evs.filter((e) => e.type === "tool.start").map((e) => Reflect.get(e, "toolCallId"))).toEqual(["mcpr_1", "mcpr_2", "mcp_1"]);
-    expect(evs.find((e) => e.type === "tool.start" && Reflect.get(e, "toolCallId") === "mcp_1")).toMatchObject({ turnId: "turn_resp_o2", name: "ask_question" });
+    expect(evs.find((e) => e.type === "tool.start" && Reflect.get(e, "toolCallId") === "mcp_1")).toMatchObject({ messageId: "msg_turn_resp_o2", name: "ask_question" });
   });
 
   it("in the order the SDK streams it, a request a kept decision answers in its own round is asked and closed ok there, and the round closes success, not paused", () => {
-    const { evs, r } = run([...rawRound("resp_k1", [request("mcpr_1")]), calledRequest("mcpr_1"), approvalRequested("mcpr_1"), answer("mcpr_1", true)]);
+    const { evs, r } = run([...rawRound("resp_k1", [request("mcpr_1")]), calledRequest("mcpr_1"), approvalRequested("mcpr_1"), answer("mcpr_1", true), { type: "__host_complete__" }]);
     expect(r.needsResync).toBe(false);
     expect(idx(evs, "hitl.ask", "askId", "approval_mcpr_1")).toBeLessThan(idx(evs, "tool.done", "toolCallId", "mcpr_1"));
     expect(evs.find((e) => e.type === "tool.done" && Reflect.get(e, "toolCallId") === "mcpr_1")).toMatchObject({ outcome: "ok", turnId: "turn_resp_k1" });
     expect(terminalsOf(evs, "turn_resp_k1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
   });
 
-  it("a listed built-in call whose run-item never streams stops holding its round at the next response.created, which keeps its own turn", () => {
+  it("a listed built-in call whose run-item never streams stops holding its message at the next response.created, which keeps its own", () => {
     const MSG2 = { type: "message", id: "msg_s2", role: "assistant", status: "completed", content: [{ type: "output_text", text: "ok", annotations: [] }] };
     const { evs, r } = run([...rawRound("resp_s1", [WS]), ...rawRound("resp_s2", [MSG2], { id: "msg_s2", delta: "ok" })]);
     expect(r.needsResync).toBe(false);
-    expect(turnIds(evs)).toEqual(["turn_resp_s1", "turn_resp_s2"]);
+    expect(turnIds(evs)).toEqual(["turn_resp_s1"]);
     expect(terminalsOf(evs, "turn_resp_s1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
-    expect(idx(evs, "turn.done", "turnId", "turn_resp_s1")).toBeLessThan(idx(evs, "turn.start", "turnId", "turn_resp_s2"));
+    expect(idx(evs, "message.end", "id", "msg_turn_resp_s1")).toBeLessThan(idx(evs, "message.start", "id", "msg_turn_resp_s2"));
   });
 
   it("§10.59 function-call leg: a function_call with no run-item when the next response starts keeps its round open across that response; its tool_output then closes the round in that push — tool.done on the round's turn, message.end, one turn.done{success, U}", () => {
@@ -6619,20 +6660,23 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
     const n = createOpenaiNormalizer({ invokeId: "inv1" });
     const batches = s.map((e) => n.push(e));
     const all = [...batches.flat(), ...n.flush()];
-    const iNext = idx(all, "turn.start", "turnId", "turn_resp_fn2");
+    const iNext = idx(all, "message.start", "id", "msg_turn_resp_fn2");
     expect(iNext).toBeGreaterThanOrEqual(0);
     expect(terminalsOf(all.slice(0, iNext), "turn_resp_fn1")).toEqual([]);
     const at = batches[s.indexOf(out)] ?? [];
     const iTool = at.findIndex((e) => e.type === "tool.done" && e.toolCallId === "call_fn1");
     const iEnd = at.findIndex((e) => e.type === "message.end" && e.id === "msg_turn_resp_fn1");
     const iDone = at.findIndex((e) => e.type === "turn.done" && e.turnId === "turn_resp_fn1");
-    expect(at[iTool]).toMatchObject({ turnId: "turn_resp_fn1" });
+    // The next reply's message has begun: the result names the one that holds its call.
+    expect(at[iTool]).toMatchObject({ turnId: "turn_resp_fn1", messageId: "msg_turn_resp_fn1" });
+    expect(at[iEnd]).toMatchObject({ usage: { inputTokens: 41, outputTokens: 6 } });
     expect(iEnd).toBeGreaterThan(iTool);
     expect(iDone).toBeGreaterThan(iEnd);
-    expect(terminalsOf(all, "turn_resp_fn1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: { inputTokens: 41, outputTokens: 6 } }]);
+    expect(terminalsOf(all, "turn_resp_fn1")).toMatchObject([{ type: "turn.done", outcome: { type: "success" }, usage: { inputTokens: 46, outputTokens: 8 } }]);
     const r = new Reducer();
     for (const e of all) r.push(e);
     expect(r.needsResync).toBe(false);
+    expect(r.result().messages.map((m) => m.content.map((b) => b.type))).toEqual([["tool-call", "tool-result"], ["text"]]);
   });
 
   it("at the next response.created, a round still waiting on a pending result is not released: only its never-streamed listed calls stop being waited for", () => {
@@ -6643,6 +6687,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       calledSh,
       ...rawRound("resp_q2", []),
       shOutput,
+      { type: "__host_complete__" },
     ]);
     expect(r.needsResync).toBe(false);
     const done1 = idx(evs, "turn.done", "turnId", "turn_resp_q1");
@@ -6667,6 +6712,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
         rawItem: { type: "function_call_result", name: "echo", callId: "call_m1", status: "completed", output: "ok" },
         output: "ok",
       }),
+      { type: "__host_complete__" },
     ]);
     expect(r.needsResync).toBe(false);
     expect(turnIds(evs)).toEqual(["turn_resp_m1"]);
@@ -6681,6 +6727,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       rawModel({ type: "response.created", response: { id: "resp_e1", model: "gpt-6-sol" } }),
       calledWs,
       rawModel({ type: "response.completed", response: { id: "resp_e1", status: "completed", output: [WS], usage: U } }),
+      { type: "__host_complete__" },
     ]);
     expect(r.needsResync).toBe(false);
     expect(turnIds(evs)).toEqual(["turn_resp_e1"]);
@@ -6755,7 +6802,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
     expect(terminalsOf(evs, "turn_resp_n5")).toMatchObject([{ type: "turn.done", outcome: { type: "success" } }]);
   });
 
-  it("an id-less message's annotations under providerData ride ext.openai.late-citations with its late-message text", () => {
+  it("an id-less message's annotations under providerData ride ext.openai.late-citations beside its message", () => {
     const ann = [{ type: "url_citation", url: "https://example.com/i", title: "I", start_index: 0, end_index: 2 }];
     const idless = { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: "fallback", providerData: { annotations: ann } }] };
     const { evs } = run([
@@ -6763,7 +6810,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       rawModel({ type: "response.completed", response: { id: "resp_il", status: "completed", output: [], usage: U } }),
       runItem("message_output_created", { type: "message_output_item", rawItem: idless }),
     ]);
-    expect(evs.filter((e) => e.type === "ext.openai.late-message")).toMatchObject([{ text: "fallback" }]);
+    expect(evs.filter((e) => e.type === "text.delta")).toMatchObject([{ delta: "fallback" }]);
     expect(evs.filter((e) => e.type === "ext.openai.late-citations")).toMatchObject([{ annotations: ann }]);
   });
 
@@ -6794,7 +6841,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       approvalRequested("mcpr_2"),
     ].flatMap((e) => first.push(e)).concat(first.flush());
     const second = createOpenaiNormalizer({ invokeId: "inv2" });
-    const invoke2 = [answer("mcpr_1", true), answer("mcpr_2", false), ...rawRound("resp_p2", [MCP]), calledMcp]
+    const invoke2 = [answer("mcpr_1", true), answer("mcpr_2", false), ...rawRound("resp_p2", [MCP]), calledMcp, { type: "__host_complete__" }]
       .flatMap((e) => second.push(e))
       .concat(second.flush());
     const first1 = new Reducer();
@@ -6866,8 +6913,12 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
       runItem("message_output_created", { type: "message_output_item", rawItem: cited.converted }),
     ]);
     expect(r.needsResync).toBe(false);
-    expect(evs.find((e) => e.type === "text.end" && Reflect.get(e, "id") === "msg_mf")).toMatchObject({ citations: [{ url: "https://example.com/u" }] });
+    expect(evs.find((e) => e.type === "text.end" && Reflect.get(e, "id") === "msg_mf")).toMatchObject({
+      citations: [{ url: "https://example.com/u" }, { kind: "offset", startIndex: 0, endIndex: 4, citedText: "done", title: "out.csv", sourceIds: ["cfile_1"] }],
+    });
     expect(evs.filter((e) => e.type === "ext.openai.late-citations")).toMatchObject([{ itemId: "msg_mf", annotations: [file, container] }]);
+    // The stored turn names both files.
+    expect(r.result().turns[0]).toMatchObject({ sourceIds: ["file_1", "cfile_1"], sources: [{ source: { type: "document", filename: "notes.md" } }, { source: { type: "document", filename: "out.csv" } }] });
   });
 
   it("a message run-item that lands while its response is open puts its url citations on text.end and its other annotations on ext.openai.late-citations", () => {
@@ -6950,6 +7001,7 @@ describe("createOpenaiNormalizer — built-in round attach", () => {
         rawItem: { type: "function_call_result", name: "echo", callId: "call_u1", status: "completed", output: "ok" },
         output: "ok",
       }),
+      { type: "__host_complete__" },
     ]);
     expect(r.needsResync).toBe(false);
     expect(turnIds(evs)).toEqual(["turn_resp_u1"]);
@@ -6967,7 +7019,7 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
   // it: response.completed listing the call, then its tool_called.
   const U = { input_tokens: 10, output_tokens: 5, total_tokens: 15 };
   function hostedRound(raw: { [k: string]: JsonValue }, rawItem: { [k: string]: JsonValue }): AgEvent[] {
-    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    const n = createOpenaiNormalizer({ invokeId: "inv1", carryToolList: true });
     return [
       rawModel({ type: "response.created", response: { id: "resp_hc", model: "gpt-6-sol" } }),
       rawModel({ type: "response.completed", response: { id: "resp_hc", status: "completed", output: [raw], usage: U } }),
@@ -7001,7 +7053,7 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
       errorText: TOOL_FAILED,
       errorCode: "mcp_protocol_error",
     });
-    expect(Reflect.get(first(failed, "tool.done") ?? {}, "providerMetadata")).toEqual({ status: "failed", error: { type: "mcp_protocol_error", code: -32000 } });
+    expect(Reflect.get(first(failed, "tool.done") ?? {}, "providerMetadata")).toEqual({ status: "failed", error: { type: "mcp_protocol_error", code: -32000, message: "The tool call failed. Details are not shown." } });
     const execError = { type: "mcp_tool_execution_error", content: [{ type: "text", text: "bad arguments" }] };
     const errored = hostedRound({ ...MCP_RAW, error: execError }, mcpItem({ error: execError, output: null }));
     expect(first(errored, "tool.done")).toMatchObject({
@@ -7089,7 +7141,7 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
       { type: "hosted_tool_call", id: "ig_2", name: "image_generation_call", status: "completed", output: webp, providerData: { type: "image_generation_call", id: "ig_2", output_format: "webp" } },
     );
     expect(first(evs, "tool.done")).toMatchObject({
-      content: [{ type: "file", source: { type: "base64", mediaType: "image/webp", data: webp } }],
+      content: [{ type: "image", source: { type: "base64", mediaType: "image/webp", data: webp } }],
       providerMetadata: { output_format: "webp" },
     });
   });
@@ -7102,20 +7154,28 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
     );
     const done = first(evs, "tool.done");
     expect(done).toMatchObject({ outcome: "error", isError: true, errorText: TOOL_FAILED, errorCode: "image_generation_user_error", content: [] });
-    expect(Reflect.get(done ?? {}, "providerMetadata")).toEqual({ status: "failed", error: { code: "moderation_blocked", type: "image_generation_user_error" } });
+    expect(Reflect.get(done ?? {}, "providerMetadata")).toEqual({ status: "failed", error: { code: "moderation_blocked", type: "image_generation_user_error", message: "The tool call failed. Details are not shown." } });
   });
 
-  it("an image_generation result lands as a file block, not text", () => {
+  it("an image_generation result lands as an image block, not text", () => {
     const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk";
     const fields = { revised_prompt: "a red cube", size: "1024x1024", quality: "high", background: "opaque", action: "generate" };
     const evs = hostedRound(
       { type: "image_generation_call", id: "ig_1", status: "completed", result: png, ...fields, output_format: null },
       { type: "hosted_tool_call", id: "ig_1", name: "image_generation_call", status: "completed", output: png, providerData: { type: "image_generation_call", id: "ig_1", ...fields, output_format: null } },
     );
-    expect(first(evs, "tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "file", source: { type: "base64", mediaType: "image/png", data: png } }] });
+    expect(first(evs, "tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "image", source: { type: "base64", mediaType: "image/png", data: png } }] });
     // Its own fields ride tool.done providerMetadata; a null field is no field.
     expect(Reflect.get(first(evs, "tool.done") ?? {}, "providerMetadata")).toEqual(fields);
     expect(JSON.stringify(first(evs, "tool.done"))).not.toContain('"type":"text"');
+  });
+
+  it("an image_generation result that nothing names as a picture stays a file block", () => {
+    const evs = hostedRound(
+      { type: "image_generation_call", id: "ig_4", status: "completed", result: "AAAA" },
+      { type: "hosted_tool_call", id: "ig_4", name: "image_generation_call", status: "completed", output: "AAAA", providerData: { type: "image_generation_call", id: "ig_4" } },
+    );
+    expect(first(evs, "tool.done")).toMatchObject({ content: [{ type: "file", source: { type: "base64", mediaType: "application/octet-stream", data: "AAAA" } }] });
   });
 
   it("an mcp_list_tools listing lands as structured data content, with its server_label as serverName", () => {
@@ -7278,7 +7338,7 @@ describe("createOpenaiNormalizer — hosted call inputs and results", () => {
 
 describe("createOpenaiNormalizer — default run-item arm (Task 3, audit M48)", () => {
   it("a genuinely-unknown run-item name routes to ext.openai.unparsed (the file's stated convention, now true)", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_unk_1" } }),
       runItem("mcp_list_tools", { type: "mcp_list_tools_item", rawItem: { foo: "bar" } }),
@@ -7288,11 +7348,11 @@ describe("createOpenaiNormalizer — default run-item arm (Task 3, audit M48)", 
       .concat(n.flush());
     const unparsed = evs.find((e) => e.type === "ext.openai.unparsed") as {
       name?: string;
-      item?: unknown;
+      native?: unknown;
     };
     expect(unparsed).toBeDefined();
     expect(unparsed?.name).toBe("mcp_list_tools");
-    expect(unparsed?.item).toEqual({ type: "mcp_list_tools_item", rawItem: { foo: "bar" } });
+    expect(unparsed?.native).toMatchObject({ item: { type: "mcp_list_tools_item", rawItem: { foo: "bar" } } });
   });
 });
 
@@ -7683,7 +7743,7 @@ describe("createOpenaiNormalizer — computer results: screenshot bytes and the 
     const done = doneOf(evs);
     expect(done).toMatchObject({
       outcome: "ok",
-      content: [{ type: "file", source: { type: "base64", mediaType: "image/png", data: PNG8 }, filename: "screenshot.png" }],
+      content: [{ type: "image", source: { type: "base64", mediaType: "image/png", data: PNG8 } }],
       providerMetadata: { executionStatus: "executed" },
     });
     const content: unknown = Reflect.get(done ?? {}, "content");
@@ -7698,14 +7758,14 @@ describe("createOpenaiNormalizer — computer results: screenshot bytes and the 
 
   it("a computer result's data: header names the block's media type", () => {
     const evs = run(round(output({ type: "computer_call_result", callId: "call_cu_1", output: { type: "computer_screenshot", data: "data:image/jpeg;base64,/9j/4A==" } }, "executed")));
-    expect(doneOf(evs)).toMatchObject({ content: [{ type: "file", source: { type: "base64", mediaType: "image/jpeg", data: "/9j/4A==" } }] });
+    expect(doneOf(evs)).toMatchObject({ content: [{ type: "image", source: { type: "base64", mediaType: "image/jpeg", data: "/9j/4A==" } }] });
   });
 
   it("a refused computer result carries approvalStatus and message on tool.done providerMetadata, and no executionStatus", () => {
     const evs = run(round(refused()));
     const done = doneOf(evs);
     expect(done).toMatchObject({
-      content: [{ type: "text", text: REFUSED }, { type: "file", source: { type: "base64", mediaType: "image/png", data: PLACEHOLDER } }],
+      content: [{ type: "text", text: REFUSED }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PLACEHOLDER } }],
       providerMetadata: { approvalStatus: "rejected", message: REFUSED },
     });
     expect(Reflect.get(Reflect.get(done ?? {}, "providerMetadata") ?? {}, "executionStatus")).toBeUndefined();
@@ -7740,7 +7800,7 @@ describe("createOpenaiNormalizer — computer results: screenshot bytes and the 
     const done = doneOf(evs);
     expect(done).toMatchObject({
       outcome: "denied",
-      content: [{ type: "text", text: REFUSED }, { type: "file", source: { type: "base64", mediaType: "image/png", data: PLACEHOLDER } }],
+      content: [{ type: "text", text: REFUSED }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PLACEHOLDER } }],
       providerMetadata: { approvalStatus: "rejected", message: REFUSED },
     });
     expect(done).not.toHaveProperty("isError");
@@ -7764,7 +7824,7 @@ describe("createOpenaiNormalizer — computer results: screenshot bytes and the 
     );
     const invoke2 = run([refused()], "inv2");
     const done = doneOf(invoke2);
-    expect(done).toMatchObject({ outcome: "denied", turnId: "turn_resume_call_cu_1", messageId: "call_cu_1:result", content: [{ type: "text", text: REFUSED }, { type: "file" }] });
+    expect(done).toMatchObject({ outcome: "denied", turnId: "turn_resume_call_cu_1", messageId: "call_cu_1:result", content: [{ type: "text", text: REFUSED }, { type: "image" }] });
     expect(done).not.toHaveProperty("isError");
     const turns1 = new Set(invoke1.map((e) => Reflect.get(e, "turnId")).filter((t) => t !== undefined));
     expect(turns1.has(Reflect.get(done ?? {}, "turnId"))).toBe(false);
@@ -7869,7 +7929,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: computer_call (fix
     expect(assembled).toMatchObject({ toolCallId: "call_computer_1", input: { type: "screenshot" } });
   });
 
-  it("emits tool.done with the screenshot landed as a file block (base64 PNG) — regression: NOT orphaned-empty content", () => {
+  it("emits tool.done with the screenshot landed as an image block (base64 PNG) — regression: NOT orphaned-empty content", () => {
     const n = createOpenaiNormalizer();
     const evs = COMPUTER_ROUND.flatMap((e) => n.push(e)).concat(n.flush());
     const done = evs.find((e) => e.type === "tool.done") as {
@@ -7881,7 +7941,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: computer_call (fix
     expect(done?.outcome).toBe("ok");
     expect(done?.content).toHaveLength(1);
     expect(done?.content?.[0]).toMatchObject({
-      type: "file",
+      type: "image",
       source: { type: "base64", mediaType: "image/png", data: "aGVsbG8=" },
     });
   });
@@ -7922,7 +7982,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: computer_call (fix
           status: "in_progress",
           // actions populated, action absent — SDK reads actions FIRST
           actions: [
-            { type: "click", coordinate: [100, 200] },
+            { type: "click", x: 100, y: 200 },
             { type: "type", text: "hello" },
           ],
           id: "item_computer_batch_1",
@@ -7944,7 +8004,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: computer_call (fix
     const assembled = evs.find((e) => e.type === "tool.args.assembled");
     expect(assembled).toBeDefined();
     expect((assembled as { input?: unknown }).input).toEqual([
-      { type: "click", coordinate: [100, 200] },
+      { type: "click", x: 100, y: 200 },
       { type: "type", text: "hello" },
     ]);
   });
@@ -7987,7 +8047,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
   ];
 
   it("synthesizes tool.start with name builtin:tool_search from the tool_search_called wrapper", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = TOOL_SEARCH_ROUND.flatMap((e) => n.push(e)).concat(n.flush());
     const starts = evs.filter((e) => e.type === "tool.start");
     expect(starts).toHaveLength(1);
@@ -7995,14 +8055,14 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
   });
 
   it("emits tool.args.assembled with the call's arguments object, carried verbatim (not JSON-string-parsed)", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = TOOL_SEARCH_ROUND.flatMap((e) => n.push(e)).concat(n.flush());
     const assembled = evs.find((e) => e.type === "tool.args.assembled");
     expect(assembled).toMatchObject({ toolCallId: "call_search_1", input: { query: "weather tools" } });
   });
 
   it("emits tool.done with the tools listing as a `data` block and outcome:ok", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = TOOL_SEARCH_ROUND.flatMap((e) => n.push(e)).concat(n.flush());
     const done = evs.find((e) => e.type === "tool.done") as {
       toolCallId?: string;
@@ -8017,7 +8077,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
   });
 
   it("no orphaned tool.done — tool.start always precedes tool.done for the same toolCallId", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = TOOL_SEARCH_ROUND.flatMap((e) => n.push(e)).concat(n.flush());
     const startIdx = evs.findIndex((e) => e.type === "tool.start");
     const doneIdx = evs.findIndex((e) => e.type === "tool.done");
@@ -8026,7 +8086,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
   });
 
   it("correlates via providerData.call_id — the SDK's own client-executed built-in-loader output shape (createClientToolSearchOutputFromTools)", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_search_2" } }),
       rawModel({ type: "response.completed", response: { id: "resp_search_2", status: "completed", output: [{ type: "tool_search_call", id: "item_search_2", status: "completed", execution: "client", arguments: { paths: ["weather"] } }] } }),
@@ -8059,7 +8119,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
   });
 
   it("degrades to ext.openai.unparsed (no fabricated tool.start) when a call carries no identifiable id at all", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_search_3" } }),
       rawModel({ type: "response.completed", response: { id: "resp_search_3", status: "completed" } }),
@@ -8074,11 +8134,11 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
     // The carry opens no turn of its own after the round closed.
     expect(evs.filter((e) => e.type === "turn.start")).toHaveLength(1);
     const unparsed = evs.find((e) => e.type === "ext.openai.unparsed") as { name?: string };
-    expect(unparsed?.name).toBe("tool_search_called");
+    expect(unparsed?.name).toBe("tool_search_call");
   });
 
   it("degrades to ext.openai.unparsed (no fabricated tool.done) when an output carries no identifiable id at all", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_search_4" } }),
       rawModel({ type: "response.completed", response: { id: "resp_search_4", status: "completed" } }),
@@ -8091,11 +8151,11 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
       .concat(n.flush());
     expect(evs.some((e) => e.type === "tool.done")).toBe(false);
     const unparsed = evs.find((e) => e.type === "ext.openai.unparsed") as { name?: string };
-    expect(unparsed?.name).toBe("tool_search_output_created");
+    expect(unparsed?.name).toBe("tool_search_output");
   });
 
   it("carries a zero-match search (empty tools[]) as an empty-array data block, not dropped", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_search_5" } }),
       rawModel({ type: "response.completed", response: { id: "resp_search_5", status: "completed", output: [{ type: "tool_search_call", id: "item_search_5", call_id: "call_search_5", status: "completed", arguments: { query: "nonexistent" } }] } }),
@@ -8115,7 +8175,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
   });
 
   it("fold: no resync, exactly one tool-call + tool-result block pair, no park", () => {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const r = new Reducer();
     for (const e of TOOL_SEARCH_ROUND) for (const ev of n.push(e)) r.push(ev);
     for (const ev of n.flush()) r.push(ev);
@@ -8133,7 +8193,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
     // to "B" → silent mis-pair (unlinked tool-call/tool-result blocks, no
     // resync). The correct precedence (providerData FIRST) resolves both to "B"
     // and they link correctly.
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_div_1" } }),
       rawModel({ type: "response.completed", response: { id: "resp_div_1", status: "completed", output: [{ type: "tool_search_call", id: "item_div_1", call_id: "call_divergent_B", status: "completed", execution: "client", arguments: { query: "test" } }] } }),
@@ -8167,7 +8227,7 @@ describe("createOpenaiNormalizer — built-in tool lifecycle: tool_search (fixtu
     expect(done?.toolCallId).toBe("call_divergent_B");
 
     // Full fold: they pair correctly (one tool-call + one tool-result, same id), no resync-park.
-    const n2 = createOpenaiNormalizer();
+    const n2 = createOpenaiNormalizer({ carryToolList: true });
     const r = new Reducer();
     const corpus = [
       rawModel({ type: "response.created", response: { id: "resp_div_2" } }),
@@ -8703,7 +8763,7 @@ describe("createOpenaiNormalizer — ToolSearchOutputItem.toolSearchAgentName (a
     ];
   }
   function runRound(outputExtra: { [k: string]: JsonValue }): AgEvent[] {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryToolList: true });
     return searchRound(outputExtra)
       .flatMap((e) => n.push(e))
       .concat(n.flush());
@@ -9089,13 +9149,11 @@ describe("createOpenaiNormalizer — AssistantMessageItem.phase (agents-core 0.1
     expect(end?.citations?.[0]).toMatchObject({ kind: "url", url: "https://example.com" });
   });
 
-  it("id-less late-message ext payload carries phase (no streamed text.end exists on that path)", () => {
+  it("a handler's message carries its phase on its block", () => {
     const n = createOpenaiNormalizer();
     const evs = [
       rawModel({ type: "response.created", response: { id: "resp_phase_2" } }),
       rawModel({ type: "response.completed", response: { id: "resp_phase_2", status: "completed" } }),
-      // Id-less synthesized final message arriving PAST the terminal close,
-      // now phase-tagged (0.14.0) — joins the documented late-message carry.
       runItem("message_output_created", {
         type: "message_output_item",
         rawItem: {
@@ -9107,13 +9165,8 @@ describe("createOpenaiNormalizer — AssistantMessageItem.phase (agents-core 0.1
         },
       }),
     ].flatMap((e) => n.push(e)).concat(n.flush());
-    const late = evs.find((e) => e.type === "ext.openai.late-message") as {
-      text?: unknown;
-      phase?: unknown;
-    };
-    expect(late).toBeDefined();
-    expect(late?.text).toBe("synthesized final answer");
-    expect(late?.phase).toBe("final_answer");
+    expect(evs.find((e) => e.type === "text.start")).toMatchObject({ providerMetadata: { type: "synthesized", phase: "final_answer" } });
+    expect(evs.find((e) => e.type === "text.delta")).toMatchObject({ delta: "synthesized final answer" });
   });
 
   it("negative control (0.13.5-shaped message, no phase) ⇒ NO providerMetadata on text.end", () => {
@@ -9532,7 +9585,7 @@ describe("createOpenaiNormalizer — LV live (non-JSON-round-tripped) natives ne
     return a;
   }
   function run(stream: JsonValue[]): AgEvent[] {
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     let evs: AgEvent[] = [];
     expect(() => {
       evs = stream.flatMap((e) => n.push(e)).concat(n.flush());
@@ -9656,7 +9709,7 @@ describe("createOpenaiNormalizer — LV live (non-JSON-round-tripped) natives ne
   // `__proto__`, never pollutes).
   it("unrecognised envelope: ext.openai.unparsed.native is a COPY (never the host's object) with no own __proto__", () => {
     const hostObject: JsonValue = JSON.parse('{"weird":true,"nested":{"k":1},"__proto__":{"p":1}}');
-    const n = createOpenaiNormalizer();
+    const n = createOpenaiNormalizer({ carryOriginal: true });
     const unparsed = n.push(hostObject).find((e) => e.type === "ext.openai.unparsed");
     if (unparsed === undefined || unparsed.type !== "ext.openai.unparsed") throw new Error("no ext.openai.unparsed");
     const carried: unknown = Reflect.get(unparsed, "native");
@@ -9851,7 +9904,7 @@ describe("createOpenaiNormalizer — RS a resumed invoke's leading tool_output o
     const types = evs.map((e) => e.type);
     expect(types.slice(0, 3)).toEqual(["turn.start", "tool.done", "message.start"]);
     expect(evs[0]).toMatchObject({ type: "turn.start", turnId: `turn_resume_${CALL}` });
-    expect(evs[1]).toMatchObject({ type: "tool.done", toolCallId: CALL, messageId: `${CALL}:result`, outcome: "ok" });
+    expect(evs[1]).toMatchObject({ type: "tool.done", toolCallId: CALL, messageId: `${CALL}:result`, outcome: status === undefined ? "denied" : "ok" });
     expect(evs[2]).toMatchObject({ type: "message.start", turnId: `turn_resume_${CALL}`, model: "gpt-6-sol" });
     expect(evs.filter((e) => e.type === "turn.start")).toHaveLength(1);
     expect(evs.find((e) => e.type === "turn.done")).toMatchObject({ turnId: `turn_resume_${CALL}`, outcome: { type: "success" } });
@@ -10399,7 +10452,7 @@ describe("createOpenaiNormalizer — O1 honest flush (fold/flush option 1)", () 
     return r;
   }
 
-  it("§10.26 leg: the approval interruption flushes EXACTLY one terminal — turn.done{paused, asks:[approval_<callId>]}, the stashed finishReason and usage U; never success, never abort", () => {
+  it("§10.26 leg: the approval interruption flushes EXACTLY one terminal — turn.done{paused, asks:[approval_<callId>]}, the finish reason paused and usage U; never success, never abort", () => {
     const evs = run(approvalRound("resp_ap", "call_ap", { ask: true }));
     const terminals = evs.filter((e) => e.type === "turn.done" || e.type === "turn.abort" || e.type === "turn.error");
     expect(terminals).toHaveLength(1);
@@ -10407,7 +10460,7 @@ describe("createOpenaiNormalizer — O1 honest flush (fold/flush option 1)", () 
       type: "turn.done",
       turnId: "turn_resp_ap",
       outcome: { type: "paused", asks: [{ askId: "approval_call_ap", kind: "approval", toolCallId: "call_ap" }] },
-      finishReason: "stop",
+      finishReason: "paused",
       usage: { inputTokens: 110, outputTokens: 56 },
     });
     // The hitl.ask the pause names was emitted before it.
@@ -10448,7 +10501,7 @@ describe("createOpenaiNormalizer — O1 honest flush (fold/flush option 1)", () 
     expect(r.result().turns.every((t) => t.outcome?.type === "aborted")).toBe(true);
   });
 
-  it("a host-terminal event while an approval round's close is deferred releases that round's turn.done paused with its asks and deferred finishReason, then exactly one other top-level turn closes turn.error with the host's code; two invokes in one fold give distinct error-turn ids", () => {
+  it("a host-terminal event while an approval round's close is deferred releases that round's turn.done paused with its asks, then exactly one other top-level turn closes turn.error with the host's code; two invokes in one fold give distinct error-turn ids", () => {
     const invoke = (invokeId: string, respId: string, callId: string): AgEvent[] => {
       const n = createOpenaiNormalizer({ invokeId });
       return [
@@ -10466,13 +10519,13 @@ describe("createOpenaiNormalizer — O1 honest flush (fold/flush option 1)", () 
     ] as const) {
       const evs = invoke(invokeId, respId, callId);
       const round = `turn_${respId}`;
-      // The released close: paused, naming the round's ask, with the round's deferred finishReason and usage.
+      // The released close: paused, naming the round's ask, with the finish reason of a pause and the round's usage.
       const done = evs.filter((e) => e.type === "turn.done");
       expect(done).toHaveLength(1);
       expect(done[0]).toMatchObject({
         turnId: round,
         outcome: { type: "paused", asks: [{ askId: `approval_${callId}`, kind: "approval", toolCallId: callId }] },
-        finishReason: "stop",
+        finishReason: "paused",
         usage: { inputTokens: 110, outputTokens: 56 },
       });
       // Exactly one other top-level turn opens, after the release, and closes turn.error with the host's code.
@@ -10494,23 +10547,19 @@ describe("createOpenaiNormalizer — O1 honest flush (fold/flush option 1)", () 
     expect(both.result().turns.map((t) => t.outcome?.type)).toEqual(["paused", "error", "paused", "error"]);
   });
 
-  it.each([
-    ["no approval ask", false, "turn.abort"],
-    ["an approval ask outstanding", true, "turn.done"],
-  ] as const)("host error with a DEFERRED round (%s) ⇒ the stash is released per INV-FLUSH (2) BEFORE the error closes", (_label, ask, releasedAs) => {
-    const evs = run([
-      ...approvalRound("resp_he", "call_he", { ask }),
-      { type: "__host_error__", code: "max_turns", message: "Max turns (8) exceeded" } satisfies JsonValue,
-    ]);
-    const types = evs.map((e) => e.type);
-    const release = types.indexOf(releasedAs);
-    const error = types.indexOf("turn.error");
-    expect(release).toBeGreaterThanOrEqual(0);
-    expect(error).toBeGreaterThan(release);
-    expect(evs[release]).toMatchObject({ turnId: "turn_resp_he" });
-    if (ask) expect(evs[release]).toMatchObject({ outcome: { type: "paused" } });
-    const outcomes = evs.filter((e) => e.type === "turn.done").map((e) => Reflect.get(e, "outcome"));
-    expect(outcomes.some((o) => typeof o === "object" && o !== null && Reflect.get(o, "type") === "success")).toBe(false);
+  it("host error while an approval waits ⇒ the turn closes as paused, and the error gets a turn of its own", () => {
+    const evs = run([...approvalRound("resp_he", "call_he", { ask: true }), { type: "__host_error__", code: "max_turns", message: "Max turns (8) exceeded" }]);
+    const [paused, error, ...more] = evs.filter((e) => e.type === "turn.done" || e.type === "turn.abort" || e.type === "turn.error");
+    expect(paused).toMatchObject({ type: "turn.done", turnId: "turn_resp_he", outcome: { type: "paused" } });
+    expect(error).toMatchObject({ type: "turn.error", code: "max_turns" });
+    expect(error).not.toMatchObject({ turnId: "turn_resp_he" });
+    expect(more).toEqual([]);
+    expect(fold(evs).needsResync).toBe(false);
+  });
+
+  it("host error while a call waits for its result, with no question ⇒ the run's turn closes as that error", () => {
+    const evs = run([...approvalRound("resp_he", "call_he", { ask: false }), { type: "__host_error__", code: "max_turns", message: "Max turns (8) exceeded" }]);
+    expect(evs.filter((e) => e.type.startsWith("turn."))).toMatchObject([{ type: "turn.start" }, { type: "turn.error", turnId: "turn_resp_he", code: "max_turns" }]);
     expect(fold(evs).needsResync).toBe(false);
   });
 });
@@ -10554,7 +10603,7 @@ describe("createOpenaiNormalizer — a vendor JSON string's nesting depth", () =
     rawModel({ type: "response.completed", response: { id: "resp_jd", status: "completed", usage: U } }),
   ];
   const run = (s: JsonValue[]): AgEvent[] => {
-    const n = createOpenaiNormalizer({ invokeId: "inv1" });
+    const n = createOpenaiNormalizer({ invokeId: "inv1", carryOriginal: true });
     return s.flatMap((e) => n.push(e)).concat(n.flush());
   };
   const unparsed = (evs: AgEvent[]) => evs.filter((e) => e.type === "ext.openai.unparsed");
@@ -10572,7 +10621,7 @@ describe("createOpenaiNormalizer — a vendor JSON string's nesting depth", () =
     expect(depthOf(input)).toBe(capped ? JSON_SAFE_MAX_DEPTH - 1 : n - 1);
     expect(innermost(input)).toEqual(capped ? JSON_SAFE_MAX_DEPTH_MARK : []);
     // A cut value keeps the arguments verbatim on the ext carry; a whole one adds nothing.
-    expect(unparsed(evs)).toMatchObject(capped ? [{ itemId: "fc_jd", arguments: raw }] : []);
+    expect(unparsed(evs)).toMatchObject(capped ? [{ unit: "member", name: "arguments", native: raw }] : []);
   });
 
   it.each([
@@ -10593,7 +10642,7 @@ describe("createOpenaiNormalizer — a vendor JSON string's nesting depth", () =
     // depthOf counts containers; the mark that replaces a cut node is a string at JSON_SAFE_MAX_DEPTH.
     expect(depthOf(input)).toBe(capped ? JSON_SAFE_MAX_DEPTH - 1 : n - 1);
     expect(innermost(input)).toEqual(capped ? JSON_SAFE_MAX_DEPTH_MARK : []);
-    expect(unparsed(evs)).toMatchObject(capped ? [{ itemId: "mcp_jd", arguments: raw }] : []);
+    expect(unparsed(evs)).toMatchObject(capped ? [{ unit: "member", name: "arguments", native: raw }] : []);
   });
 
   it.each([
@@ -10624,8 +10673,8 @@ describe("createOpenaiNormalizer — a vendor JSON string's nesting depth", () =
 
 describe("the ask id that the README tells hosts to use for an approval the stream does not show", () => {
   it("is the package's own, for a function, a shell and a hosted MCP call", () => {
-    // Hosts have copied this code. If this test fails, their asks no longer match the package's.
-    expect(readFileSync(new URL("../README.md", import.meta.url), "utf8")).toContain("({ askId: `approval_${callId}`, kind: \"approval\" as const, toolCallId: callId })");
+    // Hosts have copied this form. If this test fails, their asks no longer match the package's.
+    expect(readFileSync(new URL("../README.md", import.meta.url), "utf8")).toContain("ask: { askId: `approval_${id}`, kind: \"approval\", toolCallId: id }");
     const items: { [k: string]: JsonValue }[] = [
       { type: "function_call", callId: "call_1", id: "fc_1", name: "t", arguments: "{}", status: "completed" },
       { type: "shell_call", callId: "call_2", id: "sh_1", action: { commands: ["ls"] }, status: "completed" },
@@ -10657,39 +10706,41 @@ describe("createOpenaiNormalizer — an output item this version does not map is
     const evs = [...natives.flatMap((e) => n.push(e)), ...n.flush()];
     const r = new Reducer();
     evs.forEach((e) => r.push(AgEvent.parse(e)));
-    const named = evs.flatMap((e) => (e.type === "ext.openai.unparsed" ? [{ name: Reflect.get(e, "name"), itemType: Reflect.get(e, "itemType") }] : []));
+    const named = evs.flatMap((e) => (e.type === "ext.openai.unparsed" ? [Reflect.get(e, "unit") === "part" && Reflect.get(e, "reason") === "unknown" ? Reflect.get(e, "name") : e] : []));
     return { named, evs, texts: r.result().messages.flatMap((m) => m.content).flatMap((b) => (b.type === "text" ? [b.text] : [])), resync: r.needsResync, turns: r.result().turns.map((t) => t.outcome?.type) };
   };
 
   it.each([["live", true], ["only in the terminal output", false]])("%s: once, by its type, never with its content; the reply is unchanged", (_how, live) => {
     const { named, evs, texts, resync, turns } = fold(reply("r1", [custom], live));
-    expect(named).toEqual([{ name: "output-item", itemType: "custom_tool_call" }]);
+    expect(named).toEqual(["custom_tool_call"]);
     expect(JSON.stringify(evs)).not.toContain(secret);
-    expect([texts, resync, turns]).toEqual([["Answer"], false, ["success"]]);
+    // Nobody can say what follows such an item: the turn stays open without the app's word.
+    expect([texts, resync, turns]).toEqual([["Answer"], false, ["aborted"]]);
+    expect(fold([...reply("r1", [custom], live), { type: "__host_complete__" }]).turns).toEqual(["success"]);
   });
 
   it("each one: two of a type, with and without ids, in one reply and in two", () => {
     const bare = { type: "zz_new", value: secret };
-    expect(fold(reply("r1", [custom, { ...custom, id: "ct_2" }, bare, bare])).named.map((x) => Reflect.get(Object(x), "itemType"))).toEqual(["custom_tool_call", "custom_tool_call", "zz_new", "zz_new"]);
+    expect(fold(reply("r1", [custom, { ...custom, id: "ct_2" }, bare, bare])).named).toEqual(["custom_tool_call", "custom_tool_call", "zz_new", "zz_new"]);
     expect(fold([...reply("r1", [bare]), ...reply("r2", [bare])]).named).toHaveLength(2);
   });
 
   it("as it arrives, so a stream cut before the reply ends names it too; an event with no index is matched by the id", () => {
     const done = rawModel({ type: "response.output_item.done", item: custom });
-    expect(fold([rawModel({ type: "response.created", response: { id: "r1" } }), done]).named).toEqual([{ name: "output-item", itemType: "custom_tool_call" }]);
+    expect(fold([rawModel({ type: "response.created", response: { id: "r1" } }), done]).named).toEqual(["custom_tool_call"]);
     const [created, , , ...rest] = reply("r1", [custom]);
     expect(fold([created!, done, ...rest]).named).toHaveLength(1);
   });
 
   it("with no response.created: still once", () => {
     const [, ...rest] = reply("r1", [{ type: "zz_new" }]);
-    expect(fold(rest)).toMatchObject({ named: [{ name: "output-item", itemType: "zz_new" }], resync: false, turns: ["success"] });
+    expect(fold(rest)).toMatchObject({ named: ["zz_new"], resync: false, turns: ["aborted"] });
   });
 
   it("a type that is no plain name is not repeated", () => {
     for (const type of [`${secret} text`, "x".repeat(65), "", 7, null]) {
       const { named, evs } = fold(reply("r1", [{ type, id: "z1" }]));
-      expect(named).toEqual([{ name: "output-item", itemType: undefined }]);
+      expect(named).toEqual([undefined]);
       expect(JSON.stringify(evs)).not.toContain(secret);
     }
     expect(fold(reply("r1", ["text", null, 3, ["x"]])).named).toHaveLength(4);
@@ -10705,7 +10756,7 @@ describe("createOpenaiNormalizer — an output item this version does not map is
       runItem("tool_called", { type: "tool_call_item", rawItem: hosted }),
       runItem("message_output_created", { type: "message_output_item", rawItem: text }),
     ]);
-    expect(named).toEqual([{ name: "output-item", itemType: "unknown" }]);
+    expect(named).toEqual(["unknown"]);
     expect([texts, resync]).toEqual([["Answer"], false]);
   });
 
@@ -10728,7 +10779,7 @@ describe("createOpenaiNormalizer — an output item this version does not map is
       rawModel({ type: "response.completed", response: { id: "r1", status: "completed", output: [odd] } }),
     ];
     const { evs, texts } = fold(natives);
-    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ name: "content-part", partType: "zz_part" }]);
+    expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toMatchObject([{ unit: "part", reason: "unknown", name: "zz_part" }]);
     expect(evs.filter((e) => e.type === "ext.openai.unparsed")).toHaveLength(1);
     expect(JSON.stringify(evs)).not.toContain(secret);
     expect(texts).toEqual(["Answer"]);
