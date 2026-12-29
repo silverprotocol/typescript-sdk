@@ -261,3 +261,58 @@ describe("one native with many long texts that nobody knows", () => {
     }
   });
 });
+
+/** A hosted call as the SDK's converter makes it from the API's item. */
+const call = (name: string, status: string, output: string | undefined, own: Json = {}): Json[] => [
+  created,
+  completed,
+  item("tool_called", {
+    providerData: { type: name, id: "h1", ...(name === "mcp_call" ? { name: "find", server_label: "crm", arguments: "{}", status } : { code: "1/0", container_id: "cntr" }), ...own },
+    id: "h1",
+    type: "hosted_tool_call",
+    name,
+    status: name === "mcp_call" ? "completed" : status,
+    ...(output !== undefined ? { output } : {}),
+  }),
+];
+/** Keys that nobody has: one of a known form, one that only its name marks, one in a header. */
+const SECRETS = [`sk-proj-${KEY}${KEY}${KEY}`, `password=${KEY}`, `Authorization: Bearer ${KEY}`];
+/** One run, with nothing checked of what it holds. */
+const plain = (natives: Json[]): AgEvent[] => {
+  const n = createOpenaiNormalizer({ invokeId: "i" });
+  return [...natives.flatMap((native) => n.push(native)), ...n.flush()];
+};
+
+describe("what a hosted call that failed gave back", () => {
+  for (const status of ["failed", "incomplete"]) {
+    it(`${status}: its text goes out without known forms of keys`, () => {
+      for (const secret of SECRETS) {
+        const done = one(run(call("mcp_call", status, `db7 said no: ${secret} is over its limit`)).events, "tool.done");
+        expect(done).toMatchObject({ outcome: "error", isError: true });
+        expect(JSON.stringify(done)).toMatch(/db7 said no: .*\[removed\]/);
+      }
+    });
+  }
+
+  it("the same beside an error, and with an error alone as the sign", () => {
+    for (const status of ["failed", "completed"]) {
+      const { events } = run(call("mcp_call", status, REASON, { error: { type: "http_error", code: 500, message: REASON } }));
+      expect(one(events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: CLEAN }], errorText: CLEAN });
+    }
+  });
+
+  it("the data of an image that was cut short stays, and a text in its place loses the key", () => {
+    const data = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+    expect(one(run(call("image_generation_call", "incomplete", data)).events, "tool.done")).toMatchObject({ outcome: "error", content: [{ type: "text", text: data }] });
+    expect(one(run(call("image_generation_call", "failed", REASON)).events, "tool.done")).toMatchObject({ content: [{ type: "text", text: CLEAN }] });
+  });
+
+  it("control: what a call that went well gave back is untouched, and so is one in a state that is no failure", () => {
+    for (const status of ["completed", "calling"]) {
+      for (const secret of SECRETS) {
+        const text = `the page says: ${secret}\n`;
+        expect(one(plain(call("mcp_call", status, text)), "tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "text", text }] });
+      }
+    }
+  });
+});

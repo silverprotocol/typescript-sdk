@@ -3891,9 +3891,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
     if (rawItem.type === "hosted_tool_call") {
-      const content: AgBlock[] =
-        typeof rawItem.output === "string" && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
-      a.toolDone({ toolCallId, content, ...hostedOutcome(rawItem) });
+      const end = hostedOutcome(rawItem);
+      const { output } = rawItem;
+      // What a failed call gave back loses known forms of keys; the data of an image stays.
+      const isImage = rawItem.name === "image_generation_call" && isBase64(String(output));
+      const text = typeof output === "string" && end.outcome === "error" && !isImage ? publicErrorText(output) : output;
+      const content: AgBlock[] = typeof text === "string" && text.length > 0 ? [{ type: "text", text }] : [];
+      a.toolDone({ toolCallId, content, ...end });
       // A request for an approval is not over: its turn must not read as finished.
       if (rawItem.name === "mcp_approval_request") approvalWaits = true;
       else if (--hostedToCome <= 0) closeHostedTurn();
