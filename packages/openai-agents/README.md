@@ -406,7 +406,7 @@ out without one (see "Usage").
 **When something fails, clients get the reason as the SDK, OpenAI or a provider wrote it, without
 known forms of keys, tokens and passwords.** Such a text is written for a developer. It is in
 `turn.error` and `ext.openai.error` for a failed reply, and in `tool.done` for a failed tool. The same goes
-for what a call that OpenAI runs gave back before it failed or was cut short.
+for what a call or a program gave back before it failed or was cut short.
 
 - **An event or item that this package does not know** goes through core's `publicNative`: an error in it
   keeps its name, its message and its codes, and members such as `authorization`, `apiKey` or `password` are left out.

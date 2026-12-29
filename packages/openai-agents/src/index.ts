@@ -120,7 +120,7 @@ import {
   type TurnDoneFields,
 } from "@silverprotocol/core";
 import { carried, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
-import { cleanNew, KNOWN } from "./new-members.js";
+import { cleanNew, keepSealed, KNOWN } from "./new-members.js";
 import { readable } from "./readable.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1530,14 +1530,16 @@ function describeOmittedPart(part: JsonValue, block: AgBlock | undefined): Omitt
  * file id as the id; `unmapped` holds each part no block fits, for the caller
  * to carry on `ext.openai.unparsed`. Without it, `omitted` describes each part
  * left out, in order (see `OpenaiNormalizerOptions.carryToolImagesAndFiles`).
+ * `failed`: the SDK marks the result as cut short, so its texts lose known forms of keys.
  */
-function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], carryMedia: boolean): {
+function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], carryMedia: boolean, failed: boolean): {
   content: AgBlock[];
   unmapped: JsonValue[];
   omitted: OmittedToolPart[];
 } {
+  const said = failed ? publicErrorText : functionText;
   if (typeof output === "string") {
-    return { content: output.length > 0 ? [{ type: "text", text: functionText(output) }] : [], unmapped: [], omitted: [] };
+    return { content: output.length > 0 ? [{ type: "text", text: said(output) }] : [], unmapped: [], omitted: [] };
   }
   // A malformed item with no output at all: the push guard reports it.
   if (output === undefined || output === null) throw new TypeError("function result without an output");
@@ -1548,7 +1550,7 @@ function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], ca
   const omitted: OmittedToolPart[] = [];
   for (const part of Array.isArray(raw) ? raw : [raw]) {
     const block = toolOutputPartToAgBlock(part);
-    if (block?.type === "text" || (block !== undefined && carryMedia)) content.push(block.type === "text" ? { ...block, text: functionText(block.text) } : block);
+    if (block?.type === "text" || (block !== undefined && carryMedia)) content.push(block.type === "text" ? { ...block, text: said(block.text) } : block);
     else if (carryMedia) unmapped.push(part);
     else omitted.push(describeOmittedPart(part, block));
   }
@@ -2152,7 +2154,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   /** How much of long texts may still be read in this native: one limit for all that is carried of it. */
   let limit = readLimit();
   /** An object of the API or the SDK, passed on: a member that nobody here knows goes out without known forms of keys. */
-  const withoutNew = (kind: keyof typeof KNOWN, value: JsonValue): JsonValue => cleanNew(value, KNOWN[kind], (v) => carried(v, limit));
+  const withoutNew = (kind: keyof typeof KNOWN, value: JsonValue): JsonValue => cleanNew(value, KNOWN[kind], (v) => keepSealed(v, carried(v, limit)));
   /** Who called a tool: `callerId` links to the program item's own `callId`. */
   const callerOf = (caller: OpenAIToolCaller | undefined): JsonValue | undefined => (caller === undefined ? undefined : withoutNew("caller", carriedToolConfig(caller)));
   const a = new StreamAssembler();
@@ -3617,16 +3619,16 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     let providerMetadata: AgProviderMeta | undefined;
     if (rawItem.type === "shell_call_output") {
       content = [];
-      const output = shellOutput(JsonValue.parse(rawItem.output), (entry) => withoutNew("shellEntry", entry));
-      for (const entry of Array.isArray(output) ? output : []) {
-        const text = isJsonObject(entry) ? [entry.stdout, entry.stderr].filter((s) => typeof s === "string" && s.length > 0).join("\n") : "";
-        if (text.length > 0) content.push({ type: "text", text });
-      }
       // 0.14.0: the NEW item-level `status` joins the per-command outcome
       // scan — `incomplete` (e.g. a truncated command list) must not fold as
       // success even when every command that DID run exited clean.
       outcome =
         shellOutputHasError(rawItem.output) || rawItem.status === "incomplete" ? "error" : "ok";
+      const output = shellOutput(JsonValue.parse(rawItem.output), (entry) => withoutNew("shellEntry", entry), outcome === "error");
+      for (const entry of Array.isArray(output) ? output : []) {
+        const text = isJsonObject(entry) ? [entry.stdout, entry.stderr].filter((s) => typeof s === "string" && s.length > 0).join("\n") : "";
+        if (text.length > 0) content.push({ type: "text", text });
+      }
       // The full per-command record (stdout/stderr/exit code) is lossy to
       // collapse into text-only content — carry it verbatim as structuredContent
       // too (mirrors the function_call path's ggui-cache-marker precedent).
@@ -3650,8 +3652,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // 0.14.0 programmatic tool calling: bare-string output (mirrors the
       // apply_patch arm); the CLOSED status enum's `incomplete` -> error
       // (same rule as function_call_result — never success).
-      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: rawItem.output }] : [];
       outcome = rawItem.status === "incomplete" ? "error" : "ok";
+      content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: outcome === "error" ? publicErrorText(rawItem.output) : rawItem.output }] : [];
     } else {
       content = rawItem.output !== undefined && rawItem.output.length > 0 ? [{ type: "text", text: patchText(rawItem.status, rawItem.output) }] : [];
       outcome = rawItem.status === "failed" ? "error" : "ok";
@@ -4160,7 +4162,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // `extractStructuredContent`'s doc for the two peer-supported homes and
           // the playbook 2026-07-03 wire-truth findings behind them).
           const outcome: ToolOutcome = rawItem.status === "incomplete" ? "error" : "ok";
-          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia);
+          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia, rawItem.status === "incomplete");
           const structuredContent = extractStructuredContent(event.item.output, event.item.customData);
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
           // payload is MCP-Apps view data → ALSO `uiData` (SPEC.md:332), leaving
@@ -4339,7 +4341,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // pending handoffs): that leading result opens its resume turn FIRST,
           // so the `handoff` event below lands in the same turn as the result.
           const result = item.rawItem;
-          const { content, unmapped, omitted } = toolOutputToAgBlocks(result.output, carryMedia);
+          const { content, unmapped, omitted } = toolOutputToAgBlocks(result.output, carryMedia, result.status === "incomplete");
           const doneBlockMeta = withOmittedParts(undefined, omitted);
           const doneTurnId = resolvePendingTurnId(result.callId);
           const leading = doneTurnId === undefined ? openTurnForLeadingResult(result.callId) : undefined;

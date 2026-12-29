@@ -38,6 +38,18 @@ export const KNOWN = {
 
 const isObject = (v: JsonValue): v is { readonly [k: string]: JsonValue } => typeof v === "object" && v !== null && !Array.isArray(v);
 
+/** A text that a provider has sealed and needs back as it was, by the name of its member. */
+export const isSealed = (name: string, value: unknown): value is string =>
+  typeof value === "string" && /^(?:signature|thoughtSignature|thought_signature|encrypted[_A-Z].*)$/s.test(name);
+
+/** `cleaned`, with every sealed text of `value` as it was. */
+export function keepSealed(value: JsonValue, cleaned: JsonValue): JsonValue {
+  if (Array.isArray(value)) return Array.isArray(cleaned) && cleaned.length === value.length ? value.map((v, i) => keepSealed(v, cleaned[i]!)) : cleaned;
+  if (!isObject(value) || !isObject(cleaned)) return cleaned;
+  const sealed = Object.entries(value).filter(([k, v]) => isSealed(k, v));
+  return Object.fromEntries([...Object.entries(cleaned).map(([k, v]): [string, JsonValue] => [k, Object.hasOwn(value, k) ? keepSealed(value[k]!, v) : v]), ...sealed]);
+}
+
 /** `value` with everything that `known` doesn't name put through `clean`, all of one object together and once. */
 export function cleanNew(value: JsonValue, known: Known, clean: (v: JsonValue) => JsonValue): JsonValue {
   if (known === true) return value;

@@ -4,6 +4,8 @@
  */
 import { type JsonValue, publicErrorCode, publicErrorObject, publicErrorText, publicNative, type ReadLimit } from "@silverprotocol/core";
 
+import { isSealed } from "./new-members.js";
+
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === "string" && v.length > 0;
@@ -20,7 +22,7 @@ export function cleanTexts(value: JsonValue): JsonValue {
   if (typeof value === "string") return publicErrorText(value);
   if (Array.isArray(value)) return value.map(cleanTexts);
   if (!isObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, cleanTexts(v)]));
+  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, isSealed(k, v) ? v : cleanTexts(v)]));
 }
 
 /** The code of a failure, when it is one: a short name without spaces and without a known form of a key. */
@@ -34,12 +36,13 @@ export function functionText(text: string): string {
   return SDK_SENTENCE.test(text) ? publicErrorText(text) : text;
 }
 
-/** A shell result: a command that failed, or a tool that threw, loses known forms of keys. */
-export function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue): JsonValue {
+/** A shell result: a command that failed, or a tool that threw, loses known forms of keys. `failed`: the whole
+ *  result reads as a failure, so what its other commands printed loses them too. */
+export function shellOutput(output: JsonValue, known: (entry: JsonValue) => JsonValue, failed: boolean): JsonValue {
   if (!Array.isArray(output)) return output;
   return output.map((entry) => {
     const outcome = isObject(entry) && isObject(entry["outcome"]) ? entry["outcome"] : undefined;
-    return outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0) ? known(entry) : cleanStreams(known(entry));
+    return !failed && (outcome === undefined || (outcome["type"] === "exit" && outcome["exitCode"] === 0)) ? known(entry) : cleanStreams(known(entry));
   });
 }
 
