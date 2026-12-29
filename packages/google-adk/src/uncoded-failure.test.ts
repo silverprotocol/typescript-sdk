@@ -17,7 +17,7 @@ const OTHER_CODE_CLOSE = "done";
 const STATEMENT = "ADK reported an error message without an error code. The message is left out.";
 
 function drive(natives: Obj[], host: boolean): AgEvent[] {
-  const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: host });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk", hostCompletion: host });
   const out = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...(host ? n.push({ type: "__host_complete__" }) : []), ...n.flush()];
   for (const e of out) expect(() => AgEvent.parse(e)).not.toThrow();
   return out;
@@ -113,7 +113,7 @@ describe("createAdkNormalizer — an error message without an error code", () =>
         for (const [path, native] of natives) {
           for (const host of [false, true]) {
             const tag = `${label} ${path} host=${host}`;
-            const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: host });
+            const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk", hostCompletion: host });
             const out = [...n.push(toJsonValue(native)), ...(host ? n.push({ type: "__host_complete__" }) : []), ...n.flush()];
             expect(JSON.stringify(out), tag).not.toContain("PLANTED");
             expect(JSON.stringify(out), tag).toContain(STATEMENT);
@@ -156,7 +156,7 @@ describe("createAdkNormalizer — an error message without an error code", () =>
     for (const code of [{}, { errorCode: "" }, { errorCode: null }] as Obj[]) {
       for (const extra of [{ content: { role: "model", parts: [{ text: "Hi" }] } }, { content: { role: "model", parts: [{ functionCall: { id: "c", name: "f", args: {} } }] } }, { partial: true, turnComplete: false }, { partial: true, turnComplete: false, content: { role: "model", parts: [{ text: "Hi" }] } }] as Obj[]) {
         for (const host of [false, true]) {
-          const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: host });
+          const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk", hostCompletion: host });
           const out = JSON.stringify([...n.push(toJsonValue(failure({ errorMessage: PLANTED, ...code, ...extra }))), ...(host ? n.push({ type: "__host_complete__" }) : []), ...n.flush()]);
           expect(out, JSON.stringify([code, extra, host])).not.toContain("PLANTED");
           expect(out, JSON.stringify([code, extra, host])).toContain(STATEMENT);

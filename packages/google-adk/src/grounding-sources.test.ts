@@ -5,7 +5,7 @@
  * again on the event that closes the call (SSE).
  */
 import { describe, expect, it } from "vitest";
-import { AgEvent, JsonValue, Reducer, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, JsonValue, Reducer, toJsonValue, UnsupportedOptionError } from "@silverprotocol/core";
 import { createAdkNormalizer } from "./index.js";
 
 type Obj = { [k: string]: JsonValue };
@@ -19,8 +19,8 @@ const call = (author: string, text: string, chunks: JsonValue[] | undefined, sup
   groundingMetadata: { ...(chunks !== undefined ? { groundingChunks: chunks } : {}), groundingSupports: supports },
   ...extra,
 });
-function drive(natives: Obj[]): { events: AgEvent[]; sources: SourceRow[]; resolved: Array<[string, unknown[]]> } {
-  const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
+function drive(natives: Obj[], options: { carryDocumentAddress?: boolean } = {}): { events: AgEvent[]; sources: SourceRow[]; resolved: Array<[string, unknown[]]> } {
+  const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true, ...options });
   const events = [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.push({ type: "__host_complete__" }), ...n.flush()];
   const r = new Reducer();
   for (const e of events) {
@@ -58,11 +58,11 @@ describe("createAdkNormalizer — each kind of grounding chunk yields a source",
   ];
   const { events, sources, resolved } = drive([call("a", "Fact.", chunks, chunks.map((_, i) => cite(`Fact ${i}.`, i)))]);
 
-  it("with a link where the chunk has a web address, else a document with its title, in chunk order", () => {
+  it("with a link where a web page, a place or an image has a web address, else a document with its title, in chunk order", () => {
     expect(sources.map((s) => [s.sourceId, s.source, s.providerMetadata])).toEqual([
       ["grounding_0", { url: "https://web.test/0", title: "Page 0" }, undefined],
-      ["grounding_1", { type: "document", title: "plan.pdf" }, { google: { groundingChunk: "retrievedContext", uri: "gs://bucket/plan.pdf", pageNumber: 4 } }],
-      ["grounding_2", { url: "https://docs.test/plan", title: "Plan" }, { google: { groundingChunk: "retrievedContext" } }],
+      ["grounding_1", { type: "document", title: "plan.pdf" }, { google: { groundingChunk: "retrievedContext", pageNumber: 4 } }],
+      ["grounding_2", { type: "document", title: "Plan" }, { google: { groundingChunk: "retrievedContext" } }],
       ["grounding_3", { url: "https://maps.test/1", title: "Cafe" }, { google: { groundingChunk: "maps", placeId: "places/1" } }],
       ["grounding_4", { url: "https://img.test/page", title: "Photo" }, { google: { groundingChunk: "image", imageUri: "https://img.test/a.png" } }],
       ["grounding_5", { url: "https://img.test/b.png" }, { google: { groundingChunk: "image", imageUri: "https://img.test/b.png" } }],
@@ -82,6 +82,85 @@ describe("createAdkNormalizer — each kind of grounding chunk yields a source",
 
   it("and the retrieved passage, its metadata and review text are not emitted", () => {
     expect(JSON.stringify(events)).not.toContain(PRIVATE);
+  });
+
+  describe("the address of a retrieved document", () => {
+    /** Every other member that Google declares, each with a value of its own. */
+    const document = (seed: string, uri: string | undefined, title = "Plan"): JsonValue => ({
+      retrievedContext: {
+        ...(uri !== undefined ? { uri } : {}),
+        title,
+        pageNumber: 4,
+        documentName: `${seed}-name`,
+        fileSearchStore: `${seed}-store`,
+        mediaId: `${seed}-media`,
+        customMetadata: [{ key: `${seed}-key`, stringValue: `${seed}-value` }],
+        text: `${seed}-text`,
+        ragChunk: { text: `${seed}-rag` },
+        placeId: `${seed}-place`,
+        imageUri: `${seed}-image`,
+        [`${seed}-new`]: `${seed}-unknown`,
+      },
+    });
+    const of = (chunk: JsonValue, options?: { carryDocumentAddress?: boolean }) => drive([call("a", "Fact.", [chunk], [cite("Fact.", 0)])], options);
+    const plain = { sourceId: "grounding_0", source: { type: "document", title: "Plan" }, providerMetadata: { google: { groundingChunk: "retrievedContext", pageNumber: 4 } } };
+
+    it("stays out by default, whatever its form, and so does everything but the title and the page number", () => {
+      const runs = [of(document("one", "https://docs.test/one")), of(document("another", "https://docs.test/a/longer/one")), of(document("third", "gs://bucket/one.pdf")), of(document("fourth", undefined)), of(document("one", "https://docs.test/one"), { carryDocumentAddress: false })];
+      for (const { events, sources } of runs) {
+        expect(sources).toEqual([{ ...plain, chunkIndex: undefined }]);
+        expect(JSON.stringify(events)).not.toMatch(/docs\.test|bucket|(one|another|third|fourth)-/);
+      }
+    });
+
+    it("with carryDocumentAddress it goes out: a link, or beside the document; nothing else does", () => {
+      const link = of(document("one", "https://docs.test/one"), { carryDocumentAddress: true });
+      expect(link.sources).toMatchObject([{ ...plain, source: { url: "https://docs.test/one", title: "Plan" } }]);
+      const stored = of(document("one", "gs://bucket/one.pdf"), { carryDocumentAddress: true });
+      expect(stored.sources).toMatchObject([{ ...plain, providerMetadata: { google: { groundingChunk: "retrievedContext", uri: "gs://bucket/one.pdf", pageNumber: 4 } } }]);
+      for (const { events } of [link, stored]) expect(JSON.stringify(events)).not.toContain("one-");
+    });
+
+    it("a title stays as it is given, also where it equals the address", () => {
+      const path = "gs://bucket/one.pdf";
+      const { sources, events } = of(document("one", path, path));
+      expect(sources).toEqual([{ ...plain, source: { type: "document", title: path }, chunkIndex: undefined }]);
+      expect(JSON.stringify(events.filter((e) => e.type === "source")).split(path)).toHaveLength(2);
+    });
+
+    it("a chunk with a web page beside the document is the page; one whose member is no object is an empty document", () => {
+      const both = { web: { uri: "https://web.test/1", title: "Page" }, retrievedContext: { uri: "gs://bucket/one.pdf", title: "Plan" } };
+      expect(of(both).sources.map((s) => [s.source, s.providerMetadata])).toEqual([[{ url: "https://web.test/1", title: "Page" }, undefined]]);
+      for (const member of ["gs://bucket/one.pdf", null]) expect(of({ retrievedContext: member }).sources.map((s) => [s.source, s.providerMetadata])).toEqual([[{ type: "document" }, undefined]]);
+    });
+
+    it("the option moves nothing else: the same events, ids and citations, and a tool's result as it came", () => {
+      const list = [...chunks, document("one", "https://docs.test/one"), document("two", "gs://bucket/two.pdf")];
+      const result: Obj = { invocationId: "inv-a", author: "agent", content: { role: "user", parts: [{ functionResponse: { id: "c1", name: "look", response: { url: "gs://bucket/one.pdf" } } }] } };
+      const natives = [result, call("a", "Fact.", list, list.map((_, i) => cite(`Fact ${i}.`, i)))];
+      const [off, on] = [drive(natives), drive(natives, { carryDocumentAddress: true })];
+      expect(on.events.map((e) => e.type)).toEqual(off.events.map((e) => e.type));
+      expect(on.sources.map((s) => [s.sourceId, s.chunkIndex])).toEqual(off.sources.map((s) => [s.sourceId, s.chunkIndex]));
+      expect(on.events.filter((e) => e.type !== "source")).toEqual(off.events.filter((e) => e.type !== "source"));
+      expect(JSON.stringify(off.events.filter((e) => e.type === "tool.done"))).toContain("gs://bucket/one.pdf");
+      const others = (rows: SourceRow[]) => rows.filter((s) => !JSON.stringify(s.providerMetadata ?? null).includes("retrievedContext"));
+      expect(others(on.sources)).toEqual(others(off.sources));
+    });
+
+    it("a value that every object inherits does not turn it on", () => {
+      const uri = "gs://bucket/one.pdf";
+      Object.defineProperty(Object.prototype, "carryDocumentAddress", { value: true, configurable: true, enumerable: false, writable: true });
+      try {
+        for (const options of [undefined, {}]) expect(JSON.stringify(of(document("one", uri), options).events)).not.toContain(uri);
+      } finally {
+        Reflect.deleteProperty(Object.prototype, "carryDocumentAddress");
+      }
+      expect(JSON.stringify(of(document("one", uri), { carryDocumentAddress: true }).events)).toContain(uri);
+    });
+
+    it("anything but true or false is refused", () => {
+      for (const value of ["true", 1, null]) expect(() => createAdkNormalizer({ carryDocumentAddress: value as unknown as boolean })).toThrow(UnsupportedOptionError);
+    });
   });
 
   it("an address or a title that is not a string is left out", () => {
@@ -150,15 +229,22 @@ describe("createAdkNormalizer — a source id names one source in its turn", () 
     expect(resolved[0]).toEqual(["Big.", [undefined]]);
   });
 
-  it("a long list and many citations past its end stay fast", () => {
-    const count = 20_000;
-    const n = createAdkNormalizer({ invokeId: "adk" });
-    n.push(toJsonValue(call("a", "One.", Array.from({ length: count }, (_, i) => web(i)), [])));
-    const started = performance.now();
-    n.push(toJsonValue(call("a", "Two.", undefined, [cite("Two.", ...Array.from({ length: count }, (_, i) => count + i))])));
-    n.push(toJsonValue(call("a", "Three.", Array.from({ length: count }, (_, i) => web(count + i)), [], { finishReason: "STOP" })));
-    n.push(toJsonValue(call("a", "Four.", Array.from({ length: count }, (_, i) => web(3 * count + i)), [])));
-    expect(performance.now() - started).toBeLessThan(2_000);
+  it("a long list and many citations past its end take no longer for each entry than a short one", () => {
+    // Eight times the entries may take about eight times as long, not sixty-four. In processor time, and the best of
+    // several rounds, since a busy machine is slow at times.
+    const time = (count: number): number => {
+      const list = (from: number) => Array.from({ length: count }, (_, i) => web(from + i));
+      const n = createAdkNormalizer({ invokeId: "adk" });
+      n.push(toJsonValue(call("a", "One.", list(0), [])));
+      const started = process.cpuUsage();
+      n.push(toJsonValue(call("a", "Two.", undefined, [cite("Two.", ...Array.from({ length: count }, (_, i) => count + i))])));
+      n.push(toJsonValue(call("a", "Three.", list(count), [], { finishReason: "STOP" })));
+      n.push(toJsonValue(call("a", "Four.", list(3 * count), [])));
+      const { user, system } = process.cpuUsage(started);
+      return user + system;
+    };
+    const best = (count: number): number => Math.min(...Array.from({ length: 4 }, () => time(count)));
+    expect(best(8_000) / best(1_000)).toBeLessThan(25);
   });
 
   it("a page seen before keeps its id at another index, and a list that grows adds only what is new", () => {

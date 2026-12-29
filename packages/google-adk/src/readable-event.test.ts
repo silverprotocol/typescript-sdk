@@ -57,7 +57,7 @@ function withNulls(event: JsonValue): JsonValue {
 
 const isMarker = (e: JsonValue) => isObj(e) && e["type"] === "__host_complete__";
 const run = (events: readonly JsonValue[]): AgEvent[] => {
-  const n = createAdkNormalizer({ invokeId: "i", hostCompletion: events.some(isMarker) });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "i", hostCompletion: events.some(isMarker) });
   const out = [...events.flatMap((e) => n.push(e)), ...n.flush()];
   for (const e of out) expect(AgEvent.safeParse(e).success, `${e.type} fits the schema`).toBe(true);
   return out;

@@ -12,9 +12,9 @@
  * keep the call's message as before.
  *
  * The two-invoke pairs follow the shapes `@google/adk` 2.4.0 yields live: a
- * credential pause also yields the tool's own interim result in the pausing
- * invoke, so that pair folds to one call and two results; a confirmation pause
- * runs no tool before the answer, so that pair folds to one call and one result.
+ * credential pause also yields what the tool returned beside its request, which
+ * is no result yet; a confirmation pause runs no tool before the answer. Each
+ * pair folds to one call and one result.
  */
 import { describe, expect, it } from "vitest";
 import { AgEvent, type JsonValue, Reducer, reduce } from "@silverprotocol/core";
@@ -188,7 +188,7 @@ const resumeInvoke2 = (name: string, response: Obj): Obj[] => [
 ];
 
 const PAIRS = [
-  { label: "credential", invoke1: credentialInvoke1, invoke2: resumeInvoke2("read_mail", { messages: 1, note: "kept" }), results: 2 },
+  { label: "credential", invoke1: credentialInvoke1, invoke2: resumeInvoke2("read_mail", { messages: 1, note: "kept" }), results: 1 },
   { label: "confirmation", invoke1: confirmationInvoke1, invoke2: resumeInvoke2("delete_file", { deleted: true, note: "kept" }), results: 1 },
 ] as const;
 
@@ -231,9 +231,5 @@ describe("a resume pair across two invokes (one Normalizer per invoke, one threa
       expect(own).toHaveLength(1);
       expect(own[0]!.msg).toMatchObject({ role: "tool", turnId: td.turnId });
       expect(own[0]!.msg.content).toHaveLength(1);
-      // A credential pause's interim result stays where invoke 1 put it: on the call's message.
-      const earlier = results.filter((r) => r.msg.id !== td.messageId);
-      expect(earlier).toHaveLength(pair.results - 1);
-      for (const { msg } of earlier) expect(msg.id).toBe(calls[0]!.msg.id);
     });
 });

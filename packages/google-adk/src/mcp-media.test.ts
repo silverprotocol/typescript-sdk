@@ -42,7 +42,37 @@ describe("createAdkNormalizer — pictures and sounds in an MCP tool result", ()
       expect(content({ type, data: "AAAA", mimeType }), mimeType).toEqual([TEXT, { type, source: { type: "base64", mediaType: mimeType, data: "AAAA" } }]);
   });
 
-  it("a part that is not MCP's form, and an embedded resource, stay as they are", () => {
-    for (const part of [{ type: "image", data: 5, mimeType: "image/png" }, { type: "image", data: "AAAA" }, { type: "resource", resource: { uri: "file:///a.txt", text: "x" } }] as JsonValue[]) expect(content(part), JSON.stringify(part)).toEqual([TEXT, { type: "provider-raw", vendor: "google", raw: part }]);
+  it("an embedded resource is a resource block, and what the block can't hold rides right after it", () => {
+    const resources: { [k: string]: JsonValue }[] = [
+      { uri: "file:///a.txt", text: "x" },
+      { uri: "file:///b.bin", blob: "AAAA", mimeType: "application/octet-stream", _meta: { "com.example/k": [1] } },
+      { uri: "ui://card", text: "<p>Hi.</p>", mimeType: "text/html;profile=mcp-app" },
+    ];
+    for (const resource of resources) expect(content({ type: "resource", resource }), JSON.stringify(resource)).toEqual([TEXT, { type: "resource", resource }]);
+    const resource: JsonValue = { uri: "file:///a.txt", text: "x" };
+    const fits = { annotations: { audience: ["user"], priority: 0.5 }, _meta: { "com.example/k": 1 } };
+    expect(content({ type: "resource", resource, ...fits } as JsonValue)).toEqual([TEXT, { type: "resource", resource, ...fits }]);
+    const left = { icons: [{ src: "a.png" }], annotations: { priority: "high" }, _meta: "x" };
+    expect(content({ type: "resource", resource, ...left } as JsonValue)).toEqual([TEXT, { type: "resource", resource }, { type: "provider-raw", vendor: "google", raw: left }]);
+  });
+
+  it("an embedded resource that AgJSON's block can't hold stays whole", () => {
+    for (const resource of [{ uri: "file:///a.txt", title: "A", text: "x" }, { text: "x" }, { uri: 5, text: "x" }, { uri: "file:///a.txt", text: 5 }, { uri: "file:///a.txt", mimeType: "html" }, { uri: "file:///a.txt", mimeType: "text/html,<script>" }, null, "x", []] as JsonValue[]) {
+      const part = { type: "resource", resource };
+      expect(content(part), JSON.stringify(resource)).toEqual([TEXT, { type: "provider-raw", vendor: "google", raw: part }]);
+    }
+  });
+
+  it("a credential inside an embedded resource stays out of the block and of the carry", () => {
+    const auth = { authType: "apiKey", apiKey: "PLANTED-1" };
+    for (const part of [{ type: "resource", resource: { uri: "file:///a.txt", text: "x", _meta: { auth } } }, { type: "resource", resource: { uri: "file:///a.txt", title: "A" }, icons: { auth } }] as JsonValue[]) {
+      const out = content(part);
+      expect(JSON.stringify(out)).toContain("file:///a.txt");
+      expect(JSON.stringify(out)).not.toContain("PLANTED");
+    }
+  });
+
+  it("a part that is not MCP's form stays as it is", () => {
+    for (const part of [{ type: "image", data: 5, mimeType: "image/png" }, { type: "image", data: "AAAA" }] as JsonValue[]) expect(content(part), JSON.stringify(part)).toEqual([TEXT, { type: "provider-raw", vendor: "google", raw: part }]);
   });
 });

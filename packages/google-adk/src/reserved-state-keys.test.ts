@@ -14,11 +14,11 @@
  * Session state leaves this package at two exits, and both apply the rule:
  * - the `state.delta` an ADK event's `actions.stateDelta` maps to (src/index.ts
  *   :2358, scrubStateMap at src/auth-objects.ts :268);
- * - the `ext.google.unparsed` payload of a native that is not an ADK event,
- *   whose `actions.stateDelta` (or `actions.state_delta`, as an event
- *   serialized from Python spells it) is otherwise carried as the native held
- *   it (src/index.ts :3983, nativeWithoutReservedState).
- * The package emits no state.snapshot, and no other carry holds session state.
+ * - a state map in a value the package carries whole, such as the payload of a
+ *   native that is not an ADK event: `stateDelta` (or `state_delta`, as an event
+ *   serialized from Python spells it) under `actions` (withoutOwnState in
+ *   src/auth-objects.ts; carried-state.test.ts has every carry).
+ * The package emits no state.snapshot.
  */
 import { describe, expect, it } from "vitest";
 import { type AgEvent, type JsonValue, reduce } from "@silverprotocol/core";
@@ -54,7 +54,7 @@ const NEAR_MISSES: Obj = {
 };
 
 function stateDeltaPatches(stateDelta: JsonValue): { out: AgEvent[]; patches: JsonValue[] } {
-  const n = createAdkNormalizer({ invokeId: "r" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "r" });
   const out = [
     ...n.push({ invocationId: "inv-1", author: "agent", content: { role: "model", parts: [{ text: "ok" }] }, actions: { stateDelta } }),
     ...n.flush(),
@@ -83,8 +83,8 @@ describe("ADK-reserved session-state keys are omitted by name", () => {
     }
   });
 
-  it("a state delta holding only reserved entries yields one state.delta whose patch is {}", () => {
-    expect(stateDeltaPatches({ __adk_internal_marker: true }).patches).toEqual([{}]);
+  it("a state delta holding only reserved entries yields no state.delta", () => {
+    expect(stateDeltaPatches({ __adk_internal_marker: true }).patches).toEqual([]);
   });
 
   it("the event-type sequence is that of the same native with the reserved entries removed", () => {
@@ -100,7 +100,7 @@ describe("ADK-reserved session-state keys are omitted by name", () => {
 });
 
 function unparsedPayload(native: Obj): { out: AgEvent[]; payload: JsonValue } {
-  const n = createAdkNormalizer({ invokeId: "u" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "u" });
   const out = [...n.push(native), ...n.flush()];
   const carries = out.filter((e) => e.type === "ext.google.unparsed");
   expect(carries).toHaveLength(1);

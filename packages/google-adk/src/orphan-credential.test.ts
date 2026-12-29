@@ -71,8 +71,6 @@ const reducedServiceAccount: Obj = {
   serviceAccount: {
     scopes: ["https://www.googleapis.com/auth/cloud-platform"],
     serviceAccountCredential: {
-      projectId: "proj-1",
-      clientEmail: "sa@proj-1.iam.gserviceaccount.com",
       tokenUri: "https://oauth2.googleapis.com/token",
       universeDomain: "googleapis.com",
     },
@@ -84,12 +82,14 @@ const orphan = (fr: Obj): Obj => ({ invocationId: "inv-o", author: "helper", con
 const finalText: Obj = { invocationId: "inv-o", author: "helper", content: { role: "model", parts: [{ text: "Done." }] }, finishReason: "STOP" };
 
 function run(natives: Obj[], host = true): Ev[] {
-  const n = createAdkNormalizer({ invokeId: "o", ...(host ? { hostCompletion: true } : {}) });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "o", ...(host ? { hostCompletion: true } : {}) });
   return [...natives.flatMap((e) => n.push(e)), ...(host ? n.push({ type: ADK_HOST_COMPLETE_TYPE }) : []), ...n.flush()] as Ev[];
 }
 const errors = (out: Ev[]): Ev[] => out.filter((e) => e.type === "error");
 const unparsed = (out: Ev[]): Ev[] => out.filter((e) => e.type === "ext.google.unparsed");
 const NO_EVENT: Ev = { type: "none" };
+/** What the notice of a response that answers no call says; the response goes along since run() asks for it. */
+const LATE = { unit: "part", reason: "unplaced", name: "functionResponse" };
 
 /** [label, planted functionResponse, what the carry holds] */
 const PLANTED: Array<[string, Obj, Obj]> = [
@@ -131,9 +131,9 @@ const PLANTED: Array<[string, Obj, Obj]> = [
     { name: "ghost", response: { sa: reducedServiceAccount } },
   ],
   [
-    "a resourceRef credential keeps its reference",
+    "a resourceRef credential loses its reference, which can name a project",
     { name: "ghost", response: { key: { authType: "apiKey", apiKey: `${SECRET}-key`, resourceRef: "projects/p/secrets/s" } } },
-    { name: "ghost", response: { key: { authType: "apiKey", resourceRef: "projects/p/secrets/s" } } },
+    { name: "ghost", response: { key: { authType: "apiKey" } } },
   ],
   [
     "as a nested credential-request reply",
@@ -149,8 +149,7 @@ describe("an unmatched functionResponse holding credential material", () => {
     const carries = unparsed(out);
     expect(carries).toHaveLength(1);
     const { seq: _seq, ...carry } = carries[0] ?? NO_EVENT;
-    // The payload's own `turnId` member rides under `shadowed` (core's ext envelope).
-    expect(carry).toEqual({ type: "ext.google.unparsed", functionResponse: expected, shadowed: { turnId: out.find((e) => e.type === "turn.start")?.["turnId"] } });
+    expect(carry).toEqual({ type: "ext.google.unparsed", ...LATE, native: { functionResponse: expected } });
     expect(JSON.stringify(out)).not.toContain(SECRET);
     expect(out.some((e) => e.type === "tool.done")).toBe(false);
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
@@ -181,8 +180,8 @@ describe("negative controls: a carry without credential material rides whole", (
     const out = run([orphan(fr), finalText]);
     expect(errors(out)).toEqual([]);
     expect(unparsed(out)).toHaveLength(1);
-    const { seq: _seq, shadowed: _shadowed, ...carry } = unparsed(out)[0] ?? NO_EVENT;
-    expect(carry).toEqual({ type: "ext.google.unparsed", functionResponse: fr });
+    const { seq: _seq, ...carry } = unparsed(out)[0] ?? NO_EVENT;
+    expect(carry).toEqual({ type: "ext.google.unparsed", ...LATE, native: { functionResponse: fr } });
   });
 
   it("a reply named adk_request_credential keeps its allowlisted carry: id, name and the auth config's non-secret members", () => {
@@ -198,12 +197,15 @@ describe("negative controls: a carry without credential material rides whole", (
     };
     const out = run([orphan(fr), finalText]);
     expect(errors(out)).toEqual([]);
-    const { seq: _seq, shadowed: _shadowed, ...carry } = unparsed(out)[0] ?? NO_EVENT;
+    const { seq: _seq, ...carry } = unparsed(out)[0] ?? NO_EVENT;
     expect(carry).toEqual({
       type: "ext.google.unparsed",
-      functionResponse: {
-        name: "adk_request_credential",
-        response: { credentialKey: "k-1", authScheme: { type: "oauth2" }, exchangedAuthCredential: reducedCred() },
+      ...LATE,
+      native: {
+        functionResponse: {
+          name: "adk_request_credential",
+          response: { credentialKey: "k-1", authScheme: { type: "oauth2" }, exchangedAuthCredential: reducedCred() },
+        },
       },
     });
     expect(JSON.stringify(out)).not.toContain(SECRET);
@@ -243,6 +245,8 @@ describe("a native that is not an ADK event, holding credential material", () =>
     const { seq: _seq, ...carry } = carries[0] ?? NO_EVENT;
     expect(carry).toEqual({
       type: "ext.google.unparsed",
+      unit: "event",
+      reason: "unknown",
       native: { invocation_id: "inv-py", author: "helper", actions: { state_delta: { "user:cred": reduced, plain: 1 } }, custom_metadata: { note: "kept" } },
     });
     expect(JSON.stringify(out)).not.toContain(SECRET);
@@ -254,6 +258,8 @@ describe("a native that is not an ADK event, holding credential material", () =>
     const { seq: _seq, ...carry } = unparsed(out)[0] ?? NO_EVENT;
     expect(carry).toEqual({
       type: "ext.google.unparsed",
+      unit: "event",
+      reason: "unknown",
       native: { invocation_id: "inv-py", author: "helper", actions: { state_delta: { "user:cred": { theme: "dark" }, plain: 1 } }, custom_metadata: { note: "kept" } },
     });
     expect(errors(out)).toEqual([]);

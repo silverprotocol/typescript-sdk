@@ -24,8 +24,8 @@ function toJson(e: AdkEvent): JsonValue {
 }
 
 /** Drive a list of events through one normalizer instance, then flush. */
-function run(events: AdkEvent[]): AgEvent[] {
-  const n = createAdkNormalizer({ invokeId: "adk" });
+function run(events: AdkEvent[], options: { carryOriginal?: boolean } = {}): AgEvent[] {
+  const n = createAdkNormalizer({ invokeId: "adk", ...options });
   const out: AgEvent[] = [];
   for (const e of events) out.push(...n.push(toJson(e)));
   out.push(...n.flush());
@@ -186,17 +186,21 @@ describe("createAdkNormalizer — text turn lifecycle", () => {
     expect(out.find((e) => e.type === "turn.done")).not.toHaveProperty("finishReasonRaw");
   });
 
-  it("a paused close carries no finishReasonRaw, even when the closing event's reason is lossy (\"paused\" is not a fallback)", () => {
-    const out = run([
+  it("a paused close built from a final response says \"paused\" for an ordinary end, and keeps a reason that says more (item 26)", () => {
+    const closeWith = (finishReason: string | undefined) => run([
       event([{ functionCall: { name: "adk_request_input", args: { message: "City?" }, id: "adk-in" } }], {
         turnComplete: true,
         longRunningToolIds: ["adk-in"],
       }),
-      event([{ text: "waiting" }], { partial: false, turnComplete: true, finishReason: "SOME_FUTURE_REASON" }),
-    ]);
-    const done = out.find((e) => e.type === "turn.done");
-    expect(done).toMatchObject({ finishReason: "paused", outcome: { type: "paused" } });
-    expect(done).not.toHaveProperty("finishReasonRaw");
+      event([{ text: "waiting" }], { partial: false, turnComplete: true, finishReason }),
+    ]).find((e) => e.type === "turn.done");
+    for (const plain of ["STOP", undefined]) {
+      expect(closeWith(plain)).toMatchObject({ finishReason: "paused", outcome: { type: "paused" } });
+      expect(closeWith(plain)).not.toHaveProperty("finishReasonRaw");
+    }
+    expect(closeWith("MAX_TOKENS")).toMatchObject({ finishReason: "token_limit", outcome: { type: "paused" } });
+    expect(closeWith("SAFETY")).toMatchObject({ finishReason: "safety_blocked", outcome: { type: "paused" }, safety: [{ category: "SAFETY", blocked: true }] });
+    expect(closeWith("SOME_FUTURE_REASON")).toMatchObject({ finishReason: "unknown", finishReasonRaw: "SOME_FUTURE_REASON", outcome: { type: "paused" } });
   });
 
   it("an exact mapping never carries finishReasonRaw (Gemini OTHER → \"other\" is exact, not lossy)", () => {
@@ -530,9 +534,29 @@ describe("createAdkNormalizer — tool arms", () => {
         body: "World",
         cache: { hit: false, llmCallsAvoided: 0, kind: "cold" },
       },
+      uiData: { title: "Hello", body: "World", cache: { hit: false, llmCallsAvoided: 0, kind: "cold" } },
       _meta: { ui: { resourceUri: "ui://mock/card", visibility: ["model"] } },
     });
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+  });
+
+  it("structuredContent is view data only beside _meta.ui, and the two places hold no shared object", () => {
+    const doneOf = (response: { [k: string]: JsonValue }) => run([event([{ functionResponse: { name: "t", id: "adk-1", response: { content: [], ...response } } }], {})]).flatMap((e) => (e.type === "tool.done" ? [e] : []))[0];
+    const others: Array<{ [k: string]: JsonValue }> = [{ structuredContent: { a: 1 } }, { structuredContent: { a: 1 }, _meta: { trace: "x" } }, { _meta: { ui: { resourceUri: "ui://a/b" } } }];
+    for (const response of others) expect(doneOf(response), JSON.stringify(response)).not.toHaveProperty("uiData");
+    // An empty or odd marker names no view, but it says that the server meant one: every package fills the place then.
+    for (const ui of [{}, { resourceUri: "" }, null, "ui://a/b"] as JsonValue[]) expect(doneOf({ structuredContent: { a: 1 }, _meta: { ui } }), JSON.stringify(ui)).toMatchObject({ uiData: { a: 1 }, structuredContent: { a: 1 } });
+    const done = doneOf({ structuredContent: { a: { b: 1 } }, _meta: { ui: { resourceUri: "ui://a/b" } } });
+    expect(done?.uiData).toEqual({ a: { b: 1 } });
+    expect(done?.uiData).not.toBe(done?.structuredContent);
+  });
+
+  it("a text that a tool returned is a text block; anything else ADK wraps, and an object of the tool's own, is data", () => {
+    const contentOf = (response: { [k: string]: JsonValue }) => run([event([{ functionResponse: { name: "t", id: "adk-1", response } }], {})]).flatMap((e) => (e.type === "tool.done" ? [e.content] : []))[0];
+    expect(contentOf({ result: "Sunny." })).toEqual([{ type: "text", text: "Sunny." }]);
+    expect(contentOf({ result: "" })).toEqual([{ type: "text", text: "" }]);
+    const others: Array<{ [k: string]: JsonValue }> = [{ result: 7 }, { result: null }, { result: { a: 1 } }, { results: ["a"] }, { result: "Sunny.", degrees: 21 }, { text: "Sunny." }];
+    for (const response of others) expect(contentOf(response), JSON.stringify(response)).toEqual([{ type: "data", name: "t", data: response }]);
   });
 
   it("does NOT set structuredContent/_meta when the MCP-shape response lacks them (echo shape unchanged)", () => {
@@ -1104,7 +1128,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
   };
   const credential = {
     authType: "oauth2",
-    resourceRef: "res-ok",
+    resourceRef: "SECRET_no_secret_but_not_sent_reference",
     apiKey: "SECRET_api_key",
     http: {
       scheme: "bearer",
@@ -1115,10 +1139,10 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
     serviceAccount: {
       serviceAccountCredential: {
         type: "service_account",
-        projectId: "proj-ok",
+        projectId: "SECRET_no_secret_but_not_sent_project",
         privateKeyId: "SECRET_private_key_id",
         privateKey: "SECRET_private_key",
-        clientEmail: "sa@proj-ok.example",
+        clientEmail: "SECRET_no_secret_but_not_sent_account",
         clientId: "SECRET_sa_client_id_not_allowlisted",
         authUri: "SECRET_sa_auth_uri_not_allowlisted",
         tokenUri: "https://oauth2.example/token",
@@ -1210,7 +1234,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       event([], { actions: { requestedAuthConfigs: { fc_1: authConfig } }, turnComplete: true, finishReason: "STOP" }),
     ]);
     const { values } = expectNoSecretAnywhere(out);
-    for (const kept of ["cid-ok", "https://idp.example/auth?client_id=cid-ok", "https://app.example/cb", "cred-key-ok", "proj-ok", "sa@proj-ok.example", "https://oauth2.example/token", "example.com", "res-ok", "aud-ok", "S256", "https://idp.example/password-grant-token"]) {
+    for (const kept of ["cid-ok", "https://idp.example/auth?client_id=cid-ok", "https://app.example/cb", "cred-key-ok", "https://oauth2.example/token", "example.com", "aud-ok", "S256", "https://idp.example/password-grant-token"]) {
       expect(values.has(kept), `allowlisted value ${kept} must survive`).toBe(true);
     }
   });
@@ -1222,7 +1246,6 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
     expect(carried?.["authScheme"]).toEqual(cleanScheme);
     expect(carried?.["rawAuthCredential"]).toEqual({
       authType: "oauth2",
-      resourceRef: "res-ok",
       oauth2: {
         clientId: "cid-ok",
         authUri: "https://idp.example/auth?client_id=cid-ok",
@@ -1234,7 +1257,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
         audience: "aud-ok",
       },
       serviceAccount: {
-        serviceAccountCredential: { projectId: "proj-ok", clientEmail: "sa@proj-ok.example", tokenUri: "https://oauth2.example/token", universeDomain: "example.com" },
+        serviceAccountCredential: { tokenUri: "https://oauth2.example/token", universeDomain: "example.com" },
         scopes: ["scope-ok"],
         useDefaultCredential: false,
         useIdToken: true,
@@ -1274,13 +1297,14 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       // willContinue is a genai FunctionResponse member the hand-typed AdkPart
       // does not declare: it proves the orphan carry is allowlisted too.
       const fr = { name: "adk_request_credential", response, willContinue: false };
-      const out = run([{ invocationId: "inv_fixture_1", content: { role: "user", parts: [{ functionResponse: fr }] } }]);
+      const out = run([{ invocationId: "inv_fixture_1", content: { role: "user", parts: [{ functionResponse: fr }] } }], { carryOriginal: true });
       expect(out.some((e) => e.type === "tool.done")).toBe(false);
-      const ext = out.find((e) => e.type === "ext.google.unparsed") as { functionResponse?: { [k: string]: unknown } } | undefined;
-      expect(Object.keys(ext?.functionResponse ?? {}).sort()).toEqual(["name", "response"]);
-      expect(ext?.functionResponse?.["name"]).toBe("adk_request_credential");
+      const ext = out.find((e) => e.type === "ext.google.unparsed") as { native?: { functionResponse?: { [k: string]: unknown } } } | undefined;
+      expect(Object.keys(ext?.native?.functionResponse ?? {}).sort()).toEqual(["name", "response"]);
+      expect(ext?.native?.functionResponse?.["name"]).toBe("adk_request_credential");
       const { values } = expectNoSecretAnywhere(out);
-      for (const kept of ["cid-ok", "cred-key-ok", "https://idp.example/password-grant-token"]) expect(values.has(kept)).toBe(true);
+      for (const kept of ["cid-ok", "cred-key-ok"]) expect(values.has(kept)).toBe(true);
+      expect(out.find((e) => e.type === "ext.google.unparsed")).toMatchObject({ partial: true }); // the flow named "password" is gone
     }
   });
 
@@ -1415,28 +1439,35 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
     }
   });
 
-  it("a rebuilt scope map carries no reserved key: an own __proto__ scope in a JSON-parsed credential answer never reaches the wire", () => {
+  it("a rebuilt scope map carries no reserved key: an own __proto__ scope in a JSON-parsed credential question never reaches the wire", () => {
     const n = createAdkNormalizer({ invokeId: "adk" });
     const out = [
-      ...n.push(toJsonValue(event([{ functionCall: { name: "adk_request_credential", args: { functionCallId: "o" }, id: "adk-cred-1" } }], { longRunningToolIds: ["adk-cred-1"] }))),
       ...n.push(
         JSON.parse(
-          '{"invocationId":"inv_fixture_1","content":{"role":"user","parts":[{"functionResponse":{"name":"adk_request_credential","id":"adk-cred-1","response":{"authScheme":{"type":"oauth2","flows":{"clientCredentials":{"tokenUrl":"https://idp.example/t","scopes":{"__proto__":"x","read":"Read"}}}}}}}]}}',
+          '{"invocationId":"inv_fixture_1","longRunningToolIds":["adk-cred-1"],"content":{"role":"model","parts":[{"functionCall":{"name":"adk_request_credential","id":"adk-cred-1","args":{"functionCallId":"o","authConfig":{"authScheme":{"type":"oauth2","flows":{"clientCredentials":{"tokenUrl":"https://idp.example/t","scopes":{"__proto__":"x","read":"Read"}}}}}}}}]}}',
         ),
       ),
       ...n.flush(),
-    ];
-    expect(JSON.stringify(out)).toContain('"read":"Read"');
+    ];    expect(JSON.stringify(out)).toContain('"read":"Read"');
     expect(ownProtoPaths(out)).toEqual([]);
   });
 
-  it("state.delta: exactly one event per native state change, {} when every entry is omitted, partial events included", () => {
+  it("state.delta: one event per native state change that keeps an entry, partial events included; none where it came empty or every entry is omitted", () => {
     const out = run([
       event([{ text: "Hel" }], { partial: true, actions: { stateDelta: { "temp:adk_x": oauth2Exchanged } } }),
       event([{ text: "Hello" }], { partial: false, actions: { stateDelta: { cred: httpBearer } }, turnComplete: true, finishReason: "STOP" }),
     ]);
-    expect(stateDeltaOf(out)).toEqual([{}, {}]);
+    expect(stateDeltaOf(out)).toEqual([]);
     expectNoSecretAnywhere(out);
+    // The stream does not show that something was omitted: it is that of the same events with an empty map.
+    const bare = run([
+      event([{ text: "Hel" }], { partial: true, actions: { stateDelta: {} } }),
+      event([{ text: "Hello" }], { partial: false, actions: { stateDelta: {} }, turnComplete: true, finishReason: "STOP" }),
+    ]);
+    expect(out).toEqual(bare);
+    expect(foldedState(out)).toBeUndefined();
+    const kept = [1, 2].map((v) => event([{ text: `${v}` }], { partial: true, actions: { stateDelta: { v, cred: httpBearer } } }));
+    expect(stateDeltaOf(run(kept))).toEqual([{ v: 1 }, { v: 2 }]);
   });
 
   it("state.delta never throws on a credential-bearing live native: undefined members are dropped and a Date rides as its ISO string (JSON semantics)", () => {
@@ -1461,7 +1492,6 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
     const maps: JsonValue[] = [
       { cart: 3 },
       { step: 1 },
-      {},
       { profile: { authType: "oauth2" } },
       { x: { authType: "bearer", http: {} } },
       { my_tool_tokens: null },
@@ -1482,17 +1512,21 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
   });
 
   it("state.delta: §8.0 item 28(b) holds for every patch shape", () => {
-    const patchOf = (stateDelta: JsonValue): { out: AgEvent[]; patch: JsonValue } => {
+    const outOf = (stateDelta: JsonValue): AgEvent[] => {
       const n = createAdkNormalizer({ invokeId: "adk" });
       const out = [
         ...n.push({ invocationId: "inv_fixture_1", author: "agent", content: { role: "model", parts: [{ text: "ok" }] }, actions: { stateDelta } }),
         ...n.flush(),
       ];
+      return out;
+    };
+    const patchOf = (stateDelta: JsonValue): { out: AgEvent[]; patch: JsonValue } => {
+      const out = outOf(stateDelta);
       const patches = stateDeltaOf(out);
       expect(patches, JSON.stringify(stateDelta)).toHaveLength(1);
       return { out, patch: patches[0] ?? null };
     };
-    // No unit remains: the empty patch, other members included (the unit is
+    // No unit remains: no event, other members included (the unit is
     // the whole patch, as it is the whole entry below).
     const emptied: JsonValue[] = [
       { authType: "apiKey", apiKey: "SECRET_fake_api_key" },
@@ -1504,9 +1538,9 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       oauth2Exchanged,
     ];
     for (const stateDelta of emptied) {
-      const { out, patch } = patchOf(stateDelta);
-      expect(patch, JSON.stringify(stateDelta)).toEqual({});
-      expect(foldedState(out), JSON.stringify(stateDelta)).toEqual({});
+      const out = outOf(stateDelta);
+      expect(stateDeltaOf(out), JSON.stringify(stateDelta)).toEqual([]);
+      expect(foldedState(out), JSON.stringify(stateDelta)).toBeUndefined();
       expectNoSecretAnywhere(out);
     }
     // After an ordinary patch, an emptied one leaves the earlier state as it was.
@@ -1514,7 +1548,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       const n = createAdkNormalizer();
       const ev = (stateDelta: JsonValue) => ({ invocationId: "inv_fixture_1", author: "agent", content: { role: "model", parts: [{ text: "ok" }] }, actions: { stateDelta } });
       const out = [...n.push(ev({ cart: 2 })), ...n.push(ev({ authType: "apiKey", apiKey: "SECRET_e", cart: 3 })), ...n.flush()];
-      expect(stateDeltaOf(out)).toEqual([{ cart: 2 }, {}]);
+      expect(stateDeltaOf(out)).toEqual([{ cart: 2 }]);
       expect(foldedState(out)).toEqual({ cart: 2 });
       expectNoSecretAnywhere(out);
     }
@@ -1575,7 +1609,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       [
         { output: { cred: { auth_type: "apiKey", api_key: "SECRET_snake_key", resource_ref: "r" } } },
         (o) => carryOf(o, "output"),
-        { cred: { auth_type: "apiKey", resource_ref: "r" } },
+        { cred: { auth_type: "apiKey" } },
       ],
     ];
     for (const [extra, pick, want] of cases) {
@@ -1703,11 +1737,11 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
 
   // ── every other provider-raw carry ──
   const credObj = { authType: "apiKey", apiKey: "SECRET_widen_key", resourceRef: "r" };
-  const credReduced = { authType: "apiKey", resourceRef: "r" };
+  const credReduced = { authType: "apiKey" };
   const namedReply = { name: "adk_request_credential", id: "k", response: { token: "SECRET_widen_reply" } };
   /** Raw natives, off the hand-typed contract on purpose (a host may push any shape). */
   const runRaw = (natives: unknown[]): AgEvent[] => {
-    const n = createAdkNormalizer({ invokeId: "adk", carrySummary: true });
+    const n = createAdkNormalizer({ invokeId: "adk", carrySummary: true, carryOriginal: true });
     const out: AgEvent[] = [];
     for (const x of natives) out.push(...n.push(x as JsonValue));
     out.push(...n.flush());
@@ -1765,7 +1799,7 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
       customMetadata: { authType: "oauth2", note: "x" },
       route: "r",
       nodeInfo: { path: "wf.n" },
-      actions: { artifactDelta: { f: 2 }, renderUiWidgets: [{ w: { name: "other", response: { token: "app-owned" } } }] },
+      actions: { artifactDelta: { f: 2 }, renderUiWidgets: [{ id: "w", provider: "mcp", payload: { name: "other", response: { token: "app-owned" } } }] },
     };
     const out = runRaw([rawEvent(extra, [{ text: "done", partMetadata: { k: [1, { authType: "bearer", http: {} }] } }])]);
     expect(JSON.stringify(carryOf(out, "customMetadata"))).toBe(JSON.stringify(extra.customMetadata));
@@ -1775,8 +1809,8 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
 
   it("negative control: an ordinary ORPHAN response still rides ext.google.unparsed whole", () => {
     const fr = { name: "ghost", response: { token: "not-a-credential-here", state: "ok" }, willContinue: false };
-    const out = run([{ invocationId: "inv_fixture_1", content: { role: "user", parts: [{ functionResponse: fr }] } }]);
-    expect(out.find((e) => e.type === "ext.google.unparsed")).toMatchObject({ functionResponse: fr });
+    const out = run([{ invocationId: "inv_fixture_1", content: { role: "user", parts: [{ functionResponse: fr }] } }], { carryOriginal: true });
+    expect(out.find((e) => e.type === "ext.google.unparsed")).toMatchObject({ native: { functionResponse: fr } });
   });
 
   it("the security scheme rides member by member: each type's declared members survive whole, anything undeclared or non-string is dropped", () => {
@@ -2148,7 +2182,7 @@ describe("createAdkNormalizer — ADK pause family + Workflow nodeInfo gate (R&D
     }
   });
 
-  it("(d) plain requireConfirmation: the confirmation-request event closes paused with ONE approval ask keyed by the reserved call (item 26)", () => {
+  it("(d) plain requireConfirmation: the confirmation-request event closes paused with ONE approval ask that names the call that waits, and ADK's request in its metadata (item 26)", () => {
     const { flushed, all } = pushAndFlush([
       ev({
         author: "agent",
@@ -2174,10 +2208,9 @@ describe("createAdkNormalizer — ADK pause family + Workflow nodeInfo gate (R&D
           {
             askId: "approval_adk-conf",
             kind: "approval",
-            toolCallId: "adk-conf",
-            resumeBinding: "id",
+            toolCallId: "adk-orig",
             message: "Approve delete_file()?",
-            metadata: { confirmed: false, originalFunctionCallId: "adk-orig" },
+            metadata: { requestCallId: "adk-conf", confirmed: false, originalFunctionCall: { name: "delete_file", args: { path: "/x" }, id: "adk-orig" } },
           },
         ],
       },
@@ -2186,7 +2219,7 @@ describe("createAdkNormalizer — ADK pause family + Workflow nodeInfo gate (R&D
     expect(all.filter((e) => e.type === "hitl.ask")).toHaveLength(1);
   });
 
-  it("(e) plain credential: the functionResponse carrying requestedAuthConfigs closes paused with ONE auth ask keyed by the reserved call (item 26)", () => {
+  it("(e) plain credential: the functionResponse carrying requestedAuthConfigs closes paused with ONE auth ask that names the call that waits, and ADK's request in its metadata (item 26)", () => {
     const { flushed, all } = pushAndFlush([
       ev({
         author: "agent",
@@ -2215,9 +2248,8 @@ describe("createAdkNormalizer — ADK pause family + Workflow nodeInfo gate (R&D
           {
             askId: "auth_adk-cred",
             kind: "auth",
-            toolCallId: "adk-cred",
-            resumeBinding: "id",
-            metadata: { originalFunctionCallId: "adk-orig" },
+            toolCallId: "adk-orig",
+            metadata: { requestCallId: "adk-cred" },
           },
         ],
       },
@@ -2276,8 +2308,9 @@ describe("createAdkNormalizer — ADK pause family + Workflow nodeInfo gate (R&D
     expect(t).toMatchObject({
       type: "turn.done",
       finishReason: "paused",
-      outcome: { type: "paused", asks: [{ askId: "auth_k2", kind: "auth", toolCallId: "k2", resumeBinding: "id" }] },
+      outcome: { type: "paused", asks: [{ askId: "auth_k2", kind: "auth", metadata: { requestCallId: "k2" } }] },
     });
+    expect(Reflect.get(Object(Reflect.get(Object(t), "outcome")), "asks")[0]).not.toHaveProperty("toolCallId"); // the request names no call
   });
 
   it("the nodeInfo gate is per EVENT, not a latch: a later plain final response still closes success", () => {
@@ -2466,7 +2499,7 @@ describe("createAdkNormalizer({ hostCompletion: true }) — the host-completion 
     expect(term).toMatchObject({ type: "turn.done", outcome: { type: "paused" }, finishReason: "paused" });
   });
 
-  it("an unanswered NON-HITL long-running call leaves the turn to flush on the sentinel", () => {
+  it("an unanswered NON-HITL long-running call is left to the caller on the sentinel: paused, with the call in openCalls (item 49)", () => {
     const { term, flushed, onSentinel } = drive(
       [
         ev({
@@ -2479,9 +2512,9 @@ describe("createAdkNormalizer({ hostCompletion: true }) — the host-completion 
       ],
       { hostCompletion: true, sentinel: true },
     );
-    expect(onSentinel.some((e) => TERMINAL.has(e.type))).toBe(false);
-    expect(flushed).toContain(term);
-    expect(term).toMatchObject({ type: "turn.abort" });
+    expect(onSentinel).toContain(term);
+    expect(flushed).toEqual([]);
+    expect(term).toMatchObject({ type: "turn.done", outcome: { type: "paused", asks: [], openCalls: [{ toolCallId: "job-1" }] }, finishReason: "paused" });
   });
 
   it("the plain-plane parks are fixed on the opt-in path: SequentialAgent roots and after-agent callback content", () => {
@@ -2559,9 +2592,9 @@ describe("createAdkNormalizer — unmapped actions → content.block provider-ra
     expect(providerRaws(out)).toEqual([{ artifactDelta: { a: 1 } }]);
   });
 
-  it("a non-object artifactDelta (a stored or hand-built native) is carried verbatim and a null one is absent, with no error event", () => {
+  it("a non-object artifactDelta (a stored or hand-built native) is carried with carryOriginal, and a null one is absent, with no error event", () => {
     for (const value of [null, "v1"] as const) {
-      const n = createAdkNormalizer({ invokeId: "adk" });
+      const n = createAdkNormalizer({ invokeId: "adk", carryOriginal: true });
       const out = [...n.push({ invocationId: "inv_fixture_1", content: { role: "model", parts: [] }, actions: { artifactDelta: value } }), ...n.flush()];
       expect(out.some((e) => e.type === "error"), String(value)).toBe(false);
       expect(providerRaws(out), String(value)).toEqual(value === null ? [] : [{ artifactDelta: value }]);
@@ -2569,14 +2602,14 @@ describe("createAdkNormalizer — unmapped actions → content.block provider-ra
   });
 
   it("an empty artifactDelta beside another unmapped action: the block carries the other action only", () => {
-    const widgets = [{ name: "chart", code: "<svg/>" }];
+    const widgets = [{ id: "chart", provider: "mcp", payload: { code: "<svg/>" } }];
     const out = run([event([], { actions: { ...adkDefaultActions, renderUiWidgets: widgets } })]);
     expect(providerRaws(out)).toEqual([{ renderUiWidgets: widgets }]);
   });
 
   it("carries artifactDelta in a provider-raw content.block (lossless opaque passthrough)", () => {
     const out = run([
-      event([], { actions: { artifactDelta: { doc1: "patch-v1" } } }),
+      event([], { actions: { artifactDelta: { doc1: 1 } } }),
     ]);
     const raw = out.find(
       (e) =>
@@ -2703,8 +2736,9 @@ describe("createAdkNormalizer — event-level unmapped fields → content.block 
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
-  it("carries modelVersion in a provider-raw content.block (official @google/adk 1.3.0 retarget)", () => {
+  it("names the model on the message that its event opens, not in a provider-raw content.block", () => {
     const out = run([event([], { modelVersion: "gemini-3.5-flash-001" })]);
+    expect(out.flatMap((e) => (e.type === "message.start" ? [e.model] : []))).toEqual(["gemini-3.5-flash-001"]);
     const raw = out.find(
       (e) =>
         e.type === "content.block" &&
@@ -2713,7 +2747,7 @@ describe("createAdkNormalizer — event-level unmapped fields → content.block 
         (e as { block: { type: string } }).block.type === "provider-raw" &&
         "modelVersion" in ((e as { block: { raw: object } }).block.raw as object),
     );
-    expect(raw).toBeDefined();
+    expect(raw).toBeUndefined();
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
@@ -3315,7 +3349,7 @@ describe("createAdkNormalizer — adk 2.6.0 LlmResponse and EventActions members
   it("carries a falsy value of each member: present is not the same as truthy", () => {
     const falsy = (member: string): JsonValue[] => (member === "cacheCreationTokenCount" || member === "avgLogprobs" ? [0] : [0, false, ""]);
     const carriedBy = (extra: { [k: string]: JsonValue }, member: string) => {
-      const n = createAdkNormalizer({ invokeId: "adk" });
+      const n = createAdkNormalizer({ invokeId: "adk", carryOriginal: true }); // a text is no record
       return findProviderRawWith([...n.push({ ...toJsonRecord(final()), ...extra }), ...n.flush()], member)?.block.raw;
     };
     for (const member of ["cacheCreationTokenCount", "cacheMetadata", "avgLogprobs", "logprobsResult"])
@@ -4039,10 +4073,10 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
     });
   });
 
-  describe("rule 2: the pause placeholder stays ok; the pause rides hitl.ask (§8.0 items 12 and 18)", () => {
+  describe("rule 2: a call that waits has no result while the turn pauses for it; the pause rides hitl.ask (§8.0 items 12 and 18)", () => {
     // Real shape, built from the ADK source: the placeholder response and the
     // actions are on ONE event (function_tool.js:139-141; functions.js:422-431).
-    it("requestedToolConfirmations names the call → exactly one hitl.ask approval, tool.done ok", () => {
+    it("requestedToolConfirmations names the call → exactly one hitl.ask approval, no tool.done yet", () => {
       const out = run([
         call(),
         answer(
@@ -4058,18 +4092,13 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
       ]);
       for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
       expect(out.filter((e) => e.type === "hitl.ask" && e.toolCallId === CALL)).toHaveLength(1);
-      const dones = out.filter((e) => e.type === "tool.done" && e.toolCallId === CALL);
-      expect(dones).toHaveLength(1);
-      for (const d of dones) expect(d).toMatchObject({ outcome: "ok" });
-      for (const d of dones) expect(keysOf(d)).not.toContain("isError");
+      expect(out.filter((e) => e.type === "tool.done")).toEqual([]);
     });
 
-    it("requestedAuthConfigs names the call → tool.done ok", () => {
-      const done = doneFor(
-        { error: "This tool call requires authentication." },
-        { actions: { requestedAuthConfigs: { [CALL]: { authScheme: { type: "oauth2" } } } } },
-      );
-      expect(done).toMatchObject({ outcome: "ok" });
+    it("requestedAuthConfigs names the call → no tool.done yet", () => {
+      const out = run([call(), answer({ error: "This tool call requires authentication." }, { actions: { requestedAuthConfigs: { [CALL]: { authScheme: { type: "oauth2" } } } } })]);
+      expect(out.filter((e) => e.type === "hitl.ask")).toHaveLength(1);
+      expect(out.filter((e) => e.type === "tool.done")).toEqual([]);
     });
 
     it("a confirmation naming a DIFFERENT call does not shield this one (negative control)", () => {
@@ -4089,6 +4118,7 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
         "policy-engine DENY (security_plugin.js:113)",
         { error: "This tool call is rejected by policy engine. Reason: blocked by rule 7" },
       ],
+      ["a policy that says nothing ADK knows (security_plugin.js:44, from 2.6.0 on)", { error: "This tool call is rejected by policy engine due to an unrecognized policy outcome." }],
       [
         "skill CONFIRMATION_REJECTED (run_skill_inline_script_tool.js:160-163)",
         { error: "Inline script execution was not confirmed and was rejected.", errorCode: "CONFIRMATION_REJECTED" },
@@ -4147,31 +4177,23 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
         return out;
       });
     const donesFor = (out: AgEvent[], id: string) => out.filter((e) => e.type === "tool.done" && e.toolCallId === id);
-    const noErrorKeys = (d: AgEvent) => {
-      expect(d).not.toMatchObject({ outcome: "error" });
-      for (const k of ["errorText", "isError"]) expect(keysOf(d)).not.toContain(k);
-    };
 
-    it("on a batch event that names no call, beside another call's result, before the confirmation request, with and without the host-completion event → the placeholder's tool.done is not an error; the other call's is ok", () => {
+    it("on a batch event that names no call, beside another call's result, before the confirmation request, with and without the host-completion event → no tool.done for it; the other call's is ok", () => {
       for (const out of runBoth([twoCalls(), batch({ files: ["x"] }), confirmationRequest()])) {
-        const gated = donesFor(out, GATED);
-        expect(gated.length).toBeGreaterThan(0);
-        for (const d of gated) noErrorKeys(d);
+        expect(donesFor(out, GATED)).toEqual([]);
         expect(donesFor(out, OTHER)).toEqual([expect.objectContaining({ outcome: "ok" })]);
       }
     });
 
-    it("beside a credential's interim result on an event whose requestedAuthConfigs names only the other call → no error for either", () => {
+    it("beside a credential's interim result on an event whose requestedAuthConfigs names only the other call → no tool.done for either while the turn is open", () => {
       const out = run([twoCalls(), batch({ status: "pending auth" }, { requestedAuthConfigs: { [OTHER]: { authScheme: { type: "apiKey" } } } })]);
-      for (const id of [GATED, OTHER]) for (const d of donesFor(out, id)) noErrorKeys(d);
-      expect(donesFor(out, GATED).length).toBeGreaterThan(0);
+      for (const id of [GATED, OTHER]) expect(donesFor(out, id)).toEqual([]);
     });
 
-    it("followed by a final response and the end of the stream, with no confirmation request, with and without the host-completion event → not an error", () => {
+    it("followed by a final response and the end of the stream, with no confirmation request, with and without the host-completion event → one error with that sentence as its text, for the tool did not run", () => {
       for (const out of runBoth([call(), answer({ error: PENDING }), finalText()])) {
         const dones = donesFor(out, CALL);
-        expect(dones).toHaveLength(1);
-        for (const d of dones) noErrorKeys(d);
+        expect(dones).toEqual([expect.objectContaining({ outcome: "error", isError: true, errorText: PENDING })]);
       }
     });
 
@@ -4201,7 +4223,8 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
     });
 
     it("the response stays verbatim in content", () => {
-      expect(doneFor({ error: PENDING })).toMatchObject({ outcome: "ok", content: [{ type: "data", name: "lookup_weather", data: { error: PENDING } }] });
+      const out = run([call(), answer({ error: PENDING }), finalText()]);
+      expect(donesFor(out, CALL)[0]).toMatchObject({ content: [{ type: "data", name: "lookup_weather", data: { error: PENDING } }] });
     });
 
     it("the batch folds through the Reducer with no resync", () => {
@@ -4351,11 +4374,11 @@ describe("createAdkNormalizer — push() reads a live native as plain JSON (SPEC
     }
   });
 
-  it("a native with nothing serializable (undefined, a function) is carried as ext.google.unparsed with a null native: no content", () => {
+  it("a native with nothing serializable (undefined, a function) yields one notice that something came: no content", () => {
     for (const native of [undefined, () => 1] as unknown as JsonValue[]) {
       const out = pushAll(native);
       expect(out.map((e) => e.type)).toEqual(["ext.google.unparsed"]);
-      expect(out[0]).toMatchObject({ native: null });
+      expect(out[0]).toEqual({ type: "ext.google.unparsed", seq: 0, unit: "event", reason: "unknown" });
     }
   });
 
@@ -5655,7 +5678,7 @@ describe("createAdkNormalizer — ADK in-band invocation errors (§8.0 item 35):
           expect.objectContaining({
             type: "turn.done",
             turnId: "turn_adk_inv_fixture_1",
-            outcome: expect.objectContaining({ type: "paused", asks: [expect.objectContaining({ toolCallId: "adk-cred-1" })] }),
+            outcome: expect.objectContaining({ type: "paused", asks: [expect.objectContaining({ toolCallId: "fc-1" })] }),
             finishReason: "paused",
             usage: expect.objectContaining({ inputTokens: 4 }),
           }),
@@ -6021,7 +6044,7 @@ describe("createAdkNormalizer — the bookkeeping entries ADK's A2A relay writes
   });
   const text = (t: string) => ({ role: "model", parts: [{ text: t }] });
   const drive = (natives: JsonValue[]): AgEvent[] => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
+    const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
     return [...natives.flatMap((e) => n.push(e)), ...n.flush()];
   };
   const carries = (out: AgEvent[]): Array<{ [k: string]: unknown }> =>
@@ -6153,7 +6176,7 @@ describe("createAdkNormalizer — ADK's internal customMetadata entries (__adk_i
   };
   const kept = (tag: string) => ({ other: { note: `kept ${tag}`, list: [1, 2] }, host: { __adk_internal_nested: `nested ${tag}`, value: 3 }, __adk_internalx: `near-miss ${tag}` });
   const drive = (natives: JsonValue[]): AgEvent[] => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
+    const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
     return [...natives.flatMap((e) => n.push(e)), ...n.flush()];
   };
   const carries = (out: AgEvent[]): unknown[] =>

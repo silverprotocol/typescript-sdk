@@ -45,7 +45,7 @@ const NEAR_MISSES: Obj = {
 };
 
 function stateDeltaPatches(stateDelta: JsonValue): { out: AgEvent[]; patches: JsonValue[] } {
-  const n = createAdkNormalizer({ invokeId: "o" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "o" });
   const out = [
     ...n.push({ invocationId: "inv-1", author: "agent", content: { role: "model", parts: [{ text: "ok" }] }, actions: { stateDelta } }),
     ...n.flush(),
@@ -68,9 +68,9 @@ describe("ADK OAuth-flow shared-state keys are omitted by name", () => {
     expect(topKeys.filter((k) => k.startsWith("adk_oauth_state:") || k.startsWith("adk_oauth_credential:"))).toEqual([]);
   });
 
-  it("a state delta holding only named entries yields one state.delta whose patch is {}", () => {
+  it("a state delta holding only named entries yields no state.delta", () => {
     const { patches } = stateDeltaPatches({ [`adk_oauth_state:${ID}`]: STATE });
-    expect(patches).toEqual([{}]);
+    expect(patches).toEqual([]);
   });
 
   it("the event-type sequence is that of the same native with the named entries removed", () => {
@@ -114,9 +114,11 @@ describe("every carry of a native omits the entries under ADK's OAuth-flow keys,
     ["an agent's state", [ev(hi, { actions: { agentState: { state } } })]],
     ["metadata that arrives after the turn", [closed, { invocationId: "inv", author: "a", customMetadata: { state } }]],
   ])("%s", (_place, natives) => {
-    const n = createAdkNormalizer({ invokeId: "i" });
+    const n = createAdkNormalizer({ carryOriginal: true, invokeId: "i" });
     const out = JSON.stringify([...natives.flatMap((e) => n.push(e)), ...n.flush()]);
     for (const secret of [STATE, VERIFIER, "cid-1"]) expect(out).not.toContain(secret);
-    expect(out).toContain(JSON.stringify(kept));
+    // A state map (`stateDelta` under `actions`) loses its `temp:` entries as well; see carried-state.test.ts.
+    const { "temp:x": _temp, ...ofMap } = kept;
+    expect(out).toContain(JSON.stringify(/state(_d|D)elta/.test(out) ? ofMap : kept));
   });
 });

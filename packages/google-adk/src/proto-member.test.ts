@@ -116,7 +116,7 @@ const SITES: Array<[string, Obj[]]> = [
 
 type Fold = { events: AgEvent[]; wire: JsonValue[]; result: unknown; resync: boolean };
 function fold(natives: unknown[], host: boolean): Fold {
-  const n = createAdkNormalizer({ invokeId: "adk", ...(host ? { hostCompletion: true } : {}) });
+  const n = createAdkNormalizer({ invokeId: "adk", carryOriginal: true, ...(host ? { hostCompletion: true } : {}) });
   const events = [...natives.flatMap((e) => n.push(e)), ...(host ? n.push({ type: ADK_HOST_COMPLETE_TYPE }) : []), ...n.flush()];
   const r = new Reducer();
   for (const e of events) r.push(e);

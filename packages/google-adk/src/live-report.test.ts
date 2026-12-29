@@ -221,3 +221,34 @@ describe("createAdkNormalizer — ADK's Live usage report under either version's
     expect(deltas(drive([partial("Done."), from270, partial("Done. "), partial("Bye."), close("Done. Bye.")], true))).toEqual(["Done.", "Done. ", "Bye."]);
   });
 });
+
+describe("a Live session as Gemini gives it (seen in a real one, with @google/adk 2.7.0)", () => {
+  const live = (more: Obj): Obj => ({ ...unversioned, ...more });
+  const handle = live({ liveSessionResumptionUpdate: { newHandle: "h", resumable: true } });
+  const said = (t: string): Obj => ({ ...live({ inputTranscription: { text: t, finished: true } }), author: "user", partial: false });
+  const begins = (natives: Obj[]): [string, string][] => {
+    const n = createAdkNormalizer({ invokeId: "v", hostCompletion: true });
+    const out = [...natives, { type: "__host_complete__" }].flatMap((e) => n.push(structuredClone(e)));
+    return [...out, ...n.flush()].flatMap((e): [string, string][] => (e.type === "turn.start" || e.type === "message.start" ? [[e.type, String(Reflect.get(e, "role") ?? "")]] : []));
+  };
+
+  it("begins with an event about the connection: it opens no message, so the person's words come first", () => {
+    const spoken = [said("What is the weather?"), text("Sunny."), done];
+    expect(begins([handle, ...spoken])).toEqual([["turn.start", ""], ["message.start", "user"], ["message.start", "assistant"]]);
+    expect(begins([handle, ...spoken])).toEqual(begins(spoken));
+    for (const only of [handle, { ...handle, modelVersion: "m" }, live({ goAway: { timeLeft: "5s" } })]) expect(begins([only])).toEqual([]);
+  });
+  it("such an event with something more in it still counts", () => {
+    expect(begins([{ ...handle, content: { role: "model", parts: [{ text: "Hi." }] } }, done])).toEqual([["turn.start", ""], ["message.start", "assistant"]]);
+    expect(begins([{ ...handle, actions: { stateDelta: { x: 1 } } }, done])[0]).toEqual(["turn.start", ""]);
+  });
+  it("asks about a call without ADK's own request: ADK's sentence for programmers is no text for a person, and an app's is", () => {
+    const asked = (hint: string): unknown => {
+      const n = createAdkNormalizer({ invokeId: "v" });
+      const [ask] = n.push(live({ actions: { requestedToolConfirmations: { c1: { hint, confirmed: false } } } })).filter((e) => e.type === "hitl.ask");
+      return ask === undefined ? "no ask" : Reflect.get(ask, "message");
+    };
+    expect(asked("Please approve or reject the tool call book_table() by responding with a FunctionResponse with an expected ToolConfirmation payload.")).toBeUndefined();
+    expect(asked("Book the table for two?")).toBe("Book the table for two?");
+  });
+});

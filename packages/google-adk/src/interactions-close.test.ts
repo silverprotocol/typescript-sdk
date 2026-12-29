@@ -182,8 +182,8 @@ it("a function call's step.stop yielded twice reaches the mapping both times (th
   const first = n.push(call()) as Ev[];
   const second = n.push(call()) as Ev[];
   expect(first.filter((e) => e.type === "tool.start")).toHaveLength(1);
-  expect(second.map((e) => e.type)).toEqual(["state.delta", "content.block"]);
-  expect(second[1]?.["block"]).toEqual({ type: "provider-raw", vendor: "google", raw: { interactionId: IID } });
+  expect(second.map((e) => e.type)).toEqual(["content.block"]);
+  expect(second[0]?.["block"]).toEqual({ type: "provider-raw", vendor: "google", raw: { interactionId: IID } });
 });
 
 it("bare and host-completion runs of the repeated close fold to the same single turn", () => {

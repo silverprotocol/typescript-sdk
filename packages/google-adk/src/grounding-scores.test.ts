@@ -12,7 +12,7 @@ import { createAdkNormalizer } from "./index.js";
 type Obj = { [k: string]: JsonValue };
 
 function run(natives: Obj[]): AgEvent[] {
-  const n = createAdkNormalizer({ invokeId: "adk" });
+  const n = createAdkNormalizer({ invokeId: "adk", carryOriginal: true });
   return [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()];
 }
 function citations(out: AgEvent[]): unknown[] {

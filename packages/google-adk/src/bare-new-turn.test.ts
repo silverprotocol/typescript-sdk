@@ -117,7 +117,7 @@ describe("createAdkNormalizer — content after a bare success close opens the n
     }
   });
 
-  it("a repeat of the closed turn's text that carries ADK's empty stateDelta emits that one state.delta on the closed turn, and nothing else of it", () => {
+  it("a repeat of the closed turn's text that carries ADK's empty stateDelta emits nothing", () => {
     for (const i of [0, 1]) {
       const inv = `inv-repeat-state-${i}`;
       const text = `Hello ${i}`;
@@ -130,8 +130,7 @@ describe("createAdkNormalizer — content after a bare success close opens the n
         ],
         false,
       );
-      const end = out.findIndex((e) => TERMINAL.test(e.type));
-      expect(out.slice(end + 1).map((e) => [e.type, Reflect.get(e, "turnId")]), `#${i}`).toEqual([["state.delta", `turn_adk_${inv}`]]);
+      expect(TERMINAL.test(out.at(-1)?.type ?? ""), `#${i}`).toBe(true);
       expect(out.filter((e) => e.type === "turn.start"), `#${i}`).toHaveLength(1);
       expect(fold(out).needsResync, `#${i}`).toBe(false);
     }
@@ -312,7 +311,7 @@ describe("createAdkNormalizer — the events that stay on a turn after its bare 
     }
   });
 
-  it("over every engine-built oracle run, bare, each event after a turn's terminal that names the turn is a state.delta from a state-only event or a repeated aggregate, and folding those changes neither the turns nor the messages, with no resync", () => {
+  it("over every engine-built oracle run, bare, each event after a turn's terminal that names the turn is a state.delta from a state-only event, and folding those changes neither the turns nor the messages, with no resync", () => {
     const dir = join(import.meta.dirname, "..", "..", "e2e", "fixtures", "adk-oracle");
     const tails: string[] = [];
     for (const f of readdirSync(dir).filter((x) => x.endsWith(".native.json")).sort()) {
@@ -334,7 +333,7 @@ describe("createAdkNormalizer — the events that stay on a turn after its bare 
       }
       expect(fold(out).needsResync, f).toBe(false);
     }
-    expect(tails.length).toBe(20);
+    expect(tails.length).toBe(18);
   });
 
   it("an event with a member that needs a turn opens the next one, whatever else it holds: a token count, a request to the user, an error, an end of its own", () => {
@@ -354,19 +353,14 @@ describe("createAdkNormalizer — the events that stay on a turn after its bare 
     }
   });
 
-  it("on the two engine-built oracle runs whose aggregate repeats the closed turn's text, bare, the one event after the terminal is that aggregate's state.delta {} on the closed turn, and it leaves the fold's state and turns as they were, with no resync", () => {
+  it("on the two engine-built oracle runs whose aggregate repeats the closed turn's text, bare, nothing comes after the terminal: the aggregate's state change is empty", () => {
     const dir = join(import.meta.dirname, "..", "..", "e2e", "fixtures", "adk-oracle");
     for (const f of ["block-after-text-bare.np.native.json", "block-after-text-usage.np.native.json"]) {
       const raw: unknown = JSON.parse(readFileSync(join(dir, f), "utf8"));
       const natives: Obj[] = Array.isArray(raw) ? raw.filter((e): e is Obj => typeof e === "object" && e !== null && !Array.isArray(e)) : [];
       const out = run(natives, false);
-      const end = out.findIndex((e) => TERMINAL.test(e.type));
-      const closed = Reflect.get(out[end] ?? {}, "turnId");
-      expect(out.slice(end + 1).map((e) => [e.type, Reflect.get(e, "turnId"), Reflect.get(e, "patch")]), f).toEqual([["state.delta", closed, {}]]);
-      const before = fold(out.slice(0, end + 1));
-      const after = fold(out);
-      expect(after.needsResync, f).toBe(false);
-      expect(JSON.stringify(after.result()), f).toBe(JSON.stringify(before.result()));
+      expect(TERMINAL.test(out.at(-1)?.type ?? ""), f).toBe(true);
+      expect(fold(out).needsResync, f).toBe(false);
     }
   });
 });

@@ -98,30 +98,46 @@
 import {
   type AgEvent,
   type AgBlock,
-  type AgAuthConfig,
   type AgCitation,
   type AgFinishReason,
   type AgMeta,
+  type AgInputToolResult,
+  type AgOutcome,
   type AgPausedAsk,
   type AgSafety,
   AgUsage,
   AgProviderMeta,
+  AgEmbeddedResource,
   AgResourceLinkBlock,
+  HOST_ASK_END,
+  HOST_TOOL_RESULT,
+  HOST_ASK,
+  HOST_CANCELLED,
+  HOST_ERROR,
+  HOST_COMPLETE,
   JsonValue,
   type Normalizer,
   StreamAssembler,
   type ToolOutcome,
+  toJsonValue,
   toJsonValueSafe,
+  type GrantModeOptions,
+  type ToolViewOptions,
   withAtomicPush,
+  publicAsk,
+  withGrantModes,
+  withToolViews,
   AGJSON_VERSION,
   checkCarryErrorText,
-  UnsupportedOptionError,
+  checkCarryOptions,
   checkTargetRevision,
   publicErrorCode,
   publicErrorText,
-  type ReadLimit,
-  readLimit,
+  readHostReport,
   REQUEST_FAILED,
+  readLimit,
+  unreadBlock,
+  unreadNotice,
 } from "@silverprotocol/core";
 import {
   ADK_REQUEST_CREDENTIAL,
@@ -129,7 +145,6 @@ import {
   pickAllowed,
   isAdkReservedStateKey,
   scrubStateMap,
-  textWithoutLogin,
   scrubAdkAuthConfig,
   scrubbedResponse,
   carryNodeValue,
@@ -137,26 +152,28 @@ import {
   withoutOauthEntries,
   reduceCarried,
   reduceCarriedOrThrow,
-  scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
-import { withReadRecords } from "./carried-records.js";
+import { type EventReader, eventReaders } from "./carried-records.js";
 import {
   ADK_CONFIRMATION_PENDING_ERROR,
   ADK_POLICY_REJECTION_PREFIX,
   ADK_REJECTION_ERRORS,
+  ADK_SIGN_IN_PENDING_RESULT,
   type FailureRules,
   failureText,
   RELAY_FAILURE_STATEMENT,
   rememberReplaced,
   UNCODED_ERROR_STATEMENT,
-  unreadNative,
+  fromServer,
+  withoutCarriedCopies,
   withoutCopies,
   withPublicResponses,
+  isRetryReport,
 } from "./failure-text.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
-import { emitUnknownNative, holdsUnknownNative, isUnknownPart, readableEvent } from "./unknown-native.js";
+import { emitUnknownNative, holdsUnknownNative, isUnknownPart, kindOfPart, readableEvent } from "./unknown-native.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AdkEvent — the HAND-DEFINED fixture contract (a faithful PROJECTION of the
@@ -347,8 +364,8 @@ export interface AdkEvent {
     stateDelta?: { [k: string]: JsonValue };
     /** Artifact deltas (keyed artifact patches). */
     artifactDelta?: { [k: string]: JsonValue };
-    /** UI widgets to render inline. */
-    renderUiWidgets?: Array<{ name?: string; code?: string }>;
+    /** UI widgets to render inline, as ADK for Python declares them. */
+    renderUiWidgets?: Array<{ id?: string; provider?: string; payload?: JsonValue }>;
     /** Workflow: "a serialized node/agent state snapshot used for resumable
      *  checkpointing" — FIRST-CLASS on the official `EventActions` since
      *  `@google/adk` 2.0.0 (event_actions.d.ts, `agentState?: Record<string,
@@ -672,29 +689,6 @@ function nativeWithCarriedMetadata(native: JsonValue): JsonValue {
   return changed ? Object.fromEntries(out) : native;
 }
 
-/** A native with each ADK-reserved session-state entry (isAdkReservedStateKey)
- *  removed from its `actions.stateDelta`, or the `actions.state_delta` of an
- *  event serialized from Python, as a new value; every other member is
- *  unchanged, and the argument is not changed. A native with no such entry is
- *  returned as it is. The rebuilt objects' members are defined, never assigned,
- *  and one named __proto__ is not copied (SPEC §13.7). */
-function nativeWithoutReservedState(native: JsonValue): JsonValue {
-  if (!isJsonObject(native)) return native;
-  const actions = native["actions"];
-  if (!isJsonObject(actions)) return native;
-  let changed = false;
-  const actionEntries: Array<[string, JsonValue]> = [];
-  for (const [key, value] of Object.entries(actions)) {
-    if (key === "__proto__") continue;
-    if ((key === "stateDelta" || key === "state_delta") && isJsonObject(value) && Object.keys(value).some(isAdkReservedStateKey)) {
-      changed = true;
-      actionEntries.push([key, Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__" && !isAdkReservedStateKey(k)))]);
-    } else actionEntries.push([key, value]);
-  }
-  if (!changed) return native;
-  return Object.fromEntries(Object.entries(native).filter(([k]) => k !== "__proto__").map(([k, v]): [string, JsonValue] => [k, k === "actions" ? Object.fromEntries(actionEntries) : v]));
-}
-
 // ─── the forwarded request a remote agent repeats ─────────────────────────────
 // ADK's RemoteA2AAgent forwards the conversation to the remote agent, and a
 // remote agent can repeat that forwarded message as its first, submitted
@@ -831,7 +825,7 @@ function nativeWithPublicFailures(native: JsonValue, rules: FailureRules): JsonV
   const mapped = isAdkEvent(native);
   rememberMessages(native, rules);
   // The copies first: in a response, one of a withheld message has a statement of its own.
-  const copied = (value: JsonValue, inResult = false): JsonValue => withoutCopies(value, rules.known, inResult);
+  const copied = (value: JsonValue, where: "carried" | "state" | "result" = "carried"): JsonValue => withoutCopies(value, rules.known, where);
   const holders: ReadonlySet<string> = new Set(["output", "customMetadata", "custom_metadata", "nodeInfo", "node_info"]);
   const states: ReadonlySet<string> = new Set(["stateDelta", "state_delta", "agentState", "agent_state", "setModelResponse", "set_model_response", "compaction"]);
   const members = (holder: { readonly [k: string]: JsonValue }, f: (k: string, v: JsonValue) => JsonValue): JsonValue => {
@@ -839,7 +833,7 @@ function nativeWithPublicFailures(native: JsonValue, rules: FailureRules): JsonV
     const out = entries.map(([k, v]): [string, JsonValue] => [k, f(k, v)]);
     return out.some(([, v], i) => v !== entries[i]?.[1]) ? Object.fromEntries(out) : holder;
   };
-  const content = (value: JsonValue): JsonValue => withPublicResponses(withResponses(value, (response) => copied(response, true)), rules);
+  const content = (value: JsonValue): JsonValue => withPublicResponses(withResponses(value, (response) => copied(response, "result")), rules);
   // The responses first, so that the event's own copies of their texts are known.
   const answered = members(native, (k, v) => (mapped && k !== "content" && k !== "actions" ? v : content(v)));
   if (!isJsonObject(answered) || rules.known.size === 0) return answered;
@@ -849,7 +843,7 @@ function nativeWithPublicFailures(native: JsonValue, rules: FailureRules): JsonV
   const rendered = typeof output === "object" && after !== output ? new Map([[JSON.stringify(output), JSON.stringify(after)]]) : undefined;
   return members(answered, (k, v) => {
     if (holders.has(k)) return copied(v);
-    if (k === "actions" && isJsonObject(v)) return members(v, (m, state) => (states.has(m) ? copied(state) : state));
+    if (k === "actions" && isJsonObject(v)) return members(v, (m, state) => (states.has(m) ? copied(state, m === "stateDelta" || m === "state_delta" ? "state" : "carried") : state));
     if (k === "content" && isJsonObject(v) && rendered !== undefined && Array.isArray(v["parts"]))
       return { ...v, parts: v["parts"].map((part) => (isJsonObject(part) && typeof part["text"] === "string" ? { ...part, text: rendered.get(part["text"]) ?? part["text"] } : part)) };
     return v;
@@ -927,6 +921,77 @@ function withoutRelayEcho(native: { readonly [k: string]: JsonValue }, keep: num
   const list: unknown = native["longRunningToolIds"];
   if (Array.isArray(list) && ids.size > 0) out["longRunningToolIds"] = list.filter((id) => !(typeof id === "string" && ids.has(id)));
   return { native: out, omitted: removed.length };
+}
+
+/** Whether a native is a result that the input converter reports: ADK's own events always name their invocation. */
+function isReported(native: unknown): native is { [k: string]: unknown } {
+  try {
+    if (!isJsonObject(native) || native["invocationId"] !== undefined || !isJsonObject(native["content"])) return false;
+    const parts = native["content"]["parts"];
+    return Array.isArray(parts) && parts.length > 0 && parts.every((part) => isJsonObject(part) && isJsonObject(part["functionResponse"]));
+  } catch {
+    return false; // a live object can throw when it is read; the push below deals with it
+  }
+}
+
+/** What a native says now, or nothing when it can't be read to the end. */
+function copyToKeep(native: unknown, errorMessages: boolean): JsonValue | undefined {
+  try {
+    return toJsonValue(toJsonValueSafe(native, { errorMessages }));
+  } catch {
+    return undefined; // the push below deals with it
+  }
+}
+
+/** Whether a native is an event of ADK's, or the app's word that the run is over. */
+function isOfRun(native: unknown): boolean {
+  try {
+    if (native instanceof Error) return true;
+    return isJsonObject(native) && (isAdkEvent(native) || native["type"] === HOST_COMPLETE || native["type"] === HOST_CANCELLED || native["type"] === HOST_ERROR);
+  } catch {
+    return false;
+  }
+}
+
+/** The invocation that an event names. */
+function invocationOf(native: unknown): string | undefined {
+  try {
+    const id: unknown = isJsonObject(native) ? native["invocationId"] : undefined;
+    return typeof id === "string" && id !== "" ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The tools whose results an event holds, by the call's id: after an approval, a result comes in a run that never saw its call. */
+function toolsOfResults(native: unknown): [string, string | undefined][] {
+  try {
+    const content: unknown = isJsonObject(native) ? native["content"] : undefined;
+    const parts: unknown = isJsonObject(content) ? content["parts"] : undefined;
+    return (Array.isArray(parts) ? parts : []).flatMap((part: unknown): [string, string | undefined][] => {
+      const result: unknown = isJsonObject(part) ? (part["functionResponse"] ?? part["function_response"]) : undefined;
+      return isJsonObject(result) && typeof result["id"] === "string" ? [[result["id"], typeof result["name"] === "string" ? result["name"] : undefined]] : [];
+    });
+  } catch {
+    return []; // a live object can throw when it is read
+  }
+}
+
+/** The calls that an event asks for a yes to, by id, with their tools. */
+function toolsAskedAbout(native: unknown): [string, string][] {
+  try {
+    const content: unknown = isJsonObject(native) ? native["content"] : undefined;
+    const parts: unknown = isJsonObject(content) ? content["parts"] : undefined;
+    return (Array.isArray(parts) ? parts : []).flatMap((part: unknown): [string, string][] => {
+      const call: unknown = isJsonObject(part) ? (part["functionCall"] ?? part["function_call"]) : undefined;
+      const args = isJsonObject(call) && call["name"] === ADK_REQUEST_CONFIRMATION && isJsonObject(call["args"]) ? call["args"] : undefined;
+      const original = memberOf(args, "originalFunctionCall");
+      const [id, name] = [stringMember(original, "id"), stringMember(original, "name")];
+      return id !== undefined && name !== undefined ? [[id, name]] : [];
+    });
+  } catch {
+    return []; // a live object can throw when it is read
+  }
 }
 
 /** Outer-discriminant guard. ADK events carry an object `content` and/or an `invocationId`. */
@@ -1091,10 +1156,18 @@ interface CallReport {
   readonly unfinished: boolean;
   /** An event ADK can have split off a call: `partial: false`, not relayed. */
   readonly split: boolean;
+  /** A last chunk with no content, as when a model spends its budget on thinking or is blocked: in SSE, ADK yields it as an event without `partial`, and the event that closes
+   *  the call then has the same finish reason, error and report (utils/streaming_utils.js): this, as a key. */
+  readonly emptyEnd: string | undefined;
   /** It came while streamed text still waited for its finished event. */
   readonly holdsText: boolean;
   /** Whether the source streamed a chunk after it. */
   chunksSince: boolean;
+}
+
+/** How a model call ended, by its event: the finish reason, the error and the token count. */
+function endKey(event: AdkEvent): string {
+  return canonicalJson(JsonValue.parse([event.finishReason ?? null, event.errorCode ?? null, event.errorMessage ?? null, event.usageMetadata ?? null]));
 }
 
 /** Whether a report continues the model call of its source's previous one. */
@@ -1218,20 +1291,20 @@ function mapBlockReason(reason: string): "safety" | "blocklist" | "prohibited" |
 // ─── inlineData.mimeType → AgBlock type (spec §2) ─────────────────────────────
 // Route a Gemini Blob by its MIME type to the matching AgBlock media arm. base64
 // is the only source kind Gemini inlineData carries (Blob = {mimeType, data}).
-function inlineDataBlock(d: { mimeType: string; data: string; displayName?: string }): AgBlock {
+function inlineDataBlock(d: { mimeType: string; data: string; displayName?: string }, thoughtSignature?: string): AgBlock {
   const source = { type: "base64", mediaType: d.mimeType, data: d.data } as const;
   // genai 2.24.0 Blob.displayName: the file arm's own `filename` (SPEC §2) is
   // its home; image/audio have no name slot, so it rides providerMetadata.
   // Absent ⇒ byte-identical.
   const named =
-    d.displayName !== undefined
-      ? { providerMetadata: AgProviderMeta.parse({ google: { displayName: d.displayName } }) }
+    d.displayName !== undefined || thoughtSignature !== undefined
+      ? { providerMetadata: AgProviderMeta.parse({ google: { ...(d.displayName !== undefined ? { displayName: d.displayName } : {}), ...(thoughtSignature !== undefined ? { thoughtSignature } : {}) } }) }
       : {};
   if (d.mimeType.startsWith("image/")) return { type: "image", source, ...named };
   if (d.mimeType.startsWith("audio/")) return { type: "audio", source, ...named };
   // Everything else (video/*, application/*, text/*, …) rides the file arm
   // (spec §2: video = mediaType video/*). It is still a typed media block.
-  return { type: "file", source, ...(d.displayName !== undefined ? { filename: d.displayName } : {}) };
+  return { type: "file", source, ...(d.displayName !== undefined ? { filename: d.displayName } : {}), ...signedWith(thoughtSignature) };
 }
 
 
@@ -1252,19 +1325,24 @@ function carryUnmappableArm(
     | "functionCall"
     | "functionResponse",
   arm: unknown,
+  limit: EventReader,
+  signed: SignedMember = {},
 ): void {
   a.contentBlock(messageId, {
     type: "provider-raw",
     vendor: "google",
-    raw: reduceCarried(JsonValue.parse({ [field]: arm })),
+    raw: limit.records(reduceCarried(JsonValue.parse({ [field]: arm }))),
+    ...signed,
   });
 }
 
-/** A part of which the facet can map nothing, as it came, in one provider-raw
- *  block (SPEC.md §8.0, graceful degradation), less what no carry of the facet
- *  sends: credentials, as in every other carry (reduceCarried), and the entries
- *  under ADK's reserved names and of the relay's bookkeeping, at any depth. */
-function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue, carry: boolean, limit: ReadLimit): void {
+/** A part of which the facet can map nothing: its notice in one provider-raw
+ *  block (SPEC.md §8.0, graceful degradation), which names the part's kind and
+ *  holds nothing else of it. With `carryOriginal` the part itself, less what no
+ *  carry of the facet sends: credentials, as in every other carry
+ *  (reduceCarried), and the entries under ADK's reserved names and of the
+ *  relay's bookkeeping, at any depth. */
+function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue, limit: EventReader): void {
   const kept = (v: JsonValue): JsonValue => {
     if (Array.isArray(v)) return v.map(kept);
     if (!isJsonObject(v)) return v;
@@ -1274,7 +1352,7 @@ function carryUnknownPart(a: StreamAssembler, messageId: string, part: JsonValue
         .map(([k, x]): [string, JsonValue] => [k, kept(x)]),
     );
   };
-  a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: unreadNative(reduceCarried(kept(part)), carry, limit) });
+  a.contentBlock(messageId, unreadBlock("google", { unit: "part", reason: "unknown", name: kindOfPart(part), original: part }, { ...limit.unread, reduce: (v) => reduceCarried(kept(v)) }));
 }
 
 // genai `FunctionResponse` members a `tool.done` has no slot for: `parts` (the
@@ -1301,6 +1379,16 @@ function functionResponseCarry(fr: NonNullable<AdkPart["functionResponse"]>): Js
       ...carried,
     },
   };
+}
+
+/** A second result of a call as it is carried: whole, without what nobody knows beside the response. reduceCarried reduces
+ *  the answer to a sign-in. */
+const repeatedResponse = (fr: NonNullable<AdkPart["functionResponse"]>, limit: EventReader): JsonValue => limit.record("functionResponse", reduceCarried(JsonValue.parse(fr)));
+
+/** A response, and without what nobody knows where it is the report of ADK's retry plugin. */
+function withKnownReport(response: { [k: string]: JsonValue } | undefined, limit: EventReader): { [k: string]: JsonValue } | undefined {
+  const read = response !== undefined && isRetryReport(response) ? limit.record("retryReport", response) : response;
+  return isJsonObject(read) ? read : undefined;
 }
 
 // ─── executableCode.language → AgBlock.code.language (spec §2) ────────────────
@@ -1340,11 +1428,21 @@ function codeOutcome(outcome: string | undefined): "ok" | "failed" | "deadline_e
 // The caller closes `paused` on one of these only while an ask is pending.
 const ADK_REQUEST_INPUT = "adk_request_input";
 const ADK_REQUEST_CONFIRMATION = "adk_request_confirmation";
+/** ADK's own tool with which a model lets the user choose. */
+const ADK_USER_CHOICE = "get_user_choice";
 
 /** Per-normalizer pause-family bookkeeping (item 26): reserved-call ids already
  *  asked, and per turn the ORIGINAL tool-call ids those asks cover (so items
  *  12/18 yield no second ask for them). */
+/** The first responses of calls that wait for a yes or a sign-in, by turn and call: see heldResponse(). */
+type HeldResponses = Map<string, Map<string, { readonly source: string; readonly emit: () => void }>>;
 type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>> };
+
+/** Whether a call only asks a person about another call: for a yes, or for a sign-in. The ask says all of it, so the call is
+ *  no tool of the stream (spec §8.0 item 26). */
+const asksAboutCall = (name: unknown): boolean => name === ADK_REQUEST_CONFIRMATION || name === ADK_REQUEST_CREDENTIAL;
+/** The id of ADK's own request behind an ask, under which ADK takes the answer. */
+const requestIdOf = (ask: AgPausedAsk): string | undefined => stringMember(ask.metadata, "requestCallId") ?? ask.toolCallId;
 
 /** A member of `v` by camelCase or snake_case name. */
 function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined {
@@ -1354,11 +1452,15 @@ function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined
   return Object.hasOwn(v, snake) ? v[snake] : undefined;
 }
 
+/** ADK's sentence for a tool that says nothing itself (tools/tool_confirmation.js). It tells a programmer how to answer. */
+const isAdkHint = (hint: string): boolean => /^Please approve or reject the tool call [^\n]{0,300}\(\) by responding with a FunctionResponse with an expected ToolConfirmation payload\.$/.test(hint);
+
 /** The ask a reserved adk_request_* call yields (SPEC §8.0 item 26). */
 function reservedCallAsk(
   name: string,
   callId: string,
   args: { readonly [k: string]: JsonValue },
+  limit: EventReader,
 ): { ask: AgPausedAsk; originalId?: string } {
   if (name === ADK_REQUEST_INPUT) {
     const schema = args["response_schema"];
@@ -1369,12 +1471,15 @@ function reservedCallAsk(
         askId: callId,
         kind: isJsonObject(schema) ? "form" : "text",
         toolCallId: callId,
-        resumeBinding: "id",
         ...(message !== undefined ? { message } : {}),
         ...(isJsonObject(schema) ? { schema } : {}),
         ...(payload !== undefined ? { metadata: { payload } } : {}),
       },
     };
+  }
+  if (name === ADK_USER_CHOICE) {
+    const options = Array.isArray(args["options"]) ? args["options"] : [];
+    return { ask: { askId: callId, kind: "choice", toolCallId: callId, choices: options.map((label, i) => ({ id: `${i}`, label: String(label) })) } };
   }
   if (name === ADK_REQUEST_CREDENTIAL) {
     const originalId =
@@ -1382,40 +1487,40 @@ function reservedCallAsk(
     const authConfig = memberOf(args, "authConfig") ?? null;
     const message = stringMember(args, "message");
     const view = adkAuthConfigView(authConfig);
+    const scrubbed = scrubAdkAuthConfig(authConfig);
+    // Where the user signs in, made by ADK for this request. publicAsk() lets only a web address out.
+    const url = stringMember(memberOf(memberOf(scrubbed, "exchangedAuthCredential"), "oauth2"), "authUri") ?? stringMember(memberOf(memberOf(scrubbed, "exchangedAuthCredential"), "oauth2"), "auth_uri");
     return {
       ask: {
         askId: `auth_${callId}`,
         kind: "auth",
-        toolCallId: callId,
-        resumeBinding: "id",
-        ...(message !== undefined ? { message: textWithoutLogin(message) } : {}),
+        ...(originalId !== undefined ? { toolCallId: originalId } : {}),
+        ...(message !== undefined ? { message } : {}),
         ...(view !== undefined ? { authConfig: view } : {}),
-        metadata: {
-          authConfig: scrubAdkAuthConfig(authConfig),
-          ...(originalId !== undefined ? { originalFunctionCallId: originalId } : {}),
-        },
+        ...(url !== undefined ? { url } : {}),
+        metadata: { requestCallId: callId, authConfig: scrubbed },
       },
       ...(originalId !== undefined ? { originalId } : {}),
     };
   }
   // adk_request_confirmation: args {originalFunctionCall {id, name, args}, toolConfirmation {hint, confirmed, payload}}.
-  const originalId = stringMember(memberOf(args, "originalFunctionCall"), "id");
+  const original = memberOf(args, "originalFunctionCall");
+  const originalId = stringMember(original, "id");
   const confirmation = memberOf(args, "toolConfirmation");
   const hint = stringMember(confirmation, "hint");
   const confirmed = memberOf(confirmation, "confirmed");
   const payload = memberOf(confirmation, "payload");
-  const metadata: { [k: string]: JsonValue } = {};
+  const metadata: { [k: string]: JsonValue } = { requestCallId: callId };
   if (typeof confirmed === "boolean") metadata["confirmed"] = confirmed;
   if (payload !== undefined) metadata["payload"] = payload;
-  if (originalId !== undefined) metadata["originalFunctionCallId"] = originalId;
+  if (original !== undefined) metadata["originalFunctionCall"] = limit.record("functionCall", reduceCarried(original));
   return {
     ask: {
       askId: `approval_${callId}`,
       kind: "approval",
-      toolCallId: callId,
-      resumeBinding: "id",
-      ...(hint !== undefined ? { message: hint } : {}),
-      ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
+      ...(originalId !== undefined ? { toolCallId: originalId } : {}),
+      ...(hint !== undefined && !isAdkHint(hint) ? { message: hint } : {}),
+      metadata,
     },
     ...(originalId !== undefined ? { originalId } : {}),
   };
@@ -1439,6 +1544,29 @@ function isAdkPauseEnd(event: AdkEvent): boolean {
     !path.includes(".") &&
     (event.longRunningToolIds?.length ?? 0) > 0
   );
+}
+
+/** The agent whose event it is. */
+const agentOf = (event: AdkEvent | undefined): string | undefined =>
+  typeof event?.author === "string" && event.author !== "" && event.author !== "user" ? event.author : undefined;
+
+/** Whether an event holds what a person said in a Live session, and nothing that would need a message of the agent. */
+function isPersonsSpeech(event: AdkEvent): boolean {
+  const { inputTranscription, modelVersion: _model, branch: _branch, partial: _partial, ...rest } = event;
+  return typeof inputTranscription?.text === "string" && onlyStateChange(rest);
+}
+
+/** An event of a person without what the person said: ADK repeats it from the session, and it is nothing that the agent says
+ *  (spec §8.0, a person's words on the framework's stream). A call and a result stay. What a remote agent was relayed is no
+ *  person's, whatever its author is. `undefined`: nothing else is in it. */
+function withoutPersonsWords(event: AdkEvent): AdkEvent | undefined {
+  if (event.author !== "user" || event.content === undefined || event.content === null) return event;
+  for (const bag of [event.customMetadata, Reflect.get(event, "custom_metadata")]) if (isJsonObject(bag) && Object.hasOwn(bag, "a2a:response")) return event;
+  const kept = (event.content.parts ?? []).filter((part) => isJsonObject(part) && (part.functionCall !== undefined || part.functionResponse !== undefined));
+  const { content, ...rest } = event;
+  const { partial: _partial, branch: _branch, ...members } = rest;
+  if (kept.length === 0) return isEmptyObject(rest.actions?.stateDelta ?? {}) && onlyStateChange(members) ? undefined : rest;
+  return { ...rest, content: { ...content, parts: kept } };
 }
 
 /** Whether an event carries any content of a generation: a part, or an input
@@ -1474,6 +1602,14 @@ function onlyStateChange(ev: AdkEvent): boolean {
   return true;
 }
 
+/** Whether an event is about the connection of a Live session and nothing else. ADK gives one before anybody has spoken. */
+function isOfConnection(event: AdkEvent): boolean {
+  if (![...OF_CONNECTION].some((name) => Object.hasOwn(event, name))) return false;
+  const rest = Object.fromEntries(Object.entries(event).filter(([name]) => !OF_CONNECTION.has(name) && name !== "modelVersion"));
+  return onlyStateChange(rest) && Object.keys(event.actions?.stateDelta ?? {}).length === 0;
+}
+const OF_CONNECTION: ReadonlySet<string> = new Set(["liveSessionResumptionUpdate", "goAway", "liveSessionId"]);
+
 /** Whether an event after a finished turn needs a turn of its own: it has a part
  *  other than an empty text, a transcription, a request to the user, an error, a
  *  prompt block, a node's output, a token count, an interruption, or an end of
@@ -1492,11 +1628,15 @@ function needsTurn(event: AdkEvent): boolean {
 /** Carry what has no AgJSON target: in a provider-raw block of the turn's
  *  message, or, after a finished turn, which no block can follow, in an ext
  *  event that names no turn. Both hold the same value, reduced the same way. */
-function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }, carry: boolean, limit: ReadLimit): void {
-  const raw = withReadRecords(reduceCarried(JsonValue.parse(members)), carry, limit);
+function carryRaw(a: StreamAssembler, messageId: string, afterTurn: boolean, members: { readonly [k: string]: unknown }, limit: EventReader, signed: SignedMember = {}): void {
+  const raw = limit.records(reduceCarried(JsonValue.parse(members)));
+  if (isJsonObject(raw) && Object.keys(raw).length === 0) return; // nothing of it was known
   if (afterTurn) a.emitExt("google", "after-turn", { native: raw });
-  else a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw });
+  else a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw, ...signed });
 }
+/** Gemini's signature of a part, on the block that stands for the part. Gemini wants it back unchanged. */
+type SignedMember = { providerMetadata?: AgProviderMeta };
+const signedWith = (thoughtSignature: string | undefined): SignedMember => (thoughtSignature !== undefined ? { providerMetadata: AgProviderMeta.parse({ google: { thoughtSignature } }) } : {});
 
 /** Whether an event is a usage report and nothing else, as ADK's Live aggregator
  *  yields it from `@google/adk` 2.7.0 on (utils/live_connection_utils.js):
@@ -1575,17 +1715,19 @@ function turnKey(ev: AdkEvent): string | undefined {
 // Rules, in order:
 //   1. MCP CallToolResult `isError: true` → "error" + isError.
 //   2. The call id is named in the SAME event's actions.requestedToolConfirmations
-//      or actions.requestedAuthConfigs → "ok": ADK's pause placeholder
-//      (function_tool.js:139-141, same event per functions.js:422-431); the
-//      pause rides hitl.ask (§8.0 items 12 and 18).
+//      or actions.requestedAuthConfigs → the call waits, and this is ADK's first
+//      response for it: held (isAdkPausePlaceholder, releaseHeld). Where it
+//      goes out after all, the rules below read it, but for rule 4.
 //   3. A declined approval → "denied", no errorText, no isError: an `error`
 //      equal to a rejection literal or starting with the policy-engine prefix,
 //      or an error_code/errorCode of CONFIRMATION_REJECTED.
-//   4. An `error` equal to ADK's confirmation-pending literal → "ok": the pause
-//      placeholder again, on whichever event it arrives (§8.0 item 25 (a),
-//      rc.7). On a batch that answers a gated call beside another call, ADK
-//      yields the placeholder on an event whose actions do not name it, and
-//      the confirmation request on a later event. Rule 3 runs first, so a
+//   4. An `error` equal to ADK's confirmation-pending literal → held too:
+//      the pause placeholder, on whichever event it arrives (§8.0 item 25 (a),
+//      rc.7). Where it goes out after all, the tool did not run, and rule
+//      5 reads it. A response without an id is not held and stays "ok".
+//      On a batch that answers a gated call beside another call, ADK yields the
+//      placeholder on an event whose actions do not name it, and the
+//      confirmation request on a later event. Rule 3 runs first, so a
 //      rejection code beside the literal stays "denied"; rule 1 runs first,
 //      so the literal beside isError:true stays "error". Only the exact
 //      string under `error` matches.
@@ -1617,14 +1759,17 @@ function isAdkPausePlaceholder(toolCallId: string, actions: AdkEvent["actions"])
   );
 }
 
+/** A call with which ADK itself asks a person. */
+const isReservedCall = ({ functionCall: fc }: AdkPart): boolean => isJsonObject(fc) && (fc["name"] === ADK_REQUEST_INPUT || fc["name"] === ADK_REQUEST_CREDENTIAL || fc["name"] === ADK_REQUEST_CONFIRMATION);
+
+/** What a function response reads as. `held`: it goes out after it was held (rules 2 and 4), so ADK's own sentence that
+ *  the call waits, for a yes or for a sign-in, is a failure, for the call did not go through. */
 function classifyFunctionResponse(
   response: { readonly [k: string]: JsonValue } | undefined,
-  toolCallId: string,
-  actions: AdkEvent["actions"],
+  held = false,
 ): ToolResultClassification {
   if (response === undefined) return { outcome: "ok" };
   if (response["isError"] === true) return { outcome: "error", isError: true };
-  if (isAdkPausePlaceholder(toolCallId, actions)) return { outcome: "ok" };
   const error = response["error"];
   const code = stringMember(response, "error_code") ?? stringMember(response, "errorCode");
   if (
@@ -1634,7 +1779,8 @@ function classifyFunctionResponse(
   ) {
     return { outcome: "denied" };
   }
-  if (error === ADK_CONFIRMATION_PENDING_ERROR) return { outcome: "ok" };
+  if (error === ADK_CONFIRMATION_PENDING_ERROR && !held) return { outcome: "ok" };
+  if (held && response["result"] === ADK_SIGN_IN_PENDING_RESULT && Object.keys(response).length === 1) return { outcome: "error", isError: true, errorText: ADK_SIGN_IN_PENDING_RESULT };
   if (error !== undefined && error !== null && error !== false && error !== 0 && error !== "") {
     return {
       outcome: "error",
@@ -1664,6 +1810,7 @@ function classifyFunctionResponse(
 interface FunctionResponseToolDoneFields {
   content: AgBlock[];
   structuredContent?: JsonValue;
+  uiData?: JsonValue;
   _meta?: AgMeta;
 }
 /** Sorted-key JSON: "does parsing change this value" compares members, not
@@ -1683,7 +1830,7 @@ function canonicalJson(v: JsonValue): string {
  *  without `id` and `timestamp`, the two members it maps to nothing that ADK
  *  sets afresh on every event it yields (NO_EMIT_EVENT_MEMBERS). `undefined`
  *  for any other event. See `lastInteractionsEvent`. */
-function interactionsClose(native: JsonValue): { interactionId: string; mapped: string } | undefined {
+function interactionsClose(native: unknown): { interactionId: string; mapped: string } | undefined {
   // ADK also yields `partial: false` mid-response, with `turnComplete: false`:
   // each media delta and each finished function call (@google/adk 2.3.0 and
   // 2.4.0, dist/esm/models/interactions_utils.js :490-498 and :521-526). Those
@@ -1774,10 +1921,36 @@ function resourceLinkBlocks(part: { readonly [k: string]: JsonValue }): AgBlock[
   return Object.keys(residual).length > 0 ? [block, { type: "provider-raw", vendor: "google", raw: residual }] : [block];
 }
 
+/** A well-formed media type. */
+const MEDIA_TYPE = /^[a-z]+\/[\w.+-]+(?: ?; ?[\w-]+=[\w.+-]+)*$/i;
+
 /** Whether a mimeType is a well-formed one of the kind, with or without
  *  parameters (`audio/L16;rate=24000`). */
 function isMediaType(kind: "image" | "audio", mimeType: string): boolean {
-  return mimeType.toLowerCase().startsWith(`${kind}/`) && /^[a-z]+\/[\w.+-]+(?: ?; ?[\w-]+=[\w.+-]+)*$/i.test(mimeType);
+  return mimeType.toLowerCase().startsWith(`${kind}/`) && MEDIA_TYPE.test(mimeType);
+}
+
+/** An MCP `resource` part of a tool result (an embedded resource) as one `resource` block, with its `annotations`
+ *  and `_meta`. Any other member of the part rides one provider-raw block right after it, as for a resource
+ *  link. A `resource` with a member AgJSON doesn't have, without a `uri`, or with a malformed `mimeType` gives
+ *  undefined: the part stays whole in one provider-raw block. */
+function embeddedResourceBlocks(part: { readonly [k: string]: JsonValue }): AgBlock[] | undefined {
+  const reduced = reduceCarried(part);
+  if (!isJsonObject(reduced)) return undefined;
+  const { type: _type, resource: native, annotations: nativeAnnotations, _meta: nativeMeta, ...others } = reduced;
+  const resource = fitMember(AgEmbeddedResource, native);
+  if (resource === undefined || (resource.mimeType !== undefined && !MEDIA_TYPE.test(resource.mimeType))) return undefined;
+  const annotations = fitMember(AgResourceLinkBlock.shape.annotations, nativeAnnotations);
+  const meta = fitMember(AgResourceLinkBlock.shape._meta, nativeMeta);
+  const rest = {
+    ...others,
+    ...(nativeAnnotations !== undefined && annotations === undefined ? { annotations: nativeAnnotations } : {}),
+    ...(nativeMeta !== undefined && meta === undefined ? { _meta: nativeMeta } : {}),
+  };
+  return [
+    { type: "resource", resource, ...(annotations !== undefined ? { annotations } : {}), ...(meta !== undefined ? { _meta: meta } : {}) },
+    ...(Object.keys(rest).length > 0 ? [{ type: "provider-raw" as const, vendor: "google", raw: rest }] : []),
+  ];
 }
 
 /** An MCP `image` or `audio` part of a tool result as a block a client can show,
@@ -1803,6 +1976,8 @@ function mcpMediaBlocks(part: JsonValue): AgBlock[] | undefined {
   ];
 }
 
+/** The kinds of a content part in MCP's schema (2025-11-25). */
+const MCP_KINDS: ReadonlySet<string> = new Set(["text", "image", "audio", "resource", "resource_link"]);
 function functionResponseToToolDoneFields(
   name: string | undefined,
   response: { [k: string]: JsonValue } | undefined,
@@ -1826,6 +2001,13 @@ function functionResponseToToolDoneFields(
             continue;
           }
         }
+        if (t === "resource") {
+          const embedded = embeddedResourceBlocks(part);
+          if (embedded !== undefined) {
+            out.push(...embedded);
+            continue;
+          }
+        }
       }
       const media = mcpMediaBlocks(part);
       if (media !== undefined) {
@@ -1833,9 +2015,13 @@ function functionResponseToToolDoneFields(
         continue;
       }
       // Preserve any other non-text MCP content part losslessly as a provider-raw
-      // block (an embedded resource; a resource_link, image or audio part that
-      // is not MCP-schema-valid, see resourceLinkBlocks and mcpMediaBlocks).
-      out.push({ type: "provider-raw", vendor: "google", raw: reduceCarried(part) });
+      // block (a resource, resource_link, image or audio part that is not
+      // MCP-schema-valid, see the functions above).
+      // One of a kind that MCP adds later goes out whole too, less what is named or formed like a key. MCP's form is the sign of a
+      // connected server here: ADK's events have no other.
+      const kind = isJsonObject(part) ? part["type"] : undefined;
+      const isNew = typeof kind === "string" && !MCP_KINDS.has(kind);
+      out.push({ type: "provider-raw", vendor: "google", raw: isNew ? fromServer(reduceCarried(part)) : reduceCarried(part) });
     }
     const meta = response["_meta"];
     return {
@@ -1843,11 +2029,21 @@ function functionResponseToToolDoneFields(
       ...(response["structuredContent"] !== undefined
         ? { structuredContent: response["structuredContent"] }
         : {}),
+      // With `_meta.ui`, whatever stands in it, it is an MCP App's view data as well (spec §2.1), as in every package.
+      // ADK gives the model the whole
+      // response, so it stands in both places; a copy, since each reaches another consumer.
+      ...(response["structuredContent"] !== undefined && isJsonObject(meta) && meta["ui"] !== undefined
+        ? { uiData: structuredClone(response["structuredContent"]) }
+        : {}),
       ...(meta !== null && typeof meta === "object" && !Array.isArray(meta)
         ? { _meta: meta as AgMeta }
         : {}),
     };
   }
+  // ADK wraps a text that a tool returned as `{result: text}` (agents/functions.js; ADK-Python does the
+  // same): the block is that text, which every client can show.
+  const { result, ...others } = response;
+  if (typeof result === "string" && Object.keys(others).length === 0) return { content: [{ type: "text", text: result }] };
   // Non-MCP plain object result → a typed `data` block keyed by the tool name,
   // which the block needs; a response without one leaves it empty.
   return { content: [{ type: "data", name: name ?? "", data: response }] };
@@ -1867,7 +2063,22 @@ interface TurnMessage {
   readonly count: number;
   readonly author: string | undefined;
   readonly branchAuthors: Set<string> | undefined;
+  /** The model that `message.start` names. */
+  readonly model: string | undefined;
 }
+
+/** The event with the model's name as clients get it. The name comes from the provider or from an app's own model class, and a
+ *  known form of a key or a login in it does not go out. */
+function withPublicModelName(event: AdkEvent): AdkEvent {
+  const { modelVersion } = event;
+  if (typeof modelVersion !== "string") return event;
+  const name = publicErrorText(modelVersion);
+  return name === modelVersion ? event : { ...event, modelVersion: name };
+}
+
+/** The model's name on an event, as ADK gives it: on Live the one the app asked for, else the one Google reports. */
+const modelNameOf = (event: AdkEvent | undefined): string | undefined =>
+  typeof event?.modelVersion === "string" && event.modelVersion !== "" ? event.modelVersion : undefined;
 
 /** One turn's grounding sources. */
 interface GroundingSources {
@@ -1953,10 +2164,13 @@ function chunkIndicesOf(indices: unknown): number[] {
 /** The `source` payload of one grounding chunk. A chunk with a web address is a
  *  link; any other is a document with its title. For a chunk that is not a web
  *  page, providerMetadata.google names its kind and holds what a host needs to
- *  find it. The passage a retrieval tool read (`text`, `ragChunk`), its custom
+ *  find it. Where a retrieved document is kept goes out only with the option
+ *  `carryDocumentAddress` (spec §8.0, ADK retrieved documents): without it, it is a document
+ *  whatever the form of its address. Its title stays as Google gives it, also where
+ *  it is a path. The passage a retrieval tool read (`text`, `ragChunk`), its custom
  *  metadata and Maps review snippets are not carried: they can hold more of a
  *  private document than the answer shows. */
-function groundingSource(chunk: JsonValue): Pick<Extract<AgEvent, { type: "source" }>, "source" | "providerMetadata"> {
+function groundingSource(chunk: JsonValue, carryDocumentAddress: boolean): Pick<Extract<AgEvent, { type: "source" }>, "source" | "providerMetadata"> {
   const kinds = isJsonObject(chunk) ? Object.keys(chunk).filter((k) => isJsonObject(chunk[k])) : [];
   const known = ["web", "retrievedContext", "maps", "image"].find((k) => kinds.includes(k));
   // A kind this facet does not know: a document that names the kind only.
@@ -1965,15 +2179,16 @@ function groundingSource(chunk: JsonValue): Pick<Extract<AgEvent, { type: "sourc
   const held = isJsonObject(chunk) && kind !== undefined ? chunk[kind] : undefined;
   const text = (key: string): string | undefined => (held !== undefined && isJsonObject(held) ? stringMember(held, key) : undefined);
   const title = text("title");
-  const uri = kind === "image" ? (text("sourceUri") ?? text("imageUri")) : text("uri");
+  const retrieved = kind === "retrievedContext";
+  const uri = kind === "image" ? (text("sourceUri") ?? text("imageUri")) : retrieved && !carryDocumentAddress ? undefined : text("uri");
   const isLink = uri !== undefined && (kind === "web" || /^https?:/i.test(uri));
   const source = isLink
     ? { url: uri, ...(title !== undefined ? { title } : {}) }
     : { type: "document" as const, ...(title !== undefined ? { title } : {}) };
   if (kind === undefined || kind === "web") return { source };
   const page = held !== undefined && isJsonObject(held) ? finiteNumber(held["pageNumber"]) : undefined;
-  const placeId = text("placeId");
-  const imageUri = text("imageUri");
+  const placeId = retrieved ? undefined : text("placeId");
+  const imageUri = retrieved ? undefined : text("imageUri");
   return {
     source,
     providerMetadata: AgProviderMeta.parse({
@@ -2292,6 +2507,33 @@ function mintBlockId(m: BlockIdMint, kind: "text" | "reasoning"): string {
   return `${kind}:${n}`;
 }
 
+/** The steps with which two branches both begin. */
+function commonStart(a: readonly string[], b: readonly string[]): string[] {
+  const end = a.findIndex((step, i) => step !== b[i]);
+  return a.slice(0, end === -1 ? a.length : end);
+}
+
+/** Whether an event holds a value elsewhere: as its text in JSON, or as a tool's result, which ADK wraps in an
+ *  object when it is none (buildResponseEvent in agents/functions.js). */
+function holdsAnswer(event: AdkEvent, value: JsonValue): boolean {
+  const wanted = canonicalJson(value);
+  const parts = event.content?.parts ?? [];
+  const results = parts.flatMap(({ functionResponse: fr }): JsonValue[] => {
+    const response = isJsonObject(fr) ? fr["response"] : undefined;
+    if (!isJsonObject(response)) return [];
+    const [only, ...others] = Object.entries(response);
+    return [response, ...(only !== undefined && others.length === 0 && (only[0] === "result" || only[0] === "results") ? [only[1]] : [])];
+  });
+  const text = parts.flatMap((part) => (part.thought !== true && typeof part.text === "string" ? [part.text] : [])).join("");
+  let read: JsonValue = text;
+  try {
+    read = JsonValue.parse(JSON.parse(text));
+  } catch {
+    // A text that is no JSON is the text itself.
+  }
+  return [...results, text, read].some((held) => canonicalJson(held) === wanted);
+}
+
 /** Whether a part carries a member one of driveAdkPart's non-text arms maps:
  *  a call, a result, inline or file data, or code or its result. */
 function carriesPayload(part: AdkPart): boolean {
@@ -2449,8 +2691,12 @@ function plainText(content: JsonValue | undefined): string | undefined {
   return texts.length === parts.length && texts.join("") !== "" ? texts.join("") : undefined;
 }
 
+/** Whether a call in a partial event is only a piece of one. The last piece has neither a name nor arguments. */
+const isPieceOfCall = (call: { readonly [k: string]: unknown }, isOneOpen: boolean): boolean =>
+  call["args"] === undefined && (Array.isArray(call["partialArgs"]) || call["willContinue"] === true || (isOneOpen && typeof call["name"] !== "string"));
+
 function driveAdkPart(
-  a: StreamAssembler,
+  a: AgentAssembler,
   part: AdkPart,
   index: number,
   nativeIndex: number,
@@ -2458,9 +2704,12 @@ function driveAdkPart(
   messageId: string,
   turnId: string,
   isPartial: boolean,
-  carryErrorText: boolean,
-  limit: ReadLimit,
+  limit: EventReader,
   _assembledToolCalls: Set<string>,
+  /** Turns with a call whose arguments stream. */
+  streamsCall: Set<string>,
+  answeredToolCalls: Set<string>,
+  heldResponses: HeldResponses,
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
   blockIds: BlockIdMint,
@@ -2469,7 +2718,7 @@ function driveAdkPart(
   stream?: StreamedPart
 ): string {
   if (isUnknownPart(part)) {
-    carryUnknownPart(a, messageId, JsonValue.parse(part), carryErrorText, limit);
+    carryUnknownPart(a, messageId, JsonValue.parse(part), limit);
     return "";
   }
   // ── UNMAPPED PART FIELDS (mediaResolution/videoMetadata/toolCall/toolResponse/
@@ -2518,19 +2767,18 @@ function driveAdkPart(
   // silently).
   const thoughtPayload = part.thought === true && typeof part.text !== "string" && carriesPayload(part);
   if (thoughtPayload) unmappedPartFields["thought"] = true;
-  // A signature that no event of the arms below holds (they take the one of a
-  // text, a thought and a function call): media, code, a server-side tool's call
-  // or result, a function response, or a part that is a signature alone. It rides
-  // this carry, beside the arm's own block, as it came (SPEC.md §8 item 8).
+  // The signature of media, of code, or of a server-side tool's call or result
+  // stands on the part's own block (SPEC.md §10 item 85 (d)). One that no block
+  // below can hold, of a function response or alone in its part, rides this
+  // carry as it came (SPEC.md §8 item 8).
   const signatureHasHome = typeof part.text === "string" || (part.thought === true && !thoughtPayload) || stringMember(part.functionCall, "name") !== undefined;
-  if (!signatureHasHome && typeof part.thoughtSignature === "string" && part.thoughtSignature !== "")
-    unmappedPartFields["thoughtSignature"] = part.thoughtSignature;
+  const ownSignature = !signatureHasHome && typeof part.thoughtSignature === "string" && part.thoughtSignature !== "" ? part.thoughtSignature : undefined;
+  const isServerTool = part.toolCall !== undefined || part.toolResponse !== undefined;
+  const hasBlock = part.inlineData !== undefined || part.executableCode !== undefined || part.codeExecutionResult !== undefined || part.fileData !== undefined;
+  const signed = signedWith(ownSignature);
+  if (ownSignature !== undefined && !isServerTool && !hasBlock) unmappedPartFields["thoughtSignature"] = ownSignature;
   if (Object.keys(unmappedPartFields).length > 0) {
-    a.contentBlock(messageId, {
-      type: "provider-raw",
-      vendor: "google",
-      raw: withReadRecords(reduceCarried(JsonValue.parse(unmappedPartFields)), carryErrorText, limit),
-    });
+    carryRaw(a, messageId, false, unmappedPartFields, limit, isServerTool ? signed : {});
   }
 
   // ── REASONING (thought:true) → reasoning.start/delta/end + opaque signature ──
@@ -2596,12 +2844,19 @@ function driveAdkPart(
 
   // ── FUNCTION CALL → tool.start + tool.args.delta + tool.args.assembled ──
   if (part.functionCall !== undefined) {
+    // Streamed arguments, with ADK's switch for them: each event holds a piece, the last one of ADK the whole call. A client
+    // gets the whole. If it never comes, ADK has run nothing and keeps nothing of the call either.
+    if (isPartial && isJsonObject(part.functionCall) && isPieceOfCall(part.functionCall, streamsCall.has(turnId))) {
+      streamsCall.add(turnId);
+      return "";
+    }
     // A call without a name is no call the wire can hold.
     if (!isJsonObject(part.functionCall) || typeof part.functionCall.name !== "string") {
-      carryUnmappableArm(a, messageId, "functionCall", part.functionCall);
+      carryUnmappableArm(a, messageId, "functionCall", part.functionCall, limit);
       return "";
     }
     const fc = part.functionCall;
+    if (asksAboutCall(fc.name)) return ""; // its ask holds what the call says (driveAdkTopLevel)
     const realId = fc.id != null && fc.id.length > 0 ? fc.id : null;
     let toolCallId: string;
     if (realId !== null) {
@@ -2620,15 +2875,13 @@ function driveAdkPart(
     }
     // The native part's position, not the split one (see splitPayloadParts).
     const providerCallIndex = realId !== null ? undefined : nativeIndex;
-    // The reserved credential call's args carry the whole ADK AuthConfig: scrub
-    // them to the allowlist (see scrubAdkAuthConfig) before they reach
-    // tool.args.* and the folded tool-call block.
     const rawInput: JsonValue = JsonValue.parse(fc.args ?? {});
-    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? scrubCredentialCallArgs(rawInput) : rawInput;
+    const input = rawInput;
     const longRunning =
       event.longRunningToolIds !== undefined && event.longRunningToolIds.includes(toolCallId)
         ? true
         : undefined;
+    a.landing(messageId);
     a.toolStart({
       toolCallId,
       name: fc.name,
@@ -2652,7 +2905,7 @@ function driveAdkPart(
   // ── FUNCTION RESPONSE → tool.done ──
   if (part.functionResponse !== undefined) {
     if (!isJsonObject(part.functionResponse)) {
-      carryUnmappableArm(a, messageId, "functionResponse", part.functionResponse);
+      carryUnmappableArm(a, messageId, "functionResponse", part.functionResponse, limit);
       return "";
     }
     const fr = part.functionResponse;
@@ -2660,13 +2913,14 @@ function driveAdkPart(
     // Null id (audit M47): correlation was already resolved by `drive()`'s
     // event-scoped pre-pass (positional for a multi-response event, FIFO for
     // a lone one — review finding c-i/c-ii; see `consumeMintedCallId` doc).
+    if (realId !== null && asksAboutCall(fr.name)) return ""; // the answer to a question, whose call is no tool of the stream
     const toolCallId = realId ?? nullIdResponseIds.get(index);
     if (toolCallId === undefined) {
       // Orphan response (review finding c-iii): no pending mint exists under
       // this name. Minting a fresh id here would fabricate a dangling
       // tool.done with no matching tool.start — exactly the M47-review bug.
-      // Carry the whole functionResponse losslessly instead (mirrors the
-      // openai `late-*` ext precedents).
+      // A notice says that one came; with `carryOriginal` the response goes
+      // along.
       // A reserved-credential answer takes the same allowlist here as on the
       // resolved arm below (see scrubAdkAuthConfig): the carry must not
       // bypass it. Only the id, the name and the scrubbed response ride.
@@ -2678,7 +2932,13 @@ function driveAdkPart(
         fr.name === ADK_REQUEST_CREDENTIAL
           ? (pickAllowed(JsonValue.parse(fr), { id: true, name: true, response: (v) => scrubbedResponse(v) }) ?? {})
           : reduceCarriedOrThrow(JsonValue.parse(fr));
-      a.emitExt("google", "unparsed", { functionResponse: carriedResponse, turnId });
+      a.emitExt("google", "unparsed", unreadNotice({ unit: "part", reason: "unplaced", name: "functionResponse", original: { functionResponse: carriedResponse } }, limit.unread));
+      return "";
+    }
+    // A call has one result in an invoke (spec §5.0 INV-BLOCK). A second one, as ADK before 2.5.0 yields
+    // when progressive streaming makes it run a tool twice, rides whole in a block instead.
+    if (answeredToolCalls.has(toolCallId)) {
+      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: { functionResponse: repeatedResponse(fr, limit) } });
       return "";
     }
     // A JSON-null response is absent (null guard): it was dereferenced below.
@@ -2686,31 +2946,47 @@ function driveAdkPart(
     // A reserved-credential answer carries the client's credential: its content
     // AND its classification use the allowlisted form (see scrubAdkAuthConfig),
     // so nothing omitted can resurface through errorText.
-    const carried = fr.name === ADK_REQUEST_CREDENTIAL ? scrubbedResponse(fr.response) : response;
+    const carried = fr.name === ADK_REQUEST_CREDENTIAL ? scrubbedResponse(fr.response) : withKnownReport(response, limit);
+    // ADK's own sentence says it too: beside another call's result, ADK (from 2.5.0) takes the names off the event.
+    // Without an id nothing pairs the question with the call, so such a response goes out as it comes.
+    const waits = isAdkPausePlaceholder(toolCallId, event.actions) || (realId !== null && response?.["error"] === ADK_CONFIRMATION_PENDING_ERROR && classifyFunctionResponse(response).outcome === "ok");
     const unmapped = functionResponseCarry(fr);
-    if (unmapped !== undefined) {
-      a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: withReadRecords(reduceCarried(unmapped), carryErrorText, limit) });
-    }
-    // A result for a call this invoke never opened (spec §5.0 INV-XINV): ADK's
-    // resume processors re-run a call an earlier invoke paused on and yield
-    // its response in the resuming invoke. It lands in its own role:"tool"
-    // message, whose id derives from this invoke's turn as well, so a call id
-    // reused across invokes still names a fresh message. A null-id response
-    // resolves a call minted in this invoke and never takes this path.
-    const resultMessageId =
-      realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
-    a.toolDone({
-      toolCallId,
-      ...functionResponseToToolDoneFields(fr.name, carried),
-      // SPEC §8.0 item 25: see classifyFunctionResponse.
-      ...classifyFunctionResponse(carried, toolCallId, event.actions),
-      turnId,
-      ...(resultMessageId !== undefined ? { messageId: resultMessageId } : {}),
-      providerMetadata:
-        fr.thoughtSignature !== undefined && fr.thoughtSignature.length > 0
-          ? AgProviderMeta.parse({ google: { thoughtSignature: fr.thoughtSignature } })
-          : undefined,
-    });
+    const emit = (): void => {
+      answeredToolCalls.add(toolCallId);
+      if (unmapped !== undefined) {
+        a.contentBlock(messageId, { type: "provider-raw", vendor: "google", raw: limit.records(reduceCarried(unmapped)) });
+      }
+      // A result for a call this invoke never opened (spec §5.0 INV-XINV): ADK's
+      // resume processors re-run a call an earlier invoke paused on and yield
+      // its response in the resuming invoke. It lands in its own role:"tool"
+      // message, whose id derives from this invoke's turn as well, so a call id
+      // reused across invokes still names a fresh message. A null-id response
+      // resolves a call minted in this invoke and never takes this path.
+      const resultMessageId =
+        realId !== null && !_assembledToolCalls.has(toolCallId) ? `${turnId}:${toolCallId}:result` : undefined;
+      a.toolDone({
+        toolCallId,
+        ...functionResponseToToolDoneFields(fr.name, carried),
+        // SPEC §8.0 item 25: see classifyFunctionResponse.
+        ...classifyFunctionResponse(carried, waits),
+        // The tool's result is the answer: ADK asks the model no more. A call that asks for a yes has the mark for its wait.
+        ...(!waits && event.actions?.skipSummarization === true ? { skipSummarization: true } : {}),
+        turnId,
+        ...(resultMessageId !== undefined ? { messageId: resultMessageId } : {}),
+        providerMetadata:
+          fr.thoughtSignature !== undefined && fr.thoughtSignature.length > 0
+            ? AgProviderMeta.parse({ google: { thoughtSignature: fr.thoughtSignature } })
+            : undefined,
+      });
+    };
+    // A call that waits has no result yet: its first response only says so, or holds what the tool returned beside its
+    // request. It is held, and goes out only if the turn does not pause for this call (releaseHeld). A later response
+    // takes its place.
+    const held = heldResponses.get(turnId) ?? new Map();
+    heldResponses.set(turnId, held);
+    held.delete(toolCallId);
+    if (waits) held.set(toolCallId, { source: aggregateWindowKey(turnId, event), emit });
+    else emit();
     return "";
   }
 
@@ -2735,10 +3011,10 @@ function driveAdkPart(
       const displayName = stringMember(part.inlineData, "displayName");
       a.contentBlock(
         messageId,
-        inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName } : {}) }),
+        inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName } : {}) }, ownSignature),
       );
     } else {
-      carryUnmappableArm(a, messageId, "inlineData", part.inlineData);
+      carryUnmappableArm(a, messageId, "inlineData", part.inlineData, limit, signed);
     }
     return "";
   }
@@ -2751,9 +3027,10 @@ function driveAdkPart(
         // it was `null.toLowerCase()`).
         language: codeLanguage(stringMember(part.executableCode, "language")),
         code,
+        ...signed,
       });
     } else {
-      carryUnmappableArm(a, messageId, "executableCode", part.executableCode);
+      carryUnmappableArm(a, messageId, "executableCode", part.executableCode, limit, signed);
     }
     return "";
   }
@@ -2765,9 +3042,10 @@ function driveAdkPart(
         type: "code-result",
         outcome: codeOutcome(stringMember(part.codeExecutionResult, "outcome")),
         output: stringMember(part.codeExecutionResult, "output") ?? "",
+        ...signed,
       });
     } else {
-      carryUnmappableArm(a, messageId, "codeExecutionResult", part.codeExecutionResult);
+      carryUnmappableArm(a, messageId, "codeExecutionResult", part.codeExecutionResult, limit, signed);
     }
     return "";
   }
@@ -2780,6 +3058,7 @@ function driveAdkPart(
         // stringMember: a JSON-null mimeType is absent (null guard; it rode
         // the block as `null`, which the schema rejects).
         mimeType: stringMember(part.fileData, "mimeType"),
+        ...signed,
       });
       // genai 2.24.0 FileData.displayName: resource-link has no name slot
       // (SPEC §2), so it rides a sibling provider-raw keyed by the wire path.
@@ -2794,7 +3073,7 @@ function driveAdkPart(
         });
       }
     } else {
-      carryUnmappableArm(a, messageId, "fileData", part.fileData);
+      carryUnmappableArm(a, messageId, "fileData", part.fileData, limit, signed);
     }
     return "";
   }
@@ -2838,12 +3117,23 @@ function driveAdkTopLevel(
   reserved: ReservedAskState,
   streamedTranscription: Map<string, string>,
   carriedModelVersion: Map<string, string>,
+  messageModel: () => string | undefined,
+  lastPlaces: { turnId: string; readonly byAuthor: Map<unknown, string> },
   turnClosed: boolean,
   afterTurn: boolean,
   addedSources: ReadonlyArray<{ id: string; index: number; chunk: JsonValue }>,
   carryErrorText: boolean,
-  limit: ReadLimit,
+  carryDocumentAddress: boolean,
+  personSays: (turnId: string, block: AgBlock) => void,
+  sentText: string | undefined,
+  limit: EventReader,
 ): void {
+  /** A question of ADK's: what a client gets now and what the paused close names is the same. */
+  const tellAsk = (turn: string, made: AgPausedAsk): void => {
+    const ask = publicAsk(made);
+    a.emit({ type: "hitl.ask", ...ask });
+    trackPendingAsk(pendingAsks, turn, ask);
+  };
   // Transcriptions (Live): ADK streams chunks (`finished: false`), then yields
   // a `finished: true` transcription whose text is the chunks joined
   // (utils/live_connection_utils.js, @google/adk 2.1.0). That aggregate is not
@@ -2867,11 +3157,9 @@ function driveAdkTopLevel(
     } else {
       streamedTranscription.set(key, (streamedTranscription.get(key) ?? "") + t.text);
     }
-    a.contentBlock(messageId, {
-      type: "text",
-      text: t.text,
-      _meta: { "agjson/transcription": { role, kind: "transcription" } },
-    });
+    const block: AgBlock = { type: "text", text: t.text, _meta: { "agjson/transcription": { role, kind: "transcription" } } };
+    if (role === "input") personSays(turnId, block);
+    else a.contentBlock(messageId, block);
   }
 
   // `interrupted` → turn.abort is closed in drive(), after this event's own
@@ -2928,7 +3216,7 @@ function driveAdkTopLevel(
     const gm = event.groundingMetadata;
     // chunkIndex rides where the id's number is not the chunk's own index.
     for (const { id, index, chunk } of addedSources) {
-      a.emit({ type: "source", sourceId: id, ...groundingSource(chunk), ...(id !== `grounding_${index}` ? { chunkIndex: index } : {}) });
+      a.emit({ type: "source", sourceId: id, ...groundingSource(chunk, carryDocumentAddress), ...(id !== `grounding_${index}` ? { chunkIndex: index } : {}) });
     }
     if (gm.searchEntryPoint?.renderedContent !== undefined) {
       a.emit({
@@ -2941,34 +3229,32 @@ function driveAdkTopLevel(
 
   // ── ADK pause family → hitl.ask (SPEC §8.0 item 26, draft.4; R&D item 6) ──
   // An ADK pause is a functionCall named adk_request_input,
-  // adk_request_credential or adk_request_confirmation. Each yields ONE ask:
-  // toolCallId = the reserved call's id (the id ADK accepts as the answer),
-  // resumeBinding "id", and the ORIGINAL tool-call id (when the call names
-  // one) in metadata.originalFunctionCallId. When items 12/18 surface the
+  // adk_request_credential or adk_request_confirmation, or a long-running
+  // get_user_choice. Each yields ONE ask. That of a confirmation or a credential
+  // names the call that waits (toolCallId), and in metadata.requestCallId the
+  // reserved call, under whose id ADK takes the answer. When items 12/18 surface the
   // same request (actions keyed by the original id), the reserved call's ask is
   // the one: the original id is recorded, and those loops skip it. On the real
   // engine the reserved call arrives before, or on the same event as, those
-  // actions. Deduped by id across the partial/aggregate re-send. The reserved
-  // call's own tool.start still opens (suppressing it is an unwalked decision).
+  // actions. Deduped by id across the partial/aggregate re-send.
   if (event.partial !== true) {
     for (const part of event.content?.parts ?? []) {
       const fc = part.functionCall;
       if (!isJsonObject(fc)) continue;
       const name = fc["name"];
-      if (name !== ADK_REQUEST_INPUT && name !== ADK_REQUEST_CREDENTIAL && name !== ADK_REQUEST_CONFIRMATION)
-        continue;
+      const args = isJsonObject(fc["args"]) ? fc["args"] : {};
       const callId = stringMember(fc, "id");
+      const chooses = name === ADK_USER_CHOICE && callId !== undefined && event.longRunningToolIds?.includes(callId) === true && Array.isArray(args["options"]) && args["options"].every((option) => typeof option === "string");
+      if (name !== ADK_REQUEST_INPUT && !asksAboutCall(name) && !chooses) continue;
       if (callId === undefined || callId.length === 0 || reserved.asked.has(callId)) continue;
       reserved.asked.add(callId);
-      const args = isJsonObject(fc["args"]) ? fc["args"] : {};
-      const { ask, originalId } = reservedCallAsk(name, callId, args);
+      const { ask, originalId } = reservedCallAsk(String(name), callId, args, limit);
       if (originalId !== undefined) {
         const originals = reserved.originalsByTurn.get(turnId) ?? new Set<string>();
         originals.add(originalId);
         reserved.originalsByTurn.set(turnId, originals);
       }
-      a.emit({ type: "hitl.ask", ...ask });
-      trackPendingAsk(pendingAsks, turnId, ask);
+      tellAsk(turnId, ask);
     }
   }
   const askedOriginals = reserved.originalsByTurn.get(turnId);
@@ -3002,8 +3288,7 @@ function driveAdkTopLevel(
           ...(view !== undefined ? { authConfig: view } : {}),
           metadata: { authConfig: scrubAdkAuthConfig(JsonValue.parse(authConfig)) },
         };
-        a.emit({ type: "hitl.ask", ...ask });
-        trackPendingAsk(pendingAsks, turnId, ask);
+        tellAsk(turnId, ask);
       }
     }
     if (actions.requestedToolConfirmations !== undefined) {
@@ -3020,17 +3305,20 @@ function driveAdkTopLevel(
           askId: `approval_${callId}`,
           kind: "approval",
           toolCallId: callId,
-          ...(conf.hint !== undefined ? { message: conf.hint } : {}),
+          ...(conf.hint !== undefined && !isAdkHint(conf.hint) ? { message: conf.hint } : {}),
           ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
         };
-        a.emit({ type: "hitl.ask", ...ask });
-        trackPendingAsk(pendingAsks, turnId, ask);
+        tellAsk(turnId, ask);
       }
     }
     // One state.delta per native state change, partial events included; see
-    // scrubStateMap for the entries it omits ({} when none remain).
-    if (actions.stateDelta !== undefined)
-      a.emit({ type: "state.delta", patch: scrubStateMap(actions.stateDelta) });
+    // scrubStateMap for the entries it omits. ADK gives every event a
+    // stateDelta, so one that is empty, or of which nothing remains, says
+    // nothing and is not sent (spec §8.0 item 28 (b)).
+    if (actions.stateDelta !== undefined) {
+      const patch = scrubStateMap(actions.stateDelta);
+      if (!isEmptyObject(patch)) a.emit({ type: "state.delta", patch });
+    }
 
     const unmappedActions: { [k: string]: JsonValue } = {};
     // ADK's createEventActions() gives EVERY event an empty artifactDelta
@@ -3057,7 +3345,9 @@ function driveAdkTopLevel(
     // 2.6.0: setModelResponse is the answer a model gave for the app's output
     // schema, and compaction a summary of earlier session events; both can hold
     // anything a session holds, so both take the node-data reduction.
-    if (actions.setModelResponse !== undefined) {
+    // The answer has its place in the turn's result (noteStructuredAnswer). No copy of it rides here when
+    // the event holds it as its text or as the tool's result, as ADK's two events do.
+    if (actions.setModelResponse !== undefined && !holdsAnswer(event, actions.setModelResponse)) {
       const carried = carryNodeValue(actions.setModelResponse);
       if (carried !== undefined) unmappedActions["setModelResponse"] = carried.value;
     }
@@ -3070,7 +3360,7 @@ function driveAdkTopLevel(
       if (carried !== undefined) unmappedActions["compaction"] = carried.value;
     }
     if (Object.keys(unmappedActions).length > 0) {
-      carryRaw(a, messageId, afterTurn, unmappedActions, carryErrorText, limit);
+      carryRaw(a, messageId, afterTurn, unmappedActions, limit);
     }
   }
 
@@ -3108,15 +3398,32 @@ function driveAdkTopLevel(
   // `_meta.timestamp` bare-key for `timestamp`) is a future spec-process
   // decision, not a mechanical carry.
   const unmappedEvent: { [k: string]: JsonValue } = {};
-  if (event.candidateIndex !== undefined) unmappedEvent["candidateIndex"] = event.candidateIndex;
-  if (event.branch !== undefined) unmappedEvent["branch"] = event.branch;
-  // A partial event carries modelVersion only when it differs from the value
-  // its turn last carried; any other event always does. @google/adk 2.7.0 puts
-  // it on every chunk of a streamed response, and the Live API's chunks had it
-  // before, so each chunk of a stream gained a block. A stream cut short still
-  // names its model, and chunks of two models that alternate each carry theirs.
-  if (event.modelVersion !== undefined && !((event.partial === true || turnClosed) && carriedModelVersion.get(turnId) === event.modelVersion)) {
-    unmappedEvent["modelVersion"] = event.modelVersion;
+  // Where in the run an event comes from. A Workflow and a ParallelAgent put it on every chunk of a
+  // streamed response, so a partial event carries it only when the last event of the same author in
+  // this turn had another. The author's text is in a text block of its own, so a reader still knows which
+  // place each chunk belongs to when the chunks of several agents alternate.
+  const place: { [k: string]: JsonValue } = {};
+  if (event.candidateIndex !== undefined) place["candidateIndex"] = event.candidateIndex;
+  if (event.branch !== undefined) place["branch"] = event.branch;
+  if (event.nodeInfo !== undefined) place["nodeInfo"] = JsonValue.parse(event.nodeInfo);
+  if (event.isolationScope !== undefined) place["isolationScope"] = JsonValue.parse(event.isolationScope);
+  const placeKey = canonicalJson(place);
+  if (lastPlaces.turnId !== turnId) {
+    lastPlaces.turnId = turnId;
+    lastPlaces.byAuthor.clear();
+  }
+  const newPlace = event.partial !== true || turnClosed || lastPlaces.byAuthor.get(event.author) !== placeKey;
+  lastPlaces.byAuthor.set(event.author, placeKey);
+  const carryPlace = (...members: string[]): void => {
+    for (const member of members) if (newPlace && place[member] !== undefined) unmappedEvent[member] = place[member];
+  };
+  carryPlace("candidateIndex", "branch");
+  // A message names the model of the event that opened it (modelNameOf), so only another name is carried
+  // here. For a partial event, only when it differs from the last one its message had: @google/adk 2.7.0
+  // puts the name on every chunk of a streamed response, and the Live API's chunks had it before.
+  if (event.modelVersion !== undefined) {
+    const last = carriedModelVersion.get(turnId);
+    if (event.modelVersion !== messageModel() && !((event.partial === true || turnClosed) && last === event.modelVersion)) unmappedEvent["modelVersion"] = event.modelVersion;
     carriedModelVersion.set(turnId, event.modelVersion);
   }
   if (event.interactionId !== undefined) unmappedEvent["interactionId"] = event.interactionId;
@@ -3151,16 +3458,15 @@ function driveAdkTopLevel(
   // NodeTool. It fires on every Workflow invoke (the e2e workflow capture
   // agent, observed offline on the real 2.1.0 engine). Present-checks
   // throughout (`route` may legitimately be `false`/`0`; `output` may be any
-  // JSON value incl. null); `nodeInfo` rides as a WHOLE object. `nodeInfo` is
+  // JSON value incl. null); `nodeInfo` rides above, as a WHOLE object. `nodeInfo` is
   // also READ by maybeCloseTurn's per-event gate and by isAdkPauseEnd.
-  if (event.output !== undefined) {
+  // An agent's step: ADK gives its whole answer again as the step's value, and says so in nodeInfo.
+  if (event.output !== undefined && !(event.nodeInfo?.messageAsOutput === true && typeof event.output === "string" && event.output === sentText)) {
     const carried = carryNodeValue(event.output);
     if (carried !== undefined) unmappedEvent["output"] = carried.value;
   }
   if (event.route !== undefined) unmappedEvent["route"] = JsonValue.parse(event.route);
-  if (event.nodeInfo !== undefined) unmappedEvent["nodeInfo"] = JsonValue.parse(event.nodeInfo);
-  if (event.isolationScope !== undefined)
-    unmappedEvent["isolationScope"] = JsonValue.parse(event.isolationScope);
+  carryPlace("nodeInfo", "isolationScope");
   if (event.citationMetadata !== undefined)
     unmappedEvent["citationMetadata"] = JsonValue.parse(event.citationMetadata);
   const groundingSupports = groundingSupportsCarry(event.groundingMetadata);
@@ -3185,7 +3491,7 @@ function driveAdkTopLevel(
   if ((message === undefined || message === null) && typeof pythonMessage === "string" && pythonMessage !== "")
     unmappedEvent["error_message"] = statementFor(event.errorCode, pythonMessage, event, carryErrorText) ?? REQUEST_FAILED;
   if (Object.keys(unmappedEvent).length > 0) {
-    carryRaw(a, messageId, afterTurn, unmappedEvent, carryErrorText, limit);
+    carryRaw(a, messageId, afterTurn, unmappedEvent, limit);
   }
 }
 
@@ -3199,7 +3505,7 @@ function driveAdkTopLevel(
 export const ACCEPTED_REVISIONS: readonly string[] = Object.freeze([AGJSON_VERSION]);
 
 /** Options for {@link createAdkNormalizer}. */
-export interface AdkNormalizerOptions {
+export interface AdkNormalizerOptions extends ToolViewOptions, GrantModeOptions {
   /**
    * Opt in to SPEC §8.0 host obligation 4 (draft.4): the host feeds
    * `{ type: "__host_complete__" }` after the ADK run returned NORMALLY (never
@@ -3253,12 +3559,32 @@ export interface AdkNormalizerOptions {
   carryErrorText?: boolean;
   /**
    * Send clients the text of a summary that ADK had a model write of a long conversation. By default they get only
-   * the sign that there was one, and the times it covers. Anything but `true` or `false` throws an
-   * `UnsupportedOptionError` here.
+   * the sign that there was one, and the times it covers.
+   */
+  carrySummary?: boolean;
+  /**
+   * Tell clients where a document that a search tool found is kept (`gs://…`, or the link of a page). By default they get
+   * its title and page number. Turn it on if your agent searches a public website and your clients show its links.
    *
    * @beta
    */
-  carrySummary?: boolean;
+  carryDocumentAddress?: boolean;
+  /**
+   * Send clients what this version can't read: an event that is none of ADK's, a result without a call id that matches no open call, a part of
+   * a kind it does not know, and an unknown member in a record of Google or ADK that goes out whole; less known forms of
+   * keys. By default none of it is sent, and a short notice tells what it was, why, and at most the name of its kind.
+   *
+   * @beta
+   */
+  carryOriginal?: boolean;
+  /**
+   * How many events that can't be read a very long run survives, a whole number from 0 to 16. Without it: 2. Each one
+   * costs about as much memory and time again as the package itself, once the run is past 5,000 events. A run shorter
+   * than that survives any number. Any other value throws an `UnsupportedOptionError` here.
+   *
+   * @beta
+   */
+  spares?: number;
   /**
    * The schema revision to emit for, when a client reads an older one: a value of
    * {@link ACCEPTED_REVISIONS}. Leave it out for this package's own schema. A value that is not
@@ -3269,12 +3595,20 @@ export interface AdkNormalizerOptions {
   target?: string;
 }
 
-/** The facet-local host-completion native (§8.0 host obligation 4). */
-export const ADK_HOST_COMPLETE_TYPE = "__host_complete__";
+/**
+ * The host-completion event (SPEC §8.0 host obligation 4): `{ type: "__host_complete__", result? }`. `result` is the
+ * structured answer of the run, when your app has checked one: it is the turn's result (`turn.done.outcome.result`), also
+ * in place of the one that ADK names.
+ */
+export const ADK_HOST_COMPLETE_TYPE = HOST_COMPLETE;
+
+/** What stands on the wire for a report of the host that is none by its form. It repeats nothing of it. */
+const MALFORMED_REPORT = "A report of the app could not be read.";
 
 /**
  * SPEC §8.0 host obligation 1: when the ADK runtime THROWS instead of ending
- * the stream (e.g. its LLM-call limit), the host catches it and pushes
+ * the stream (e.g. for a graph Workflow node's unrecovered error; its LLM-call
+ * limit is an in-band error instead), the host catches it and pushes
  * `{ type: "__host_error__", code, message, usage?, invocationId? }`. The
  * open turn closes `turn.error` with that code and message and the turn's
  * usage plus `usage`, which covers only work the stream did not report (so
@@ -3317,10 +3651,6 @@ function hostErrorOf(raw: unknown): AdkHostError | undefined {
   }
 }
 
-/** Exactly `{ type: "__host_complete__" }` (one key), as recorded by a capture harness. */
-function isHostCompleteNative(v: JsonValue): boolean {
-  return isJsonObject(v) && v["type"] === ADK_HOST_COMPLETE_TYPE && Object.keys(v).length === 1;
-}
 
 /**
  * The google-adk Normalizer: the inner, deterministic normalizer below wrapped
@@ -3364,7 +3694,7 @@ function isAbortSeal(event: AdkEvent): boolean {
 }
 
 /** A failure as the facet emits it. */
-type PublicFailure = { readonly code?: string; readonly message: string };
+type PublicFailure = { readonly code?: string; readonly message: string; readonly retriable?: true };
 
 /** An in-band invocation error as the facet emits it, and its native words. */
 type InBandError = PublicFailure & { /** What a repeat is recognised by: the words ADK gave, never emitted, or the statement that stands for them (items 35 and 36). */ readonly native: string };
@@ -3382,8 +3712,14 @@ function inBandErrorOf(event: AdkEvent, carry: boolean): InBandError | undefined
   if (typeof code !== "string" || typeof message !== "string") return undefined;
   const text = statementFor(code, message, event, carry) ?? message;
   const own = publicErrorCode(code);
-  return { ...(own !== undefined ? { code: own } : {}), message: text, native: isStatement(text) ? text : message };
+  return { ...(own !== undefined ? { code: own } : {}), message: text, native: isStatement(text) ? text : message, ...(canPass(code, message) ? { retriable: true } : {}) };
 }
+
+/** Whether a failure can pass by itself, by the HTTP status of the model's server: a limit on requests, an overload, a fault
+ *  there. ADK gives the status as the code, but not for a limit: that one has the code of an unknown error, and a text that
+ *  begins with ADK's own advice for it (models/google_llm.js, 2.7.0). */
+const canPass = (code: string, message: string): boolean => ["408", "429", "500", "502", "503", "504"].includes(code) || message.startsWith(ADK_LIMIT_ADVICE);
+const ADK_LIMIT_ADVICE = "\nOn how to mitigate this issue, please refer to:\n\nhttps://google.github.io/adk-docs/agents/models/google-gemini/#error-code-429-resource_exhausted\n";
 
 /** The previous event of one source, for item 35's SSE repeat: whether it
  *  carried `partial: false`, the in-band error it carried, its usage report,
@@ -3651,11 +3987,66 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // The per-invoke id stem, drawn ONCE here, OUTSIDE the inner, so a rebuild
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
-  const carry = checkCarryErrorText(options.carryErrorText);
-  const { carrySummary } = options;
-  if (carrySummary !== undefined && typeof carrySummary !== "boolean") throw new UnsupportedOptionError("carrySummary", "true or false");
-  const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent, errorMessages: carry });
-  return { push: (native) => inner.push(thrownErrorAsNative(carrySummary === true ? native : withoutSummary(native), carry)), flush: () => inner.flush() };
+  const { carryErrorText: carry, carrySummary } = checkCarryOptions(options); // the others of the family have nothing to carry here
+  const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent, errorMessages: carry, ...(options.spares !== undefined ? { spares: options.spares } : {}) });
+  const push = (native: unknown): AgEvent[] => inner.push(thrownErrorAsNative(carrySummary ? native : withoutSummary(native), carry));
+  // What the input converter reports stands before the run's first event, whose invocation it can't know: it waits
+  // for that event, so that it is part of the run's turn and not of one beside it.
+  let begun = false;
+  let reported: { [k: string]: unknown }[] = [];
+  const release = (invocationId?: string): AgEvent[] => {
+    begun = true;
+    const events = reported;
+    reported = [];
+    return events.flatMap((event) => push(invocationId === undefined ? event : { ...event, invocationId }));
+  };
+  const whole: Normalizer = {
+    push: (native) => {
+      if (!begun && isReported(native)) {
+        // A copy that can be read safely: the app's own object could throw later, or say something else by then.
+        const kept = copyToKeep(native, carry);
+        if (isReported(kept)) {
+          reported.push(kept);
+          return [];
+        }
+      }
+      // What is not of the run, as a question that the app reports, says nothing about when it begins.
+      if (!begun && !isOfRun(native)) return push(native);
+      if (reported.length === 0) {
+        begun = true;
+        return push(native);
+      }
+      return [...release(invocationOf(native)), ...push(native)];
+    },
+    flush: () => [...release(), ...inner.flush()],
+  };
+  const asked = new Map<string, string>(); // the tool of each call that ADK asks about: the call itself can stand in an earlier run
+  const readAsked = (native: unknown): void => {
+    for (const [id, name] of toolsAskedAbout(native)) asked.set(id, name);
+  };
+  const withModes = (viewed: Normalizer): Normalizer => {
+    const made = withGrantModes(viewed, options, (id) => {
+      const name = asked.get(id);
+      return name === undefined ? undefined : { name };
+    });
+    if (made === viewed) return viewed;
+    return { push: (native) => (readAsked(native), made.push(native)), flush: () => made.flush() };
+  };
+  if (options.toolView === undefined) return withModes(withToolViews(whole, options));
+  const tools = new Map<string, string | undefined>(); // of the results that this push gives out
+  const viewed = withToolViews(whole, options, (id) => {
+    const name = tools.get(id);
+    return name === undefined ? undefined : { name };
+  });
+  return withModes({
+    push: (native) => {
+      for (const [id, name] of toolsOfResults(native)) if (!tools.has(id)) tools.set(id, name); // the card shows the first of two results
+      const events = viewed.push(native);
+      if (reported.length === 0) tools.clear();
+      return events;
+    },
+    flush: () => viewed.flush(),
+  });
 }
 
 /** A caught Error as a plain native: its message is what the runtime said, not a
@@ -3730,9 +4121,55 @@ function mintInvokeNonce(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** How many closed turns the facet still knows, for an event of theirs that comes late. */
+const TURNS_KEPT = 64;
+/** How many ids of messages it knows. The ids of calls stay for the whole run: a second result can come at any time. */
+const IDS_KEPT = 4096;
+
+/** Drops the oldest entries of a Map or Set, so that no more than `limit` stay. */
+function keepLatest(kept: { readonly size: number; keys(): Iterable<string>; delete(key: string): boolean }, limit: number): void {
+  for (const oldest of kept.keys()) {
+    if (kept.size <= limit) return;
+    kept.delete(oldest);
+  }
+}
+
+/** The stream's events, with each block of the agent in the message where it belongs: see `landing`. */
+class AgentAssembler extends StreamAssembler {
+  /** The message a new block goes into, by the one that its event was given. */
+  landing: (messageId: string) => string = (messageId) => messageId;
+  override textStart(id: string, messageId: string, ...more: DropTwo<StreamAssembler["textStart"]>): void {
+    super.textStart(id, this.landing(messageId), ...more);
+  }
+  override textDelta(id: string, messageId: string, ...more: DropTwo<StreamAssembler["textDelta"]>): void {
+    super.textDelta(id, this.landing(messageId), ...more);
+  }
+  override textEnd(id: string, messageId: string, ...more: DropTwo<StreamAssembler["textEnd"]>): void {
+    super.textEnd(id, this.landing(messageId), ...more);
+  }
+  override reasoningStart(id: string, messageId: string, ...more: DropTwo<StreamAssembler["reasoningStart"]>): void {
+    super.reasoningStart(id, this.landing(messageId), ...more);
+  }
+  override reasoningDelta(id: string, messageId: string, ...more: DropTwo<StreamAssembler["reasoningDelta"]>): void {
+    super.reasoningDelta(id, this.landing(messageId), ...more);
+  }
+  override reasoningEnd(id: string, messageId: string, ...more: DropTwo<StreamAssembler["reasoningEnd"]>): void {
+    super.reasoningEnd(id, this.landing(messageId), ...more);
+  }
+  override contentBlock(messageId: string, ...more: DropOne<StreamAssembler["contentBlock"]>): void {
+    super.contentBlock(this.landing(messageId), ...more);
+  }
+  /** A block of a person's own message. */
+  personBlock(messageId: string, block: AgBlock): void {
+    super.contentBlock(messageId, block);
+  }
+}
+type DropOne<F extends (...args: never[]) => unknown> = Parameters<F> extends [unknown, ...infer Rest] ? Rest : never;
+type DropTwo<F extends (...args: never[]) => unknown> = Parameters<F> extends [unknown, unknown, ...infer Rest] ? Rest : never;
+
 function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: string): Normalizer {
   const hostCompletion = options.hostCompletion === true;
-  const a = new StreamAssembler();
+  const a = new AgentAssembler();
   const threadId = options.threadId ?? "google";
   // §8.3 per-instance accumulator (replaces the module-level streamedText Map),
   // keyed by aggregateWindowKey (turn + source):
@@ -3783,8 +4220,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const lastInteractionsEvent = new Map<string, string>();
   // Per turn and role: the transcription chunks streamed so far (see driveAdkTopLevel).
   const streamedTranscription = new Map<string, string>();
-  // Per turn: the modelVersion last carried (see driveAdkTopLevel).
+  // Per turn: the last modelVersion of its open message (see driveAdkTopLevel).
   const carriedModelVersion = new Map<string, string>();
+  // Where in the run each author's last event came from, for one turn only.
+  const lastPlaces = { turnId: "", byAuthor: new Map<unknown, string>() };
   // Per turn: the Live usage reports' modality details, one entry per report.
   const usageDetailsByTurn = new Map<string, JsonValue[]>();
   const openTurns = new Set<string>();
@@ -3829,6 +4268,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // (the is_final_response aggregate); the `flush()` truncation path never
   // reads it — see the comment there.
   const pendingAsks = new Map<string, AgPausedAsk[]>();
+  const heldResponses: HeldResponses = new Map();
+  let flushing = false;
   // Pause-family bookkeeping (item 26): reserved-call ids already asked, and the
   // original tool-call ids their asks cover, per turn.
   const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map() };
@@ -3842,7 +4283,13 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const finalWhileAsking = new Set<string>();
   const askingAuthors = new Map<string, Set<string | undefined>>();
   const finalOfPausingAgent = (turnId: string, event: AdkEvent): boolean =>
-    (pendingAsks.get(turnId)?.length ?? 0) > 0 && askingAuthors.get(turnId)?.has(event.author) === true;
+    (pendingAsks.get(turnId)?.length ?? 0) > 0 && (askingAuthors.get(turnId)?.has(event.author) === true || hostAsked.has(turnId));
+  // Turns with a question that the host reported: no agent asked it, so any final response while it is open ends the pause.
+  const hostAsked = new Set<string>();
+  /** The ids of those questions, as many as MOST_ASK_IDS says. */
+  const askedByHost = new Set<string>();
+  /** The turns that questions opened and no event of a run has gone into. The value: whether the run's first event does. */
+  const askTurns = new Map<string, boolean>();
   // Live barge-ins (`interrupted: true`, ADK's live aggregator) awaiting their
   // close. An interrupt on a PARTIAL text event is followed by ADK's full-text
   // aggregate of the same model turn (utils/live_connection_utils.js:175-178),
@@ -3868,6 +4315,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // than landing after its terminal (spec §8.0: framework content that
   // arrives after a terminal opens a new turn).
   const successClosed = new Set<string>();
+  // Turns that closed on the app's word that the run returned: ADK's abort seal says nothing about them any more.
+  const hostCompleted = new Set<string>();
+  // Turns of a run that the app stopped, that failed, or that ADK's abort seal closed. What still comes of such a run opens
+  // and closes nothing: the turn takes no block after its terminal, and a new one would show an answer after the stop.
+  const stoppedTurns = new Map<string, { /** The app has heard that something came. */ told: boolean }>();
   // The open turns that have had the `error` event about something the package does
   // not know in an ADK event (see unknown-native.ts), which each turn has at
   // most once, and whether one was emitted since the last turn opened, for an
@@ -3885,7 +4337,13 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // close waits for the invocation's end (maybeCloseTurn).
   const pauseEnded = new Set<string>();
   const pendingLongRunning = new Map<string, Set<string>>();
+  /** The event of a turn's last long-running call, when its finish reason says more than an ordinary end. */
+  const finalCall = new Map<string, AdkEvent>();
   const assembledToolCalls = new Set<string>(); // FC dedup across partial/aggregate (Task 3)
+  const streamsCall = new Set<string>();
+  // The last answer, and its value when it is a structured one: see noteStructuredAnswer.
+  let lastAnswer: { readonly turnId: string; readonly branch: readonly string[]; readonly value: JsonValue | undefined; readonly beside: boolean } | undefined;
+  const answeredToolCalls = new Set<string>(); // calls whose result this invoke has sent (INV-BLOCK)
   // Null-id call mint state (audit M47) — per-invoke ordinal counter + the
   // content/name correlation maps; lives exactly as long as this Normalizer
   // instance (one invoke, per §8.0's lifetime rule).
@@ -3900,6 +4358,16 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // Per window: its thinking blocks, for a signature only the repeat holds.
   const thoughtBlocks = new Map<string, StreamBlock[]>();
   const sealedMessages = new Set<string>();
+  /** The open message of a person, by turn, and how many a turn has had. */
+  const personsMessage = new Map<string, string>();
+  const personsMessages = new Map<string, number>();
+  /** The open turns without a message of the agent: a person spoke first, or a result of an earlier run's call came first
+   *  (spec §5.0 INV-XINV). The agent's message opens with its first block. */
+  const unopened = new Set<string>();
+  /** A message of the agent that a person's message followed, while an event still names it → its turn. */
+  const movedTo = new Map<string, string>();
+  /** The event that is read now. */
+  let driven: AdkEvent | undefined;
   // Each turn's latest message (ensureOpen).
   const messageByTurn = new Map<string, TurnMessage>();
   // The author whose streamed text a turn is in the middle of (ensureOpen).
@@ -3908,6 +4376,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const groundingByTurn = new Map<string, GroundingSources>();
   // How failures go out, and the last texts that were replaced.
   const failures: FailureRules = { carry: checkCarryErrorText(options.carryErrorText), known: new Map() };
+  const { carryOriginal, carryDocumentAddress } = checkCarryOptions(options);
+  const readerOf = eventReaders(failures.carry, carryOriginal, (notice) => a.emitExt("google", "unparsed", notice));
   const toolCallMint: ToolCallMintState = {
     nextOrdinal: 0,
     openWindowCounts: new Map<string, Map<string, number>>(),
@@ -3920,9 +4390,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  a further part of one event (`apart`), and a
    *  remote agent's progress text, which ADK's A2A relay sends one whole message
    *  at a time. */
-  function streamChunk(key: string, messageId: string, kind: "text" | "reasoning", text: string, signature: string | undefined, remoteTaskState: string | undefined, citations?: AgCitation[], apart = false): void {
+  function streamChunk(key: string, given: string, kind: "text" | "reasoning", text: string, signature: string | undefined, remoteTaskState: string | undefined, citations?: AgCitation[], apart = false): void {
     const signed = typeof signature === "string" && signature.length > 0 ? signature : undefined;
     let block = streamBlocks.get(key);
+    const says = text !== "" || signed !== undefined || citations !== undefined;
+    const messageId = says ? a.landing(given) : given;
+    if (messageId !== given) block = streamBlocks.get(key);
     if (block !== undefined && (apart || block.finished || block.kind !== kind || block.messageId !== messageId || block.remoteTaskState !== remoteTaskState || (signed !== undefined && block.signature !== undefined && block.signature !== signed))) {
       endStreamBlock(key);
       block = undefined;
@@ -4010,10 +4483,57 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   }
 
   /** Close a turn's message, after the blocks still streaming into it. */
+  /** Close what a turn has open: the person's message, then the agent's, which has the usage. */
+  function closeMessages(turnId: string, usage?: AgUsage): void {
+    if (unopened.has(turnId) && usage !== undefined) openAgentMessage(turnId, driven); // a count of tokens is the agent's
+    closePersonsMessage(turnId);
+    if (!unopened.delete(turnId)) closeMessageOf(messageOf(turnId), usage);
+  }
+  function closePersonsMessage(turnId: string): void {
+    const id = personsMessage.get(turnId);
+    if (id === undefined) return;
+    personsMessage.delete(turnId);
+    a.closeMessage(id);
+  }
+
+  /** What a person said in a Live session goes into a message of the person (spec §2, the transcription mark). The agent's
+   *  message stays open beside it for its count of tokens, and takes no further block: what the agent says next opens a new
+   *  one (landing). */
+  function personSays(turnId: string, block: AgBlock): void {
+    let id = personsMessage.get(turnId);
+    if (id === undefined) {
+      const before = messageByTurn.get(turnId);
+      if (before !== undefined) for (const [key, one] of [...streamBlocks]) if (one.messageId === before.id) endStreamBlock(key);
+      const count = (personsMessages.get(turnId) ?? 0) + 1;
+      personsMessages.set(turnId, count);
+      id = `msg_${turnId}_u${count}`;
+      personsMessage.set(turnId, id);
+      a.openMessage({ id, role: "user", turnId, threadId });
+    }
+    a.personBlock(id, block);
+  }
+
+  /** The agent's message that takes a block given for `messageId`. While a person's message is open, the agent's is one from
+   *  before it, or none yet: so the person's ends here, and a new message of the agent opens. */
+  a.landing = (messageId) => {
+    if (personsMessage.size === 0 && unopened.size === 0 && movedTo.size === 0) return messageId;
+    const moved = movedTo.get(messageId);
+    const turnId = moved ?? [...personsMessage.keys(), ...unopened].find((turn) => messageOf(turn) === messageId);
+    if (turnId === undefined) return messageId;
+    if (personsMessage.has(turnId) || unopened.has(turnId)) {
+      const before = messageByTurn.get(turnId)?.id;
+      closePersonsMessage(turnId);
+      if (before !== undefined) closeMessageOf(before);
+      openAgentMessage(turnId, driven);
+      if (messageOf(turnId) !== messageId) movedTo.set(messageId, turnId);
+    }
+    return messageOf(turnId);
+  };
+
   function closeMessageOf(messageId: string, usage?: AgUsage): void {
     for (const [key, block] of [...streamBlocks]) if (block.messageId === messageId) endStreamBlock(key);
     a.closeMessage(messageId, usage);
-    sealedMessages.add(messageId);
+    keepLatest(sealedMessages.add(messageId), IDS_KEPT);
   }
 
   /** The turn's message an event's content lands in, opening the turn and the
@@ -4029,7 +4549,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *    A2A relay repeats a branch's text without the branch: an author seen on a
    *    branch stays in that message. */
   function ensureOpen(turnId: string, event?: AdkEvent): string {
-    const author = typeof event?.author === "string" && event.author !== "" && event.author !== "user" ? event.author : undefined;
+    const author = agentOf(event);
     const onBranch = typeof event?.branch === "string" && event.branch !== "";
     // A Live transcription of the agent's speech is content too.
     const speaks = author !== undefined && ((event?.content?.parts ?? []).length > 0 || typeof event?.outputTranscription?.text === "string" || event?.isCompacted === true);
@@ -4041,9 +4561,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     else if (interrupted === author) streamingAuthor.delete(turnId);
     const current = messageByTurn.get(turnId);
     if (current === undefined) {
-      openTurns.add(turnId);
-      unknownSignalledOutside = false;
-      a.openTurn(turnId, threadId);
+      if (closedTurns.has(turnId)) return messageOf(turnId); // it ended without a message of the agent, and gets none now
+      if (!unopened.has(turnId)) {
+        openTurns.add(turnId);
+        unknownSignalledOutside = false;
+        forgetOldTurns();
+        a.openTurn(turnId, threadId);
+        for (const result of resultsToTell.splice(0)) tellResult(turnId, result);
+      }
+      // Nothing of the agent's yet: its message opens with its first block.
+      if (event !== undefined && (isPersonsSpeech(event) || holdsEarlierResults(event) || personsMessage.has(turnId))) {
+        unopened.add(turnId);
+        return messageOf(turnId);
+      }
     } else {
       if (author === undefined || !speaks || closedTurns.has(turnId)) return current.id;
       if (onBranch && current.branchAuthors !== undefined) {
@@ -4051,16 +4581,37 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         return current.id;
       }
       if (current.branchAuthors !== undefined ? current.branchAuthors.has(author) : !onBranch && current.author === author) return current.id;
+      closePersonsMessage(turnId);
       closeMessageOf(current.id);
     }
+    return openAgentMessage(turnId, event, interrupted);
+  }
+
+  /** Whether an event holds nothing but results of calls that an earlier run opened: each is a message of its own. */
+  function holdsEarlierResults(event: AdkEvent): boolean {
+    const parts = event.content?.parts ?? [];
+    return parts.length > 0 && parts.every((part) => {
+      const id = stringMember(part.functionResponse, "id");
+      return id !== undefined && id !== "" && !assembledToolCalls.has(id);
+    });
+  }
+
+  /** Open the turn's next message of the agent. `interrupted`: the agent that was still streaming. */
+  function openAgentMessage(turnId: string, event?: AdkEvent, interrupted?: string): string {
+    unopened.delete(turnId);
+    const author = agentOf(event);
+    const onBranch = typeof event?.branch === "string" && event.branch !== "";
+    const current = messageByTurn.get(turnId);
     // An agent that speaks while another is still streaming runs beside it, also
     // where ADK sets no branch.
     const beside = current !== undefined && !onBranch && interrupted !== undefined && interrupted !== author;
     const shared = onBranch || beside;
     const count = (current?.count ?? 0) + 1;
     const id = count === 1 ? `msg_${turnId}` : `msg_${turnId}_m${count}`;
-    messageByTurn.set(turnId, { id, count, author, branchAuthors: shared ? new Set([author, beside ? interrupted : undefined].filter((name) => name !== undefined)) : undefined });
-    a.openMessage({ id, role: "assistant", turnId, threadId, ...(author !== undefined && !shared ? { agentName: author } : {}) });
+    const model = shared ? undefined : modelNameOf(event); // a shared message can hold the text of several models
+    carriedModelVersion.delete(turnId); // a name that comes later in a message without one is carried
+    messageByTurn.set(turnId, { id, count, author, branchAuthors: shared ? new Set([author, beside ? interrupted : undefined].filter((name) => name !== undefined)) : undefined, model });
+    a.openMessage({ id, role: "assistant", turnId, threadId, ...(model !== undefined ? { model } : {}), ...(author !== undefined && !shared ? { agentName: author } : {}) });
     return id;
   }
 
@@ -4156,28 +4707,104 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     closeOnFinalResponse(event, turnId, messageId);
   }
 
+  /** What a turn waits for: its open questions, and, when the run has returned, the calls that ADK left to its caller (spec
+   *  §8.0 item 49). A call that a question is about is not named again. `undefined`: nothing. */
+  function pausedOutcome(turnId: string): Extract<AgOutcome, { type: "paused" }> | undefined {
+    const asks = pendingAsks.get(turnId) ?? [];
+    const named = new Set(asks.flatMap((ask) => [ask.toolCallId, requestIdOf(ask)]));
+    const left = hostCompleted.has(turnId) ? [...(pendingLongRunning.get(turnId) ?? [])] : [];
+    const openCalls = left.filter((toolCallId) => assembledToolCalls.has(toolCallId) && !answeredToolCalls.has(toolCallId) && !named.has(toolCallId)).map((toolCallId) => ({ toolCallId }));
+    if (asks.length === 0 && openCalls.length === 0) return undefined;
+    return { type: "paused", asks, ...(openCalls.length > 0 ? { openCalls } : {}) };
+  }
+
   /** The paused close at the invocation's end. A final response stashed while
    *  the asks were pending closes as it would have on arrival (paused, with its
    *  safety and lossy-finish carries); otherwise a plain paused close. */
   function closePaused(turnId: string, messageId: string, asks: AgPausedAsk[]): void {
+    successClosed.add(turnId); // the run that goes on after the answer has the same invocation: it gets a turn of its own
     const stashed = deferredClose.get(turnId);
     if (stashed !== undefined) {
       closeOnFinalResponse(stashed, turnId, messageId);
       return;
     }
-    markClosed(turnId);
+    // ADK takes the event of a long-running call for the agent's final response. A reason that says more than an ordinary
+    // end stays then too (item 26).
+    const ofCall = finalCall.get(turnId);
+    if (ofCall !== undefined) {
+      closeOnFinalResponse(ofCall, turnId, messageId);
+      return;
+    }
+    markClosed(turnId, true);
     const usage = usageOf(turnId);
-    closeMessageOf(messageOf(turnId));
+    closeMessages(turnId);
     a.closeTurnDone(turnId, {
-      outcome: { type: "paused", asks },
+      outcome: pausedOutcome(turnId) ?? { type: "paused", asks },
       finishReason: "paused",
       ...(usage !== undefined ? { usage } : {}),
     });
   }
 
-  function markClosed(turnId: string): void {
+  /** Everything that is kept under a turn's id, or under a source of it (aggregateWindowKey). */
+  const perTurn: ReadonlyArray<{ keys(): Iterable<string>; delete(key: string): boolean }> = [
+    streamedText, liveReportsOnly, pendingUsageDetails, heldByLiveRecord, heldByStateRecord, adkAggregation, streamedTranscription, carriedModelVersion,
+    usageDetailsByTurn, openTurns, closedTurns, usageByTurn, usageReportsByTurn, firstInBandError, openCallReport, streamEnded, heldText, previousBySource,
+    lastReport, inBandErrorsBySource, pendingAsks, heldResponses, deferredClose, finalWhileAsking, askingAuthors, hostAsked, askTurns, interruptPending, interruptClosed, successClosed, hostCompleted, stoppedTurns,
+    unknownSignalled, awaitingReply, pauseEnded, pendingLongRunning, finalCall, streamsCall, streamBlocks, streamedThoughts, placedCitations, thoughtBlocks, messageByTurn, personsMessage, personsMessages, unopened,
+    streamingAuthor, groundingByTurn, toolCallMint.openWindowCounts, reserved.originalsByTurn,
+  ];
+
+  /** A Live session is one run with a turn for each answer, for as long as it lasts. So when a turn opens, what
+   *  the facet keeps of the turns that closed long before goes: the frameworks repeat an event soon after a close,
+   *  not many turns later. An event for a forgotten turn opens a new one, with an id of its own. */
+  function forgetOldTurns(): void {
+    for (const turnId of closedTurns) {
+      if (closedTurns.size <= TURNS_KEPT) return;
+      const base = turnId.replace(/_g\d+$/, "");
+      const key = generationOf.has(base) ? base : turnId;
+      const generation = generationOf.get(key) ?? 0;
+      if (turnId === (generation === 0 ? key : `${key}_g${generation}`)) keepLatest(generationOf.set(key, generation + 1), IDS_KEPT);
+      const source = `${JSON.stringify([turnId]).slice(0, -1)},`; // how aggregateWindowKey begins
+      for (const kept of perTurn) for (const name of [...kept.keys()]) if (name === turnId || name.startsWith(source)) kept.delete(name);
+    }
+  }
+
+  /** Let the held responses of a turn go out, each as its call's one result. Those of calls that an open ask is
+   *  about stay held, except where the turn closes and does not pause: `all`. */
+  function releaseHeld(turnId: string, all: boolean, source?: string): void {
+    const held = heldResponses.get(turnId);
+    if (held === undefined) return;
+    const asked = new Set((all ? [] : (pendingAsks.get(turnId) ?? [])).flatMap((ask) => [ask.toolCallId]));
+    for (const [callId, response] of [...held]) {
+      if (asked.has(callId) || (source !== undefined && response.source !== source)) continue;
+      held.delete(callId);
+      response.emit();
+    }
+  }
+
+  /** Every terminal of a turn passes here first, so no call that waits is left without a result under it: only a
+   *  paused close that lists the call's ask leaves it open. flush() gives out no result (spec INV-FLUSH). */
+  function markClosed(turnId: string, paused = false): void {
+    if (!flushing) releaseHeld(turnId, !paused);
+    heldResponses.delete(turnId);
     closedTurns.add(turnId);
     unknownSignalled.delete(turnId);
+    interruptPending.delete(turnId); // a turn gets one terminal
+  }
+
+  /** What is left of an event for a turn that ended because its run was stopped or failed: its state and its other records.
+   *  Of the rest the app hears once that it came. ADK's seal of an aborted run says what the turn's end says. */
+  function afterStop(event: AdkEvent, turnId: string): AdkEvent {
+    const before = stoppedTurns.get(turnId);
+    if (before === undefined) return event;
+    const { content, inputTranscription, outputTranscription, output, interrupted, turnComplete, finishReason, actions, ...rest } = event;
+    const { requestedAuthConfigs, requestedToolConfirmations, ...others } = actions ?? {};
+    const lost = needsTurn({ content, inputTranscription, outputTranscription, output, actions: { requestedAuthConfigs, requestedToolConfirmations } } as AdkEvent);
+    if (lost && !before.told && !isAbortSeal(event)) {
+      before.told = true;
+      a.emitExt("google", "unparsed", unreadNotice({ unit: "event", reason: "unplaced" }, { carryOriginal: false, carryErrorText: false }));
+    }
+    return { ...rest, ...(isAbortSeal(event) ? { errorCode: undefined, errorMessage: undefined } : {}), ...(actions !== undefined ? { actions: others } : {}) };
   }
 
   /** Say on the wire that something of an event was left out, for its type or
@@ -4192,11 +4819,35 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     emitUnknownNative(a, turnId);
   }
 
+  /** The structured answer ADK names itself, `actions.setModelResponse`: the value a model gave for the
+   *  agent's output schema (@google/adk 2.6.0, an agent with a schema and tools). An answer that comes
+   *  after it, as a next agent's does, is the turn's instead. Agents side by side, on branches of their
+   *  own, give the turn no one answer: which of them ends last says nothing. */
+  function noteStructuredAnswer(turnId: string, event: AdkEvent): void {
+    if (event.partial === true) return;
+    const named = event.actions?.setModelResponse;
+    const value = named === undefined || named === null ? undefined : carryNodeValue(named)?.value;
+    if (value === undefined && !(event.content?.parts ?? []).some((part) => part.thought !== true && typeof part.text === "string" && part.text !== "")) return;
+    const branch = typeof event.branch === "string" && event.branch !== "" ? event.branch.split(".") : [];
+    const before = lastAnswer?.turnId === turnId ? lastAnswer : undefined;
+    const shared = before === undefined ? branch : commonStart(before.branch, branch);
+    // On a branch beside the last answer's: from here to the end of both, none counts.
+    if (before !== undefined && shared.length < branch.length && (before.beside || shared.length < before.branch.length)) lastAnswer = { turnId, branch: shared, value: undefined, beside: true };
+    else lastAnswer = { turnId, branch, value, beside: false };
+  }
+  /** A success, with the structured answer as its result when ADK or the app named one. */
+  function successOf(turnId: string): { type: "success"; result?: JsonValue } {
+    if (lastAnswer?.turnId !== turnId) return { type: "success" };
+    const { value } = lastAnswer;
+    lastAnswer = undefined;
+    return value !== undefined ? { type: "success", result: value } : { type: "success" };
+  }
+
   /** The close on a final response: lossy-finish metadata, message.end, then
    *  turn.done (paused when asks are pending, else success). An in-band
    *  invocation error never reaches it (spec §8.0 item 35). */
   function closeOnFinalResponse(event: AdkEvent, turnId: string, messageId: string): void {
-    markClosed(turnId);
+    markClosed(turnId, pausedOutcome(turnId) !== undefined);
     const nativeFinish = event.finishReason ?? event.errorCode;
     const finish = resolveFinishReason(nativeFinish);
     // A finish reason rides whole, less known forms of keys. An error code in its
@@ -4214,6 +4865,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // closes — gains noise. Runs exactly once per turn (real-close path,
     // closedTurns-guarded), never on partials.
     if (rawFinish !== undefined && finish.lossy) {
+      if (unopened.has(turnId)) openAgentMessage(turnId, event);
       a.emit({
         type: "message.metadata",
         messageId,
@@ -4222,7 +4874,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         },
       });
     }
-    closeMessageOf(messageOf(turnId));
+    closeMessages(turnId);
     // The turn's accrued usage rides its terminal.
     const usage = usageOf(turnId, event.usageMetadata);
     // SPEC §4's safety_blocked conformance note: a safety_blocked close
@@ -4241,10 +4893,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // unresolved requests the turn is parked on, never a fabricated success
     // (SPEC §8 items 12 + 18). A paused close carries finishReason "paused"
     // (the HITL value), the same as the pause-end close above.
-    const asks = pendingAsks.get(turnId);
-    const paused = asks !== undefined && asks.length > 0;
+    // A reason that says more, such as a cut or a refusal, stays also then (§8.0 item 26).
+    const outcome = pausedOutcome(turnId);
+    const paused = outcome !== undefined && (nativeFinish === undefined || finish.value === "stop" || finish.value === "tool_call");
     a.closeTurnDone(turnId, {
-      outcome: paused ? { type: "paused", asks } : { type: "success" },
+      outcome: outcome ?? successOf(turnId),
       finishReason: paused ? "paused" : finish.value,
       // draft.4 (SPEC.md:941, §10 item 23): a lossy mapping carries the
       // native value verbatim in turn.done.finishReasonRaw. That is the value
@@ -4299,6 +4952,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *    text that was already streaming when the previous event came;
    *  - both have the same prompt count (the initial one, where Gemini reports a
    *    later prompt too), and the output count has not gone down.
+   *  A call that ends with no content reports twice too (emptyEnd).
    *  Anything else counts on its own. An event ADK's A2A relay forwards has no
    *  finishReason and is never split, so it replaces none and is replaced by none. */
   function countReport(event: AdkEvent, usage: NonNullable<AdkEvent["usageMetadata"]>, turnId: string, sourceKey: string): number {
@@ -4314,12 +4968,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       output: (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0),
       unfinished: event.partial === false && kind !== "none" && event.finishReason === undefined && !streamEnded.has(sourceKey),
       split: event.partial === false && !isRelayedEvent(event),
+      emptyEnd: event.partial === undefined && kind === "none" && event.finishReason !== undefined && !isRelayedEvent(event) ? endKey(event) : undefined,
       holdsText: kind !== "text" && heldText.has(sourceKey),
       chunksSince: false,
     };
     streamEnded.delete(sourceKey);
     if (kind === "text") heldText.delete(sourceKey);
-    const sameCall = slotBefore !== undefined && continuesCall(slotBefore, report);
+    const closes = slotBefore?.emptyEnd !== undefined && slotBefore.turnId === turnId && !slotBefore.chunksSince && report.split && slotBefore.emptyEnd === endKey(event);
+    const sameCall = slotBefore !== undefined && (closes || continuesCall(slotBefore, report));
     if (sameCall) replaceUsage(turnId, slotBefore.slot, usage);
     const slot = sameCall ? slotBefore.slot : countUsage(turnId, usage);
     openCallReport.set(sourceKey, { ...report, slot });
@@ -4363,7 +5019,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           }
         }
       } else if (!isRelayRepeat(event, record, earlier)) {
-        a.emit({ type: "error", turnId, ...(error.code !== undefined ? { code: error.code } : {}), message: error.message });
+        a.emit({ type: "error", turnId, ...(error.code !== undefined ? { code: error.code } : {}), message: error.message, ...(error.retriable === true ? { retriable: true } : {}) });
         if (!firstInBandError.has(turnId)) firstInBandError.set(turnId, error);
         if (counting && event.usageMetadata !== undefined) usageSlot = countReport(event, event.usageMetadata, turnId, sourceKey);
       }
@@ -4379,13 +5035,18 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     return (pendingAsks.get(turnId)?.length ?? 0) > 0 && (pauseEnded.has(turnId) || finalWhileAsking.has(turnId));
   }
 
+  /** The same where a question of ADK's own is open. A run that failed while only the app's questions were open ends as failed,
+   *  in one turn: the app knows of its question (spec §8.0 host obligation 12). */
+  const pausedByAdk = (turnId: string): boolean => pauseSignalled(turnId) && (pendingAsks.get(turnId) ?? []).some(({ askId }) => !askedByHost.has(askId));
+
   /** Spec §8.0 item 35 at the invocation's end: the one turn.error of a turn
    *  whose invocation met an invocation error, with the given code and message
    *  and the turn's accumulated usage. */
   function closeInvocationError(turnId: string, error: PublicFailure, usage: AgUsage | undefined): void {
     markClosed(turnId);
-    closeMessageOf(messageOf(turnId));
-    a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
+    stoppedTurns.set(turnId, { told: false });
+    closeMessages(turnId);
+    a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(error.retriable === true ? { retriable: true } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
   /** Spec §8.0 item 26 with an invocation error: after the paused close, the
@@ -4396,8 +5057,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const turnId = `${pausedTurnId}_error`;
     const messageId = ensureOpen(turnId);
     markClosed(turnId);
-    closeMessageOf(messageOf(turnId));
-    a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(usage !== undefined ? { usage } : {}) });
+    closeMessages(turnId);
+    a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(error.retriable === true ? { retriable: true } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
   /** Host obligation 4 bookkeeping: a call named in longRunningToolIds is
@@ -4412,21 +5073,32 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (responseId !== undefined) pending.delete(responseId);
     }
     pendingLongRunning.set(turnId, pending);
+    if (longRunningIds.length > 0 && event.partial !== true) {
+      if (!["stop", "tool_call"].includes(mapFinishReason(event.finishReason))) finalCall.set(turnId, event);
+      else finalCall.delete(turnId);
+    }
   }
 
   /** The host-completion event (SPEC §8.0 host obligation 4): the run returned
    *  normally. Each still-open turn closes from push(): paused when an ask is
-   *  pending; left to flush() when a non-HITL long-running call is unanswered;
+   *  pending or a long-running call has no result, which is the caller's then;
    *  otherwise success (the stashed final response's close, or a plain success
    *  close with the accumulated usage when the run ended on a non-final event,
    *  e.g. a completed Workflow). */
-  function hostComplete(): void {
+  function hostComplete(result: JsonValue | undefined): void {
+    const last = [...openTurns].filter((turnId) => !closedTurns.has(turnId)).at(-1);
+    if (result !== undefined && last !== undefined) lastAnswer = { turnId: last, branch: [], value: result, beside: false };
     for (const turnId of [...openTurns]) {
       if (closedTurns.has(turnId)) continue;
       if (interruptPending.has(turnId)) {
         closeInterrupted(turnId);
         continue;
       }
+      if (askTurns.has(turnId)) {
+        closeAskTurn(turnId);
+        continue;
+      }
+      hostCompleted.add(turnId);
       const messageId = messageOf(turnId);
       const asks = pendingAsks.get(turnId);
       // Spec §8.0 items 26 and 35: an invocation that met an in-band error
@@ -4434,7 +5106,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // error follows on its own turn; otherwise the turn closes turn.error.
       const error = firstInBandError.get(turnId);
       if (error !== undefined) {
-        if (asks !== undefined && pauseSignalled(turnId)) {
+        if (asks !== undefined && pausedByAdk(turnId)) {
           closePaused(turnId, messageId, asks);
           closeErrorTurn(turnId, error, undefined);
         } else {
@@ -4442,11 +5114,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         }
         continue;
       }
-      if (asks !== undefined && asks.length > 0) {
-        closePaused(turnId, messageId, asks);
+      if (pausedOutcome(turnId) !== undefined) {
+        closePaused(turnId, messageId, asks ?? []);
         continue;
       }
-      if ((pendingLongRunning.get(turnId)?.size ?? 0) > 0) continue;
+      successClosed.add(turnId);
       const stashed = deferredClose.get(turnId);
       if (stashed !== undefined) {
         closeOnFinalResponse(stashed, turnId, messageId);
@@ -4454,9 +5126,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       }
       markClosed(turnId);
       const usage = usageOf(turnId);
-      closeMessageOf(messageOf(turnId));
+      closeMessages(turnId);
       a.closeTurnDone(turnId, {
-        outcome: { type: "success" },
+        outcome: successOf(turnId),
         finishReason: "stop",
         ...(usage !== undefined ? { usage } : {}),
       });
@@ -4474,6 +5146,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // The message is the app's own text, unless it repeats one that was replaced.
     const code = publicErrorCode(err.code);
     const failure: PublicFailure = { message: failures.known.get(err.message) ?? publicErrorText(err.message), ...(code !== undefined ? { code } : {}) };
+    // A turn for questions alone ends as it would without the error, which gets a turn of its own.
+    const beside = openAskTurn();
+    if (beside !== undefined && askTurns.get(beside) === false) closeAskTurn(beside);
     let closed = 0;
     for (const turnId of [...openTurns].reverse()) {
       if (closedTurns.has(turnId)) continue;
@@ -4481,18 +5156,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // then the error closes on a new top-level turn (spec §8.0 host
       // obligation 1 and item 26).
       const asks = pendingAsks.get(turnId);
-      if (asks !== undefined && pauseSignalled(turnId) && !interruptPending.has(turnId)) {
+      if (asks !== undefined && pausedByAdk(turnId) && !interruptPending.has(turnId)) {
         closePaused(turnId, messageOf(turnId), asks);
         closeErrorTurn(turnId, failure, err.usage);
         closed++;
         continue;
       }
       markClosed(turnId);
+      stoppedTurns.set(turnId, { told: false });
       // The turn closes with the host's code and message and its accumulated
       // usage plus any usage the host reports, which covers only work the
       // stream did not report (spec §8.0 host obligation 1 and item 35).
       const usage = sumUsage(usageOf(turnId), err.usage);
-      closeMessageOf(messageOf(turnId));
+      closeMessages(turnId);
       a.closeTurnError(turnId, { ...failure, ...(usage !== undefined ? { usage } : {}) });
       closed++;
     }
@@ -4500,11 +5176,110 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const turnId = `turn_${invokeStem}_host_error_${hostErrorTurns++}`;
     const messageId = ensureOpen(turnId);
     markClosed(turnId);
-    closeMessageOf(messageOf(turnId));
+    closeMessages(turnId);
     a.closeTurnError(turnId, {
       ...failure,
       ...(err.usage !== undefined ? { usage: err.usage } : {}),
     });
+  }
+
+  /** A question that ADK's stream does not carry, as from a callback that the run waits in or from an MCP server: it is asked
+   *  in the open turn, whose close names it if nobody has answered by then. With no turn open it gets one (spec §8.0 host
+   *  obligation 12). Where the run waits in the question (`duringRun`) and none has closed yet, that is the run's own turn, and
+   *  the first event of the run goes on in it. Any other, as after a restart, is a turn for questions alone: it closes at the
+   *  next event of a run, so that a stored conversation keeps the question. One whose id had a question before, or whose
+   *  call has its result, is not asked: a late answer to the first would answer the second. Nor is one after a run that
+   *  failed or was stopped, with no turn open: no run waits for its answer. */
+  let hostAskTurns = 0;
+  /** The ids of the questions that went out, the newest of them: a long Live session can have many. */
+  const usedAskIds = new Set<string>();
+  const MOST_ASK_IDS = 1000;
+  const keepNewest = (ids: Set<string>, id: string): void => {
+    ids.add(id);
+    if (ids.size > MOST_ASK_IDS) for (const oldest of ids) return void ids.delete(oldest);
+  };
+  /** The last run failed, was stopped or was cut off, and nothing has begun since. Speaking over a Live agent ends no run. */
+  let runFailed = false;
+  /** Whether a turn of a run has closed: a question that comes later is of no run that this instance knows. */
+  let runClosed = false;
+  /** The turn that a question opened, by the name that the run's own would have. */
+  const takenBy = new Map<string, string>();
+  const openAskTurn = (): string | undefined => [...askTurns.keys()].find((turnId) => !closedTurns.has(turnId));
+  /** The end of a turn that no event of a run is in. */
+  function closeAskTurn(turnId: string): void {
+    const asks = pendingAsks.get(turnId);
+    if (asks !== undefined) return closePaused(turnId, messageOf(turnId), asks);
+    markClosed(turnId);
+    closeMessages(turnId);
+    a.closeTurnDone(turnId, { outcome: { type: "success" }, finishReason: "unknown" });
+  }
+  /** An event of a run has come. It goes on in the turn of the question that the run waits in; any other question's turn ends. */
+  function beginRun(event: AdkEvent): void {
+    const turnId = openAskTurn();
+    if (turnId === undefined) return;
+    if (askTurns.get(turnId) !== true) return closeAskTurn(turnId);
+    askTurns.delete(turnId);
+    takenBy.set(ownBase(event), turnId);
+  }
+  /** What went out, for the questions that come later. */
+  function sent(events: AgEvent[]): AgEvent[] {
+    for (const e of events) {
+      if ((e.type === "turn.done" || e.type === "turn.error" || e.type === "turn.abort") && !(typeof e.turnId === "string" && askTurns.has(e.turnId))) runClosed = true;
+      if (e.type === "turn.start" || e.type === "turn.done") runFailed = false;
+      if (e.type === "turn.error" || (e.type === "turn.abort" && e.reason !== "interrupted")) runFailed = true;
+      if (e.type !== "hitl.ask" || typeof e.askId !== "string") continue;
+      keepNewest(usedAskIds, e.askId);
+    }
+    return events.map((e) => withoutCarriedCopies(e, failures.known));
+  }
+  /** The app hears that nobody is asked. The one place for the form of that notice. */
+  const notAsked = (reason: "unplaced" | "malformed" = "unplaced", name = HOST_ASK): void => a.emitExt("google", "unparsed", unreadNotice({ unit: "event", reason, name }, { carryOriginal: false, carryErrorText: false }));
+  function hostAsk(ask: AgPausedAsk): void {
+    const isOver = ask.toolCallId !== undefined && answeredToolCalls.has(ask.toolCallId);
+    if (isOver || usedAskIds.has(ask.askId)) return notAsked();
+    const open = [...openTurns].filter((turnId) => !closedTurns.has(turnId)).at(-1);
+    if (open === undefined && runFailed) return notAsked();
+    const isOfRun = ask.duringRun === true && !runClosed;
+    const isBeside = open !== undefined && isOfRun && askTurns.get(open) === false; // the open turn is for questions alone
+    if (isBeside) closeAskTurn(open);
+    const turnId = open !== undefined && !isBeside ? open : `turn_${invokeStem}_host_ask_${hostAskTurns++}`;
+    if (turnId !== open) askTurns.set(turnId, isOfRun);
+    ensureOpen(turnId);
+    a.emit({ type: "hitl.ask", ...ask, turnId });
+    trackPendingAsk(pendingAsks, turnId, ask);
+    hostAsked.add(turnId);
+    keepNewest(askedByHost, ask.askId);
+    if (deferredClose.has(turnId)) finalWhileAsking.add(turnId); // the run gave its last answer before the question came
+    if (flushing && askTurns.has(turnId)) closeAskTurn(turnId); // nothing comes after flush() that could close it
+  }
+
+  /** Results that the app gave ADK for calls an earlier run left to it. ADK does not repeat them, so they go out as the first
+   *  messages of the run's first turn (spec §5.0 INV-XINV). */
+  const resultsToTell: AgInputToolResult[] = [];
+  function tellResult(turnId: string, result: AgInputToolResult): void {
+    const { toolCallId, outcome, isError, willContinue: _more, scheduling: _when, pendingInput: _input, ...members } = result;
+    if (answeredToolCalls.has(toolCallId)) return; // a call has one result in a run
+    answeredToolCalls.add(toolCallId);
+    const failed = outcome !== undefined ? outcome === "error" : isError === true;
+    a.toolDone({ toolCallId, ...members, outcome: outcome ?? (failed ? "error" : "ok"), ...(failed ? { isError: true } : {}), turnId, messageId: `${turnId}:${toolCallId}:result` });
+  }
+
+  /** The host's word that a question is answered while the run goes on. */
+  function hostAnswered(askId: string): void {
+    for (const [turnId, asks] of [...pendingAsks]) {
+      if (closedTurns.has(turnId)) continue;
+      const left = asks.filter((ask) => ask.askId !== askId);
+      if (left.length > 0) pendingAsks.set(turnId, left);
+      else {
+        pendingAsks.delete(turnId);
+        // A final answer that came while the person was asked would have closed the turn without the question.
+        const stashed = deferredClose.get(turnId);
+        if (stashed === undefined || asks.length === 0) continue;
+        deferredClose.delete(turnId);
+        finalWhileAsking.delete(turnId);
+        maybeCloseTurn(stashed, turnId, messageOf(turnId), false);
+      }
+    }
   }
 
   /** The part indexes whose text repeats a changed output rendering (see
@@ -4701,9 +5476,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   /** Whether an event after a success close only repeats the token count of the
    *  event before it: when a streamed reply ends with an image or code, ADK
    *  yields that part as a finished event and then its aggregate, which holds no
-   *  content and the same finish reason and count (partial: false). It is the same call. */
+   *  content and the same finish reason and count (partial: false). A reply with no content at all, cut at
+   *  a limit or blocked, comes twice in the same way. It is the same call. */
   function repeatsClosedReport(turnId: string, event: AdkEvent): boolean {
-    const { usageMetadata, finishReason, ...rest } = event;
+    const { usageMetadata, finishReason, errorCode, ...others } = event;
+    // ADK gives a reply that ends at a limit or a block its finish reason as an error code too.
+    const rest = errorCode === undefined || errorCode === finishReason ? others : { ...others, errorCode };
     return event.partial === false && finishReason !== undefined && usageMetadata !== undefined && lastReport.get(turnId) === reportKey(event) && !needsTurn(rest);
   }
 
@@ -4738,8 +5516,28 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
   }
 
+  /** An event after a finished turn without its results, when it holds nothing else that needs a turn and
+   *  each is a second one for its call: they ride as other late values do, since a turn of their own
+   *  would end as aborted after a run that ended well. */
+  function withoutLateRepeats(event: AdkEvent, limit: EventReader): AdkEvent {
+    const parts = event.content?.parts ?? [];
+    const repeats = parts.flatMap(({ functionResponse: fr }) => (isJsonObject(fr) && typeof fr.id === "string" && answeredToolCalls.has(fr.id) ? [fr] : []));
+    if (parts.length === 0 || repeats.length < parts.length) return event;
+    const rest: AdkEvent = { ...event, content: undefined };
+    const { base, generation } = generationFor(event);
+    if (needsTurn(rest) || !successClosed.has(generation === 0 ? base : `${base}_g${generation}`)) return event;
+    for (const fr of repeats) a.emitExt("google", "after-turn", { native: { functionResponse: repeatedResponse(fr, limit) } });
+    return rest;
+  }
+
   function drive(event: AdkEvent, relayEchoOmitted: number, leftOut: boolean): void {
-    const limit = readLimit();
+    const limit = readerOf(readLimit());
+    beginRun(event);
+    event = withoutLateRepeats(event, limit);
+    if (isAbortSeal(event)) {
+      const { base, generation } = generationFor(event);
+      if (hostCompleted.has(generation === 0 ? base : `${base}_g${generation}`)) event = { ...event, content: undefined, errorCode: undefined, errorMessage: undefined };
+    }
     const turnId = liveTurnFor(event, relayEchoOmitted > 0);
     // ADK re-yields a bare `{interrupted}` after a message that carried both
     // turnComplete and interrupted (utils/live_connection_utils.js, @google/adk
@@ -4753,10 +5551,19 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       return;
     }
     if (isLiveEvidence(event)) liveSession = true;
+    if (!messageByTurn.has(turnId) && isOfConnection(event)) return; // it opens no turn, and no message of the agent
+    event = afterStop(event, turnId);
     const received = event;
     // Its empty text would be a block of the finished turn.
     if (successClosed.has(turnId) && !needsTurn(event)) event = { ...event, content: undefined };
+    // Of a person's speech ADK names the model and the branch that listened. The agent's own events name them too, and a block
+    // with them would stand in a message of the agent that says nothing.
+    if (isPersonsSpeech(event)) event = { ...event, modelVersion: undefined, branch: undefined };
+    event = withPublicModelName(event);
+    driven = event;
+    movedTo.clear();
     const messageId = ensureOpen(turnId, event);
+    noteStructuredAnswer(turnId, event);
     // A relayed repeat of the forwarded request whose parts push() removed:
     // one content-free marker, after the opening of the turn the event maps
     // into.
@@ -4839,8 +5646,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // its re-yield, none of which carries text: a block chunk (no content, a
     // finishReason), a Live usage report or grounding record (no content and
     // nothing else a closing record carries: no errorCode, errorMessage,
-    // finishReason, turnComplete, session-resumption update, goAway or state or
-    // artifact delta, and for the usage report no interruption), a
+    // finishReason, turnComplete or state or artifact delta, and for the usage
+    // report no interruption), an event about the connection alone, a
     // transcription event, a `partial: false` event whose
     // parts are all non-text (a function call or media before the Interactions
     // route's re-yield), and a function response (progressive SSE runs a tool
@@ -4905,6 +5712,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
     let accumulated = alreadyStreamed;
 
+    // The agent goes on: its model writes, or ADK reports an error or an interruption of it. So a held response of this
+    // agent that no ask is about is what the model has, and it goes out first. For another agent it says nothing: the
+    // question about the call may still come.
+    const goesOn = hasModelOutput(event) || event.interrupted === true || inBandErrorOf(event, failures.carry) !== undefined;
+    if (goesOn && !parts.some((p) => isReservedCall(p))) releaseHeld(turnId, false, aggregateWindowKey(turnId, event));
     parts.forEach((part, index) => {
       if (skipped.has(index)) return;
       const isAggregateText =
@@ -4964,9 +5776,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         messageId,
         turnId,
         isPartial,
-        failures.carry,
         limit,
         assembledToolCalls,
+        streamsCall,
+        answeredToolCalls,
+        heldResponses,
         toolCallMint,
         nullIdResponseIds,
         blockIds,
@@ -4990,7 +5804,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (citationsPlaced) placed.add(JSON.stringify(citation));
     }
     if (!isPartial && !citationsPlaced && citations?.some((citation) => !placed.has(JSON.stringify(citation)))) {
-      carryRaw(a, messageId, successClosed.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports }, failures.carry, limit);
+      carryRaw(a, messageId, successClosed.has(turnId) || stoppedTurns.has(turnId), { groundingSupports: event.groundingMetadata?.groundingSupports }, limit);
     }
     if (isPartial && event.finishReason !== undefined) {
       const block = streamBlocks.get(ownKey);
@@ -5012,11 +5826,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       !(isJsonObject(stateDelta) && Object.keys(stateDelta).length > 0) &&
       !(isJsonObject(artifactDelta) && Object.keys(artifactDelta).length > 0);
     const bareReport = isBareUsageReport(event);
+    // ADK keeps the text of the call at an event about the connection, and repeats all of it later. Only after a new
+    // connection it repeats the text since then.
+    const connection = isOfConnection(event);
     const usageReportOnly = (endsNoCall && event.interrupted !== true && event.usageMetadata?.responseTokenCount !== undefined) || bareReport;
     const groundingOnly = endsNoCall && event.groundingMetadata !== undefined;
     const keepsWindowOpen =
       !carriesText &&
-      ((event.partial === undefined && parts.length === 0 && (event.finishReason !== undefined || usageReportOnly || groundingOnly)) ||
+      (connection ||
+        (event.partial === undefined && parts.length === 0 && (event.finishReason !== undefined || usageReportOnly || groundingOnly)) ||
         event.inputTranscription !== undefined ||
         event.outputTranscription !== undefined ||
         (event.partial === false && parts.length > 0) ||
@@ -5030,7 +5848,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     else if (stateRecord) {
       for (const key of candidates) if (streamedText.has(key)) heldByStateRecord.add(key);
     } else if (!keepsWindowOpen) for (const key of [...candidates, ...relayWindowsEndedBy(streamedText, turnId, event, relay)]) streamedText.delete(key);
-    if (bareReport && !isPartial) for (const key of candidates) if (streamedText.has(key)) heldByLiveRecord.set(key, { turnId, since: "", shapeOnly: true });
+    if ((bareReport || connection) && !isPartial) for (const key of candidates) if (streamedText.has(key)) heldByLiveRecord.set(key, { turnId, since: "", shapeOnly: true });
     for (const key of [...heldByLiveRecord.keys()]) if (!streamedText.has(key)) heldByLiveRecord.delete(key);
     endClosedStreams();
     if (mirrorKey !== undefined) adkAggregation.delete(mirrorKey);
@@ -5052,7 +5870,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, closedTurns.has(turnId), successClosed.has(turnId), addedSources, failures.carry, limit); // standalone and content arms
+    // The event's text, when the client has it word for word.
+    const ownText = parts.filter((part, index) => !skipped.has(index) && part.thought !== true && typeof part.text === "string").map((part) => part.text).join("");
+    const sentText = isAggregate && alreadyStreamed !== ownText && !ownText.startsWith(alreadyStreamed) ? undefined : ownText;
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, carriedModelVersion, () => (personsMessage.has(turnId) || unopened.has(turnId) ? modelNameOf(event) : messageByTurn.get(turnId)?.model), lastPlaces, closedTurns.has(turnId), successClosed.has(turnId) || stoppedTurns.has(turnId), addedSources, failures.carry, carryDocumentAddress, personSays, sentText, limit); // standalone and content arms
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);
@@ -5066,7 +5887,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // A turn gets ONE terminal: an interrupt on a turn that already closed
     // (a second barge-in, or one after a success close) adds none.
     if (event.interrupted === true && !closedTurns.has(turnId)) interruptPending.add(turnId);
-    carryLiveUsageDetails(event, turnId, messageId, isPartial);
+    carryLiveUsageDetails(event, turnId, messageId, isPartial, limit);
     if (parts.some((p) => p.functionResponse !== undefined)) awaitingReply.add(turnId);
     else if (hasModelOutput(event)) awaitingReply.delete(turnId);
     // A non-relayed event's own window key is its source key.
@@ -5085,14 +5906,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
   /** Gemini Live prices per modality (text vs audio), so its usage reports'
    *  `promptTokensDetails` / `responseTokensDetails` ride the message's
-   *  metadata (a `message.metadata` event, key `usageDetails`), one entry per report, verbatim and never
+   *  metadata (a `message.metadata` event, key `usageDetails`), one entry per report, less what nobody knows in it, and never
    *  summed. Each report re-emits the whole list (message metadata folds by
    *  key, so the last emission holds every report). The list is the TURN's,
    *  like the turn-summed `usage`, and rides the turn's current message; a turn
    *  with more than one message carries it on the later one. Live path only:
    *  generateContent streams are unchanged. From `@google/adk` 2.7.0 the value of
    *  `responseTokensDetails` comes from `candidatesTokensDetails`. */
-  function carryLiveUsageDetails(event: AdkEvent, turnId: string, messageId: string, isPartial: boolean): void {
+  function carryLiveUsageDetails(event: AdkEvent, turnId: string, messageId: string, isPartial: boolean, limit: EventReader): void {
     const um = event.usageMetadata;
     if (!isPartial && um !== undefined) {
       const bare = isBareUsageReport(event);
@@ -5100,11 +5921,12 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // A report with neither output counter says nothing about whose it is.
       if (um.candidatesTokenCount !== undefined || um.responseTokenCount !== undefined) liveReportsOnly.set(turnId, bare && liveReportsOnly.get(turnId) !== false);
       const response = bare ? um.candidatesTokensDetails : um.responseTokensDetails;
-      const entry: { [k: string]: JsonValue } = {
+      const given: { [k: string]: JsonValue } = {
         ...(um.promptTokensDetails !== undefined ? { promptTokensDetails: um.promptTokensDetails } : {}),
         ...(response !== undefined ? { responseTokensDetails: response } : {}),
       };
-      if ((bare || named) && Object.keys(entry).length > 0) pendingUsageDetails.set(turnId, [...(pendingUsageDetails.get(turnId) ?? []), entry]);
+      const entry = bare || named ? limit.records(given) : {};
+      if (isJsonObject(entry) && Object.keys(entry).length > 0) pendingUsageDetails.set(turnId, [...(pendingUsageDetails.get(turnId) ?? []), entry]);
     }
     // A bare report's details wait until the invocation shows it is Live. The
     // turnComplete that closes a Live turn shows it; on a turn that closed
@@ -5115,7 +5937,21 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     pendingUsageDetails.delete(turnId);
     const list = [...(usageDetailsByTurn.get(turnId) ?? []), ...pending];
     usageDetailsByTurn.set(turnId, list);
+    if (!messageByTurn.has(turnId)) {
+      if (closedTurns.has(turnId)) return void a.emitExt("google", "after-turn", { native: { usageDetails: list } });
+      openAgentMessage(turnId, event); // only a person has spoken in the turn
+    }
     a.emit({ type: "message.metadata", messageId, metadata: { usageDetails: list } });
+  }
+
+  function ownBase(event: AdkEvent): string {
+    const key = turnKey(event);
+    return key !== undefined ? `turn_${invokeStem}_${key}` : `turn_${invokeStem}`;
+  }
+  function generationFor(event: AdkEvent): { readonly base: string; readonly generation: number } {
+    const own = ownBase(event);
+    const base = takenBy.get(own) ?? own;
+    return { base, generation: generationOf.get(base) ?? 0 };
   }
 
   /** The turn an event belongs to: `turn_<stem>_<key>` (or `turn_<stem>` with no
@@ -5126,11 +5962,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  response, then the bare flag). Any other bare `{interrupted}` after a
    *  barge-in closed the generation interrupts the next one. */
   function liveTurnFor(event: AdkEvent, omittedParts = false): string | undefined {
-    const key = turnKey(event);
-    const base = key !== undefined ? `turn_${invokeStem}_${key}` : `turn_${invokeStem}`;
+    const { base, generation: g } = generationFor(event);
     const reyield = previousBothFlags.get(base) === true;
     previousBothFlags.set(base, event.turnComplete === true && event.interrupted === true);
-    const g = generationOf.get(base) ?? 0;
     const current = g === 0 ? base : `${base}_g${g}`;
     // Any event after a success close opens the next generation, so no
     // message or block event names the closed turn (SPEC :959): content, a
@@ -5168,7 +6002,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (typeof id === "string") answered.add(id);
     }
     if (answered.size === 0) return;
-    const left = asks.filter((ask) => ask.toolCallId === undefined || !answered.has(ask.toolCallId));
+    const left = asks.filter((ask) => !answered.has(requestIdOf(ask) ?? ""));
     if (left.length === asks.length) return;
     if (left.length > 0) pendingAsks.set(turnId, left);
     else pendingAsks.delete(turnId);
@@ -5181,7 +6015,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  host-completion event nor flush() adds a terminal. */
   function closeCancelled(turnId: string): void {
     markClosed(turnId);
-    closeMessageOf(messageOf(turnId), usageOf(turnId));
+    stoppedTurns.set(turnId, { told: false });
+    closeMessages(turnId, usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
   }
 
@@ -5189,11 +6024,11 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     interruptPending.delete(turnId);
     interruptClosed.add(turnId);
     markClosed(turnId);
-    closeMessageOf(messageOf(turnId), usageOf(turnId));
+    closeMessages(turnId, usageOf(turnId));
     a.emit({ type: "turn.abort", turnId, reason: "interrupted" });
   }
 
-  return {
+  const normalizer = {
     push(native: JsonValue): AgEvent[] {
       // withAtomicPush has already read the native as plain JSON (see
       // createAdkNormalizer). The host-error sentinel is checked first: an
@@ -5202,21 +6037,41 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // dropped first, at every depth (SPEC §13.7), so no reader below sees
       // one.
       const read = withoutOauthEntries(withoutProtoMembers(native));
+      // Core's alone: what became of the inputs. It needs a place where no turn is open, so a turn for questions alone ends.
+      const closeQuestion = (): void => {
+        const turnId = openAskTurn();
+        if (turnId !== undefined && askTurns.get(turnId) === false) closeAskTurn(turnId);
+      };
+      if (a.inputReport(read, { vendor: "google", threadId, closeQuestion })) return a.drain();
       const hostErr = hostErrorOf(read);
       if (hostErr !== undefined) {
         // Like the completion sentinel below, a host<->facet contract input
         // (SPEC §8.0 host obligation 1), not a framework native.
         hostError(hostErr);
+        runFailed = true;
         return a.drain();
       }
-      if (isHostCompleteNative(read)) {
-        // The host-completion sentinel is a host<->facet contract input (SPEC
-        // §8.0 host obligation 4), like obligation 1's `__host_error__`: NOT a
-        // framework native. So §8.0's graceful-degradation rule ("MUST NOT
-        // silently drop a native event") does not bind it. With the option OFF
-        // it is ignored by design and never reaches the wire as
-        // ext.google.unparsed.
-        if (hostCompletion) hostComplete();
+      // A report of the host is a host<->facet contract input (SPEC §8.0 host
+      // obligation 4), like obligation 1's `__host_error__`: NOT a framework
+      // native. So §8.0's graceful-degradation rule ("MUST NOT silently drop a
+      // native event") does not bind it. The completion is ignored with the
+      // option OFF. The reports on refusals and starts say what ADK's own stream
+      // says, or what the wire has no place for yet: they do nothing here.
+      const report = readHostReport(read);
+      if (report !== undefined) {
+        if (report !== "malformed" && report.type === HOST_CANCELLED) runFailed = true; // also where no turn is open
+        if (report === "malformed" && isJsonObject(read) && (read["type"] === HOST_ASK || read["type"] === HOST_ASK_END)) notAsked("malformed", String(read["type"]));
+        else if (report === "malformed") a.emit({ type: "error", code: "malformed_host_report", message: MALFORMED_REPORT });
+        else if (report.type === HOST_CANCELLED) for (const turnId of [...openTurns].reverse()) if (!closedTurns.has(turnId)) closeCancelled(turnId);
+        if (report !== "malformed" && report.type === HOST_ASK) hostAsk(report.ask);
+        if (report !== "malformed" && report.type === HOST_ASK_END) hostAnswered(report.askId);
+        if (report !== "malformed" && report.type === HOST_TOOL_RESULT) {
+          for (const { ignoredType } of report.omitted ?? []) a.emitExt("google", "unparsed", unreadNotice({ unit: "part", reason: "unknown", name: ignoredType }, { carryOriginal: false, carryErrorText: false }));
+          const open = [...openTurns].filter((turnId) => !closedTurns.has(turnId)).at(-1);
+          if (open === undefined) resultsToTell.push(report.result);
+          else tellResult(open, report.result);
+        }
+        if (report !== "malformed" && report.type === ADK_HOST_COMPLETE_TYPE && hostCompletion) hostComplete(report.result);
         return a.drain();
       }
       // The words of a failed tool, and copies of a text that was replaced, are
@@ -5236,24 +6091,30 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         omitted = stripped.omitted;
       }
       if (!isAdkEvent(event)) {
-        // Carried whole, less the metadata entries the facet never carries,
+        // A notice, which holds nothing of it but the name of its kind. With
+        // `carryOriginal` the native goes along, less the metadata entries the facet never carries,
         // with each ADK AuthCredential and each response named
         // adk_request_credential in it reduced in place (spec §8.0 item 28
         // (c), which reaches the unparsed payload): a native ADK did not
         // shape, such as one serialized from Python, can hold a state entry with
         // an exchanged token.
-        a.emitExt("google", "unparsed", { native: unreadNative(reduceCarriedOrThrow(nativeWithoutReservedState(nativeWithCarriedMetadata(nativeWithErrorStatement(event, failures.carry)))), failures.carry) });
+        const reduce = (v: JsonValue): JsonValue => reduceCarriedOrThrow(nativeWithCarriedMetadata(nativeWithErrorStatement(v, failures.carry)));
+        const name = isJsonObject(event) ? event["type"] : undefined;
+        a.emitExt("google", "unparsed", unreadNotice({ unit: "event", reason: "unknown", name, original: event }, { ...readerOf(readLimit()).unread, reduce }));
         return a.drain();
       }
+      const agents = withoutPersonsWords(event);
+      if (agents === undefined) return a.drain();
       // An Interactions response's repeated close (see lastInteractionsEvent).
-      const close = interactionsClose(event);
+      const close = interactionsClose(agents);
       if (close !== undefined && lastInteractionsEvent.get(close.interactionId) === close.mapped) return a.drain();
       if (close !== undefined) lastInteractionsEvent.set(close.interactionId, close.mapped);
-      else if (typeof event.interactionId === "string") lastInteractionsEvent.delete(event.interactionId);
-      drive(event, omitted, leftOut || asksWithoutId(event));
+      else if (typeof agents.interactionId === "string") lastInteractionsEvent.delete(agents.interactionId);
+      drive(agents, omitted, leftOut || asksWithoutId(agents));
       return a.drain();
     },
     flush(): AgEvent[] {
+      flushing = true;
       // Dangling open turns (interrupted stream before a final aggregate):
       // close their message; the ENGINE flush closes the turn itself with
       // turn.abort{stream-truncated} per INV-FLUSH — never success (audit M21).
@@ -5282,7 +6143,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         // (spec §8.0 item 35, INV-FLUSH (2)).
         const asks = pendingAsks.get(turnId);
         const error = firstInBandError.get(turnId);
-        if (asks !== undefined && pauseSignalled(turnId)) {
+        if (asks !== undefined && (error !== undefined ? pausedByAdk(turnId) : pauseSignalled(turnId) || askTurns.has(turnId))) {
           closePaused(turnId, messageOf(turnId), asks);
           if (error !== undefined) closeErrorTurn(turnId, error, undefined);
           continue;
@@ -5292,11 +6153,15 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           continue;
         }
         markClosed(turnId);
-        closeMessageOf(messageOf(turnId), usageOf(turnId));
+        closeMessages(turnId, usageOf(turnId));
       }
+      // A result for which no turn opened: the run gave nothing at all.
+      for (const _ of resultsToTell.splice(0)) a.emitExt("google", "unparsed", unreadNotice({ unit: "event", reason: "unplaced", name: HOST_TOOL_RESULT }, { carryOriginal: false, carryErrorText: false }));
       return a.flush();
     },
   };
+  return { push: (native: JsonValue) => sent(normalizer.push(native)), flush: () => sent(normalizer.flush()) };
 }
 
 export { PACKAGE } from "./version.js";
+export { createAdkInput, type AdkInputContent, type AdkInputConverter, type AdkInputPart, type AdkEffort, type AdkInputSetup, type AdkPause, type AdkSettings, type AdkAskedAgain, type AdkQuestionEvent, type AdkSessionEvent, type AdkStep, type AdkStop } from "./input.js";

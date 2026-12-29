@@ -126,7 +126,7 @@ describe("createAdkNormalizer — a message names the agent that wrote it", () =
       expect(messages, JSON.stringify(other)).toHaveLength(1);
       expect(messages[0]?.[0]).toBe("writer");
     }
-    expect(drive([say("user", "Hi.")]).messages).toEqual([[undefined, "Hi."]]);
+    expect(drive([say("user", "Hi.")]).messages).toEqual([]); // a person's words: persons-words.test.ts
   });
 
   it("the turn's usage rides the last message on a flush, and a turn that closed opens no further message", () => {

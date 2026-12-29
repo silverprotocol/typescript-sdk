@@ -15,7 +15,7 @@ const STATEMENT = "ADK reported that a call to a remote agent failed. The messag
 const UNCODED = "ADK reported an error message without an error code. The message is left out.";
 
 function drive(natives: JsonValue[], host: boolean): AgEvent[] {
-  const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: host });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk", hostCompletion: host });
   const out = [...natives.flatMap((e) => n.push(e)), ...(host ? n.push({ type: "__host_complete__" }) : []), ...n.flush()];
   const r = new Reducer();
   for (const e of out) {
@@ -107,7 +107,7 @@ const taskMode = (failure: Obj, message: string): Obj[] => [
   { invocationId: "inv-1", author: "user", content: { role: "user", parts: [{ functionResponse: { id: "call-1", name: "r", response: { error: message } } }] } },
 ];
 const events = (natives: JsonValue[]): AgEvent[] => {
-  const n = createAdkNormalizer({ invokeId: "adk" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
   return [...natives.flatMap((e) => n.push(e)), ...n.flush()];
 };
 const toolErrors = (out: AgEvent[]): unknown[] => out.flatMap((e) => (e.type === "tool.done" ? [Reflect.get(e, "errorText")] : []));

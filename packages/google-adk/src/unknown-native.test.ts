@@ -24,11 +24,12 @@ const hi = [{ text: "Hi." }];
 const last = { turnComplete: true, finishReason: "STOP" };
 const call = ev([{ functionCall: { id: "c1", name: "look", args: { q: 1 } } }]);
 
-const run = (events: unknown[], options: { hostCompletion?: boolean } = {}): AgEvent[] => {
+const run = (events: unknown[], options: { hostCompletion?: boolean; carryOriginal?: boolean } = {}): AgEvent[] => {
   const n = createAdkNormalizer({ invokeId: "i", ...options });
   const out = events.flatMap((e) => n.push(toJsonValueSafe(e)));
   return [...out, ...n.flush()];
 };
+const ORIGINAL = { carryOriginal: true };
 const isSign = (e: AgEvent) => e.type === "error" && e.message === UNKNOWN_NATIVE_MESSAGE;
 const signs = (out: AgEvent[]) => out.filter(isSign);
 /** The stream without the sign, renumbered. */
@@ -90,8 +91,8 @@ describe("a part the package does not know", () => {
     ["a list in place of the part", [VALUE]],
     ["a thought that holds only an unknown member", { thought: true, [NAME]: VALUE }],
     ["a call in Python's spelling", { function_call: { id: "c", name: "look", args: { q: VALUE } } }],
-  ])("%s: it goes out as it came, in one block, and nothing says that it was left out", (_label, part) => {
-    const out = run([ev([part], last)]);
+  ])("%s: with carryOriginal it goes out as it came, in one block, and nothing says that it was left out", (_label, part) => {
+    const out = run([ev([part], last)], ORIGINAL);
     expect(carried(out)).toEqual([part]);
     expect(signs(out)).toEqual([]);
     expect(out.map((e) => e.type)).toEqual(["turn.start", "message.start", "content.block", "message.end", "turn.done"]);
@@ -104,7 +105,7 @@ describe("a part the package does not know", () => {
 
   it("beside a text it leaves the text alone, also in the middle of a streamed answer", () => {
     expect(run([ev([NEW, ...hi], last)]).filter((e) => e.type !== "content.block").map((e, seq) => ({ ...e, seq }))).toEqual(run([ev(hi, last)]));
-    const out = run([ev([{ text: "Hel" }], { partial: true }), ev([NEW], { partial: true }), ev([{ text: "lo" }], { partial: true }), ev([{ text: "Hello" }], last)]);
+    const out = run([ev([{ text: "Hel" }], { partial: true }), ev([NEW], { partial: true }), ev([{ text: "lo" }], { partial: true }), ev([{ text: "Hello" }], last)], ORIGINAL);
     expect(carried(out)).toEqual([NEW]);
     expect(out.flatMap((e) => (e.type === "text.delta" ? [e.delta] : [])).join("")).toBe("Hello");
   });
@@ -127,7 +128,7 @@ describe("a part the package does not know", () => {
         meta: { "a2a:request": { token: SECRET }, "a2a:response": SECRET, "a2a:error": SECRET, own: 2 },
       },
     };
-    const out = run([ev([part], last)]);
+    const out = run([ev([part], last)], ORIGINAL);
     expect(carried(out)).toEqual([
       {
         [NAME]: {
@@ -145,7 +146,7 @@ describe("a part the package does not know", () => {
 
   it("carries no copy of a failure's message that the package leaves out elsewhere", () => {
     const failure = { invocationId: "inv", author: "remote", errorCode: "A2A_CLIENT_ERROR", errorMessage: "a-planted-address" };
-    const out = run([failure, ev([{ function_response: { id: "c", name: "ask", response: { error: "a-planted-address", other: VALUE } } }])]);
+    const out = run([failure, ev([{ function_response: { id: "c", name: "ask", response: { error: "a-planted-address", other: VALUE } } }])], ORIGINAL);
     expect(JSON.stringify(out)).not.toContain("a-planted-address");
     expect(JSON.stringify(carried(out))).toContain(VALUE);
   });
@@ -339,9 +340,9 @@ describe("what raises no sign", () => {
     // What ADK adds to the event of a workflow node that failed (its NodeErrorEvent).
     const failed = { invocationId: "inv", author: "node", nodeInfo: { path: "w@1/node@1" }, errorCode: "UNKNOWN_ERROR", errorMessage: "m", isNodeError: true, errorType: "TypeError", attemptCount: 1 };
     expect(signs(run([failed]))).toEqual([]);
-    // A Live session's counts per kind are carried as they came.
+    // A Live session's counts per kind: only what Google declares, and the name of the rest is told elsewhere.
     const live = run([ev(hi, { turnComplete: true, usageMetadata: { promptTokenCount: 1, responseTokenCount: 1, totalTokenCount: 2, responseTokensDetails: [{ modality: "AUDIO", tokenCount: 1, ...NEW }] } })]);
-    expect(JSON.stringify(live)).toContain(VALUE);
+    expect(JSON.stringify(live)).not.toContain(VALUE);
     expect(signs(live)).toEqual([]);
   });
 });

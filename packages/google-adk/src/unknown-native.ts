@@ -6,7 +6,7 @@
  * The facet reads an event member by member. {@link readableEvent} leaves out
  * the members it could not read, so that none of them costs the event or makes
  * an event that breaks the schema. A part of which the facet can map nothing
- * ({@link isUnknownPart}) is carried as it came, less credentials. SPEC.md §8.0
+ * ({@link isUnknownPart}) is told by its kind. SPEC.md §8.0
  * (graceful degradation) forbids leaving something out without a sign: {@link
  * holdsUnknownNative} finds what the package has no name for beside what it
  * knows, and {@link emitUnknownNative} is the one place that says on the wire
@@ -267,6 +267,11 @@ export function isUnknownPart(part: unknown): boolean {
   const held = Object.entries(part).filter(([, member]) => !isEmpty(member));
   const maps = ([name]: [string, unknown]): boolean => name !== "thought" && name !== "thoughtSignature" && PART.known?.has(name) === true;
   return !held.some(maps) && held.some(([name]) => PART.known?.has(name) !== true);
+}
+
+/** The name of an unknown part's kind: the member that holds what it is. */
+export function kindOfPart(part: JsonValue): string | undefined {
+  return isJsonObject(part) ? Object.entries(part).find(([name, member]) => !isEmpty(member) && PART.known?.has(name) !== true)?.[0] : undefined;
 }
 
 /** Whether an ADK event holds, beside what the package knows, a member it does not know. */

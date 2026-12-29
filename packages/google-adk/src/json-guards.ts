@@ -2,7 +2,7 @@
  * JSON-shape guards shared by the facet's modules. Internal to
  * @silverprotocol/google-adk (not part of its package exports).
  */
-import type { JsonValue } from "@silverprotocol/core";
+import { JSON_SAFE_MAX_DEPTH, type JsonValue } from "@silverprotocol/core";
 
 /** True for a non-null, non-array plain JSON object (guard idiom from the OpenAI facet). */
 export function isJsonObject(v: unknown): v is { readonly [k: string]: JsonValue } {
@@ -49,4 +49,19 @@ function copyWithoutProtoMembers(v: JsonValue): JsonValue {
  *  without them, every other member kept. The argument is not changed. */
 export function withoutProtoMembers(v: JsonValue): JsonValue {
   return holdsProtoMember(v) ? copyWithoutProtoMembers(v) : v;
+}
+
+/** Whether a value is nested deeper than AgJSON allows, or holds itself. It never throws for a plain value, and a wide or deep
+ *  one costs no stack. */
+export function isTooDeep(value: unknown, most = JSON_SAFE_MAX_DEPTH): boolean {
+  const deepest = new WeakMap<object, number>();
+  const rest: [unknown, number][] = [[value, 0]];
+  for (let next = rest.pop(); next !== undefined; next = rest.pop()) {
+    const [one, depth] = next;
+    if (depth > most) return true;
+    if (typeof one !== "object" || one === null || (deepest.get(one) ?? -1) >= depth) continue;
+    deepest.set(one, depth);
+    for (const inner of Object.values(one)) rest.push([inner, depth + 1]);
+  }
+  return false;
 }

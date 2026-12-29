@@ -1,0 +1,23 @@
+{
+  "AdkPlugin": {
+    "module": "plugin",
+    "tag": "beta",
+    "decl": [
+      "export interface AdkPlugin extends BasePlugin, NoteSealer {\n}"
+    ]
+  },
+  "AdkPluginOptions": {
+    "module": "plugin",
+    "tag": "beta",
+    "decl": [
+      "export interface AdkPluginOptions {\n    secret: string;\n}"
+    ]
+  },
+  "createAdkPlugin": {
+    "module": "plugin",
+    "tag": "beta",
+    "decl": [
+      "export declare function createAdkPlugin({ secret }: AdkPluginOptions): AdkPlugin;"
+    ]
+  }
+}

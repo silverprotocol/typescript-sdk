@@ -11,7 +11,7 @@ const ONE = "Failed at https://one.test/?key=first";
 const TWO = "Failed at https://two.test/?key=second";
 const copy = (id: string, error: string): Obj => ({ invocationId: "inv-1", author: "a", content: { role: "user", parts: [{ functionResponse: { id, name: "ask", response: { error } } }] } });
 function wire(failure: Obj, ...copies: string[]): string {
-  const n = createAdkNormalizer({ invokeId: "adk" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
   const natives = [{ invocationId: "inv-1", author: "remote", ...failure }, ...copies.map((text, i) => copy(`c${i}`, text))];
   return JSON.stringify([...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()]);
 }
@@ -26,7 +26,7 @@ describe("createAdkNormalizer — copies of a failure's message, in either spell
   });
 
   it("also when the event itself has no invocation id, and is carried unparsed", () => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
+    const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
     const out = JSON.stringify([{ author: "remote", errorMessage: ONE, error_message: TWO }, copy("c1", ONE), copy("c2", TWO)].flatMap((e) => n.push(toJsonValue(e))));
     expect(out).not.toContain("key=first");
     expect(out).not.toContain("key=second");
@@ -45,7 +45,7 @@ describe("createAdkNormalizer — copies of a failure's message, in either spell
 
   it("are replaced at any depth of an output, and in a function response, whatever the text's length", () => {
     for (const text of ["x?key=second", TWO, `${TWO}${"-".repeat(500)}`]) {
-      const n = createAdkNormalizer({ invokeId: "adk" });
+      const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
       const natives: Obj[] = [
         { invocationId: "inv-1", author: "remote", errorMessage: text },
         { invocationId: "inv-1", author: "remote", output: { a: [{ b: { error: text } }] } },
@@ -69,7 +69,7 @@ describe("createAdkNormalizer — the code that decides about a failure's messag
 
   it("of a native carried unparsed it is a code in either spelling", () => {
     for (const code of [{ errorCode: "UNAVAILABLE" }, { error_code: "UNAVAILABLE" }] as Obj[]) {
-      const n = createAdkNormalizer({ invokeId: "adk" });
+      const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
       expect(JSON.stringify([event(code), copy("c1", TWO)].flatMap((e) => n.push(toJsonValue(e))))).toContain('"errorMessage":"The request failed. Details are not shown."');
     }
   });
@@ -77,7 +77,7 @@ describe("createAdkNormalizer — the code that decides about a failure's messag
 
 describe("createAdkNormalizer — a failure whose message is only in Python's spelling", () => {
   it("leaves a block with the fixed statement", () => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
+    const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
     const out = n.push(toJsonValue({ invocationId: "inv-1", author: "remote", error_message: TWO }));
     expect(out.flatMap((e) => (e.type === "content.block" ? [e.block] : []))).toEqual([
       { type: "provider-raw", vendor: "google", raw: { error_message: "ADK reported an error message without an error code. The message is left out." } },
@@ -85,7 +85,7 @@ describe("createAdkNormalizer — a failure whose message is only in Python's sp
   });
 
   it("adds nothing beside errorMessage, which already has its place", () => {
-    const events = (failure: Obj): unknown[] => createAdkNormalizer({ invokeId: "adk" }).push(toJsonValue({ invocationId: "inv-1", author: "remote", ...failure }));
+    const events = (failure: Obj): unknown[] => createAdkNormalizer({ carryOriginal: true, invokeId: "adk" }).push(toJsonValue({ invocationId: "inv-1", author: "remote", ...failure }));
     for (const code of [{}, { errorCode: "UNAVAILABLE" }] as Obj[]) expect(events({ ...code, errorMessage: ONE, error_message: TWO })).toEqual(events({ ...code, errorMessage: ONE }));
   });
 });
@@ -93,7 +93,7 @@ describe("createAdkNormalizer — a failure whose message is only in Python's sp
 describe("createAdkNormalizer — an Interactions close repeated with another withheld message", () => {
   const closing = (extra: Obj): Obj => ({ invocationId: "inv-1", author: "a", interactionId: "int-1", partial: false, turnComplete: true, ...extra });
   const ends = (...natives: Obj[]): number => {
-    const n = createAdkNormalizer({ invokeId: "adk" });
+    const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
     return [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()].filter((e) => /^turn\.(done|error|abort)$/.test(e.type)).length;
   };
 

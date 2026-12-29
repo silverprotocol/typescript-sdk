@@ -56,6 +56,6 @@ describe("auth-objects helpers, called directly with values push() never passes 
     expect(changedOutputRendering({ cred: credential })).toBe(JSON.stringify({ cred: credential }));
     expect(changedOutputRendering({ cart: 3 })).toBeUndefined();
     expect(changedOutputRendering("SECRET_bare")).toBeUndefined();
-    expect(changedOutputRendering({ cred: { authType: "apiKey", resourceRef: "r" } })).toBeUndefined();
+    expect(changedOutputRendering({ cred: { authType: "apiKey", resourceRef: "r" } })).toBe(JSON.stringify({ cred: { authType: "apiKey", resourceRef: "r" } }));
   });
 });

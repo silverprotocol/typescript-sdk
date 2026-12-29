@@ -17,7 +17,7 @@ const ev = (extra: Obj): Obj => ({ invocationId: "inv", author: "agent", ...extr
 const call = ev({ content: { role: "model", parts: [{ functionCall: { id: "c1", name: "look", args: {} } }] } });
 const answer = (response: Obj, id: Obj = { id: "c1" }): Obj => ev({ content: { role: "user", parts: [{ functionResponse: { ...id, name: "look", response } }] } });
 const run = (natives: unknown[], carryErrorText?: boolean): AgEvent[] => {
-  const n = createAdkNormalizer({ invokeId: "i", carrySummary: true, ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
+  const n = createAdkNormalizer({ invokeId: "i", carrySummary: true, carryOriginal: true, ...(carryErrorText !== undefined ? { carryErrorText } : {}) });
   const out = [...natives.flatMap((e) => n.push(structuredClone(e) as JsonValue)), ...n.flush()];
   for (const e of out) expect(AgEvent.safeParse(e).success, e.type).toBe(true);
   return out;
@@ -81,8 +81,9 @@ describe("the words of ADK, the runtime or a provider", () => {
   });
 
   it("a word that a failure and the app both use stays where it isn't an error", () => {
-    const out = run([ev({ errorCode: "E", errorMessage: "failed" }), ev({ actions: { stateDelta: { status: "failed", error: "failed" } } })]);
-    expect(out.find((e) => e.type === "state.delta")).toMatchObject({ patch: { status: "failed", error: REQUEST_FAILED } });
+    const stateAfter = (text: string) => run([ev({ errorCode: "E", errorMessage: text }), ev({ actions: { stateDelta: { status: text, error: text } } })]).find((e) => e.type === "state.delta");
+    expect(stateAfter("It failed.")).toMatchObject({ patch: { status: "It failed.", error: REQUEST_FAILED } });
+    expect(stateAfter("failed")).toMatchObject({ patch: { status: "failed", error: "failed" } });
   });
 });
 
@@ -109,7 +110,6 @@ describe("what goes out as it is", () => {
     for (const [error, outcome] of [
       ["This tool call is rejected.", "denied"],
       ["Tool call rejected from confirmation flow.", "denied"],
-      ["This tool call requires confirmation, please approve or reject.", "ok"],
       ["Invocation was aborted by client.", "error"],
     ] as const) {
       const result = done(run([call, answer({ error })]));
@@ -139,7 +139,8 @@ describe("what goes out as it is", () => {
     ] as Obj[]) {
       const result = done(run([call, answer(response)]));
       expect(result["outcome"]).toBe("ok");
-      expect(result["content"], JSON.stringify(response)).toEqual([{ type: "data", name: "look", data: response }]);
+      // A text the tool returned, as ADK wraps it, is a text block.
+      expect(result["content"], JSON.stringify(response)).toEqual([Object.keys(response).join() === "result" ? { type: "text", text: TEXT } : { type: "data", name: "look", data: response }]);
     }
   });
 
@@ -187,10 +188,12 @@ describe("an event or a part that the package can't read", () => {
         expect(carried(natives), JSON.stringify(inner)).not.toContain(WORD);
         expect(carried(natives, true), JSON.stringify(inner)).not.toContain(KEY);
       }
-    for (const natives of unread({ note: TEXT })) {
-      expect(carried(natives)).toContain(WORD);
-      expect(carried(natives)).not.toContain(KEY);
-    }
+    const [event = [], part = []] = unread({ note: TEXT });
+    expect(carried(part)).toContain(WORD);
+    expect(carried(part)).not.toContain(KEY);
+    // In a notice no text stands in for another: one with a key in it goes, and the notice says that something is missing.
+    expect(carried(event)).not.toContain(KEY);
+    expect(run(event)).toMatchObject([{ type: "ext.google.unparsed", partial: true }]);
   });
 
   it("a signature and a file's bytes in it stay byte for byte, in both spellings", () => {
@@ -234,12 +237,45 @@ describe("the rest of a failed result", () => {
 });
 
 describe("an ordinary value that a failure repeats", () => {
-  it("never changes, unless it is long or stands as an error", () => {
+  it("never changes in shared state, unless it is long or stands as an error", () => {
     const failed = [call, answer({ error: "No results" })];
     const state = { label: "No results", rows: ["No results"] };
     expect(run([...failed, ev({ actions: { stateDelta: state } })]).find((e) => e.type === "state.delta")).toMatchObject({ patch: state });
-    expect(JSON.stringify(run([...failed, ev({ output: state })]).filter((e) => e.type === "content.block"))).toContain(JSON.stringify(state));
     const short = "key AIzaSyD-MADEUP0123456789012345";
     expect(all(run([ev({ errorCode: "E", errorMessage: short }), ev({ actions: { stateDelta: { label: short } } })]))).not.toContain("AIzaSyD");
+  });
+  /** Each place where an event of ADK's holds what the package carries as it came. */
+  const CARRIED: { readonly [place: string]: (text: string) => Obj } = {
+    output: (text) => ev({ output: { a: [text] } }), route: (text) => ev({ route: text }), nodeInfo: (text) => ev({ nodeInfo: { path: text } }), isolationScope: (text) => ev({ isolationScope: text }),
+    customMetadata: (text) => ev({ customMetadata: { k: { deep: [text] } } }), citationMetadata: (text) => ev({ citationMetadata: { citations: [{ title: text }] } }), interactionId: (text) => ev({ interactionId: text }),
+    cacheMetadata: (text) => ev({ cacheMetadata: { cacheName: text } }), agentState: (text) => ev({ actions: { agentState: { a: text } } }), renderUiWidgets: (text) => ev({ actions: { renderUiWidgets: [{ id: "w", provider: "p", payload: { t: text } }] } }),
+    setModelResponse: (text) => ev({ actions: { setModelResponse: { a: text } } }), partMetadata: (text) => ev({ content: { role: "model", parts: [{ text: "x", partMetadata: { a: text } }] } }),
+    toolResponse: (text) => ev({ content: { role: "model", parts: [{ toolResponse: { id: "t", toolType: "X", response: { a: text } } }] } }), toolCall: (text) => ev({ content: { role: "model", parts: [{ toolCall: { id: "t", toolType: "X", args: { a: text } } }] } }),
+  };
+  it.each(Object.entries(CARRIED))("a copy in %s is replaced, however short, and a longer text that holds it stays", (_place, native) => {
+    for (const text of ["No results", `${WORD}.`, TEXT, "x".repeat(25), "db.internal:5432", "/srv/app.js", "user=me", "me@b.example", "https://me:pw@b.example", KEY.slice(0, 24)]) {
+      const failed = ev({ errorCode: "E", errorMessage: text });
+      const out = JSON.stringify(run([failed, native(text)]).filter((e) => e.type !== "error"));
+      expect(out).not.toContain(JSON.stringify(text));
+      expect(out).toContain(REQUEST_FAILED);
+      expect(JSON.stringify(run([failed, native(`${WORD} and more`)]))).toContain(`${WORD} and more`);
+    }
+  });
+  it.each(Object.entries(CARRIED))("in %s, the same word as a failure that has the form of a code stays, and the failure's own is replaced", (_place, native) => {
+    for (const text of ["failed", "http_503", "ECONNREFUSED", "x".repeat(24), "a-b"]) {
+      const out = run([ev({ errorCode: "E", errorMessage: text }), native(text)]);
+      expect(out.find((e) => e.type === "error")).toMatchObject({ message: REQUEST_FAILED });
+      expect(JSON.stringify(out.filter((e) => e.type !== "error")), text).toContain(JSON.stringify(text));
+    }
+  });
+  it("in the original of a later event too: a copy is replaced, and a word like a code stays", () => {
+    const original = (text: string): string => JSON.stringify(run([ev({ errorCode: "E", errorMessage: text }), { foreign: { note: text } }]).filter((e) => e.type === "ext.google.unparsed"));
+    expect(run([{ foreign: { note: "x" } }])[0]).toMatchObject({ native: { foreign: { note: "x" } } });
+    expect(original("db.internal:5432")).not.toContain("db.internal");
+    expect(original("failed")).toContain(`"note":"failed"`);
+  });
+  it("what Gemini sealed stays, though a failure says the same", () => {
+    const seal = "c2VhbGVkLW1hZGUtdXA=";
+    expect(JSON.stringify(run([ev({ errorCode: "E", errorMessage: seal }), ev({ customMetadata: { thoughtSignature: seal, other: seal } })]))).toContain(`"thoughtSignature":"${seal}","other":"${REQUEST_FAILED}"`);
   });
 });

@@ -14,7 +14,7 @@ import { createAdkNormalizer } from "./index.js";
 type Obj = { [k: string]: JsonValue };
 
 function drive(natives: Obj[]): AgEvent[] {
-  const n = createAdkNormalizer({ invokeId: "adk" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "adk" });
   return [...natives.flatMap((e) => n.push(toJsonValue(e))), ...n.flush()];
 }
 /** An event of the invocation `inv`: every event of one leg shares it, so a result meets its call in one turn. */
@@ -236,26 +236,27 @@ describe("createAdkNormalizer — a credential request or reply beside text keep
     }
   }
 
-  it("a credential request beside text, on a single event and on the aggregate path, maps its call with the scrubbed arguments, and no planted secret reaches the wire, raw or in any block", () => {
+  it("a credential request beside text, on a single event and on the aggregate path, gives a question and no tool card, and no planted secret reaches the wire, raw or in any block", () => {
     for (const i of [0, 1]) {
       const tag = `cred-call-${i}`;
       const single = drive([event(tag, [{ text: `Sign in ${i}.`, ...credentialCall(tag, `cc-${i}`) }])]);
       const aggregate = drive([event(`${tag}-agg`, [{ text: `Sign in ${i}.` }], { partial: true }), event(`${tag}-agg`, [{ text: `Sign in ${i}.`, ...credentialCall(`${tag}-agg`, `cca-${i}`) }], { partial: false })]);
       for (const [label, out] of [[`${tag} single`, single], [`${tag} aggregate`, aggregate]] as const) {
-        expect(out.filter((e) => e.type === "tool.start" && e.name === "adk_request_credential"), label).toHaveLength(1);
+        expect(out.filter((e) => e.type === "tool.start"), label).toEqual([]);
+        expect(out.filter((e) => e.type === "hitl.ask"), label).toHaveLength(1);
         expectNoSecret(out, label);
       }
     }
   });
 
-  it("a credential reply beside text, after its call, on a single event and on the aggregate path, maps its tool.done with the scrubbed response, and no planted secret reaches the wire", () => {
+  it("a credential reply beside text, after its call, on a single event and on the aggregate path, gives no result, and no planted secret reaches the wire", () => {
     for (const i of [0, 1]) {
       const tag = `cred-reply-${i}`;
       const call = event(tag, [credentialCall(`${tag}-c`, `cr-${i}`)]);
       const single = drive([call, event(tag, [{ text: `Here it is ${i}.`, ...credentialReply(tag, `cr-${i}`) }])]);
       const aggregate = drive([call, event(tag, [{ text: `Here it is ${i}.` }], { partial: true }), event(tag, [{ text: `Here it is ${i}.`, ...credentialReply(`${tag}-agg`, `cr-${i}`) }], { partial: false })]);
       for (const [label, out] of [[`${tag} single`, single], [`${tag} aggregate`, aggregate]] as const) {
-        expect(out.filter((e) => e.type === "tool.done" && e.toolCallId === `cr-${i}`), label).toHaveLength(1);
+        expect(out.filter((e) => e.type === "tool.done"), label).toEqual([]);
         expectNoSecret(out, label);
       }
     }

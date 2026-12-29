@@ -10,7 +10,7 @@ import { createAdkNormalizer } from "./index.js";
 type Obj = { [k: string]: JsonValue };
 const SIGNATURE = "Q0FFU0lnPT0rL2FiYw==";
 const run = (parts: Obj[], partial = false): AgEvent[] => {
-  const n = createAdkNormalizer({ invokeId: "i" });
+  const n = createAdkNormalizer({ carryOriginal: true, invokeId: "i" });
   const native: Obj = { invocationId: "inv", author: "agent", content: { role: "model", parts }, ...(partial ? { partial } : {}) };
   return [...n.push(native), ...n.flush()];
 };
@@ -51,19 +51,20 @@ describe("a part's signature", () => {
     const without = run([part]);
     const signed = run([{ ...part, thoughtSignature: SIGNATURE }]);
     const stripped = signed.flatMap((e): AgEvent[] => {
-      const block: unknown = Reflect.get(e, "block");
-      if (e.type !== "content.block" || Reflect.get(Object(block), "type") !== "provider-raw") return [e];
-      const { thoughtSignature: _signature, ...raw } = Reflect.get(Object(block), "raw") as Obj;
-      return Object.keys(raw).length === 0 ? [] : [AgEvent.parse(Object.assign({}, e, { block: { type: "provider-raw", vendor: "google", raw } }))];
+      if (e.type !== "content.block") return [e];
+      const { providerMetadata: _signature, ...block } = e.block as Obj;
+      if (block["type"] !== "provider-raw") return [AgEvent.parse(Object.assign({}, e, { block }))];
+      const { thoughtSignature: _inRaw, ...raw } = block["raw"] as Obj;
+      return Object.keys(raw).length === 0 ? [] : [AgEvent.parse(Object.assign({}, e, { block: { ...block, raw } }))];
     });
     expect(stripped.map((e, seq) => ({ ...e, seq }))).toEqual(without);
   });
 
-  it("stands right before the block of its part, and with a server-side tool's part inside the same block", () => {
-    const image = run([{ text: "One." }, { inlineData: { mimeType: "image/png", data: "AAAA" }, thoughtSignature: SIGNATURE }]).filter((e) => e.type === "content.block");
-    expect(image.map((e) => Reflect.get(Object(Reflect.get(e, "block")), "type"))).toEqual(["provider-raw", "image"]);
-    const toolCall = { id: "t1", toolType: "GOOGLE_SEARCH_WEB" };
-    expect(raws(run([{ toolCall, thoughtSignature: SIGNATURE }]))).toEqual([{ toolCall, thoughtSignature: SIGNATURE }]);
+  it.each(HOMELESS.filter(([label]) => label !== "a call without a name"))("on %s stands on the part's own block, and in no raw value", (_label, part) => {
+    const out = run([{ text: "One." }, { ...part, thoughtSignature: SIGNATURE }]);
+    const holding = out.flatMap((e) => (e.type === "content.block" && JSON.stringify(e).includes(SIGNATURE) ? [e.block as Obj] : []));
+    expect(holding.map((block) => block["providerMetadata"])).toEqual([{ google: { thoughtSignature: SIGNATURE } }]);
+    expect(JSON.stringify(raws(out))).not.toContain(SIGNATURE);
   });
 
   it("that is empty or absent leaves no trace", () => {

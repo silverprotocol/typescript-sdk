@@ -23,6 +23,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./plugin": {
+      "types": "./dist/plugin.d.ts",
+      "default": "./dist/plugin.js"
     }
   },
   "main": "./dist/index.js",
@@ -30,8 +34,12 @@
   "files": [
     "dist",
     "src",
+    "MAPPING.md",
+    "mapping.json",
+    "mapping-changes.json",
     "!src/**/*.test.ts",
-    "!dist/**/*.test.*"
+    "!dist/**/*.test.*",
+    "!src/mapping-samples.json"
   ],
   "scripts": {
     "build": "tsc -b --force",
@@ -43,7 +51,7 @@
     "@silverprotocol/core": "workspace:*"
   },
   "peerDependencies": {
-    "@google/adk": ">=1.0.0 <3"
+    "@google/adk": ">=2.7.0 <3"
   },
   "peerDependenciesMeta": {
     "@google/adk": {

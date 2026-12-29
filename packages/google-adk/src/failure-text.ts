@@ -9,7 +9,7 @@
  * report a failure in a form of their own. What an app or a tool writes in words
  * and members of its own can't be recognised.
  */
-import { failureOf, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, TOOL_FAILED, type JsonValue, type ReadLimit } from "@silverprotocol/core";
+import { AgEvent, failureOf, isSealed, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED, type JsonValue, type PublicNativeOptions } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 
 type Obj = { readonly [k: string]: JsonValue };
@@ -18,8 +18,19 @@ export const ADK_REJECTION_ERRORS: ReadonlySet<string> = new Set([
   "This tool call is rejected.",
   "Tool call rejected from confirmation flow.",
 ]);
-export const ADK_POLICY_REJECTION_PREFIX = "This tool call is rejected by policy engine.";
+/** How ADK's policy plugin begins a refusal: with a full stop and the policy's reason after it, or going on "due to an unrecognized
+ *  policy outcome." (plugins/security_plugin.js, from 2.6.0 on). */
+export const ADK_POLICY_REJECTION_PREFIX = "This tool call is rejected by policy engine";
 export const ADK_CONFIRMATION_PENDING_ERROR = "This tool call requires confirmation, please approve or reject.";
+/** What ADK answers itself, as the result, for a tool that waits for a sign-in; an app can set a text of its own instead
+ *  (`DEFAULT_RESPONSE_FOR_AUTH_REQUIRED` in tools/authenticated_function_tool.js and tools/base_authenticated_tool.js). */
+export const ADK_SIGN_IN_PENDING_RESULT = "Pending User Authorization.";
+
+const POLICY_SAYS = `${ADK_POLICY_REJECTION_PREFIX}.`;
+const NO_KNOWN_OUTCOME = `${ADK_POLICY_REJECTION_PREFIX} due to an unrecognized policy outcome.`;
+/** A refusal of ADK's policy plugin: the policy's reason goes with it, and what ADK would say in words not known here doesn't. */
+const policyRefusal = (text: string): string =>
+  text === NO_KNOWN_OUTCOME ? text : text.startsWith(POLICY_SAYS) ? `${POLICY_SAYS}${publicErrorText(text.slice(POLICY_SAYS.length))}` : POLICY_SAYS;
 
 /** The fixed statements of spec §8.0 items 35 and 36. */
 export const UNCODED_ERROR_STATEMENT = "ADK reported an error message without an error code. The message is left out.";
@@ -29,6 +40,7 @@ export const RELAY_FAILURE_STATEMENT = "ADK reported that a call to a remote age
 const FIXED_SENTENCES: ReadonlySet<string> = new Set([
   ...ADK_REJECTION_ERRORS,
   ADK_CONFIRMATION_PENDING_ERROR,
+  ADK_SIGN_IN_PENDING_RESULT,
   UNCODED_ERROR_STATEMENT,
   RELAY_FAILURE_STATEMENT,
   "Invocation was aborted by client.",
@@ -39,40 +51,67 @@ const isFixedSentence = (text: string): boolean => FIXED_SENTENCES.has(text) || 
 
 /** The text that goes out for one ADK, a runtime or a provider worded. */
 export function failureText(what: "request" | "tool", text: string, code: unknown, carry: boolean): string {
-  if (text === "" || isFixedSentence(text)) return text;
+  if (text === "" || text === RESULT_UNKNOWN || isFixedSentence(text)) return text;
   return failureOf(what, { text, code }, carry).message;
 }
 
 /** Replaced texts by what stands in for them, so that an exact copy is found again: a
  *  text keeps its first one, and past the limit the oldest goes. */
 const KNOWN_LIMIT = 64;
+/** Whether a text has the form of a code, as `failed`, `http_503` or `ECONNREFUSED`, and not of a key. The same word elsewhere is a
+ *  value of its own, so it is no copy. */
+const isLikeACode = (text: string): boolean => /^[A-Za-z0-9_-]{1,24}$/.test(text) && publicErrorText(text) === text;
 export function rememberReplaced(known: Map<string, string>, text: string, by: string): void {
-  if (text === by || text === "" || known.has(text)) return;
+  if (text === by || text === "" || known.has(text) || isLikeACode(text)) return;
   known.set(text, by);
   if (known.size > KNOWN_LIMIT) for (const oldest of known.keys()) { known.delete(oldest); break; }
 }
 
 const ERROR_MEMBERS: ReadonlySet<string> = new Set(["error", "errorMessage", "error_message"]);
 
-/** A copy outside a member named for an error counts from this length on: a shorter text can be an ordinary value
- *  that a failure and the app both use ("No results"). */
+/** In the app's shared state, a copy outside a member named for an error counts from this length on: a shorter text can be
+ *  an ordinary value that a failure and the app both use ("No results"), and clients compute with the state. */
 const COPY_LENGTH = 40;
 
-/** A value without exact copies of the replaced texts. A short one loses only known forms of keys, and in a tool's
- *  result only the members named for an error are read. The value itself when it holds none. */
-export function withoutCopies(value: JsonValue, known: ReadonlyMap<string, string>, inResult: boolean, key?: string): JsonValue {
+/** A value without exact copies of the replaced texts. `where` it goes: in what the package carries as it is, every copy is
+ *  replaced; in shared state a short one loses only known forms of keys; and in a tool's result only the members named for an
+ *  error are read. What Gemini sealed and needs back stays. The value itself when it holds none. */
+export function withoutCopies(value: JsonValue, known: ReadonlyMap<string, string>, where: "carried" | "state" | "result", key?: string): JsonValue {
   if (known.size === 0) return value;
   if (typeof value === "string") {
     const by = known.get(value);
     if (by === undefined || isFixedSentence(value)) return value;
     if (key === undefined || !ERROR_MEMBERS.has(key)) {
-      if (inResult) return value;
-      if (value.length < COPY_LENGTH) return publicErrorText(value);
+      if (where === "result" || (key !== undefined && isSealed(key, value))) return value;
+      if (where === "state" && value.length < COPY_LENGTH) return publicErrorText(value);
     }
-    return value.startsWith(ADK_POLICY_REJECTION_PREFIX) ? ADK_POLICY_REJECTION_PREFIX : by;
+    return value.startsWith(ADK_POLICY_REJECTION_PREFIX) ? POLICY_SAYS : by;
   }
-  return mapValues(value, (v, k) => withoutCopies(v, known, inResult, k ?? key));
+  return mapValues(value, (v, k) => withoutCopies(v, known, where, k ?? key));
 }
+
+const METADATA: ReadonlySet<string> = new Set(["_meta", "messageMetadata", "providerMetadata"]);
+const OF_EVERY_EVENT: ReadonlySet<string> = new Set(["type", "seq", "id", "turnId", "messageId", "parentId", "threadId"]);
+/** An event on its way out, without copies in what it carries as it came: the original in a `provider-raw` block, an event of
+ *  this package's own, and the metadata. One place for all of them, so that no carried member is forgotten. */
+export function withoutCarriedCopies(event: AgEvent, known: ReadonlyMap<string, string>): AgEvent {
+  const whole: unknown = event;
+  if (known.size === 0 || !isJsonObject(whole)) return event;
+  const read = (value: JsonValue, key?: string): JsonValue => withoutCopies(value, known, "carried", key);
+  const isOwn = event.type.startsWith("ext.");
+  const out = mapValues(whole, (value, key) => {
+    if (value === undefined || key === undefined) return value;
+    if (METADATA.has(key) || (isOwn && !OF_EVERY_EVENT.has(key))) return read(value, key);
+    if (key !== "block" || event.type !== "content.block") return value;
+    const isRaw = isJsonObject(value) && value["type"] === "provider-raw";
+    return mapValues(value, (v, k) => (v !== undefined && k !== undefined && (METADATA.has(k) || (isRaw && k === "raw")) ? read(v, k) : v));
+  });
+  return out === whole ? event : AgEvent.parse(out);
+}
+
+/** What a tool server wrote in a form that this version does not know, as a part of a new kind in its result: whole, less the
+ *  members named like a credential and known forms of keys. Its words about a failure are the server's own. */
+export const fromServer = (part: JsonValue): JsonValue => publicNative(part, { carryErrorText: true });
 
 /** The members or entries of a value, each mapped; the value itself when nothing changed. */
 function mapValues(value: JsonValue, f: (v: JsonValue, key: string | undefined) => JsonValue | undefined): JsonValue {
@@ -109,6 +148,8 @@ const RETRY_PLUGIN = "ERROR_HANDLED_BY_REFLECT_AND_RETRY_PLUGIN";
 /** The tool ADK's retry plugin for the model calls itself: the model's failure is in the call's arguments. */
 const MODEL_RETRY_TOOL = "adk_handle_model_error";
 
+export const isRetryReport = (response: Obj): boolean => response["response_type"] === RETRY_PLUGIN;
+
 /** How one normalizer treats failures. */
 export interface FailureRules {
   /** The option `carryErrorText`. */
@@ -122,6 +163,12 @@ function isOwnToolFailure(response: Obj, status: string, text: string): boolean 
   return response["status"] === status && typeof response[text] === "string" && Object.keys(response).length === 2;
 }
 
+/** Whether a response's `error` tells of a failure. As classifyFunctionResponse reads it: these values, and ADK's pending text, don't. */
+const saysError = (response: Obj): boolean => ![undefined, null, false, 0, "", ADK_CONFIRMATION_PENDING_ERROR].some((none) => response["error"] === none);
+/** Whether a response tells of a failure in any form that publicResponse knows. */
+const isFailed = (response: JsonValue | undefined): boolean =>
+  isJsonObject(response) && (response["isError"] === true || saysError(response) || isRetryReport(response) || isOwnToolFailure(response, "ERROR", "error_details") || isOwnToolFailure(response, "error", "error_message"));
+
 /** A function response as it may go out. Whether it reads as failed or refused doesn't change. */
 export function publicResponse(response: JsonValue, rules: FailureRules, what: "request" | "tool" = "tool"): JsonValue {
   if (!isJsonObject(response)) return response;
@@ -134,17 +181,15 @@ export function publicResponse(response: JsonValue, rules: FailureRules, what: "
     rememberReplaced(rules.known, text, by);
     return by;
   };
-  // As classifyFunctionResponse reads it: these values, and ADK's pending text, are no failure.
-  const failed = ![undefined, null, false, 0, "", ADK_CONFIRMATION_PENDING_ERROR].some((none) => response["error"] === none);
-  if (response["response_type"] === RETRY_PLUGIN)
+  const failed = saysError(response);
+  if (isRetryReport(response))
     return mapValues(response, (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : v));
   if (isOwnToolFailure(response, "ERROR", "error_details") || isOwnToolFailure(response, "error", "error_message"))
     return mapValues(response, (v, k) => (k === "status" ? v : replaced(v)));
   return mapValues(response, (v, k) => {
     if (k !== "error") return failed ? cleaned(v, k) : v;
     // A policy's reason is the app's own text; ADK's opening sentence stays, and with it the outcome.
-    if (typeof v === "string" && v.startsWith(ADK_POLICY_REJECTION_PREFIX))
-      return `${ADK_POLICY_REJECTION_PREFIX}${publicErrorText(v.slice(ADK_POLICY_REJECTION_PREFIX.length))}`;
+    if (typeof v === "string" && v.startsWith(ADK_POLICY_REJECTION_PREFIX)) return policyRefusal(v);
     if (typeof v !== "object" || v === null) return replaced(v);
     if (rules.carry) return cleaned(v);
     const text = isJsonObject(v) ? (v["message"] ?? "") : "";
@@ -164,7 +209,9 @@ export function withPublicResponses(value: JsonValue, rules: FailureRules): Json
     if (k !== undefined && APP_DATA.has(k)) return v;
     if ((k === "functionResponse" || k === "function_response") && isJsonObject(v)) {
       const what = v["name"] === MODEL_RETRY_TOOL ? "request" : "tool";
-      return mapValues(v, (r, m) => (m === "response" && r !== undefined ? publicResponse(r, rules, what) : r));
+      // What stands beside a failure, in the response or in its parts, loses known forms of keys.
+      const failed = isFailed(v["response"]);
+      return mapValues(v, (r, m) => (r === undefined ? r : m === "response" ? publicResponse(r, rules, what) : m === "parts" && failed ? cleaned(r) : r));
     }
     if ((k === "functionCall" || k === "function_call") && isJsonObject(v))
       return v["name"] === MODEL_RETRY_TOOL ? mapValues(v, (args, m) => (m === "args" && args !== undefined ? publicResponse(args, rules, "request") : args)) : v;
@@ -174,14 +221,11 @@ export function withPublicResponses(value: JsonValue, rules: FailureRules): Json
   });
 }
 
-/** A native event or part that the facet carries whole because it can't read it,
- *  after the facet's own reductions: core's publicNative, which goes by the names
- *  in it. What the facet has said already, and ADK's own sentences, stay.
- *  `limit` is the event's own: all pieces of one event share it, so that many cost no more than one. */
-export function unreadNative(native: JsonValue, carry: boolean, limit?: ReadLimit): JsonValue {
-  return publicNative(native, {
-    ...(limit !== undefined ? { limit } : {}),
+/** How an error reads in something that the facet can't read: core's publicNative goes by the names in it. What the facet
+ *  has said already, and ADK's own sentences, stay. */
+export function rulesForUnread(carry: boolean): PublicNativeOptions {
+  return {
     carryErrorText: carry,
-    ownError: (error) => (typeof error === "string" && (error.trim() === "" || isFixedSentence(error) || error.startsWith(ADK_POLICY_REJECTION_PREFIX)) ? error : undefined),
-  });
+    ownError: (error) => (typeof error !== "string" ? undefined : error.startsWith(ADK_POLICY_REJECTION_PREFIX) ? policyRefusal(error) : error.trim() === "" || isFixedSentence(error) ? error : undefined),
+  };
 }

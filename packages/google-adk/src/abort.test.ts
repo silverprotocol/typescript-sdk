@@ -84,6 +84,9 @@ const sealOf = (r: Run): Native => {
   return last;
 };
 
+/** ADK's question in a run, if it has one. */
+const askOf = (r: { natives: readonly Parameters<typeof partsOf>[0][] }) => r.natives.flatMap((e) => partsOf(e).calls).find((c) => c.name === "adk_request_confirmation");
+
 describe("createAdkNormalizer — the ADK client-abort seal (SPEC §8.0 item 35, §10 item 70)", () => {
   it("the fixtures: five aborted shapes and the paused control, each in the default and SSE modes, two instances each; every aborted stream ends with the seal, and the control holds none", () => {
     const shapes = [...ABORTED_SHAPES, "c-control"];
@@ -118,9 +121,9 @@ describe("createAdkNormalizer — the ADK client-abort seal (SPEC §8.0 item 35,
     }
   });
 
-  it("before the turn.abort, one tool.done {outcome error, isError, errorText the seal's message} per functionResponse part of the seal, the adk_request_confirmation call's included", () => {
+  it("before the turn.abort, one tool.done {outcome error, isError, errorText the seal's message} per functionResponse part of the seal, but none for the question, which is no tool of the stream", () => {
     for (const r of aborted) {
-      const sealed = partsOf(sealOf(r)).responses;
+      const sealed = partsOf(sealOf(r)).responses.filter((id) => id !== askOf(r)?.id);
       const dones = r.all.filter((e) => e.type === "tool.done");
       expect(dones.map((e) => member(e, "toolCallId")).sort(), r.label).toEqual([...sealed].sort());
       for (const d of dones) {
@@ -130,12 +133,12 @@ describe("createAdkNormalizer — the ADK client-abort seal (SPEC §8.0 item 35,
       }
       const abortAt = r.all.findIndex((e) => e.type === "turn.abort");
       for (const d of dones) expect(r.all.indexOf(d), r.label).toBeLessThan(abortAt);
-      const expected = r.shape === "a-text" ? 0 : r.shape === "b-one-call" ? 1 : 2;
+      const expected = r.shape === "a-text" ? 0 : r.shape === "b-one-call" || ASK_SHAPES.has(r.shape) ? 1 : 2; // the question is answered too, and is not counted
       expect(sealed, r.label).toHaveLength(expected);
       if (ASK_SHAPES.has(r.shape)) {
-        const ask = r.natives.flatMap((e) => partsOf(e).calls).find((c) => c.name === "adk_request_confirmation");
+        const ask = askOf(r);
         expect(ask, r.label).toBeDefined();
-        expect(sealed, r.label).toContain(ask?.id);
+        expect(partsOf(sealOf(r)).responses, r.label).toContain(ask?.id);
       }
     }
   });
@@ -149,7 +152,7 @@ describe("createAdkNormalizer — the ADK client-abort seal (SPEC §8.0 item 35,
     }
   });
 
-  it("every event passes AgEvent validation, the fold needs no resync, and it holds one tool-result block per sealed call", () => {
+  it("every event passes AgEvent validation, the fold needs no resync, and it holds one tool-result block per sealed call that is no question", () => {
     for (const r of aborted) {
       for (const e of r.all) expect(() => AgEvent.parse(e), `${r.label} ${e.type}`).not.toThrow();
       expect(r.reducer.needsResync, r.label).toBe(false);
@@ -158,7 +161,7 @@ describe("createAdkNormalizer — the ADK client-abort seal (SPEC §8.0 item 35,
         .messages.flatMap((m) => m.content)
         .filter((b) => b.type === "tool-result")
         .map((b) => Reflect.get(b, "toolCallId"));
-      expect(results.sort(), r.label).toEqual([...partsOf(sealOf(r)).responses].sort());
+      expect(results.sort(), r.label).toEqual(partsOf(sealOf(r)).responses.filter((id) => id !== askOf(r)?.id).sort());
     }
   });
 
@@ -214,24 +217,27 @@ describe("createAdkNormalizer — the client-abort seal after an earlier close o
     }
   });
 
-  it("a seal pushed after the host-completion event (which host obligation 4 sends only after a run that returned normally) adds no second terminal, and maps as the same event without the seal's code would, apart from the carried code and message", () => {
+  it("a seal pushed after the host-completion event (which host obligation 4 sends only after a run that returned normally) adds no second terminal and no content: of its event only the shared state is left", () => {
     const types = (evs: AgEvent[]): string[] => evs.map((e) => e.type);
     // The default-mode a-text streams hold the seal alone: no turn is open when the completion event arrives.
     const withPrefix = aborted.filter((x) => x.host && x.natives.length > 1);
     expect(withPrefix).toHaveLength(20 - 2);
     for (const r of withPrefix) {
       const seal = sealOf(r);
-      const { errorCode: _code, errorMessage: _message, ...plain } = seal;
-      const after = (last: Native): { before: AgEvent[]; fromLast: AgEvent[]; flushed: AgEvent[] } => {
+      const after = (last: Native): { before: AgEvent[]; fromLast: AgEvent[]; flushed: AgEvent[]; reader: Reducer } => {
         const n = createAdkNormalizer({ invokeId: "adk", hostCompletion: true });
         const before = [...r.natives.slice(0, -1).flatMap((e) => n.push(e)), ...n.push({ type: ADK_HOST_COMPLETE_TYPE })];
-        return { before, fromLast: n.push(last), flushed: n.flush() };
+        const fromLast = n.push(last);
+        const flushed = n.flush();
+        const reader = new Reducer();
+        for (const e of [...before, ...fromLast, ...flushed]) reader.push(e);
+        return { before, fromLast, flushed, reader };
       };
       const sealed = after(seal);
-      const control = after(plain);
       expect(sealed.before.filter((e) => TERMINAL.has(e.type)), r.label).toHaveLength(1);
       expect([...sealed.fromLast, ...sealed.flushed].filter((e) => TERMINAL.has(e.type)), r.label).toEqual([]);
-      expect(types(sealed.fromLast).filter((t) => t !== "content.block"), r.label).toEqual(types(control.fromLast).filter((t) => t !== "content.block"));
+      expect(types(sealed.fromLast).filter((t) => t !== "state.delta" && !t.startsWith("ext.")), r.label).toEqual([]);
+      expect(sealed.reader.needsResync, r.label).toBe(false);
       expect(sealed.flushed, r.label).toEqual([]);
     }
   });
@@ -241,11 +247,11 @@ describe("createAdkNormalizer — the client-abort route is keyed on the seal's 
   it("the same paused run with no abort still closes paused at the invocation's end, naming the adk_request_confirmation ask", () => {
     expect(controls).toHaveLength(2 * 4);
     for (const r of controls) {
-      const ask = r.natives.flatMap((e) => partsOf(e).calls).find((c) => c.name === "adk_request_confirmation");
+      const ask = askOf(r);
       const terminals = r.all.filter((e) => TERMINAL.has(e.type));
       expect(terminals.map((e) => e.type), r.label).toEqual(["turn.done"]);
       const outcome = terminals[0] === undefined ? undefined : member(terminals[0], "outcome");
-      expect(outcome, r.label).toMatchObject({ type: "paused", asks: [{ toolCallId: ask?.id }] });
+      expect(outcome, r.label).toMatchObject({ type: "paused", asks: [{ metadata: { requestCallId: ask?.id } }] });
       expect(Reflect.get(Object(outcome), "asks"), r.label).toHaveLength(1);
       expect(r.reducer.needsResync, r.label).toBe(false);
     }
@@ -265,7 +271,7 @@ describe("createAdkNormalizer — the client-abort route is keyed on the seal's 
 
   it("an ask answered within the invocation by an event that is not the seal is no longer pending either: the paused run with that answer appended closes nothing paused (SPEC §8.0 item 26)", () => {
     for (const r of controls) {
-      const ask = r.natives.flatMap((e) => partsOf(e).calls).find((c) => c.name === "adk_request_confirmation");
+      const ask = askOf(r);
       const last = r.natives[r.natives.length - 1];
       expect(ask, r.label).toBeDefined();
       const answer: Native = {
