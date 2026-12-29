@@ -49,21 +49,34 @@ export function snakeKey(k: string): string {
   return k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
 }
 
-const LOGIN_IN_ADDRESS = /:\/\/[^\s\\/?#"'<>]*@/;
+/** Up to where the host ends, and a password that holds a sign which ends the host early: "user:" has no port after it then.
+ *  An address of the sixth version, in brackets, has colons of its own. */
+const LOGIN = /^[^\s"'<>\\/?#]{0,2000}@/;
+const BROKEN_LOGIN = /^[^\s"'<>\\/?#@:[]{0,200}:(?!\d{1,5}(?:[\\/?#\s"'<>]|$))[^\s"'<>]{1,400}@/;
 /** Whether a text holds an address with a user name or a password in it, also one that stands encoded inside another. */
-function holdsLogin(text: string): boolean {
+function holdsLogin(text: string, depth = 5): boolean {
   if (URL.canParse(text)) {
     const { username, password } = new URL(text);
     if (username !== "" || password !== "") return true;
   }
-  let now = text;
-  for (let round = 0; round < 4; round++) {
-    if (LOGIN_IN_ADDRESS.test(now)) return true;
-    const next = now.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
-    if (next === now) return false;
-    now = next;
+  let inParameters = false; // whether the text since the last gap has a "?" or a "#"
+  let read = 0;
+  for (let at = text.indexOf("://"); at !== -1; at = text.indexOf("://", at + 3)) {
+    for (; read < at; read++) {
+      const sign = text[read] ?? "";
+      if (/[\s"'<>]/.test(sign)) inParameters = false;
+      else if (sign === "?" || sign === "#") inParameters = true;
+    }
+    const all = text.slice(at + 3, at + 2603);
+    // An address that is a parameter's value ends with the parameter: the next one can be somebody's e-mail address.
+    const rest = inParameters ? (all.split(/[&;]/, 1)[0] ?? "") : all;
+    if (LOGIN.test(rest) || BROKEN_LOGIN.test(rest)) return true;
   }
-  return false;
+  // Each value by itself, before it is decoded: what one of them holds is no part of the next.
+  return depth > 0 && text.includes("%") && text.split(/[\s"'<>\\/?&#;=]+/).some((value) => {
+    const decoded = value.replace(/%([0-9a-f]{2})/gi, (_, code: string) => String.fromCharCode(Number.parseInt(code, 16)));
+    return decoded !== value && holdsLogin(decoded, depth - 1);
+  });
 }
 /** The text, or what stands for it when it holds such an address. */
 export const textWithoutLogin = (text: string): string => (holdsLogin(text) ? "[removed]" : text);
@@ -73,7 +86,7 @@ export function withoutLogins(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(withoutLogins);
   if (!isJsonObject(v)) return v;
   const out: { [k: string]: JsonValue } = {};
-  for (const [key, one] of Object.entries(v)) if (key !== "__proto__") out[key] = withoutLogins(one);
+  for (const [key, one] of Object.entries(v)) if (key !== "__proto__") out[textWithoutLogin(key)] = withoutLogins(one);
   return out;
 }
 
