@@ -288,6 +288,8 @@ Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
 version `1.0.0-rc.9`.
 
+**Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
 ## For a client on an older schema
 
 `createAdkNormalizer({ target })` names the schema revision to write. **Today it accepts only this

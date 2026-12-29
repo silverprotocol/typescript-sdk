@@ -109,6 +109,8 @@ the main cases, not a complete list:
   For example, a `permission_denials` entry without a string `tool_name` and a
   string `tool_use_id` adds no tool events. The turn goes on.
 
+**Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
 ### Unmapped frames
 
 A `system` frame whose subtype the facet neither maps nor has reviewed as
