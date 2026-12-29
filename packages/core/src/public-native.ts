@@ -39,8 +39,9 @@ const isMadeSecret = (name: string, v: JsonValue): boolean => (name === "token" 
 const holds = (v: JsonValue): boolean => v !== null && typeof v !== "boolean";
 
 const REMOVED = "[removed]";
-/** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer. */
-const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v) === REMOVED;
+/** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer.
+ *  The signs that fill up base64 make a key no sealed text. */
+const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v.replace(/={1,2}$/, "")) === REMOVED;
 /** What a provider signed or sealed and needs back unchanged, and the bytes of a file. */
 const isSealed = (name: string, v: JsonValue): boolean =>
   isText(v) && !isKey(v) && ((/^(?:thought)?signature$|^encryptedcontent$|^redactedthinking$/.test(name) && /^[\w+/=-]+$/.test(v)) || (/^(?:data|blob|bytes)$/.test(name) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(v)));
