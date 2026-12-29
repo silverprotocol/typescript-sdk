@@ -132,8 +132,8 @@
  * `ext.vercel.unparsed{native}`. `ai` is an OPTIONAL peer, never imported.
  */
 
-import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, AgUsage, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
-import { AgProviderMeta, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
+import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
+import { AgProviderMeta, AgUsage, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
 import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutSignedRequests } from "./failure-text.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -256,7 +256,7 @@ const rec = (v: unknown): { [k: string]: unknown } | undefined =>
  */
 function partProviderMeta(part: VercelStreamPart, limit: ReadLimit): AgProviderMeta | undefined {
   if (part["providerMetadata"] === undefined) return undefined;
-  const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"])), limit));
+  const meta = rec(withoutChangedIds(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"])), limit)));
   if (meta === undefined) return undefined;
   const parsed = AgProviderMeta.safeParse(meta);
   return parsed.success ? parsed.data : undefined;
@@ -352,6 +352,21 @@ const KNOWN_CONTENT = new Set(["source", "file", "reasoning-file", "steering-mes
 /** A native for a raw carry: as is, less the provider tokens withoutCreditTokens deletes, and except that a part's `error`, or else the whole value, is reduced to its name and
  *  the text errText gives it when it is or holds a download error, or cannot be read to the end. LIMIT: one held under
  *  another member (not `error`, `cause`, `lastError` or `errors`) rides with it. Known forms of keys are taken out of an error. */
+/** An id that can go out as it is, or nothing: a masked one leads nowhere, and a wrong id is worse than none. Real ones are far shorter. */
+const asId = (v: unknown): string | undefined => (typeof v === "string" && v !== "" && v.length <= 512 && !v.includes("[removed]") && publicErrorText(v) === v ? v : undefined);
+/** A provider's metadata without the ids that the cleaner has changed: `itemId`, and the reply's own `id` in Anthropic's first part. */
+function withoutChangedIds(meta: JsonValue): JsonValue {
+  if (rec(meta) === undefined) return meta;
+  return Object.fromEntries(Object.entries(meta as { [k: string]: JsonValue }).map(([provider, bag]) => [provider, rec(bag) === undefined ? bag : Object.fromEntries(Object.entries(bag as { [k: string]: JsonValue }).filter(([k, x]) => (k !== "itemId" && k !== "id") || typeof x !== "string" || asId(x) !== undefined))]));
+}
+
+/** The same for a part that is carried whole, and for the call that it holds. */
+function withCleanIds(frame: JsonValue): JsonValue {
+  const { providerMetadata, toolCall } = (rec(frame) ?? {}) as { [k: string]: JsonValue };
+  if (providerMetadata === undefined && toolCall === undefined) return frame;
+  return { ...(frame as { [k: string]: JsonValue }), ...(providerMetadata !== undefined ? { providerMetadata: withoutChangedIds(providerMetadata) } : {}), ...(toolCall !== undefined ? { toolCall: withCleanIds(toolCall) } : {}) };
+}
+
 function carried(v: unknown): JsonValue {
   const plain = (e: unknown) => {
     const { found, whole } = downloadErrorsIn(e);
@@ -368,7 +383,7 @@ function carried(v: unknown): JsonValue {
     if (!plain(Object.fromEntries(members.filter(([k]) => !saysError(k))))) return brief(v);
     const reduced = (x: unknown): unknown => (Array.isArray(x) ? x.map(reduced) : plain(x) ? x : brief(x));
     const json = safeJson(Object.fromEntries(members.map(([k, x]) => [k, saysError(k) ? reduced(x) : x])));
-    return KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? withoutKnownKeysInFrame(withoutCreditTokens(json), readLimit()) : withoutCreditTokens(unreadable(json));
+    return withCleanIds(KNOWN_CONTENT.has(str(bag["type"]) ?? "") ? withoutKnownKeysInFrame(withoutCreditTokens(json), readLimit()) : withoutCreditTokens(unreadable(json)));
   } catch {
     // Not readable: reduced whole, below.
   }
@@ -461,6 +476,32 @@ function mapUsage(v: unknown): AgUsage | undefined {
       : {}),
   };
   return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Two steps' usage together. A member that one of them lacks is left out: a sum without it would be too low. */
+function addUsage(sum: AgUsage, next: AgUsage): AgUsage {
+  const out: { [k: string]: number } = {};
+  for (const [name, value] of Object.entries(next)) {
+    const had = (sum as { [k: string]: unknown })[name];
+    if (typeof value === "number" && typeof had === "number") out[name] = had + value;
+  }
+  return out;
+}
+
+/** `told`, and what an app reports for more work. A total that it doesn't report is left out, too. `isUnknown`: a step broke off, so
+ *  every count that the app doesn't report is. */
+function withMore(told: AgUsage, more: AgUsage, isUnknown: boolean): AgUsage {
+  if (isUnknown) return addUsage(told, more);
+  const { totalTokens: _total, ...counts } = told;
+  return { ...counts, ...addUsage(told, more) };
+}
+
+/** What an app reports beside an error, in AgJSON's form or in the SDK's own (`step.usage`). */
+function reportedUsage(v: unknown): AgUsage | undefined {
+  const own = AgUsage.safeParse(v);
+  // A count below zero is none: it would take from the steps' own.
+  const all = Object.fromEntries(Object.entries({ ...mapUsage(v), ...(own.success ? own.data : {}) }).filter(([, x]) => typeof x !== "number" || x >= 0));
+  return Object.keys(all).length > 0 ? all : undefined;
 }
 
 /** fullStream finishReason strings → AgFinishReason. `"error"` never reaches
@@ -662,6 +703,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   let turnClosed = false;
   let stepIndex = 0;
   let stepId: string | undefined; // current open step marker id
+  /** The usage of the open turn's finished steps; `{}` once one of them had none. */
+  let used: AgUsage | undefined;
+  /** Whether a step of the open turn broke off: it cost something, and nobody has said how much. */
+  let hasCutStep = false;
   let msgId: string | undefined; // current open message id
   // The SDK's id → the summary whose parts are arriving. It is one block, sent when it is whole.
   const summaries = new Map<string, Summary>();
@@ -695,6 +740,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   /** The turn has its terminal: its asks don't reach a later turn. */
   function endTurn(): void {
     turnClosed = true;
+    used = undefined;
+    hasCutStep = false;
     pendingAsks.clear();
     askedIds.clear();
   }
@@ -715,6 +762,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     if (turnId === undefined || turnClosed) {
       turnId = `${turnStem}_${++turnCounter}`;
       turnClosed = false;
+      used = undefined;
+      hasCutStep = false;
       a.openTurn(turnId, threadId);
     }
     return turnId;
@@ -787,6 +836,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const t = ensureTurn();
         // Seal a dangling previous step defensively (the real wire always
         // closes via finish-step first — verified tool-two-step capture).
+        hasCutStep ||= stepId !== undefined;
         if (msgId !== undefined) closeOpenMessage();
         stepIndex += 1;
         stepId = `step_${stepIndex}`;
@@ -851,7 +901,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           return;
         }
         if (text.length === 0 && part["providerMetadata"] !== undefined) {
-          const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"])), readLimit()));
+          const meta = rec(withoutChangedIds(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"])), readLimit())));
           // a circular/unserializable bag degrades to a string in safeJson —
           // only a materialized object parses as AgProviderMeta (never throw).
           if (meta !== undefined) {
@@ -1093,11 +1143,11 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // land it as message metadata before sealing.
           const metadata: { [k: string]: JsonValue } = {};
           if (response !== undefined) {
-            const responseId = str(response["id"]);
+            const responseId = asId(response["id"]);
             const modelId = str(response["modelId"]);
             const rawFinish = str(part["rawFinishReason"]);
             if (responseId !== undefined) metadata["responseId"] = responseId;
-            if (modelId !== undefined) metadata["model"] = modelId;
+            if (modelId !== undefined) metadata["model"] = publicErrorText(modelId);
             if (rawFinish !== undefined) metadata["rawFinishReason"] = publicErrorText(rawFinish);
           }
           // Anthropic's stop details (@ai-sdk/anthropic: a refusal's {type,
@@ -1111,7 +1161,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
             a.emit({ type: "message.metadata", messageId: msgId, metadata });
           }
         }
-        closeOpenMessage(mapUsage(part["usage"]));
+        const usage = mapUsage(part["usage"]);
+        closeOpenMessage(usage);
+        used = used === undefined ? (usage ?? {}) : addUsage(used, usage ?? {});
         return;
       }
 
@@ -1136,7 +1188,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // No terminal has a member for it, so it rides ext.vercel.stopped-by
         // verbatim, in the turn, before the close.
         if (part["stoppedBy"] !== undefined) {
-          a.emitExt(EXT_VENDOR, "stopped-by", { stoppedBy: safeJson(part["stoppedBy"]) });
+          a.emitExt(EXT_VENDOR, "stopped-by", { stoppedBy: withoutKnownKeys(safeJson(part["stoppedBy"]), readLimit()) });
         }
         if (str(part["finishReason"]) === "interrupted") {
           // The provider stream ended without a completion signal:
@@ -1189,8 +1241,12 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const message = part["message"];
         stashedError = typeof message === "object" && message !== null ? errFields(message) : { message: publicErrorText(str(message) ?? "host iteration error") };
         a.emit({ type: "error", ...stashedError });
+        hasCutStep ||= stepId !== undefined;
         closeOpenMessage();
-        a.closeTurnError(t, stashedError);
+        // What the app reports covers only work that the stream didn't.
+        const more = reportedUsage(part["usage"]);
+        const usage = used === undefined ? more : more === undefined ? (hasCutStep ? undefined : used) : withMore(used, more, hasCutStep);
+        a.closeTurnError(t, { ...stashedError, ...(usage !== undefined && Object.keys(usage).length > 0 ? { usage } : {}) });
         endTurn();
         stashedError = undefined;
         return;
@@ -1218,6 +1274,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       default:
         break; // → tolerant frame carry below
     }
+    if (part.type === "reset-step") hasCutStep = true; // the SDK begins the step again
     // Tolerant default arm (R2): unknown part types AND known types with
     // malformed payloads ride the lossless vendor channel.
     a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(part) });
@@ -1283,6 +1340,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       turnClosed,
       stepIndex,
       stepId,
+      used,
+      hasCutStep,
       msgId,
       openTextIds: [...openTextIds],
       summaries: [...summaries],
@@ -1304,6 +1363,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     turnClosed = s.turnClosed;
     stepIndex = s.stepIndex;
     stepId = s.stepId;
+    used = s.used;
+    hasCutStep = s.hasCutStep;
     msgId = s.msgId;
     openTextIds.clear();
     for (const id of s.openTextIds) openTextIds.add(id);
@@ -1384,8 +1445,9 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           // Arm B: in-band error and the stream just ended (doStream
           // rejection — verified: [start, error] then EOF). Self-seal with the
           // stashed fields (message + optional code/retriable).
+          hasCutStep ||= stepId !== undefined;
           closeOpenMessage(undefined, true);
-          a.closeTurnError(turnId, stashedError);
+          a.closeTurnError(turnId, { ...stashedError, ...(used !== undefined && !hasCutStep && Object.keys(used).length > 0 ? { usage: used } : {}) });
           endTurn();
           stashedError = undefined;
         } else {

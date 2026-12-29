@@ -211,6 +211,15 @@ agEvents.push(...n.flush());
 
 - **Never send the thrown error's own message.** It can quote an address, a key or a whole
   answer.
+- **A run that broke off counts fewer tokens than it cost.** Each finished step has its `usage` on
+  `message.end`. The step that broke off has none, because the provider counts at its end.
+- **If you know what else was used,** add it as `usage` to that error event, in AgJSON's form or
+  the SDK's. `turn.error` then has the sum of the finished steps and yours. Report only what the
+  stream didn't: a step you report again counts twice. If a step broke off, a count that you don't
+  report is left out, because the steps' sum would be too low.
+- **The total at a good end is the SDK's own.** It counts a number that a step doesn't report as 0;
+  each step's own numbers are on its `message.end`. For an error that you report the SDK gives no
+  total, so this package makes the sum and leaves such a number out.
 - **A tool that the provider runs can fail without the SDK saying so.** Its result then counts as a
   success. If the result says itself that it failed (`isError` or `is_error` is `true`, or its `type`
   ends in `error`), known forms of keys and named passwords are taken out of it. If it only has an
@@ -221,8 +230,9 @@ agEvents.push(...n.flush());
 
 **Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
 such as the metadata of a text or the details of a refusal. Not from what a later request has
-to return unchanged: a signature, a sealed value, a quote in a citation. Nor from an id, or
-from content: what the model, a tool, a page or your app wrote.
+to return unchanged: a signature, a sealed value, a quote in a citation. Nor from the
+ids by which calls, texts and messages are found, or from content: what the model, a tool, a page
+or your app wrote. A provider's id with such a key in it is left out whole.
 
 ### If you turn on `includeRawChunks`
 

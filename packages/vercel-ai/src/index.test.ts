@@ -1755,6 +1755,105 @@ describe("StreamProviderError carry — negative controls (absent fields ⇒ byt
     expectAllParse(out);
   });
 
+  describe("the usage of a run whose error the app reports", () => {
+    const usage = { inputTokens: 3, outputTokens: 2, totalTokens: 5, inputTokenDetails: { cacheReadTokens: 1 } };
+    const own = { inputTokens: 10, outputTokens: 1, totalTokens: 11 };
+    const step = (u: object | undefined = usage) => [{ type: "start-step", request: {}, warnings: [] }, { type: "finish-step", finishReason: "tool-calls", usage: u, response: {} }];
+    const failed = (u?: unknown) => ({ type: VERCEL_HOST_ERROR, message: "It failed.", ...(u !== undefined ? { usage: u } : {}) });
+    const ends = (parts: object[], options?: Parameters<typeof createVercelNormalizer>[0]) => {
+      const n = createVercelNormalizer(options);
+      const out = [...parts.flatMap((p) => n.push(p as never)), ...n.flush()];
+      expectAllParse(out);
+      return out.filter((e) => e.type === "turn.error" || e.type === "turn.done").map((e) => (e as { usage?: unknown }).usage);
+    };
+    const start = { type: "start" };
+    const own13 = { inputTokens: 13, outputTokens: 3, totalTokens: 16 };
+
+    it("is the sum of the steps that finished and of what the app reports", () => {
+      expect(ends([start, failed(own)])).toEqual([own]);
+      expect(ends([start, ...step(), failed()])).toEqual([{ inputTokens: 3, outputTokens: 2, totalTokens: 5, cacheReadTokens: 1 }]);
+      expect(ends([start, ...step(), ...step(), failed(own)])).toEqual([{ inputTokens: 16, outputTokens: 5, totalTokens: 21, cacheReadTokens: 2 }]);
+    });
+    it("is left out if a step broke off and the app reports nothing: the sum of the others would look whole", () => {
+      const open = [step()[0]!, { type: "text-start", id: "1" }, { type: "text-delta", id: "1", text: "a" }];
+      expect(ends([start, ...step(), ...open, failed()])).toEqual([undefined]);
+      expect(ends([start, ...step(), step()[0]!, failed()])).toEqual([undefined]); // before its first word, too
+      expect(ends([start, ...step(), ...open, ...step(), failed()])).toEqual([undefined]);
+      expect(ends([start, step()[0]!, open[1]!, { type: "reset-step" }, step()[1]!, failed()])).toEqual([undefined]); // the SDK began it again
+      expect(ends([start, ...step(), ...open, failed(own)])).toEqual([own13]);
+      // The same for each count that the report lacks.
+      expect(ends([start, ...step(), ...open, failed({ inputTokens: 5 })])).toEqual([{ inputTokens: 8 }]);
+      expect(ends([start, ...step(), ...open, failed({ costUsd: 1 })])).toEqual([undefined]);
+      expect(ends([start, ...open, failed({ costUsd: 1 })])).toEqual([{ costUsd: 1 }]);
+    });
+    it("counts each step once, though the SDK's total has it, too", () => {
+      const total = { inputTokens: 6, outputTokens: 4, totalTokens: 10 };
+      const finish = { type: "finish", finishReason: "stop", totalUsage: total };
+      expect(ends([start, ...step(), ...step(), finish])).toEqual([total]);
+      expect(ends([start, ...step(), ...step(), { ...finish, finishReason: "error" }])).toEqual([total]);
+    });
+    it("a turn that has ended gives nothing to the next one", () => {
+      const finish = { type: "finish", finishReason: "stop", totalUsage: own };
+      expect(ends([start, ...step(), finish, failed(own)])).toEqual([own, own]); // after a good end the error has a turn of its own
+      expect(ends([start, ...step(), failed(), failed(own)]).at(-1)).toEqual(own);
+    });
+    it("a count that a step lacks is left out, and a total that the app doesn't report", () => {
+      expect(ends([start, ...step(), ...step({ inputTokens: 1, outputTokens: 1 }), failed()])).toEqual([{ inputTokens: 4, outputTokens: 3 }]);
+      expect(ends([start, ...step(), failed({ outputTokens: 4 })])).toEqual([{ inputTokens: 3, outputTokens: 6, cacheReadTokens: 1 }]);
+    });
+    it("a count below zero is none", () => {
+      expect(ends([start, ...step(), failed({ inputTokens: -5, outputTokens: 1 })])).toEqual([{ inputTokens: 3, outputTokens: 3, cacheReadTokens: 1 }]);
+      expect(ends([start, failed({ inputTokens: -5 })])).toEqual([undefined]);
+    });
+    it("a stream that ends right after its error has the sum of its steps, unless one broke off", () => {
+      const error = { type: "error", error: new Error("no answer") };
+      expect(ends([start, ...step(), error])).toEqual([{ inputTokens: 3, outputTokens: 2, totalTokens: 5, cacheReadTokens: 1 }]);
+      expect(ends([start, ...step(), step()[0]!, error])).toEqual([undefined]);
+      expect(ends([start, error])).toEqual([undefined]);
+    });
+    it("reads the SDK's own form as well, and nothing out of a value that is no usage", () => {
+      expect(ends([start, failed(usage)])).toEqual([{ inputTokens: 3, outputTokens: 2, totalTokens: 5, cacheReadTokens: 1 }]);
+      for (const none of [null, 7, "x", [], {}, { inputTokens: "3" }]) expect(ends([start, failed(none)])).toEqual([undefined]);
+    });
+  });
+
+  it("known forms of keys don't go out with the reply's id, its model or why the run stopped, and other values stay as they came", () => {
+    const key = `sk-proj-${"a1B2".repeat(12)}`;
+    const sent = (text: string) => run([{ type: "start" }, { type: "start-step", warnings: [] }, { type: "finish-step", finishReason: "stop", usage: {}, response: { id: text, modelId: text } }, { type: "finish", finishReason: "stop", totalUsage: {}, stoppedBy: text }]);
+    for (const text of [key, `the key ${key} is`]) {
+      expect(JSON.stringify(sent(text))).not.toContain(key);
+      expect(sent(text).find((e) => e.type === "message.metadata")).not.toHaveProperty("metadata.responseId"); // a masked id leads nowhere
+      const first = run([{ type: "start" }, { type: "start-step", warnings: [] }, { type: "custom", kind: "anthropic.message_start", providerMetadata: { anthropic: { id: text, model: "m" } } }, { type: "text-start", id: "1", providerMetadata: { openai: { itemId: text, phase: "p" } } }]);
+      expect(first.find((e) => e.type === "ext.vercel.frame")).toMatchObject({ frame: { providerMetadata: { anthropic: { model: "m" } } } });
+      expect(JSON.stringify(first)).not.toMatch(/"(?:id|itemId)":"[^"]*\[removed/);
+      expect(JSON.stringify(first)).toContain('"openai":{"phase":"p"}');
+    }
+    for (const text of ["resp_0a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6b7", "chatcmpl-Bx9Yz3Kq7Lm2", "msg_01XFDUDYJgAACzvnptvVoYEL", "accounts/a/models/m-1", "anthropic/claude-x:beta", "ft:gpt-4.1-mini:org::AbCd1234", "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.x-v1:0"])
+      expect(sent(text).find((e) => e.type === "message.metadata")).toMatchObject({ metadata: { responseId: text, model: text } });
+  });
+
+  const KEY = `sk-proj-${"a1B2".repeat(12)}`;
+  it.each([KEY, `msg-${KEY}`, "x".repeat(600), "a [removed] b"])("an id that isn't one any more (%#) is left out of every part that is carried whole", (id) => {
+    const meta = { providerMetadata: { openai: { itemId: id, phase: "p" }, anthropic: { id, model: "m" } } };
+    const kept = { openai: { phase: "p" }, anthropic: { model: "m" } };
+    const good = { providerMetadata: { openai: { itemId: "msg_1" }, anthropic: { id: "msg_2" } } };
+    for (const part of [
+      { type: "source", sourceType: "url", id: "s", url: "https://a.example" },
+      { type: "file", file: { base64: "QUJD", mediaType: "image/png" } },
+      { type: "custom", kind: "openai.x" },
+      { type: "made-up" },
+    ]) {
+      const frames = (more: object) => run([{ type: "start" }, { type: "start-step", warnings: [] }, { ...part, ...more }]).filter((e) => e.type === "ext.vercel.frame");
+      for (const frame of frames(meta)) expect(frame).toMatchObject({ frame: { providerMetadata: kept } });
+      expect(JSON.stringify(frames(meta))).not.toContain(JSON.stringify(id).slice(1, -1));
+      expect(JSON.stringify(frames(meta))).not.toMatch(/"(?:id|itemId)":"[^"]*\[removed/);
+      for (const frame of frames(good)) expect(frame).toMatchObject({ frame: good });
+      if (part.type !== "file") expect(frames(meta)).toHaveLength(1);
+    }
+    const answer = { type: "tool-approval-response", approvalId: "a", approved: false, toolCall: { type: "tool-call", toolCallId: "c", toolName: "t", input: { itemId: "mine" }, ...meta } };
+    expect(run([{ type: "start" }, { type: "start-step", warnings: [] }, answer]).find((e) => e.type === "ext.vercel.frame")).toMatchObject({ frame: { toolCall: { input: { itemId: "mine" }, providerMetadata: kept } } });
+  });
+
   it("finish{error} with no prior error part keeps the 'provider error' fallback, message-only", () => {
     const out = run([...STEP, { type: "finish", finishReason: "error", totalUsage: {} }]);
     const terminal = out.find((e) => e.type === "turn.error");
@@ -2171,7 +2270,7 @@ describe("per-native guard: a throw mid-part discards that part's batch, emits o
     const containers = [...factory.matchAll(/^  const (\w+)(?::[^=]+)? = new (?:Set|Map)\b/gm)].map((m) => m[1]!);
     const locals = [...lets, ...containers];
     expect(locals.sort()).toEqual(
-      ["askedIds", "blockIds", "deniedReasons", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "summaries", "turnClosed", "turnCounter", "turnId", "usedBlockIds"],
+      ["askedIds", "blockIds", "deniedReasons", "hasCutStep", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "summaries", "turnClosed", "turnCounter", "turnId", "used", "usedBlockIds"],
     );
     const body = (signature: string): string => {
       const i = factory.indexOf(signature);
