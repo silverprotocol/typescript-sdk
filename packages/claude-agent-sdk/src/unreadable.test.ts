@@ -99,8 +99,8 @@ describe("a member of the wrong type", () => {
             for (const [n, e] of evs.entries()) {
               if (!AgEvent.safeParse(e).success || e.seq !== n) expect.fail(`${where} gives ${JSON.stringify(e)}`);
             }
-            // An empty list, a text and a null that means none are values the frame may hold.
-            const allowed = / = (\[\]|"x")$|(signature|permission_denials) = null$/.test(where);
+            // An empty list, a text and a null that means none are values the frame may hold. Of a failed result one sentence goes out.
+            const allowed = / = (\[\]|"x")$|is_error = true$|(signature|permission_denials) = null$/.test(where);
             if (!allowed && content(evs) < content(good) && notes(evs) <= notes(good)) silent.push(where);
           }
         }

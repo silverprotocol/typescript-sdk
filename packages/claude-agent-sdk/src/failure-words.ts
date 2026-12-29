@@ -7,6 +7,7 @@ import { failureOf, type JsonValue, publicErrorCode, publicErrorText, publicNati
 import { isKnownKind, readPassedOn, readUndeclared, readUndeclaredMembers } from "./declared-members.js";
 import { isUnmarkedRefusal } from "./hook-command.js";
 import { namesOwnFile } from "./own-file.js";
+import { readServedResult } from "./served-results.js";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: JsonValue | undefined): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -166,6 +167,9 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
   const code = (v: JsonValue): JsonValue | undefined => (typeof v === "string" ? publicErrorCode(v) : v);
   const text = (v: JsonValue): JsonValue => (typeof v === "string" ? publicErrorText(v) : v);
   const said = (v: JsonValue): JsonValue => (typeof v === "string" ? request(v) : v);
+  /** A tool's result in the assistant's own message. */
+  const served = (block: JsonValue): JsonValue =>
+    readServedResult(block, { instead: carry ? undefined : (v) => tool(textOf(v)), clean: cleaned, code: (v) => (typeof v === "string" ? (publicErrorCode(v) ?? "unknown") : v) });
   /** What was read of the current frame because nobody declared it. */
   const done = new Set<JsonValue>();
   /** The short texts read last: a stream repeats the same few on every piece. */
@@ -223,7 +227,8 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
     local_command_source: text,
   };
 
-  function assistant(frame: Json): Json {
+  function assistant(given: Json): Json {
+    const frame = changed(given, { message: (m) => (isObject(m) ? changed(m, { content: (c) => (Array.isArray(c) ? c.map(served) : c) }) : m) });
     const message = frame["message"];
     const blocks = isObject(message) && Array.isArray(message["content"]) ? message["content"] : [];
     blocks.forEach(noteCall);
@@ -403,8 +408,9 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit): (f
         return changed(frame, { error: said });
       case "stream_event": {
         const event = frame["event"];
-        if (isObject(event)) noteCall(event["content_block"]);
-        return frame;
+        if (!isObject(event) || !isObject(event["content_block"])) return frame;
+        noteCall(event["content_block"]);
+        return changed(frame, { event: () => changed(event, { content_block: served }) });
       }
       default:
         return frame;
