@@ -66,8 +66,13 @@ function toolResult(frame: Json, carry: Carry): Json {
   return out;
 }
 
+/** An address that doesn't lead into the server's own files: neither `file:` nor a path, also one with a drive's letter. */
+export const isPublicAddress = (uri: unknown): boolean => typeof uri === "string" && URL.canParse(uri) && !/^(?:file|[a-z]):$/.test(new URL(uri).protocol);
+/** The files that a task gave by reference, without those on the server itself. */
+const publicLinks = (v: JsonValue): JsonValue => (Array.isArray(v) ? v.filter((link) => isObject(link) && isPublicAddress(link["uri"])) : []);
+
 /** The frame as far as it may go out; undefined when nothing of it is left. */
-export function keepOut(frame: JsonValue, carry: Carry): JsonValue | undefined {
+export function keepOut(frame: JsonValue, carry: Carry, showsMode: boolean): JsonValue | undefined {
   if (!isObject(frame)) return frame;
   switch (frame["type"] === "system" ? frame["subtype"] : frame["type"]) {
     case "assistant":
@@ -75,12 +80,12 @@ export function keepOut(frame: JsonValue, carry: Carry): JsonValue | undefined {
     case "user":
       return toolResult(frame, carry);
     case "status": {
-      if (carry.carrySessionSettings || !Object.hasOwn(frame, "permissionMode")) return frame;
+      if (carry.carrySessionSettings || showsMode || !Object.hasOwn(frame, "permissionMode")) return frame;
       const { status, compact_result: result, compact_error: error } = frame;
       return (status ?? result ?? error ?? null) === null ? undefined : without(frame, ["permissionMode"]);
     }
     case "task_notification":
-      return carry.carryDiagnostics ? frame : without(frame, ["output_file"]);
+      return carry.carryDiagnostics ? frame : over(without(frame, ["output_file"]), "resource_links", publicLinks);
     case "memory_recall":
       return carry.carryDiagnostics ? frame : over(frame, "memories", (v) => each(v, (m) => without(m, ["path"])));
     case "mirror_error":
@@ -94,12 +99,12 @@ export function keepOut(frame: JsonValue, carry: Carry): JsonValue | undefined {
 const WHICH = ["type", "subtype", "uuid", "session_id"];
 const only = (o: Json, keep: (name: string) => boolean): Json => Object.fromEntries(Object.entries(o).filter(([k]) => WHICH.includes(k) || keep(k)));
 /** The frames that go out only if the app turns them on, each as far as it did; undefined for any other, and with nothing turned on. */
-export function turnedOn(frame: Json, carry: Carry, showsProgress: boolean): Json | undefined {
+export function turnedOn(frame: Json, carry: Carry, showsProgress: boolean, showsMode: boolean): Json | undefined {
   const isOfTools = (name: string): boolean => name === "tools" || name === "mcp_servers";
   switch (frame["type"] === "system" ? frame["subtype"] : frame["type"]) {
     case "init":
-      if (!carry.carryToolList && !carry.carrySessionSettings) return undefined;
-      return only(frame, (name) => (isOfTools(name) ? carry.carryToolList : carry.carrySessionSettings));
+      if (!carry.carryToolList && !carry.carrySessionSettings && !showsMode) return undefined;
+      return only(frame, (name) => (isOfTools(name) ? carry.carryToolList : carry.carrySessionSettings || (showsMode && name === "permissionMode")));
     case "commands_changed":
       return carry.carrySessionSettings ? frame : undefined;
     case "rate_limit_event":

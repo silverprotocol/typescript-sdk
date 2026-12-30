@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it, expect, vi } from "vitest";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { type AgClosedEventType, AG_EVENT_MAX_DEPTH, AgEvent, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler } from "@silverprotocol/core";
+import { approvalAskId, type AgClosedEventType, AG_EVENT_MAX_DEPTH, AgEvent, JSON_SAFE_MAX_DEPTH, JSON_SAFE_MAX_DEPTH_MARK, JsonValue, Reducer, StreamAssembler } from "@silverprotocol/core";
 import createNormalizer, { type ClaudeNormalizerOptions, CLAUDE_HOST_ERROR_TYPE, mapStopReason } from "./index.js";
 
 // These tests look at where each frame's content goes, the words of a failure
@@ -9751,7 +9751,7 @@ describe("createClaudeNormalizer — the API's own tool input when the CLI norma
     expect(assembled(drive([frame(two, { toolu_w: reordered })]))).not.toHaveProperty("providerMetadata");
   });
 
-  it("stream arm: the streamed input IS the API's, so an equal wire input carries nothing; one that still differs rides the assembled event at content_block_stop", () => {
+  it("stream arm: the complete frame's input goes out, as without partial messages, and a differing wire input rides beside it", () => {
     const se = (event: unknown, uuid = "00000000-0000-0000-0000-0000000000w1"): unknown => ({ type: "stream_event", event, parent_tool_use_id: null, uuid, session_id: "sess_fixture" });
     const streamed = (wire: unknown): AgEvent[] => drive([
       se({ type: "message_start", message: { ...betaMessage([]), id: "msg_ws" } }),
@@ -9760,10 +9760,12 @@ describe("createClaudeNormalizer — the API's own tool input when the CLI norma
       frame(NORMALIZED, { toolu_w: wire }, "msg_ws"),
       se({ type: "content_block_stop", index: 0 }),
     ]);
-    const equal = assembled(streamed(WIRE));
-    expect(equal).toMatchObject({ input: WIRE });
-    expect(equal).not.toHaveProperty("providerMetadata");
-    expect(assembled(streamed({ command: "other" }))).toMatchObject({ input: WIRE, providerMetadata: { wireInput: { command: "other" } } });
+    for (const wire of [WIRE, { command: "other" }, NORMALIZED]) {
+      const { seq: _, ...whole } = assembled(drive([frame(NORMALIZED, { toolu_w: wire }, "msg_ws")])) ?? {};
+      expect(assembled(streamed(wire))).toMatchObject(whole);
+      expect(assembled(streamed(wire))?.["providerMetadata"]).toEqual(whole["providerMetadata"]);
+    }
+    expect(assembled(streamed(WIRE))).toMatchObject({ input: NORMALIZED, providerMetadata: { wireInput: WIRE } });
   });
 });
 
@@ -10148,7 +10150,7 @@ describe("createClaudeNormalizer — a parked tool call closes the turn paused w
     deferred_tool_use: DEFERRED,
     ...extra,
   });
-  const ASK = { askId: `approval_${CALL}`, kind: "approval", toolCallId: CALL };
+  const ASK = { askId: approvalAskId(CALL, { pause: "sess_fixture", toolName: DEFERRED.name, arguments: DEFERRED.input }), kind: "approval", toolCallId: CALL };
 
   it("the live leg-1 shape: result-meta keeps deferredToolUse, then ONE hitl.ask{approval}, then turn.done{paused, asks, finishReason 'paused'} with no finishReasonRaw; the fold records the pause", () => {
     const evs = drive([use(), parked()]);

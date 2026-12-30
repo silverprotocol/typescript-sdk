@@ -1,14 +1,16 @@
 // An answer counts for the pause of the input that it names.
-import { AgInputRefusedError, type AgHostWord } from "@silverprotocol/core";
+import { approvalAskId, AgInputRefusedError, type AgHostWord } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeGiven, type ClaudePause, createClaudeInput } from "./index.js";
 
+/** The id of the question for the parked call. */
+const PARKED = approvalAskId("t1", { pause: "s1", toolName: "mcp__app__pay", arguments: { amount: 5 } });
 type Parked = Extract<ClaudePause, { type: "parked" }>;
 const HOST: AgHostWord = { started: [] };
 const pause = (more: Partial<Parked> = {}, name = "mcp__app__pay"): Parked => ({ type: "parked", sessionId: "s1", call: { id: "t1", name, input: { amount: 5 } }, inputIds: ["in1"], ...more });
 /** As it came from a client: nothing says that it has the form. */
 const wire = (inputs: object[]): ClaudeGiven[] => JSON.parse(JSON.stringify(inputs));
-const says = (status: string, forInputId?: unknown, askId = "approval_t1"): ClaudeGiven[] => wire([{ answers: [{ askId, status }], forInputId }]);
+const says = (status: string, forInputId?: unknown, askId = PARKED): ClaudeGiven[] => wire([{ answers: [{ askId, status }], forInputId }]);
 const yes = (forInputId?: unknown): ClaudeGiven[] => says("resolved", forInputId);
 const picked = (forInputId: string): ClaudeGiven[] => [{ forInputId, results: [{ toolCallId: "t1", content: [{ type: "text", text: "picked" }] }] }];
 const plain = createClaudeInput();

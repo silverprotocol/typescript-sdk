@@ -1,8 +1,10 @@
 // The end of a turn, a tool's name for people, and the sign that Claude Code summed up the conversation.
-import { AgEvent, HOST_ASK, type JsonValue, Reducer } from "@silverprotocol/core";
+import { approvalAskId, AgEvent, HOST_ASK, type JsonValue, Reducer } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { createClaudeNormalizer } from "./index.js";
 
+/** The id of the question for the parked call. */
+const PARKED = approvalAskId("t1", { pause: "s1", toolName: "pay", arguments: {} });
 type Json = { [k: string]: JsonValue };
 let count = 0;
 const frame = (type: string, more: Json): Json => ({ type, uuid: `u${++count}`, session_id: "s1", parent_tool_use_id: null, ...more });
@@ -46,7 +48,7 @@ describe("a turn that ends with an open question", () => {
     expect(close({ stop_reason })).toMatchObject({ type: "turn.done", finishReason, outcome: { type: "paused", asks: [{ askId: "a1" }] } });
   });
   it("by a parked call is the pause itself", () => {
-    expect(close({ stop_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "pay", input: {} } })).toMatchObject({ finishReason: "paused", outcome: { asks: [{ askId: "a1" }, { askId: "approval_t1" }] } });
+    expect(close({ stop_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "pay", input: {} } })).toMatchObject({ finishReason: "paused", outcome: { asks: [{ askId: "a1" }, { askId: PARKED }] } });
   });
 });
 

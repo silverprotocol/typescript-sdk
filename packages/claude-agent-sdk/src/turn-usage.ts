@@ -4,33 +4,59 @@
  */
 import type { AgUsage } from "@silverprotocol/core";
 
-const COUNTS = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "reasoningTokens"] as const;
+/** The counts that can be added up. A total is left out: beside a reply that doesn't give one it would be too small. */
+const COUNTS = ["inputTokens", "outputTokens", "cacheReadTokens", "cacheWriteTokens", "reasoningTokens", "toolUseInputTokens", "serverToolRequests", "costUsd"] as const;
+type Count = (typeof COUNTS)[number];
 
-/** Only what both say: a count that one of the replies did not report would make the sum too small. */
-const inBoth = (a: AgUsage, b: AgUsage): AgUsage =>
-  Object.fromEntries(COUNTS.flatMap((k) => (a[k] !== undefined && b[k] !== undefined ? [[k, a[k] + b[k]]] : [])));
+/** One count over all replies. */
+interface Sum {
+  readonly told: number;
+  /** A reply that ended didn't give it: then the sum would be too small. */
+  readonly isMissing: boolean;
+  /** A reply that broke off didn't give it. The app's event tells that work, if it gives this count. */
+  readonly isOpen: boolean;
+}
+type Sums = { readonly [K in Count]: Sum };
+const sums = (of: (k: Count) => Sum): Sums => ({
+  inputTokens: of("inputTokens"),
+  outputTokens: of("outputTokens"),
+  cacheReadTokens: of("cacheReadTokens"),
+  cacheWriteTokens: of("cacheWriteTokens"),
+  reasoningTokens: of("reasoningTokens"),
+  toolUseInputTokens: of("toolUseInputTokens"),
+  serverToolRequests: of("serverToolRequests"),
+  costUsd: of("costUsd"),
+});
+const added = (a: Sums, b: Sums): Sums =>
+  sums((k) => ({ told: a[k].told + b[k].told, isMissing: a[k].isMissing || b[k].isMissing, isOpen: a[k].isOpen || b[k].isOpen }));
 
 export interface TurnUsage {
-  /** A reply of the main conversation has ended. One that goes on under the same id repeats what it said before. */
-  add(turnId: string, reply: string, usage: AgUsage | undefined): void;
+  /** A reply of the main conversation is over. One that goes on under the same id repeats what it said before. */
+  add(turnId: string, reply: string, usage: AgUsage | undefined, brokeOff: boolean): void;
   /** What the turn's replies and the app's event say together; undefined when neither says anything. */
   with(turnId: string, reported: AgUsage | undefined): AgUsage | undefined;
 }
 
 export function createTurnUsage(): TurnUsage {
-  let turn: { readonly id: string; readonly before: AgUsage | undefined; readonly reply: string; readonly last: AgUsage } | undefined;
-  const sum = (): AgUsage | undefined => (turn === undefined ? undefined : turn.before === undefined ? turn.last : inBoth(turn.before, turn.last));
+  let turn: { readonly id: string; readonly before: Sums | undefined; readonly reply: string; readonly last: Sums } | undefined;
+  const all = (): Sums | undefined => (turn?.before === undefined ? turn?.last : added(turn.before, turn.last));
   return {
-    add(turnId, reply, usage) {
-      const isSame = turn?.id === turnId;
-      const before = !isSame ? undefined : turn?.reply === reply ? turn.before : sum();
-      turn = { id: turnId, before, reply, last: usage ?? {} };
+    add(turnId, reply, usage = {}, brokeOff) {
+      const before = turn?.id !== turnId ? undefined : turn.reply === reply ? turn.before : all();
+      const last = sums((k) => ({ told: usage[k] ?? 0, isMissing: usage[k] === undefined && !brokeOff, isOpen: usage[k] === undefined && brokeOff }));
+      turn = { id: turnId, before, reply, last };
     },
     with(turnId, reported) {
-      const replies = turn?.id === turnId ? sum() : undefined;
+      const replies = turn?.id === turnId ? all() : undefined;
       if (replies === undefined) return reported === undefined ? undefined : { ...reported, cumulative: false };
-      const all = COUNTS.flatMap((k) => (replies[k] !== undefined ? [[k, replies[k] + (reported?.[k] ?? 0)]] : []));
-      return all.length > 0 ? { ...Object.fromEntries(all), cumulative: false } : undefined;
+      const out: AgUsage = {};
+      for (const k of COUNTS) {
+        const { told, isMissing, isOpen } = replies[k];
+        const more = reported?.[k];
+        if (!isMissing && (!isOpen || more !== undefined)) out[k] = told + (more ?? 0);
+      }
+      if (out.costUsd !== undefined && reported?.costScope !== undefined) out.costScope = reported.costScope;
+      return Object.keys(out).length > 0 ? { ...out, cumulative: false } : undefined;
     },
   };
 }

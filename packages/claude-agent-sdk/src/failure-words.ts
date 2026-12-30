@@ -427,6 +427,8 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
         if (frame["status"] === "failed") noteFailure(frame["tool_use_id"], frame["summary"], ...(isObject(failure) ? [failure["message"], failure["details"]] : [failure]));
         return changed(frame, {
           summary: frame["status"] === "failed" ? taskSaid : text,
+          // As in the result of a tool: only one that worked keeps the addresses as they came.
+          resource_links: (v) => (frame["status"] === "completed" ? v : cleaned(v)),
           failure: (v) => (isObject(v) ? changed(readUndeclared(v, new Set(["message", "details"]), unread), { message: taskSaid, details: taskSaid }) : taskSaid(v)),
         });
       }

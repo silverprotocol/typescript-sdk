@@ -46,6 +46,15 @@ describe("the usage of a run that threw", () => {
   it("leaves out a count that not every reply gives: without pieces the output isn't known", () => {
     expect(closes([...streams("m1", 10, 5), says("m2", used(7, 1)), failed(REPORTED)])).toEqual([{ inputTokens: 127, cacheReadTokens: 6, cacheWriteTokens: 4, cumulative: false }]);
   });
+  it("with a reply that broke off has its input, and the output only where the app's event tells the rest", () => {
+    const broken = streams("m2", 7, 4).slice(0, 3);
+    const cache = (n: number) => ({ cacheReadTokens: 3 * n, cacheWriteTokens: 2 * n, cumulative: false });
+    expect(closes([...broken, failed()])).toEqual([{ inputTokens: 12, ...cache(1) }]);
+    expect(closes([...streams("m1", 10, 5), ...broken, failed()])).toEqual([{ inputTokens: 27, ...cache(2) }]);
+    expect(closes([...streams("m1", 10, 5), ...broken, failed(REPORTED)])).toEqual([{ inputTokens: 127, outputTokens: 25, ...cache(2) }]);
+    expect(closes([...streams("m1", 10, 5), ...broken, failed({ inputTokens: 1 })])).toEqual([{ inputTokens: 28, ...cache(2) }]);
+    expect(closes([...broken, failed({ outputTokens: 20, costUsd: 0.5, totalTokens: 30 })], { carryCost: true })).toEqual([{ inputTokens: 12, outputTokens: 20, costUsd: 0.5, ...cache(1) }]);
+  });
   it("counts nothing twice: a reply in several messages, a subagent's, and a run that failed by its own result", () => {
     expect(closes([says("m1", used(10, 1)), says("m1", used(10, 1)), says("m1", used(10, 1)), failed()])).toEqual([{ inputTokens: 15, cacheReadTokens: 3, cacheWriteTokens: 2, cumulative: false }]);
     const call = frame("assistant", { message: { id: "m1", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id: "t1", name: "Agent", input: {} }], stop_reason: null, usage: used(10, 1) } });

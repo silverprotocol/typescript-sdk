@@ -59,14 +59,21 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface ClaudeInputSetup {\n    models?: readonly string[];\n    efforts?: readonly EffortLevel[];\n    responseFormat?: boolean;\n    clientTools?: readonly string[];\n    readInput?: (toolName: string, input: {\n        readonly [k: string]: JsonValue;\n    }) => unknown;\n    grantModes?: boolean;\n    mcpServers?: readonly string[];\n    allowLink?: (url: string) => boolean;\n}"
+      "export interface ClaudeInputSetup {\n    models?: readonly string[];\n    efforts?: readonly EffortLevel[];\n    thinking?: boolean;\n    responseFormat?: boolean;\n    clientTools?: readonly string[];\n    readInput?: (toolName: string, input: {\n        readonly [k: string]: JsonValue;\n    }) => unknown;\n    grantModes?: boolean;\n    mcpServers?: readonly string[];\n    allowLink?: (url: string) => boolean;\n}"
+    ]
+  },
+  "ClaudeNormalizer": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export interface ClaudeNormalizer extends Normalizer {\n    stillRuns(runHasEnded?: boolean): AgRunningWork[] | undefined;\n}"
     ]
   },
   "ClaudeNormalizerOptions": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface ClaudeNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n    spares?: number;\n    fileChanges?: boolean;\n    lateResults?: boolean;\n    progress?: boolean;\n}"
+      "export interface ClaudeNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    threadId?: string;\n    invokeId?: string;\n    target?: string;\n    spares?: number;\n    fileChanges?: boolean;\n    lateResults?: boolean;\n    progress?: boolean;\n    permissionMode?: boolean;\n}"
     ],
     "uses": {
       "CARRY_OPTIONS": [
@@ -111,7 +118,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export type ClaudeSettings = Pick<Options, \"model\" | \"effort\" | \"outputFormat\">;"
+      "export type ClaudeSettings = Pick<Options, \"model\" | \"effort\" | \"thinking\" | \"outputFormat\">;"
     ]
   },
   "ClaudeStep": {
@@ -160,14 +167,14 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export declare function createClaudeNormalizer(options?: ClaudeNormalizerOptions): Normalizer;"
+      "export declare function createClaudeNormalizer(options?: ClaudeNormalizerOptions): ClaudeNormalizer;"
     ]
   },
   "default": {
     "module": "index",
     "tag": "public",
     "decl": [
-      "export declare function createClaudeNormalizer(options?: ClaudeNormalizerOptions): Normalizer;"
+      "export declare function createClaudeNormalizer(options?: ClaudeNormalizerOptions): ClaudeNormalizer;"
     ]
   },
   "mapStopReason": {

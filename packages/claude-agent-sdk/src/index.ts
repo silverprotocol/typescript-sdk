@@ -54,6 +54,7 @@ import {
   type AgFinishReason,
   AgMeta,
   AgProviderMeta,
+  type AgRunningWork,
   type AgSafety,
   type AgSource,
   type AgTrigger,
@@ -85,11 +86,12 @@ import {
 import { createFailureCopies } from "./failure-copies.js";
 import { createFailureWords } from "./failure-words.js";
 import { checkFileChanges, fileChange, sized } from "./file-change.js";
-import { askForCall } from "./question-form.js";
+import { askForCall, askIdOfParked } from "./question-form.js";
 import { createEstimates } from "./thinking-estimate.js";
 import { knownMembers, recordMembers, TEXT_PART } from "./declared-members.js";
-import { keepOut, turnedOn, withoutCost, withoutCostOf } from "./kept-out.js";
+import { isPublicAddress, keepOut, turnedOn, withoutCost, withoutCostOf } from "./kept-out.js";
 import { forgetOldest, KEPT } from "./newest.js";
+import { createStillRuns } from "./still-runs.js";
 import { CARRIED_PARTS, createOtherBlocks, type OtherBlocks } from "./other-blocks.js";
 import { createRepeatedAnswer } from "./repeated-answer.js";
 import { createTurnUsage } from "./turn-usage.js";
@@ -720,7 +722,7 @@ function emitAssistantBlock(
       // since Claude gives the assembled object up front) → the MANDATORY
       // args.assembled (spec §4/§8.1).
       const toolCallId = block.id;
-      const input: JsonValue = JsonValue.parse(block.input);
+      const { input, text: args } = ownInput(block.input);
       // server_tool_use blocks are always provider-executed; regular tool_use blocks
       // with a non-direct caller (e.g. code_execution_20250825) are also
       // provider-executed. A direct caller or absent caller ⇒ not provider-executed.
@@ -741,7 +743,7 @@ function emitAssistantBlock(
         ...(others.titleOf(toolCallId) !== undefined ? { title: others.titleOf(toolCallId) } : {}),
         ...(blockProviderMetadata !== undefined ? { providerMetadata: blockProviderMetadata } : {}),
       });
-      a.toolArgsDelta(toolCallId, JSON.stringify(input));
+      a.toolArgsDelta(toolCallId, args);
       a.toolArgsAssembled(toolCallId, input, wireInputFields(wireInput));
       return { replay: true, host: false };
     }
@@ -1187,6 +1189,20 @@ function wireInputFields(wireInput: JsonValue | undefined): { providerMetadata: 
   return wireInput !== undefined ? { providerMetadata: AgProviderMeta.parse({ wireInput }) } : undefined;
 }
 
+/**
+ * A call's input as JSON text and as a copy of its own. The native is plain JSON already (withAtomicPush reads it), so the text
+ * that goes out anyway gives the copy, and a large input isn't checked member by member once more. A member named `__proto__`
+ * goes nowhere.
+ */
+function ownInput(given: unknown): { readonly input: JsonValue; readonly text: string } {
+  const text: string | undefined = JSON.stringify(given);
+  if (text === undefined || text.includes('"__proto__"')) {
+    const input = JsonValue.parse(given);
+    return { input, text: JSON.stringify(input) };
+  }
+  return { input: JSON.parse(text), text };
+}
+
 function isToolUseBlock(block: BetaContentBlock): block is Extract<BetaContentBlock, { type: "tool_use" | "server_tool_use" | "mcp_tool_use" }> {
   return block.type === "tool_use" || block.type === "server_tool_use" || block.type === "mcp_tool_use";
 }
@@ -1205,6 +1221,9 @@ function jsonEqual(x: unknown, y: unknown): boolean {
   }
   return false;
 }
+
+/** Claude Code's own mark in the place of a call's input that broke off in the middle: it is no input. */
+const isUnparsed = (input: unknown): boolean => isJsonObject(input) && Object.hasOwn(input, "__unparsedToolInput");
 
 /** Why a turn with an open question ended: a reply that was cut or refused says so, and any other end is the pause. */
 function pausedReason(reason: AgFinishReason): AgFinishReason {
@@ -1911,6 +1930,25 @@ export interface ClaudeNormalizerOptions extends CarryOptions, ToolViewOptions, 
    * @beta
    */
   progress?: boolean;
+  /**
+   * `true` sends the permission mode of the session and its changes, on `ext.anthropic.frame`, and nothing else of what
+   * `carrySessionSettings` turns on. Off when left out. Any value but `true` or `false` throws an `UnsupportedOptionError` here.
+   *
+   * @beta
+   */
+  permissionMode?: boolean;
+}
+
+/** What {@link createClaudeNormalizer} makes: core's normalizer, and what Claude Code says of its work in the background. */
+export interface ClaudeNormalizer extends Normalizer {
+  /**
+   * What still runs in the background, as `running` of a report on an input (`HOST_INPUT_REPORT`). Give `true` once the loop
+   * over the SDK's messages has ended by itself, before you flush. Undefined where nobody can say it: leave `running` out then.
+   * While the run goes on that is also so when Claude Code's list is empty, since it is empty before the last answer has come.
+   *
+   * @beta
+   */
+  stillRuns(runHasEnded?: boolean): AgRunningWork[] | undefined;
 }
 
 /**
@@ -2033,6 +2071,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
   const sendsFileChanges = checkFileChanges(options);
   if (options.lateResults !== undefined && typeof options.lateResults !== "boolean") throw new UnsupportedOptionError("lateResults", "true or false");
   if (options.progress !== undefined && typeof options.progress !== "boolean") throw new UnsupportedOptionError("progress", "true or false");
+  if (options.permissionMode !== undefined && typeof options.permissionMode !== "boolean") throw new UnsupportedOptionError("permissionMode", "true or false");
   /**
    * How much of long texts may still be read in the current frame, by all that cleans a piece of it. `again` is for what
    * is read a second time as a whole: it would count twice.
@@ -2881,7 +2920,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       }
     }
     const usage = p.usage !== undefined && !p.usageDelta ? withoutOutputTokens(p.usage) : p.usage;
-    if (source === null && !p.isNotice) turnUsage.add(p.turnId, p.sdkId, usage);
+    if (source === null && !p.isNotice) turnUsage.add(p.turnId, p.sdkId, usage, p.streamed && !p.usageDelta && !p.stopped);
     a.closeMessage(p.emittedId, usage);
     // The subagent bracket is per RUN now (see `openRun`), so sealing a nested
     // message no longer closes its nested turn.
@@ -2999,27 +3038,25 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         }
         return;
       case "tool": {
-        // The accumulated partial_json is authoritative; a truncated
-        // (unparseable) accumulation falls back to the start block's own input —
-        // the partial string itself already rode the args deltas losslessly.
+        // The input of the complete frame is the one that Claude Code asks about and runs: it fills in a plan or a default
+        // that the model's pieces don't have. Without partial messages that input goes out too. Where no such frame came, the pieces give it; a truncated (unparseable) accumulation falls
+        // back to the start block's own input. The pieces themselves already rode the args deltas losslessly.
         let input: JsonValue = b.startInput;
-        if (b.incomplete === true) {
-          // A piece of the arguments could not be read, so the pieces do not
-          // give the input; the complete frame has it.
-          input = b.frameInput ?? b.startInput;
-        } else if (b.json.length > 0) {
+        if (b.frameInput !== undefined) {
+          input = b.frameInput;
+        } else if (b.incomplete !== true && b.json.length > 0) {
+          // Where a piece could not be read, the others give no input.
           try {
             // The parsed string is vendor data that push()'s native read never
             // saw, so it is bounded here as every native payload is: a node past
             // JSON_SAFE_MAX_DEPTH becomes core's max-depth mark, and the event
             // stays inside AG_EVENT_MAX_DEPTH.
-            input = JsonValue.parse(toJsonValueSafe(JSON.parse(b.json)));
+            input = toJsonValueSafe(JSON.parse(b.json));
           } catch {
             input = b.startInput;
           }
         }
-        // The stream's input IS the API's own (partial_json), so the wire input
-        // is carried only if it still differs from it (see wireInputFor).
+        // The API's own input is carried only if it differs from the one above (see wireInputFor), as in the complete arm.
         const own = wireInputFields(b.wireInput !== undefined && !jsonEqual(b.wireInput, input) ? b.wireInput : undefined);
         // The call's start came before the frame that holds its title.
         const title = titles.get(b.toolCallId);
@@ -3496,13 +3533,15 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
 
   /**
    * How work ended that a call had started and that went on after the call's own result (SPEC §8.0, late results). A call
-   * that has no result yet gets one: that says it. The words of the notice are no result, and stay on their frame.
+   * that has no result yet gets one: that says it. The words of the notice are no result, and stay on their frame. The files
+   * that the work gave by reference are one, except a path on the server: no option brings it here.
    */
-  function reportLate(toolCallId: string, native: unknown, sessionId: unknown): void {
+  function reportLate(toolCallId: string, native: unknown, sessionId: unknown, links: unknown): void {
     if (options.lateResults === false || openCalls.has(toolCallId)) return;
     const status = native === "completed" || native === "failed" || native === "stopped" ? native : native === "killed" ? "stopped" : "unknown";
     const threadId = options.threadId ?? (typeof sessionId === "string" ? sessionId : lastSessionId);
     if (threadId === undefined) return;
+    const content = Array.isArray(links) ? links.flatMap((link: unknown) => (isJsonObject(link) && isPublicAddress(link["uri"]) ? others.part({ ...link, type: "resource_link" }, "server") : [])) : [];
     a.emit({
       type: "tool.late.result",
       threadId,
@@ -3510,6 +3549,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       ...(closedToolCallIds.has(toolCallId) ? { resultMessageId: `${toolCallId}:result` } : {}),
       status,
       ...(status === "unknown" && typeof native === "string" ? { statusRaw: native } : {}),
+      ...(content.length > 0 ? { content } : {}),
     });
   }
 
@@ -3886,16 +3926,20 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         }
       }
       if (suppressed) {
-        // STREAMED: record each open tool block's `wire_tool_inputs` entry (the
-        // complete frame precedes the block's content_block_stop); its
-        // tool.args.assembled carries it only if it differs from the streamed input.
+        // STREAMED: the complete frame precedes the block's content_block_stop, and Claude Code asks about the call
+        // between the two. So each open tool block's tool.args.assembled goes out here, with the frame's input, and its
+        // `wire_tool_inputs` entry only if that differs; the block's end then sends nothing.
         for (let i = 0; i < m.content.length; i++) {
           const frameBlock = m.content[i];
           const streamBlock = open.streamBlocks.get(open.framedThrough + i);
           if (frameBlock !== undefined && isToolUseBlock(frameBlock) && streamBlock?.kind === "tool") {
             const wire = wireToolInput(msg, frameBlock.id);
             if (wire !== undefined) streamBlock.wireInput = wire;
-            if (streamBlock.incomplete === true) streamBlock.frameInput = JsonValue.parse(frameBlock.input);
+            if (streamBlock.toolCallId === frameBlock.id && !isUnparsed(frameBlock.input)) {
+              streamBlock.frameInput = ownInput(frameBlock.input).input;
+              finalizeStreamBlock(open, open.framedThrough + i);
+              open.streamBlocks.set(open.framedThrough + i, { kind: "emitted" });
+            }
           }
           if (frameBlock !== undefined && streamBlock?.kind === "unreadable") {
             open.streamBlocks.set(open.framedThrough + i, { kind: "emitted" });
@@ -4234,10 +4278,11 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           rawMsg !== undefined && isJsonObject(rawMsg["tool_use_result"])
             ? rawMsg["tool_use_result"]
             : undefined;
-        const siblingSc =
-          sibling?.["structuredContent"] !== undefined
-            ? JsonValue.parse(sibling["structuredContent"])
-            : undefined;
+        // The native is plain JSON and this package's own copy already (withAtomicPush), so the data of a result that worked
+        // goes out as it stands: what a rebuild reads again is another copy (rememberFrame). With a failed result in it the
+        // frame itself is kept for that, and then the event gets a copy.
+        const structured = sibling?.["structuredContent"];
+        const siblingSc = structured !== undefined && content.some((b: unknown) => isFailedResult(b)) ? JsonValue.parse(structured) : structured;
         const siblingMeta =
           sibling !== undefined && isJsonObject(sibling["_meta"])
             ? AgMeta.parse(sibling["_meta"])
@@ -4572,8 +4617,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       // draft.5 §8.0 item 32: a result that parks a tool call (`deferred_tool_use`
       // present, stop_reason "tool_deferred", not an error) is a paused turn
       // waiting on an approval. push() emits one hitl.ask{kind:"approval"} for the
-      // parked call (askId `approval_<call id>`, the form the openai facet mints
-      // for its approval asks), then closes the turn paused with that ask and
+      // parked call (its askId as `askIdOfParked` makes it), then closes the turn paused with that ask and
       // finishReason "paused", with no finishReasonRaw (the native reason is
       // exactly what "paused" names). The result-meta deferredToolUse carry stays.
       // A later invoke that resumes the call opens its own turn, minted from its
@@ -4586,7 +4630,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       const stop: unknown = msg.stop_reason;
       const asks = endAsks((one) => one.turnId === turnId); // reported by the host, and still open at the end of the run
       if (deferredCall !== undefined && stop === "tool_deferred") {
-        const ask = askForCall(deferredCall);
+        const ask = askForCall({ ...deferredCall, askId: askIdOfParked(msg.session_id, deferredCall) });
         // The app can have reported it under this very id: then it was asked already, and the close names it once.
         if (!askedIds.has(ask.askId)) a.emit({ type: "hitl.ask", turnId, ...ask });
         askedIds.add(ask.askId);
@@ -4834,7 +4878,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           const runKey = named ?? toolUseIdByTaskId.get(taskId);
           const status = raw["status"];
           const closesRun = runKey !== undefined && openRuns.has(runKey);
-          if (runKey !== undefined && !closesRun) reportLate(runKey, status, raw["session_id"]);
+          if (runKey !== undefined && !closesRun) reportLate(runKey, status, raw["session_id"], raw["resource_links"]);
           if (closesRun) {
             if (status === "completed") closeRun(runKey, { kind: "success" });
             else if (status === "failed") closeRun(runKey, { kind: "error", message: typeof raw["summary"] === "string" && raw["summary"] !== "" ? raw["summary"] : "subagent failed", code: "failed" });
@@ -4866,7 +4910,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
     // signed, never silently dropped (SPEC §8.0). The CLI adds subtypes without a
     // d.ts entry.
     const whole: unknown = msg;
-    const asked = isJsonObject(whole) ? turnedOn(whole, carry, options.progress === true) : undefined;
+    const asked = isJsonObject(whole) ? turnedOn(whole, carry, options.progress === true, options.permissionMode === true) : undefined;
     if (asked !== undefined) {
       emitFrame(msg.type === "system" ? msg.subtype : msg.type, asked, asked);
       return;
@@ -4984,7 +5028,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         return noteEnd(a.drain());
       }
       // A refusing hook's command and the words of a failure first, so that no copy of them is mapped below.
-      const native = keepOut(failureWords(carry.carryAgentInstructions ? original : withoutHookCommand(original)), carry);
+      const native = keepOut(failureWords(carry.carryAgentInstructions ? original : withoutHookCommand(original)), carry, options.permissionMode === true);
       if (native === undefined) return [];
       pushed = { original, shown: native };
       // `native` is already plain JSON: withAtomicPush (createClaudeNormalizer)
@@ -5058,6 +5102,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
 // in the background. The limit only says how much text to keep: what makes this safe is
 // that nothing reads a successful result's text later.
 const REMEMBERED_STRING = 200;
+const isFailedResult = (b: unknown): boolean => isJsonObject(b) && b["is_error"] === true;
 function withoutLongStrings(v: JsonValue): JsonValue {
   if (typeof v === "string") return v.length > REMEMBERED_STRING ? "" : v;
   if (Array.isArray(v)) return v.map(withoutLongStrings);
@@ -5073,8 +5118,7 @@ function rememberFrame(frame: unknown): unknown {
     ...b,
     ...Object.fromEntries(Object.entries(b).filter(([k]) => k !== "tool_use_id").map(([k, x]) => [k, withoutLongStrings(x)])),
   });
-  const failed = (b: JsonValue): boolean => isJsonObject(b) && b["is_error"] === true;
-  if (!content.some(isResult) || content.some(failed)) return frame;
+  if (!content.some(isResult) || content.some(isFailedResult)) return frame;
   return {
     ...frame,
     message: { ...message, content: content.map((b) => (isResult(b) ? shortened(b) : b)) },
@@ -5105,7 +5149,7 @@ function rememberFrame(frame: unknown): unknown {
  * never touches randomness (core's atomic-guard differential runs with it
  * poisoned) and a rebuild re-reads the same stem.
  */
-export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): Normalizer {
+export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): ClaudeNormalizer {
   checkTargetRevision(options.target, ACCEPTED_REVISIONS);
   const carry = checkCarryOptions(options);
   let stem = options.invokeId;
@@ -5125,6 +5169,7 @@ export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): N
   // A paused call can have begun in an earlier run. The frame that says so names its tool.
   const parked = new Map<string, string>();
   let connected: readonly string[] = [];
+  const work = createStillRuns();
   const whole = withGrantModes(withToolViews(finished, options), options, (toolCallId) => {
     const name = parked.get(toolCallId);
     return name === undefined ? undefined : { name, serverName: serverOf(name, connected) };
@@ -5134,9 +5179,11 @@ export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): N
       connected = connectedServers(native) ?? connected;
       const call = readSafely(() => readDeferredCall(native));
       if (typeof call?.name === "string") parked.set(call.id, call.name);
+      readSafely(() => work.read(native));
       return whole.push(native);
     },
     flush: () => whole.flush(),
+    stillRuns: (runHasEnded = false) => work.now(runHasEnded),
   };
 }
 

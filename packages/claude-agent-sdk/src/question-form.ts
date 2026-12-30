@@ -2,7 +2,7 @@
  * question-form.ts: Claude Code's tool `AskUserQuestion`. Its questions are a form with the choices of each, and the
  * filled form is what the tool takes as answers.
  */
-import { type AgPausedAsk, type JsonValue, publicAsk } from "@silverprotocol/core";
+import { type AgPausedAsk, approvalAskId, type JsonValue, publicAsk } from "@silverprotocol/core";
 
 type Json = { readonly [k: string]: JsonValue };
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -67,8 +67,14 @@ export function questionAnswers(input: unknown, reply: JsonValue | undefined): J
   return fits ? Object.fromEntries(read) : undefined;
 }
 
+/** The id of the question that a parked call puts, the same in the stream and in the converter: another call, or one of another
+ *  session, has another id. Claude Code reports one pause again under a new result, so the session stands for the pause. */
+export function askIdOfParked(sessionId: unknown, { id, name, input }: { readonly id: string; readonly name: unknown; readonly input: JsonValue | undefined }): string {
+  return approvalAskId(id, { pause: typeof sessionId === "string" ? sessionId : "", toolName: typeof name === "string" ? name : "", arguments: input ?? null });
+}
+
 /** The question that a call puts to a person: a form for Claude Code's own questions, else an approval. */
-export function askForCall({ id, name, input, askId = `approval_${id}` }: { readonly id: string; readonly name: unknown; readonly input: unknown; readonly askId?: string }): AgPausedAsk {
+export function askForCall({ id, name, input, askId }: { readonly id: string; readonly name: unknown; readonly input: unknown; readonly askId: string }): AgPausedAsk {
   const schema = name === QUESTION ? questionSchema(input) : undefined;
   return publicAsk<AgPausedAsk>({ askId, kind: schema !== undefined ? "form" : "approval", toolCallId: id, ...(schema !== undefined ? { schema } : {}) });
 }

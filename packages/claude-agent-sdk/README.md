@@ -126,7 +126,8 @@ on your server:
   `prompt_suggestion`, `tool_use_summary`, a `user` frame that Claude Code adds
   itself, and a failure your app reports after the run had already closed with one
 
-Facts about a finished run ride `ext.anthropic.result-meta`. Blocks and parts that
+Facts about a finished run ride `ext.anthropic.result-meta`, among them how many
+subagents it started of each kind, by the names that you gave them. Blocks and parts that
 Anthropic's SDK or MCP declares, and AgJSON has no block for, are `provider-raw`
 blocks: results of tools that run on Anthropic's servers, `container_upload`,
 `fallback`, `mcp_tool_listing`, and in a tool's result `search_result`, `document`,
@@ -135,7 +136,8 @@ blocks: results of tools that run on Anthropic's servers, `container_upload`,
 **Sent only if you turn them on.** `system` frames `init` and `commands_changed`, and
 `rate_limit_event`; see
 [What stays on your server by default](#what-stays-on-your-server-by-default). They
-then ride `ext.anthropic.frame` too.
+then ride `ext.anthropic.frame` too. Only the permission mode: see
+[The permission mode](#the-permission-mode).
 
 **Sent only with `progress: true`.** `system` frames `api_retry` (a request is tried
 again), `session_state_changed` and `elicitation_complete` (a sign-in on a web page has
@@ -260,7 +262,7 @@ it from the SDK's messages.
 | `carrySessionSettings` | what a session starts with (the rest of `init`: folders on your server, permission mode, model, commands, agents, skills, plugins), changes of the commands and of the permission mode, and the memory files, agents and skills that come with the answer to `/context` |
 | `carryAgentInstructions` | messages that Claude Code writes itself for the model, such as a skill's text, and the command of a hook that refused something. The reason it gave is always sent |
 | `carrySummary` | the text of a summary of the conversation, see [Messages that Claude Code writes itself](#messages-that-claude-code-writes-itself) |
-| `carryDiagnostics` | why a prompt cache was missed, and paths of files that Claude Code writes on your server, in the frames about tasks, memory and a stored session. A tool's result names such a path in its text, and this option doesn't change that; see [Files that Claude Code saves on your server](#files-that-claude-code-saves-on-your-server) |
+| `carryDiagnostics` | why a prompt cache was missed, and paths of files on your server in the frames about tasks, memory and a stored session: those that Claude Code writes, and those that a tool in the background links to. A tool's result names such a path in its text, and this option doesn't change that; see [Files that Claude Code saves on your server](#files-that-claude-code-saves-on-your-server) |
 | `carryOriginal` | the original of a frame or part that this version can't read, see [above](#what-has-no-place-of-its-own-in-agjson) |
 | `carryErrorText` | the words of a failure, see [What a client reads about a failure](#what-a-client-reads-about-a-failure) |
 
@@ -285,6 +287,33 @@ const n = createClaudeNormalizer({ carryCost: true });
 **Ids are sent as they are.** Your server must never fetch, cancel or delete by an
 id that a client sent without checking that the id belongs to that client's
 conversation.
+
+### The permission mode
+
+With `createClaudeNormalizer({ permissionMode: true })` clients learn the permission mode of
+the session and each change of it, and nothing else of what `carrySessionSettings` turns on.
+It is `permissionMode` of the `ext.anthropic.frame` with the `kind` `init` or `status`. The
+option is this package's own, and off by default.
+
+AgJSON has no place for the wish to change it. Take that on a way of your own, and let your
+server say which modes a person may choose:
+
+```ts
+import type { PermissionMode, Query } from "@anthropic-ai/claude-agent-sdk";
+
+// Never "bypassPermissions" here: with it nobody is asked any more.
+const ALLOWED: readonly PermissionMode[] = ["default", "plan", "acceptEdits"];
+
+async function changeMode(run: Query, wanted: string): Promise<PermissionMode | undefined> {
+  const mode = ALLOWED.find((one) => one === wanted);
+  if (mode === undefined) throw new Error("This mode can't be chosen here.");
+  return (await run.setPermissionMode(mode))?.mode; // the one that holds now, which can be another
+}
+```
+
+`setPermissionMode()` needs a `prompt` that is still open; see
+[A message into a running run](#a-message-into-a-running-run). We saw the change and its frame
+with SDK 0.3.339 and 0.3.358.
 
 ### Tools that change something
 
@@ -472,6 +501,15 @@ Then fold the resulting `AgEvent`s into messages and turns with
 `@silverprotocol/core`'s `reduce()` — the same client code regardless of which
 framework produced the stream.
 
+**A call's arguments can differ from its pieces.** Claude Code fills in or changes some of what the
+model wrote before it asks about the call: the plan of `ExitPlanMode`, a default, a shell command
+without a needless `cd`. The pieces (`tool.args.delta`) are the model's own; `tool.args.assembled`
+has the arguments of Claude Code's whole message, the same as without partial messages, and they
+are what is stored. So take them from there. **A saved chat therefore shows what Claude Code took,
+not always word for word what the model wrote.** A few things it adds later still, only for your
+hook and `canUseTool`: a full path in place of a short one, and some defaults (seen on SDK 0.2.76
+to 0.3.358).
+
 ### Deferred tools
 
 When a host's `PreToolUse` hook defers a tool call, the SDK's result names the
@@ -501,7 +539,9 @@ Before you resume a session with a parked call:
 - **Only one call of a response stays parked.** If your hook defers two, SDK
   0.3.358 keeps the first; 0.3.348 and 0.3.292 keep the last. The other call gets
   no ask. On 0.3.358 it closes with the outcome `denied`: Claude Code itself refused it,
-  not a person, and tells the model to make it again. Before, it gets no result.
+  not a person, and tells the model to make it again. Before, it gets no result. If a person
+  has to be asked about each of several calls, ask while the run goes on, with `canUseTool`:
+  Claude Code calls it for every one. See "Questions while a run goes on".
 - **A tool made with `createSdkMcpServer`:** Claude Code first ends with an error
   (`tool_deferred_unavailable`), then runs the tool and answers in a second turn, so read
   on to the end. Pass that first error on only if nothing comes after it, as `goOn` does.
@@ -510,8 +550,10 @@ Before you resume a session with a parked call:
 ### Answering an approval
 
 **An answer counts only for the pause it was given for, and only once.** A call id is not
-guaranteed to be new: a server, a gateway or a model may use one again. An ask id made from
-it is then the same, but the request is another one.
+guaranteed to be new: a server, a gateway or a model may use one again. The `askId` of a
+paused call is therefore made from the session, the call's id, the tool and its arguments:
+another call has another one. The same call, asked again in one session with the same
+arguments, has the same.
 
 - **Keep each answer with its pause:** under your own ids for the session and the run,
   together with the `askId`. Never use an earlier answer for a new request, even if the
@@ -523,6 +565,10 @@ it is then the same, but the request is another one.
 - **Before it runs, compare its tool and arguments with what the user was shown.** Take what
   will run from the saved call, not from the card. If they differ, and the user did not edit
   them, ask again.
+- **A card can show less than what the tool gets:** sometimes `[MaxDepth]` stands in place of a
+  part, sometimes there is no sign. No event and no question says so. So before a yes, let the
+  person see the arguments from the saved call, or from your `canUseTool`. If your app can't show
+  them, say no.
 - **Before the call runs, your store must no longer hold the request as open.** Remove it, or
   replace it with what this package gives you for that, in one step that only one server can
   win: do it only if your record is still the open request, and check that it succeeded. A
@@ -667,18 +713,30 @@ const canUseTool: CanUseTool = async (tool, input, { toolUseID, signal, agentID 
 - **An address in an ask** (`url`) goes out only as `http:` or `https:` and without a user name
   or password in it. Otherwise the ask goes out without it, and `[removed]` stands where it is
   repeated.
-- **The approval of a plan** (`ExitPlanMode`) has no plan in the stream's call. Your
-  `canUseTool` gets it, as `input.plan`: put it into the `message` of your ask.
+- **The approval of a plan** (`ExitPlanMode`): the plan is in the call's arguments, as `plan`,
+  and they reach the client before the ask, if your app reads the SDK's messages without waiting.
+  `planFilePath` beside it is the full path of the plan's file on your server, and it can hold a
+  user's name. Clients get it in a live approval as in a paused one, also without
+  `carryDiagnostics`. If they should not, change the events on your server before you send or
+  store them: `tool.args.assembled` and `tool.args.delta` of the call, its `tool.done`, and
+  `deferredToolUse` on `ext.anthropic.result-meta`. The call that writes the plan's file names
+  the path too.
 - **A form or a sign-in of an MCP server** reaches your `onElicitation`. Save
   `{ type: "elicitation", askId, request }` as the pause: `openAsks()` of
   `createClaudeInput` gives the ask to report, a `form` with the server's schema or a `url`,
   and `answers()` gives the `result` that your `onElicitation` returns.
-- The ask stands in the turn of its call, also in a subagent's. If that call was not read
-  yet, it stands in the turn that is open.
+- **A question that the run itself raised** stands in the turn of its call, also in a
+  subagent's. If that call was not read yet, it stands in the turn that is open.
+- **A question of an earlier run** that you push while a turn is open stands in that turn, and
+  another call can have the same id there. If a conversation holds more than one call with the
+  id that a question names, the events don't say which one it is for. Then let your server show
+  what the person decides on: the saved pause has the call and its arguments.
 - **A subagent in the background** can ask after the main turn has closed. The ask then
   stands in the subagent's turn, and that turn stays open until it is done. If the
   subagent ends while nobody has answered, its turn closes as `paused`. If the stream
   ends first, it closes as `turn.abort`, and no close names the ask.
+- **Your client finds such a question in `reducer.liveAsks`,** not in `reducer.result()`: see
+  [What waits for a person or for the client](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#what-waits-for-a-person-or-for-the-client).
 - **Say `duringRun: true` if the run waits for the answer,** as it does in `canUseTool` and in
   a form of an MCP server. Your callback can be quicker than your loop over the messages: the
   question then opens the run's turn, and the run goes on in it. **Without `duringRun`** the
@@ -730,18 +788,49 @@ the background. Claude Code then answers again by itself, in a new turn of the s
   client that knows Claude reads it in `ext.anthropic.frame`, live only.
 - **Tell a client that knows only AgJSON with a report.** After a `result`, push
   `{ type: HOST_INPUT_REPORT, inputs }` into the normalizer, and send the `input.update` that
-  you get. Put what still runs into `running`, each with its `task_id` as `id`. See
+  you get. `n.stillRuns()` gives what still runs, as its `running`; leave `running` out where it
+  is `undefined`. See
   [How an input stands](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#how-an-input-stands).
 - **While a turn is open the report is refused:** you get an `ext.anthropic.unparsed` event
   with the name `__host_input_report__` in its place. Push it again after the next `result`.
-- **After the run,** report once more, before `flush()`, with all turns of the run. `running`
-  is empty if Claude Code's last list was. If it wasn't, leave `running` out: nobody knows
-  what became of that work.
+- **After the run,** report once more, before `flush()`, with all turns of the run and
+  `n.stillRuns(true)`: empty if nothing was left, and `undefined` if something was, since nobody
+  knows what became of it. Not after a run that threw or that you stopped.
 - **An empty list comes early.** Claude Code's list is empty before it has sent the last
-  answer (seen on SDK 0.3.339 and 0.3.358). It is not the end of the run. So never report an
-  empty `running` before the loop over the messages has ended: a client takes it for the end.
+  answer (seen on SDK 0.3.339 and 0.3.358). It is not the end of the run, and a client would take
+  it for that. So `stillRuns()` gives an empty list only when you say that the run has ended.
 - **The list holds what Claude Code knows.** A process that a command left behind
   (`nohup ... &`) is not in it.
+
+```ts
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
+import { type AgEvent, HOST_INPUT_REPORT } from "@silverprotocol/core";
+
+declare const prompt: AsyncIterable<SDKUserMessage>; // yours
+declare const inputId: string; // the client's id of what it sent
+declare function send(events: AgEvent[]): void; // yours: to the clients
+
+const n = createClaudeNormalizer();
+const turnIds = new Set<string>();
+let reportNumber = 0; // counts up with every report on this input
+const pass = (events: AgEvent[]) => {
+  for (const event of events) if (event.type === "turn.start" && event.turnId !== undefined) turnIds.add(event.turnId);
+  send(events);
+};
+const report = (runHasEnded: boolean) => {
+  const running = n.stillRuns(runHasEnded);
+  const standing = { inputId, reportNumber: ++reportNumber, turnIds: [...turnIds], ...(running !== undefined ? { running } : {}) };
+  pass(n.push({ type: HOST_INPUT_REPORT, inputs: [standing] }));
+};
+for await (const native of query({ prompt })) {
+  pass(n.push(native));
+  if (native.type === "result") report(false);
+}
+report(true);
+pass(n.flush());
+```
 
 ### How work in the background ended
 
@@ -750,7 +839,10 @@ Claude Code says how, the package sends `tool.late.result`: it names the call, a
 `status` is `completed`, `failed`, `stopped` or `unknown`. It changes no message; a client
 finds it in `lateResults` of the fold. Where the same report closes a subagent's turn, that
 close says it, and there is no late result. What the command wrote is not in it: Claude Code
-names only a file on your server. With `lateResults: false` the package doesn't send it.
+names only a file on your server. If a tool of an MCP server gave files by reference, they
+are its `content`, each a `resource-link` block; a link to a file on the server itself is left
+out (seen on SDK 0.3.339 and 0.3.358). The live event with Claude Code's notice has it only with
+`carryDiagnostics`. With `lateResults: false` the package doesn't send any of it.
 
 ### Taking input from a client
 
@@ -873,6 +965,24 @@ async function* resume(step: Parked, n: Normalizer, options: Options, store: Sto
   **A pause that you saved without them?** If your own records say which input its run was
   for, add that id to the saved pause. Never take it from the answer. If they don't, only a
   no can close it.
+- **To show the call that a question is for,** take `toolCall` from `openAsks(pause)`: its name,
+  its server and its arguments. What of it a client may see is your decision.
+- **Take the `askId` from the event or from `openAsks(pause)`,** never put one together
+  yourself, and compare it as a whole. It is `approval_<call id>@<mark>`, and the mark
+  is made from the session, the tool and its arguments. No option changes it, and a
+  pause that is reported again has the same.
+- **Where two calls share an `askId`:** the same call with the same arguments, asked
+  again in one session; and two whose arguments differ only deeper than 900 levels, or
+  only in a member named `__proto__`, which no event carries. A copy of a session (a
+  fork) has other ids.
+- **A question that was open when you updated is asked again.** Older versions gave it
+  `approval_<call id>`, and an answer to that is refused as `not-open`. For each such
+  pause push `{ type: HOST_ASK, ask }` with the `ask` of `openAsks(pause)` into a new
+  normalizer, then `flush()`: clients get the question in a turn that waits.
+  **A client then holds two waiting turns for that call:** let it show only the question
+  of the newest one. A yes to the older question is refused.
+- **Don't report the question of a paused call otherwise:** the stream has it already,
+  and with an id of your own the person sees it twice.
 - **Give `answers()` the clients' inputs whole,** with their `forInputId`. An answer that names
   another input than those of the pause is refused as `not-open`, and one that names none as
   `malformed`.
@@ -950,6 +1060,10 @@ async function* resume(step: Parked, n: Normalizer, options: Options, store: Sto
 - **Only a tool that your client runs takes a result from it:** a waiting call with
   `waitsFor: "result"`, or a tool in `clientTools`. A result with content and with
   `structuredContent` goes on with its content alone: Claude Code would show only the data.
+  **In the events such a call looks like any other that waits for an approval,** and a yes
+  alone is refused. So tell your client the names of these tools when it loads, as Claude Code
+  has them (`mcp__<server>__<tool>`): for them it runs the tool and sends `results`, and shows
+  no button for a yes. On your server, `openAsks()` gives such a call `runBy: "client"`.
 - **A message beside the answers is refused.** Claude Code would run the paused call
   if your hook or your rules allow it, and else drop it. Send
   it when the answer has run.
@@ -960,11 +1074,90 @@ async function* resume(step: Parked, n: Normalizer, options: Options, store: Sto
   JSON. A text file has to be UTF-8, or its media type names another encoding. What is left
   out stands in `notApplied`, with the reason.
 - **A client may choose only what you list:** a model in `models`, how hard Claude thinks in
-  `efforts`, and with `responseFormat: true` the shape of the answer. Spread the `native` of
+  `efforts`, with `thinking: true` whether it thinks at all, and with `responseFormat: true` the
+  shape of the answer. Spread the `native` of
   `settings()` into the options of `query()`. The system prompt, the tools and all other
-  settings stay with your app.
-- **To stop a run,** see "Stopping a run". A waiting message can't be taken back by a call
+  settings stay with your app. `notApplied` says for each one whether your app doesn't let a
+  sender set it or this package has no way to: it takes no budget for the thinking, for example.
+  **"Off" can stay without effect:** with Claude Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable
+  models, Claude Code asks the model to think all the same, and says nothing of it (seen on
+  SDK 0.3.339 and 0.3.358). `notApplied` says so if the sender chose one of them. If your app
+  sets the model, the converter doesn't know it: then don't offer it with one of these.
+- **The size of an input has no limit here.** Your server sets one, before it reads the request
+  as JSON: see [Stored records and inputs](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#stored-records-and-inputs).
+- **To stop a run,** see "Stopping a run". `stop()` only says what to call: your app checks first
+  that this sender may stop that run. A waiting message can't be taken back by a call
   that the SDK's types name, and what became of one is said there too.
+
+### A message into a running run
+
+The `prompt` of the example in "Taking input from a client" ends after one message. For a
+second one while the run goes on, and for `interrupt()`, it has to stay open:
+
+```ts
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { Options, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { createClaudeInput, type createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
+import type { AgEvent, AgMessage } from "@silverprotocol/core";
+
+const converter = createClaudeInput();
+
+export function openRun(options: Options, n: ReturnType<typeof createClaudeNormalizer>) {
+  const waiting: SDKUserMessage[] = [];
+  const unfinished = new Set<string>(); // the uuids of what Claude Code has not finished
+  let isOver = false;
+  let wake = () => {};
+  const end = () => { isOver = true; wake(); };
+  async function* prompt(): AsyncGenerator<SDKUserMessage> {
+    for (;;) {
+      const next = waiting.shift();
+      if (next !== undefined) yield next;
+      else if (isOver) return;
+      else await new Promise<void>((resolve) => { wake = resolve; });
+    }
+  }
+  return {
+    /** False: the run is over, or it waits for an approval. Settle that, and start a new run with the message. */
+    send(messages: AgMessage[]): boolean {
+      if (isOver) return false;
+      for (const message of converter.messages(messages).native) {
+        unfinished.add(message.uuid);
+        waiting.push(message);
+      }
+      wake();
+      return true;
+    },
+    async *events(): AsyncGenerator<AgEvent> {
+      try {
+        for await (const native of query({ prompt: prompt(), options })) {
+          if (native.type === "result" && native.stop_reason === "tool_deferred") end(); // before anyone reads of the pause
+          yield* n.push(native);
+          const said: { type: string; state?: unknown; command_uuid?: unknown } = native; // the SDK's types don't name this message
+          if (said.type !== "command_lifecycle" || (said.state !== "completed" && said.state !== "cancelled")) continue;
+          unfinished.delete(String(said.command_uuid));
+          if (unfinished.size === 0) end(); // nothing is left to answer
+        }
+      } finally {
+        end();
+      }
+      yield* n.flush();
+    },
+  };
+}
+```
+
+- **While a tool runs,** the message goes to the model with the tool's result, in the same
+  turn. **While Claude writes its last answer,** it waits, and gets a turn of its own after it.
+- **Which of the two happened** is said by `command_lifecycle`; see "What became of a waiting
+  message?" under "Stopping a run".
+- **After the prompt has ended,** `interrupt()` can fail, and the answer goes on to its end.
+- **If `events()` throws,** push what "When `query()` throws" says into `n`, and flush it.
+- **Read `events()` without waiting for slow clients,** else a question of the next turn can
+  reach you before the end of the turn before it.
+- **In the background** work can still run when the example ends the prompt. If you want what
+  Claude says of it afterwards, end the prompt only when that is done.
+
+We saw this with SDK 0.3.339 and 0.3.358.
 
 ### Which subagent is speaking
 
@@ -985,11 +1178,37 @@ main turn of this run. A subagent inside a subagent shows only if you set the SD
 
 - **The user clears the conversation** (`/clear`): Claude Code starts a new session and says
   so in `conversation_reset`. Clients keep the old messages on the screen until your server
-  tells them: send both snapshots, as [core's README](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#readme)
-  says of a cleared conversation.
+  tells them: send both snapshots, as in the example below (seen on SDK 0.3.339 and 0.3.358).
 - **An answer that reaches the token limit** is carried on by Claude Code itself. A client
   gets two messages and one turn, and the turn closes as `stop`, since the last part came to
   its end.
+
+```ts
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
+import type { AgEvent } from "@silverprotocol/core";
+
+declare const prompt: AsyncIterable<SDKUserMessage>; // yours
+declare function send(event: AgEvent): void; // yours: into your record of the conversation, and to the clients
+
+// A client keeps what a snapshot doesn't name, so name all of it.
+const none = { turns: [], artifacts: [], memory: [], inputs: [], lateResults: [] };
+const n = createClaudeNormalizer();
+let seq = 0; // your own count, since you add events
+for await (const native of query({ prompt })) {
+  for (const event of n.push(native)) send({ ...event, seq: seq++ });
+  if (native.type === "conversation_reset") {
+    send({ type: "messages.snapshot", seq: seq++, messages: [], ...none });
+    send({ type: "state.snapshot", seq: seq++, snapshot: {} }); // leave it out if your app's state stays
+  }
+}
+for (const event of n.flush()) send({ ...event, seq: seq++ });
+```
+
+Whoever stores the folded conversation loses the old one with this: save it before if you
+still need it. Claude Code sends the same message when a person leaves plan mode and clears the
+context with it (read in the SDK's types, not run); its `trigger` says why.
 
 ### When `query()` throws
 
@@ -1021,13 +1240,14 @@ send(n.flush());
   result, such as `error_max_turns`, the SDK throws the same failure again. The
   turn already closed with the error, so your event adds no second one: its
   `code`, `message` and `usage` ride `ext.anthropic.frame` with `kind: "__host_error__"`.
-- **What the failed run used** is in the turn's `usage`: the sum of its replies. The
-  count of the output is there only with `includePartialMessages`, and only if each
-  reply had ended: after one that broke off it is missing, also where your event reports
-  one. Without that option such a reply may not show at all, and if your event says
-  nothing of it, the sum is lower than what the turn used. If your server knows of more,
-  add `usage` to the event, such as `{ inputTokens: 100, outputTokens: 20 }`, and only
-  for work that the stream did not report: it is added to the sum.
+- **What the failed run used** is in the turn's `usage`: the sum of its replies. A count
+  that one of them doesn't give is left out: that of the output without
+  `includePartialMessages`, or where a reply broke off. Without that option a reply that
+  broke off may not show at all: if your event says nothing of it, the sum is lower than
+  what the turn used. If your server knows of more, add `usage` to the event, such as
+  `{ inputTokens: 100, outputTokens: 20 }`, and only for work that the stream did not
+  report: it is added to the sum. A count that you give is then there also after a reply
+  that broke off.
 - **After a run that ended well or that waits for an approval** the event opens a turn of its
   own, which fails. So don't push it then.
 
@@ -1177,11 +1397,19 @@ else, such as the value of a structured output or words that are in no message.
   (`mcp__<server>__<tool>`), and `serverName` says the server.
 - A refused call that only the run's result lists gets its `tool.done` with the
   outcome `denied`. It has one `tool.start`, like every call.
-- **A changed call shows the old arguments.** When your `canUseTool` or a `PreToolUse`
-  hook allows a call with other arguments, the tool runs with those, and Claude Code
-  still sends the model's own. The `_meta["anthropic/toolResultMeta"]` of its
-  `tool.done` then has `input_changed: true`. Only your server knows the arguments
-  the tool ran with.
+- **A changed call shows the old arguments.** When a person changes them with the yes, or
+  your `canUseTool` or a `PreToolUse` hook does, the tool runs with the new ones. The
+  call's card and the stored conversation keep those from before the change. The result only
+  says that there was a change: its `_meta["anthropic/toolResultMeta"]` has
+  `input_changed: true`, also when stored (seen on SDK 0.3.339 and 0.3.358). It doesn't say
+  what changed, though the tool's own text can, such as the path of a file that it wrote.
+  **To show it, let your tool's result say what it ran with:** the model reads that, and so
+  does everyone who sees the result at the call. For any other tool, and if you need the
+  changed arguments later, keep them on your server: the answer's `reply`, under its `askId`,
+  or what your callback returned, under the call's id. No event brings them to a client, so
+  send them there yourself, for the card with that `toolCallId`. **Until the call has its
+  result, they are only accepted,** and a result alone doesn't prove that they ran either: a
+  call that was refused has one too.
 - A turn that an API error ended closes with that error's `code`. Its `message` is a
   fixed text, or with `carryErrorText` the reason.
 
@@ -1197,7 +1425,8 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
   never add them to it.
 - **The cost is sent only with `carryCost`.** What follows about `costUsd` is about
   that case.
-- **A turn terminal's token counters cover that turn**, so its `usage` carries
+- **A turn terminal's token counters cover that turn, but not its subagents**, and nothing
+  there says so. For all tokens take `byModel`, below. The terminal's `usage` carries
   `cumulative: false`. Its `costUsd` is the SDK's `total_cost_usd`, a running
   estimate over the whole `query()` call, and carries `costScope: "query"`:
   take the latest value rather than summing across turns. Per the SDK's docs, a
@@ -1207,7 +1436,8 @@ Usage follows the AgJSON draft.5 accounting rules (spec §4):
 - **`byModel` entries are the SDK's per-model running totals** over the same
   `query()` call (`cumulative: true`). They cover every model call in the query
   pipeline, subagents and internal calls such as compaction included, so they
-  can exceed the turn's own counters.
+  can exceed the turn's own counters. Take those of the last turn, and don't add them up
+  over the turns. A subagent in the background is in them only after it has ended.
 - **A model's name holds no known form of a key,** also where counts stand under it. Two names
   that read alike without their keys get a number, such as `gateway/[removed] (2)`, the same one
   for the whole run. Each keeps its own counts.
@@ -1435,6 +1665,24 @@ message's first block. A missing `trigger`
 does not mean the turn answers no send of yours. Turns the CLI starts itself
 and subagent turns never carry it.
 
+## Mapping changes
+
+What this package sends in another way than an earlier version did, for the same messages of
+Claude Code and the same options. The messages and the events before and after are in
+`mapping-changes.json`.
+
+<!-- mapping changes: begin -->
+- **1.0.0-rc.33: The id of the question for a paused call has a mark of the session, the tool and its arguments. Before, it was `approval_` and the call's id. A question of Claude Code (`AskUserQuestion`) that pauses has the new one, too.** Seen with @anthropic-ai/claude-agent-sdk 0.3.339 and 0.3.358. No option brings the earlier value back. In stored events: the earlier `askId` is exactly `approval_` and the `toolCallId` beside it; the later one has an `@` and 32 characters after it
+- **1.0.0-rc.33: A run that threw in the middle of a reply: a count that your `__host_error__` event reports is in the turn's `usage`, also one that the broken reply doesn't give. Before, it was left out there.** Seen with @anthropic-ai/claude-agent-sdk 0.3.358. No option brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: Files that a tool of an MCP server gave by reference, after it had gone on in the background, are the `content` of `tool.late.result`. Before, they stood only in `ext.anthropic.frame`, which no client stores.** Seen with @anthropic-ai/claude-agent-sdk 0.3.339 and 0.3.358. No option brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: Where a tool of an MCP server gave files by reference, after it had gone on in the background, a link to a file on the server itself is left out of `ext.anthropic.frame`, too. Before, the live event had it with its path. If the work did not end well, the links that stay have no login in their addresses.** Seen with @anthropic-ai/claude-agent-sdk 0.3.339 and 0.3.358. `carryDiagnostics: true` brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: With `includePartialMessages`, the arguments of a call are those of Claude Code's whole message, as without that option: what it filled in or changed before it asked about the call. Before, they were what the model wrote, so the plan of `ExitPlanMode` was missing.** Seen with @anthropic-ai/claude-agent-sdk 0.2.76 to 0.3.358. No option brings the earlier value back. Stored events don't tell which release wrote them.
+<!-- mapping changes: end -->
+
+A question of a paused call that is still open from before 1.0.0-rc.33 has to be asked again:
+see "A question that was open when you updated" under
+[Taking input from a client](#taking-input-from-a-client).
+
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
-version `1.0.0-rc.10`.
+version `1.0.0-rc.11`.

@@ -111,3 +111,21 @@ describe("what stays on the server unless the app turns it on", () => {
     expect(() => createClaudeNormalizer({ carryOriginal: false, carryCost: undefined })).not.toThrow();
   });
 });
+
+describe("permissionMode", () => {
+  const init = { type: "system", subtype: "init", uuid: "u1", session_id: "s1", cwd: "/srv/app", tools: ["Bash"], model: "m", permissionMode: "default" };
+  const change = { type: "system", subtype: "status", uuid: "u2", session_id: "s1", status: null, permissionMode: "plan" };
+  const sent = (options: ClaudeNormalizerOptions) => { const n = createClaudeNormalizer(options); return [init, change].flatMap((native) => n.push(native)); };
+  it("sends the mode and its changes, and nothing else of the session", () => {
+    expect(sent({})).toEqual([]);
+    expect(sent({ permissionMode: false })).toEqual([]);
+    expect(sent({ permissionMode: true })).toEqual([
+      { type: "ext.anthropic.frame", seq: 0, kind: "init", frame: { type: "system", subtype: "init", uuid: "u1", session_id: "s1", permissionMode: "default" } },
+      { type: "ext.anthropic.frame", seq: 1, kind: "status", frame: change },
+    ]);
+    expect(sent({ carrySessionSettings: true, permissionMode: true })).toEqual(sent({ carrySessionSettings: true }));
+  });
+  it("takes a boolean only", () => {
+    for (const value of ["true", 1, null]) expect(() => createClaudeNormalizer(JSON.parse(JSON.stringify({ permissionMode: value })))).toThrow(UnsupportedOptionError);
+  });
+});

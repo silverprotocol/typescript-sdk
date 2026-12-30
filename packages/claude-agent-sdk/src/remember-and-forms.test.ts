@@ -1,8 +1,10 @@
 // The ways to say yes that an app offers, and the questions of an MCP server: what a client gets, and what its answer becomes.
-import { AgEvent, type AgGrantMode, type AgHitlAnswer, AgInputRefusedError, type AgPausedAsk, type JsonValue } from "@silverprotocol/core";
+import { approvalAskId, AgEvent, type AgGrantMode, type AgHitlAnswer, AgInputRefusedError, type AgPausedAsk, type JsonValue } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeInputConverter, type ClaudePause, type ClaudeStep, createClaudeInput, createClaudeNormalizer } from "./index.js";
 
+/** The id of the question for the parked call. */
+const PARKED = approvalAskId("t1", { pause: "s1", toolName: "mcp__app__pay", arguments: { amount: 5 } });
 const NOBODY = { started: [] };
 const MODES: AgGrantMode[] = [{ id: "once", label: "Once" }, { id: "always", label: "Always" }];
 const settle = (converter: ClaudeInputConverter, pause: ClaudePause, answer: Partial<AgHitlAnswer> & { askId: string }): ClaudeStep => converter.answers(pause, [{ forInputId: "in1", answers: [{ status: "resolved", ...answer }] }], NOBODY).native;
@@ -23,31 +25,32 @@ describe("approve and remember", () => {
     const n = createClaudeNormalizer({ grantModes: (...given) => (asked.push(given), MODES) });
     const evs = [opening("app"), result()].flatMap((f) => n.push(f));
     expect(asked).toEqual([["mcp__app__pay", "app"]]);
-    expect(evs.find((e) => e.type === "hitl.ask")).toMatchObject({ askId: "approval_t1", grantModes: MODES });
-    expect(evs.at(-1)).toMatchObject({ outcome: { asks: [{ askId: "approval_t1", grantModes: MODES }] } });
+    expect(evs.find((e) => e.type === "hitl.ask")).toMatchObject({ askId: PARKED, grantModes: MODES });
+    expect(evs.at(-1)).toMatchObject({ outcome: { asks: [{ askId: PARKED, grantModes: MODES }] } });
     const two = createClaudeNormalizer({ grantModes: (...given) => (asked.push(given), undefined) });
     for (const f of [opening("a__b"), result("mcp__a__b__c")]) two.push(f);
     expect(asked.at(-1)).toEqual(["mcp__a__b__c", "a__b"]);
   });
   it("a yes gives the mode that the person was offered, for a paused call and for one that waits", () => {
-    const paused = choose(own, parked(), "approval_t1", "always", stored("approval_t1"));
-    expect(paused.granted).toEqual([{ key: 's1/["in1"]/t1', askId: "approval_t1", toolName: "mcp__app__pay", serverName: "app", toolCallId: "t1", mode: MODES[1] }]);
+    const paused = choose(own, parked(), PARKED, "always", stored(PARKED));
+    expect(paused.granted).toEqual([{ key: 's1/["in1"]/t1', askId: PARKED, toolName: "mcp__app__pay", serverName: "app", toolCallId: "t1", mode: MODES[1] }]);
     expect(choose(own, waiting(), "a1", "once", stored("a1")).granted).toMatchObject([{ askId: "a1", mode: MODES[0] }]);
     // The package itself remembers nothing, and tells Claude Code of no rule.
     expect(JSON.stringify(paused.native)).not.toMatch(/always|updatedPermissions|grantMode/);
   });
   it("names no server where the tool's name can be read in two ways, unless the app lists its servers", () => {
-    const server = (setup: { mcpServers?: string[] }, name: string) => choose(createClaudeInput({ grantModes: true, ...setup }), parked(name), "approval_t1", "once", stored("approval_t1")).granted?.[0]?.serverName;
+    const idOf = (toolName: string) => approvalAskId("t1", { pause: "s1", toolName, arguments: { amount: 5 } });
+    const server = (setup: { mcpServers?: string[] }, name: string) => choose(createClaudeInput({ grantModes: true, ...setup }), parked(name), idOf(name), "once", stored(idOf(name))).granted?.[0]?.serverName;
     expect(server({}, "mcp__a__b__c")).toBeUndefined();
     expect(server({ mcpServers: ["a__b"] }, "mcp__a__b__c")).toBe("a__b");
     expect(server({ mcpServers: ["my shop"] }, "mcp__my_shop__pay")).toBe("my shop");
     expect(server({}, "Bash")).toBeUndefined();
   });
   it("refuses a yes without its stored question, without a mode, or with one that was not offered", () => {
-    const wrong: [string | undefined, AgPausedAsk[]][] = [["always", []], [undefined, stored("approval_t1")], ["forever", stored("approval_t1")], ["always", stored("approval_t1", { toolCallId: "t2" })]];
-    for (const [mode, asks] of wrong) expect(() => choose(own, parked(), "approval_t1", mode, asks)).toThrow(AgInputRefusedError);
-    expect(() => settle(createClaudeInput(), parked(), { askId: "approval_t1", grantModeId: "once" })).toThrow(AgInputRefusedError);
-    expect(settle(own, parked(), { askId: "approval_t1", status: "declined" })).toMatchObject({ hook: { permissionDecision: "deny" } });
+    const wrong: [string | undefined, AgPausedAsk[]][] = [["always", []], [undefined, stored(PARKED)], ["forever", stored(PARKED)], ["always", stored(PARKED, { toolCallId: "t2" })]];
+    for (const [mode, asks] of wrong) expect(() => choose(own, parked(), PARKED, mode, asks)).toThrow(AgInputRefusedError);
+    expect(() => settle(createClaudeInput(), parked(), { askId: PARKED, grantModeId: "once" })).toThrow(AgInputRefusedError);
+    expect(settle(own, parked(), { askId: PARKED, status: "declined" })).toMatchObject({ hook: { permissionDecision: "deny" } });
   });
   it("a question of Claude Code has no modes, and is a form also while the run waits", () => {
     const input = { questions: [{ question: "Size?", options: [{ label: "S" }] }] };

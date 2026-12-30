@@ -1,8 +1,10 @@
 // What an app says beside the SDK's messages: a live question, its end, and that the app stopped the run.
-import { AgEvent, AgOutcome, HOST_ASK_END, HOST_ASK, HOST_CANCELLED, HOST_COMPLETE, HOST_DENIED, type JsonValue, Reducer } from "@silverprotocol/core";
+import { approvalAskId, AgEvent, AgOutcome, HOST_ASK_END, HOST_ASK, HOST_CANCELLED, HOST_COMPLETE, HOST_DENIED, type JsonValue, Reducer } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { createClaudeNormalizer } from "./index.js";
 
+/** The id of the question for the parked call. */
+const PARKED = approvalAskId("t1", { pause: "s1", toolName: "mcp__app__pay", arguments: {} });
 type Json = { [k: string]: JsonValue };
 const usage = { input_tokens: 1, output_tokens: 1 };
 const frame = (type: string, uuid: string, more: Json): Json => ({ type, uuid, session_id: "s1", parent_tool_use_id: null, ...more });
@@ -199,10 +201,10 @@ describe("a question with no turn open", () => {
     expect(closes(evs)).toEqual(["paused", "success"]);
   });
   it("a parked call whose question the app has reported under the package's id is asked once and named once", () => {
-    const parks: Json = { ...result, stop_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "x", input: {} } };
-    for (const between of [[], [{ type: HOST_ASK_END, askId: "approval_t1" }]]) {
-      const evs = run([says("m1", [call("t1")]), ask("t1", "approval_t1"), ...between, parks]);
-      expect([asks(evs).length, waits(evs)]).toEqual([1, [["approval_t1"]]]);
+    const parks: Json = { ...result, stop_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "mcp__app__pay", input: {} } };
+    for (const between of [[], [{ type: HOST_ASK_END, askId: PARKED }]]) {
+      const evs = run([says("m1", [call("t1")]), ask("t1", PARKED), ...between, parks]);
+      expect([asks(evs).length, waits(evs)]).toEqual([1, [[PARKED]]]);
     }
   });
   it("in a run that fails it stands in the failed turn, which does not wait", () => {

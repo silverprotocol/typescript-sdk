@@ -1,5 +1,5 @@
 // A paused question of Claude Code is a form with its choices, and the filled form answers it.
-import { AgEvent, AgPausedAsk, AgInputRefusedError, type JsonValue } from "@silverprotocol/core";
+import { approvalAskId, AgEvent, AgPausedAsk, AgInputRefusedError, type JsonValue } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeGiven, type ClaudePause, createClaudeInput, createClaudeNormalizer } from "./index.js";
 
@@ -26,10 +26,11 @@ function askOf(input: JsonValue, name?: string): AgPausedAsk | undefined {
 }
 const pause = (input: Json): ClaudePause => ({ type: "parked", sessionId: "s1", call: { id: "t1", name: "AskUserQuestion", input }, inputIds: ["in1"] });
 const converter = createClaudeInput();
-const given = (reply: JsonValue): ClaudeGiven[] => [{ forInputId: "in1", answers: [{ askId: "approval_t1", status: "resolved", reply }] }];
+const idOf = (input: Json): string => approvalAskId("t1", { pause: "s1", toolName: "AskUserQuestion", arguments: input });
+const given = (input: Json, reply: JsonValue): ClaudeGiven[] => [{ forInputId: "in1", answers: [{ askId: idOf(input), status: "resolved", reply }] }];
 const NOBODY = { started: [] };
 const answersOf = (input: Json, reply: JsonValue): unknown => {
-  const { native } = converter.answers(pause(input), given(reply), NOBODY);
+  const { native } = converter.answers(pause(input), given(input, reply), NOBODY);
   if (native.type !== "parked" || native.hook.permissionDecision !== "allow") throw new Error("not a yes");
   return native.hook.updatedInput;
 };
@@ -37,7 +38,7 @@ const answersOf = (input: Json, reply: JsonValue): unknown => {
 describe("a paused question of Claude Code", () => {
   it("is a form with one property for each question, in order, and its choices", () => {
     expect(askOf({ questions: [question("Which size?"), question("Which colours?", { header: "Colours", multiSelect: true }), question("Why?", { header: 7, options: [] })] })).toEqual({
-      askId: "approval_t1",
+      askId: expect.any(String),
       kind: "form",
       toolCallId: "t1",
       schema: {
@@ -48,7 +49,7 @@ describe("a paused question of Claude Code", () => {
     });
   });
   it("is an approval where no question can be read, or two have the same text, and so is every other call", () => {
-    const plain = { askId: "approval_t1", kind: "approval", toolCallId: "t1" };
+    const plain = { askId: expect.any(String), kind: "approval", toolCallId: "t1" };
     const others: JsonValue[] = [{}, { questions: "x" }, { questions: [] }, { questions: [{ header: "x" }, 7] }, { questions: [question("A"), question("A")] }, { questions: [question("__proto__")] }];
     for (const input of others) expect(askOf(input), JSON.stringify(input)).toEqual(plain);
     expect(askOf({ questions: [question("A")] }, "mcp__s__ask")).toEqual(plain);

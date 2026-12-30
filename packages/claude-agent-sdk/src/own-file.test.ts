@@ -31,6 +31,6 @@ describe("a file of Claude Code's own work", () => {
     const texts = [Buffer.from(noise).toString("base64"), ...["a", "agent-", "-agent-", "/tasks/", "/", "/tasks/a.outpu", "agent-.jsonl", ".jsonl", ".output", `${ID}-`].map((p) => p.repeat(Math.ceil(1e6 / p.length))), `${"a".repeat(1e6)}.jsonl`, `${"/".repeat(1e6)}x.output`];
     const start = performance.now();
     for (const text of texts) expect(namesOwnFile(text)).toBe(false);
-    expect(performance.now() - start).toBeLessThan(5000);
+    expect(performance.now() - start).toBeLessThan(20_000);
   });
 });

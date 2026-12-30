@@ -5,7 +5,7 @@
  */
 import type { CanUseTool, EffortLevel, ElicitationRequest, ElicitationResult, HookCallback, HookJSONOutput, Options } from "@anthropic-ai/claude-agent-sdk";
 import { atOnce } from "./at-once.js";
-import { askForCall, QUESTION, questionAnswers } from "./question-form.js";
+import { askForCall, askIdOfParked, QUESTION, questionAnswers } from "./question-form.js";
 import { serverByName } from "./tool-server.js";
 import {
   type AgAnswerCheck,
@@ -33,6 +33,7 @@ import {
   RESULT_UNKNOWN,
   JsonValue,
   usesGrantModes,
+  toJsonValueSafe,
 } from "@silverprotocol/core";
 
 type Json = { readonly [k: string]: JsonValue };
@@ -164,6 +165,8 @@ export interface ClaudeInputSetup {
   models?: readonly string[];
   /** How hard Claude may think, if a sender may choose. Left out, none. */
   efforts?: readonly EffortLevel[];
+  /** Whether a sender may turn Claude's thinking off, or on without saying how hard. With some models Claude Code thinks all the same: `notApplied` says so where the sender chose one of them. */
+  thinking?: boolean;
   /** Whether a sender may ask for an answer in a shape of its own (`responseFormat`). */
   responseFormat?: boolean;
   /** The names of the tools that the client runs, as Claude Code calls them (`mcp__<server>__<tool>`). Only these take a result from an input. */
@@ -185,7 +188,7 @@ export interface ClaudeInputSetup {
 /** What a sender chose, as the SDK's options for `query()`.
  * @beta
  */
-export type ClaudeSettings = Pick<Options, "model" | "effort" | "outputFormat">;
+export type ClaudeSettings = Pick<Options, "model" | "effort" | "thinking" | "outputFormat">;
 
 /** From {@link createClaudeInput}.
  * @beta
@@ -259,6 +262,9 @@ const WHY = {
   empty: "Nothing of this message is left.",
   member: "The Claude Agent SDK has no place for this.",
   setting: "The app does not let a sender set this.",
+  fixed: "This package takes no such setting from a sender.",
+  off: "The sender turned the thinking off.",
+  thinks: "With this model Claude Code asks for thinking all the same.",
   reason: "Only a no takes its reason to the model.",
   outcome: "outcome and isError disagree, and outcome was used.",
   both: "Claude Code shows the model and the client only the data of a result that has both, so the content was used.",
@@ -279,6 +285,8 @@ const SAY = {
 } as const;
 
 const IMAGE_TYPES: readonly string[] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+/** The models with which Claude Code asks for thinking although it is turned off, and says nothing of it: seen with SDK 0.3.339 and 0.3.358. */
+const ALWAYS_THINKS = /^(?:opus|sonnet|haiku|fable|claude-(?:opus|sonnet|haiku)-5-5|claude-fable)(?![a-z])/;
 /** The kinds of blocks that a message can have. */
 const TAKEN: readonly string[] = ["text", "image", "document", "file"];
 const isImageType = (v: string): v is ClaudeImageType => IMAGE_TYPES.includes(v);
@@ -491,6 +499,12 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
     return { name: one.tool, ...(serverName !== undefined ? { serverName } : {}) };
   };
 
+  /** The call as a `tool-call` block names it. An app can save a pause whose input isn't there any more. */
+  function calledIn(name: string, input: unknown): { name: string; serverName?: string; input?: JsonValue } {
+    const serverName = serverByName(name, setup.mcpServers ?? []);
+    return { name, ...(serverName !== undefined ? { serverName } : {}), ...(isObject(input) ? { input: toJsonValueSafe(input) } : {}) };
+  }
+
   function openOf(pause: ClaudePause): Open[] {
     if (pause.type === "parked") {
       const { id, name, input } = pause.call;
@@ -500,7 +514,7 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
       // The second question has its own id, so an answer to the first one finds nothing.
       const { asked } = pause;
       const isReadable = asked === undefined || (AgPausedAsk.safeParse(asked).success && asked.askId !== "" && asked.toolCallId === id);
-      const ask: AgPausedAsk = asked !== undefined && isReadable ? asked : askForCall({ id, name, input });
+      const ask: AgPausedAsk = asked !== undefined && isReadable ? asked : askForCall({ id, name, input, askId: askIdOfParked(pause.sessionId, { id, name, input: toJsonValueSafe(input) }) });
       const of = `${pause.sessionId}/${JSON.stringify(savedInputIds(pause) ?? [])}/${id}`;
       const key = asked === undefined ? of : `${of}/${ask.askId}`;
       return [{ id, tool: name, input, key, ask, ...(isClient ? { runBy: "client" } : {}), ...(isReadable ? {} : { unclear: true }), ...(said === "mayHaveRun" ? { mayHaveRun: true } : {}) }];
@@ -661,9 +675,10 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
 
   return {
     support: {
-      kinds: TAKEN,
-      members: ["content"],
-      settings: [...((setup.models?.length ?? 0) > 0 ? ["model"] : []), ...((setup.efforts?.length ?? 0) > 0 ? ["reasoning"] : []), ...(setup.responseFormat === true ? ["responseFormat"] : [])],
+      kinds: ["start", "send", "interject", "stop"],
+      members: ["messages", "answers", "results", "run"],
+      contentTypes: TAKEN,
+      settings: [...((setup.models?.length ?? 0) > 0 ? ["model"] : []), ...((setup.efforts?.length ?? 0) > 0 || setup.thinking === true ? ["reasoning"] : []), ...(setup.responseFormat === true ? ["responseFormat"] : [])],
       editedInput: setup.readInput !== undefined,
       messageBesideAnswers: false,
       messageEndsAsk: true,
@@ -704,14 +719,20 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
       const model = run.model !== undefined && setup.models?.includes(run.model) === true ? run.model : undefined;
       const { reasoning, responseFormat } = run;
       const effort = reasoning?.mode === "enabled" ? setup.efforts?.find((known) => known === reasoning.effort) : undefined;
+      const cannotStop = setup.thinking === true && reasoning?.mode === "disabled" && model !== undefined && ALWAYS_THINKS.test(model);
+      // Without an effort, Claude decides itself how hard it thinks.
+      const thinking = setup.thinking !== true || cannotStop ? undefined : reasoning?.mode === "disabled" ? { type: "disabled" as const } : reasoning?.mode === "enabled" && reasoning.effort === undefined ? { type: "adaptive" as const } : undefined;
       const schema = setup.responseFormat === true && responseFormat?.type === "json_schema" && isObject(responseFormat.schema) ? responseFormat.schema : undefined;
-      const used = { model, reasoning: effort, responseFormat: schema };
-      for (const [member, value] of Object.entries(run)) if (value !== undefined && !(Object.hasOwn(used, member) && Reflect.get(used, member) !== undefined)) notApplied.push({ path: ["run", member], reason: WHY.setting });
-      if (effort !== undefined && reasoning?.budgetTokens !== undefined) notApplied.push({ path: ["run", "reasoning", "budgetTokens"], reason: WHY.setting });
+      const used = { model, reasoning: effort ?? thinking, responseFormat: schema };
+      // What the app could allow, in the form that this package takes. Any other setting it couldn't.
+      const couldAllow = (member: string): boolean => member === "model" || member === "reasoning" || (member === "responseFormat" && setup.responseFormat !== true);
+      for (const [member, value] of Object.entries(run)) if (value !== undefined && !(Object.hasOwn(used, member) && Reflect.get(used, member) !== undefined)) notApplied.push({ path: ["run", member], reason: member === "reasoning" && cannotStop ? WHY.thinks : couldAllow(member) ? WHY.setting : WHY.fixed });
+      if (used.reasoning !== undefined && reasoning?.budgetTokens !== undefined) notApplied.push({ path: ["run", "reasoning", "budgetTokens"], reason: WHY.fixed });
+      if (thinking !== undefined && reasoning?.effort !== undefined) notApplied.push({ path: ["run", "reasoning", "effort"], reason: WHY.off });
       if (schema !== undefined) for (const member of ["name", "strict"] as const) if (responseFormat?.[member] !== undefined) notApplied.push({ path: ["run", "responseFormat", member], reason: WHY.member });
-      return { native: { ...(model !== undefined ? { model } : {}), ...(effort !== undefined ? { effort } : {}), ...(schema !== undefined ? { outputFormat: { type: "json_schema" as const, schema: { ...schema } } } : {}) }, notApplied, report: [] };
+      return { native: { ...(model !== undefined ? { model } : {}), ...(effort !== undefined ? { effort } : {}), ...(thinking !== undefined ? { thinking } : {}), ...(schema !== undefined ? { outputFormat: { type: "json_schema" as const, schema: { ...schema } } } : {}) }, notApplied, report: [] };
     },
-    openAsks: (pause) => openOf(pause).map(({ ask, key, runBy, mayHaveRun, unclear }) => ({ ask, key, ...(runBy !== undefined ? { runBy } : {}), ...(unclear !== undefined ? { unclear } : {}), ...(mayHaveRun !== undefined ? { mayHaveRun } : {}) })),
+    openAsks: (pause) => openOf(pause).map(({ ask, key, runBy, mayHaveRun, unclear, tool, input, request }) => ({ ask, key, ...(request === undefined ? { toolCall: calledIn(tool, input) } : {}), ...(runBy !== undefined ? { runBy } : {}), ...(unclear !== undefined ? { unclear } : {}), ...(mayHaveRun !== undefined ? { mayHaveRun } : {}) })),
     check: (pause, given, host) => plan(pause, given, host).check,
     answers(pause, given, host): AgConverted<ClaudeStep> {
       const { check, settled, started, open, granted } = plan(pause, given, host);

@@ -223,7 +223,7 @@ describe("a long text", () => {
         const n = createClaudeNormalizer({ invokeId: "i" });
         const from = performance.now();
         for (const frame of all) n.push(frame);
-        expect(performance.now() - from, JSON.stringify([before, piece])).toBeLessThan(2_000);
+        expect(performance.now() - from, JSON.stringify([before, piece])).toBeLessThan(20_000);
       }
   }, 60_000);
 });

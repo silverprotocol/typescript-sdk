@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createClaudeNormalizer } from "./index.js";
 const LINE: string = "1.0";
 type Json = { [k: string]: JsonValue };
-const KEY = "sk-ant-api03-FAKEFAKEFAKEFAKEFAKEFAKEFAKE", NAMED = "FAKEsecretVALUE77", HOST = "internal-host.example";
+const KEY = `sk-ant-api03-${"FAKE".repeat(7)}`, NAMED = "FAKEsecretVALUE77", HOST = "internal-host.example";
 const WORDS = `connect to ${HOST} failed: ${KEY} password=${NAMED}`;
 const FIXED = "The tool call failed. Details are not shown.";
 const options = (list: Json[]): Json[] => list;
@@ -72,7 +72,8 @@ it.each(["whole", "streamed", "in a subagent"])("a kind that nobody knows gives 
   }
 });
 const NAMES = ["encrypted_content", "encryptedContent", "signature", "thoughtSignature", "thought_signature", "encrypted_stdout", "encrypted_index", "encryptedLater"];
-const SHAPES = [`sk-ant-api03-${"RXZlcnkgc2VhbGVk".repeat(20)}==`, "Eo-sk-abcdefghijklmnopqrstuvwxyz0123456789/AIzaSyA0123456789abcdefghijklmnopqrstuvw==", "RXZlcnkgc2VhbGVkIHZhbHVlIGdvZXMgYmFjayBieXRlIGZvciBieXRl"];
+const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
+const SHAPES = [`sk-ant-api03-${"RXZlcnkgc2VhbGVk".repeat(20)}==`, `Eo-sk-${ALPHABET}0123456789/AIzaSyA0123456789${ALPHABET.slice(0, 23)}==`, "RXZlcnkgc2VhbGVkIHZhbHVlIGdvZXMgYmFjayBieXRlIGZvciBieXRl"];
 /** Every name with one sealed value, and the block that holds them, for each shape. */
 const sealedIn = (shape: string): Json => Object.fromEntries(NAMES.map((name) => [name, shape]));
 const count = (out: string, s: string) => out.split(s).length - 1;
@@ -104,5 +105,22 @@ describe("a command that the service ran", () => {
     const out = JSON.stringify(run("server_tool_use", "bash_code_execution", { type: "bash_code_execution_tool_result", content: { type: "bash_code_execution_result", stdout: WORDS, stderr: WORDS, return_code, content: [] } }, "whole", {}));
     expect(out.includes(KEY)).toBe(stays);
     expect(out).toContain(HOST);
+  });
+});
+describe("a key in the result of a call that ran at the provider", () => {
+  const FAILS: Json[] = [{ error_code: "unavailable" }, { return_code: 1 }];
+  // Made up, and put together here so that no scan takes them for real ones.
+  const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+  const KEYS = [`sk-ant-api03-${LETTERS}0123456789ABCD`, `AIzaSyA0123456789${LETTERS.slice(0, 22)}`, `sk-ant-api03-${LETTERS}0123456789ABCD==`];
+  it.each([...NAMES, "encrypted_password", "encryptedApiKey"])("does not go out, case %#", (name) => {
+    for (const before of ["", "login failed for "]) for (const key of KEYS) for (const more of FAILS) {
+      const type = "error_code" in more ? "code_execution_tool_result_error" : "encrypted_code_execution_result";
+      const value = `${before}${key}`;
+      const block = { type: "code_execution_tool_result", content: { type, ...more, [name]: value, list: [{ [name]: value }], deep: { [name]: { text: value, [name]: [value] } } } };
+      for (const mode of ["whole", "streamed", "in a subagent"]) for (const o of options(LINE === "1.0" ? [{}, { carryErrorText: true }] : [{}])) expect(JSON.stringify(run("server_tool_use", "code_execution", block, mode, o)), `${name}, ${mode}: ${value}`).not.toContain(key.replace(/=+$/, ""));
+    }
+  });
+  it("does not go out either where the words of a failure stay", () => {
+    for (const name of NAMES) for (const key of KEYS) for (const o of options(LINE === "1.0" ? [{}, { carryErrorText: true }] : [{}])) expect(JSON.stringify(run("server_tool_use", "web_fetch", { type: "web_fetch_tool_result", is_error: true, content: [{ type: "document", [name]: key }] }, "whole", o)), name).not.toContain(key.replace(/=+$/, ""));
   });
 });

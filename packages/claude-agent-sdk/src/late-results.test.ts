@@ -1,5 +1,5 @@
 // Work that a call started can end after the call's own result. Claude Code says so in a notice that names the call.
-import { AgEvent, type JsonValue, Reducer, UnsupportedOptionError } from "@silverprotocol/core";
+import { AgEvent, CARRY_OPTIONS, type JsonValue, Reducer, UnsupportedOptionError } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeNormalizerOptions, createClaudeNormalizer } from "./index.js";
 
@@ -60,6 +60,37 @@ describe("a late result", () => {
     const { late, evs } = run([says("a", [call("t1", "Agent")]), started(), launched, result(), inside, ended("completed")]);
     expect(late).toEqual([]);
     expect(evs.filter((e) => e.type === "subagent.done")).toHaveLength(1);
+  });
+  it("has the files that a tool's server gave by reference, but none on the server itself", () => {
+    const link = { uri: "https://files.example/report.pdf", name: "report.pdf", mimeType: "application/pdf", size: 12 };
+    const more = { task_type: "mcp_task", resource_links: [link, { uri: "file:///srv/out.txt", name: "a" }, { uri: "/srv/out.txt", name: "b" }, { uri: "C:\\out.txt", name: "c" }, { uri: 7, name: "d" }, { uri: "app://notes/1", name: "e" }] };
+    const { late, fold } = run([...BACKGROUND, ended("completed", more)]);
+    const content = [{ type: "resource-link", ...link }, { type: "resource-link", uri: "app://notes/1", name: "e" }];
+    expect(late).toEqual([{ type: "tool.late.result", threadId: "s1", toolCallId: "t1", resultMessageId: "t1:result", status: "completed", content }]);
+    expect(fold.lateResults).toMatchObject([{ content }]);
+    for (const none of [[], [{ uri: "/srv/out.txt", name: "b" }], "x"]) expect(run([...BACKGROUND, ended("completed", { resource_links: none })]).late).toEqual([expect.not.objectContaining({ content: expect.anything() })]);
+  });
+  describe("a link", () => {
+    const every = Object.fromEntries([...CARRY_OPTIONS, "progress", "fileChanges"].map((name) => [name, true]));
+    const web = { uri: "https://joe:PLANTED-LOGIN@files.example/a.pdf", name: "a" };
+    it.each(["file:///srv/PLANTED", "FILE:/srv/PLANTED", "/srv/PLANTED", "./PLANTED", "C:\\PLANTED", "c:/PLANTED", "\\\\host\\PLANTED"])("to a file on the server goes out in no event by default: %s", (uri) => {
+      const allBut = { ...every, carryDiagnostics: false };
+      for (const options of [{}, allBut, every]) for (const status of ["completed", "failed"]) {
+        const { evs } = run([...BACKGROUND, ended(status, { resource_links: [{ uri, name: "a" }, { uri: "https://files.example/b", name: "b" }] })], options);
+        // Only the option for such paths brings it back, and only to the live event.
+        expect(evs.filter((e) => JSON.stringify(e).includes("PLANTED")).map((e) => e.type)).toEqual(options === every ? ["ext.anthropic.frame"] : []);
+        expect(evs.filter((e) => JSON.stringify(e).includes("https://files.example/b")).map((e) => e.type)).toEqual(["tool.late.result", "ext.anthropic.frame"]);
+      }
+    });
+    it("of work that did not end well has no login, in either event; else it stays as it came", () => {
+      for (const status of ["failed", "stopped", "killed", "vanished"]) {
+        const text = JSON.stringify(run([...BACKGROUND, ended(status, { resource_links: [web] })], every).evs);
+        expect(text).not.toContain("PLANTED-LOGIN");
+        expect(text).toContain("files.example/a.pdf");
+      }
+      const { evs } = run([...BACKGROUND, ended("completed", { resource_links: [web] })]);
+      expect(evs.filter((e) => JSON.stringify(e).includes(web.uri))).toHaveLength(2);
+    });
   });
   it("is left out with lateResults: false, and nothing else changes", () => {
     const [on, off] = [{}, { lateResults: false }].map((o) => run([...BACKGROUND, ended("completed")], o).evs.map(({ seq: _, ...e }) => JSON.stringify(e).replaceAll(/u\d+/g, "u")));

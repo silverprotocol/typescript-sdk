@@ -1,8 +1,10 @@
 // A question of the main agent that comes between two runs: the next run waits in it, though none of its messages was read yet.
-import { AgEvent, HOST_ASK, HOST_ASK_END, HOST_CANCELLED, type JsonValue, Reducer } from "@silverprotocol/core";
+import { approvalAskId, AgEvent, HOST_ASK, HOST_ASK_END, HOST_CANCELLED, type JsonValue, Reducer } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { createClaudeNormalizer } from "./index.js";
 
+/** The id of the question for the parked call. */
+const PARKED = approvalAskId("t1", { pause: "s1", toolName: "mcp__app__pay", arguments: {} });
 type Json = { [k: string]: JsonValue };
 const usage = { input_tokens: 1, output_tokens: 1 };
 const frame = (type: string, uuid: string, more: Json): Json => ({ type, uuid, session_id: "s1", parent_tool_use_id: null, ...more });
@@ -69,9 +71,9 @@ describe("a main agent's question between two runs", () => {
   });
   it("after a pause it is asked under an id of its own, and the pause keeps its question", () => {
     const parked = ends("r1", { stop_reason: "tool_deferred", terminal_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "mcp__app__pay", input: {} } });
-    const { evs, turns, asked, signs } = run([says("m1", [call("t1")]), parked, ask("approval_t1"), ask(), ...next]);
-    expect({ turns, asked, signs }).toEqual({ turns: ["paused counted", "success counted"], asked: [["approval_t1", 0], ["a1", 1]], signs: REFUSED });
-    expect(evs.find(({ type }) => type === "turn.done")).toMatchObject({ outcome: { asks: [{ askId: "approval_t1" }] } });
+    const { evs, turns, asked, signs } = run([says("m1", [call("t1")]), parked, ask(PARKED), ask(), ...next]);
+    expect({ turns, asked, signs }).toEqual({ turns: ["paused counted", "success counted"], asked: [[PARKED, 0], ["a1", 1]], signs: REFUSED });
+    expect(evs.find(({ type }) => type === "turn.done")).toMatchObject({ outcome: { asks: [{ askId: PARKED }] } });
   });
 });
 

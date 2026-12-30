@@ -1,16 +1,20 @@
 // From an AgJSON input to the SDK's own calls: what goes through, and what is refused before anything has changed.
 import type { HookCallback, PermissionResult, PreToolUseHookInput, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import { ASKED_AGAIN, NOT_RUN, Reducer, type AgHostWord, AgInputRefusedError, type AgMessage, type JsonValue, RESULT_UNKNOWN } from "@silverprotocol/core";
+import { approvalAskId, ASKED_AGAIN, NOT_RUN, Reducer, type AgHostWord, AgInputRefusedError, type AgMessage, type JsonValue, RESULT_UNKNOWN } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeGiven, type ClaudeInputConverter, type ClaudePause, type ClaudeRun, createClaudeInput, createClaudeNormalizer } from "./index.js";
 
+/** The id of the question for the parked call. */
+const PARKED = approvalAskId("t1", { pause: "s1", toolName: "mcp__app__pay", arguments: { amount: 5 } });
 const NOBODY: AgHostWord = { started: [] };
 const parked = (name = "mcp__app__pay", input: { [k: string]: unknown } = { amount: 5 }): ClaudePause => ({ type: "parked", sessionId: "s1", call: { id: "t1", name, input }, inputIds: ["in1"] });
 const waiting = (...ids: string[]): ClaudePause => ({ type: "waiting", calls: ids.map((id, i) => ({ toolUseID: id, toolName: "mcp__app__pay", input: { amount: 5 }, askId: `ask-${i}`, waitsFor: "permission" })) });
 const client = (id = "t1"): ClaudePause => ({ type: "waiting", calls: [{ toolUseID: id, toolName: "mcp__page__pick", input: {}, askId: "ask-0", waitsFor: "result" }] });
 const answer = (askId: string, more: { [k: string]: JsonValue } = {}): ClaudeGiven => ({ forInputId: "in1", answers: [{ askId, status: "resolved", ...more }] });
-const yes = (more: { [k: string]: JsonValue } = {}): ClaudeGiven => answer("approval_t1", more);
+const yes = (more: { [k: string]: JsonValue } = {}): ClaudeGiven => answer(PARKED, more);
 const plain = createClaudeInput();
+/** A yes to the one question of this pause, whatever it asks. */
+const yesTo = (pause: ClaudePause, more: { [k: string]: JsonValue } = {}): ClaudeGiven => answer(plain.openAsks(pause).map(({ ask }) => ask.askId).join(), more);
 const amounts = createClaudeInput({ readInput: (_, input) => (typeof input["amount"] === "number" ? { amount: Math.round(input["amount"]) } : undefined) });
 
 /** The codes and places of what a set was refused for. */
@@ -30,12 +34,12 @@ describe("the open questions of a pause", () => {
     const result = { type: "result", subtype: "success", is_error: false, result: "", uuid: "u1", session_id: "s1", stop_reason: "tool_deferred", terminal_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "mcp__app__pay", input: { amount: 5 } }, usage: { input_tokens: 1, output_tokens: 1 }, modelUsage: {}, permission_denials: [], total_cost_usd: 0 };
     const [ask] = n.push(result).flatMap((e) => (e.type === "hitl.ask" ? [e] : []));
     const [open] = plain.openAsks(parked());
-    expect(open).toEqual({ key: 's1/["in1"]/t1', ask: { askId: "approval_t1", kind: "approval", toolCallId: "t1" } });
+    expect(open).toEqual({ key: 's1/["in1"]/t1', ask: { askId: PARKED, kind: "approval", toolCallId: "t1" }, toolCall: { name: "mcp__app__pay", serverName: "app", input: { amount: 5 } } });
     expect({ askId: ask?.askId, kind: ask?.kind, toolCallId: ask?.toolCallId }).toEqual(open?.ask);
   });
   it("waiting calls have the app's ids; a call that waits for the client's result says so", () => {
     expect(plain.openAsks(waiting("t1", "t2")).map(({ key, ask }) => [key, ask.askId, ask.toolCallId])).toEqual([["t1/ask-0", "ask-0", "t1"], ["t2/ask-1", "ask-1", "t2"]]);
-    expect(plain.openAsks(client())).toEqual([{ key: "t1/ask-0", ask: { askId: "ask-0", kind: "form", toolCallId: "t1", duringRun: true }, runBy: "client" }]);
+    expect(plain.openAsks(client())).toEqual([{ key: "t1/ask-0", ask: { askId: "ask-0", kind: "form", toolCallId: "t1", duringRun: true }, toolCall: { name: "mcp__page__pick", serverName: "page", input: expect.any(Object) }, runBy: "client" }]);
     expect(createClaudeInput({ clientTools: ["mcp__app__pay"] }).openAsks(parked())[0]?.runBy).toBe("client");
   });
 });
@@ -64,18 +68,18 @@ describe("an answer", () => {
   });
   it("an edit that takes every argument away is refused, also where the schema takes it: a live prompt would run the original", () => {
     const any = createClaudeInput({ readInput: (_, input) => input });
-    for (const pause of [parked(), waiting("t1")]) expect(refused(any, pause, [answer(pause.type === "parked" ? "approval_t1" : "ask-0", { reply: {} })])).toContain("edit-not-applicable 0.answers.0.reply");
+    for (const pause of [parked(), waiting("t1")]) expect(refused(any, pause, [answer(pause.type === "parked" ? PARKED : "ask-0", { reply: {} })])).toContain("edit-not-applicable 0.answers.0.reply");
   });
   it("a question needs a choice for each of its questions, and nothing beside them", () => {
     const ask = parked("AskUserQuestion", { questions: [{ question: "Size?" }, { question: "Colour?" }] });
     const answers = { "Size?": "L", "Colour?": "red" };
-    expect(plain.answers(ask, [yes({ reply: { answers } })], NOBODY).native).toMatchObject({ hook: { permissionDecision: "allow", updatedInput: { answers } } });
+    expect(plain.answers(ask, [yesTo(ask, { reply: { answers } })], NOBODY).native).toMatchObject({ hook: { permissionDecision: "allow", updatedInput: { answers } } });
     const others: JsonValue[] = [{ answers: { "Size?": "L" } }, { answers: { ...answers, "More?": "x" } }, { answers: { ...answers, "Size?": 1 } }, { answers, questions: [] }, "L"];
-    for (const reply of others) expect(refused(plain, ask, [yes({ reply })]), JSON.stringify(reply)).toContain("reply-not-applicable 0.answers.0.reply");
-    expect(refused(plain, ask, [yes()])).toContain("reply-not-applicable 0.answers.0.reply");
+    for (const reply of others) expect(refused(plain, ask, [yesTo(ask, { reply })]), JSON.stringify(reply)).toContain("reply-not-applicable 0.answers.0.reply");
+    expect(refused(plain, ask, [yesTo(ask)])).toContain("reply-not-applicable 0.answers.0.reply");
   });
   it("counts for its own question only, once, and all of a pause go together", () => {
-    expect(refused(plain, parked(), [answer("approval_t2")])).toEqual(["not-open 0.answers.0.askId", "incomplete"]);
+    expect(refused(plain, parked(), [answer(PARKED.replace("t1", "t2"))])).toEqual(["not-open 0.answers.0.askId", "incomplete"]);
     expect(refused(plain, parked(), [yes(), yes()])).toEqual(["twice 1.answers.0.askId"]);
     expect(refused(plain, parked(), [])).toEqual(["incomplete"]);
     expect(refused(plain, waiting("t1", "t2"), [answer("ask-0")])).toEqual(["incomplete"]);
@@ -142,7 +146,7 @@ describe("a call that was answered before the server stopped", () => {
     expect(plain.openAsks(stopped(native))).toMatchObject([{ mayHaveRun: true }]);
   });
   it("a no stays a no: nothing is open, a later yes finds nothing, and the run goes on with the no", () => {
-    const { native } = plain.answers(parked(), [answer("approval_t1", { status: "declined", reason: "Too much." })], NOBODY);
+    const { native } = plain.answers(parked(), [answer(PARKED, { status: "declined", reason: "Too much." })], NOBODY);
     expect(native).toMatchObject({ was: "no" });
     expect(plain.openAsks(stopped(native))).toEqual([]);
     expect(refused(plain, stopped(native), [yes()])).toContain("not-open 0.answers.0.askId");
@@ -339,7 +343,7 @@ describe("the callbacks of a run", () => {
       const { hooks } = plain.calls({ paused: [], remember: () => {}, step, canUseTool: rules({ amount: 1 }).canUseTool });
       expect(await hooks.PreToolUse[0].hooks[0](event("t1"), "t1", { signal })).toMatchObject({ hookSpecificOutput: { permissionDecision: "allow", updatedInput: { amount: 1 } } });
       const no = rules(true);
-      expect(await setup({ step: stepOf(answer("approval_t1", { status: "declined" })), canUseTool: no.canUseTool }).hook(event("t1"))).toBe("deny");
+      expect(await setup({ step: stepOf(answer(PARKED, { status: "declined" })), canUseTool: no.canUseTool }).hook(event("t1"))).toBe("deny");
       const defers: HookCallback = async () => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "defer" } });
       const own = rules(false);
       expect(await setup({ hook: defers, canUseTool: own.canUseTool }).hook(event("t9"))).toBe("defer");
@@ -356,7 +360,7 @@ describe("the callbacks of a run", () => {
     const late = setup({ step });
     expect(await late.prompt("t1")).toBe("allow");
     expect(await late.hook(event("t1"))).toBe("deny");
-    expect(await setup({ step: stepOf(answer("approval_t1", { status: "declined" })) }).hook(event("t1"))).toBe("deny");
+    expect(await setup({ step: stepOf(answer(PARKED, { status: "declined" })) }).hook(event("t1"))).toBe("deny");
   });
   it("a record that can't be read lets no call run, also none that the app's own hook allows", async () => {
     for (const paused of [undefined, null, "t1", {}, [7], [""], [{ type: "parked" }]]) {
@@ -446,6 +450,33 @@ describe("the messages of a client", () => {
   });
 });
 
+describe("what the converter says of itself and of a call", () => {
+  it("support names what it serves, by core's words", () => {
+    expect(plain.support).toMatchObject({ kinds: ["start", "send", "interject", "stop"], members: ["messages", "answers", "results", "run"], contentTypes: ["text", "image", "document", "file"] });
+    const data = "aGk=";
+    const blocks: AgMessage["content"] = [
+      { type: "text", text: "x" },
+      { type: "image", source: { type: "base64", mediaType: "image/png", data } },
+      { type: "document", source: { type: "base64", mediaType: "text/plain", data } },
+      { type: "file", source: { type: "base64", mediaType: "text/plain", data } },
+    ];
+    expect(blocks.map(({ type }) => type)).toEqual(plain.support.contentTypes);
+    expect(plain.messages([{ id: "m1", role: "user", content: blocks }]).notApplied).toEqual([]);
+  });
+  it("an open question names its call, and that of an MCP server's question none", () => {
+    const call = { id: "t1", name: "mcp__shop__pay", input: { amount: 5 } };
+    const one = plain.openAsks({ type: "parked", sessionId: "s", call, inputIds: ["in"] });
+    expect(one).toMatchObject([{ toolCall: { name: "mcp__shop__pay", serverName: "shop", input: { amount: 5 } } }]);
+    const two = plain.openAsks({ type: "waiting", calls: [{ toolUseID: "t2", toolName: "Bash", input: { command: "ls" }, askId: "a", waitsFor: "permission" }] });
+    expect(two.map(({ toolCall }) => toolCall)).toEqual([{ name: "Bash", input: { command: "ls" } }]);
+    // Two servers' names can be read out of it, and nobody said which there are.
+    const [unclear] = plain.openAsks({ type: "parked", sessionId: "s", call: { ...call, name: "mcp__a__b__c" }, inputIds: ["in"] });
+    expect(unclear?.toolCall).toEqual({ name: "mcp__a__b__c", input: { amount: 5 } });
+    const [form] = plain.openAsks({ type: "elicitation", askId: "e", request: { serverName: "shop", message: "Which day?" } });
+    expect(form).not.toHaveProperty("toolCall");
+  });
+});
+
 describe("the settings of a client", () => {
   it("only a model that the app lists", () => {
     const own = createClaudeInput({ models: ["claude-sonnet-5-5"] });
@@ -464,6 +495,31 @@ describe("the settings of a client", () => {
     expect(left(own, { reasoning: { mode: "disabled", effort: "low" } })).toEqual([{}, ["run.reasoning"]]);
     expect(left(own, { responseFormat: { type: "json_schema", schema: "x" } })).toEqual([{}, ["run.responseFormat"]]);
     expect(plain.support.settings).toEqual([]);
+  });
+  it("whether to think at all, only if the app lets them", () => {
+    const own = createClaudeInput({ thinking: true, efforts: ["high"] });
+    expect([own.support.settings, createClaudeInput({ thinking: true }).support.settings]).toEqual([["reasoning"], ["reasoning"]]);
+    expect(own.settings({ reasoning: { mode: "disabled" } })).toEqual({ native: { thinking: { type: "disabled" } }, notApplied: [], report: [] });
+    expect(own.settings({ reasoning: { mode: "enabled" } })).toEqual({ native: { thinking: { type: "adaptive" } }, notApplied: [], report: [] });
+    expect(own.settings({ reasoning: { mode: "enabled", effort: "high" } }).native).toEqual({ effort: "high" });
+    // An effort that isn't on the list is no wish for any other.
+    expect(own.settings({ reasoning: { mode: "enabled", effort: "max" } })).toMatchObject({ native: {}, notApplied: [{ path: ["run", "reasoning"] }] });
+    expect(own.settings({ reasoning: { mode: "disabled", effort: "high", budgetTokens: 5 } })).toMatchObject({ native: { thinking: { type: "disabled" } }, notApplied: [{ path: ["run", "reasoning", "budgetTokens"] }, { path: ["run", "reasoning", "effort"] }] });
+  });
+  it("says it where Claude Code would think all the same, and passes on what works", () => {
+    const own = createClaudeInput({ models: ["claude-opus-5-5", "claude-fable-5-1", "opus", "claude-opus-5", "claude-haiku-4-5"], thinking: true });
+    const off = (model?: string) => own.settings({ ...(model !== undefined ? { model } : {}), reasoning: { mode: "disabled" } });
+    for (const model of ["claude-opus-5-5", "claude-fable-5-1", "opus"]) expect(off(model)).toEqual({ native: { model }, notApplied: [{ path: ["run", "reasoning"], reason: expect.stringContaining("all the same") }], report: [] });
+    for (const model of ["claude-opus-5", "claude-haiku-4-5"]) expect(off(model)).toEqual({ native: { model, thinking: { type: "disabled" } }, notApplied: [], report: [] });
+    expect(off()).toEqual({ native: { thinking: { type: "disabled" } }, notApplied: [], report: [] }); // which model it is, only the app knows
+  });
+  it("says of each setting that was left out whether the app or this package doesn't take it", () => {
+    const [byApp, byPackage] = [/^The app does not let/, /^This package takes no such setting/];
+    const own = createClaudeInput({ models: ["a"], efforts: ["high"], responseFormat: true });
+    const why = (converter: ClaudeInputConverter, given: Parameters<ClaudeInputConverter["settings"]>[0]) => converter.settings(given).notApplied.map(({ reason }) => reason);
+    for (const given of [{ model: "b" }, { reasoning: { mode: "enabled" as const, effort: "max" } }, { reasoning: { mode: "disabled" as const } }, { reasoning: { mode: "enabled" as const } }]) expect(why(own, given)).toEqual([expect.stringMatching(byApp)]);
+    expect(why(plain, { responseFormat: { type: "json_schema", schema: {} } })).toEqual([expect.stringMatching(byApp)]);
+    for (const given of [{ reasoning: { mode: "enabled" as const, effort: "high", budgetTokens: 7 } }, { system: "x" }, { maxTokens: 5 }, { temperature: 1 }, { responseFormat: { type: "json_schema" as const, schema: "x" } }]) expect(why(own, given)).toEqual([expect.stringMatching(byPackage)]);
   });
 });
 
@@ -499,11 +555,11 @@ describe("an input that a client made up", () => {
   });
   it("answers to questions: nothing but a text for each question that was asked", () => {
     const asks = (...questions: string[]) => parked("AskUserQuestion", { questions: questions.map((question) => ({ question })) });
-    const reply = (answers: { [k: string]: JsonValue }) => [yes({ reply: { answers } })];
-    expect(codes(() => plain.answers(asks("A", "A"), reply({ A: "x", evil: { run: 1 } }), NOBODY))).toEqual(["reply-not-applicable 0.answers.0.reply"]);
-    expect(codes(() => plain.answers(asks("A", "B"), reply({ A: "x", evil: "y" }), NOBODY))).toEqual(["reply-not-applicable 0.answers.0.reply"]);
-    expect(codes(() => plain.answers(asks("A", "B"), reply({ A: "x", B: 7 }), NOBODY))).toEqual(["reply-not-applicable 0.answers.0.reply"]);
-    expect(codes(() => plain.answers(asks("A", "B"), reply({ A: "x", B: "y" }), NOBODY))).toEqual([]);
-    expect(codes(() => plain.answers(asks("A", "A"), reply({ A: "x" }), NOBODY))).toEqual([]);
+    const settle = (pause: ClaudePause, answers: { [k: string]: JsonValue }) => codes(() => plain.answers(pause, [yesTo(pause, { reply: { answers } })], NOBODY));
+    expect(settle(asks("A", "A"), { A: "x", evil: { run: 1 } })).toEqual(["reply-not-applicable 0.answers.0.reply"]);
+    expect(settle(asks("A", "B"), { A: "x", evil: "y" })).toEqual(["reply-not-applicable 0.answers.0.reply"]);
+    expect(settle(asks("A", "B"), { A: "x", B: 7 })).toEqual(["reply-not-applicable 0.answers.0.reply"]);
+    expect(settle(asks("A", "B"), { A: "x", B: "y" })).toEqual([]);
+    expect(settle(asks("A", "A"), { A: "x" })).toEqual([]);
   });
 });
