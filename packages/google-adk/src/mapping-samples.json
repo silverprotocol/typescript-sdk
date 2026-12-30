@@ -791,6 +791,147 @@
       ]
     }
   ],
+  "carried-web-search-queries": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              {
+                "$plant": "text"
+              }
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://a.example/",
+                  "title": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.groundingMetadata.webSearchQueries"
+        ]
+      ]
+    }
+  ],
+  "carried-image-search-queries": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "imageSearchQueries": [
+              {
+                "$plant": "text"
+              }
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://a.example/",
+                  "title": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.groundingMetadata.imageSearchQueries"
+        ]
+      ]
+    }
+  ],
+  "carried-retrieval-queries": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "retrievalQueries": [
+              {
+                "$plant": "text"
+              }
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://a.example/",
+                  "title": "t"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "content.block",
+          "block.raw.groundingMetadata.retrievalQueries"
+        ]
+      ]
+    }
+  ],
   "carried-grounding-supports": [
     {
       "options": {
@@ -2448,105 +2589,6 @@
             "googleMapsWidgetContextToken": {
               "$plant": "text"
             }
-          }
-        },
-        {
-          "type": "__host_complete__"
-        }
-      ]
-    }
-  ],
-  "out-grounding-metadata-image-search-queries": [
-    {
-      "options": {
-        "hostCompletion": true
-      },
-      "natives": [
-        {
-          "id": "e",
-          "timestamp": 1,
-          "invocationId": "i",
-          "author": "a",
-          "content": {
-            "role": "model",
-            "parts": [
-              {
-                "text": "hello"
-              }
-            ]
-          },
-          "groundingMetadata": {
-            "imageSearchQueries": [
-              {
-                "$plant": "text"
-              }
-            ]
-          }
-        },
-        {
-          "type": "__host_complete__"
-        }
-      ]
-    }
-  ],
-  "out-grounding-metadata-web-search-queries": [
-    {
-      "options": {
-        "hostCompletion": true
-      },
-      "natives": [
-        {
-          "id": "e",
-          "timestamp": 1,
-          "invocationId": "i",
-          "author": "a",
-          "content": {
-            "role": "model",
-            "parts": [
-              {
-                "text": "hello"
-              }
-            ]
-          },
-          "groundingMetadata": {
-            "webSearchQueries": [
-              {
-                "$plant": "text"
-              }
-            ]
-          }
-        },
-        {
-          "type": "__host_complete__"
-        }
-      ]
-    }
-  ],
-  "out-grounding-metadata-retrieval-queries": [
-    {
-      "options": {
-        "hostCompletion": true
-      },
-      "natives": [
-        {
-          "id": "e",
-          "timestamp": 1,
-          "invocationId": "i",
-          "author": "a",
-          "content": {
-            "role": "model",
-            "parts": [
-              {
-                "text": "hello"
-              }
-            ]
-          },
-          "groundingMetadata": {
-            "retrievalQueries": [
-              {
-                "$plant": "text"
-              }
-            ]
           }
         },
         {

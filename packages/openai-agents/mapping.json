@@ -1910,7 +1910,7 @@
         ],
         [
           "ext.openai.dropped-call",
-          "result"
+          "result.caller"
         ],
         [
           "ext.openai.late-citations",

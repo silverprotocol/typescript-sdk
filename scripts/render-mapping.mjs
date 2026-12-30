@@ -257,10 +257,11 @@ ${d.values.length === 0 ? "" : `An unknown word in one of these is a value, and 
 
 // ---- mapping-changes.json: what a package emits otherwise than in an earlier release, from 1.0.0 on (SPEC §12, "Mappings in major 1")
 
-const events = list((v) => typeof v === "object" && v !== null && text(v.type));
+const event = (v) => typeof v === "object" && v !== null && text(v.type);
+const events = list(event);
 const change = record({
   change: text, first: text, options: (v) => typeof v === "object" && v !== null, framework: text,
-  native: (v) => Array.isArray(v) && v.length > 0, before: events, after: events,
+  native: (v) => Array.isArray(v) && v.length > 0, before: list(event, 0), after: events, // nothing before: the event is new
   toldApart: (v) => v === "cannot" || record({ says: text, at: place })(v),
   earlierValueWith: maybe(text), usage: maybe(text),
 });
@@ -311,6 +312,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       now = parts.join("");
     };
     put("what goes back", renderBack(data), false);
+    if (release && !existsSync(changesFile)) { console.error(`${changesFile} is missing. A package that changed nothing has an empty list.`); bad++; }
     if (existsSync(changesFile)) {
       const entries = JSON.parse(readFileSync(changesFile, "utf8"));
       const faults = changeProblems(entries);

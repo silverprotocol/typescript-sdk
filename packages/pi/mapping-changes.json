@@ -1,0 +1,1640 @@
+[
+  {
+    "change": "A question says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up events in the form of @earendil-works/pi-agent-core 1.12.0",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "book",
+              "arguments": {"room":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "tool_execution_start",
+        "toolCallId": "c1",
+        "toolName": "book",
+        "args": {"room":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+      },
+      {
+        "type": "__host_ask__",
+        "ask": {
+          "askId": "q1",
+          "kind": "approval",
+          "message": "Book this room?",
+          "toolCallId": "c1"
+        }
+      },
+      {
+        "type": "tool_execution_end",
+        "toolCallId": "c1",
+        "toolName": "book",
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Waiting"
+            }
+          ],
+          "details": {},
+          "terminate": true
+        },
+        "isError": true
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c1",
+          "toolName": "book",
+          "content": [
+            {
+              "type": "text",
+              "text": "Waiting"
+            }
+          ],
+          "isError": true,
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": []
+      }
+    ],
+    "before": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_i_1",
+        "askId": "q1",
+        "kind": "approval",
+        "message": "Book this room?",
+        "toolCallId": "c1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "q1",
+              "kind": "approval",
+              "message": "Book this room?",
+              "toolCallId": "c1",
+              "reason": "Waiting"
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_i_1",
+        "askId": "q1",
+        "kind": "approval",
+        "message": "Book this room?\nNot all details of this call can be shown. If you say yes, it runs with those too.",
+        "toolCallId": "c1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "q1",
+              "kind": "approval",
+              "message": "Book this room?\nNot all details of this call can be shown. If you say yes, it runs with those too.",
+              "toolCallId": "c1",
+              "reason": "Waiting"
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "Show the `message` with each question, and not only the call."
+  },
+  {
+    "change": "A part `resource_link` in a tool's result goes out as a `resource-link` block. Members that the block doesn't have, such as `icons`, stand in a `provider-raw` block right behind it. Before, the whole part was a `provider-raw` block. One without a text as its `uri` still is.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up events in the form of @earendil-works/pi-agent-core 1.12.0",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "t",
+              "arguments": {}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "t",
+              "arguments": {}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "tool_execution_start",
+        "toolCallId": "c1",
+        "toolName": "t",
+        "args": {}
+      },
+      {
+        "type": "tool_execution_end",
+        "toolCallId": "c1",
+        "toolName": "t",
+        "result": {
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "https://example.com/a.pdf",
+              "name": "a.pdf",
+              "mimeType": "application/pdf",
+              "icons": [
+                {
+                  "src": "https://example.com/i.png"
+                }
+              ]
+            }
+          ],
+          "details": {}
+        },
+        "isError": false,
+        "durationMs": 1
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c1",
+          "toolName": "t",
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "https://example.com/a.pdf",
+              "name": "a.pdf",
+              "mimeType": "application/pdf",
+              "icons": [
+                {
+                  "src": "https://example.com/i.png"
+                }
+              ]
+            }
+          ],
+          "isError": false,
+          "durationMs": 1,
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c1",
+          "toolName": "t",
+          "content": [
+            {
+              "type": "resource_link",
+              "uri": "https://example.com/a.pdf",
+              "name": "a.pdf",
+              "mimeType": "application/pdf",
+              "icons": [
+                {
+                  "src": "https://example.com/i.png"
+                }
+              ]
+            }
+          ],
+          "isError": false,
+          "durationMs": 1,
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "t",
+              "arguments": {}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": []
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c1",
+        "messageId": "turn_i_1:c1:result",
+        "content": [
+          {
+            "type": "provider-raw",
+            "vendor": "silverprotocol",
+            "raw": {
+              "type": "resource_link",
+              "uri": "https://example.com/a.pdf",
+              "name": "a.pdf",
+              "mimeType": "application/pdf",
+              "icons": [
+                {
+                  "src": "https://example.com/i.png"
+                }
+              ]
+            }
+          }
+        ],
+        "outcome": "ok",
+        "_meta": {
+          "silverprotocol/piToolRun": {
+            "durationMs": 1
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c1",
+        "messageId": "turn_i_1:c1:result",
+        "content": [
+          {
+            "type": "resource-link",
+            "uri": "https://example.com/a.pdf",
+            "name": "a.pdf",
+            "mimeType": "application/pdf"
+          },
+          {
+            "type": "provider-raw",
+            "vendor": "silverprotocol",
+            "raw": {
+              "icons": [
+                {
+                  "src": "https://example.com/i.png"
+                }
+              ]
+            }
+          }
+        ],
+        "outcome": "ok",
+        "_meta": {
+          "silverprotocol/piToolRun": {
+            "durationMs": 1
+          }
+        }
+      }
+    ],
+    "toldApart": {
+      "says": "a `provider-raw` block whose `raw` has the type `resource_link` and a `uri` comes from an earlier release.",
+      "at": [
+        "tool.done",
+        "content"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "Read stored conversations for both forms."
+  },
+  {
+    "change": "A message that a person sends into a run, with `steer()` or `followUp()`, has a live mark at the place where the model reads it: `ext.silverprotocol.frame` of the kind `user`. It holds no word of the message. Before, nothing told of it.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up events in the form of @earendil-works/pi-agent-core 1.12.0; the `Agent` of 1.3.0 and 1.12.0 sends such a message at the same place",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "One."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "One."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "One."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "user",
+          "content": "and this?",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "user",
+          "content": "and this?",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Two."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Two."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Two."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": []
+      }
+    ],
+    "before": [],
+    "after": [
+      {
+        "type": "ext.silverprotocol.frame",
+        "kind": "user",
+        "frame": {
+          "role": "user"
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "If your client shows every `ext.silverprotocol.frame`, let it pass over this kind, or show that a message was read."
+  },
+  {
+    "change": "After a restart, a waiting call whose outcome your app settles no longer goes out as `denied` because a later call has the same id. With `finished` it is `ok` or `error`, as the outcome says, and with `started` it is `error`, with the words that it isn't known whether the call ran.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@earendil-works/pi-agent-core 1.3.0 and 1.12.0, with scripted replies, and the reports of `createPiInput()`. Here are the events that your app hands over now; before, `answers()` also gave the report `__host_denied__`, which was meant for the later call",
+    "native": [
+      {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c",
+          "toolName": "pay",
+          "timestamp": 7,
+          "settles": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "paid Ann"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c",
+          "toolName": "pay",
+          "timestamp": 7,
+          "settles": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "paid Ann"
+            }
+          ],
+          "isError": false
+        }
+      },
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c",
+          "toolName": "pay",
+          "timestamp": 7,
+          "settles": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "This call was not run, because its id was not unique. Call the tool again."
+            }
+          ],
+          "isError": true
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c",
+          "toolName": "pay",
+          "timestamp": 7,
+          "settles": true,
+          "content": [
+            {
+              "type": "text",
+              "text": "This call was not run, because its id was not unique. Call the tool again."
+            }
+          ],
+          "isError": true
+        }
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 8
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 8,
+          "thinkingLevel": "off"
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 8,
+          "thinkingLevel": "off"
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": [
+          {
+            "role": "toolResult",
+            "toolCallId": "c",
+            "toolName": "pay",
+            "timestamp": 7,
+            "settles": true,
+            "content": [
+              {
+                "type": "text",
+                "text": "This call was not run, because its id was not unique. Call the tool again."
+              }
+            ],
+            "isError": true
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Done."
+              }
+            ],
+            "api": "a",
+            "provider": "p",
+            "model": "m",
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 2,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "stop",
+            "timestamp": 8,
+            "thinkingLevel": "off"
+          }
+        ]
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "messageId": "turn_i_1:c:result",
+        "content": [
+          {
+            "type": "text",
+            "text": "paid Ann"
+          }
+        ],
+        "outcome": "denied",
+        "_meta": {
+          "silverprotocol/piToolRun": {
+            "toolName": "pay"
+          }
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "messageId": "turn_i_1:c:result",
+        "content": [
+          {
+            "type": "text",
+            "text": "paid Ann"
+          }
+        ],
+        "outcome": "ok",
+        "_meta": {
+          "silverprotocol/piToolRun": {
+            "toolName": "pay"
+          }
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "A stored `denied` can be such a call: go by your own record of what ran."
+  },
+  {
+    "change": "A turn that ends well has no `usage` if one of its replies reported no counts at all. Before, it had the sum of the other replies, and nothing on it said that one was missing. Each reply's own counts stand on its `message.end`, as before.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up replies, played by the `Agent` of @earendil-works/pi-agent-core 1.3.0 and 1.12.0",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "t",
+              "arguments": {}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 10,
+            "output": 5,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 15,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "t",
+              "arguments": {}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 10,
+            "output": 5,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 15,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "tool_execution_start",
+        "toolCallId": "c1",
+        "toolName": "t",
+        "args": {}
+      },
+      {
+        "type": "tool_execution_end",
+        "toolCallId": "c1",
+        "toolName": "t",
+        "result": {
+          "content": [],
+          "details": {}
+        },
+        "isError": false,
+        "durationMs": 1
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c1",
+          "toolName": "t",
+          "content": [],
+          "isError": false,
+          "durationMs": 1,
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "toolResult",
+          "toolCallId": "c1",
+          "toolName": "t",
+          "content": [],
+          "isError": false,
+          "durationMs": 1,
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "t",
+              "arguments": {}
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 10,
+            "output": 5,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 15,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        },
+        "toolResults": [
+          {
+            "role": "toolResult",
+            "toolCallId": "c1",
+            "toolName": "t",
+            "content": [],
+            "isError": false,
+            "durationMs": 1,
+            "timestamp": 1
+          }
+        ]
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 0,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "toolCall",
+                "id": "c1",
+                "name": "t",
+                "arguments": {}
+              }
+            ],
+            "api": "a",
+            "provider": "p",
+            "model": "m",
+            "usage": {
+              "input": 10,
+              "output": 5,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 15,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "toolUse",
+            "timestamp": 1
+          },
+          {
+            "role": "toolResult",
+            "toolCallId": "c1",
+            "toolName": "t",
+            "content": [],
+            "isError": false,
+            "durationMs": 1,
+            "timestamp": 1
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Done."
+              }
+            ],
+            "api": "a",
+            "provider": "p",
+            "model": "m",
+            "usage": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 0,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "stop",
+            "timestamp": 1
+          }
+        ]
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop",
+        "usage": {
+          "inputTokens": 10,
+          "outputTokens": 5,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 15
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "toldApart": {
+      "says": "a `turn.done` that ended well and has a `usage`, though a reply of the model in that turn has none on its `message.end`, comes from an earlier release. A message that your app put in, or that was taken back, has none in every release.",
+      "at": [
+        "turn.done",
+        "usage"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "If a turn has no `usage`, add up those of its messages: that is the least it was."
+  },
+  {
+    "change": "A message of one of your own types that your app hands over after the run's end, but before `flush()`, opens no turn any more. Before, it opened one, which `flush()` then closed as cut off, though nothing had run in it. The message itself still goes out as `ext.silverprotocol.frame`.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up events in the form of @earendil-works/pi-agent-core 1.12.0; Pi itself sent no such message after a run's end in our runs of 1.3.0 and 1.12.0",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Done."
+            }
+          ],
+          "api": "a",
+          "provider": "p",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Done."
+              }
+            ],
+            "api": "a",
+            "provider": "p",
+            "model": "m",
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 2,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "stop",
+            "timestamp": 1
+          }
+        ]
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "plan",
+          "title": "A trip",
+          "draft": "in short",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "plan",
+          "title": "A trip",
+          "draft": "in short",
+          "timestamp": 1
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.start",
+        "turnId": "turn_i_2",
+        "threadId": "pi"
+      },
+      {
+        "type": "turn.abort",
+        "turnId": "turn_i_2",
+        "reason": "stream-truncated"
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "cacheReadTokens": 0,
+          "cacheWriteTokens": 0,
+          "totalTokens": 2
+        }
+      },
+      {
+        "type": "ext.silverprotocol.frame",
+        "kind": "plan",
+        "frame": {
+          "role": "plan",
+          "title": "A trip",
+          "draft": "in short",
+          "timestamp": 1
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  }
+]

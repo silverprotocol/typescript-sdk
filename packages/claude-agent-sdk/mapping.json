@@ -387,6 +387,22 @@
       ]
     },
     {
+      "id": "late-result-links",
+      "native": "system/task_notification",
+      "member": "resource_links[]",
+      "in": [
+        "tool.late.result",
+        "content"
+      ],
+      "alsoIn": [
+        [
+          "ext.anthropic.frame",
+          "frame.resource_links"
+        ]
+      ],
+      "note": "Each a `resource-link` block. A link to a file on the server itself is not among them; the frame has it with `carryDiagnostics`."
+    },
+    {
       "id": "frame-task-progress",
       "native": "system/task_progress",
       "in": [
@@ -1229,7 +1245,8 @@
         "refused.concurrency_limit",
         "refused.budget",
         "by_type.*"
-      ]
+      ],
+      "note": "Counts only. The names in `by_type` are those that you gave your subagents."
     },
     {
       "id": "end-model-canonical-model",
@@ -2229,7 +2246,7 @@
       "option": "carrySessionSettings",
       "native": "system/status",
       "member": "permissionMode",
-      "what": "A change of the permission mode",
+      "what": "A change of the permission mode, also with this package's own option `permissionMode`",
       "holds": "text",
       "places": [
         {
@@ -2257,6 +2274,22 @@
       ],
       "alsoFrom": [
         "the words of a tool's result, which name such a path too"
+      ]
+    },
+    {
+      "id": "task-links-on-server",
+      "option": "carryDiagnostics",
+      "native": "system/task_notification",
+      "member": "resource_links[].uri",
+      "what": "The links of a tool in the background to files on the server",
+      "holds": "text",
+      "places": [
+        {
+          "at": [
+            "ext.anthropic.frame",
+            "frame.resource_links[].uri"
+          ]
+        }
       ]
     },
     {
@@ -2680,7 +2713,7 @@
       "option": "carrySessionSettings",
       "native": "system/init",
       "member": "permissionMode",
-      "what": "What the session starts with",
+      "what": "What the session starts with, also with this package's own option `permissionMode`",
       "holds": "text",
       "places": [
         {

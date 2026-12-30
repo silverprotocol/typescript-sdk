@@ -156,7 +156,7 @@ provider's code.
 | Known forms of keys, tokens and passwords in what OpenAI, the SDK or a failed tool wrote. Not in the ids by which calls, messages and questions find each other, nor in a message's `phase`, which OpenAI needs back as it was | §13.21 | everywhere |
 | A value that its name says to be a credential, in every object that goes out as it came, but not in what your tools and the servers in `mcpServers` returned, unless they failed | §13.21 | everywhere |
 | The settings of an MCP server: its address, its headers and how it is reached | §13.21 | everywhere |
-| A copy of a failure's text that a fixed one stands for, in the same event or a later one of the run: a text that is equal to it and hasn't the form of a code (up to 24 letters, digits, `_` and `-`) | §8.0 item 54 | `tool.done` `_meta`, `tool.done` `providerMetadata`, `ext.openai.unparsed` `native`, `ext.openai.dropped-call` `result`, `ext.openai.late-citations` `annotations[]` |
+| A copy of a failure's text that a fixed one stands for, in the same event or a later one of the run: a text that is equal to it and hasn't the form of a code (up to 24 letters, digits, `_` and `-`) | §8.0 item 54 | `tool.done` `_meta`, `tool.done` `providerMetadata`, `ext.openai.unparsed` `native`, `ext.openai.dropped-call` `result.caller`, `ext.openai.late-citations` `annotations[]` |
 
 ## 6. When something fails
 

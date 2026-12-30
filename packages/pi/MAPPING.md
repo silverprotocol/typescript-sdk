@@ -30,7 +30,7 @@ go out.
 | `tool_execution_end` `result.terminate` | `tool.done` `_meta["silverprotocol/piToolRun"].terminate`. Whether the tool, or your hook, asked Pi to stop. |
 | `message_end/toolResult` `message.toolName` | `tool.done` `_meta["silverprotocol/piToolRun"].toolName`. Only for a result that your app brings in a later run, where the call itself isn't in the stream. |
 | `tool_execution_end` `result.content[].resource`, also `message_end/toolResult` `message.content[].resource` | `tool.done` `content[].raw.resource`. The tool wrote it, so it goes out whole. A part of the type `resource`, from an MCP server. The whole part goes out in the block's `raw`. |
-| `tool_execution_end` `result.content[].uri`, also `message_end/toolResult` `message.content[].uri` | `tool.done` `content[].raw.uri`. The tool wrote it, so it goes out whole. A part of the type `resource_link`, from an MCP server. The whole part goes out in the block's `raw`. |
+| `tool_execution_end` `result.content[].uri`, also `message_end/toolResult` `message.content[].uri` | `tool.done` `content[].uri`. The tool wrote it, so it goes out whole. A part of the type `resource_link`, from an MCP server. It goes out as a `resource-link` block. Members that the block doesn't have, or of another type, stand in the `raw` of one right behind it. One without a text as its `uri` goes out whole, in `raw`. |
 | `tool_execution_end` `result.content[].textSignature`, also `message_end/toolResult` `message.content[].textSignature`, also `tool_execution_update` `partialResult.content[].textSignature` | `tool.done` `content[].providerMetadata.textSignature`. The tool wrote it, so it goes out whole. Pi's types allow a signature on a text in a tool's result. No provider gets it back from there. |
 | `tool_execution_end`, everything in `result.content[]`, also `message_end/toolResult`, also `tool_execution_update` | `tool.done` `content[].raw`. The tool wrote it, so it goes out whole. A part of a kind that this version doesn't know, or a broken one, in the block's `raw`. Also from a tool server that you connected. |
 | `tool_execution_end` `result.content[].thinking`, also `message_end/toolResult` `message.content[].thinking`, also `tool_execution_update` `partialResult.content[].thinking` | `tool.done` `content[].raw.thinking`. The tool wrote it, so it goes out whole. A part of the type `thinking` belongs to a reply. In a tool's result it goes out whole, in the block's `raw`. |
@@ -38,7 +38,8 @@ go out.
 | `message_end/assistant` `message.content[].data` | `content.block` `block.raw.data`. A picture that the model wrote. The whole part goes out in the block's `raw`: `type`, `data` and `mimeType`. |
 | `message_start/system` `message.toolsAdded` | `ext.silverprotocol.system-message-omitted` `toolsAdded`. Only how many tools there are, not which. |
 | `message_start/system` `message.toolsRemoved` | `ext.silverprotocol.system-message-omitted` `toolsRemoved`. Only how many tools there are, not which. |
-| `CustomAgentMessages`, everything in `message` | `ext.silverprotocol.frame` `frame`. Your app wrote it, so it goes out whole. Its role stands in `kind`. Put nothing private there. Live only: it is not in the record. |
+| `CustomAgentMessages`, everything in `message` | `ext.silverprotocol.frame` `frame`. Your app wrote it, so it goes out whole. Its role stands in `kind`. Put nothing private there. Live only: it is not in the record. With the option `savedMessages`, only the role stands here, and `ext.agjson.left-out` follows; of a type that you name there, the members that you list go out in a stored notice instead, and nothing here. |
+| `message_start/user` `message.role` | `ext.silverprotocol.frame` `frame.role`. Your app wrote it, so it goes out whole. Of the kind `user`: a mark for a message that a person sent into the run, and no word of it. Only for one that Pi delivers after the run's first reply is complete, so never for the prompt. Live only. |
 | `response.output_item.done` in `__host_provider_event__` `data.item.phase`, also `response.output_item.added` | `text.end` `providerMetadata.phase`. `commentary` also gives the text's `phase` `interim`. |
 
 ## 2. Known, and never sent
@@ -63,7 +64,7 @@ This package has looked at each of these and leaves it out. No notice tells of i
 | `tool_execution_end` `result.isError` | Pi puts its answer into the event's own `isError`, which goes out. |
 | `tool_execution_start` `args`, also `tool_execution_update` | What the tool gets. The arguments go out as the model wrote them, with the call. |
 | `message_end/system` `message.content`, also `message.sections`, also `message_start/system` | Your prompt. |
-| `message_end/user` `message`, also `message_start/user` | Pi repeats what your app sent. |
+| `message_end/user` `message`, also `message_start/user` | Pi repeats what your app sent. No word of it goes out; one that came into the run has a mark, see the first list. |
 | `message_update` `assistantMessageEvent.partial` | Repeats the reply so far. |
 | `agent_end` `messages` | Repeats every message of the run. |
 | `turn_end` `toolResults` | Repeats the results of the step. |
@@ -152,6 +153,7 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 
 | Words | When |
 | --- | --- |
+| `Not all details of this call can be shown. If you say yes, it runs with those too.` | At the end of a question's `message`: its call has arguments that no event can hold. |
 | `The run ended with an error` | The run failed, and neither Pi nor your app gave a reason. |
 | `It is not known whether this call ran.` | Your app brings a failed result for a call that may have run before your server stopped. |
 | `The app's report <name> could not be read.` | Your app reported something in a form that this package can't read. The event is an `error` that ends no turn. |

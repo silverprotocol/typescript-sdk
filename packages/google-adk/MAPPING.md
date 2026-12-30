@@ -35,6 +35,9 @@ go out.
 | `Event` `output` | `content.block` `block.raw.output`. Your app wrote it, so it goes out whole. What a step of a Workflow gave out. |
 | `Event` `route` | `content.block` `block.raw.route`. Your app wrote it, so it goes out whole. |
 | `Event` `customMetadata` | `content.block` `block.raw.customMetadata`. What your app wrote there goes out whole. The entries of ADK's relay to a remote agent stay out. |
+| `GroundingMetadata` `webSearchQueries` | `content.block` `block.raw.groundingMetadata.webSearchQueries`. What the model searched for. |
+| `GroundingMetadata` `imageSearchQueries` | `content.block` `block.raw.groundingMetadata.imageSearchQueries`. What the model searched for. |
+| `GroundingMetadata` `retrievalQueries` | `content.block` `block.raw.groundingMetadata.retrievalQueries`. What the model searched for. |
 | `GroundingMetadata` `groundingSupports` | `content.block` `block.raw.groundingSupports`. Of its members: `[].confidenceScores`, `[].groundingChunkIndices`, `[].renderedParts`, `[].segment.endIndex`, `[].segment.partIndex`, `[].segment.startIndex`, `[].segment.text`. Only if they belong to no text. For a text they are its citations, without `renderedParts` and `partIndex`. |
 | `EventActions` `agentState` | `content.block` `block.raw.agentState`. Your app wrote it, so it goes out whole. |
 | `EventActions` `endOfAgent` | `content.block` `block.raw.endOfAgent` |
@@ -75,7 +78,7 @@ This package has looked at each of these and leaves it out. No notice tells of i
 | `Transcription` `endOffset`, `startOffset`, `languageCode`, `speakerLabel`, `words` | The text of the speech goes out, and not when or in which language it was said. |
 | `executableCode` `id`; `codeExecutionResult` `id` | The code and its result follow each other, so clients need no number. ADK's own session keeps it and sends it back to Gemini. |
 | `GroundingMetadata` `googleMapsWidgetContextToken` | A key for a map that your server can load. |
-| `GroundingMetadata` `imageSearchQueries`, `webSearchQueries`, `retrievalQueries`, `retrievalMetadata`, `sourceFlaggingUris` | What the model searched for, or how. The sources it used go out. |
+| `GroundingMetadata` `retrievalMetadata`, `sourceFlaggingUris` | How the model searched. The sources it used go out. |
 | `SearchEntryPoint` `sdkBlob` | The same suggestions as in `renderedContent`, in another form. |
 | `GroundingChunkWeb` `domain`; `GroundingChunkImage` `domain`; `GroundingChunkMaps` `placeAnswerSources`, `route`, `text` | The source itself goes out; this says more about how it was found. |
 | `GroundingChunkRetrievedContext` `customMetadata`, `documentName`, `fileSearchStore`, `mediaId`, `pageNumber`, `ragChunk`, `text` | It is about a document of your app, and not every client may know of it. |
@@ -147,6 +150,7 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 | --- | --- |
 | `ADK reported an error message without an error code. The message is left out.` | An error of ADK has a text and no code. |
 | `ADK reported that a call to a remote agent failed. The message is left out.` | ADK's relay to a remote agent failed. |
+| `Not all details of this call can be shown. If you say yes, it runs with those too.` | A question is about a call with arguments that are not passed on. It stands after the question's own words. |
 
 **Sentences of the framework that go out as they are:** 
 
@@ -173,6 +177,7 @@ model or a tool can repeat.
 | `tool.done` `content` | What a tool gives back when it succeeds, its texts and its data, goes out as the tool gave it, a key or a password in it too. That holds for a tool of your app and for one of a server that you connect, and for a part of a new kind in the response's `parts`. Only an entry of its `content` whose `type` MCP doesn't have is cleaned. | Take out what a client must not see in the tool, or in ADK's `afterToolCallback`. |
 | `tool.done` `content` | A tool of your app that returns its failure in words of its own, and not as an `error`, gives an ordinary answer. It goes out as the tool wrote it. | Return a failure as `{ error: "…" }`, or word that text for your clients in your tool. |
 | `state.delta` `patch` | What your app writes into the shared state goes out as it is, but for what section 5 names. That holds for an address with a password in it, too. | Keep such values out of the state. What only one run needs can stand under a name that begins with `temp:`, which never goes out. |
+| `content.block` `block.raw.artifactDelta` | The name of each file that your app or a tool stores in ADK goes out as it is. | Keep keys and passwords out of the names of files. |
 | `content.block` `block.raw.toolResponse` | The answer of a tool that Google runs, a failure in it included. Gemini needs it back unchanged. Only a text in it that is an exact copy of a failure told before is replaced. | Don't send this block to clients who may not read it. |
 
 ## 7. Members that say what a thing is

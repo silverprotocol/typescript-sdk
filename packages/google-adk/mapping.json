@@ -262,6 +262,36 @@
       "note": "What your app wrote there goes out whole. The entries of ADK's relay to a remote agent stay out."
     },
     {
+      "id": "carried-web-search-queries",
+      "native": "<GroundingMetadata>",
+      "member": "webSearchQueries",
+      "in": [
+        "content.block",
+        "block.raw.groundingMetadata.webSearchQueries"
+      ],
+      "note": "What the model searched for."
+    },
+    {
+      "id": "carried-image-search-queries",
+      "native": "<GroundingMetadata>",
+      "member": "imageSearchQueries",
+      "in": [
+        "content.block",
+        "block.raw.groundingMetadata.imageSearchQueries"
+      ],
+      "note": "What the model searched for."
+    },
+    {
+      "id": "carried-retrieval-queries",
+      "native": "<GroundingMetadata>",
+      "member": "retrievalQueries",
+      "in": [
+        "content.block",
+        "block.raw.groundingMetadata.retrievalQueries"
+      ],
+      "note": "What the model searched for."
+    },
+    {
       "id": "carried-grounding-supports",
       "native": "<GroundingMetadata>",
       "member": "groundingSupports",
@@ -680,34 +710,16 @@
       "why": "A key for a map that your server can load."
     },
     {
-      "id": "out-grounding-metadata-image-search-queries",
-      "native": "<GroundingMetadata>",
-      "member": "imageSearchQueries",
-      "why": "What the model searched for, or how. The sources it used go out."
-    },
-    {
-      "id": "out-grounding-metadata-web-search-queries",
-      "native": "<GroundingMetadata>",
-      "member": "webSearchQueries",
-      "why": "What the model searched for, or how. The sources it used go out."
-    },
-    {
-      "id": "out-grounding-metadata-retrieval-queries",
-      "native": "<GroundingMetadata>",
-      "member": "retrievalQueries",
-      "why": "What the model searched for, or how. The sources it used go out."
-    },
-    {
       "id": "out-grounding-metadata-retrieval-metadata",
       "native": "<GroundingMetadata>",
       "member": "retrievalMetadata",
-      "why": "What the model searched for, or how. The sources it used go out."
+      "why": "How the model searched. The sources it used go out."
     },
     {
       "id": "out-grounding-metadata-source-flagging-uris",
       "native": "<GroundingMetadata>",
       "member": "sourceFlaggingUris",
-      "why": "What the model searched for, or how. The sources it used go out."
+      "why": "How the model searched. The sources it used go out."
     },
     {
       "id": "out-search-entry-point-sdk-blob",
@@ -1315,6 +1327,10 @@
     {
       "text": "ADK reported that a call to a remote agent failed. The message is left out.",
       "when": "ADK's relay to a remote agent failed."
+    },
+    {
+      "text": "Not all details of this call can be shown. If you say yes, it runs with those too.",
+      "when": "A question is about a call with arguments that are not passed on. It stands after the question's own words."
     }
   ],
   "sentences": [
@@ -1444,6 +1460,14 @@
       ],
       "why": "What your app writes into the shared state goes out as it is, but for what section 5 names. That holds for an address with a password in it, too.",
       "do": "Keep such values out of the state. What only one run needs can stand under a name that begins with `temp:`, which never goes out."
+    },
+    {
+      "at": [
+        "content.block",
+        "block.raw.artifactDelta"
+      ],
+      "why": "The name of each file that your app or a tool stores in ADK goes out as it is.",
+      "do": "Keep keys and passwords out of the names of files."
     },
     {
       "at": [

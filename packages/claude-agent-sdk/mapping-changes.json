@@ -1,0 +1,563 @@
+[
+  {
+    "change": "The id of the question for a paused call has a mark of the session, the tool and its arguments. Before, it was `approval_` and the call's id. A question of Claude Code (`AskUserQuestion`) that pauses has the new one, too.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@anthropic-ai/claude-agent-sdk 0.3.339 and 0.3.358",
+    "native": [
+      {
+        "type": "assistant",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "mcp__shop__pay",
+              "input": {
+                "amount": 5
+              }
+            }
+          ],
+          "stop_reason": "tool_use",
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      },
+      {
+        "type": "result",
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "session_id": "session-1",
+        "subtype": "success",
+        "is_error": false,
+        "num_turns": 1,
+        "duration_ms": 1,
+        "duration_api_ms": 1,
+        "result": "",
+        "stop_reason": "tool_deferred",
+        "terminal_reason": "tool_deferred",
+        "total_cost_usd": 0,
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 5
+        },
+        "modelUsage": {},
+        "permission_denials": [],
+        "deferred_tool_use": {
+          "id": "toolu_1",
+          "name": "mcp__shop__pay",
+          "input": {
+            "amount": 5
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_msg_1",
+        "askId": "approval_toolu_1",
+        "kind": "approval",
+        "toolCallId": "toolu_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_msg_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_toolu_1",
+              "kind": "approval",
+              "toolCallId": "toolu_1"
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 10,
+          "outputTokens": 5,
+          "cumulative": false
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_msg_1",
+        "askId": "approval_toolu_1@c897f3d764922fea95c7db8b13130b82",
+        "kind": "approval",
+        "toolCallId": "toolu_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_msg_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_toolu_1@c897f3d764922fea95c7db8b13130b82",
+              "kind": "approval",
+              "toolCallId": "toolu_1"
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 10,
+          "outputTokens": 5,
+          "cumulative": false
+        }
+      }
+    ],
+    "toldApart": {
+      "says": "the earlier `askId` is exactly `approval_` and the `toolCallId` beside it; the later one has an `@` and 32 characters after it",
+      "at": [
+        "hitl.ask",
+        "askId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A run that threw in the middle of a reply: a count that your `__host_error__` event reports is in the turn's `usage`, also one that the broken reply doesn't give. Before, it was left out there.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@anthropic-ai/claude-agent-sdk 0.3.358",
+    "native": [
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-sonnet-5-5",
+            "content": [],
+            "stop_reason": null,
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 100,
+              "output_tokens": 1
+            }
+          }
+        }
+      },
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "text",
+            "text": ""
+          }
+        }
+      },
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "text_delta",
+            "text": "Hel"
+          }
+        }
+      },
+      {
+        "type": "__host_error__",
+        "code": "run_failed",
+        "message": "The run failed.",
+        "usage": {
+          "inputTokens": 50,
+          "outputTokens": 20
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.error",
+        "turnId": "turn_msg_1",
+        "message": "The run failed.",
+        "code": "run_failed",
+        "usage": {
+          "inputTokens": 150,
+          "cumulative": false
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.error",
+        "turnId": "turn_msg_1",
+        "message": "The run failed.",
+        "code": "run_failed",
+        "usage": {
+          "inputTokens": 150,
+          "outputTokens": 20,
+          "cumulative": false
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "Files that a tool of an MCP server gave by reference, after it had gone on in the background, are the `content` of `tool.late.result`. Before, they stood only in `ext.anthropic.frame`, which no client stores.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@anthropic-ai/claude-agent-sdk 0.3.339 and 0.3.358",
+    "native": [
+      {
+        "type": "assistant",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "mcp__files__report",
+              "input": {}
+            }
+          ],
+          "stop_reason": "tool_use",
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      },
+      {
+        "type": "user",
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_1",
+              "content": "Running in the background."
+            }
+          ]
+        }
+      },
+      {
+        "type": "system",
+        "subtype": "task_notification",
+        "uuid": "00000000-0000-4000-8000-000000000003",
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "tool_use_id": "toolu_1",
+        "status": "completed",
+        "output_file": "",
+        "summary": "Done",
+        "resource_links": [
+          {
+            "uri": "https://files.example/report.pdf",
+            "name": "report.pdf",
+            "mimeType": "application/pdf"
+          }
+        ]
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.late.result",
+        "threadId": "session-1",
+        "toolCallId": "toolu_1",
+        "resultMessageId": "toolu_1:result",
+        "status": "completed"
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.late.result",
+        "threadId": "session-1",
+        "toolCallId": "toolu_1",
+        "resultMessageId": "toolu_1:result",
+        "status": "completed",
+        "content": [
+          {
+            "type": "resource-link",
+            "uri": "https://files.example/report.pdf",
+            "name": "report.pdf",
+            "mimeType": "application/pdf"
+          }
+        ]
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "Where a tool of an MCP server gave files by reference, after it had gone on in the background, a link to a file on the server itself is left out of `ext.anthropic.frame`, too. Before, the live event had it with its path. If the work did not end well, the links that stay have no login in their addresses.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@anthropic-ai/claude-agent-sdk 0.3.339 and 0.3.358",
+    "native": [
+      {
+        "type": "assistant",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "mcp__files__report",
+              "input": {}
+            }
+          ],
+          "stop_reason": "tool_use",
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      },
+      {
+        "type": "user",
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_1",
+              "content": "Running in the background."
+            }
+          ]
+        }
+      },
+      {
+        "type": "system",
+        "subtype": "task_notification",
+        "uuid": "00000000-0000-4000-8000-000000000003",
+        "session_id": "session-1",
+        "task_id": "task-1",
+        "tool_use_id": "toolu_1",
+        "status": "completed",
+        "output_file": "",
+        "summary": "Done",
+        "resource_links": [
+          {
+            "uri": "https://files.example/report.pdf",
+            "name": "report.pdf",
+            "mimeType": "application/pdf"
+          },
+          {
+            "uri": "file:///srv/app/out.txt",
+            "name": "out.txt"
+          }
+        ]
+      }
+    ],
+    "before": [
+      {
+        "type": "ext.anthropic.frame",
+        "kind": "task_notification",
+        "frame": {
+          "type": "system",
+          "subtype": "task_notification",
+          "uuid": "00000000-0000-4000-8000-000000000003",
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "tool_use_id": "toolu_1",
+          "status": "completed",
+          "summary": "Done",
+          "resource_links": [
+            {
+              "uri": "https://files.example/report.pdf",
+              "name": "report.pdf",
+              "mimeType": "application/pdf"
+            },
+            {
+              "uri": "file:///srv/app/out.txt",
+              "name": "out.txt"
+            }
+          ]
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "ext.anthropic.frame",
+        "kind": "task_notification",
+        "frame": {
+          "type": "system",
+          "subtype": "task_notification",
+          "uuid": "00000000-0000-4000-8000-000000000003",
+          "session_id": "session-1",
+          "task_id": "task-1",
+          "tool_use_id": "toolu_1",
+          "status": "completed",
+          "summary": "Done",
+          "resource_links": [
+            {
+              "uri": "https://files.example/report.pdf",
+              "name": "report.pdf",
+              "mimeType": "application/pdf"
+            }
+          ]
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "carryDiagnostics: true"
+  },
+  {
+    "change": "With `includePartialMessages`, the arguments of a call are those of Claude Code's whole message, as without that option: what it filled in or changed before it asked about the call. Before, they were what the model wrote, so the plan of `ExitPlanMode` was missing.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@anthropic-ai/claude-agent-sdk 0.2.76 to 0.3.358",
+    "native": [
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "message_start",
+          "message": {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-sonnet-5-5",
+            "content": [],
+            "stop_reason": null,
+            "stop_sequence": null,
+            "usage": {
+              "input_tokens": 10,
+              "output_tokens": 5
+            }
+          }
+        }
+      },
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "tool_use",
+            "id": "toolu_1",
+            "name": "ExitPlanMode",
+            "input": {}
+          }
+        }
+      },
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": {
+            "type": "input_json_delta",
+            "partial_json": "{}"
+          }
+        }
+      },
+      {
+        "type": "assistant",
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "ExitPlanMode",
+              "input": {
+                "plan": "# Plan",
+                "planFilePath": "/srv/plans/a.md"
+              }
+            }
+          ],
+          "stop_reason": null,
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      },
+      {
+        "type": "stream_event",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "event": {
+          "type": "content_block_stop",
+          "index": 0
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.args.assembled",
+        "toolCallId": "toolu_1",
+        "input": {}
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.args.assembled",
+        "toolCallId": "toolu_1",
+        "input": {
+          "plan": "# Plan",
+          "planFilePath": "/srv/plans/a.md"
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  }
+]

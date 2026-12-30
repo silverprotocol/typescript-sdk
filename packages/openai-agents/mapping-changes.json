@@ -1,0 +1,1421 @@
+[
+  {
+    "change": "The id of a question for an approval says which pause and which action it is for. Before, it was `approval_` and the call's id. A request of a hosted MCP server keeps its id.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_1",
+              "call_id": "call_1",
+              "name": "pay",
+              "arguments": ""
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.function_call_arguments.done",
+            "output_index": 0,
+            "item_id": "fc_1",
+            "arguments": "{\"to\":\"Ann\"}"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_1",
+                  "call_id": "call_1",
+                  "name": "pay",
+                  "arguments": "{\"to\":\"Ann\"}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_approval_requested",
+        "item": {
+          "type": "tool_approval_item",
+          "rawItem": {
+            "type": "function_call",
+            "id": "fc_1",
+            "callId": "call_1",
+            "name": "pay",
+            "arguments": "{\"to\":\"Ann\"}",
+            "status": "completed"
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "hitl.ask",
+        "askId": "approval_call_1",
+        "kind": "approval",
+        "toolCallId": "call_1",
+        "turnId": "turn_resp_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_call_1",
+              "kind": "approval",
+              "toolCallId": "call_1"
+            }
+          ]
+        },
+        "finishReason": "paused"
+      }
+    ],
+    "after": [
+      {
+        "type": "hitl.ask",
+        "askId": "approval_call_1@4680b57d302bcc3836aae04c084517d5",
+        "kind": "approval",
+        "toolCallId": "call_1",
+        "turnId": "turn_resp_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_call_1@4680b57d302bcc3836aae04c084517d5",
+              "kind": "approval",
+              "toolCallId": "call_1"
+            }
+          ]
+        },
+        "finishReason": "paused"
+      }
+    ],
+    "toldApart": {
+      "says": "the earlier id is `approval_` and the call's id (the event's `toolCallId`), the later one has `@` and 32 characters after it",
+      "at": [
+        "hitl.ask",
+        "askId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "What a tool gave after a handoff had dropped its call stays as it came, also if it is equal to the reason of a failure earlier in the run. Before, a fixed sentence stood in its place.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up events in the form of @openai/agents 0.25.0; in our runs none of 0.21.0 to 0.25.0 sent a result so late",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.failed",
+            "response": {
+              "id": "resp_1",
+              "status": "failed",
+              "error": {
+                "code": "server_error",
+                "message": "The bill is gone."
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_2"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_call_1",
+              "call_id": "call_1",
+              "name": "pay",
+              "arguments": "",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 1,
+            "item": {
+              "type": "function_call",
+              "id": "fc_call_2",
+              "call_id": "call_2",
+              "name": "transfer_to_B",
+              "arguments": "",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_2",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_call_1",
+                  "call_id": "call_1",
+                  "name": "pay",
+                  "arguments": "{}",
+                  "status": "completed"
+                },
+                {
+                  "type": "function_call",
+                  "id": "fc_call_2",
+                  "call_id": "call_2",
+                  "name": "transfer_to_B",
+                  "arguments": "{}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "handoff_requested",
+        "item": {
+          "type": "handoff_call_item",
+          "rawItem": {
+            "type": "function_call",
+            "id": "fc_call_2",
+            "name": "transfer_to_B",
+            "arguments": "{}",
+            "status": "completed",
+            "callId": "call_2"
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "handoff_occurred",
+        "item": {
+          "type": "handoff_output_item",
+          "rawItem": {
+            "type": "function_call_result",
+            "callId": "call_2",
+            "name": "transfer_to_B",
+            "status": "completed",
+            "output": "ok"
+          },
+          "sourceAgent": {
+            "name": "A"
+          },
+          "targetAgent": {
+            "name": "B"
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_output",
+        "item": {
+          "type": "tool_call_output_item",
+          "rawItem": {
+            "type": "function_call_result",
+            "callId": "call_1",
+            "name": "pay",
+            "status": "completed",
+            "output": "The bill is gone."
+          },
+          "output": "The bill is gone."
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "ext.openai.dropped-call",
+        "toolCallId": "call_1",
+        "forTurnId": "turn_resp_2",
+        "reason": "result-after-release",
+        "result": {
+          "type": "function_call_result",
+          "callId": "call_1",
+          "name": "pay",
+          "status": "completed",
+          "output": "The request failed. Details are not shown."
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "ext.openai.dropped-call",
+        "toolCallId": "call_1",
+        "forTurnId": "turn_resp_2",
+        "reason": "result-after-release",
+        "result": {
+          "type": "function_call_result",
+          "callId": "call_1",
+          "name": "pay",
+          "status": "completed",
+          "output": "The bill is gone."
+        }
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, the text of the result can be the fixed sentence \"The request failed. Details are not shown.\"",
+      "at": [
+        "ext.openai.dropped-call",
+        "result.output"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A resumed run that begins with a tool's result has its own id in its turn's and its messages' ids. Before, these were made from the call's id alone.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0",
+    "native": [
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_output",
+        "item": {
+          "type": "tool_call_output_item",
+          "rawItem": {
+            "type": "function_call_result",
+            "callId": "call_1",
+            "name": "pay",
+            "status": "completed",
+            "output": "Paid."
+          },
+          "output": "Paid."
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_2"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_text.delta",
+            "item_id": "msg_1",
+            "output_index": 0,
+            "content_index": 0,
+            "delta": "Done."
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_2",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "message",
+                  "id": "msg_1",
+                  "role": "assistant",
+                  "content": [
+                    {
+                      "type": "output_text",
+                      "text": "Done."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.start",
+        "turnId": "turn_resume_call_1",
+        "threadId": "openai"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resume_call_1",
+        "toolCallId": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paid."
+          }
+        ],
+        "outcome": "ok",
+        "isError": false,
+        "messageId": "call_1:result"
+      },
+      {
+        "type": "message.start",
+        "id": "msg_turn_resume_call_1",
+        "turnId": "turn_resume_call_1",
+        "threadId": "openai",
+        "role": "assistant"
+      },
+      {
+        "type": "text.start",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_call_1",
+        "turnId": "turn_resume_call_1",
+        "role": "assistant"
+      },
+      {
+        "type": "text.delta",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_call_1",
+        "delta": "Done.",
+        "turnId": "turn_resume_call_1"
+      },
+      {
+        "type": "text.end",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_call_1",
+        "turnId": "turn_resume_call_1"
+      },
+      {
+        "type": "message.end",
+        "id": "msg_turn_resume_call_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resume_call_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.start",
+        "turnId": "turn_resume_i_call_1",
+        "threadId": "openai"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resume_i_call_1",
+        "toolCallId": "call_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paid."
+          }
+        ],
+        "outcome": "ok",
+        "isError": false,
+        "messageId": "turn_resume_i_call_1:call_1:result"
+      },
+      {
+        "type": "message.start",
+        "id": "msg_turn_resume_i_call_1",
+        "turnId": "turn_resume_i_call_1",
+        "threadId": "openai",
+        "role": "assistant"
+      },
+      {
+        "type": "text.start",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_i_call_1",
+        "turnId": "turn_resume_i_call_1",
+        "role": "assistant"
+      },
+      {
+        "type": "text.delta",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_i_call_1",
+        "delta": "Done.",
+        "turnId": "turn_resume_i_call_1"
+      },
+      {
+        "type": "text.end",
+        "id": "msg_1",
+        "messageId": "msg_turn_resume_i_call_1",
+        "turnId": "turn_resume_i_call_1"
+      },
+      {
+        "type": "message.end",
+        "id": "msg_turn_resume_i_call_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resume_i_call_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, the message of such a result is the call's id and `:result`, and later the turn's id stands before them",
+      "at": [
+        "tool.done",
+        "messageId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A function call has the provider's id, or, where the run has that already, one from its reply's message. In the events, the turn is the run's, and the message is the reply's. If such a call waits for an approval, the next run knows only the provider's id: the result arrives under that, and the call's own card gets none.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0, models on the Responses API",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_1",
+              "call_id": "call_1",
+              "name": "pay",
+              "arguments": ""
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.function_call_arguments.done",
+            "output_index": 0,
+            "item_id": "fc_1",
+            "arguments": "{}"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_1",
+                  "call_id": "call_1",
+                  "name": "pay",
+                  "arguments": "{}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_output",
+        "item": {
+          "type": "tool_call_output_item",
+          "rawItem": {
+            "type": "function_call_result",
+            "callId": "call_1",
+            "name": "pay",
+            "status": "completed",
+            "output": "Paid."
+          },
+          "output": "Paid."
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_2"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_2",
+              "call_id": "call_1",
+              "name": "pay",
+              "arguments": ""
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.function_call_arguments.done",
+            "output_index": 0,
+            "item_id": "fc_2",
+            "arguments": "{}"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_2",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_2",
+                  "call_id": "call_1",
+                  "name": "pay",
+                  "arguments": "{}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_3"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_text.delta",
+            "item_id": "msg_1",
+            "output_index": 0,
+            "content_index": 0,
+            "delta": "Done."
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_3",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "message",
+                  "id": "msg_1",
+                  "role": "assistant",
+                  "content": [
+                    {
+                      "type": "output_text",
+                      "text": "Done."
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.start",
+        "turnId": "turn_resp_1",
+        "toolCallId": "call_1",
+        "name": "pay",
+        "itemId": "fc_2",
+        "messageId": "msg_turn_resp_2"
+      },
+      {
+        "type": "tool.args.assembled",
+        "toolCallId": "call_1",
+        "input": {}
+      },
+      {
+        "type": "turn.abort",
+        "turnId": "turn_resp_1",
+        "reason": "stream-truncated"
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.start",
+        "turnId": "turn_resp_1",
+        "toolCallId": "msg_turn_resp_2_fc1",
+        "name": "pay",
+        "itemId": "fc_2",
+        "messageId": "msg_turn_resp_2"
+      },
+      {
+        "type": "tool.args.assembled",
+        "toolCallId": "msg_turn_resp_2_fc1",
+        "input": {}
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "toldApart": {
+      "says": "such an id begins with `msg_turn_`, or, for a shell, patch or computer call, is the run's own id and `_fc` with a number; an earlier stream with two such calls can't be read to its end",
+      "at": [
+        "tool.start",
+        "toolCallId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "The result of a tool search that OpenAI runs itself is at its search, and the search says `providerExecuted`. Before, the result had an id of its own, the search never got one, and a run that went well could end as `aborted`. If a reply starts a second search before the first one has its result, nothing says which result is whose: then no search gets one, an `ext.openai.unparsed` with the reason `unplaced` stands for each, and the run ends as it did.",
+    "first": "1.0.0-rc.33",
+    "options": {
+      "hostCompletion": true
+    },
+    "framework": "made-up replies in the form that OpenAI's guide shows, through @openai/agents 0.21.0 and 0.25.0",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "tool_search_call",
+                  "id": "tsc_1",
+                  "call_id": null,
+                  "execution": "server",
+                  "status": "completed",
+                  "arguments": {
+                    "paths": [
+                      "crm"
+                    ]
+                  }
+                },
+                {
+                  "type": "tool_search_output",
+                  "id": "tso_1",
+                  "call_id": null,
+                  "execution": "server",
+                  "status": "completed",
+                  "tools": [
+                    {
+                      "type": "function",
+                      "name": "list_orders"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_search_called",
+        "item": {
+          "type": "tool_search_call_item",
+          "rawItem": {
+            "type": "tool_search_call",
+            "id": "tsc_1",
+            "status": "completed",
+            "arguments": {
+              "paths": [
+                "crm"
+              ]
+            },
+            "providerData": {
+              "call_id": null,
+              "execution": "server"
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_search_output_created",
+        "item": {
+          "type": "tool_search_output_item",
+          "rawItem": {
+            "type": "tool_search_output",
+            "id": "tso_1",
+            "status": "completed",
+            "tools": [
+              {
+                "type": "function",
+                "name": "list_orders"
+              }
+            ],
+            "providerData": {
+              "call_id": null,
+              "execution": "server"
+            }
+          }
+        }
+      },
+      {
+        "type": "__host_complete__"
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.start",
+        "turnId": "turn_resp_1",
+        "toolCallId": "tsc_1",
+        "name": "builtin:tool_search",
+        "itemId": "tsc_1",
+        "messageId": "msg_turn_resp_1"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resp_1",
+        "toolCallId": "tso_1",
+        "content": [
+          {
+            "type": "data",
+            "name": "tool_search_results",
+            "data": [
+              "list_orders"
+            ]
+          }
+        ],
+        "outcome": "ok",
+        "messageId": "tso_1:result"
+      },
+      {
+        "type": "turn.abort",
+        "turnId": "turn_resp_1",
+        "reason": "stream-truncated"
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.start",
+        "turnId": "turn_resp_1",
+        "toolCallId": "tsc_1",
+        "name": "builtin:tool_search",
+        "itemId": "tsc_1",
+        "providerExecuted": true,
+        "messageId": "msg_turn_resp_1"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_resp_1",
+        "toolCallId": "tsc_1",
+        "content": [
+          {
+            "type": "data",
+            "name": "tool_search_results",
+            "data": [
+              "list_orders"
+            ]
+          }
+        ],
+        "outcome": "ok"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "finishReason": "stop",
+        "outcome": {
+          "type": "success"
+        }
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, the result's `toolCallId` begins with `tso_` and names no call",
+      "at": [
+        "tool.done",
+        "toolCallId"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "If your server reports a question about a call before the stream asks for its approval, the paused turn names the question as you reported it, with its kind, its message and its form. Before, it named an approval without them.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_1",
+              "call_id": "call_1",
+              "name": "book",
+              "arguments": "",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.function_call_arguments.done",
+            "output_index": 0,
+            "item_id": "fc_1",
+            "arguments": "{}"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_1",
+                  "call_id": "call_1",
+                  "name": "book",
+                  "arguments": "{}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "__host_ask__",
+        "ask": {
+          "askId": "approval_call_1",
+          "kind": "approval",
+          "toolCallId": "call_1",
+          "message": "Book the room for Ann?"
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_approval_requested",
+        "item": {
+          "type": "tool_approval_item",
+          "rawItem": {
+            "type": "function_call",
+            "id": "fc_1",
+            "callId": "call_1",
+            "name": "book",
+            "arguments": "{}",
+            "status": "completed"
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_call_1",
+              "kind": "approval",
+              "toolCallId": "call_1"
+            }
+          ]
+        },
+        "finishReason": "paused"
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_call_1",
+              "kind": "approval",
+              "message": "Book the room for Ann?",
+              "toolCallId": "call_1"
+            }
+          ]
+        },
+        "finishReason": "paused"
+      }
+    ],
+    "toldApart": {
+      "says": "nothing in a stored turn tells the two apart; the live `hitl.ask` was the same before",
+      "at": [
+        "turn.done",
+        "outcome.asks"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "The agent that begins a run is named in `agentName` from its second message on, and in a resumed run that begins with a tool's result from the first. Before, none of its messages had the name, unless your app gave it with the option `agentName`.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_1",
+              "call_id": "call_1",
+              "name": "book",
+              "arguments": "",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.function_call_arguments.done",
+            "output_index": 0,
+            "item_id": "fc_1",
+            "arguments": "{}"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_1",
+                  "call_id": "call_1",
+                  "name": "book",
+                  "arguments": "{}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_called",
+        "item": {
+          "type": "tool_call_item",
+          "rawItem": {
+            "type": "function_call",
+            "id": "fc_1",
+            "callId": "call_1",
+            "name": "book",
+            "arguments": "{}",
+            "status": "completed"
+          },
+          "agent": {
+            "name": "Clerk"
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_output",
+        "item": {
+          "type": "tool_call_output_item",
+          "rawItem": {
+            "type": "function_call_result",
+            "callId": "call_1",
+            "name": "book",
+            "status": "completed",
+            "output": {
+              "type": "text",
+              "text": "R"
+            }
+          },
+          "agent": {
+            "name": "Clerk"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_2"
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "message.start",
+        "id": "msg_turn_resp_2",
+        "turnId": "turn_resp_1",
+        "threadId": "openai",
+        "role": "assistant"
+      }
+    ],
+    "after": [
+      {
+        "type": "message.start",
+        "id": "msg_turn_resp_2",
+        "turnId": "turn_resp_1",
+        "threadId": "openai",
+        "role": "assistant",
+        "agentName": "Clerk"
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, no message before a handoff has a name",
+      "at": [
+        "message.start",
+        "agentName"
+      ]
+    },
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A question for an approval says in its `message` when the call has arguments that can't be shown. Before, nothing in the question said so.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "@openai/agents 0.21.0 to 0.25.0, with made-up arguments",
+    "native": [
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.created",
+            "response": {
+              "id": "resp_1"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.output_item.added",
+            "output_index": 0,
+            "item": {
+              "type": "function_call",
+              "id": "fc_1",
+              "call_id": "call_1",
+              "name": "book",
+              "arguments": "",
+              "status": "completed"
+            }
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.function_call_arguments.done",
+            "output_index": 0,
+            "item_id": "fc_1",
+            "arguments": "{\"room\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+          }
+        }
+      },
+      {
+        "type": "raw_model_stream_event",
+        "data": {
+          "type": "model",
+          "event": {
+            "type": "response.completed",
+            "response": {
+              "id": "resp_1",
+              "status": "completed",
+              "output": [
+                {
+                  "type": "function_call",
+                  "id": "fc_1",
+                  "call_id": "call_1",
+                  "name": "book",
+                  "arguments": "{\"room\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+                  "status": "completed"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "type": "run_item_stream_event",
+        "name": "tool_approval_requested",
+        "item": {
+          "type": "tool_approval_item",
+          "rawItem": {
+            "type": "function_call",
+            "id": "fc_1",
+            "callId": "call_1",
+            "name": "book",
+            "arguments": "{\"room\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}",
+            "status": "completed"
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "hitl.ask",
+        "askId": "approval_call_1",
+        "kind": "approval",
+        "toolCallId": "call_1",
+        "turnId": "turn_resp_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_call_1",
+              "kind": "approval",
+              "toolCallId": "call_1"
+            }
+          ]
+        },
+        "finishReason": "paused"
+      }
+    ],
+    "after": [
+      {
+        "type": "hitl.ask",
+        "askId": "approval_call_1@a43c7a399fb41cefb6718e45798af653",
+        "kind": "approval",
+        "toolCallId": "call_1",
+        "message": "Not all details of this call can be shown. If you say yes, it runs with those too.",
+        "turnId": "turn_resp_1"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_resp_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "approval_call_1@a43c7a399fb41cefb6718e45798af653",
+              "kind": "approval",
+              "toolCallId": "call_1",
+              "message": "Not all details of this call can be shown. If you say yes, it runs with those too."
+            }
+          ]
+        },
+        "finishReason": "paused"
+      }
+    ],
+    "toldApart": {
+      "says": "earlier, no question for an approval of a function has a `message` of the package's",
+      "at": [
+        "hitl.ask",
+        "message"
+      ]
+    },
+    "earlierValueWith": "none"
+  }
+]

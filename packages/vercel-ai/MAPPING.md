@@ -189,6 +189,9 @@ provider's code.
 | In the provider's own answer: the credentials that a request gave it for an MCP server | §13.21 | `ext.vercel.frame` `frame.rawValue` |
 | On a call: a `caller` of the type `direct`. It says only that the model made the call itself. With `carryOriginal: true` it goes out | §8.0, On request | `tool.args.assembled` `providerMetadata.*.caller` |
 | A member that this version doesn't know, in a place that isn't passed on itself: the `providerMetadata` of a step's end, a tool's `toolMetadata`, a `usage`, and beside the known members of a part. No notice tells of it | §8.0, Members | everywhere |
+| The token counts of a turn that ended well, if one of its steps reported no count at all. The SDK counts that step as 0, and its total would look whole. Add up the `usage` of the messages instead: that is the least it was | §8.0 item 4 | `turn.done` `usage` |
+| After your app has reported that it stopped the run: the text, the thinking, the pieces of a call's input and the ends of the steps that the SDK still gives. Of anything else that comes then, such as the result of a tool that ran on, clients get a notice (`ext.vercel.unparsed`, `unplaced`) with its name, not its content | §8, Host obligation 9 | everywhere |
+| A text that a tool returned, a second time as data. It stands once, in `content`. Every other value stands there as JSON and in `structuredContent` as it is. If the app names a view for the tool, the text is in `uiData` as well. An MCP tool's result stays as its server sent it | §2.1 | `tool.done` `structuredContent` |
 
 ## 6. When something fails
 
@@ -209,6 +212,7 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 
 | Words | When |
 | --- | --- |
+| `Not all details of this call can be shown. If you say yes, it runs with those too.` | At the end of a question's `message`: its call has arguments that no event can hold. |
 | `Failed to download a file: HTTP <status>` | A file for the model could not be loaded. Without a status, only the first part. |
 | `The agent reached its step limit.` | The run ended at the limit you made with `stepLimit()`. |
 | `provider error` | The run ended with an error, and the SDK gave none. |

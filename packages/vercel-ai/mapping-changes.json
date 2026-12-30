@@ -1,0 +1,649 @@
+[
+  {
+    "change": "A question for an approval says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up arguments in the form of ai 6.0.260 to 7.1.21",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {
+          "note": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["deep down"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+        }
+      },
+      {
+        "type": "tool-approval-request",
+        "approvalId": "a",
+        "toolCall": {
+          "type": "tool-call",
+          "toolCallId": "c",
+          "toolName": "pay",
+          "input": {
+            "note": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["deep down"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+          }
+        }
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "tool-calls",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "totalTokens": 2
+        },
+        "response": {}
+      },
+      {
+        "type": "finish",
+        "finishReason": "tool-calls",
+        "totalUsage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "totalTokens": 2
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_i_1",
+        "askId": "a",
+        "kind": "approval",
+        "toolCallId": "c"
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "a",
+              "kind": "approval",
+              "toolCallId": "c"
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "totalTokens": 2
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_i_1",
+        "askId": "a",
+        "kind": "approval",
+        "toolCallId": "c",
+        "message": "Not all details of this call can be shown. If you say yes, it runs with those too."
+      },
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "paused",
+          "asks": [
+            {
+              "askId": "a",
+              "kind": "approval",
+              "toolCallId": "c",
+              "message": "Not all details of this call can be shown. If you say yes, it runs with those too."
+            }
+          ]
+        },
+        "finishReason": "paused",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "totalTokens": 2
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "Show the `message` with each question, and not only the call."
+  },
+  {
+    "change": "A run that ended well has no `usage` on `turn.done` if one of its steps reported no count at all. Before, the SDK's total stood there, which counts such a step as 0 and read as the whole. Each step's own counts stand on its `message.end`, as before.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "ai 6.0.260, 7.0.70 and 7.1.21, with a scripted model",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        },
+        "response": {}
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "b"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "stop",
+        "usage": {},
+        "response": {}
+      },
+      {
+        "type": "finish",
+        "finishReason": "stop",
+        "totalUsage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.done",
+        "turnId": "turn_i_1",
+        "outcome": {
+          "type": "success"
+        },
+        "finishReason": "stop"
+      }
+    ],
+    "toldApart": {
+      "says": "a `turn.done` that ended well and has a `usage`, though a message of the model in that turn has none on its `message.end`, comes from an earlier release",
+      "at": [
+        "turn.done",
+        "usage"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "If a turn has no `usage`, add up those of its messages: that is the least it was."
+  },
+  {
+    "change": "A step broke off, and your app reports the failure with only some counts: a count that it doesn't report is left out. Before, that of the finished steps stood there alone and read as the whole. A reported count below zero counts as none.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "made-up events in the form of ai 7.1.21",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "stop",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        },
+        "response": {}
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "b"
+      },
+      {
+        "type": "__host_error__",
+        "message": "No answer.",
+        "usage": {
+          "inputTokens": 5
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.error",
+        "turnId": "turn_i_1",
+        "message": "No answer.",
+        "usage": {
+          "inputTokens": 8,
+          "outputTokens": 4
+        }
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.error",
+        "turnId": "turn_i_1",
+        "message": "No answer.",
+        "usage": {
+          "inputTokens": 8
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "Report every count that you know."
+  },
+  {
+    "change": "A run whose stream ends right after the SDK's own error has the `usage` of its finished steps. Before, it had none. If a step broke off, there still is none.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "ai 6.0.260 and 7.1.21, with a scripted model",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "text-end",
+        "id": "1"
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "tool-calls",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        },
+        "response": {}
+      },
+      {
+        "type": "error",
+        "error": "No answer."
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.error",
+        "turnId": "turn_i_1",
+        "message": "The request failed. Details are not shown."
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.error",
+        "turnId": "turn_i_1",
+        "message": "The request failed. Details are not shown.",
+        "usage": {
+          "inputTokens": 3,
+          "outputTokens": 4,
+          "totalTokens": 7
+        }
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A run that your app stopped with `abort()` and without a reason ends with the reason `cancelled`, as with the other frameworks. Before, the words of the JavaScript runtime stood there. A reason of your own and a time limit go out as before.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "ai 6.0.260 and 7.1.21, with a scripted model",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "text-start",
+        "id": "1"
+      },
+      {
+        "type": "text-delta",
+        "id": "1",
+        "text": "a"
+      },
+      {
+        "type": "abort",
+        "reason": "AbortError: This operation was aborted"
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.abort",
+        "turnId": "turn_i_1",
+        "reason": "AbortError: This operation was aborted"
+      }
+    ],
+    "after": [
+      {
+        "type": "turn.abort",
+        "turnId": "turn_i_1",
+        "reason": "cancelled"
+      }
+    ],
+    "toldApart": {
+      "says": "a reason such as `AbortError: This operation was aborted` or `This operation was aborted` comes from an earlier release",
+      "at": [
+        "turn.abort",
+        "reason"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "If your code compares the reason, compare it with `cancelled`."
+  },
+  {
+    "change": "After your app has reported a stop (`__host_cancelled__`), what still comes of that run opens no second turn. Text, thinking and the ends of steps are left out. Of anything else, such as a tool's result, clients get an `ext.vercel.unparsed` with the reason `unplaced` and its name.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "ai 6.0.260 and 7.1.21, with a scripted model; the tool's result is made up, since the SDK gives none after a stop",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {
+          "to": "Ann"
+        }
+      },
+      {
+        "type": "__host_cancelled__"
+      },
+      {
+        "type": "tool-result",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {
+          "to": "Ann"
+        },
+        "output": "paid"
+      },
+      {
+        "type": "abort",
+        "reason": "Stop"
+      }
+    ],
+    "before": [
+      {
+        "type": "turn.start",
+        "turnId": "turn_i_2",
+        "threadId": "vercel"
+      },
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_2",
+        "toolCallId": "c",
+        "messageId": "turn_i_2:c:result",
+        "executedInput": {
+          "to": "Ann"
+        },
+        "outcome": "ok",
+        "structuredContent": "paid",
+        "content": [
+          {
+            "type": "text",
+            "text": "paid"
+          }
+        ]
+      },
+      {
+        "type": "turn.abort",
+        "turnId": "turn_i_2",
+        "reason": "Stop"
+      }
+    ],
+    "after": [
+      {
+        "type": "ext.vercel.unparsed",
+        "unit": "event",
+        "reason": "unplaced",
+        "name": "tool-result"
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A request that the provider refused says in `retriable` whether trying again can help, also behind the SDK's own retries, and in `code` the provider's code, if it is one word. Before, `retriable` was missing with the SDK's default settings, and the code of a refused request always.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "ai 7.1.21 with @ai-sdk/openai 4.0.145, @ai-sdk/anthropic 4.0.129 and @ai-sdk/google 4.0.149, with made-up replies",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "error",
+        "error": {
+          "name": "AI_RetryError",
+          "message": "Failed after 3 attempts.",
+          "lastError": {
+            "name": "AI_APICallError",
+            "statusCode": 429,
+            "isRetryable": true,
+            "data": {
+              "error": {
+                "code": "rate_limit_exceeded"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "error",
+        "message": "The request failed. Details are not shown.",
+        "turnId": "turn_i_1"
+      },
+      {
+        "type": "turn.error",
+        "turnId": "turn_i_1",
+        "message": "The request failed. Details are not shown."
+      }
+    ],
+    "after": [
+      {
+        "type": "error",
+        "message": "The request failed. Details are not shown.",
+        "code": "rate_limit_exceeded",
+        "retriable": true,
+        "turnId": "turn_i_1"
+      },
+      {
+        "type": "turn.error",
+        "turnId": "turn_i_1",
+        "message": "The request failed. Details are not shown.",
+        "code": "rate_limit_exceeded",
+        "retriable": true
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none"
+  },
+  {
+    "change": "A text that a tool returned stands once, in `content`. Before, it stood in `structuredContent` as well. Every other value stays in both, and a view that the app names for the tool still has the text in `uiData`. An MCP tool's result stays as its server sent it.",
+    "first": "1.0.0-rc.33",
+    "options": {},
+    "framework": "ai 6.0.260 and 7.1.21, with a scripted model",
+    "native": [
+      {
+        "type": "start"
+      },
+      {
+        "type": "start-step",
+        "request": {},
+        "warnings": []
+      },
+      {
+        "type": "tool-call",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {}
+      },
+      {
+        "type": "tool-result",
+        "toolCallId": "c",
+        "toolName": "pay",
+        "input": {},
+        "output": "Paid."
+      },
+      {
+        "type": "finish-step",
+        "finishReason": "tool-calls",
+        "usage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "totalTokens": 2
+        },
+        "response": {}
+      },
+      {
+        "type": "finish",
+        "finishReason": "tool-calls",
+        "totalUsage": {
+          "inputTokens": 1,
+          "outputTokens": 1,
+          "totalTokens": 2
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "outcome": "ok",
+        "structuredContent": "Paid.",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paid."
+          }
+        ]
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_i_1",
+        "toolCallId": "c",
+        "outcome": "ok",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paid."
+          }
+        ]
+      }
+    ],
+    "toldApart": {
+      "says": "a `tool.done` whose `structuredContent` is a text comes from an earlier release, unless an MCP tool gave it or your app reported it",
+      "at": [
+        "tool.done",
+        "structuredContent"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "Code that read a text in `structuredContent` reads it in `content`."
+  }
+]

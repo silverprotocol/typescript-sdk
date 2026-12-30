@@ -235,7 +235,7 @@
       "member": "result.content[].uri",
       "in": [
         "tool.done",
-        "content[].raw.uri"
+        "content[].uri"
       ],
       "author": "tool",
       "alsoSpelled": [
@@ -244,7 +244,7 @@
           "member": "message.content[].uri"
         }
       ],
-      "note": "A part of the type `resource_link`, from an MCP server. The whole part goes out in the block's `raw`."
+      "note": "A part of the type `resource_link`, from an MCP server. It goes out as a `resource-link` block. Members that the block doesn't have, or of another type, stand in the `raw` of one right behind it. One without a text as its `uri` goes out whole, in `raw`."
     },
     {
       "id": "result-text-signature",
@@ -367,7 +367,18 @@
         "frame"
       ],
       "author": "app",
-      "note": "Its role stands in `kind`. Put nothing private there. Live only: it is not in the record."
+      "note": "Its role stands in `kind`. Put nothing private there. Live only: it is not in the record. With the option `savedMessages`, only the role stands here, and `ext.agjson.left-out` follows; of a type that you name there, the members that you list go out in a stored notice instead, and nothing here."
+    },
+    {
+      "id": "person-in-run",
+      "native": "message_start/user",
+      "member": "message.role",
+      "in": [
+        "ext.silverprotocol.frame",
+        "frame.role"
+      ],
+      "author": "app",
+      "note": "Of the kind `user`: a mark for a message that a person sent into the run, and no word of it. Only for one that Pi delivers after the run's first reply is complete, so never for the prompt. Live only."
     },
     {
       "id": "openai-phase",
@@ -537,7 +548,7 @@
       "id": "user-message",
       "native": "message_end/user",
       "member": "message",
-      "why": "Pi repeats what your app sent.",
+      "why": "Pi repeats what your app sent. No word of it goes out; one that came into the run has a mark, see the first list.",
       "alsoSpelled": [
         {
           "native": "message_start/user"
@@ -1395,6 +1406,10 @@
     }
   ],
   "ownWords": [
+    {
+      "text": "Not all details of this call can be shown. If you say yes, it runs with those too.",
+      "when": "At the end of a question's `message`: its call has arguments that no event can hold."
+    },
     {
       "text": "The run ended with an error",
       "when": "The run failed, and neither Pi nor your app gave a reason."

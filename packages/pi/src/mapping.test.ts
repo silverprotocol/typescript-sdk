@@ -247,7 +247,9 @@ describe("mapping.json", () => {
     for (const { text } of MAP.sentences) expect([said(text), said(`${text}.`)]).toEqual([text, TOOL_FAILED]);
     const reply = natives.find((e) => e["message"]?.role === "assistant")!["message"];
     const start = { type: "agent_start" };
+    const deep = JSON.parse(`${"[".repeat(1100)}${"]".repeat(1100)}`);
     const own = [
+      play([start, { type: "message_end", message: { ...reply, content: [{ type: "toolCall", id: "c1", name: "t", arguments: { deep } }], stopReason: "toolUse" } }, { type: "__host_ask__", ask: { askId: "q", kind: "approval", toolCallId: "c1" } }], {}).find((e) => e["type"] === "hitl.ask")!["message"],
       play([start, { type: "message_end", message: { ...reply, content: [], stopReason: "error" } }, { type: "agent_end", messages: [] }], {}).at(-1)!["message"],
       play([{ type: "__host_started__", toolCallId: "c1" }, start, { type: "message_end", message: { role: "toolResult", toolCallId: "c1", toolName: "t", content: [{ type: "text", text: RESULT_UNKNOWN }], isError: true, timestamp: 1 } }], {}).find((e) => e["type"] === "tool.done")!["content"][0].text,
       play([start, { type: "__host_started__" }], {}).find((e) => e["type"] === "error")!["message"].replace("__host_started__", "<name>"),
