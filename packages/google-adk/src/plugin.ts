@@ -3,13 +3,14 @@
  * a person approves, the reason of a no, and a new message beside the answers. It also keeps a call from running
  * again when ADK repeats it.
  *
- * It keeps nothing: what it needs stands in ADK's session, put there by the input converter. So runs side by side
- * can't mix, and a server that starts anew loses nothing.
+ * It keeps nothing for a later run: what it needs then stands in ADK's session, put there by the input converter. So runs
+ * side by side can't mix, and a server that starts anew loses nothing. Within a run it also tells the normalizer which call
+ * waits for a person, where ADK's own event no longer says so.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BasePlugin, type BaseTool, type Context, type Event, type LlmRequest, type LlmResponse } from "@google/adk";
 import { isJsonObject } from "./json-guards.js";
-import { APPROVAL, CHOSEN, type NotePlace, holdsNote, type NoteReader, type NoteSealer, ordered, type PluginNote, readChoice, readNote } from "./plugin-note.js";
+import { APPROVAL, CHOSEN, type NotePlace, holdsNote, type NoteReader, type NoteSealer, ordered, type PluginNote, readChoice, readNote, WAITING } from "./plugin-note.js";
 
 type Args = Record<string, unknown>;
 type Contents = LlmRequest["contents"];
@@ -172,6 +173,8 @@ class AdkInputPlugin extends BasePlugin implements AdkPlugin, NoteReader {
   readonly #secret: string;
   /** The reason of a no, by the call it is for, from before the tool until after it. */
   readonly #reasons = new WeakMap<Context, string>();
+  /** The calls of a run in which the tool asked for a yes, by the run's session, until the event with their results. */
+  readonly #waiting = new WeakMap<object, Set<string>>();
   constructor(secret: string) {
     super("silverprotocol_input");
     this.#secret = secret;
@@ -218,7 +221,25 @@ class AdkInputPlugin extends BasePlugin implements AdkPlugin, NoteReader {
     return undefined;
   }
 
+  #noteWaiting({ functionCallId, actions, invocationContext: { session } }: Context): void {
+    if (functionCallId === undefined || !Object.hasOwn(actions.requestedToolConfirmations, functionCallId)) return;
+    this.#waiting.set(session, (this.#waiting.get(session) ?? new Set()).add(functionCallId));
+  }
+
+  override async onToolErrorCallback({ toolContext }: { tool: BaseTool; toolArgs: Args; toolContext: Context; error: Error }): Promise<undefined> {
+    this.#noteWaiting(toolContext);
+  }
+
+  /** The mark goes onto the event itself: with an event returned here, ADK asks no plugin after this one. */
+  override async onEventCallback({ invocationContext, event }: { invocationContext: Context["invocationContext"]; event: Event }): Promise<undefined> {
+    const noted = this.#waiting.get(invocationContext.session);
+    if (noted === undefined) return;
+    const waiting = (event.content?.parts ?? []).flatMap(({ functionResponse }) => (functionResponse?.id !== undefined && noted.delete(functionResponse.id) ? [functionResponse.id] : []));
+    if (waiting.length > 0) event.customMetadata = { ...event.customMetadata, [WAITING]: waiting };
+  }
+
   override async afterToolCallback({ toolContext, result }: { tool: BaseTool; toolArgs: Args; toolContext: Context; result: Args }): Promise<Args | undefined> {
+    this.#noteWaiting(toolContext);
     const reason = this.#reasons.get(toolContext);
     return reason === undefined ? undefined : { ...result, reason };
   }

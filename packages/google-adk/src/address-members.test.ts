@@ -49,3 +49,24 @@ describe("the addresses of a sign-in request", () => {
     expect(asked(at(name, CLEAN))).not.toContain(CLEAN);
   });
 });
+
+it("a long address is read a few times, and not once for each level of the request that holds it", () => {
+  const native = globalThis.URL;
+  let read = 0;
+  globalThis.URL = class extends native {
+    constructor(address: string | URL, base?: string | URL) {
+      if (String(address).length > 1_000) read++;
+      super(address, base);
+    }
+  };
+  try {
+    const authUri = `https://h.example/a?state=${"ab%2Fc@d=".repeat(500)}`;
+    const args = { functionCallId: "c1", authConfig: { authScheme: { type: "oauth2", flows: {} }, exchangedAuthCredential: { authType: "oauth2", oauth2: { authUri } } } };
+    const out = createAdkNormalizer().push({ invocationId: "i", author: "a", longRunningToolIds: ["h1"], content: { role: "model", parts: [{ functionCall: { id: "h1", name: "adk_request_credential", args } }] } });
+    expect(out.find((e) => e.type === "hitl.ask")).toMatchObject({ url: authUri });
+    expect(read).toBeGreaterThan(0);
+    expect(read).toBeLessThan(12);
+  } finally {
+    globalThis.URL = native;
+  }
+});

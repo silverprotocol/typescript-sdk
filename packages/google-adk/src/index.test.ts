@@ -1874,48 +1874,25 @@ describe("createAdkNormalizer — ADK auth objects are carried through an allowl
   });
 });
 
-describe("createAdkNormalizer — actions.requestedToolConfirmations → hitl.ask (kind approval)", () => {
-  // ADK serializes requestedToolConfirmations as dict[str, ToolConfirmation]
-  // keyed by the function-call-id; hint -> message, confirmed/payload -> metadata.
-  it("emits hitl.ask approval for each requestedToolConfirmation dict entry (key = call id)", () => {
-    const out = run([
-      event([], {
-        actions: {
-          requestedToolConfirmations: {
-            fc_del_1: { hint: "Confirm delete?", confirmed: false, payload: { path: "/x" } },
-          },
-        },
-      }),
-    ]);
-    const ask = out.find((e) => e.type === "hitl.ask");
-    expect(ask).toMatchObject({
-      type: "hitl.ask",
-      askId: "approval_fc_del_1",
-      kind: "approval",
-      toolCallId: "fc_del_1",
-      message: "Confirm delete?",
-      metadata: { confirmed: false, payload: { path: "/x" } },
-    });
-    for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+describe("createAdkNormalizer — ADK's list of calls that wait for a yes, without ADK's own request for one", () => {
+  // In a live session, and where a tool asks again after a no, ADK makes no request: no answer could reach the question.
+  const waiting = (...ids: string[]) => ({ requestedToolConfirmations: Object.fromEntries(ids.map((id) => [id, { hint: "Delete it?", confirmed: false, payload: { path: "/a" } }])) });
+
+  it("asks nobody, and the turn does not pause for it", () => {
+    for (const ids of [["c1"], ["c1", "c2"]]) {
+      const out = run([event([], { partial: false, turnComplete: true, actions: waiting(...ids) })]);
+      expect(out.filter((e) => e.type === "hitl.ask")).toEqual([]);
+      expect(out.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
+      for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
+    }
   });
 
-  it("a requestedToolConfirmations map with two entries emits two hitl.ask approval, one per entry in the map's order, and the paused close carries both in that order", () => {
-    const out = run([
-      event([], {
-        actions: {
-          requestedToolConfirmations: {
-            fc_del_2: { hint: "Delete /b?", confirmed: false, payload: { path: "/b" } },
-            fc_del_1: { hint: "Delete /a?", confirmed: false, payload: { path: "/a" } },
-          },
-        },
-      }),
-    ]);
-    expect(out.filter((e) => e.type === "hitl.ask")).toEqual([
-      expect.objectContaining({ askId: "approval_fc_del_2", kind: "approval", toolCallId: "fc_del_2", message: "Delete /b?", metadata: { confirmed: false, payload: { path: "/b" } } }),
-      expect.objectContaining({ askId: "approval_fc_del_1", kind: "approval", toolCallId: "fc_del_1", message: "Delete /a?", metadata: { confirmed: false, payload: { path: "/a" } } }),
-    ]);
-    const done = out.find((e) => e.type === "turn.done");
-    expect(done).toMatchObject({ outcome: { type: "paused", asks: [{ toolCallId: "fc_del_2" }, { toolCallId: "fc_del_1" }] } });
+  it("control: with ADK's request it asks once, whichever of the two comes first", () => {
+    const request = event([{ functionCall: { id: "h1", name: "adk_request_confirmation", args: { originalFunctionCall: { id: "c1", name: "rm", args: {} }, toolConfirmation: { hint: "Delete it?", confirmed: false } } } }], { longRunningToolIds: ["h1"], actions: waiting("c1") });
+    const named = event([], { actions: waiting("c1") });
+    for (const natives of [[request], [named, request], [request, named]]) {
+      expect(run(natives).filter((e) => e.type === "hitl.ask")).toMatchObject([{ askId: "approval_h1", toolCallId: "c1", message: "Delete it?", metadata: { requestCallId: "h1" } }]);
+    }
   });
 });
 
@@ -1957,39 +1934,7 @@ describe("createAdkNormalizer — HITL pauses fold as outcome:paused at the real
     for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
   });
 
-  it("requestedToolConfirmations on the close-path event folds turn.done to outcome:paused with the ask, NOT success", () => {
-    const out = run([
-      event([], {
-        partial: false,
-        turnComplete: true,
-        actions: {
-          requestedToolConfirmations: {
-            fc_del_1: { hint: "Confirm delete?", confirmed: false, payload: { path: "/x" } },
-          },
-        },
-      }),
-    ]);
-    const done = out.find((e) => e.type === "turn.done");
-    expect(done).toMatchObject({
-      type: "turn.done",
-      outcome: {
-        type: "paused",
-        asks: [
-          {
-            askId: "approval_fc_del_1",
-            kind: "approval",
-            toolCallId: "fc_del_1",
-            message: "Confirm delete?",
-            metadata: { confirmed: false, payload: { path: "/x" } },
-          },
-        ],
-      },
-    });
-    expect(out.some((e) => e.type === "turn.abort")).toBe(false);
-    for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
-  });
-
-  it("folds asks from BOTH arms on the same close-path event, in emission order", () => {
+  it("folds several asks of one close-path event, in emission order", () => {
     const out = run([
       event([], {
         partial: false,
@@ -1999,9 +1944,6 @@ describe("createAdkNormalizer — HITL pauses fold as outcome:paused at the real
             fc_a: { scope: "x" },
             fc_b: { scope: "y" },
           },
-          requestedToolConfirmations: {
-            fc_c: { hint: "confirm?" },
-          },
         },
       }),
     ]);
@@ -2009,7 +1951,7 @@ describe("createAdkNormalizer — HITL pauses fold as outcome:paused at the real
       | { outcome?: { type?: string; asks?: Array<{ askId: string }> } }
       | undefined;
     expect(done?.outcome?.type).toBe("paused");
-    expect(done?.outcome?.asks?.map((a) => a.askId)).toEqual(["auth_fc_a", "auth_fc_b", "approval_fc_c"]);
+    expect(done?.outcome?.asks?.map((a) => a.askId)).toEqual(["auth_fc_a", "auth_fc_b"]);
   });
 
   it("a resolved/no-asks close-path event still closes outcome:success (control)", () => {
@@ -4076,7 +4018,7 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
   describe("rule 2: a call that waits has no result while the turn pauses for it; the pause rides hitl.ask (§8.0 items 12 and 18)", () => {
     // Real shape, built from the ADK source: the placeholder response and the
     // actions are on ONE event (function_tool.js:139-141; functions.js:422-431).
-    it("requestedToolConfirmations names the call → exactly one hitl.ask approval, no tool.done yet", () => {
+    it("requestedToolConfirmations names the call → no tool.done yet, and no question without ADK's request", () => {
       const out = run([
         call(),
         answer(
@@ -4091,7 +4033,7 @@ describe("createAdkNormalizer — ADK tool-failure envelope → tool.done outcom
         ),
       ]);
       for (const ev of out) expect(() => AgEvent.parse(ev)).not.toThrow();
-      expect(out.filter((e) => e.type === "hitl.ask" && e.toolCallId === CALL)).toHaveLength(1);
+      expect(out.filter((e) => e.type === "hitl.ask")).toEqual([]);
       expect(out.filter((e) => e.type === "tool.done")).toEqual([]);
     });
 

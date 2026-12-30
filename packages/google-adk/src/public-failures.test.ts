@@ -268,6 +268,21 @@ describe("an ordinary value that a failure repeats", () => {
       expect(JSON.stringify(out.filter((e) => e.type !== "error")), text).toContain(JSON.stringify(text));
     }
   });
+  it("in the token counts by kind of a Live session: a copy is replaced, and the kind and the reason a reply ended with stay", () => {
+    const live = ev({ liveSessionResumptionUpdate: { newHandle: "h" } });
+    const later = (modality: string, tokenCount: string | number): Obj => ev({ usageMetadata: { promptTokenCount: 1, responseTokenCount: 2, totalTokenCount: 3, promptTokensDetails: [{ modality, tokenCount }], responseTokensDetails: [{ modality, tokenCount }] } });
+    const metadata = (natives: Obj[]): string => JSON.stringify(run(natives).filter((e) => e.type === "message.metadata"));
+    const failed = ev({ errorCode: "E", errorMessage: TEXT });
+    const copied = metadata([live, failed, later(TEXT, TEXT)]);
+    expect(copied).toContain("usageDetails");
+    expect(copied).not.toContain(WORD);
+    expect(copied.split(REQUEST_FAILED)).toHaveLength(5);
+    expect(metadata([live, later(TEXT, 1)])).toContain(WORD);
+    expect(metadata([live, failed, later("TEXT", 7)])).toContain('[{"modality":"TEXT","tokenCount":7}]');
+    const reason = "A_FINISH_REASON_OF_A_LATER_VERSION";
+    const next = { ...ev({ content: { role: "model", parts: [{ text: "x" }] }, finishReason: reason }), invocationId: "next" };
+    expect(metadata([ev({ errorCode: "E", errorMessage: reason }), next])).toContain(`"rawFinishReason":"${reason}"`);
+  });
   it("in the original of a later event too: a copy is replaced, and a word like a code stays", () => {
     const original = (text: string): string => JSON.stringify(run([ev({ errorCode: "E", errorMessage: text }), { foreign: { note: text } }]).filter((e) => e.type === "ext.google.unparsed"));
     expect(run([{ foreign: { note: "x" } }])[0]).toMatchObject({ native: { foreign: { note: "x" } } });

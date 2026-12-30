@@ -35,7 +35,7 @@ export const RECORDS = {
   citationMetadata: { citations: [{ ...plain("endIndex license startIndex title uri"), publicationDate: plain("day month year") }] },
   logprobsResult: { chosenCandidates: [LOGPROB], topCandidates: [{ candidates: [LOGPROB] }], logProbabilitySum: "plain" },
   groundingSupports: SUPPORTS,
-  groundingMetadata: { groundingSupports: SUPPORTS },
+  groundingMetadata: { groundingSupports: SUPPORTS, ...plain("imageSearchQueries retrievalQueries webSearchQueries") },
   videoMetadata: plain("endOffset fps startOffset"),
   speechMetadata: plain("speaker style"),
   mediaResolution: plain("level numTokens"),

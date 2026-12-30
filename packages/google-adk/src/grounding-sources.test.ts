@@ -229,22 +229,42 @@ describe("createAdkNormalizer — a source id names one source in its turn", () 
     expect(resolved[0]).toEqual(["Big.", [undefined]]);
   });
 
-  it("a long list and many citations past its end take no longer for each entry than a short one", () => {
-    // Eight times the entries may take about eight times as long, not sixty-four. In processor time, and the best of
-    // several rounds, since a busy machine is slow at times.
-    const time = (count: number): number => {
-      const list = (from: number) => Array.from({ length: count }, (_, i) => web(from + i));
-      const n = createAdkNormalizer({ invokeId: "adk" });
-      n.push(toJsonValue(call("a", "One.", list(0), [])));
-      const started = process.cpuUsage();
-      n.push(toJsonValue(call("a", "Two.", undefined, [cite("Two.", ...Array.from({ length: count }, (_, i) => count + i))])));
-      n.push(toJsonValue(call("a", "Three.", list(count), [], { finishReason: "STOP" })));
-      n.push(toJsonValue(call("a", "Four.", list(3 * count), [])));
-      const { user, system } = process.cpuUsage(started);
-      return user + system;
+  it("a long list and many citations past its end are no more work for each entry than a short one", () => {
+    // The entries that go through an array's own methods, or are spread or looped over: a count, so that a slow machine
+    // changes nothing. Eight times the entries are about eight times the work, not sixty-four.
+    const NAMES = ["concat", "every", "filter", "find", "findIndex", "findLast", "flatMap", "forEach", "includes", "indexOf", "join", "map", "reduce", "slice", "some", "sort", "values", Symbol.iterator] as const;
+    const workOf = (run: () => void): number => {
+      const own = NAMES.map((name) => [name, Object.getOwnPropertyDescriptor(Array.prototype, name)!] as const);
+      let work = 0;
+      for (const [name, descriptor] of own) {
+        const method = descriptor.value as (...given: unknown[]) => unknown;
+        const value = function (this: unknown[], ...given: unknown[]): unknown {
+          work += this.length;
+          return Reflect.apply(method, this, given);
+        };
+        Object.defineProperty(Array.prototype, name, { ...descriptor, value });
+      }
+      try {
+        run();
+      } finally {
+        for (const [name, descriptor] of own) Object.defineProperty(Array.prototype, name, descriptor);
+      }
+      return work;
     };
-    const best = (count: number): number => Math.min(...Array.from({ length: 4 }, () => time(count)));
-    expect(best(8_000) / best(1_000)).toBeLessThan(25);
+    const work = (count: number): number => {
+      const list = (from: number) => Array.from({ length: count }, (_, i) => web(from + i));
+      const natives = [
+        call("a", "One.", list(0), []),
+        call("a", "Two.", undefined, [cite("Two.", ...Array.from({ length: count }, (_, i) => count + i))]),
+        call("a", "Three.", list(count), [], { finishReason: "STOP" }),
+        call("a", "Four.", list(3 * count), []),
+      ].map((native) => toJsonValue(native));
+      const n = createAdkNormalizer({ invokeId: "adk" });
+      return workOf(() => natives.forEach((native) => n.push(native)));
+    };
+    const short = work(200);
+    expect(short).toBeGreaterThan(200);
+    expect(work(1_600) / short).toBeLessThan(12);
   });
 
   it("a page seen before keeps its id at another index, and a list that grows adds only what is new", () => {

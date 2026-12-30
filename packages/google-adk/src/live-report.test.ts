@@ -242,13 +242,11 @@ describe("a Live session as Gemini gives it (seen in a real one, with @google/ad
     expect(begins([{ ...handle, content: { role: "model", parts: [{ text: "Hi." }] } }, done])).toEqual([["turn.start", ""], ["message.start", "assistant"]]);
     expect(begins([{ ...handle, actions: { stateDelta: { x: 1 } } }, done])[0]).toEqual(["turn.start", ""]);
   });
-  it("asks about a call without ADK's own request: ADK's sentence for programmers is no text for a person, and an app's is", () => {
-    const asked = (hint: string): unknown => {
-      const n = createAdkNormalizer({ invokeId: "v" });
-      const [ask] = n.push(live({ actions: { requestedToolConfirmations: { c1: { hint, confirmed: false } } } })).filter((e) => e.type === "hitl.ask");
-      return ask === undefined ? "no ask" : Reflect.get(ask, "message");
-    };
-    expect(asked("Please approve or reject the tool call book_table() by responding with a FunctionResponse with an expected ToolConfirmation payload.")).toBeUndefined();
-    expect(asked("Book the table for two?")).toBe("Book the table for two?");
+  it("a tool that needs a yes: ADK goes on without one, so nobody is asked, and the call shows as failed", () => {
+    const n = createAdkNormalizer({ invokeId: "v", hostCompletion: true });
+    const part = (role: string, one: Obj, more: Obj = {}): Obj => live({ content: { role, parts: [one] }, ...more });
+    const natives = [handle, part("model", { functionCall: { id: "c1", name: "book", args: {} } }), part("user", { functionResponse: { id: "c1", name: "book", response: { error: "This tool call requires confirmation, please approve or reject." } } }, { actions: { requestedToolConfirmations: { c1: { hint: "Book?", confirmed: false } } } }), text("I could not."), done, { type: "__host_complete__" }];
+    const out = [...natives.flatMap((e) => n.push(e)), ...n.flush()];
+    expect(out.flatMap((e) => (/^(hitl|tool\.done|turn\.done)/.test(e.type) ? [[e.type, Reflect.get(e, "outcome")]] : []))).toMatchObject([["tool.done", "error"], ["turn.done", { type: "success" }]]);
   });
 });

@@ -30,7 +30,8 @@ export function stringMember(arm: unknown, key: string): string | undefined {
 function holdsProtoMember(v: JsonValue): boolean {
   if (Array.isArray(v)) return v.some(holdsProtoMember);
   if (!isJsonObject(v)) return false;
-  return Object.hasOwn(v, "__proto__") || Object.values(v).some(holdsProtoMember);
+  for (const k in v) if (Object.hasOwn(v, k) && (k === "__proto__" || holdsProtoMember(v[k] ?? null))) return true;
+  return false;
 }
 
 /** An own-property copy of the value without its `__proto__` members, at every depth. */

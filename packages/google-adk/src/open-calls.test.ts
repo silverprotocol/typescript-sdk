@@ -47,6 +47,19 @@ describe("a call left to the caller", () => {
     expect(none).toMatchObject({ outcome: { type: "success" } });
   });
 
+  it("one that got a response is not named, whatever ADK says about more to come", () => {
+    const answered = (more: Obj, event: Obj = {}): Obj => ({ ...ev([]), ...event, content: { role: "user", parts: [{ functionResponse: { id: "c1", name: "pick", response: { status: "pending" }, ...more } }] } });
+    for (const native of [answered({}), answered({ willContinue: true }), answered({ willContinue: true, scheduling: "SILENT" }), answered({}, { partial: true })]) {
+      for (const end of [[], [text("Started.")]]) {
+        const alone = Reflect.get(Object(closeOf(drive([calls("c1"), native, ...end, COMPLETE]))), "outcome");
+        expect(alone, JSON.stringify(native)).not.toHaveProperty("openCalls");
+        const beside = Reflect.get(Object(closeOf(drive([calls("c1", "c2"), native, ...end, COMPLETE]))), "outcome");
+        expect(beside, JSON.stringify(native)).toMatchObject({ type: "paused", openCalls: [{ toolCallId: "c2" }] });
+        expect(Reflect.get(Object(beside), "openCalls")).toHaveLength(1);
+      }
+    }
+  });
+
   it("a call that a question is about is not named again, another one beside it is", () => {
     const alone = closeOf(drive([calls("c1"), approval, COMPLETE]));
     expect(alone).toMatchObject({ outcome: { type: "paused", asks: [{ toolCallId: "c1" }] } });
@@ -104,9 +117,31 @@ describe("the result that the app gave ADK for it", () => {
     expect(out.filter((e) => e.type === "tool.done")).toHaveLength(1);
   });
 
-  it("nothing is passed over in silence: a run that gives nothing, a wrong form, a kind of content nobody knows, a report nobody knows", () => {
+  it.each([
+    ["it ends", [COMPLETE], { type: "turn.done", outcome: { type: "success" } }],
+    ["the app stops it", [{ type: "__host_cancelled__" }], { type: "turn.abort", reason: "cancelled" }],
+    ["the app stops it, and its end follows", [{ type: "__host_cancelled__" }, COMPLETE], { type: "turn.abort", reason: "cancelled" }],
+    ["it is cut off", [], { type: "turn.abort", reason: "stream-truncated" }],
+    ["it fails", [{ type: "__host_error__", code: "E", message: "No." }], { type: "turn.error", code: "E" }],
+  ] as [string, Obj[], Obj][])("a run that gives no event: the results have a turn of their own when %s", (_how, end, close) => {
+    const out = drive([told({}), told({ toolCallId: "c2" }), told({}), ...end], "w");
+    expect(out.filter((e) => e.type === "turn.start")).toHaveLength(1);
+    expect(out.flatMap((e) => (e.type === "tool.done" ? [e.toolCallId] : []))).toEqual(["c1", "c2"]);
+    expect(closeOf(out)).toMatchObject(close);
+    expect(out.filter((e) => e.type === "ext.google.unparsed")).toEqual([]);
+    const { result, needsResync } = reduce([...drive([calls("c1", "c2"), COMPLETE]), ...out]);
+    expect(needsResync).toBe(false);
+    expect(result.messages.flatMap((m) => m.content).filter((b) => b.type === "tool-result")).toMatchObject([{ toolCallId: "c1" }, { toolCallId: "c2" }]);
+  });
+  it("a run without an event and without a result opens nothing, and what comes after such a turn has a turn of its own", () => {
+    for (const end of [[COMPLETE], [{ type: "__host_cancelled__" }], []]) expect(drive(end)).toEqual([]);
+    const out = drive([told({}), COMPLETE, told({}), text("Hi."), COMPLETE]);
+    expect(out.filter((e) => e.type === "turn.start")).toHaveLength(2);
+    expect(out.filter((e) => e.type === "tool.done")).toHaveLength(1);
+  });
+
+  it("nothing is passed over in silence: a wrong form, a kind of content nobody knows, a report nobody knows", () => {
     const signs = (natives: Obj[]) => drive(natives).filter((e) => e.type === "ext.google.unparsed" || e.type === "error");
-    expect(signs([told({ content: [{ type: "text", text: "A-WORD" }] })])).toMatchObject([{ unit: "event", reason: "unplaced", name: HOST_TOOL_RESULT }]);
     expect(signs([{ type: HOST_TOOL_RESULT, result: "A-WORD" }, ...next])).toMatchObject([{ type: "error", code: "malformed_host_report" }]);
     expect(signs([told({ content: [{ type: "hologram", x: "A-WORD" }] }), ...next])).toMatchObject([{ unit: "part", reason: "unknown", name: "hologram" }]);
     expect(signs([{ type: "__host_something_new__", note: "A-WORD" }, ...next])).toMatchObject([{ unit: "event", reason: "unknown", name: "__host_something_new__" }]);

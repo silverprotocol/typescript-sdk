@@ -5,7 +5,7 @@
  * package exports); index.ts is the only importer, and the tests call these
  * helpers directly.
  */
-import { addressWithoutLogin, JsonValue, type AgAuthConfig, withoutLogins } from "@silverprotocol/core";
+import { addressWithoutLogin, AgAuthConfig, JsonValue, withoutLogins } from "@silverprotocol/core";
 import { isJsonObject, stringMember } from "./json-guards.js";
 
 // ─── ADK AuthConfig → flat AgAuthConfig view (SPEC §8.0 item 12) ─────────────
@@ -63,8 +63,12 @@ function withoutAnyLogin(value: JsonValue): JsonValue {
 }
 
 /** Copy only the allowlisted members of `v` (camel or snake spelling), each
- *  either verbatim (`true`) or through its nested allowlist. */
+ *  either verbatim (`true`) or through its nested allowlist; and no login in an address of it. */
 export function pickAllowed(v: JsonValue | undefined, spec: AllowSpec): JsonValue | undefined {
+  const picked = pick(v, spec);
+  return picked === undefined ? undefined : withoutAnyLogin(picked); // once for all of it: a long address takes its time
+}
+function pick(v: JsonValue | undefined, spec: AllowSpec): JsonValue | undefined {
   if (!isJsonObject(v)) return undefined;
   const out: { [k: string]: JsonValue } = {};
   for (const [name, rule] of Object.entries(spec)) {
@@ -76,7 +80,7 @@ export function pickAllowed(v: JsonValue | undefined, spec: AllowSpec): JsonValu
       if (kept !== undefined) out[key] = kept;
     }
   }
-  return withoutAnyLogin(out);
+  return out;
 }
 
 const OAUTH2_ALLOW: AllowSpec = {
@@ -96,12 +100,12 @@ const SERVICE_ACCOUNT_ALLOW: AllowSpec = {
   useIdToken: true,
   audience: true,
   serviceAccountCredential: (v) =>
-    pickAllowed(v, { tokenUri: true, universeDomain: true }), // no secret, but no client's business: the account and its project
+    pick(v, { tokenUri: true, universeDomain: true }), // no secret, but no client's business: the account and its project
 };
 const AUTH_CREDENTIAL_ALLOW: AllowSpec = {
   authType: true,
-  oauth2: (v) => pickAllowed(v, OAUTH2_ALLOW),
-  serviceAccount: (v) => pickAllowed(v, SERVICE_ACCOUNT_ALLOW),
+  oauth2: (v) => pick(v, OAUTH2_ALLOW),
+  serviceAccount: (v) => pick(v, SERVICE_ACCOUNT_ALLOW),
 };
 // The security scheme, member by member: an OpenAPI 3.0 SecuritySchemeObject
 // (openapi-types 12.1.3 OpenAPIV3: http, apiKey, oauth2 and openIdConnect,
@@ -145,11 +149,11 @@ const AUTH_SCHEME_ALLOW: AllowSpec = {
   in: schemeString,
   // oauth2 (flows.password is the password-GRANT flow: a tokenUrl and scopes)
   flows: (v) =>
-    pickAllowed(v, {
-      implicit: (f) => pickAllowed(f, OAUTH2_FLOW_ALLOW),
-      password: (f) => pickAllowed(f, OAUTH2_FLOW_ALLOW),
-      clientCredentials: (f) => pickAllowed(f, OAUTH2_FLOW_ALLOW),
-      authorizationCode: (f) => pickAllowed(f, OAUTH2_FLOW_ALLOW),
+    pick(v, {
+      implicit: (f) => pick(f, OAUTH2_FLOW_ALLOW),
+      password: (f) => pick(f, OAUTH2_FLOW_ALLOW),
+      clientCredentials: (f) => pick(f, OAUTH2_FLOW_ALLOW),
+      authorizationCode: (f) => pick(f, OAUTH2_FLOW_ALLOW),
     }),
   // openIdConnect
   openIdConnectUrl: schemeString,
@@ -163,10 +167,10 @@ const AUTH_SCHEME_ALLOW: AllowSpec = {
   scopes: schemeScopes,
 };
 const AUTH_CONFIG_ALLOW: AllowSpec = {
-  authScheme: (v) => pickAllowed(v, AUTH_SCHEME_ALLOW),
+  authScheme: (v) => pick(v, AUTH_SCHEME_ALLOW),
   credentialKey: true,
-  rawAuthCredential: (v) => pickAllowed(v, AUTH_CREDENTIAL_ALLOW),
-  exchangedAuthCredential: (v) => pickAllowed(v, AUTH_CREDENTIAL_ALLOW),
+  rawAuthCredential: (v) => pick(v, AUTH_CREDENTIAL_ALLOW),
+  exchangedAuthCredential: (v) => pick(v, AUTH_CREDENTIAL_ALLOW),
 };
 
 // ─── shared state (state.delta) ──────────────────────────────────────────────
@@ -211,7 +215,7 @@ export function isAdkReservedStateKey(key: string): boolean {
 
 /** Whether `key` is one of ADK's OAuth-flow state keys. An entry under one is
  *  omitted whatever its value, from shared state and from every carry. */
-function isAdkOauthStateKey(key: string): boolean {
+export function isAdkOauthStateKey(key: string): boolean {
   return ADK_OAUTH_STATE_PREFIXES.some((p) => key.startsWith(p));
 }
 const AUTH_CREDENTIAL_TYPES: ReadonlySet<string> = new Set(["apiKey", "http", "oauth2", "openIdConnect", "serviceAccount"]);
@@ -359,6 +363,14 @@ function schemeHoldsLogin(o: { readonly [k: string]: unknown }): boolean {
   });
 }
 
+/** Whether a member at any depth has a name of ADK's OAuth flow. Every native is read for it, so it allocates nothing. */
+function holdsOauthEntry(v: JsonValue): boolean {
+  if (Array.isArray(v)) return v.some(holdsOauthEntry);
+  if (!isJsonObject(v)) return false;
+  for (const k in v) if (Object.hasOwn(v, k) && (isAdkOauthStateKey(k) || holdsOauthEntry(v[k] ?? null))) return true;
+  return false;
+}
+
 function copyWithoutOauthEntries(v: JsonValue): JsonValue {
   if (Array.isArray(v)) return v.map(copyWithoutOauthEntries);
   if (!isJsonObject(v)) return v;
@@ -376,7 +388,7 @@ function copyWithoutOauthEntries(v: JsonValue): JsonValue {
  *  leaves the entries out. So does shared state, where spec §8.0 item 28 (b) reaches
  *  an entry by its own name and not inside another entry's value (scrubStateMap). */
 export function withoutOauthEntries(native: JsonValue): JsonValue {
-  if (!holdsObject(native, (o) => Object.keys(o).some(isAdkOauthStateKey))) return native;
+  if (!holdsOauthEntry(native)) return native;
   const out = copyWithoutOauthEntries(native);
   if (!isJsonObject(native) || !isJsonObject(out)) return out;
   const { output, actions } = native;
@@ -473,8 +485,7 @@ export function changedOutputRendering(output: unknown): string | undefined {
   }
 }
 
-export function adkAuthConfigView(given: JsonValue): AgAuthConfig | undefined {
-  const native = withoutAnyLogin(given);
+export function adkAuthConfigView(native: JsonValue): AgAuthConfig | undefined {
   if (!isJsonObject(native)) return undefined;
   const authScheme = native["authScheme"];
   const scheme = stringMember(authScheme, "type");
@@ -505,7 +516,7 @@ export function adkAuthConfigView(given: JsonValue): AgAuthConfig | undefined {
   const oauth2 = isJsonObject(raw) ? raw["oauth2"] : undefined;
   const clientId = stringMember(oauth2, "clientId");
   const audience = stringMember(oauth2, "audience");
-  return {
+  const view = {
     scheme,
     ...(scopes !== undefined ? { scopes } : {}),
     ...(authorizationUrl !== undefined ? { authorizationUrl } : {}),
@@ -513,4 +524,5 @@ export function adkAuthConfigView(given: JsonValue): AgAuthConfig | undefined {
     ...(clientId !== undefined ? { clientId } : {}),
     ...(audience !== undefined ? { audience } : {}),
   };
+  return AgAuthConfig.parse(withoutAnyLogin(view));
 }

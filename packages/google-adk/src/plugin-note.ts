@@ -11,6 +11,10 @@ export const NOTE = "silverprotocol:note";
 /** The name under which ADK asks for a yes. */
 export const APPROVAL = "adk_request_confirmation";
 
+/** The entry of an event's `customMetadata` in which the plugin names the calls that wait for a person, among the results that the
+ *  event holds. ADK takes that off an event that holds another call's result too. No client gets the entry. */
+export const WAITING = "silverprotocol:waiting";
+
 export interface PluginNote {
   /** The arguments that the person approved, in place of the model's. */
   edited?: { readonly [k: string]: JsonValue };

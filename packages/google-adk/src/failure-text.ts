@@ -9,7 +9,7 @@
  * report a failure in a form of their own. What an app or a tool writes in words
  * and members of its own can't be recognised.
  */
-import { AgEvent, failureOf, isSealed, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED, type JsonValue, type PublicNativeOptions } from "@silverprotocol/core";
+import { addressWithoutLogin, AgEvent, failureOf, isSealed, publicErrorCode, publicErrorText, publicNative, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED, type JsonValue, type PublicNativeOptions, withoutLogins } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 
 type Obj = { readonly [k: string]: JsonValue };
@@ -93,7 +93,7 @@ export function withoutCopies(value: JsonValue, known: ReadonlyMap<string, strin
 const METADATA: ReadonlySet<string> = new Set(["_meta", "messageMetadata", "providerMetadata"]);
 const OF_EVERY_EVENT: ReadonlySet<string> = new Set(["type", "seq", "id", "turnId", "messageId", "parentId", "threadId"]);
 /** An event on its way out, without copies in what it carries as it came: the original in a `provider-raw` block, an event of
- *  this package's own, and the metadata. One place for all of them, so that no carried member is forgotten. */
+ *  this package's own, the metadata, and the token counts by kind that a message's metadata holds. One place for all of them, so that no carried member is forgotten. */
 export function withoutCarriedCopies(event: AgEvent, known: ReadonlyMap<string, string>): AgEvent {
   const whole: unknown = event;
   if (known.size === 0 || !isJsonObject(whole)) return event;
@@ -102,6 +102,7 @@ export function withoutCarriedCopies(event: AgEvent, known: ReadonlyMap<string, 
   const out = mapValues(whole, (value, key) => {
     if (value === undefined || key === undefined) return value;
     if (METADATA.has(key) || (isOwn && !OF_EVERY_EVENT.has(key))) return read(value, key);
+    if (key === "metadata" && event.type === "message.metadata") return mapValues(value, (v, k) => (v !== undefined && k === "usageDetails" ? read(v, k) : v));
     if (key !== "block" || event.type !== "content.block") return value;
     const isRaw = isJsonObject(value) && value["type"] === "provider-raw";
     return mapValues(value, (v, k) => (v !== undefined && k !== undefined && (METADATA.has(k) || (isRaw && k === "raw")) ? read(v, k) : v));
@@ -134,12 +135,22 @@ function mapValues(value: JsonValue, f: (v: JsonValue, key: string | undefined) 
 const BYTES: ReadonlySet<string> = new Set(["data", "blob"]);
 const ADDRESSES: ReadonlySet<string> = new Set(["uri", "url", "fileUri", "resourceUri"]);
 
+const LOGIN = /^([a-z][\w+.-]*:\/\/)[^\s/?#]*@/i;
+const textWithoutLogins = (text: string): string => String(withoutLogins(text));
+/** An address without a user name or a password. One at its beginning goes alone, and the rest of the address stays; for any
+ *  other, the rule that reads the addresses of a sign-in request says what stays. */
+function withoutLoginIn(address: string): string {
+  const rest = address.replace(LOGIN, "$1");
+  const read = addressWithoutLogin(rest);
+  return read === rest ? address.replace(LOGIN, "$1[removed]@") : read;
+}
+
 /** Every text in what a tool itself says about its failure, without known forms of keys. */
 function cleaned(value: JsonValue, key?: string): JsonValue {
   if (typeof value === "string") {
     if (key !== undefined && BYTES.has(key) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(value)) return value;
-    if (key !== undefined && ADDRESSES.has(key) && /^[a-z][\w+.-]*:\S+$/i.test(value)) return value.replace(/^([a-z][\w+.-]*:\/\/)[^\s/?#]*@/i, "$1[removed]@");
-    return publicErrorText(value);
+    if (key === undefined || !ADDRESSES.has(key)) return publicErrorText(value);
+    return /^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : publicErrorText(textWithoutLogins(value));
   }
   return mapValues(value, (v, k) => cleaned(v, k ?? key));
 }

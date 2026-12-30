@@ -29,6 +29,7 @@ import {
 } from "@silverprotocol/core";
 import { ADK_CONFIRMATION_PENDING_ERROR } from "./failure-text.js";
 import { createAdkNormalizer } from "./index.js";
+import { withNotice, withoutNotice, withUnshownNumbers } from "./not-all-shown.js";
 import { isJsonObject, isTooDeep, withoutProtoMembers } from "./json-guards.js";
 import { APPROVAL, CHOSEN, type ChosenSettings, holdsEdit, holdsNote, type NoteSealer, type PluginNote, type SealedSettings, sealChoice, writeNote } from "./plugin-note.js";
 
@@ -173,11 +174,15 @@ const WHY = {
   name: "the content goes in, and its name does not",
   member: "ADK has no place for this",
   setting: "the app does not let a sender choose this",
+  fixed: "this package can't set it for a run; set it on the agent",
   reason: "ADK does not tell the model why the user said no",
   denied: "the call was refused",
   failed: "a failed call has only its error",
   outcome: "outcome and isError disagree, and outcome was used",
 } as const;
+
+/** Blocks with a file in them: Gemini takes each by its media type. */
+const MEDIA: readonly string[] = ["image", "audio", "file", "document"];
 
 const SAY = {
   started: `${RESULT_UNKNOWN} It was not run again. Check before you call the tool again.`,
@@ -186,6 +191,7 @@ const SAY = {
   /** The same, for a question that is put again. */
   closed: "Written by the server, not by a person. The call had its yes, but the server stopped before it ran, so the person is asked again.",
   denied: "The user declined.",
+  empty: "The user left the answer empty.",
   /** ADK's own words for a call that got a no (tools/tool_confirmation.js). */
   rejected: "This tool call is rejected.",
 } as const;
@@ -238,7 +244,7 @@ function readEvents(pause: AdkPause): Obj[] {
   const events: unknown = isJsonObject(pause) ? Reflect.get(pause, "events") : undefined;
   if (!Array.isArray(events)) return [];
   return events.flatMap((raw: unknown): Obj[] => {
-    const event = toJsonValue(raw);
+    const event = toJsonValue(withUnshownNumbers(raw, APPROVAL));
     return isJsonObject(event) && event["partial"] !== true ? [event] : [];
   });
 }
@@ -458,7 +464,7 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
       const block = isJsonObject(raw) ? raw : {};
       const source = isJsonObject(block["source"]) ? block["source"] : {};
       if (block["type"] === "text" && typeof block["text"] === "string") return [{ text: block["text"] }];
-      if (["image", "audio", "file"].includes(textOf(block["type"]))) {
+      if (MEDIA.includes(textOf(block["type"]))) {
         const { type, data, url, mediaType } = source;
         const isTaken = typeof mediaType === "string" && type === "base64" ? typeof data === "string" : type === "url" && typeof url === "string" && mayLink(url);
         if (isTaken) for (const member of ["filename", "title"]) if (typeof block[member] === "string") notApplied.push({ path: [...at, i, member], reason: WHY.name });
@@ -644,8 +650,8 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
       // its own: a resumed one doesn't read it. Only one text can.
       if (words !== undefined || open.some((other) => other !== one && other.call.invocationId === invocationId)) return refuse("not-offered");
       const said = yes?.reply ?? SAY.denied;
-      words = typeof said === "string" ? said : JSON.stringify(said);
-      if (words === "") return refuse("reply-not-applicable");
+      // ADK leaves an empty text out and tells the model something of its own in the user's name instead.
+      words = said === "" ? SAY.empty : typeof said === "string" ? said : JSON.stringify(said);
       const answered: AdkSessionEvent = { invocationId: one.call.invocationId, author: "user", content: { role: "user", parts: [respond(one.call.id, QUESTION, { result: said })] } };
       append.push(answered);
       told.push(answered);
@@ -689,13 +695,14 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
 
   return {
     support: {
-      kinds: ["text", "image", "audio", "file"],
-      members: ["content"],
+      kinds: ["start", "send", "stop"],
+      members: ["messages", "answers", "results", "run"],
+      contentTypes: ["text", ...MEDIA],
       settings: [...(models.length > 0 ? ["model"] : []), ...(efforts.length > 0 ? ["reasoning"] : [])],
       editedInput: sealer !== undefined && editFits !== undefined,
       messageBesideAnswers: sealer !== undefined,
       // The question stays open. In the step that brings the answer, the model doesn't see what was said in between.
-      messageEndsAsk: true,
+      messageEndsAsk: false,
       takesBackMessage: false,
       tellsRunning: false,
       tellsRead: false,
@@ -712,17 +719,18 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
       const effort = reasoning?.mode === "enabled" ? efforts.find((known) => known === reasoning.effort) : undefined;
       const chosen: ChosenSettings = { ...(models.some((known) => known === model) ? { model } : {}), ...(effort !== undefined ? { effort } : {}) };
       const isUsed = (member: string): boolean => (member === "model" && chosen.model !== undefined) || (member === "reasoning" && effort !== undefined);
-      const notApplied = Object.entries(run ?? {}).flatMap(([member, value]): AgInputLeftOut[] => (value === undefined || isUsed(member) ? [] : [{ path: ["run", member], reason: WHY.setting }]));
-      if (effort !== undefined && reasoning?.budgetTokens !== undefined) notApplied.push({ path: ["run", "reasoning", "budgetTokens"], reason: WHY.setting });
+      const canBeOpened = (member: string): boolean => member === "model" || (member === "reasoning" && reasoning?.mode === "enabled" && reasoning.effort !== undefined);
+      const notApplied = Object.entries(run ?? {}).flatMap(([member, value]): AgInputLeftOut[] => (value === undefined || isUsed(member) ? [] : [{ path: ["run", member], reason: canBeOpened(member) ? WHY.setting : WHY.fixed }]));
+      if (effort !== undefined && reasoning?.budgetTokens !== undefined) notApplied.push({ path: ["run", "reasoning", "budgetTokens"], reason: WHY.fixed });
       if (sealer === undefined || Object.keys(chosen).length === 0) return { native: {}, notApplied, report: [] };
       return { native: { runConfig: { [CHOSEN]: sealChoice({ ...chosen, ...(setup.settingsFor !== undefined ? { agents: [...setup.settingsFor] } : {}) }, sealer) } }, notApplied, report: [] };
     },
-    openAsks: (pause) => openOf(pause, clientTools, sealer !== undefined).filter(({ how }) => how !== "refused").map(asPending),
+    openAsks: (pause) => openOf(pause, clientTools, sealer !== undefined).filter(({ how }) => how !== "refused").map((one) => ({ ...asPending(one), ...aboutCall(one) })),
     askAgain(pause, keys) {
       const open = openOf(pause, clientTools, sealer !== undefined).filter(({ how }) => how !== "refused");
       // Two calls with one id: ADK could not tell which of them a new question means.
       // Core knows its own questions by their id, which is ADK's id for the request.
-      const known = toCheck(open).map((pending, i) => ({ ...pending, ...(open[i] !== undefined && isAgain(open[i].call) ? { ask: { ...pending.ask, askId: open[i].call.id } } : {}), ...((open[i]?.calls ?? 1) > 1 ? { unclear: true as const } : {}) }));
+      const known = toCheck(open).map(withOwnWords).map((pending, i) => ({ ...pending, ...(open[i] !== undefined && isAgain(open[i].call) ? { ask: { ...pending.ask, askId: open[i].call.id } } : {}), ...((open[i]?.calls ?? 1) > 1 ? { unclear: true as const } : {}) }));
       const asks = askedAgain(known, keys, () => true, ({ key }) => open.find((one) => one.key === key)?.waiting?.name); // the yes stands in ADK's session
       const append: AdkAskedAgain["append"] = [];
       const report: JsonValue[] = [];
@@ -742,7 +750,7 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
           ...(textOf(event["branch"]) !== "" ? { branch: textOf(event["branch"]) } : {}),
           ...(textOf(event["isolationScope"]) !== "" ? { isolationScope: textOf(event["isolationScope"]) } : {}),
           longRunningToolIds: [ask.askId],
-          content: { role: "user", parts: [{ functionCall: { id: ask.askId, name: APPROVAL, args: isSaved ? args : withMessage(args, ask.message ?? "") } }] },
+          content: { role: "user", parts: [{ functionCall: { id: ask.askId, name: APPROVAL, args: isSaved ? args : withMessage(args, one.ask.message !== withoutNotice(one.ask.message) ? withNotice(ask.message) : (ask.message ?? "")) } }] },
         };
         // The new question first: if the server stops between the two, the call is still marked and can be asked again.
         if (!isSaved) append.push(question);
@@ -764,6 +772,21 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
   };
 }
 
+/** A question with its own words alone. Asked again, it gets the sentence on what can't be shown anew, at its end. */
+const withOwnWords = (pending: AgPendingAsk): AgPendingAsk => {
+  const { message, ...ask } = pending.ask;
+  const own = withoutNotice(message);
+  return { ...pending, ask: { ...ask, ...(own !== undefined ? { message: own } : {}) } };
+};
+/** The call that a question is about, for the app: ADK's request for an approval has it with the arguments that the model wrote. A
+ *  sign-in's stays out, since its arguments can hold credentials; the other questions are about none. */
+function aboutCall({ how, call, waiting }: Open): Pick<AgPendingAsk, "toolCall"> {
+  if (how === "client") return { toolCall: { name: call.name, input: call.args } };
+  if (waiting === undefined || (how !== "approval" && how !== "ran")) return {};
+  const original = call.args["originalFunctionCall"];
+  const input = isJsonObject(original) ? original["args"] : undefined;
+  return { toolCall: { name: waiting.name, ...(input !== undefined ? { input } : {}) } };
+}
 const asPending = ({ ask, key, call, runBy, unclear, mayHaveRun }: Open): AgPendingAsk => ({ ask, key, pause: call.invocationId, ...(runBy !== undefined ? { runBy } : {}), ...(unclear !== undefined ? { unclear } : {}), ...(mayHaveRun !== undefined ? { mayHaveRun } : {}) });
 
 /** The open questions for core's checks. ADK can ask more than once about one call, each time under an id of its own. Core

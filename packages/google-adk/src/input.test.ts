@@ -119,6 +119,8 @@ for (const resumable of [false, true])
       expect(questions.map(({ ask }) => ask)).toEqual(a.asked);
       expect(open.flatMap(({ ask, runBy }) => (runBy === "client" ? [[ask.toolCallId, ask.kind]] : []))).toEqual([["p1", "form"]]);
       expect(new Set(open.map(({ key }) => key)).size).toBe(3);
+      expect(open.map(({ toolCall }) => toolCall)).toEqual(expect.arrayContaining([{ name: "pay", input: { amount: 1 } }, { name: "pay", input: { amount: 2 } }, { name: "pick", input: {} }]));
+      expect((await a.check([])).missing.some((one) => "toolCall" in one)).toBe(false); // that list can go on to a client
       // A key names its request by ids, also when the session comes back from a store.
       for (const { ask, key } of open) expect(key).toContain(requestOf(ask));
       const stored = { events: JSON.parse(JSON.stringify(events)) as unknown[] };
@@ -304,13 +306,14 @@ describe("ADK's input tool", () => {
   const question = [call("q1", "adk_request_input", { message: "Which size?" })];
 
   it("takes its answer as a text that starts a run of its own, on a resumable runner too", async () => {
-    for (const resumable of [false, true]) for (const [answer, text] of [[{ status: "resolved", reply: "Large" }, "Large"], [{ status: "declined" }, "The user declined."]] as const) {
+    for (const resumable of [false, true]) for (const [answer, text] of [[{ status: "resolved", reply: "Large" }, "Large"], [{ status: "declined" }, "The user declined."], [{ status: "resolved", reply: "" }, "The user left the answer empty."]] as const) {
       const a = await app(question, { resumable });
       expect((await a.open()).map(({ ask }) => ask)).toEqual(a.asked);
+      expect((await a.open()).some((one) => "toolCall" in one)).toBe(false);
       await a.answer([{ answers: [{ askId: "q1", ...answer }] }]);
       expect(a.seen.at(-1)).toEqual(["Go.", text]);
       expect(await a.open()).toEqual([]);
-      expect(a.card("q1")).toMatchObject({ outcome: "ok", content: [{ type: "text", text }] }); // no longer open for the client
+      expect(a.card("q1")).toMatchObject({ outcome: "ok", ...("reply" in answer && answer.reply === "" ? {} : { content: [{ type: "text", text }] }) }); // no longer open for the client
       expect(adk.getPendingUserInputRequests((await a.session()).events)).toEqual([]);
     }
     // Beside another open question there is still no way: ADK takes one of them for a run.
@@ -388,6 +391,17 @@ describe("messages and settings", () => {
     expect(input.messages([{ id: "m2", role: "user", content: [link] }])).toMatchObject({ native: [], ids: [] });
   });
 
+  it("a document goes in like a file, and its title is named as left out", () => {
+    const pdf = { type: "document", title: "Report", source: { type: "base64", mediaType: "application/pdf", data: "AA==" } } as const;
+    const got = input.messages([{ id: "m1", role: "user", content: [pdf] }]);
+    expect(got.native).toEqual([{ role: "user", parts: [{ inlineData: { mimeType: "application/pdf", data: "AA==" } }] }]);
+    expect(got.notApplied.map(({ path }) => path.join("."))).toEqual(["messages.0.content.0.title"]);
+    expect(input.support).toMatchObject({ kinds: ["start", "send", "stop"], members: ["messages", "answers", "results", "run"], contentTypes: ["text", "image", "audio", "file", "document"], messageEndsAsk: false });
+    const linked = { type: "document", source: link.source } as const;
+    expect(input.messages([{ id: "m2", role: "user", content: [linked] }])).toMatchObject({ native: [], notApplied: [{ path: ["messages", 0, "content", 0], reason: "the app does not let links of a sender go to the model" }, {}] });
+    expect(createAdkInput({ allowLink: () => true }).messages([{ id: "m2", role: "user", content: [linked] }]).native[0]?.parts).toEqual([{ fileData: { fileUri: "https://example.org/a.pdf", mimeType: "application/pdf" } }]);
+  });
+
   it("a message of another role is refused, and the error repeats nothing of the input", () => {
     for (const role of ["assistant", "tool", "system"] as const) {
       let error: unknown;
@@ -403,7 +417,10 @@ describe("messages and settings", () => {
   });
 
   it("no setting of a run is taken from an input, and a stop is the app's", () => {
-    expect(input.settings({ model: "m", temperature: 1 })).toMatchObject({ native: {}, notApplied: [{ path: ["run", "model"] }, { path: ["run", "temperature"] }] });
+    const [open, fixed] = ["the app does not let a sender choose this", "this package can't set it for a run; set it on the agent"];
+    expect(input.settings({ model: "m", temperature: 1 })).toMatchObject({ native: {}, notApplied: [{ path: ["run", "model"], reason: open }, { path: ["run", "temperature"], reason: fixed }] });
+    expect(input.settings({ reasoning: { mode: "enabled", effort: "high" } }).notApplied).toEqual([{ path: ["run", "reasoning"], reason: open }]);
+    expect(input.settings({ reasoning: { mode: "disabled" } }).notApplied).toEqual([{ path: ["run", "reasoning"], reason: fixed }]);
     expect(input.stop().native).toEqual({ abort: "abortSignal" });
   });
 });
