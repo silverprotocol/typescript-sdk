@@ -189,8 +189,10 @@ function system(frame: Json): Json {
   switch (frame["subtype"]) {
     // Older versions report a subagent whose request failed as a task that ended well.
     case "task_progress":
-    case "task_notification":
       return cleanedIn(frame, "summary", "failure");
+    case "task_notification":
+      // The files that the task gave by reference: as in the result of a tool, only one that worked keeps the addresses as they came.
+      return frame["status"] === "completed" ? cleanedIn(frame, "summary", "failure") : cleanedIn(frame, "summary", "failure", "resource_links");
     case "local_command_output":
       return changed(frame, { content: (v) => (cleaned(v)) });
     case "task_updated":

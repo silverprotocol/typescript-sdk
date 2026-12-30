@@ -106,3 +106,20 @@ describe("a command that the service ran", () => {
     expect(out).toContain(HOST);
   });
 });
+describe("a key in the result of a call that ran at the provider", () => {
+  const FAILS: Json[] = [{ error_code: "unavailable" }, { return_code: 1 }];
+  // Made up, and put together here so that no scan takes them for real ones.
+  const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+  const KEYS = [`sk-ant-api03-${LETTERS}0123456789ABCD`, `AIzaSyA0123456789${LETTERS.slice(0, 22)}`, `sk-ant-api03-${LETTERS}0123456789ABCD==`];
+  it.each([...NAMES, "encrypted_password", "encryptedApiKey"])("does not go out, case %#", (name) => {
+    for (const before of ["", "login failed for "]) for (const key of KEYS) for (const more of FAILS) {
+      const type = "error_code" in more ? "code_execution_tool_result_error" : "encrypted_code_execution_result";
+      const value = `${before}${key}`;
+      const block = { type: "code_execution_tool_result", content: { type, ...more, [name]: value, list: [{ [name]: value }], deep: { [name]: { text: value, [name]: [value] } } } };
+      for (const mode of ["whole", "streamed", "in a subagent"]) for (const o of options(LINE === "1.0" ? [{}, { carryErrorText: true }] : [{}])) expect(JSON.stringify(run("server_tool_use", "code_execution", block, mode, o)), `${name}, ${mode}: ${value}`).not.toContain(key.replace(/=+$/, ""));
+    }
+  });
+  it("does not go out either where the words of a failure stay", () => {
+    for (const name of NAMES) for (const key of KEYS) for (const o of options(LINE === "1.0" ? [{}, { carryErrorText: true }] : [{}])) expect(JSON.stringify(run("server_tool_use", "web_fetch", { type: "web_fetch_tool_result", is_error: true, content: [{ type: "document", [name]: key }] }, "whole", o)), name).not.toContain(key.replace(/=+$/, ""));
+  });
+});

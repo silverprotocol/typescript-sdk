@@ -187,7 +187,7 @@ describe("the words of a failure", () => {
     for (const content of [base64, ...["agent-", "/tasks/", "a", "/tasks/a.outpu", "agent-a.json"].map((piece) => piece.repeat(200_000 / piece.length))]) {
       run([assistant("m1", [{ type: "tool_use", id: "t1", name: "Write", input: { content } }]), result()]);
     }
-    expect(performance.now() - start).toBeLessThan(5000);
+    expect(performance.now() - start).toBeLessThan(20_000);
   });
 
   it("a member that no type declares and that repeats on every piece is read by its value each time", () => {

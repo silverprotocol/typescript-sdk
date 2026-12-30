@@ -327,6 +327,10 @@ it is then the same, but the request is another one.
 - **Before it runs, compare its tool and arguments with what the user was shown.** Take what
   will run from the saved call, not from the card. If they differ, and the user did not edit
   them, ask again.
+- **A card can show less than what the tool gets:** sometimes `[MaxDepth]` stands in place of a
+  part, sometimes there is no sign. No event and no question says so. So before a yes, let the
+  person see the arguments from the saved call, or from your `canUseTool`. If your app can't show
+  them, say no.
 - **Remove the open request from your store before the call runs,** in one step that only
   one server can win. Otherwise the same yes can run the call twice, for example after a
   restart. If the server stops after that step, the yes is used up, and your app can't tell
