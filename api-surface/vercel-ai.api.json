@@ -45,7 +45,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface VercelInputSetup<Model = unknown> {\n    clientTools?: readonly string[];\n    resultFiles?: \"file\" | \"file-data\";\n    checkEdit?: (toolName: string, input: JsonValue) => unknown;\n    grantModes?: boolean;\n    steering?: boolean;\n    model?: (name: string) => Model | undefined;\n    reasoning?: boolean;\n}"
+      "export interface VercelInputSetup<Model = unknown> {\n    clientTools?: readonly string[];\n    allowLink?: (url: string) => boolean;\n    resultFiles?: \"file\" | \"file-data\";\n    checkEdit?: (toolName: string, input: JsonValue) => unknown;\n    grantModes?: boolean;\n    steering?: boolean;\n    model?: (name: string) => Model | undefined;\n    reasoning?: boolean;\n    temperature?: boolean;\n    topP?: boolean;\n    maxTokens?: number;\n    stopSequences?: boolean;\n    toolChoice?: boolean;\n    toolChoiceNames?: readonly string[];\n}"
     ]
   },
   "VercelNormalizerOptions": {

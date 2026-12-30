@@ -262,16 +262,35 @@ export function unreadable(native: JsonValue, carryErrorText: boolean, limit?: R
  * and stays, also a `signature` of anything else.
  */
 export function withoutSignedRequests(v: JsonValue): JsonValue {
-  if (Array.isArray(v)) return v.map(withoutSignedRequests);
+  // What holds none, and that is nearly everything, comes back as it is: large data is not copied for it.
+  if (Array.isArray(v)) {
+    let out: JsonValue[] | undefined;
+    for (let i = 0; i < v.length; i++) {
+      const one = withoutSignedRequests(v[i]!);
+      if (one !== v[i]) (out ??= [...v])[i] = one;
+    }
+    return out ?? v;
+  }
   if (!isObj(v)) return v;
   const { type } = v;
+  const isRequest = type === "tool-approval-request";
   const toolPart = typeof type === "string" && (type.startsWith("tool-") || type === "dynamic-tool");
-  return Object.fromEntries(Object.entries(v).flatMap(([k, x]) => {
-    if (type === "tool-approval-request" && k === "signature") return [];
-    if (toolPart && k === "approval" && isObj(x) && typeof x["id"] === "string") {
-      const { signature: _signature, ...approval } = x;
-      return [[k, withoutSignedRequests(approval)]];
+  let now: Map<string, JsonValue | undefined> | undefined; // what is another now; `undefined` is gone
+  for (const k of Object.keys(v)) {
+    const x = v[k]!;
+    let rest = x;
+    if (isRequest && k === "signature") {
+      (now ??= new Map()).set(k, undefined);
+      continue;
     }
-    return [[k, withoutSignedRequests(x)]];
-  }));
+    if (toolPart && k === "approval" && isObj(x) && typeof x["id"] === "string" && Object.hasOwn(x, "signature")) {
+      const { signature: _signature, ...approval } = x;
+      rest = approval;
+    }
+    const one = withoutSignedRequests(rest);
+    if (one !== x) (now ??= new Map()).set(k, one);
+  }
+  if (now === undefined) return v;
+  const others = now;
+  return Object.fromEntries(Object.entries(v).flatMap(([k, x]) => (!others.has(k) ? [[k, x]] : others.get(k) === undefined ? [] : [[k, others.get(k)!]])));
 }

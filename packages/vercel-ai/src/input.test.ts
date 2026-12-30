@@ -593,6 +593,85 @@ describe("a user's message", () => {
     const { native, notApplied } = input.messages([user(text, file({ type: "url", url: "https://x.example/" }), file({ type: "file", fileId: "f" }), file({ type: "base64", mediaType: "image/png", data: "https://x.example/" }))]);
     expect(native).toEqual([{ role: "user", content: [text] }]);
     expect(notApplied.map(({ path }) => path)).toEqual([1, 2, 3].map((i) => ["messages", 0, "content", i]));
+    expect(notApplied.map(({ reason }) => /by its id/.test(reason))).toEqual([false, true, false]);
+  });
+
+  describe("a link", () => {
+    const at = (url: string, more: object = {}, type = "image") => user({ type, source: { type: "url", url, ...more } } as never);
+    const read = (message: ReturnType<typeof user>, allowLink?: unknown) => {
+      const { native, notApplied } = createVercelInput((allowLink === undefined ? {} : { allowLink }) as never).messages([message]);
+      return native.length > 0 ? native[0]!.content : notApplied[0]!.reason;
+    };
+    const url = "https://x.example/a.png";
+    it("goes to the model only if the app allows this one", () => {
+      const asked: string[] = [];
+      const allow = (one: string) => (asked.push(one), one.startsWith("https://x.example/"));
+      expect(read(at(url, { mediaType: "image/png" }), allow)).toEqual([{ type: "file", data: url, mediaType: "image/png" }]);
+      expect(read(at("https://y.example/a.png"), allow)).toBe("The app doesn't allow this link.");
+      expect(asked).toEqual([url, "https://y.example/a.png"]);
+      for (const no of [undefined, () => false, () => "yes", () => undefined, async () => true, () => { throw new Error("no"); }]) expect(read(at(url), no)).toBe("The app doesn't allow this link.");
+    });
+    it("is an http address without a name or password; the app isn't asked about others", () => {
+      const allow = vi.fn(() => true);
+      for (const bad of ["file:///etc/hosts", "data:image/png;base64,iVBORw0KGgo=", "ftp://x.example/a", "//x.example/a", "a.png", "", "https://me@x.example/a", "https://me:word@x.example/a", "https://x.example/open?to=https://me:word@y.example/a"]) expect(read(at(bad), allow)).toBe("The app doesn't allow this link.");
+      expect(allow).not.toHaveBeenCalled();
+    });
+    it("is asked about in its plain form, and goes on in that form", () => {
+      for (const [written, plain] of [["https://x.example", "https://x.example/"], ["HTTPS://X.example/b/../a", "https://x.example/a"], ["https://x.example/a b", "https://x.example/a%20b"], ["http://2130706433/a", "http://127.0.0.1/a"], ["https://x.example\\@y.example/a", "https://x.example/@y.example/a"]] as const) {
+        const allow = vi.fn((_: string) => true);
+        expect(read(at(written), allow)).toEqual([{ type: "file", data: plain, mediaType: "image/*" }]);
+        expect(allow.mock.calls).toEqual([[plain]]);
+      }
+    });
+    it("needs a media type, except for a picture; a document's title is its file name", () => {
+      const allow = () => true;
+      expect(read(at(url), allow)).toEqual([{ type: "file", data: url, mediaType: "image/*" }]);
+      expect(read(at(url, {}, "document"), allow)).toBe("A link to a file needs its media type.");
+      expect(read(user({ type: "document", title: "Plan", source: { type: "url", url, mediaType: "application/pdf" } } as never), allow)).toEqual([{ type: "file", data: url, mediaType: "application/pdf", filename: "Plan" }]);
+    });
+    it("never goes in with the result of a client's tool", async () => {
+      const { stored } = await paused([call("c", "pick")]);
+      const by = createVercelInput({ clientTools: ["pick"], resultFiles: "file", allowLink: () => true });
+      const { native, notApplied } = by.answers({ messages: stored }, [{ results: [{ toolCallId: "c", content: [{ type: "text", text: "a" }, { type: "image", source: { type: "url", url } }] }] }], NOTHING);
+      expect(JSON.stringify(native)).not.toContain(url);
+      expect(notApplied).toHaveLength(1);
+    });
+  });
+
+  it("an open question names its tool, with the arguments that the model wrote", async () => {
+    const model = { n: 1 };
+    const { stored, asks } = await paused([call("c", "pay", model)]);
+    expect(input.openAsks({ messages: stored })).toMatchObject([{ toolCall: { name: "pay", input: model } }]);
+    (input.openAsks({ messages: stored })[0] as unknown as { toolCall: { input: { n: number } } }).toolCall.input.n = 5; // a copy
+    expect(input.openAsks({ messages: stored })).toMatchObject([{ toolCall: { input: model } }]);
+    // What an app can give to a client, the list of what is missing, has none of it: from `check()`, and on the error.
+    const { missing } = input.check({ messages: stored }, [], NOTHING);
+    const thrown = (() => {
+      try {
+        return input.answers({ messages: stored }, [], NOTHING);
+      } catch (error) {
+        return error;
+      }
+    })() as AgInputRefusedError;
+    for (const list of [missing, thrown.missing]) {
+      expect(list).toMatchObject([{ ask: { askId: asks[0]!.askId } }]);
+      expect(list[0]).not.toHaveProperty("toolCall");
+    }
+    // With arguments that a person has changed, the model's are gone from the stored messages.
+    const { native } = input.answers({ messages: stored }, [yes(asks[0]!.askId, { reply: { n: 2 } })], NOTHING);
+    const [open] = input.openAsks({ messages: native.messages }) as unknown as [{ mayHaveRun?: boolean; toolCall: object }];
+    expect([open.mayHaveRun, open.toolCall]).toEqual([true, { name: "pay" }]);
+    const odd = { role: "assistant", content: [{ type: "tool-call", toolCallId: "c", toolName: "pay", input: { at: () => 1 } }] };
+    expect(input.openAsks({ messages: [odd] })).toMatchObject([{ toolCall: { name: "pay" } }]);
+  });
+
+  it("a document without a file name goes in under its title", () => {
+    const source = { type: "base64" as const, mediaType: "application/pdf", data: "JVBERi0xLjQ=" };
+    const nameOf = (block: object) => (input.messages([user(block as never)]).native[0]!.content[0] as { filename?: string }).filename;
+    expect(nameOf({ type: "document", source, title: "The plan" })).toBe("The plan");
+    expect(nameOf({ type: "document", source, title: "" })).toBeUndefined();
+    expect(nameOf({ type: "document", source })).toBeUndefined();
+    expect(nameOf({ type: "file", source, filename: "a.pdf" })).toBe("a.pdf");
   });
 
   it("another role is refused, and nothing of the others goes in", () => {
@@ -603,12 +682,64 @@ describe("a user's message", () => {
 describe("settings", () => {
   it("go under the SDK's names; what the setup doesn't offer is named", () => {
     const wished = { model: "big", temperature: 0.5, topP: 0.9, maxTokens: 9, stopSequences: ["."], toolChoice: { type: "tool" as const, name: "pay" }, reasoning: { mode: "enabled" as const, effort: "high" }, system: "x" };
-    const all = createVercelInput({ model: (name) => ({ name }), reasoning: true }).settings(wished);
+    const open = { model: (name: string) => ({ name }), reasoning: true, temperature: true, topP: true, maxTokens: 9, stopSequences: true, toolChoiceNames: ["pay"] };
+    const all = createVercelInput(open).settings(wished);
     expect(all.native).toEqual({ model: { name: "big" }, temperature: 0.5, topP: 0.9, maxOutputTokens: 9, stopSequences: ["."], toolChoice: { type: "tool", toolName: "pay" }, reasoning: "high" });
     expect(all.notApplied.map(({ path }) => path.join("."))).toEqual(["run.system"]);
-    const none = createVercelInput().settings(wished);
-    expect(none.native).not.toHaveProperty("model");
-    expect(none.notApplied.map(({ path }) => path.join("."))).toEqual(["run.system", "run.model", "run.reasoning.mode", "run.reasoning.effort"]);
+    expect(createVercelInput(open).support.settings).toEqual(["model", "temperature", "topP", "maxTokens", "stopSequences", "toolChoice", "reasoning"]);
+  });
+
+  describe("of a sender are closed unless the app opens them", () => {
+    const wished = { temperature: 0, topP: 1, maxTokens: 9, stopSequences: ["."], toolChoice: "none" as const };
+    const paths = (setup: object, run: object = wished) => createVercelInput(setup).settings(run).notApplied.map(({ path }) => path[1]);
+
+    it("nothing is applied without a setup, and everything is named", () => {
+      const all = { ...wished, model: "big", reasoning: { mode: "enabled" as const, effort: "high" } };
+      for (const setup of [undefined, {}]) {
+        const { native, notApplied } = createVercelInput(setup).settings(all);
+        expect(native).toEqual({});
+        expect(notApplied.map(({ path }) => path.join(".")).sort()).toEqual(["run.maxTokens", "run.model", "run.reasoning.effort", "run.reasoning.mode", "run.stopSequences", "run.temperature", "run.toolChoice", "run.topP"]);
+        expect(createVercelInput(setup).support.settings).toEqual([]);
+      }
+    });
+    it.each<[keyof typeof wished, unknown, object]>([
+      ["temperature", true, { temperature: 0 }],
+      ["topP", true, { topP: 1 }],
+      ["maxTokens", 9, { maxOutputTokens: 9 }],
+      ["stopSequences", true, { stopSequences: ["."] }],
+      ["toolChoice", true, { toolChoice: "none" }],
+    ])("%s alone, once it is open", (name, value, native) => {
+      const input = createVercelInput({ [name]: value });
+      expect(input.settings(wished).native).toEqual(native);
+      expect(paths({ [name]: value })).toEqual(Object.keys(wished).filter((it) => it !== name));
+      expect(input.support.settings).toEqual([name]);
+    });
+    it("a tool that the sender names needs its name in the list, and the list opens no other choice", () => {
+      const native = (setup: object, toolChoice: object | string) => createVercelInput(setup).settings({ toolChoice } as never).native;
+      const pay = { type: "tool", name: "pay" };
+      expect(native({ toolChoice: true }, pay)).toEqual({});
+      expect(paths({ toolChoice: true }, { toolChoice: pay })).toEqual(["toolChoice"]);
+      for (const toolChoice of [true, false]) {
+        expect(native({ toolChoice, toolChoiceNames: ["pay"] }, pay)).toEqual({ toolChoice: { type: "tool", toolName: "pay" } });
+        expect(native({ toolChoice, toolChoiceNames: ["pay"] }, { type: "tool", name: "wipe" })).toEqual({});
+      }
+      for (const word of ["auto", "none", "required"]) {
+        expect(native({ toolChoice: true }, word)).toEqual({ toolChoice: word });
+        expect(native({ toolChoiceNames: ["pay", word] }, word)).toEqual({});
+      }
+      for (const odd of ["pay", { pay: true }, true, null, [7]]) expect(native({ toolChoice: true, toolChoiceNames: odd }, pay)).toEqual({});
+      expect(createVercelInput({ toolChoiceNames: ["pay"] }).support.settings).toEqual(["toolChoice"]);
+    });
+    it("more tokens than the app allows are left out, not cut down", () => {
+      for (const maxTokens of [10, 0, -1, 1.5, Number.MAX_SAFE_INTEGER]) {
+        expect(createVercelInput({ maxTokens: 9 }).settings({ maxTokens }).native).toEqual({});
+        expect(paths({ maxTokens: 9 }, { maxTokens })).toEqual(["maxTokens"]);
+      }
+    });
+    it("what is no switch and no number opens nothing", () => {
+      for (const odd of ["true", 1, {}, null, false]) expect(createVercelInput({ temperature: odd, topP: odd, stopSequences: odd, toolChoice: odd } as never).settings({ ...wished, maxTokens: undefined }).native).toEqual({});
+      for (const odd of ["9", true, Number.NaN, -9, 9.5, Infinity, null]) expect(createVercelInput({ maxTokens: odd } as never).settings({ maxTokens: 1 }).native).toEqual({});
+    });
   });
 });
 

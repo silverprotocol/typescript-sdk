@@ -144,6 +144,10 @@ const answers = { role: "tool" as const, content: asks.map((ask) => ({
 streamText({ model, tools, messages: [...storedMessages, answers] }); // a new normalizer for this run
 ```
 
+- **A question can say "Not all details of this call can be shown. If you say yes, it runs with those
+  too."** at the end of its `message`: live, on the paused turn, in `openAsks()`, and when it is asked
+  again. Then the call has arguments that this package can't pass on to clients. So show the `message`
+  with each question, and not only the call. Your server has all of them, in the SDK's own messages.
 - **Keep the AI SDK's own messages after every run,** also without an approval:
   `await result.responseMessages` with ai 7, `(await result.response).messages` with ai 6.
   With ai 7, the second one holds only the run's last step. Earlier tool calls and results
@@ -218,7 +222,9 @@ async function connect(
   its result already got another one; the second is left out.
 - **`duringRun: true` tells clients that the answer is taken while the run goes on.** Leave it out
   if your app takes the answer only after the run has paused. If such a question comes before the
-  run's first part, the run goes on in the question's turn.
+  run's first part, the run goes on in the question's turn. A client finds such a question in
+  [`reducer.liveAsks`](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#consume-agjson),
+  not in `reducer.result()`.
 - **A question that sends the person to a page** (`kind: "url"`, with `url`) goes out with the
   address only if it begins with `https:` or `http:` and has no user name or password in it.
   Otherwise the question comes without it, and the address stands nowhere else in it.
@@ -229,7 +235,12 @@ async function connect(
   app still waits for the answer then, show the question in a paused turn of your own, after
   `flush()`: `turn.start`, `hitl.ask` and `turn.done` with the question in `asks`, under a new
   `turnId`, with `seq` going on from the last event.
-- **Report each question once,** also if it still waits when a later run begins.
+- **Report each question once,** also if it still waits when a later run begins. Pushed into that
+  run's normalizer, it would stand in that run's turn, beside calls that it isn't about.
+- **Say in the question what the person decides on.** Two calls of a conversation can have the same id,
+  and then `toolCallId` doesn't tell a client which one is meant, also not by the turn in which the
+  question stands or by which call is the newest. Your server knows: put the tool and its arguments into
+  `message`, as far as this person may see them.
 - **After the run's end, or without a run,** a question gets a paused turn of its own, at once:
   you need no `flush()` for it. One with `duringRun` and no run before it waits for the run, or
   for `flush()`. After a run that failed or was stopped the call no longer waits, so nobody is
@@ -340,9 +351,18 @@ in `content` and `structuredContent`. Now it is spread over `content`,
 `structuredContent`, `uiData` and `_meta`, and all of the server's `_meta` is there,
 where only its `ui` was before.
 
-A tool you write yourself with `tool()` is not affected, also when it returns an
-object that looks like an MCP result. Its object is in `structuredContent`, and in
-`content` as JSON text.
+### What any other tool returns
+
+This is for a tool that you write with `tool()`, also if its object only looks like an MCP result, and
+for a tool that the provider runs, such as a web search. It holds for each piece that a tool yields, too.
+
+- **A text goes out once, in `content`.** Up to 1.0.0-rc.32 it stood in `structuredContent`, too: **code
+  that read a text there must read `content`.**
+- **Every other value** (an object, a list, a number, `true`, `false` or `null`) is in
+  `structuredContent`, and in `content` as JSON text.
+
+If you name a view for the tool with `toolView`, the value is in `uiData` as well, also a text.
+Events that you stored earlier keep a text in both places.
 
 ### Summaries of a long conversation
 
@@ -577,7 +597,8 @@ look like a code, such as `failed` or `http_503` (up to 24 letters, digits, `_` 
 alone in later parts.
 
 If the error has a code, such as `rate_limit_exceeded`, clients get that too, as `code` or
-`errorCode`.
+`errorCode`. For a request that a provider refuses, that needs a provider that sends such a word:
+OpenAI does. `retriable` says whether trying again can help, also after the SDK's own retries.
 
 - **To give your users a reason, return it.** What a tool or an MCP server returns goes out,
   also when it says that something failed. This package can't tell the error your own tool
@@ -611,20 +632,37 @@ agEvents.push(...n.flush());
 
 - **Never send the thrown error's own message.** This package sends it as your text. If you
   pass the error itself, clients get the fixed text.
+- **If you stop the run yourself,** with `abort()` and no reason, the turn ends as `turn.abort` with
+  `reason: "cancelled"`. A reason that you give to `abort()` goes out in its place, and so do the
+  SDK's words for a time limit. You can also say it yourself: push `{ type: "__host_cancelled__" }`
+  before `flush()`. A turn that is still open then ends as cancelled at once. If something of a tool
+  still comes of that run, clients get only the notice `ext.vercel.unparsed`, with its name.
+- **A tool can run on after a stop, and nobody is told.** Once you have called `abort()`, the SDK gives
+  no result of a tool that was running. So stop the work itself, by the `abortSignal` that `execute`
+  gets, or write down in your tool what it has done.
 - **A stopped run counts fewer tokens than it cost.** Each finished step has its `usage` on
   `message.end`. The step that was stopped has none, because the provider counts at its end.
 - **If you know what else was used,** add it as `usage` to that error event, in AgJSON's form or
   the SDK's. `turn.error` then has the sum of the finished steps and yours. Report only what the
-  stream didn't: a step you report again counts twice. Without your report `turn.error` has the sum
-  of the steps only if none was stopped.
-- **The total at a good end is the SDK's own.** It counts a number that a step doesn't report as 0;
-  each step's own numbers are on its `message.end`. For an error that you report the SDK gives no
-  total, so this package makes the sum and leaves such a number out.
+  stream didn't: a step you report again counts twice. If a step was stopped, a
+  count that you don't report is left out, because the steps' sum would be too low.
+- **The total at a good end is the SDK's own, or there is none.** If a step reported no count at
+  all, `turn.done` has no `usage`: the SDK counts such a step as 0, and its total would look whole.
+  Then add up the `usage` of the messages. That is the least that the run used.
+- **If a step reported only some of its counts, the SDK's total stays,** and the missing ones are in
+  it as 0. Each step's own numbers are on its `message.end`. The packages for OpenAI's Chat API and
+  for Google already put a 0 there for a single count that is missing.
+- **What a tool uses itself is in no count.** If a tool's `execute` asks a model or runs an agent, the
+  SDK's total doesn't have those tokens, so `turn.done` doesn't either. Your app gets them in the
+  tool, as `totalUsage` of that inner run, and adds them up itself.
+- **For an error that you report the SDK gives no total,** so this package makes the sum, and leaves
+  out a count that a step doesn't report.
 
 **Known forms of keys are removed from what a provider or the SDK writes beside the answer,**
 such as the metadata of a text or the details of a refusal. Not from what a later request has
-to return unchanged: a signature, a sealed value, a quote in a citation. Nor from an id, or
-from content: what the model, a tool, a page or your app wrote.
+to return unchanged: a signature, a sealed value, a quote in a citation. Nor from the ids by which
+calls, texts and messages are found, or from content: what the model, a tool, a page or your app
+wrote.
 
 ### When your step limit stops the run
 
@@ -663,6 +701,12 @@ such runs as successes until now, they are stored as errors from then on.
   yields its progress, each piece is a new `tool.done` with `preliminary: true`. It replaces the
   one before, so it has to hold everything so far. The inner agent's own calls and texts are not events
   of the run, so keep what it yields small.
+- **If your server stops while such a tool runs,** the card keeps the last piece, marked `preliminary`,
+  and nothing says that the call was given up: end a spinner there when its turn has closed. When a
+  later run gives the call's result, it stands beside that piece. **Clients with a version before
+  1.0.0-rc.33 stop there** and show neither the result nor the answer after it. For them, send a
+  `messages.snapshot` before that run, with the `messages` and `turns` of your own fold and `seq: 0`,
+  and store it with the events.
 - **Work that your tool started and that ends after its result** changes nothing on the card. Tell
   clients with a `tool.late.result` of your own: it holds the `threadId`, the `toolCallId` and a
   `status`, which is `completed`, `failed`, `stopped` or `unknown`.
@@ -1039,6 +1083,8 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
 - **`openAsks({ messages })`** lists what is open, with the ids that the stream had. A call of
   your own tool without `execute` is in it too, as kind `form`; name these tools in
   `clientTools`, or no client can send their results. Name only tools without `execute` there.
+  `toolCall` holds the tool's `name` and the model's `input`, as the SDK's messages have it. It is for your server: you
+  decide what a client may see of it. `missing` of `check()` doesn't have it. After a person has changed the arguments, `input` isn't there.
 - **For a tool in `clientTools` a yes is refused, also if the tool has `needsApproval`.** Only the
   client's result, or a no, settles it. That is so for the AI SDK, which can't go on after a yes
   without a result; with another framework it can be otherwise. Such a yes is in `refused` as
@@ -1068,7 +1114,8 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
   its `flush()`: clients get the question, and its `message` begins with why it comes again. The
   old yes is gone, not
   only marked: the question has a new id, and the SDK itself refuses the old one, also with
-  signed approvals. A new yes runs the call once. For a plain no, ask again first, then `deny`
+  signed approvals. That message names the tool, but not the arguments. So show the person what will
+  run, too: `openAsks()` has it in `toolCall`. A new yes runs the call once. For a plain no, ask again first, then `deny`
   with the new key.
 - **If your server stops after you saved the new question and before clients got it,** call
   `askAgain()` once more, with the new key that `openAsks()` gives. It makes no second question
@@ -1107,8 +1154,50 @@ async function goOn(stored: ModelMessage[], given: AgGiven[], host: AgHostWord<n
   normalizer before the run's own parts. Without a next run, push them into a new normalizer, then
   `{ type: "__host_complete__" }`.
 - **For a message during a run** (`interject`), see [below](#a-message-while-the-run-goes-on).
-- **`messages()` and `settings()`** are for a new run. A link is never passed on, only a file's
-  bytes. Say first which settings this sender may set; a model only through `model(name)`.
+- **`messages()` and `settings()`** are for a new run. Of a file, its bytes are passed on.
+- **This package doesn't limit how much a message may hold.** Your server does, before it reads the
+  request: see [core](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#stored-records-and-inputs).
+- **`stop()` only says what to call.** Check yourself that this sender may stop that run.
+- **A link to a picture or file is left out unless `allowLink(url)` says `true`. Allow only hosts that
+  you know,** over `https:`. If the provider takes such links, its servers open it. If not, **your own
+  server does.** A check of the address alone isn't enough: a host that you don't know can lead to an
+  address inside your own network, by its name or by a redirect, and the sender would reach through your
+  server what they can't reach themselves. The link stays in your stored messages, and each later run
+  opens it again. A link to a file that is no picture needs its `mediaType`. A file id is always left
+  out, and so is a link in the result of a client's tool.
+- **A client sets nothing of a run unless you let it.** Say in the setup what a sender may choose:
+  `temperature: true`, `topP: true`, `stopSequences: true`, `toolChoice: true`, `reasoning: true`
+  (ai 7), a model through `model(name)`, and with `maxTokens` the most output tokens that it may
+  ask for in one reply. That the model has to call one particular tool, a sender can say only of
+  the tools in `toolChoiceNames`. `settings(run)` puts only these into `native`. The rest, and a
+  higher number, is in `notApplied`. If not every person may choose the same, make a converter for
+  each kind of person.
+
+### A question that a tool asks the person
+
+**To ask the person a real question from a tool, give the tool no `execute`, and name it in
+`clientTools`.** The turn then pauses, and the call is in `openCalls`. By itself that is no question:
+a client finds the words only in the call's arguments. To send one, push
+`{ type: "__host_ask__", ask: { askId, kind: "form", toolCallId, message } }` when `fullStream` gives
+you that `tool-call`, and store the question with its `toolCallId`. The turn then lists it in `asks`.
+**The answer comes under your `askId`, which `answers()` doesn't know.** So give it the tool's result
+in its place:
+
+```ts
+import type { AgGiven, AgHitlAnswer, AgPendingAsk } from "@silverprotocol/core";
+
+// `open`: the entry of `input.openAsks()` for the call that your stored question belongs to.
+function asResult(answer: AgHitlAnswer, open: AgPendingAsk): AgGiven {
+  const { reply, status } = answer;
+  if (status === "resolved" && reply === undefined) return {}; // no answer yet: `check()` says that it's missing
+  if (status !== "resolved" || open.ask.toolCallId === undefined) return { answers: [{ askId: open.ask.askId, status: "declined" }] };
+  const text = typeof reply === "string" ? reply : JSON.stringify(reply);
+  return { results: [{ toolCallId: open.ask.toolCallId, content: [{ type: "text", text }] }] };
+}
+```
+
+Find the stored question by the answer's `askId` first, and take the call from there, never from the
+client. An answer that finds none counts for nothing.
 
 ### A message while the run goes on
 
@@ -1149,6 +1238,22 @@ function startRun(options: { model: LanguageModel; tools: ToolSet; messages: Mod
 - **Store the message yourself,** before the reply of the step in which its part came. Clients get
   it as `ext.vercel.frame` of the kind `steering-message`, which is not part of the stored
   conversation, and the SDK's messages of the run don't hold it.
+
+## Mapping changes
+
+What this package sends in another way than an earlier version did, for the same parts of the SDK and the
+same options. The events before and after are in `mapping-changes.json`.
+
+<!-- mapping changes: begin -->
+- **1.0.0-rc.33: A question for an approval says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.** Seen with made-up arguments in the form of ai 6.0.260 to 7.1.21. No option brings the earlier value back. Show the `message` with each question, and not only the call. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: A run that ended well has no `usage` on `turn.done` if one of its steps reported no count at all. Before, the SDK's total stood there, which counts such a step as 0 and read as the whole. Each step's own counts stand on its `message.end`, as before.** Seen with ai 6.0.260, 7.0.70 and 7.1.21, with a scripted model. No option brings the earlier value back. If a turn has no `usage`, add up those of its messages: that is the least it was. In stored events: a `turn.done` that ended well and has a `usage`, though a message of the model in that turn has none on its `message.end`, comes from an earlier release
+- **1.0.0-rc.33: A step broke off, and your app reports the failure with only some counts: a count that it doesn't report is left out. Before, that of the finished steps stood there alone and read as the whole. A reported count below zero counts as none.** Seen with made-up events in the form of ai 7.1.21. No option brings the earlier value back. Report every count that you know. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: A run whose stream ends right after the SDK's own error has the `usage` of its finished steps. Before, it had none. If a step broke off, there still is none.** Seen with ai 6.0.260 and 7.1.21, with a scripted model. No option brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: A run that your app stopped with `abort()` and without a reason ends with the reason `cancelled`, as with the other frameworks. Before, the words of the JavaScript runtime stood there. A reason of your own and a time limit go out as before.** Seen with ai 6.0.260 and 7.1.21, with a scripted model. No option brings the earlier value back. If your code compares the reason, compare it with `cancelled`. In stored events: a reason such as `AbortError: This operation was aborted` or `This operation was aborted` comes from an earlier release
+- **1.0.0-rc.33: After your app has reported a stop (`__host_cancelled__`), what still comes of that run opens no second turn. Text, thinking and the ends of steps are left out. Of anything else, such as a tool's result, clients get an `ext.vercel.unparsed` with the reason `unplaced` and its name.** Seen with ai 6.0.260 and 7.1.21, with a scripted model; the tool's result is made up, since the SDK gives none after a stop. No option brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: A request that the provider refused says in `retriable` whether trying again can help, also behind the SDK's own retries, and in `code` the provider's code, if it is one word. Before, `retriable` was missing with the SDK's default settings, and the code of a refused request always.** Seen with ai 7.1.21 with @ai-sdk/openai 4.0.145, @ai-sdk/anthropic 4.0.129 and @ai-sdk/google 4.0.149, with made-up replies. No option brings the earlier value back. Stored events don't tell which release wrote them.
+- **1.0.0-rc.33: A text that a tool returned stands once, in `content`. Before, it stood in `structuredContent` as well. Every other value stays in both, and a view that the app names for the tool still has the text in `uiData`. An MCP tool's result stays as its server sent it.** Seen with ai 6.0.260 and 7.1.21, with a scripted model. No option brings the earlier value back. Code that read a text in `structuredContent` reads it in `content`. In stored events: a `tool.done` whose `structuredContent` is a text comes from an earlier release, unless an MCP tool gave it or your app reported it
+<!-- mapping changes: end -->
 
 <!-- compat:begin -->
 <!-- generated by scripts/render-compat.mjs — do NOT edit by hand.
@@ -1197,4 +1302,4 @@ facet's per-field dispositions, including its disclosed `silently-dropped` gaps)
 
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
-version `1.0.0-rc.10`.
+version `1.0.0-rc.11`.

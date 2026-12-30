@@ -58,6 +58,9 @@ export const GOES_BACK: Members = {
   caller: true, citations: true, from: true, to: true, reasoning_details: true,
 };
 export const isKnownProvider = (name: string): boolean => Object.hasOwn(PROVIDERS, name);
+const OF_A_PROVIDER = new Map(Object.entries(PROVIDERS).map(([name, members]) => [name, { ...(members as Members), ...GOES_BACK }]));
+/** What is known of a provider's metadata. Of one that isn't known, only what a later request gives back. */
+export const knownOf = (name: string): Members => OF_A_PROVIDER.get(name) ?? GOES_BACK;
 
 /** The kinds of `custom` parts of these providers. `openai.compaction` has a block of its own before it gets here. */
 export const CUSTOM_KINDS: ReadonlySet<string> = new Set([

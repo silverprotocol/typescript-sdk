@@ -25,7 +25,8 @@
  * the host's `threadId` option, else the fixed placeholder `"vercel"` (the
  * fullStream carries no thread id). One message PER
  * STEP: opened at `start-step`, sealed at `finish-step` with that step's
- * `usage`; `turn.done.usage` = `finish.totalUsage` VERBATIM (never summed,
+ * `usage`; `turn.done.usage` = `finish.totalUsage` VERBATIM (absent at a good
+ * end if a step reported no count at all; never summed,
  * `cumulative` absent). `step.start`/`step.done` ride as fold-neutral live
  * markers.
  *
@@ -136,7 +137,8 @@ import { AgCitation, AgPausedAsk, AgProviderMeta, AgUsage, HOST_ASK, HOST_ASK_EN
 import { writtenRequest } from "./same-request.js";
 import { cleanedRaw, cleanedResult, isLikeCode, replacedTexts, withoutCopies, isFailedServerCall, serverCallFailure, saysError, unreadable, ownError, downloadFailed, failure, withoutCredentials, withoutFailureText, withoutKnownKeys, withoutKnownKeysInFrame, withoutKnownKeysInGrounding, withoutSignedRequests } from "./failure-text.js";
 import { ASKS_AGAIN } from "./input.js";
-import { CITATIONS, CUSTOM_KINDS, FRAMES, GOES_BACK, GROUNDING, INPUT_ENCODING, isKnownProvider, KNOWN_PARTS, namesACost, PROVIDERS, STOP_DETAILS, STOPPED_BY, WARNINGS, withoutCost } from "./members.js";
+import { withNotShown } from "./not-shown.js";
+import { CITATIONS, CUSTOM_KINDS, FRAMES, GOES_BACK, GROUNDING, INPUT_ENCODING, isKnownProvider, KNOWN_PARTS, knownOf, namesACost, PROVIDERS, STOP_DETAILS, STOPPED_BY, WARNINGS, withoutCost } from "./members.js";
 import { isFailedMcpResult, type McpResult, readMcpResult } from "./mcp-result.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -286,7 +288,13 @@ function partProviderMeta(part: VercelStreamPart, carryReason: boolean, limit: R
   const meta = rec(withoutKnownKeys(withoutCreditTokens(safeJson(part["providerMetadata"], carryReason)), limit));
   if (meta === undefined) return undefined;
   const parsed = AgProviderMeta.safeParse(meta);
-  return parsed.success ? parsed.data : undefined;
+  if (!parsed.success) return undefined;
+  for (const [provider, bag] of Object.entries(meta)) {
+    const id = str(rec(bag)?.["itemId"]);
+    // The cleaner has just read this id and left it as it was, so nobody has to ask again.
+    if (id !== undefined && id === rec(rec(part["providerMetadata"])?.[provider])?.["itemId"] && !id.includes("[removed]")) [lastId, isLastUnchanged] = [id, true];
+  }
+  return parsed.data;
 }
 
 /** The text of an error this facet has no text for. */
@@ -426,7 +434,19 @@ function viewOf(part: { [k: string]: unknown }): { toolMetadata?: { [TOOL_VIEW_K
 /** An id that can go out as it is, or nothing. By its `itemId` a provider's package finds a text, a thinking, a call or a summary again; without it, some leave one out.
  *  The ids are far shorter than this. A longer one, or one that a cleaner would change, is left out: a wrong id is worse than none. */
 const ITEM_ID_CHARS = 512;
-const asItemId = (v: unknown): string | undefined => (typeof v === "string" && v !== "" && v.length <= ITEM_ID_CHARS && !v.includes("[removed]") && publicErrorText(v) === v ? v : undefined);
+const asItemId = (v: unknown): string | undefined => (typeof v === "string" && v !== "" && v.length <= ITEM_ID_CHARS && isUnchangedId(v) ? v : undefined);
+/** A model's name without known forms of keys. Every step of a run has the same one, so the last answer is kept. */
+let lastName: readonly [given: string, clean: string] = ["", ""];
+const modelNameOf = (name: string): string => (name === lastName[0] ? lastName : (lastName = [name, publicErrorText(name)]))[1];
+/** The last id that was looked at, and what came of it: one part asks for the same id several times, and so does the next part. */
+let lastId = "";
+let isLastUnchanged = false;
+function isUnchangedId(id: string): boolean {
+  if (id === lastId) return isLastUnchanged;
+  isLastUnchanged = !id.includes("[removed]") && publicErrorText(id) === id;
+  lastId = id;
+  return isLastUnchanged;
+}
 function itemIdOf(provider: string, part: VercelStreamPart): { itemId?: string } {
   const itemId = provider !== "__proto__" ? asItemId(rec(rec(part["providerMetadata"])?.[provider])?.["itemId"]) : undefined;
   return itemId === undefined ? {} : { itemId };
@@ -552,6 +572,19 @@ function searchDisplayOf(part: { [k: string]: unknown }): string | undefined {
   return undefined;
 }
 
+/** What the SDK still gives of a run that the app stopped, and of which no notice tells: text, thinking, a call's input as it
+ *  is written, and the ends of the steps and of the run. */
+const CUT_WITHOUT_SIGN = /^(?:abort|ping|finish|start-step|finish-step|reset-step|text-\w+|reasoning-\w+|tool-input-\w+)$/;
+
+/** Whether an `abort` part has only the runtime's own words for `controller.abort()`. ai 7 puts the error's name in front of
+ *  them, ai 6 doesn't. What an app gives to `abort()`, and a time limit, have other words, and those stay. */
+function isPlainStop(reason: string): boolean {
+  const controller = new AbortController();
+  controller.abort();
+  const { name, message } = controller.signal.reason as Error;
+  return reason === message || reason === `${name}: ${message}`;
+}
+
 /** The parts that the SDK gives only while a run goes on. A result can also belong to a call that is already there. */
 const RUN_PART = /^(?:start|start-step|finish-step|reset-step|finish|text-\w+|reasoning-\w+|tool-input-\w+|tool-call|tool-approval-request|source|file|custom|steering-message)$/;
 
@@ -592,18 +625,24 @@ interface ErrorFields {
  *    the provider frame omits it, so `retriable` is an SDK judgement, not
  *    necessarily a provider assertion. Carried verbatim; consumers wanting the
  *    provider's own word must read the raw frame.
+ * With its default of two retries the SDK throws an error of its own around the last one it got (`lastError`), and that one
+ * says these things. A refused request has the provider's code in its answer: `data.error.code`.
  * A value without those fields projects to `{message}` alone, so pre-7.0.80
  * payloads (and plain Errors / strings) carry no other member.
  */
-function errFields(what: "request" | "tool", v: unknown, carryReason: boolean): ErrorFields {
-  const text = errText(v);
+function errFields(what: "request" | "tool", v: unknown, carryReason: boolean, text = errText(v)): ErrorFields {
   const out: ErrorFields = failure(what, text, undefined, carryReason);
   try {
     const bag = rec(v); // an Error instance is an object too — own props read as-is
     if (bag === undefined) return out;
-    const { code, isRetryable } = bag;
-    Object.assign(out, failure(what, text, code, carryReason));
+    const { code, isRetryable, lastError } = bag;
     if (typeof isRetryable === "boolean") out.retriable = isRetryable;
+    const last = what === "request" ? rec(lastError) : undefined;
+    const told = [bag, ...(last !== undefined ? [last] : [])];
+    const given = code ?? last?.["code"] ?? (what === "request" ? told.map((one) => rec(rec(one["data"])?.["error"])?.["code"]).find((one) => typeof one === "string") : undefined);
+    Object.assign(out, failure(what, text, given, carryReason));
+    const again = last?.["isRetryable"];
+    if (out.retriable === undefined && typeof again === "boolean") out.retriable = again;
   } catch {
     // A member that throws when read is left out; the message stands.
   }
@@ -653,8 +692,10 @@ function addUsage(sum: AgUsage, next: AgUsage): AgUsage {
   return out;
 }
 
-/** `told`, and what an app reports for more work. A total that it doesn't report is left out, too. */
-function withMore(told: AgUsage, more: AgUsage): AgUsage {
+/** `told`, and what an app reports for more work. A total that it doesn't report is left out, too. `isUnknown`: a step broke off, so
+ *  every count that the app doesn't report is. */
+function withMore(told: AgUsage, more: AgUsage, isUnknown: boolean): AgUsage {
+  if (isUnknown) return addUsage(told, more);
   const { totalTokens: _total, ...counts } = told;
   return { ...counts, ...addUsage(told, more) };
 }
@@ -662,7 +703,8 @@ function withMore(told: AgUsage, more: AgUsage): AgUsage {
 /** What an app reports beside an error, in AgJSON's form or in the SDK's own (`step.usage`). */
 function reportedUsage(v: unknown): AgUsage | undefined {
   const own = AgUsage.safeParse(v);
-  const all = { ...mapUsage(v), ...(own.success ? own.data : {}) };
+  // A count below zero is none: it would take from the steps' own.
+  const all = Object.fromEntries(Object.entries({ ...mapUsage(v), ...(own.success ? own.data : {}) }).filter(([, x]) => typeof x !== "number" || x >= 0));
   return Object.keys(all).length > 0 ? all : undefined;
 }
 
@@ -994,7 +1036,35 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   // until the run ends, as the ids of calls are.
   const earlier = new Map<string, { name: string; serverName?: string }>();
   const toolOf = (toolCallId: string) => earlier.get(toolCallId);
-  return withGrantModes(withToolViews(normalizerOf(options, earlier), options, toolOf), options, toolOf);
+  return withGrantModes(withTextsOnce(withToolViews(normalizerOf(options, earlier), options, toolOf)), options, toolOf);
+}
+
+/**
+ * A text that a tool returned goes out once, in `content`. Every other value stands there as JSON and in `structuredContent` as
+ * it is, whoever runs the tool. A view that is named for the tool has its data in `uiData` by now, a text too. An MCP tool's
+ * result stays as its server sent it.
+ */
+function withTextsOnce(normalizer: Normalizer): Normalizer {
+  const isOther = (native: unknown): boolean => {
+    try {
+      const part = rec(native);
+      return part?.["type"] !== "tool-result" || isFromMcp(part);
+    } catch {
+      return true; // a member that throws when it is read: the normalizer has said so
+    }
+  };
+  return {
+    push(native) {
+      const events = normalizer.push(native);
+      if (isOther(native)) return events;
+      return events.map((ev) => {
+        if (ev.type !== "tool.done" || typeof ev.structuredContent !== "string") return ev;
+        const { structuredContent: _, ...once } = ev;
+        return once;
+      });
+    },
+    flush: () => normalizer.flush(),
+  };
 }
 
 function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { name: string; serverName?: string }>): Normalizer {
@@ -1037,8 +1107,9 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   }
   /** {@link errFields}, and the words are remembered. */
   function errorOf(what: "request" | "tool", v: unknown): ErrorFields {
-    const fields = errFields(what, v, carryReason);
-    kept(errText(v), fields.message);
+    const text = errText(v); // once: an error can be long to read
+    const fields = errFields(what, v, carryReason, text);
+    kept(text, fields.message);
     return fields;
   }
   // The first block ids emitted, and `<kind>:<the SDK's id>` → the id its latest block was emitted under. Both have a limit:
@@ -1060,6 +1131,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   const usedAskIds = new Map<string, string | undefined>(); // the id of every question so far, of all turns, and its request, written (empty: the app told it)
   let lastEnd: "success" | "paused" | "failed" | undefined; // how the last turn closed; `failed`: with an error, or stopped
   let isStopped = false; // the app has stopped, and no turn has opened since
+  let isCut = false; // the app has stopped a run, and the SDK's next run has not begun: what still comes is of the stopped one
   let lastWasRun = false; // the last turn that closed had a part of the SDK in it
   let aRunHasEnded = false; // a turn with a part of the SDK in it has closed
   let hasRun = false; // a part of the SDK came for the open turn, and not only reports of the app
@@ -1068,7 +1140,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   const doneCalls = new Set<string>(); // the calls that have their last result
   // The calls of this run that have no result yet, in the order in which they began. `isLeft`: whole, and not one that the
   // provider or the SDK runs. `input`: as it went out. Each goes with its result, so the copy that every part makes stays small.
-  const calls = new Map<string, { isLeft: boolean; step: number; input?: string }>();
+  const calls = new Map<string, { isLeft: boolean; step: number; input?: string; given?: unknown }>();
   // The calls whose result, or that they may have run, the app has reported.
   const toldOf = new Set<string>();
   // With `hostCompletion`: how the turn closes once the app has said that the run is done.
@@ -1082,6 +1154,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   let used: AgUsage | undefined;
   /** Whether a step of the open turn broke off: it cost something, and nobody has said how much. */
   let hasCutStep = false;
+  /** Whether a step of the open turn ended without any count. */
+  let hasEmptyStep = false;
   let held: { finishReason: AgFinishReason; finishReasonRaw?: string; usage?: AgUsage } | undefined;
   let stashedError: ErrorFields | undefined; // last in-band error fields (arms A/B)
 
@@ -1146,6 +1220,12 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     earlier.set(toolCallId, { name, ...(serverName !== undefined ? { serverName } : {}) });
   }
 
+  /** The run ended well. The SDK counts a step without any count as 0: its total would look whole, so there is none then. */
+  function closeWell(turn: string, { usage, ...close }: NonNullable<typeof held>, result?: JsonValue): void {
+    const outcome = { type: "success" as const, ...(result !== undefined ? { result } : {}) };
+    a.closeTurnDone(turn, { outcome, ...close, ...(usage !== undefined && !hasEmptyStep ? { usage } : {}) });
+  }
+
   /** The turn has its terminal: its asks don't reach a later turn. */
   function endTurn(): void {
     turnClosed = true;
@@ -1153,6 +1233,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     held = undefined;
     used = undefined;
     hasCutStep = false;
+    hasEmptyStep = false;
     pendingAsks.clear();
     askedIds.clear();
     calls.clear();
@@ -1182,6 +1263,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
       completed = undefined;
       used = undefined;
       hasCutStep = false;
+      hasEmptyStep = false;
       a.openTurn(turnId, threadId);
     }
     return turnId;
@@ -1280,9 +1362,9 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
       const all: JsonValue = rec(given) === undefined ? given : Object.fromEntries(Object.entries(given as { [k: string]: JsonValue }).filter(([k, v]) => (k !== "itemId" && k !== "id") || typeof v !== "string" || asItemId(v) !== undefined));
       // This package knows what a cost is and leaves it out until the app asks for it, so no notice tells of one.
       const bag: JsonValue = carryCost || rec(all) === undefined ? all : Object.fromEntries(Object.entries(all as { [k: string]: JsonValue }).filter(([k]) => !namesACost(k)));
-      const costs = Object.fromEntries(Object.keys(rec(bag) ?? {}).filter((k) => carryCost && namesACost(k)).map((k) => [k, true as const]));
-      const known = isKnownProvider(name) ? (PROVIDERS[name] as { [k: string]: KnownMembers }) : {};
-      const read = rec(listed("providerMetadata", { [name]: bag }, { [name]: { ...known, ...GOES_BACK, ...costs } }))?.[name];
+      const costs = carryCost ? Object.fromEntries(Object.keys(rec(bag) ?? {}).filter(namesACost).map((k) => [k, true as const])) : undefined;
+      const known = knownOf(name);
+      const read = rec(listed("providerMetadata", { [name]: bag }, { [name]: costs === undefined ? known : { ...known, ...costs } }))?.[name];
       if (read === undefined) return [];
       const members = rec(read) as { [k: string]: JsonValue } | undefined;
       return [[name, members === undefined ? (read as JsonValue) : Object.fromEntries(Object.entries(members).map(([k, v]) => [k, GOES_BACK[k] === true ? withoutCredentials(v) : v]))]];
@@ -1291,8 +1373,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   /** {@link partProviderMeta}, by what is known of each provider. */
   function metaOf(part: VercelStreamPart, limit = readLimit(), meta = partProviderMeta(part, carryReason, limit)): AgProviderMeta | undefined {
     if (meta === undefined) return undefined;
-    const read = AgProviderMeta.safeParse(bagsOf(meta as { [k: string]: JsonValue }));
-    return read.success && (Object.keys(read.data).length > 0 || Object.keys(meta).length === 0) ? read.data : undefined;
+    const read = bagsOf(meta as { [k: string]: JsonValue }) as AgProviderMeta; // only less than `meta`, which has been checked
+    return Object.keys(read).length > 0 || Object.keys(meta).length === 0 ? read : undefined;
   }
   /** The metadata of a part of which only some members go out: `kept`. What this package doesn't know in it is told by its
    *  name all the same, and with `carryOriginal` all of it goes out. */
@@ -1331,6 +1413,12 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
 
   function drive(part: VercelStreamPart): void {
     if (takeHostReport(part)) return;
+    if (part.type === "start") isCut = false;
+    else if (isCut && part.type !== VERCEL_HOST_ERROR && part.type !== ASKS_AGAIN) {
+      // The turn has its end. A tool can have run on, so clients learn that something of it came.
+      if (!CUT_WITHOUT_SIGN.test(part.type)) leftOut("unplaced", part.type);
+      return;
+    }
     if (part.type !== "finish-step" && part.type !== "reasoning-end" && !part.type.startsWith("__host_")) endLateText();
     if (RUN_PART.test(part.type)) hasRun = true;
     // The SDK gives nothing more of a run after its last part: this is another one, and the app said nothing of the first.
@@ -1580,6 +1668,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         const name = str(part["toolName"]);
         if (toolCallId === undefined || name === undefined) break;
         const input = withoutSignedRequests(safeJson(part["input"] ?? {}, carryReason)); // parsed OBJECT on this wire (verified)
+        const written = JSON.stringify(input);
         if (!pendingToolIds.has(toolCallId)) {
           // Non-streamed call: synthesize the start+delta pair so the tool
           // lifecycle stays well-formed (openai-facet built-in-tool precedent).
@@ -1597,11 +1686,11 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
               ? { providerExecuted: part["providerExecuted"] }
               : {}),
           });
-          a.toolArgsDelta(toolCallId, JSON.stringify(input), { cumulative: false });
+          a.toolArgsDelta(toolCallId, written, { cumulative: false });
         }
         pendingToolIds.delete(toolCallId);
         began(toolCallId);
-        calls.set(toolCallId, { isLeft: part["providerExecuted"] !== true, step: stepIndex, input: JSON.stringify(input) });
+        calls.set(toolCallId, { isLeft: part["providerExecuted"] !== true, step: stepIndex, input: written, given: part["input"] });
         const signature = thoughtSignature(part);
         const cleaned = partProviderMeta(part, carryReason, readLimit()); // once for both: a long one takes its time
         a.toolArgsAssembled(toolCallId, input, { ...(signature !== undefined ? { signature } : {}), ...placed(part, originOf(part, cleaned), cleaned) });
@@ -1644,7 +1733,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
                 ...(mcp._meta !== undefined ? { _meta: mcp._meta } : {}),
               }
             : {
-                structuredContent: output,
+                structuredContent: output, // a text only until its view has it: see withTextsOnce
                 content: [{ type: "text", text: typeof output === "string" ? output : JSON.stringify(output) }],
               }),
           ...(preliminary ? { more: true, preliminary: true } : {}),
@@ -1700,13 +1789,13 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         const call = rec(part["toolCall"]);
         const toolCallId = str(call?.["toolCallId"]);
         const reason = str(part["reason"]);
-        const ask: AgPausedAsk = {
+        const ask = withNotShown({
           askId,
           kind: "approval",
           ...(toolCallId !== undefined ? { toolCallId } : {}),
           ...(reason !== undefined ? { reason } : {}),
           ...(call?.["providerExecuted"] === true ? { metadata: { [PROVIDER_RUN_META]: true } } : {}),
-        };
+        }, call?.["input"]);
         const turn = ensureTurn();
         const isAgain = usedAskIds.has(askId);
         askedIds.add(askId);
@@ -1775,7 +1864,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
             const modelId = str(response["modelId"]);
             const rawFinish = str(part["rawFinishReason"]);
             if (responseId !== undefined) metadata["responseId"] = responseId;
-            if (modelId !== undefined) metadata["model"] = publicErrorText(modelId);
+            if (modelId !== undefined) metadata["model"] = modelNameOf(modelId);
             if (rawFinish !== undefined) metadata["rawFinishReason"] = publicErrorText(rawFinish);
           }
           // Anthropic's stop details (@ai-sdk/anthropic: a refusal's {type,
@@ -1801,6 +1890,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         }
         const usage = mapUsage(part["usage"]);
         closeOpenMessage(usage);
+        hasEmptyStep ||= usage === undefined;
         used = used === undefined ? (usage ?? {}) : addUsage(used, usage ?? {});
         return;
       }
@@ -1868,7 +1958,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
             if (completed !== undefined) releaseHeld(completed.result); // it already has
             return;
           }
-          a.closeTurnDone(t, { outcome: waiting ? paused(open) : { type: "success" }, ...close });
+          if (waiting) a.closeTurnDone(t, { outcome: paused(open), ...close });
+          else closeWell(t, close);
         }
         endTurn();
         stashedError = undefined;
@@ -1912,7 +2003,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         const told = held?.usage ?? used;
         const isUnknown = held?.usage === undefined && hasCutStep;
         const more = reportedUsage(part["usage"]);
-        const usage = told === undefined ? more : more === undefined ? (isUnknown ? undefined : told) : withMore(told, more);
+        const usage = told === undefined ? more : more === undefined ? (isUnknown ? undefined : told) : withMore(told, more, isUnknown);
         a.closeTurnError(t, { ...stashedError, ...(usage !== undefined && Object.keys(usage).length > 0 ? { usage } : {}) });
         endTurn();
         stashedError = undefined;
@@ -1924,7 +2015,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
         closeOpenMessage(); // messageEnd BEFORE turn.abort (R5 ordering rule)
         const reason = str(part["reason"]);
         lastEnd = "failed";
-        a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason: publicErrorText(reason) } : {}) });
+        a.emit({ type: "turn.abort", turnId: t, ...(reason !== undefined ? { reason: isPlainStop(reason) ? "cancelled" : publicErrorText(reason) } : {}) });
         endTurn();
         return;
       }
@@ -2004,7 +2095,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     // The app can report a question after the SDK's last part.
     lastEnd = pendingAsks.size > 0 ? "paused" : "success";
     if (pendingAsks.size > 0) a.closeTurnDone(turnId, { ...held, outcome: paused(), finishReason: "paused" });
-    else a.closeTurnDone(turnId, { outcome: { type: "success", ...(result !== undefined ? { result } : {}) }, ...held });
+    else closeWell(turnId, held, result);
     endTurn();
   }
 
@@ -2035,7 +2126,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
       report = REPORTS.has(part.type) ? "malformed" : undefined; // a member of it throws when it is read
     }
     if (report === undefined) return false;
-    if (report === "malformed" && (part.type === HOST_ASK || part.type === HOST_ASK_END)) notAsked("malformed", part.type);
+    if (report === "malformed" && (part.type === HOST_ASK || part.type === HOST_ASK_END)) leftOut("malformed", part.type);
     else if (report === "malformed") a.emit({ type: "error", message: "A report of the app can't be read.", code: "malformed_host_report" });
     else if (report.type === HOST_COMPLETE) {
       if (held !== undefined) {
@@ -2050,6 +2141,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     else if (report.type === HOST_CANCELLED && (turnId === undefined || turnClosed)) isStopped = true;
     else if (report.type === HOST_CANCELLED) {
       const turnId = ensureTurn(); // the open one
+      isCut = hasRun;
       closeOpenMessage();
       lastEnd = "failed";
       a.emit({ type: "turn.abort", turnId, reason: "cancelled" });
@@ -2073,7 +2165,8 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
   /** The app has to know which question nobody is asked, and why. Text and codes are those of every package. Nothing else of the
    *  question is repeated. */
   /** The one sign of a question that nobody is asked. It says nothing of the question: the app knows what it reported. */
-  function notAsked(reason: "malformed" | "unplaced", name: string = HOST_ASK): void {
+  /** A notice that something of this name came and has no place. */
+  function leftOut(reason: "malformed" | "unplaced", name: string = HOST_ASK): void {
     a.emitExt(EXT_VENDOR, "unparsed", { ...unreadNotice({ unit: "event", reason, name }, { ...unread, carryOriginal: false }) });
   }
   function takeAsk(ask: AgPausedAsk): void {
@@ -2082,7 +2175,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     // A call of an earlier reply can have the same id: then the later one has begun, and is in neither list.
     const hasResult = ask.toolCallId !== undefined && (doneCalls.has(ask.toolCallId) || toldOf.has(ask.toolCallId));
     // An id counts once, also when the question looks the same: nobody should wait for an answer to the second.
-    if (hasFailed || hasResult || usedAskIds.has(ask.askId)) return notAsked("unplaced");
+    if (hasFailed || hasResult || usedAskIds.has(ask.askId)) return leftOut("unplaced");
     askFor([ask]);
   }
   function askFor(asks: unknown): void {
@@ -2095,7 +2188,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     for (const one of Array.isArray(asks) ? asks : []) {
       const read = AgPausedAsk.safeParse(one);
       if (!read.success || askedIds.has(read.data.askId)) continue;
-      const ask = read.data;
+      const ask = withNotShown(read.data, calls.get(read.data.toolCallId ?? "")?.given); // the app asks before the SDK does
       const isAgain = usedAskIds.has(ask.askId);
       askedIds.add(ask.askId);
       if (!isAgain) usedAskIds.set(ask.askId, "");
@@ -2157,6 +2250,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
       held,
       used,
       hasCutStep,
+      hasEmptyStep,
       turnCounter,
       questionCounter,
       turnId,
@@ -2177,6 +2271,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
       usedAskIds: [...usedAskIds],
       lastEnd,
       isStopped,
+      isCut,
       completed,
       toldOf: [...toldOf],
       stashedError,
@@ -2195,6 +2290,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     held = s.held;
     used = s.used;
     hasCutStep = s.hasCutStep;
+    hasEmptyStep = s.hasEmptyStep;
     moreBlocks = s.moreBlocks;
     turnCounter = s.turnCounter;
     questionCounter = s.questionCounter;
@@ -2227,6 +2323,7 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
     for (const [k, v] of s.usedAskIds) usedAskIds.set(k, v);
     lastEnd = s.lastEnd;
     isStopped = s.isStopped;
+    isCut = s.isCut;
     completed = s.completed;
     toldOf.clear();
     for (const k of s.toldOf) toldOf.add(k);
@@ -2292,9 +2389,11 @@ function normalizerOf(options: VercelNormalizerOptions, earlier: Map<string, { n
           // Arm B: in-band error and the stream just ended (doStream
           // rejection — verified: [start, error] then EOF). Self-seal with the
           // stashed fields (message + optional code/retriable).
+          hasCutStep ||= stepId !== undefined;
           closeOpenMessage(undefined, true);
           lastEnd = "failed";
-          a.closeTurnError(turnId, { ...stashedError, ...(held?.usage !== undefined ? { usage: held.usage } : {}) });
+          const usage = held?.usage ?? (hasCutStep ? undefined : used);
+          a.closeTurnError(turnId, { ...stashedError, ...(usage !== undefined && Object.keys(usage).length > 0 ? { usage } : {}) });
           endTurn();
           stashedError = undefined;
         } else {

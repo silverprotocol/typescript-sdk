@@ -25,6 +25,7 @@ import {
   type AgSettledBy,
   checkAnswerSet,
   copyJson,
+  withoutLogins,
   HOST_STARTED,
   HOST_TOOL_RESULT,
   publicErrorText,
@@ -32,6 +33,7 @@ import {
   type JsonValue,
   usesGrantModes,
 } from "@silverprotocol/core";
+import { ownWords, withNotShown } from "./not-shown.js";
 
 /** A user's message as `streamText` takes it.
  * @beta
@@ -101,6 +103,12 @@ export interface VercelInputSetup<Model = unknown> {
    *  call is refused, also where the tool asks for an approval: its result, or a no, settles it. */
   clientTools?: readonly string[];
   /**
+   * Whether a link to a picture or file in a message may go to the model. The provider opens it, or your own server does,
+   * where the SDK finds that the provider takes no such link. Without this function every link is left out. A link in the
+   * result of a client's tool always is.
+   */
+  allowLink?: (url: string) => boolean;
+  /**
    * The model gets the pictures and files in the result of a client's tool: `"file"` with ai 7, `"file-data"` with ai 6. The
    * wrong one fails the run or gives a warning. Without it they are left out and named. Not every provider takes a file in a
    * result: some write it into the request as text, which can be very long.
@@ -124,8 +132,20 @@ export interface VercelInputSetup<Model = unknown> {
   steering?: boolean;
   /** The model that a sender may choose by this name, or undefined. Without it, a sender can't choose one. */
   model?: (name: string) => Model | undefined;
-  /** `streamText` takes `reasoning`: ai 7 and later. */
+  /** Whether a sender may set how hard the model thinks. `streamText` takes `reasoning` with ai 7 and later. */
   reasoning?: boolean;
+  /** Whether a sender may set the temperature. */
+  temperature?: boolean;
+  /** Whether a sender may set `topP`. */
+  topP?: boolean;
+  /** The most output tokens that a sender may ask for in one reply. A higher number is left out. */
+  maxTokens?: number;
+  /** Whether a sender may name texts at which the model stops. */
+  stopSequences?: boolean;
+  /** Whether a sender may say that the model calls no tool, decides itself, or has to call one of its choice. */
+  toolChoice?: boolean;
+  /** The tools that a sender may name, so that the model has to call that one. Left out: none, also with `toolChoice: true`. */
+  toolChoiceNames?: readonly string[];
 }
 
 /** What {@link createVercelInput} gives.
@@ -187,6 +207,9 @@ const SAY = {
 const WHY = {
   block: "A user's message can't have this kind of block.",
   source: "Only a file's bytes are taken, as base64: your server would fetch a link that the sender chose.",
+  link: "The app doesn't allow this link.",
+  linkType: "A link to a file needs its media type.",
+  fileId: "This package takes no file by its id: send the file's bytes, as base64.",
   empty: "Nothing of this message can be sent.",
   metadata: "The AI SDK's messages have no place for it.",
   yesReason: "The model doesn't see a reason on a yes.",
@@ -195,6 +218,7 @@ const WHY = {
   app: "The app sets this itself.",
   model: "The app doesn't offer this model.",
   setting: "The AI SDK has no such setting, or this setup doesn't use it.",
+  closed: "The app doesn't let a sender set this, or not so high.",
   result: "A result of a client's tool has no place for it.",
   resultBlock: "A tool's result can't have this kind of block.",
   resultData: "The data of a tool's result goes into its `structuredContent`.",
@@ -215,6 +239,8 @@ interface Waiting {
   byProvider: boolean;
   /** The answer that stands in the messages already: a run started with it and was cut short. A tool with a yes may have run. */
   answered?: { approved: boolean; reason?: string };
+  /** What the tool gets, as the messages hold it. */
+  input: unknown;
   /** Another call of this reply has the same id and its result. */
   twinDone: boolean;
   /** Something else than results stands behind the reply that made the call: a message of the person, or a later reply. */
@@ -225,8 +251,15 @@ interface Waiting {
  * Every call without a result. An id can come again in a later reply, so a result settles the newest call before it that
  * has the id and no result yet.
  */
+const modelsInput = (input: unknown): { input?: JsonValue } => {
+  try {
+    return input === undefined ? {} : { input: copyJson(input as JsonValue) };
+  } catch {
+    return {}; // no JSON, so nothing that a server could show
+  }
+};
 function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<VercelInputSetup, "clientTools">): Waiting[] {
-  type Call = { id: string; toolName: string; at: Waiting["at"]; byProvider: boolean; done: boolean; request?: Waiting["request"]; approvalId?: string; ownId?: string; edited?: JsonValue; message?: string; reason?: string };
+  type Call = { id: string; toolName: string; at: Waiting["at"]; byProvider: boolean; done: boolean; input: unknown; request?: Waiting["request"]; approvalId?: string; ownId?: string; edited?: JsonValue; message?: string; reason?: string };
   const calls: Call[] = [];
   const answered = new Map<string, NonNullable<Waiting["answered"]> & { message: number }>();
   const lastReply = messages.map(roleOf).lastIndexOf("assistant");
@@ -246,7 +279,7 @@ function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<Ve
     }
     if (roleOf(message) !== "assistant") return;
     parts.forEach((part, p) => {
-      if (part["type"] === "tool-call") calls.push({ id: text(part["toolCallId"]), toolName: text(part["toolName"]), at: { message: m, part: p }, byProvider: part["providerExecuted"] === true, done: false });
+      if (part["type"] === "tool-call") calls.push({ id: text(part["toolCallId"]), toolName: text(part["toolName"]), at: { message: m, part: p }, byProvider: part["providerExecuted"] === true, done: false, input: part["input"] });
     });
     for (const part of parts) if (part["type"] === "tool-result") settle(part);
   });
@@ -287,23 +320,25 @@ function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<Ve
     const isClients = !call.byProvider && clientTools.includes(call.toolName);
     const nth = (keys.get(name) ?? 0) + 1;
     keys.set(name, nth);
-    const ask = {
+    const ask = withNotShown({
       askId: approvalId ?? toolCallId,
       kind: approvalId !== undefined ? ("approval" as const) : ("form" as const),
       toolCallId,
       ...(message !== undefined ? { message } : {}),
       ...(reason !== undefined ? { reason } : {}),
       ...(call.byProvider ? { metadata: { "vercel/providerExecuted": true } } : {}),
-    };
+    }, edited === undefined ? call.input : undefined); // changed arguments stand whole in the message
     return {
       open: {
         ask,
         key: nth === 1 ? name : `${name} (${nth})`,
+        ...(call.toolName !== "" ? { toolCall: { name: call.toolName, ...(edited === undefined ? modelsInput(call.input) : {}) } } : {}),
         ...(isClients ? { runBy: "client" as const } : {}),
         ...(unclear.has(call.at.message) ? { unclear: true as const } : {}),
         ...(before?.approved === true && !isClients ? { mayHaveRun: true as const } : {}),
       },
       toolName: call.toolName,
+      input: edited === undefined ? call.input : undefined,
       at: call.at,
       byProvider: call.byProvider,
       isOld: call.at.message < lastOther,
@@ -316,8 +351,26 @@ function readWaiting(messages: readonly unknown[], { clientTools = [] }: Pick<Ve
   });
 }
 
-/** The user's messages: texts, and files with their bytes. Never an id, a role or metadata of the sender's. */
-function readUsers(messages: readonly unknown[], at: AgInputPath, refused: AgInputRefused[], notApplied: AgInputLeftOut[]): { native: VercelUserMessage[]; ids: { id: string }[] } {
+/** A block's file that is a link, if the app allows this one, or why it stays out. An address with a name or password in it, also
+ *  in another address that it holds, or one of another kind than `http:` and `https:`, is none. The SDK needs a media type, and takes `image/*`. */
+function linkOf(block: { [k: string]: unknown }, setup: VercelInputSetup): { data: string; mediaType: string; filename?: string } | string | undefined {
+  const { type, url, mediaType } = isRec(block["source"]) ? block["source"] : {};
+  if (type !== "url" || typeof url !== "string") return undefined;
+  let address: string | undefined;
+  try {
+    const { protocol, username, password, href } = new URL(url);
+    // The app is asked about the address as it is opened, in its plain form, and that one goes on.
+    if (/^https?:$/.test(protocol) && username === "" && password === "" && withoutLogins(href) === href && setup.allowLink !== undefined && notAPromise<unknown>(setup.allowLink(href)) === true) address = href;
+  } catch {
+    // no address, or a function that throws: no
+  }
+  if (address === undefined) return WHY.link;
+  const media = text(mediaType) || (block["type"] === "image" ? "image/*" : "");
+  return media === "" ? WHY.linkType : { data: address, mediaType: media, ...nameOf(block) };
+}
+
+/** The user's messages: texts, files with their bytes, and the links that the app allows. Never an id, a role or metadata of the sender's. */
+function readUsers(messages: readonly unknown[], at: AgInputPath, refused: AgInputRefused[], notApplied: AgInputLeftOut[], setup: VercelInputSetup): { native: VercelUserMessage[]; ids: { id: string }[] } {
   const native: VercelUserMessage[] = [];
   const ids: { id: string }[] = [];
   messages.forEach((message, i) => {
@@ -331,8 +384,9 @@ function readUsers(messages: readonly unknown[], at: AgInputPath, refused: AgInp
       if (b["type"] === "text" && typeof b["text"] === "string") return void content.push({ type: "text", text: b["text"] });
       const leaveOut = (reason: string): void => void notApplied.push({ path: [...path, "content", j], reason });
       if (!["image", "audio", "file", "document"].includes(text(b["type"]))) return leaveOut(WHY.block);
-      const file = fileOf(b);
-      if (file === undefined) return leaveOut(WHY.source);
+      const file = fileOf(b) ?? linkOf(b, setup);
+      if (file === undefined) return leaveOut(whyNoFile(b));
+      if (typeof file === "string") return leaveOut(file);
       content.push({ type: "file", ...file });
     });
     if (content.length === 0) return void notApplied.push({ path, reason: WHY.empty });
@@ -369,13 +423,18 @@ function blockOf(one: { type: "text"; text: string } | VercelToolFile): JsonValu
   return { type: kind, source: { type: "base64", mediaType: one.mediaType, data: one.type === "file" ? one.data.data : one.data }, ...(kind === "file" && "filename" in one && one.filename !== undefined ? { filename: one.filename } : {}) };
 }
 
+const nameOf = (block: { [k: string]: unknown }): { filename?: string } => {
+  const filename = text(block["filename"]) || (block["type"] === "document" ? text(block["title"]) : "");
+  return filename !== "" ? { filename } : {};
+};
+const whyNoFile = (block: { [k: string]: unknown }): string => (isRec(block["source"]) && block["source"]["type"] === "file" ? WHY.fileId : WHY.source);
 /** A block's file as the SDK takes one: its bytes, in base64. The SDK reads a string that looks like an address as one, and
  *  fetches it. Base64 never does. */
 function fileOf(block: { [k: string]: unknown }): { data: string; mediaType: string; filename?: string } | undefined {
   if (!["image", "audio", "file", "document"].includes(text(block["type"]))) return undefined;
   const { type, data, mediaType } = isRec(block["source"]) ? block["source"] : {};
   if (type !== "base64" || typeof data !== "string" || typeof mediaType !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) return undefined;
-  return { data, mediaType, ...(typeof block["filename"] === "string" && block["filename"] !== "" ? { filename: block["filename"] } : {}) };
+  return { data, mediaType, ...nameOf(block) };
 }
 
 /** The result of a call that a client ran: `output` for the model, `card` for the clients. Text and data reach both, a file the
@@ -389,7 +448,7 @@ function clientPlan({ result, path }: Extract<AgSettledBy, { by: "result" }>, se
     if (block.type === "text") return void shown.push({ type: "text", text: block.text });
     const leaveOut = (reason: string): void => void notApplied.push({ path: [...path, "content", i], reason });
     const file = fileOf(block);
-    if (file === undefined) return leaveOut(["image", "audio", "file", "document"].includes(block.type) ? WHY.source : block.type === "data" ? WHY.resultData : WHY.resultBlock);
+    if (file === undefined) return leaveOut(["image", "audio", "file", "document"].includes(block.type) ? whyNoFile(block) : block.type === "data" ? WHY.resultData : WHY.resultBlock);
     if (!isDenied) shown.push(block);
     if (isDenied || isError) return leaveOut(WHY.failedFile);
     if (setup.resultFiles === undefined) return leaveOut(WHY.resultFile);
@@ -448,10 +507,15 @@ function readSet(waiting: readonly Waiting[], given: readonly AgGiven[], host: A
     if (messages === undefined || (Array.isArray(messages) && messages.length === 0)) return;
     if (!Array.isArray(messages)) return void refused.push({ path: [g, "messages"], code: "malformed" });
     if (setup.steering !== true) return void refused.push({ path: [g, "messages"], code: "message-beside-answers" });
-    steer.push(...readUsers(messages, [g, "messages"], refused, notApplied).native);
+    steer.push(...readUsers(messages, [g, "messages"], refused, notApplied, setup).native);
   });
   // A question whose answer was refused has none yet.
-  return { plans, missing: waiting.filter((call) => !plans.has(call)).map(({ open }) => open), incomplete, refused, notApplied, steer, granted };
+  // An app can give this list to a client, and the model's arguments are for the server: `openAsks()` has them.
+  const missing = waiting.filter((call) => !plans.has(call)).map(({ open }): AgPendingAsk => {
+    const { toolCall: _, ...forAll } = open as typeof open & { toolCall?: unknown };
+    return forAll;
+  });
+  return { plans, missing, incomplete, refused, notApplied, steer, granted };
 }
 
 function planOf(call: Waiting, by: AgSettledBy<VercelToolOutput>, setup: VercelInputSetup, refused: AgInputRefused[], notApplied: AgInputLeftOut[]): Plan | undefined {
@@ -537,7 +601,7 @@ function withResults<Message>(messages: readonly Message[], waiting: readonly Wa
  * The converter from an AgJSON input to the AI SDK's own call:
  *
  * - `messages()` for `streamText({ messages: [...stored, ...native] })`, and for `steer()` while a run goes on;
- * - `settings()` for `streamText({ ...native })`. Say first which of them this sender may set;
+ * - `settings()` for `streamText({ ...native })`. It holds only what the setup lets a sender choose: nothing, if it says nothing;
  * - `answers()` for a pause: one step with all answers. Start one run with it;
  * - `close()` for a pause that ends without a run.
  *
@@ -549,10 +613,14 @@ function withResults<Message>(messages: readonly Message[], waiting: readonly Wa
 export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model> = {}): VercelInput<Model> {
   usesGrantModes(setup); // throws at once for what is no switch
   const steering = setup.steering === true;
+  // Closed unless the app opens it (SPEC §13): only `true` does, and only a whole number for the most tokens.
+  const most = Number.isInteger(setup.maxTokens) ? (setup.maxTokens as number) : 0;
+  const names = new Set(Array.isArray(setup.toolChoiceNames) ? (setup.toolChoiceNames as readonly unknown[]).filter((name) => typeof name === "string") : []);
+  const maySet = { temperature: setup.temperature === true, topP: setup.topP === true, maxTokens: most > 0, stopSequences: setup.stopSequences === true, toolChoice: setup.toolChoice === true || names.size > 0 };
   const support: AgInputSupport = Object.freeze({
     kinds: Object.freeze(["start", "send", ...(steering ? ["interject"] : []), "stop"]),
     members: Object.freeze(["messages", "answers", "results", "run"]),
-    settings: Object.freeze([...(setup.model !== undefined ? ["model"] : []), "temperature", "topP", "maxTokens", "stopSequences", "toolChoice", ...(setup.reasoning === true ? ["reasoning"] : [])]),
+    settings: Object.freeze([...(setup.model !== undefined ? ["model"] : []), ...Object.entries(maySet).flatMap(([name, isOpen]) => (isOpen ? [name] : [])), ...(setup.reasoning === true ? ["reasoning"] : [])]),
     editedInput: setup.checkEdit !== undefined,
     messageBesideAnswers: steering,
     messageEndsAsk: false,
@@ -567,7 +635,7 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
       const refused: AgInputRefused[] = [];
       if (!Array.isArray(messages)) throw new AgInputRefusedError([{ path: ["messages"], code: "malformed" }]);
       const notApplied: AgInputLeftOut[] = [];
-      const { native, ids } = readUsers(messages, ["messages"], refused, notApplied);
+      const { native, ids } = readUsers(messages, ["messages"], refused, notApplied, setup);
       if (refused.length > 0) throw new AgInputRefusedError(refused);
       return { native, ids, notApplied, report: [] };
     },
@@ -580,6 +648,10 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
       const notApplied = Object.entries(others).flatMap(([member, value]): AgInputLeftOut[] => (value === undefined ? [] : [{ path: ["run", member], reason: WHY.app }]));
       const chosen = model === undefined ? undefined : notAPromise(setup.model?.(model));
       if (model !== undefined && chosen === undefined) notApplied.push({ path: ["run", "model"], reason: WHY.model });
+      const isWithin = maxTokens !== undefined && Number.isInteger(maxTokens) && maxTokens > 0 && maxTokens <= most;
+      const takes = { ...maySet, maxTokens: isWithin, toolChoice: typeof toolChoice === "object" ? names.has(toolChoice.name) : setup.toolChoice === true };
+      for (const [member, value] of Object.entries({ temperature, topP, maxTokens, stopSequences, toolChoice }))
+        if (value !== undefined && !takes[member as keyof typeof takes]) notApplied.push({ path: ["run", member], reason: WHY.closed });
       const wanted = reasoning?.mode === "disabled" ? "none" : reasoning?.effort;
       const effort = setup.reasoning === true ? EFFORTS.find((known) => known === wanted) : undefined;
       for (const [member, value] of Object.entries(reasoning ?? {})) {
@@ -589,11 +661,11 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
       return {
         native: {
           ...(chosen !== undefined ? { model: chosen } : {}),
-          ...(temperature !== undefined ? { temperature } : {}),
-          ...(topP !== undefined ? { topP } : {}),
-          ...(maxTokens !== undefined ? { maxOutputTokens: maxTokens } : {}),
-          ...(stopSequences !== undefined ? { stopSequences: [...stopSequences] } : {}),
-          ...(toolChoice !== undefined ? { toolChoice: typeof toolChoice === "string" ? toolChoice : { type: "tool" as const, toolName: toolChoice.name } } : {}),
+          ...(takes.temperature && temperature !== undefined ? { temperature } : {}),
+          ...(takes.topP && topP !== undefined ? { topP } : {}),
+          ...(takes.maxTokens && maxTokens !== undefined ? { maxOutputTokens: maxTokens } : {}),
+          ...(takes.stopSequences && stopSequences !== undefined ? { stopSequences: [...stopSequences] } : {}),
+          ...(takes.toolChoice && toolChoice !== undefined ? { toolChoice: typeof toolChoice === "string" ? toolChoice : { type: "tool" as const, toolName: toolChoice.name } } : {}),
           ...(effort !== undefined ? { reasoning: effort } : {}),
         },
         notApplied,
@@ -635,14 +707,14 @@ export function createVercelInput<Model = unknown>(setup: VercelInputSetup<Model
         return call?.open.mayHaveRun === true && (call.isOld || call.byProvider) ? [{ path: ["keys", i], code: "not-offered" }] : [];
       });
       if (refused.length > 0) throw new AgInputRefusedError(refused);
-      const asks = askedAgain(waiting.filter(({ answered }) => answered?.approved !== false).map(({ open }) => open), keys, () => true, (one) => waiting.find(({ open }) => open === one)?.toolName);
+      const asks = askedAgain(waiting.filter(({ answered }) => answered?.approved !== false).map(({ open }) => ({ ...open, ask: ownWords(open.ask) })), keys, () => true, (one) => waiting.find(({ open }) => open.key === one.key)?.toolName);
       // A question that was saved and never shown comes back as it is: then nothing changes but the report.
       const again = waiting.filter(({ open }) => asks.has(open.key) && asks.get(open.key)!.askId !== open.ask.askId);
       const change: Change = new Map(again.map(({ open, request }) => {
         const { askId, message } = asks.get(open.key)!;
         return [`${request!.message}.${request!.part}`, (part) => ({ ...part, approvalId: askId, [MESSAGE]: message, ...(request!.signed ? { [OWN_ID]: part["approvalId"] } : {}) })];
       }));
-      return { native: { messages: withResults(withChanges(pause.messages, change), again, new Map()) }, notApplied: [], report: [{ type: ASKS_AGAIN, asks: [...asks.values()] as unknown as JsonValue }] };
+      return { native: { messages: withResults(withChanges(pause.messages, change), again, new Map()) }, notApplied: [], report: [{ type: ASKS_AGAIN, asks: [...asks].map(([key, ask]) => withNotShown(ask, waiting.find(({ open }) => open.key === key)?.input)) as unknown as JsonValue }] };
     },
     close(pause, host) {
       const waiting = readWaiting(pause.messages, setup);

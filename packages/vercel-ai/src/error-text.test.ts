@@ -244,6 +244,19 @@ describe("error text: an error that cannot be read to the end gives a fixed text
       expect(out).not.toContain(MARK);
     }, 120_000);
 
+  it("an error that never ends is walked once for each event, and only up to the limit", () => {
+    let reads = 0;
+    const endless = (): Error => Object.defineProperty(new Error("next"), "cause", { get: () => (reads++, endless()) });
+    for (const carryErrorText of [true, false]) {
+      const n = createVercelNormalizer({ carryErrorText });
+      n.push({ type: "start" });
+      reads = 0;
+      n.push({ type: "error", error: endless() });
+      expect(reads).toBeGreaterThan(1_000);
+      expect(reads).toBeLessThanOrEqual(50_000);
+    }
+  }, 120_000);
+
   it("a value not read to the end gives the neutral text, not the download one, unless the download error was found", () => {
     const endless = (): Error => Object.defineProperty(new Error("next"), "cause", { get: endless });
     const inner = downloadError({ statusCode: 403, statusText: "Forbidden" });

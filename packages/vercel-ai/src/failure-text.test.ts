@@ -680,7 +680,8 @@ describe("known forms of keys in what a provider writes beside the answer", () =
 
     it("a result without such a mark stays byte for byte, a failure that nothing marks among them", () => {
       for (const output of [{ action: { type: "search", query: KEY }, sources: [{ type: "url", url: `https://a.example/${KEY}` }] }, { error: null, a: KEY }, { error: "", isError: false }, { type: "code_execution_result", stdout: KEY, stderr: "", return_code: 0 }, [{ url: "https://a.example", status: "error" }], `failed: ${KEY}`, null, 7])
-        expect(JSON.stringify(result(output).done["structuredContent"])).toBe(JSON.stringify(output));
+        if (typeof output === "string") expect(result(output).done).toMatchObject({ content: [{ type: "text", text: output }] }); // a text stands only there
+        else expect(JSON.stringify(result(output).done["structuredContent"])).toBe(JSON.stringify(output));
     });
 
     it("the app's own tool is not touched", () => {
