@@ -38,6 +38,23 @@ const parametersOf = (query: string): string[] =>
     return at === -1 ? [one] : [one.slice(0, at), one.slice(at + 1)];
   }).filter((one) => one !== "").map((one) => decoded(one.replaceAll("+", " ")));
 
+/** `//name:password@a.example` in a value of a query, escaped or not: a page takes it for an address with its own scheme. */
+function isLoginWithoutScheme(value: string, inside: number, noText: boolean): boolean {
+  let plain = value;
+  for (let n = 0; n < DEPTH && /^%(?:25)*(?:2F|5C)/i.test(plain); n++) plain = decoded(plain);
+  return /^[\\/]{2}[^\\/]/.test(plain) && plain.includes("@") && hasLogin(plain, inside, noText);
+}
+/** Words that say what a mail address after them is for: `user:me@a.example`, `acct:me@a.example`. */
+const BEFORE_A_MAIL_ADDRESS = /^(?:user|group|domain|(?:deleted:)?serviceaccount|principal(?:set)?|mailto|e-?mail|mail|acct|account|sips?|xmpp|im|smtp|upn|to|cc|bcc|from|reply-to|sender|owner|member)$/i;
+/** `name:password@a.example`, the whole of a value. A text can say the same with another meaning, so only a member that holds
+ *  one address and nothing else is read for it. */
+function isBareLogin(value: string): boolean {
+  let plain = value;
+  for (let n = 0; n < DEPTH && !plain.includes("@") && ESCAPED_COLON.test(plain); n++) plain = decoded(plain);
+  const name = /^(?!\d{1,2}:\d{2}@)([^\s:/?#@]{1,200}):[^\s@/]{1,400}@[\w.-]{1,250}(?::\d{1,5})?(?:[/?#]|$)/.exec(plain)?.[1]; // not a time and a place, `12:30@hall`
+  return name !== undefined && !BEFORE_A_MAIL_ADDRESS.test(name);
+}
+
 /** Whether an address has a user name or a password in it, or another address inside it has. Each value of the query is read by
  *  itself, so that an e-mail address in the next value is no login. `noText`: a blank in a value can also stand inside of an
  *  address, and not only after one. */
@@ -48,7 +65,12 @@ export function hasLogin(address: string, inside = DEPTH, noText = false): boole
   if (url.password !== "" || (url.username !== "" && !(inside < DEPTH && url.username.includes("%7C")))) return true;
   // Nobody nests an address this deep for a good reason either: what still holds one, and an `@`, counts as a login.
   if (inside === 0) return hasAt(address) && addressIn(address.slice(address.search(BEGIN) + 1)) !== undefined;
-  return [...parametersOf(url.search), ...parametersOf(url.hash), url.pathname].some((value) => valueHasLogin(value, inside - 1, noText));
+  const values = [...parametersOf(url.search), ...parametersOf(url.hash)];
+  if (values.some((value) => isLoginWithoutScheme(value, inside - 1, noText) || (noText && isBareLogin(value)))) return true;
+  // In a path two slashes are often one too many, so only a name and a password after them count.
+  const afterSlashes = /^(?:[\\/]|%(?:25)*(?:2F|5C)){2,}([^\\/@%]*(?::|%(?:25)*3A).*)$/is.exec(url.pathname)?.[1];
+  if (afterSlashes !== undefined && isLoginWithoutScheme(`//${ESCAPED_COLON.test(afterSlashes) && !afterSlashes.includes("@") ? decoded(afterSlashes) : afterSlashes}`, inside - 1, noText)) return true;
+  return [...values, url.pathname].some((value) => valueHasLogin(value, inside - 1, noText));
 }
 /** The same for what stands in an address, decoded: another address, or a text with some. */
 function valueHasLogin(value: string, inside: number, noText: boolean): boolean {
@@ -62,12 +84,22 @@ function wordsHaveLogin(words: readonly string[], inside: number, noText = false
   const lastAt = words.reduce((last, word, i) => (hasAt(word) ? i : last), -1);
   return words.some((word, i) => {
     if (i > lastAt) return false;
+    const value = inside < DEPTH ? word.slice(/^[^=\\/@]*=(?=[\\/]{2}|%)/.exec(word)?.[0].length ?? 0) : word;
+    if (inside < DEPTH && isLoginWithoutScheme(value, inside, noText)) return true;
     const isPart = inside === DEPTH && (/^[\\/]{2}/.test(word) || (/^[/?]/.test(word) && (BEGIN.test(word) || ESCAPED_COLON.test(word))));
-    const address = isPart ? word : addressIn(word);
+    const address = isPart || /^[\\/]{2}/.test(value) ? value : addressIn(word);
     // One that no browser opens was cut in the middle of a password, if an `@` follows.
-    return address !== undefined && (hasLogin(address, inside, noText) || (i < lastAt && read(address) === undefined));
+    return address !== undefined && (hasLogin(address, inside, noText) || (i < lastAt && (read(address) === undefined || (isOneName(address) && NAME_GOES_ON.test(words[i + 1]!)))));
   });
 }
+
+/** Whether an address is nothing but one word after its scheme, which can be a user as well as a host. */
+function isOneName(address: string): boolean {
+  const url = read(address);
+  return url !== undefined && /^[^.[]+$/.test(url.hostname) && url.hostname !== "localhost" && url.port === "" && /^[\\/]?$/.test(url.pathname + url.search + url.hash);
+}
+/** What follows a user name that has a sign of a list in it: `x=1:secret@a.example` after `https://me;`. */
+const NAME_GOES_ON = /^[^\s:/@]*:[^\s/@]*(?:@|%(?:25)*40)/;
 
 /** Where another address begins in a word: `(https://a.example),https://b.example`. */
 const SEAM = /(?<![(),;|])([(),;|]+)(?=[a-z][a-z0-9+.-]*:[\\/]{2})/i;
@@ -77,8 +109,10 @@ const SEAM = /(?<![(),;|])([(),;|]+)(?=[a-z][a-z0-9+.-]*:[\\/]{2})/i;
 const REST_OF_A_LOGIN = /^(?:(?!mailto:)[^\s:@/]*:[^\s@/]*@|@[^\s@/]*\.)/i;
 /** Whether `rest` goes on with the login of an address that could end at a user. After `https://me:` it can be a password alone. */
 const goesOn = (address: string, rest: string): boolean => COULD_BE_A_USER.test(address) && (REST_OF_A_LOGIN.test(rest) || (address.endsWith(":") && /^[^\s@/]+@/.test(rest)));
-/** `https://m`, `http://localhost:80`: nothing says yet whether this is a host or a user. */
-const COULD_BE_A_USER = /^[^.]*:[\\/]{2}[^.\\/?#]*$/;
+/** `https://m`, `http://db:80`: nothing says yet whether this is a host or a user. */
+const COULD_BE_A_USER = /^[^.]*:[\\/]{2}(?!localhost(?::|$)|\[)[^.\\/?#]*$/i;
+/** `http://localhost:80:`, a host with its port and then the colon of a sentence, or `:line:column` of a file. */
+const HOST_AND_COLON = /^[^:]*:[\\/]{2}(?:localhost|\[[0-9a-f:.]+\]|[\w-]+(?:\.[\w-]+)+)(?=:)(?::\d{1,5}){0,3}:?$/i;
 /** So many blanks a password may have in the middle of a text. */
 const BLANKS = 3;
 
@@ -103,27 +137,42 @@ function withoutBrokenLogins(text: string): string {
   for (let i = 0; i < parts.length; i += 2) {
     const word = parts[i]!;
     const broken = brokenAt(parts, i);
-    out.push(broken?.instead ?? word, parts[(broken?.end ?? i) + 1] ?? "");
-    i = broken?.end ?? i;
+    if (broken === undefined) out.push(word, parts[i + 1] ?? "");
+    else {
+      // What follows the address can hold the next one.
+      out.push(broken.instead);
+      parts[broken.end] = broken.tail;
+      i = broken.end - 2;
+    }
   }
   return out.join("");
 }
-/** Whether such an address begins in the word at `i`: the word up to it with the mark, and the place of its last word. */
-function brokenAt(parts: readonly string[], i: number): { instead: string; end: number } | undefined {
+const EACH_BEGIN = new RegExp(BEGIN.source, "gi");
+/** Where a value ends in JSON, in HTML or in quotes, also when the quote is escaped. */
+const END_OF_A_VALUE = /\\*["'<>]/;
+/** Whether such an address begins in the word at `i`: the word up to it with the mark, and the place of its last word. A blank can
+ *  only cut the last address of a word. */
+function brokenAt(parts: readonly string[], i: number): { instead: string; end: number; tail: string } | undefined {
   const word = parts[i]!;
-  const at = word.search(BEGIN);
-  if (at === -1 || i + 2 >= parts.length || hasAt(word)) return undefined;
+  if (i + 2 >= parts.length) return undefined;
+  const at = [...word.matchAll(EACH_BEGIN)].at(-1)?.index;
+  if (at === undefined) return undefined;
   const scheme = /[a-z][a-z0-9+.-]*$/i.exec(word.slice(Math.max(0, at - 40), at))?.[0];
   if (scheme === undefined) return undefined;
   const address = word.slice(at - scheme.length);
+  if (hasAt(address) || END_OF_A_VALUE.test(address)) return undefined;
   let end: number | undefined;
+  if (HOST_AND_COLON.test(address)) return undefined;
   if (!URL.canParse(address)) end = Array.from({ length: BLANKS }, (_, n) => i + 2 * (n + 1)).find((n) => parts[n]?.includes("@"));
   else if (goesOn(address, parts[i + 2]!)) end = i + 2;
   if (end === undefined) return undefined;
-  const whole = address + parts.slice(i + 1, end + 1).join("");
+  const last = parts[end]!;
+  const quote = END_OF_A_VALUE.exec(last.slice(last.indexOf("@")))?.index;
+  const tail = quote === undefined ? "" : last.slice(last.indexOf("@") + quote);
+  const whole = address + parts.slice(i + 1, end).join("") + last.slice(0, last.length - tail.length);
   if (!URL.canParse(whole)) return undefined;
   const { username, password } = new URL(whole);
-  return username === "" && password === "" ? undefined : { instead: word.slice(0, at - scheme.length) + REMOVED, end };
+  return username === "" && password === "" ? undefined : { instead: word.slice(0, at - scheme.length) + REMOVED, end, tail };
 }
 
 /**
@@ -131,7 +180,6 @@ function brokenAt(parts: readonly string[], i: number): { instead: string; end: 
  * and nothing else, as `authorizationUrl` does. It's stricter there than {@link withoutLogins}: no blank or line break begins a
  * text, so a login that has one is found too. What no browser opens is read as a text.
  * So an address with a text in one of its values that names an address and then an e-mail address comes out as `[removed]`.
-
  */
 export const addressWithoutLogin = (address: string): string => (hasAt(address) && URL.canParse(address) && hasLogin(address, DEPTH, true) ? REMOVED : withoutLogin(address));
 
@@ -142,7 +190,7 @@ function isOneAddress(text: string): boolean {
   if (end === -1) return true;
   const first = text.slice(0, end);
   // `https://me:sec` opens nowhere, so what follows belongs to it. `https://m` does, but `e:secret@…` after it is no mail address.
-  return !URL.canParse(first) || goesOn(first, text.slice(end).trimStart());
+  return !HOST_AND_COLON.test(first) && (!URL.canParse(first) || goesOn(first, text.slice(end).trimStart()));
 }
 
 /** The same for a part of a word in a text. An address in it can be escaped, as in `b=1&r=https%3A%2F%2Fme%3Asecret%40a.example`,
@@ -166,7 +214,12 @@ export function withoutLogin(text: string): string {
     const { username, password } = new URL(text);
     if ((username !== "" || password !== "") && isOneAddress(text.trim())) return REMOVED;
   }
-  return withoutBrokenLogins(text).replace(/[^\s"'<>]+/g, (word) => word.split(SEAM).map((part) => (partHasLogin(part) ? REMOVED : part)).join(""));
+  return withoutBrokenLogins(text).replace(/[^\s"'<>]+/g, (word) => {
+    // The backslashes at its end belong to the quote after it: a JSON text in another one stays readable.
+    let end = word.length;
+    while (word[end - 1] === "\\") end--;
+    return word.slice(0, end).split(SEAM).map((part) => (partHasLogin(part) ? REMOVED : part)).join("") + word.slice(end);
+  });
 }
 
 /**
@@ -178,7 +231,6 @@ export function withoutLogin(text: string): string {
  * login.
  *
  * For what ADK says of a sign-in when it goes to a client.
-
  */
 export const withoutLogins = (value: JsonValue): JsonValue => changeTexts(value, withoutLogin, withoutLogin);
 

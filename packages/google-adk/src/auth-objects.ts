@@ -215,7 +215,7 @@ export function isAdkReservedStateKey(key: string): boolean {
 
 /** Whether `key` is one of ADK's OAuth-flow state keys. An entry under one is
  *  omitted whatever its value, from shared state and from every carry. */
-function isAdkOauthStateKey(key: string): boolean {
+export function isAdkOauthStateKey(key: string): boolean {
   return ADK_OAUTH_STATE_PREFIXES.some((p) => key.startsWith(p));
 }
 const AUTH_CREDENTIAL_TYPES: ReadonlySet<string> = new Set(["apiKey", "http", "oauth2", "openIdConnect", "serviceAccount"]);

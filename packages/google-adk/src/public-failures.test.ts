@@ -161,6 +161,16 @@ describe("the rest of a failed result", () => {
 });
 
 describe("an ordinary value that a failure repeats", () => {
+  it("loses its key in the token counts by kind of a Live session too, and the kind of a count stays", () => {
+    const live = ev({ liveSessionResumptionUpdate: { newHandle: "h" } });
+    const counts = (modality: string): Obj => ev({ usageMetadata: { promptTokenCount: 1, responseTokenCount: 2, totalTokenCount: 3, promptTokensDetails: [{ modality, tokenCount: 1 }], responseTokensDetails: [{ modality, tokenCount: 2 }] } });
+    const told = (natives: Obj[]): string => JSON.stringify(run(natives).filter((e) => e.type === "message.metadata"));
+    const failed = ev({ errorCode: "E", errorMessage: TEXT });
+    expect(told([live, counts(TEXT)])).toContain(KEY);
+    expect(told([live, failed, counts(TEXT)])).toContain(WORD);
+    expect(told([live, failed, counts(TEXT)])).not.toContain(KEY);
+    expect(told([live, failed, counts("AUDIO")])).toContain('[{"modality":"AUDIO","tokenCount":2}]');
+  });
   it("never changes, unless it is long or stands as an error", () => {
     const failed = [call, answer({ error: "No results" })];
     const state = { label: "No results", rows: ["No results"] };

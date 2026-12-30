@@ -8,6 +8,7 @@
  * report a failure in a form of their own. What an app or a tool writes in words
  * and members of its own can't be recognised.
  */
+import { addressWithoutLogin, withoutLogins } from "./address-login.js";
 import { publicErrorCode, publicErrorText, publicNative, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 
@@ -94,12 +95,22 @@ function mapValues(value: JsonValue, f: (v: JsonValue, key: string | undefined) 
 const BYTES: ReadonlySet<string> = new Set(["data", "blob"]);
 const ADDRESSES: ReadonlySet<string> = new Set(["uri", "url", "fileUri", "resourceUri"]);
 
+const LOGIN = /^([a-z][\w+.-]*:\/\/)[^\s/?#]*@/i;
+const textWithoutLogins = (text: string): string => String(withoutLogins(text));
+/** An address without a user name or a password. One at its beginning goes alone, and the rest of the address stays; for any
+ *  other, the rule that reads the addresses of a sign-in request says what stays. */
+function withoutLoginIn(address: string): string {
+  const rest = address.replace(LOGIN, "$1");
+  const read = addressWithoutLogin(rest);
+  return read === rest ? address.replace(LOGIN, "$1[removed]@") : read;
+}
+
 /** Every text in what a tool itself says about its failure, without known forms of keys. */
 function cleaned(value: JsonValue, key?: string): JsonValue {
   if (typeof value === "string") {
     if (key !== undefined && BYTES.has(key) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(value)) return value;
-    if (key !== undefined && ADDRESSES.has(key) && /^[a-z][\w+.-]*:\S+$/i.test(value)) return value.replace(/^([a-z][\w+.-]*:\/\/)[^\s/?#]*@/i, "$1[removed]@");
-    return publicErrorText(value);
+    if (key === undefined || !ADDRESSES.has(key)) return publicErrorText(value);
+    return /^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : publicErrorText(textWithoutLogins(value));
   }
   return mapValues(value, (v, k) => cleaned(v, k ?? key));
 }

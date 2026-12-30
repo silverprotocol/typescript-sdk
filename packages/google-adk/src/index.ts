@@ -120,6 +120,7 @@ import {
   toJsonValueSafe,
   withAtomicPush,
 } from "@silverprotocol/core";
+import { SentInPieces } from "./sent-in-pieces.js";
 import {
   ADK_REQUEST_CREDENTIAL,
   snakeKey,
@@ -151,6 +152,7 @@ import {
   withoutCopies,
   withPublicResponses,
 } from "./failure-text.js";
+import { holdsUnshown, UNSHOWN, withNotice, withUnshownNumbers } from "./not-all-shown.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
 import { emitUnknownNative, holdsUnknownNative, isUnknownPart, readableEvent } from "./unknown-native.js";
@@ -780,7 +782,7 @@ function nativeWithPublicFailures(native: JsonValue, rules: FailureRules): JsonV
   rememberMessages(native, rules);
   // The copies first: in a response, one of a withheld message has a statement of its own.
   const copied = (value: JsonValue, inResult = false): JsonValue => withoutCopies(value, rules.known, inResult);
-  const holders: ReadonlySet<string> = new Set(["output", "customMetadata", "custom_metadata", "nodeInfo", "node_info"]);
+  const holders: ReadonlySet<string> = new Set(["output", "customMetadata", "custom_metadata", "nodeInfo", "node_info", "usageMetadata"]); // of the last, the counts by kind go out
   const states: ReadonlySet<string> = new Set(["stateDelta", "state_delta", "agentState", "agent_state", "setModelResponse", "set_model_response", "compaction"]);
   const members = (holder: { readonly [k: string]: JsonValue }, f: (k: string, v: JsonValue) => JsonValue): JsonValue => {
     const entries = Object.entries(holder);
@@ -1252,7 +1254,8 @@ const ADK_REQUEST_CONFIRMATION = "adk_request_confirmation";
 /** Per-normalizer pause-family bookkeeping (item 26): reserved-call ids already
  *  asked, and per turn the ORIGINAL tool-call ids those asks cover (so items
  *  12/18 yield no second ask for them). */
-type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>> };
+/** `unshown`: the ids of the approval requests in the native being read whose call has arguments that no event holds. */
+type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>>; unshown: ReadonlySet<string> };
 
 /** A member of `v` by camelCase or snake_case name. */
 function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined {
@@ -1265,11 +1268,26 @@ function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined
 /** ADK's sentence for a tool that says nothing itself (tools/tool_confirmation.js). It tells a programmer how to answer. */
 const isAdkHint = (hint: string): boolean => /^Please approve or reject the tool call [^\n]{0,300}\(\) by responding with a FunctionResponse with an expected ToolConfirmation payload\.$/.test(hint);
 
+/** The approval requests in a native, by their id, whose call has arguments that no event will hold. Read before push() leaves
+ *  them out. */
+function unshownRequests(native: JsonValue, marked: JsonValue | undefined): ReadonlySet<string> {
+  const parts = memberOf(memberOf(native, "content"), "parts");
+  if (!Array.isArray(parts)) return new Set();
+  const numbers = Array.isArray(marked) ? marked.filter((id) => typeof id === "string") : [];
+  return new Set([...numbers, ...parts.flatMap((part) => {
+    const call = memberOf(part, "functionCall");
+    if (stringMember(call, "name") !== ADK_REQUEST_CONFIRMATION) return [];
+    const args = memberOf(memberOf(memberOf(call, "args"), "originalFunctionCall"), "args");
+    return args !== undefined && holdsUnshown(args) ? [stringMember(call, "id") ?? ""] : [];
+  })]);
+}
+
 /** The ask a reserved adk_request_* call yields (SPEC §8.0 item 26). */
 function reservedCallAsk(
   name: string,
   callId: string,
   args: { readonly [k: string]: JsonValue },
+  isUnshown: boolean
 ): { ask: AgPausedAsk; originalId?: string } {
   if (name === ADK_REQUEST_INPUT) {
     const schema = args["response_schema"];
@@ -1319,13 +1337,15 @@ function reservedCallAsk(
   if (typeof confirmed === "boolean") metadata["confirmed"] = confirmed;
   if (payload !== undefined) metadata["payload"] = payload;
   if (originalId !== undefined) metadata["originalFunctionCallId"] = originalId;
+  const own = hint !== undefined && !isAdkHint(hint) ? hint : undefined;
+  const said = isUnshown ? withNotice(own) : own;
   return {
     ask: {
       askId: `approval_${callId}`,
       kind: "approval",
       toolCallId: callId,
       resumeBinding: "id",
-      ...(hint !== undefined && !isAdkHint(hint) ? { message: hint } : {}),
+      ...(said !== undefined ? { message: said } : {}),
       ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
     },
     ...(originalId !== undefined ? { originalId } : {}),
@@ -2434,7 +2454,8 @@ function driveAdkTopLevel(
   turnClosed: boolean,
   afterTurn: boolean,
   carriedModelVersion: Map<string, string>,
-  limit: ReadLimit
+  limit: ReadLimit,
+  isShown: (box: string) => boolean
 ): void {
   // What has no AgJSON target rides a provider-raw block of the turn's message.
   // After a finished turn no block can follow, so it rides an ext event, which
@@ -2523,7 +2544,7 @@ function driveAdkTopLevel(
         }
       });
     }
-    if (gm.searchEntryPoint?.renderedContent !== undefined) {
+    if (gm.searchEntryPoint?.renderedContent !== undefined && !isShown(gm.searchEntryPoint.renderedContent)) {
       a.emit({
         type: "display.required",
         provider: "google",
@@ -2554,7 +2575,7 @@ function driveAdkTopLevel(
       if (callId === undefined || callId.length === 0 || reserved.asked.has(callId)) continue;
       reserved.asked.add(callId);
       const args = isJsonObject(fc["args"]) ? fc["args"] : {};
-      const { ask, originalId } = reservedCallAsk(name, callId, args);
+      const { ask, originalId } = reservedCallAsk(name, callId, args, reserved.unshown.has(callId));
       if (originalId !== undefined) {
         const originals = reserved.originalsByTurn.get(turnId) ?? new Set<string>();
         originals.add(originalId);
@@ -2859,7 +2880,7 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
   const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent });
-  return { push: (native) => inner.push(hostErrorAsNative(withoutSummary(native))), flush: () => inner.flush() };
+  return { push: (native) => inner.push(withUnshownNumbers(hostErrorAsNative(withoutSummary(native)), ADK_REQUEST_CONFIRMATION)), flush: () => inner.flush() };
 }
 
 /**
@@ -2928,6 +2949,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const threadId = options.threadId ?? "google";
   // §8.3 per-instance accumulator (replaces the module-level streamedText Map):
   const streamedText = new Map<string, string>();
+  const sentInPieces = new SentInPieces();
   // Per turn: the source (eventSource) of the chunk that last extended the
   // turn's window, so a state record holds only its own source's text.
   const streamedSource = new Map<string, string>();
@@ -3084,7 +3106,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const pendingAsks = new Map<string, AgPausedAsk[]>();
   // Pause-family bookkeeping (item 26): reserved-call ids already asked, and the
   // original tool-call ids their asks cover, per turn.
-  const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map() };
+  const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map(), unshown: new Set() };
   // Host obligation 4 (opt-in): a success close stashed until the sentinel, and
   // the non-HITL long-running calls still unanswered, per turn.
   const deferredClose = new Map<string, AdkEvent>();
@@ -3675,6 +3697,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       isAggregate && !suppressAggregateText ? aggregateText.slice(base.length) : "";
     let accumulated = alreadyStreamed;
 
+    // One agent's reply. What a relay of ADK's forwards has streams of its own.
+    const replyKey = isRelayedEvent(event) ? undefined : JSON.stringify([turnId, event.author ?? null, event.branch ?? null]);
     parts.forEach((part, index) => {
       if (skipped.has(index)) return;
       const isAggregateText =
@@ -3703,6 +3727,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         accumulated += part.text ?? "";
         return;
       }
+      if (replyKey !== undefined && sentInPieces.isRepeat(replyKey, part, isPartial)) return;
       const contributed = driveAdkPart(
         a,
         part,
@@ -3761,7 +3786,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), successClosed.has(turnId), carriedModelVersion, limit); // standalone/content arms (Tasks 4–5)
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), successClosed.has(turnId), carriedModelVersion, limit, (box) => replyKey !== undefined && sentInPieces.isShown(replyKey, box, isPartial)); // standalone/content arms (Tasks 4–5)
+    if (replyKey !== undefined && !isPartial && (event.finishReason !== undefined || parts.some((p) => typeof p.text === "string" || p.functionResponse !== undefined))) sentInPieces.delete(replyKey);
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
       authors.add(event.author);
@@ -3902,7 +3928,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       // {name, message, ...own enumerable}. A member named __proto__ is
       // dropped first, at every depth (SPEC §13.7), so no reader below sees
       // one.
-      const read = withoutOauthEntries(withoutProtoMembers(native));
+      const { [UNSHOWN]: marked, ...unmarked } = isJsonObject(native) && Object.hasOwn(native, UNSHOWN) ? native : {};
+      const own: JsonValue = marked === undefined ? native : unmarked;
+      const read = withoutOauthEntries(withoutProtoMembers(own));
+      reserved.unshown = unshownRequests(own, marked);
       const hostErr = hostErrorOf(read);
       if (hostErr !== undefined) {
         // Like the completion sentinel below, a host<->facet contract input
