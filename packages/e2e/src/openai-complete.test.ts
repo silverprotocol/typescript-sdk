@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { Agent, handoff, run, setTracingDisabled, tool } from "@openai/agents";
 import { type AgEvent, type AgTurnRecord, Reducer } from "@silverprotocol/core";
 import { createOpenaiNormalizer, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+import { askOf } from "./openai-ask-ids.js";
 import { z } from "zod";
 
 setTracingDisabled(true);
@@ -129,7 +130,7 @@ describe("the end of a run without a report of success", () => {
   it("a pause stays a pause", async () => {
     const look = tool({ name: "look", description: "d", parameters: z.object({}), needsApproval: true, execute: () => Promise.resolve("R") });
     const { turns } = await fold(new Agent({ name: "A", model: model(call("look")), tools: [look] }) as never, (n) => n.push({ type: OPENAI_HOST_COMPLETE }));
-    expect(turns).toMatchObject([{ outcome: { type: "paused", asks: [{ askId: "approval_look" }] } }]);
+    expect(turns).toMatchObject([{ outcome: { type: "paused", asks: [{ askId: askOf("look") }] } }]);
   });
 
   it("without the option nothing changes: the turn closes with the reply, and the report adds nothing", async () => {
@@ -206,7 +207,7 @@ describe("an error after an error", () => {
     // Control: an approval that the SDK's saved run holds can be answered later, so that turn waits.
     const call = raw({ type: "response.output_item.added", item: { type: "function_call", id: "f", call_id: "c", name: "pay", arguments: "" } });
     const asked = { type: "run_item_stream_event", name: "tool_approval_requested", item: { rawItem: { type: "function_call", callId: "c", name: "pay", arguments: "{}" } } };
-    expect(ends(created("a"), call, whole, asked, ask, { type: "__host_cancelled__" })).toMatchObject([{ type: "turn.done", outcome: { type: "paused", asks: [{ askId: "approval_c" }] } }]);
+    expect(ends(created("a"), call, whole, asked, ask, { type: "__host_cancelled__" })).toMatchObject([{ type: "turn.done", outcome: { type: "paused", asks: [{ askId: askOf("c") }] } }]);
   });
 
   it("a question after a run that failed or was stopped is not asked, and the app is told", () => {
@@ -235,7 +236,7 @@ describe("an error after an error", () => {
     const call = raw({ type: "response.output_item.added", item: { type: "function_call", id: "f", call_id: "c", name: "pay", arguments: "" } });
     const asked = { type: "run_item_stream_event", name: "tool_approval_requested", item: { rawItem: { type: "function_call", callId: "c", name: "pay", arguments: "{}" } } };
     const whole = raw({ type: "response.completed", response: { id: "a", status: "completed", output: [] } });
-    const paused = { type: "turn.done", outcome: { type: "paused", asks: [{ askId: "approval_c" }] } };
+    const paused = { type: "turn.done", outcome: { type: "paused", asks: [{ askId: askOf("c") }] } };
     const sign = { type: "ext.openai.unparsed", unit: "event", reason: "unplaced", name: OPENAI_HOST_ASK };
     expect(ends(created("a"), call, whole, asked, report)).toMatchObject([sign, paused]);
     expect(ends(created("a"), call, whole, asked, report, report)).toMatchObject([sign, sign, paused]);
@@ -262,8 +263,8 @@ describe("an error after an error", () => {
     }
     // The data beside its text loses known forms of keys as well; what a provider sealed stays, and so does all of a success.
     const KEY = "Bearer Fake7739abcdef0123";
-    const SEAL = "gAAA/sk-abcdefghijklmnopqrstuvwxyz0123";
-    const beside = { structuredContent: { why: [KEY, SEAL], n: 1, signature: SEAL, encryptedContent: SEAL, encrypted_note: KEY }, _meta: { ui: { note: KEY, signature: "sk-proj-Fake7739abcdef0123456789" }, encrypted_index: SEAL } };
+    const SEAL = `gAAA/sk-${"abcdefghijklmnopqrstuvwxyz0123"}`;
+    const beside = { structuredContent: { why: [KEY, SEAL], n: 1, signature: SEAL, encryptedContent: SEAL, encrypted_note: KEY }, _meta: { ui: { note: KEY, signature: `sk-proj-${"Fake7739abcdef0123456789"}` }, encrypted_index: SEAL } };
     const kept = { why: ["Bearer [removed]", "gAAA/[removed]"], n: 1, signature: SEAL, encryptedContent: SEAL, encrypted_note: "Bearer [removed]" };
     expect(done(closed({ isError: true, ...beside }))).toMatchObject({ structuredContent: kept, uiData: kept, _meta: { ui: { note: "Bearer [removed]", signature: "[removed]" }, encrypted_index: SEAL } });
     expect(done(closed(beside))).toMatchObject({ outcome: "ok", structuredContent: beside.structuredContent, uiData: beside.structuredContent, _meta: beside._meta });
@@ -360,10 +361,12 @@ describe("an error after an error", () => {
       const n = createOpenaiNormalizer({ invokeId: "i" });
       return [...[...step, ...natives].flatMap((e) => n.push(e as never)), ...n.flush()].filter((e) => /^(hitl\.ask|turn\.done|ext\.openai\.unparsed)$/.test(e.type));
     };
-    const [ask, paused] = [{ type: "hitl.ask", askId: "approval_c" }, { type: "turn.done", outcome: { type: "paused", asks: [{ askId: "approval_c" }] } }];
+    const [ask, paused] = [{ type: "hitl.ask", askId: askOf("c") }, { type: "turn.done", outcome: { type: "paused", asks: [{ askId: askOf("c") }] } }];
     expect(seen(asks("{}"), asks("{}"))).toMatchObject([ask, paused]);
     expect(seen(asks("{}"), asks('{"n":2}'))).toMatchObject([ask, { type: "ext.openai.unparsed", reason: "unplaced", name: "tool_approval_requested" }, paused]);
-    // The app reported it first: asked once, too.
+    // The app reported it first, or after it, under an id that it made by hand as earlier versions said: asked once, too.
+    const byHand = { type: OPENAI_HOST_ASK, ask: { askId: "approval_c", kind: "approval", toolCallId: "c" } };
+    expect(seen(asks("{}"), byHand)).toMatchObject([ask, { type: "ext.openai.unparsed", reason: "unplaced", name: OPENAI_HOST_ASK }, paused]);
     expect(seen({ type: OPENAI_HOST_ASK, ask: { askId: "approval_c", kind: "approval", toolCallId: "c" } }, asks("{}"))).toMatchObject([ask, paused]);
   });
 
@@ -444,7 +447,7 @@ describe("an error after an error", () => {
   it("a reply that a filter ended while an approval waits closes as paused, with the filter's reason", () => {
     const call = raw({ type: "response.output_item.added", item: { type: "function_call", id: "f", call_id: "c", name: "pay", arguments: "" } });
     const asked = { type: "run_item_stream_event", name: "tool_approval_requested", item: { rawItem: { type: "function_call", callId: "c", name: "pay", arguments: "{}" } } };
-    expect(ends(created("a"), call, cutBy("content_filter"), asked)).toMatchObject([{ type: "turn.done", outcome: { type: "paused", asks: [{ askId: "approval_c" }] }, finishReason: "safety_blocked", safety: [{ blocked: true }] }]);
+    expect(ends(created("a"), call, cutBy("content_filter"), asked)).toMatchObject([{ type: "turn.done", outcome: { type: "paused", asks: [{ askId: askOf("c") }] }, finishReason: "safety_blocked", safety: [{ blocked: true }] }]);
   });
 
   it("the app can name the agent that begins, until another one takes over", () => {
@@ -726,7 +729,7 @@ describe("an error after an error", () => {
 
     it("an older SDK asks for it: the question comes first, and the turn waits", () => {
       const asked = item("tool_approval_requested", { type: "function_call", callId: "c", name: "pay", arguments: "{}" });
-      expect(events(...cut, asked)).toMatchObject([{ type: "hitl.ask" }, { type: "turn.done", outcome: { type: "paused", asks: [{ askId: "approval_c" }] }, finishReason: "token_limit" }]);
+      expect(events(...cut, asked)).toMatchObject([{ type: "hitl.ask" }, { type: "turn.done", outcome: { type: "paused", asks: [{ askId: askOf("c") }] }, finishReason: "token_limit" }]);
       // A turn that only waits has no other reason.
       const whole = [cut[0], cut[1], raw({ type: "response.completed", response: { id: "a", status: "completed", output: [] } })];
       expect(events(...whole, asked).at(-1)).toMatchObject({ outcome: { type: "paused" }, finishReason: "paused" });

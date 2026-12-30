@@ -153,6 +153,7 @@
     "turnId": "turn_resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6.3-astra"
   },
   {
@@ -228,6 +229,7 @@
     "turnId": "turn_resp_042edd6e89a6fa4b006b238accda1487d0ba7146a555a1ae6f",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6.3-astra"
   },
   {

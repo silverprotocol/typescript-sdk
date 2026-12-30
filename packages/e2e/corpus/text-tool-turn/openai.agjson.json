@@ -95,6 +95,7 @@
     "turnId": "turn_resp_0e10e9968fce76e4006a3bdceffcb0819baceb37d4e408f02f",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-4o-mini-2024-07-18"
   },
   {

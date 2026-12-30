@@ -347,17 +347,6 @@
     }
   },
   {
-    "type": "hitl.ask",
-    "askId": "approval_call_10622249157696888065",
-    "kind": "approval",
-    "toolCallId": "call_10622249157696888065",
-    "metadata": {
-      "confirmed": false
-    },
-    "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
-    "seq": 29
-  },
-  {
     "type": "message.metadata",
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
     "metadata": {
@@ -377,11 +366,11 @@
       ]
     },
     "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
-    "seq": 30
+    "seq": 29
   },
   {
     "type": "tool.done",
-    "seq": 31,
+    "seq": 30,
     "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
     "toolCallId": "call_10622249157696888065",
     "content": [
@@ -399,7 +388,7 @@
   },
   {
     "type": "content.block",
-    "seq": 32,
+    "seq": 31,
     "block": {
       "type": "audio",
       "source": {
@@ -413,7 +402,7 @@
   },
   {
     "type": "content.block",
-    "seq": 33,
+    "seq": 32,
     "block": {
       "type": "text",
       "text": "The tool answered ",
@@ -422,6 +411,20 @@
           "role": "output",
           "kind": "transcription"
         }
+      }
+    },
+    "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
+    "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1"
+  },
+  {
+    "type": "content.block",
+    "seq": 33,
+    "block": {
+      "type": "audio",
+      "source": {
+        "type": "base64",
+        "mediaType": "audio/pcm;rate=24000",
+        "data": "<audio-elided:0 chars>"
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -501,11 +504,13 @@
     "type": "content.block",
     "seq": 39,
     "block": {
-      "type": "audio",
-      "source": {
-        "type": "base64",
-        "mediaType": "audio/pcm;rate=24000",
-        "data": "<audio-elided:0 chars>"
+      "type": "text",
+      "text": "that this",
+      "_meta": {
+        "agjson/transcription": {
+          "role": "output",
+          "kind": "transcription"
+        }
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -515,13 +520,11 @@
     "type": "content.block",
     "seq": 40,
     "block": {
-      "type": "text",
-      "text": "that this",
-      "_meta": {
-        "agjson/transcription": {
-          "role": "output",
-          "kind": "transcription"
-        }
+      "type": "audio",
+      "source": {
+        "type": "base64",
+        "mediaType": "audio/pcm;rate=24000",
+        "data": "<audio-elided:0 chars>"
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -559,11 +562,13 @@
     "type": "content.block",
     "seq": 43,
     "block": {
-      "type": "audio",
-      "source": {
-        "type": "base64",
-        "mediaType": "audio/pcm;rate=24000",
-        "data": "<audio-elided:0 chars>"
+      "type": "text",
+      "text": " tool call requires",
+      "_meta": {
+        "agjson/transcription": {
+          "role": "output",
+          "kind": "transcription"
+        }
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -573,13 +578,11 @@
     "type": "content.block",
     "seq": 44,
     "block": {
-      "type": "text",
-      "text": " tool call requires",
-      "_meta": {
-        "agjson/transcription": {
-          "role": "output",
-          "kind": "transcription"
-        }
+      "type": "audio",
+      "source": {
+        "type": "base64",
+        "mediaType": "audio/pcm;rate=24000",
+        "data": "<audio-elided:0 chars>"
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -617,11 +620,13 @@
     "type": "content.block",
     "seq": 47,
     "block": {
-      "type": "audio",
-      "source": {
-        "type": "base64",
-        "mediaType": "audio/pcm;rate=24000",
-        "data": "<audio-elided:0 chars>"
+      "type": "text",
+      "text": " confirmation, please",
+      "_meta": {
+        "agjson/transcription": {
+          "role": "output",
+          "kind": "transcription"
+        }
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -631,13 +636,11 @@
     "type": "content.block",
     "seq": 48,
     "block": {
-      "type": "text",
-      "text": " confirmation, please",
-      "_meta": {
-        "agjson/transcription": {
-          "role": "output",
-          "kind": "transcription"
-        }
+      "type": "audio",
+      "source": {
+        "type": "base64",
+        "mediaType": "audio/pcm;rate=24000",
+        "data": "<audio-elided:0 chars>"
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -675,11 +678,13 @@
     "type": "content.block",
     "seq": 51,
     "block": {
-      "type": "audio",
-      "source": {
-        "type": "base64",
-        "mediaType": "audio/pcm;rate=24000",
-        "data": "<audio-elided:0 chars>"
+      "type": "text",
+      "text": " approve or reject.",
+      "_meta": {
+        "agjson/transcription": {
+          "role": "output",
+          "kind": "transcription"
+        }
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -689,13 +694,11 @@
     "type": "content.block",
     "seq": 52,
     "block": {
-      "type": "text",
-      "text": " approve or reject.",
-      "_meta": {
-        "agjson/transcription": {
-          "role": "output",
-          "kind": "transcription"
-        }
+      "type": "audio",
+      "source": {
+        "type": "base64",
+        "mediaType": "audio/pcm;rate=24000",
+        "data": "<audio-elided:0 chars>"
       }
     },
     "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
@@ -718,20 +721,6 @@
   {
     "type": "content.block",
     "seq": 54,
-    "block": {
-      "type": "audio",
-      "source": {
-        "type": "base64",
-        "mediaType": "audio/pcm;rate=24000",
-        "data": "<audio-elided:0 chars>"
-      }
-    },
-    "messageId": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
-    "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1"
-  },
-  {
-    "type": "content.block",
-    "seq": 55,
     "block": {
       "type": "audio",
       "source": {
@@ -781,16 +770,16 @@
       ]
     },
     "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
-    "seq": 56
+    "seq": 55
   },
   {
     "type": "message.end",
-    "seq": 57,
+    "seq": 56,
     "id": "msg_turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1"
   },
   {
     "type": "turn.done",
-    "seq": 58,
+    "seq": 57,
     "turnId": "turn_adk_e-a26e77ce-dab9-4f67-a529-64615ff8e7f2_g1",
     "outcome": {
       "type": "success"

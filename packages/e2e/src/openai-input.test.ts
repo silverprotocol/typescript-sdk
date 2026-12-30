@@ -7,10 +7,13 @@ import { Agent, applyPatchTool, computerTool, hostedMcpTool, run, Runner, RunSta
 import { type AgEvent, type AgInputPath, type AgInputRefusal, AgInputRefusedError, type AgMessage, type AgRunConfig, Reducer, RESULT_UNKNOWN } from "@silverprotocol/core";
 import { clientTool, createOpenaiInput, createOpenaiNormalizer, editable, OPENAI_HOST_ASK, type OpenaiPause, type OpenaiGiven, type OpenaiHostWord } from "@silverprotocol/openai-agents";
 import { z } from "zod";
+import { askOf, shortIds } from "./openai-ask-ids.js";
 
 setTracingDisabled(true);
 
-const input = createOpenaiInput();
+const input = shortIds();
+/** Everything that an app can let a sender set. */
+const OPEN = { models: ["m2"], efforts: ["low"], temperature: true, topP: true, maxTokens: 50, toolChoice: true, toolChoiceNames: ["a"] } as const;
 const asksOf = (pause: OpenaiPause) => input.openAsks(pause).map(({ ask }) => ask);
 
 type Item = { [k: string]: unknown };
@@ -95,14 +98,14 @@ describe("a user's message", () => {
     const id = { type: "file" as const, fileId: "file-1" };
     const message = [user({ type: "text", text: "x" }, { type: "image", source: link }, { type: "file", source: id })];
     const paths = [{ path: ["messages", 0, "content", 1] }, { path: ["messages", 0, "content", 2] }];
-    for (const setup of [undefined, {}, { allowSource: () => false }]) expect(createOpenaiInput(setup).messages(message)).toMatchObject({ native: [{ content: [{ type: "input_text", text: "x" }] }], notApplied: paths });
-    expect(createOpenaiInput({ allowSource: () => true }).messages(message)).toEqual({
+    for (const setup of [undefined, {}, { allowSource: () => false }]) expect(shortIds(setup).messages(message)).toMatchObject({ native: [{ content: [{ type: "input_text", text: "x" }] }], notApplied: paths });
+    expect(shortIds({ allowSource: () => true }).messages(message)).toEqual({
       native: [{ role: "user", content: [{ type: "input_text", text: "x" }, { type: "input_image", image: link.url }, { type: "input_file", file: { id: "file-1" } }] }],
       notApplied: [],
       report: [],
       ids: [{ id: "m1" }],
     });
-    expect(createOpenaiInput({ allowSource: (source) => source.type === "url" }).messages(message).notApplied.map(({ path }) => ({ path }))).toEqual([paths[1]]);
+    expect(shortIds({ allowSource: (source) => source.type === "url" }).messages(message).notApplied.map(({ path }) => ({ path }))).toEqual([paths[1]]);
   });
 
   it("nothing but text and files goes in, whatever else a part or the message holds", () => {
@@ -129,7 +132,7 @@ describe("the answers to a pause", () => {
     const { agent, ran, read } = gated(["a", "b"], calls("a", "b"), says("done"));
     const first = await drive(agent, "x", "i1");
     const state = await RunState.fromString(agent, first.stream.state.toString());
-    expect(asksOf(state)).toEqual([{ askId: "approval_a", kind: "approval", toolCallId: "a" }, { askId: "approval_b", kind: "approval", toolCallId: "b" }]);
+    expect(asksOf(state)).toEqual([{ askId: askOf("a"), kind: "approval", toolCallId: "a" }, { askId: askOf("b"), kind: "approval", toolCallId: "b" }]);
     // From two people, in two inputs.
     const { native, notApplied, report } = input.answers(state, [...given(no("b", "Too expensive")), ...given(yes("a"))], fresh);
     expect([notApplied, report]).toEqual([[], [{ type: "__host_denied__", toolCallId: "b" }]]);
@@ -155,7 +158,7 @@ describe("the answers to a pause", () => {
     const before = stream.state.toString();
     for (const some of [[], given(), given(yes("a"))]) {
       expect(refusal(() => input.answers(stream.state, some, fresh))).toEqual([INCOMPLETE]);
-      expect(input.check(stream.state, some, fresh)).toMatchObject({ missing: some[0]?.answers?.length === 1 ? [{ ask: { askId: "approval_b" } }] : [{ ask: { askId: "approval_a" } }, { ask: { askId: "approval_b" } }], refused: [] });
+      expect(input.check(stream.state, some, fresh)).toMatchObject({ missing: some[0]?.answers?.length === 1 ? [{ ask: { askId: askOf("b") } }] : [{ ask: { askId: askOf("a") } }, { ask: { askId: askOf("b") } }], refused: [] });
     }
     expect(stream.state.toString()).toBe(before);
     await drive(agent, input.answers(stream.state, given(yes("a"), yes("b")), fresh).native, "i2");
@@ -241,7 +244,7 @@ describe("requests that no answer can name", () => {
     expect(open.map(({ key }) => key)).toEqual(["a", "b", "a#2"]);
     expect(input.openAsks(pauseOf("b").pause)[0]?.key).toBe("b");
     expect(new Set(input.openAsks(pauseOf("a", "a", "a#2", "", undefined).pause).map(({ key }) => key)).size).toBe(5);
-    expect(input.check(pause, [], fresh).missing).toEqual([open[1]]);
+    expect(input.check(pause, [], fresh).missing).toEqual([{ ask: open[1]?.ask, key: "b" }]);
     const { notApplied, report } = input.answers(pause, given(yes("a"), yes("b")), fresh);
     expect(notApplied.map(({ path }) => path)).toEqual([[0, "answers", 0]]);
     expect(done.sort()).toEqual(["no 0", "no 2", "yes 1"]);
@@ -260,6 +263,20 @@ describe("requests that no answer can name", () => {
     expect(notApplied.map(({ path }) => path)).toEqual([[0, "answers", 0]]);
     await drive(outer, native, "i2", report);
     expect([...ran, ...inner.ran]).toEqual([]);
+  });
+
+  it("two runs of one agent side by side that ask for the same call: whatever is answered, each gets a no, and nothing runs", async () => {
+    const answers = [yes("a"), no("a")];
+    for (const given_ of [[], [answers[0]!], [answers[1]!], [answers[0]!, answers[0]!], [answers[0]!, answers[1]!]]) {
+      const inner = gated(["a"], calls("a"), calls("a"), says("inner"), says("inner"));
+      const twice = ["s1", "s2"].map((callId) => ({ ...calls("sub")[0]!, id: `fc_${callId}`, callId }));
+      const outer = new Agent({ name: "O", model: model(twice, says("done")).model, tools: [inner.agent.asTool({ toolName: "sub", toolDescription: "d" })] });
+      const { stream } = await drive(outer, "x", "i1");
+      expect(input.openAsks(stream.state).map(({ key }) => key)).toEqual(["a", "a#2"]);
+      const { native, report } = input.answers(stream.state, given(...given_), fresh);
+      const { stream: end } = await drive(outer, native, "i2", report);
+      expect([end.finalOutput, inner.ran]).toEqual(["done", []]);
+    }
   });
 
   it("one without an id gets a no; the others are answered as usual", () => {
@@ -315,9 +332,11 @@ describe("what the converter says it can apply", () => {
     expect(input.support.kinds).toEqual(["start", "send", "interject", "stop"]);
     expect(input.support.members).toEqual(["messages", "answers", "results", "run"]);
     expect(input.stop().native).toEqual({ abort: true, push: { type: "__host_cancelled__" } });
-    const { native, notApplied } = input.settings({ model: "m", temperature: 1, topP: 1, maxTokens: 1, toolChoice: "auto", reasoning: { mode: "enabled", effort: "low" } });
-    expect([...Object.keys(native.modelSettings ?? {}), "model"].sort()).toEqual([...input.support.settings].sort());
+    const all = createOpenaiInput(OPEN);
+    const { native, notApplied } = all.settings({ model: "m2", temperature: 1, topP: 1, maxTokens: 1, toolChoice: "auto", reasoning: { mode: "enabled", effort: "low" } });
+    expect([...Object.keys(native.modelSettings ?? {}), "model"].sort()).toEqual([...all.support.settings].sort());
     expect(notApplied).toEqual([]);
+    expect(input.support.settings).toEqual([]);
   });
 });
 
@@ -652,6 +671,21 @@ describe("a tool that the client runs", () => {
   const result = (more: object) => [{ forInputId: "in1", results: [{ toolCallId: "p", content: [], ...more }] }];
   const TEXT = [{ type: "text", text: "Monday" }];
 
+  it("one that holds nothing that the model can read is refused, and nothing runs; an empty one, or a no, is not", async () => {
+    const picture = { type: "image", source: { type: "base64", mediaType: "image/png", data: "AAAA" } };
+    const { agent, read } = picker();
+    const { stream } = await drive(agent, "x", "i1");
+    const host = { started: [], inputIds: ["in1"] };
+    for (const content of [[picture], [{ type: "text", text: "" }, picture], [picture, { type: "file", source: { type: "base64", mediaType: "text/plain", data: "AAAA" } }]]) {
+      expect(input.check(stream.state, result({ content }) as never, host).refused).toEqual([{ path: [0, "results", 0, "content"], code: "not-offered", reason: "Only a text of a client's result goes to the model." }]);
+      expect(() => input.answers(stream.state, result({ content }) as never, host)).toThrow(AgInputRefusedError);
+    }
+    expect(read).toHaveLength(1);
+    for (const fine of [{ content: [] }, { content: [{ type: "text", text: "" }] }, { content: [picture], structuredContent: {} }, { content: [picture], errorText: "No" }, { content: [picture], outcome: "denied" }]) {
+      expect([fine, input.check(stream.state, result(fine) as never, host).refused]).toEqual([fine, []]);
+    }
+  });
+
   it.each([
     ["a text", { content: TEXT }, "Monday", []],
     ["structured content alone", { structuredContent: { day: 1 } }, '{\\"day\\":1}', []],
@@ -698,32 +732,116 @@ it("`check` never throws, whatever a sender wrote", async () => {
     expect(() => input.answers(stream.state, wrong as never, fresh)).toThrow(AgInputRefusedError);
   }
   const link = [{ messages: [user({ type: "image", source: { type: "url", url: "https://x.example/i" } })] }];
-  expect(createOpenaiInput({ allowSource: () => { throw new Error("E"); } }).check(stream.state, link, fresh).notApplied).toHaveLength(1);
+  expect(shortIds({ allowSource: () => { throw new Error("E"); } }).check(stream.state, link, fresh).notApplied).toHaveLength(1);
 });
 
 describe("the settings of an input", () => {
-  it("go to the runner; what the app sets itself, or the SDK doesn't have, is named", async () => {
-    const wanted: AgRunConfig = { model: "m2", temperature: 0.2, topP: 0.9, maxTokens: 50, toolChoice: { type: "tool", name: "a" }, reasoning: { mode: "enabled", effort: "low", budgetTokens: 5 }, system: "PLANTED", stopSequences: ["x"], tools: [], pushNotification: { url: "https://x.example", token: "PLANTED" } };
-    const { native, notApplied } = input.settings(wanted);
+  const CLOSED = "The app doesn't let a sender set this, or not so high.";
+  const AGENT = "The agent sets this itself.";
+  const wanted: AgRunConfig = { model: "m2", temperature: 0.2, topP: 0.9, maxTokens: 50, toolChoice: { type: "tool", name: "a" }, reasoning: { mode: "enabled", effort: "low", budgetTokens: 5 } };
+  const paths = (left: readonly { path: readonly unknown[] }[]) => left.map(({ path }) => path.join("."));
+
+  it("none is taken unless the app lets a sender set it, and each is named without its value", () => {
+    const { native, notApplied } = createOpenaiInput().settings(wanted);
+    expect(native).toEqual({});
+    expect(notApplied).toEqual(["model", "temperature", "topP", "maxTokens", "toolChoice", "reasoning"].map((name) => ({ path: ["run", name], reason: CLOSED })));
+  });
+
+  it.each([
+    ["model", { models: ["m2"] }, { model: "m2" }],
+    ["temperature", { temperature: true }, { modelSettings: { temperature: 0.2 } }],
+    ["topP", { topP: true }, { modelSettings: { topP: 0.9 } }],
+    ["maxTokens", { maxTokens: 50 }, { modelSettings: { maxTokens: 50 } }],
+    ["toolChoice", { toolChoiceNames: ["a"] }, { modelSettings: { toolChoice: "a" } }],
+    ["reasoning", { efforts: ["low"] as const }, { modelSettings: { reasoning: { effort: "low" } } }],
+  ])("one that is allowed opens no other: %s", (name, setup, native) => {
+    const own = createOpenaiInput(setup);
+    expect(own.support.settings).toEqual([name]);
+    const read = own.settings(wanted);
+    expect(read.native).toEqual(native);
+    expect(paths(read.notApplied).filter((path) => path.split(".").length === 2)).toEqual(Object.keys(wanted).filter((other) => other !== name).map((other) => `run.${other}`));
+  });
+
+  it("go to the runner; what the app sets itself, or the SDK doesn't have, is named", () => {
+    const more: AgRunConfig = { ...wanted, system: "PLANTED", stopSequences: ["x"], tools: [], pushNotification: { url: "https://x.example" } };
+    const { native, notApplied } = createOpenaiInput(OPEN).settings(more);
     expect(native).toEqual({ model: "m2", modelSettings: { temperature: 0.2, topP: 0.9, maxTokens: 50, toolChoice: "a", reasoning: { effort: "low" } } });
-    expect(notApplied.map(({ path }) => path.join("."))).toEqual(["run.system", "run.stopSequences", "run.tools", "run.pushNotification", "run.reasoning.budgetTokens"]);
+    expect(paths(notApplied)).toEqual(["run.reasoning.budgetTokens", "run.system", "run.stopSequences", "run.tools", "run.pushNotification"]);
     expect(JSON.stringify(notApplied)).not.toContain("PLANTED");
     expect(new Runner(native).config.modelSettings).toMatchObject({ temperature: 0.2, maxTokens: 50 });
-    expect(input.settings({})).toEqual({ native: {}, notApplied: [], report: [] });
+    expect(createOpenaiInput(OPEN).settings({})).toEqual({ native: {}, notApplied: [], report: [] });
+  });
+
+  it("a value that is not on the list, too high or of another kind is not taken, and not cut down", () => {
+    const own = createOpenaiInput(OPEN);
+    for (const run of [{ model: "m3" }, { model: 7 }, { maxTokens: 51 }, { maxTokens: 0 }, { maxTokens: -1 }, { maxTokens: 1.5 }, { maxTokens: "5" }, { temperature: "1" }, { temperature: Number.NaN }, { topP: null }, { toolChoice: "b" }, { toolChoice: { type: "tool", name: "b" } }, { toolChoice: { type: "tool" } }, { toolChoice: null }, { reasoning: { mode: "enabled", effort: "max" } }, { reasoning: { mode: "enabled", effort: "zz" } }]) {
+      expect([run, own.settings(run as never)]).toEqual([run, { native: {}, notApplied: [{ path: ["run", Object.keys(run)[0]], reason: CLOSED }], report: [] }]);
+    }
+  });
+
+  it("only `true` is a leave, and only a positive whole number is a limit", () => {
+    for (const setup of [{ temperature: "yes", topP: 1, toolChoice: {} }, { maxTokens: Number.POSITIVE_INFINITY }, { maxTokens: "50" }, { maxTokens: 0 }, { maxTokens: 1.5 }]) {
+      const own = createOpenaiInput(setup as never);
+      expect(own.support.settings).toEqual([]);
+      expect(own.settings({ temperature: 1, topP: 1, maxTokens: 1, toolChoice: "auto" }).native).toEqual({});
+    }
+  });
+
+  it("the words of a tool choice and the names of tools are two leaves", () => {
+    const set = (setup: object, toolChoice: unknown) => createOpenaiInput(setup).settings({ toolChoice } as never).native.modelSettings?.toolChoice;
+    const named = (name: string) => ({ type: "tool", name });
+    for (const word of ["auto", "none", "required"]) {
+      expect(set({ toolChoice: true }, word)).toBe(word);
+      expect(set({ toolChoiceNames: ["a", word] }, word)).toBeUndefined();
+      // The SDK would take such a tool's name as the word.
+      expect(set({ toolChoice: true, toolChoiceNames: [word] }, named(word))).toBeUndefined();
+    }
+    expect(set({ toolChoice: true }, named("a"))).toBeUndefined();
+    expect(set({ toolChoice: true }, "a")).toBeUndefined();
+    expect(set({ toolChoiceNames: ["a"] }, named("a"))).toBe("a");
+  });
+
+  it("what the agent sets itself wins in the SDK, so it is named and not given to the runner", async () => {
+    const run = { model: "m2", temperature: 0.2, topP: 0.9, maxTokens: 50, toolChoice: "auto", reasoning: { mode: "enabled", effort: "low" } } as const;
+    const own = createOpenaiInput(OPEN);
+    const all = ["model", "temperature", "topP", "maxTokens", "toolChoice", "reasoning"];
+    const cases: [ConstructorParameters<typeof Agent>[0], string[]][] = [
+      [{ name: "A" }, []],
+      [{ name: "A", model: "gpt-5.4" }, ["model"]],
+      [{ name: "A", modelSettings: { temperature: 0.7 } }, ["temperature"]],
+      [{ name: "A", modelSettings: { parallelToolCalls: false } }, []],
+      [{ name: "A", modelSettings: { reasoning: { summary: "auto" } } }, []],
+      [{ name: "A", model: "gpt-5.4", modelSettings: { temperature: 0.7, topP: 0.6, maxTokens: 9, toolChoice: "none", reasoning: { effort: "high" } } }, all],
+    ];
+    for (const [config, theirs] of cases) {
+      const agent = new Agent(config);
+      const { native, notApplied } = own.settings(run, agent);
+      expect(notApplied).toEqual(theirs.map((name) => ({ path: ["run", name], reason: AGENT })));
+      expect([...(native.model !== undefined ? ["model"] : []), ...Object.keys(native.modelSettings ?? {})]).toEqual(all.filter((name) => !theirs.includes(name)));
+      // What the SDK does with everything the sender wanted: the same split.
+      const asked: { model?: unknown; modelSettings?: Record<string, unknown> }[] = [];
+      const model = { async getResponse(request: never) { asked.push(request); return { usage: new Usage(), output: [{ type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text: "x" }] }] }; } };
+      const names: unknown[] = [];
+      const modelProvider = { getModel: (name: unknown) => (names.push(name), model) };
+      await new Runner({ tracingDisabled: true, modelProvider: modelProvider as never, ...own.settings(run).native }).run(agent, "x");
+      const sent = asked[0]?.modelSettings ?? {};
+      expect(names[0] === "m2").toBe(!theirs.includes("model"));
+      expect([sent["temperature"] === 0.2, sent["topP"] === 0.9, sent["maxTokens"] === 50, sent["toolChoice"] === "auto", (sent["reasoning"] as { effort?: string }).effort === "low"]).toEqual(all.slice(1).map((name) => !theirs.includes(name)));
+    }
   });
 
   it("thinking: off is the effort `none`, on needs an effort, and what is not applied is named", () => {
+    const own = createOpenaiInput({ efforts: ["none", "low", "high"] });
     const set = (reasoning: unknown) => {
-      const { native, notApplied } = input.settings({ reasoning } as never);
+      const { native, notApplied } = own.settings({ reasoning } as never);
       return [new Runner(native).config.modelSettings?.reasoning, notApplied.map(({ path, reason }) => [path.at(-1), reason])];
     };
     expect(set({ mode: "disabled" })).toEqual([{ effort: "none" }, []]);
     expect(set({ mode: "disabled", effort: "high" })).toEqual([{ effort: "none" }, [["effort", "Thinking is turned off."]]]);
     expect(set({ mode: "enabled", effort: "high" })).toEqual([{ effort: "high" }, []]);
-    const nameOne = ["mode", "The SDK turns thinking on by an effort only: name one."];
-    expect(set({ mode: "enabled" })).toEqual([undefined, [nameOne]]);
-    expect(set({ mode: "enabled", effort: "zz" })).toEqual([undefined, [nameOne, ["effort", "The SDK has no such setting."]]]);
+    expect(set({ mode: "enabled" })).toEqual([undefined, [["reasoning", "The SDK turns thinking on by an effort only: name one."]]]);
     expect(set({ mode: "enabled", effort: "low", budgetTokens: 5 })).toEqual([{ effort: "low" }, [["budgetTokens", "The SDK has no such setting."]]]);
+    expect(createOpenaiInput({ efforts: ["low"] }).settings({ reasoning: { mode: "disabled" } })).toEqual({ native: {}, notApplied: [{ path: ["run", "reasoning"], reason: CLOSED }], report: [] });
   });
 
   it("a check of the app's that gives a promise is no yes, and one that fails later ends nothing", async () => {
@@ -733,7 +851,7 @@ describe("the settings of an input", () => {
     const later = { then: (_: unknown, no: (e: Error) => void) => no(new Error("late")) };
     for (const check of [async () => true, async () => { throw new Error("late"); }, () => later]) {
       const message = [{ id: "m", role: "user", content: [{ type: "file", source: { type: "url", url: "https://x.example/a" } }] }];
-      expect(createOpenaiInput({ allowSource: check as never }).messages(message as never)).toMatchObject({ native: [], notApplied: [{ path: ["messages", 0, "content", 0] }] });
+      expect(shortIds({ allowSource: check as never }).messages(message as never)).toMatchObject({ native: [], notApplied: [{ path: ["messages", 0, "content", 0] }] });
     }
     await new Promise((done) => setTimeout(done, 20));
     process.off("unhandledRejection", listen);
@@ -741,7 +859,7 @@ describe("the settings of an input", () => {
   });
 
   it("a document goes to the model like the same file", () => {
-    const send = (block: unknown, allow = false) => createOpenaiInput({ allowSource: () => allow }).messages([{ id: "m", role: "user", content: [block] }] as never);
+    const send = (block: unknown, allow = false) => shortIds({ allowSource: () => allow }).messages([{ id: "m", role: "user", content: [block] }] as never);
     const source = { type: "base64", mediaType: "application/pdf", data: "JVBERi0=" };
     expect(send({ type: "document", source, title: "report.pdf" }).native).toEqual(send({ type: "file", source, filename: "report.pdf" }).native);
     expect(send({ type: "document", source }).native).toEqual([{ role: "user", content: [{ type: "input_file", file: "data:application/pdf;base64,JVBERi0=" }] }]);
@@ -759,7 +877,7 @@ describe("the settings of an input", () => {
 
 describe("once and always", () => {
   const MODES = [{ id: "once", label: "This time" }, { id: "always", label: "Always for this tool" }];
-  const modal = createOpenaiInput({ grantModes: true });
+  const modal = shortIds({ grantModes: true });
   const offer = (made: { agent: Agent }, invokeId: string, pause: unknown = "x", report: readonly unknown[] = []) => offered(made.agent, invokeId, pause, report);
   /** One run with the option, its events, and what the app has stored of its questions. */
   async function offered(agent: Agent, invokeId: string, pause: unknown, report: readonly unknown[]) {
@@ -785,10 +903,10 @@ describe("once and always", () => {
       const agent = new Agent({ name: "A", model: model([request]).model, tools: [...tools] as never });
       const { stream, asks, asked } = await offered(agent, "i", "x", []);
       expect(asked).toEqual([tool_]);
-      expect(asks).toMatchObject([{ askId: "approval_c", grantModes: MODES }]);
+      expect(asks).toMatchObject([{ askId: askOf("c"), grantModes: MODES }]);
       const { granted, notApplied } = modal.answers(stream.state, given({ ...yes("c"), grantModeId: "always" }), { ...fresh, asks });
       const [toolName, serverName] = tool_;
-      expect(granted).toEqual([{ key: "c", askId: "approval_c", toolCallId: "c", toolName, ...(serverName !== undefined ? { serverName } : {}), mode: MODES[1] }]);
+      expect(granted).toEqual([{ key: "c", askId: askOf("c"), toolCallId: "c", toolName, ...(serverName !== undefined ? { serverName } : {}), mode: MODES[1] }]);
       expect(notApplied).toEqual([]);
     }
   });
@@ -799,7 +917,7 @@ describe("once and always", () => {
     const { native, report } = modal.answers(first.stream.state, given({ ...yes("a"), grantModeId: "always" }), { ...fresh, asks: first.asks });
     const second = await offer(made, "i2", native, report);
     expect(made.ran).toEqual(["a"]);
-    expect(second.asks).toMatchObject([{ askId: "approval_a2", grantModes: MODES }]);
+    expect(second.asks).toMatchObject([{ askId: askOf("a2"), grantModes: MODES }]);
   });
 
   it("a yes without its stored question runs nothing, and a no goes through", async () => {
@@ -819,14 +937,14 @@ describe("once and always", () => {
     const agent = new Agent({ name: "A", model: m.model, tools: [new Agent({ name: "I", model: m.model, tools: [inner!] }).asTool({ toolName: "sub", toolDescription: "d" })] });
     const { stream, asks, asked } = await offered(agent, "i", "x", []);
     expect(asked).toEqual([]);
-    expect(asks).toMatchObject([{ askId: "approval_a" }]);
+    expect(asks).toMatchObject([{ askId: askOf("a") }]);
     expect(asks[0]).not.toHaveProperty("grantModes");
     // Stored without modes: a plain yes.
     expect(modal.check(stream.state, given(yes("a")), { ...fresh, asks })).toEqual({ missing: [], refused: [], notApplied: [] });
     // The app names the tool beside the ask: then its function is asked.
     const n = createOpenaiNormalizer({ invokeId: "i", grantModes: (name) => (name === "a" ? MODES : undefined) });
     const named = [...n.push({ type: OPENAI_HOST_ASK, ask: asks[0], toolName: "a" } as never), ...n.flush()];
-    expect(named.find((e) => e.type === "hitl.ask")).toMatchObject({ askId: "approval_a", grantModes: MODES });
+    expect(named.find((e) => e.type === "hitl.ask")).toMatchObject({ askId: askOf("a"), grantModes: MODES });
     const own = asks.map((ask) => ({ ...ask, grantModes: MODES }));
     expect(modal.answers(stream.state, given({ ...yes("a"), grantModeId: "always" }), { ...fresh, asks: own }).granted).toMatchObject([{ toolName: "a", mode: { id: "always" } }]);
   });
@@ -874,7 +992,7 @@ describe("the input that an answer names", () => {
       if (where.endsWith("restart")) state = await RunState.fromString(agent, state.toString());
       const before = state.toString();
       expect(refusal(() => input.answers(state, earlier, of("in3")))).toEqual([OTHER, INCOMPLETE]);
-      expect(input.check(state, earlier, of("in3"))).toMatchObject({ refused: [OTHER], missing: [{ ask: { askId: "approval_c" } }] });
+      expect(input.check(state, earlier, of("in3"))).toMatchObject({ refused: [OTHER], missing: [{ ask: { askId: askOf("c") } }] });
       expect(state.toString()).toBe(before);
       expect(ran).toEqual([1]);
       await drive(agent, input.answers(state, answer("in3", yes("c")), of("in3")).native, "i4");
@@ -926,7 +1044,7 @@ describe("the input that an answer names", () => {
       const { agent, ran } = payer(pay(1), says("done"));
       const { state } = (await drive(agent, "x", "i1")).stream;
       const message = { ...empty, messages: [user({ type: "text", text: "and this" })] };
-      expect(input.check(state, [message], of("in1"))).toMatchObject({ refused: [], missing: [{ ask: { askId: "approval_c" } }] });
+      expect(input.check(state, [message], of("in1"))).toMatchObject({ refused: [], missing: [{ ask: { askId: askOf("c") } }] });
       await drive(agent, input.answers(state, [...answer("in1", yes("c")), message], of("in1")).native, "i2");
       expect(ran).toEqual([1]);
     }

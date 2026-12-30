@@ -104,13 +104,30 @@
     "seq": 7
   },
   {
-    "type": "message.end",
+    "type": "content.block",
     "seq": 8,
+    "block": {
+      "type": "provider-raw",
+      "vendor": "google",
+      "raw": {
+        "groundingMetadata": {
+          "webSearchQueries": [
+            "length of the river Danube and its countries"
+          ]
+        }
+      }
+    },
+    "messageId": "msg_turn_adk_e-c0b596e7-4c44-40be-a044-ccfcb411bf20",
+    "turnId": "turn_adk_e-c0b596e7-4c44-40be-a044-ccfcb411bf20"
+  },
+  {
+    "type": "message.end",
+    "seq": 9,
     "id": "msg_turn_adk_e-c0b596e7-4c44-40be-a044-ccfcb411bf20"
   },
   {
     "type": "turn.done",
-    "seq": 9,
+    "seq": 10,
     "turnId": "turn_adk_e-c0b596e7-4c44-40be-a044-ccfcb411bf20",
     "outcome": {
       "type": "success"

@@ -99,7 +99,7 @@ afterAll(async () => {
  * Claude Code paused at the call, got the answer, and died: while the tool ran, or at the moment when the stream had
  * shown its result. The app loads what it saved.
  */
-async function afterStop(kind: Kind, isShown = false, isNo = false): Promise<RestartSceneAfterTheResult & RestartSceneAskedAgain & { withoutProtection(): Promise<number>; ruleAllows(): Promise<{ runs: number; closedAs: string | undefined }> }> {
+async function afterStop(kind: Kind, isShown = false, isNo = false): Promise<RestartSceneAfterTheResult & RestartSceneAskedAgain & { askId: string; withoutProtection(): Promise<number>; ruleAllows(): Promise<{ runs: number; closedAs: string | undefined }> }> {
   const isClients = kind === "a tool that the client runs";
   const { start, goOn, askAgain } = example(isClients ? [NAME] : []);
   let pause: ClaudePause | undefined;
@@ -171,6 +171,7 @@ async function afterStop(kind: Kind, isShown = false, isNo = false): Promise<Res
   pause = loaded;
 
   return {
+    askId: ask?.ask.askId ?? "",
     open: convert.openAsks(loaded),
     check: (given, host) => convert.check(loaded, forInput(given), host),
     resume: async (given, host) => {
@@ -254,7 +255,7 @@ describe.each<Kind>(["a tool of an MCP server of its own", "a tool in the app's 
   it("the person had said no: it stays a no", async () => {
     expect(await problemsAfterANo(async () => {
       const scene = await afterStop(kind, false, true);
-      return { scene, askId: `approval_${CALL}` };
+      return { scene, askId: scene.askId };
     })).toEqual([]);
   }, 180_000);
   it("the person writes instead, and the app's rules allow the tool: the old call doesn't run, and nothing says that somebody refused", async () => {

@@ -18,7 +18,8 @@
     "api-surface": "node scripts/check-api-surface.mjs",
     "readme-types": "node scripts/check-readme-types.mjs",
     "readme-types:self-test": "node scripts/check-readme-types.mjs --self-test",
-    "fixture-drift": "node scripts/check-fixture-drift.mjs"
+    "fixture-drift": "node scripts/check-fixture-drift.mjs",
+    "key-forms": "node scripts/check-key-forms.mjs --self-test && node scripts/check-key-forms.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",

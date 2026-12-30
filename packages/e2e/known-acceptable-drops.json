@@ -3718,8 +3718,16 @@
     ]
   },
   {
+    "path": "[*].actions.requestedToolConfirmations.{id}.confirmed",
+    "reason": "adk: the list of tool calls that asked for an approval, on the tool's own result. It asks nobody: a person is asked where ADK itself makes the request, an adk_request_confirmation call, and that call gives hitl.ask. In a live session ADK makes none, so no answer could reach it and no ask goes out (SPEC \u00a78.0 items 18 and 26). The value is always false in a request. First seen in live-voice-tools-gemini38live (2026-12-29).",
+    "reviewed": "any",
+    "frameworks": [
+      "adk"
+    ]
+  },
+  {
     "path": "[*].actions.requestedToolConfirmations.{id}.hint",
-    "reason": "adk: ADK's own English sentence to the model's framework on how to answer the request (\"Please approve or reject the tool call …\"). It is no question of the app's, so the ask goes out without it. First observed live: live-voice-tools-gemini38live.",
+    "reason": "adk: ADK's own English sentence to the model's framework on how to answer the request (\"Please approve or reject the tool call …\"). It is no question of the app's, so nothing carries it. First observed live: live-voice-tools-gemini38live.",
     "reviewed": "any",
     "frameworks": [
       "adk"
@@ -3727,7 +3735,7 @@
   },
   {
     "path": "[*].actions.skipSummarization",
-    "reason": "adk: ADK's own control flag: the model gets no turn after this result, since a person is asked first. The ask itself is on the wire. First observed live: live-voice-tools-gemini38live.",
+    "reason": "adk: ADK's own control flag: the model gets no turn after this result, since an approval was asked for. In a live session ADK asks nobody, so no ask is on the wire there. First observed live: live-voice-tools-gemini38live.",
     "reviewed": "any",
     "frameworks": [
       "adk"

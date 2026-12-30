@@ -5,16 +5,17 @@
  */
 import { Agent, applyPatchTool, computerTool, hostedMcpTool, run, RunState, setTracingDisabled, shellTool, tool, Usage } from "@openai/agents";
 import { type AgEvent, type AgPendingAsk, HOST_COMPLETE, type JsonValue, NOT_RUN, Reducer, RESULT_UNKNOWN } from "@silverprotocol/core";
-import { clientTool, createOpenaiInput, createOpenaiNormalizer, editable, type OpenaiFunctionTool } from "@silverprotocol/openai-agents";
+import { clientTool, createOpenaiNormalizer, editable, type OpenaiFunctionTool } from "@silverprotocol/openai-agents";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { askOf, shortIds } from "./openai-ask-ids.js";
 import { problemsAfterANo, problemsAfterTheResult, problemsOf, problemsWhenAskedAgain, problemsWithNewQuestion, RESTART_CASES, RESTART_CASES_WITH_NEW_QUESTION, type RestartScene, type RestartSceneAfterTheResult, type RestartSceneAskedAgain, SAVED } from "./restart-cases.js";
 
 setTracingDisabled(true);
 
 type Item = { [k: string]: unknown };
 type Tools = Agent["tools"];
-const input = createOpenaiInput();
+const input = shortIds();
 const says = (text: string): Item[] => [{ type: "message", id: `m_${text}`, role: "assistant", status: "completed", content: [{ type: "output_text", text }] }];
 const callOf = (id: string, name = id): Item => ({ type: "function_call", id: `fc_${id}`, callId: id, name, arguments: "{}", status: "completed" });
 

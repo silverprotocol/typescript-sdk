@@ -150,6 +150,7 @@
     "turnId": "turn_resp_0213892fb60456c7006ab3abe29a9087d0bde3478071c789bc",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-5.6-sol"
   },
   {

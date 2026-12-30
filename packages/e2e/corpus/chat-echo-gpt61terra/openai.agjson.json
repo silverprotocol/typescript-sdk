@@ -179,6 +179,7 @@
     "turnId": "turn_openai_r1",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6.1-terra"
   },
   {

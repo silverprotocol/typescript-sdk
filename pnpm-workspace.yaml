@@ -70,6 +70,8 @@ overrides:
                                       # the gaxios this lockfile resolves (pnpm why rimraf), and the google-gax that
                                       # the @google-cloud/aiplatform matching @google/adk's optional peer range
                                       # declares (npm view on the registry; the lockfile holds no google-gax).
+  '@openai/agents-core>tar': '^8.2.1'  # seven advisories on tar, the newest fixed in 8.2.1, 2026-12-30: @openai/agents-core 0.25.0
+                                      # pins tar 8.1.1. Retire when it declares a version from 8.2.1 on.
   # Pi's AWS Bedrock client, which nothing here uses. With it installed, openai
   # resolves its optional AWS peers and @openai/agents' tested set changes.
   '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'

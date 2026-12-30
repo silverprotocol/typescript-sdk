@@ -8,7 +8,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { Agent, runToolCall, type AgentTool, type BeforeToolCallContext } from "@earendil-works/pi-agent-core";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 import { reduce, type AgEvent, type AgGiven } from "@silverprotocol/core";
-import { PI_HOST_ASK, PI_HOST_ERROR, createPiInput, createPiNormalizer, type PiParkedCall } from "@silverprotocol/pi";
+import { PI_HOST_ASK, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, createPiInput, createPiNormalizer, type PiParkedCall } from "@silverprotocol/pi";
 import { describe, expect, it } from "vitest";
 
 const readme = readFileSync(new URL("../../pi/README.md", import.meta.url), "utf8");
@@ -314,6 +314,85 @@ describe("the example for a tool call inside a tool in the Pi README", () => {
   it("lets the hook allow or stop it", async () => {
     expect(await inner(true)).toEqual({ paid: ["Bob"], asked: ["script in assistant", "pay in assistant"] });
     expect(await inner(false)).toEqual({ paid: [], asked: ["script in assistant", "pay in assistant"] });
+  });
+});
+
+describe("the example for messages into a run in the Pi README", () => {
+  type Steered = { interject: (inputId: string, messages: object[]) => void; reportRead: (turnId: string, nextReport: (id: string) => number) => void };
+  const said = (...words: string[]) => words.map((text, i) => ({ id: `u${i}`, threadId: "T", role: "user", content: [{ type: "text", text }] }));
+
+  /** `during`: what happens while the tool runs. */
+  async function steered(replies: Reply[], during: (one: Steered) => void, finishTurn?: Agent["finishTurn"]) {
+    const { agent } = app(replies);
+    [agent.beforeToolCall, agent.finishTurn] = [undefined, finishTurn]; // not those of the approval example
+    let pi = createPiNormalizer({ invokeId: "s1", threadId: "T" });
+    const out: AgEvent[] = [];
+    const push = (e: unknown, signal?: AbortSignal): void => void out.push(...pi.push(e, signal));
+    const one = new Function("agent", "push", "createPiInput", "PI_HOST_INPUT_REPORT", `${example("function interject(")}\nreturn { interject, reportRead };`)(agent, push, createPiInput, PI_HOST_INPUT_REPORT) as Steered;
+    agent.subscribe(push);
+    agent.state.tools = [{ ...agent.state.tools[0]!, execute: async () => (during(one), { content: [], details: {} }) }];
+    const numbers = new Map<string, number>();
+    const run = async (again = false): Promise<string> => {
+      if (again) pi = createPiNormalizer({ invokeId: "s2", threadId: "T" });
+      await (again ? agent.prompt("next") : agent.prompt("go"));
+      out.push(...pi.flush());
+      const turnId = out.flatMap((e) => (e.type === "turn.start" ? [e.turnId] : [])).at(-1)!;
+      one.reportRead(turnId, (id) => (numbers.set(id, (numbers.get(id) ?? 0) + 1), numbers.get(id)!));
+      return turnId;
+    };
+    const marks = () => out.filter((e) => e.type === "ext.silverprotocol.frame").length;
+    const reports = () => out.flatMap((e) => (e.type === "input.update" ? [e.inputs] : []));
+    return { out, run, marks, reports };
+  }
+
+  it("each message has its mark, and an input is reported as read once the model has all of it", async () => {
+    const { out, run, marks, reports } = await steered([calls("Ann"), fauxAssistantMessage("one"), fauxAssistantMessage("two"), fauxAssistantMessage("three")], (one) => {
+      one.interject("in-1", said("WORDS a", "WORDS b"));
+      one.interject("in-2", said("WORDS c"));
+    });
+    const turnId = await run();
+    expect(marks()).toBe(3);
+    expect(reports()).toEqual([["in-1", "in-2"].map((inputId) => ({ inputId, reportNumber: 1, turnIds: [turnId], read: true }))]);
+    expect(JSON.stringify(out)).not.toContain("WORDS");
+    expect(reduce(out).result.inputs).toMatchObject([{ inputId: "in-1", read: true }, { inputId: "in-2", read: true }]);
+  });
+
+  it("one that the run didn't take isn't reported, and the next run that takes it does", async () => {
+    const { run, marks, reports } = await steered([calls("Ann"), fauxAssistantMessage("one"), fauxAssistantMessage("two")], (one) => one.interject("in-1", said("WORDS a")), ({ toolResults }) => (toolResults.length > 0 ? { action: "end" } : undefined));
+    await run();
+    expect([marks(), reports()]).toEqual([0, []]);
+    const turnId = await run(true); // Pi puts it with the prompt, so it has no mark
+    expect(marks()).toBe(0);
+    expect(reports()).toEqual([[{ inputId: "in-1", reportNumber: 1, turnIds: [turnId], read: true }]]);
+  });
+});
+
+describe("the example for a link in a tool's result in the Pi README", () => {
+  it("the model gets the text alone, and clients get the link", async () => {
+    const saw: string[] = [];
+    const run = async (withExample: boolean) => {
+      const seen = (reply: Reply) => ((context: { messages: unknown }) => (saw.push(JSON.stringify(context.messages)), reply)) as unknown as () => Reply;
+      const { agent } = app([seen(calls("Ann")), seen(fauxAssistantMessage("fine"))]);
+      const parts = [{ type: "resource_link", uri: "https://example.com/a.pdf", name: "a" }, { type: "text", text: "It is in a.pdf." }];
+      [agent.beforeToolCall, agent.finishTurn] = [undefined, undefined]; // not those of the approval example
+      agent.state.tools = [{ ...agent.state.tools[0]!, execute: async () => ({ content: parts as never, details: {} }) }];
+      if (withExample) new Function("agent", example("agent.transformContext = "))(agent);
+      const pi = createPiNormalizer({ invokeId: "i" });
+      const out: AgEvent[] = [];
+      agent.subscribe((e, signal) => void out.push(...pi.push(e, signal)));
+      await agent.prompt("go");
+      out.push(...pi.flush());
+      return reduce(out).result;
+    };
+    const { messages, turns } = await run(true);
+    expect(saw).toHaveLength(2);
+    expect(saw[1]).toContain("It is in a.pdf.");
+    expect(saw[1]).not.toContain("resource_link");
+    expect(JSON.stringify(messages)).toContain('"type":"resource-link","uri":"https://example.com/a.pdf"');
+    expect(turns[0]!.outcome).toEqual({ type: "success" });
+    // The control: without it, the part is in the request.
+    await run(false);
+    expect(saw[3]).toContain("resource_link");
   });
 });
 

@@ -153,6 +153,7 @@
     "turnId": "turn_resp_0591ebbbd3daa8f8006b0a2851c13487d0afc996037d5a08a1",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6.2-astra"
   },
   {

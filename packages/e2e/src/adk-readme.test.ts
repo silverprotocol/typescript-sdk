@@ -258,3 +258,65 @@ describe("the example for an input in the ADK README", () => {
     expect(log.filter((one) => one === "pay")).toHaveLength(1);
   });
 });
+
+describe("the README's tool that asks in its own code", () => {
+  const code = readme.split("### A tool that asks in its own code")[1]?.match(/```ts\n([\s\S]*?)```/)?.[1] ?? "";
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const pay = new Function(`${stripTypeScriptTypes(code).replace(/^import .*$/gm, "").replace(/^export /gm, "")}\nreturn pay;`)() as (args: unknown, context: unknown, transfer: (amount: number) => Promise<object>) => Promise<object>;
+
+  it.each([[true, "ok", [5]], [false, "error", []]] as [boolean, string, number[]][])("asks once and changes nothing before a yes; the answer: %s", async (confirmed, outcome, moved) => {
+    const transferred: number[] = [];
+    class Scripted extends BaseLlm {
+      async *generateContentAsync(request: LlmRequest): AsyncGenerator<LlmResponse, void> {
+        yield { content: { role: "model", parts: request.contents.some((c) => c.parts?.some((p) => p.functionResponse !== undefined)) ? [{ text: "Done." }] : [call("c1", 5)] } };
+      }
+      async connect(): Promise<never> {
+        throw new Error("not live");
+      }
+    }
+    const tool = new FunctionTool({ name: "pay", description: "pay", parameters: { type: Type.OBJECT, properties: { amount: { type: Type.NUMBER } } }, execute: (args: unknown, context: unknown) => pay(args, context, async (amount) => (transferred.push(amount), { paid: amount })) });
+    const runner = new InMemoryRunner({ agent: new LlmAgent({ name: "a", model: new Scripted({ model: "scripted" }), tools: [tool] }) });
+    const { id: sessionId } = await runner.sessionService.createSession({ appName: runner.appName, userId: "u" });
+    const run = async (newMessage: Content): Promise<AgEvent[]> => {
+      const n = createAdkNormalizer({ hostCompletion: true });
+      const out: AgEvent[] = [];
+      for await (const native of runner.runAsync({ userId: "u", sessionId, newMessage })) out.push(...n.push(native));
+      return [...out, ...n.push({ type: "__host_complete__" }), ...n.flush()];
+    };
+    const asked = (await run(text("Pay."))).flatMap((e) => (e.type === "hitl.ask" ? [e] : []));
+    expect(asked).toMatchObject([{ toolCallId: "c1", message: "Pay 5?" }]);
+    expect(transferred).toEqual([]);
+    const after = await run({ role: "user", parts: [{ functionResponse: { id: String(Reflect.get(Object(asked[0]?.metadata), "requestCallId")), name: "adk_request_confirmation", response: { confirmed } } }] });
+    expect(after.filter((e) => e.type === "hitl.ask")).toEqual([]);
+    expect(after.filter((e) => e.type === "tool.done")).toMatchObject([{ toolCallId: "c1", outcome }]);
+    expect(transferred).toEqual(moved);
+  });
+});
+
+describe("the README's report for a run that stops at its step limit", () => {
+  const code = [...readme.replace(/^> ?/gm, "").matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").filter((one) => one.includes("const endOf"));
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const endOf = new Function(`${stripTypeScriptTypes(code[0] ?? "").replace(/^import .*$/gm, "").replace(/^export /gm, "")}\nreturn endOf;`)() as (last: Event | undefined) => Parameters<ReturnType<typeof createAdkNormalizer>["push"]>[0];
+
+  it.each([[2, "turn.error"], [10, "turn.done"]] as [number, string][])("a limit of %s calls for a run that needs three: %s", async (maxLlmCalls, close) => {
+    let calls = 0;
+    class Scripted extends BaseLlm {
+      async *generateContentAsync(): AsyncGenerator<LlmResponse, void> {
+        yield { content: { role: "model", parts: ++calls < 3 ? [call(`c${calls}`, 1, "look")] : [{ text: "Done." }] } };
+      }
+      async connect(): Promise<never> {
+        throw new Error("not live");
+      }
+    }
+    const look = new FunctionTool({ name: "look", description: "look", parameters: { type: Type.OBJECT, properties: { amount: { type: Type.NUMBER } } }, execute: () => ({ ok: true }) });
+    const runner = new InMemoryRunner({ agent: new LlmAgent({ name: "a", model: new Scripted({ model: "scripted" }), tools: [look] }) });
+    const { id: sessionId } = await runner.sessionService.createSession({ appName: runner.appName, userId: "u" });
+    const n = createAdkNormalizer({ hostCompletion: true });
+    const out: AgEvent[] = [];
+    let last: Event | undefined;
+    for await (const native of runner.runAsync({ userId: "u", sessionId, newMessage: text("Go."), runConfig: { maxLlmCalls } })) out.push(...n.push((last = native)));
+    out.push(...n.push(endOf(last)), ...n.flush());
+    const closes = out.filter((e) => /^turn\.(done|error|abort)$/.test(e.type));
+    expect(closes).toMatchObject([close === "turn.error" ? { type: close, code: "step_limit", message: "The assistant stopped at its step limit." } : { type: close, outcome: { type: "success" } }]);
+  });
+});

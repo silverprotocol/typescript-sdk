@@ -474,20 +474,6 @@
   },
   {
     "framework": "openai-agents",
-    "what": "who the second agent's answer is from",
-    "kind": "our choice",
-    "effect": "In a run that goes on after a yes, the answer doesn't say that it is from the second agent.",
-    "why": "The SDK names an agent only when it takes over. In a resumed run it doesn't, and the app can give the name as `agentName`; the app of this run doesn't.",
-    "where": [
-      {
-        "scenario": "helper-approval",
-        "run": 2,
-        "actual": null
-      }
-    ]
-  },
-  {
-    "framework": "openai-agents",
     "what": "the request is a question",
     "kind": "framework limit",
     "effect": "The question arrives as a request for a yes. The words are in the input of the app's tool.",

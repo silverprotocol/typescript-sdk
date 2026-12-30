@@ -296,6 +296,7 @@
     "turnId": "turn_resp_0efe55287537ad4a006ab3a1075f3087d09153c1c2ed3835be",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6-sol"
   },
   {
@@ -578,6 +579,7 @@
     "turnId": "turn_resp_0efe55287537ad4a006ab3a1075f3087d09153c1c2ed3835be",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6-sol"
   },
   {
@@ -870,6 +872,7 @@
     "turnId": "turn_resp_0efe55287537ad4a006ab3a1075f3087d09153c1c2ed3835be",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6-sol"
   },
   {

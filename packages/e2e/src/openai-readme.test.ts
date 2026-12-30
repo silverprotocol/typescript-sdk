@@ -11,7 +11,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Agent, hostedMcpTool, OpenAIProvider, RunState, Runner, tool, type Model, type StreamedRunResult } from "@openai/agents";
 import { z } from "zod";
 import { AgEvent, Reducer, toJsonValue } from "@silverprotocol/core";
-import { createOpenaiNormalizer, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+import { createOpenaiInput, createOpenaiNormalizer, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+import { askOf } from "./openai-ask-ids.js";
+
+// The examples import it. Their code runs here without its imports.
+Object.assign(globalThis, { createOpenaiInput });
 
 type AnyAgent = Agent<any, any>;
 type Stream = StreamedRunResult<any, AnyAgent>;
@@ -21,13 +25,17 @@ const readme = readFileSync(new URL("../../openai-agents/README.md", import.meta
 function example(marker: string): string {
   const found = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").filter((code) => code.includes(marker));
   if (found.length !== 1) throw new Error(`${found.length} README examples contain ${marker}`);
-  return stripTypeScriptTypes(found[0] ?? "");
+  return stripTypeScriptTypes(found[0] ?? "").replace(/^import .*from "@silverprotocol\/openai-agents";\n/m, "");
 }
 const ANSWER = example("async function resume(");
-const WAITING = example("ask: { askId:").replace(/^import .*\n/m, "");
+const WAITING = example("only after the requests");
+/** A yes to the question for this call, whatever the mark in its id. */
+const yesTo = (...calls: string[]) => ({ get: (askId: string): true | undefined => (calls.some((id) => askId === `approval_${id}` || askId.startsWith(`approval_${id}@`)) ? true : undefined) }) as unknown as Map<string, boolean>;
+/** As the first form reported what waits: with an id that it made by hand. */
+const OLD_WAITING = WAITING.replace(/^for \(const \{ ask \} of .*$/m, () => "for (const item of stream.interruptions) agEvents.push(...n.push({ type: OPENAI_HOST_ASK, ask: { askId: `approval_${requestIdOf(item)}`, kind: 'approval', toolCallId: String(requestIdOf(item)) } }));");
 /** The first form of the example read the id from two places only, and refused nothing. */
 const oldForm = (code: string): string =>
-  code.replace(/function requestIdOf[\s\S]*?\n}\n/, "function requestIdOf({ rawItem }) { return rawItem.callId ?? rawItem.id; }\n").replace(/ {2}if \(new Set\(open[^\n]*\n/, "");
+  code.replace(/function requestIdOf[\s\S]*?\n}\n/, "function requestIdOf({ rawItem }) { return rawItem.callId ?? rawItem.id; }\n").replace(/ {2}if \(new Set\(open[^\n]*\n/, "").replace(/askIds\.get\(requestIdOf\(item\)\) \?\? ""/, () => "`approval_${requestIdOf(item)}`");
 
 const hosted = (id: string): Item => ({ type: "mcp_approval_request", id, name: "send", arguments: "{}", server_label: "x" });
 const call = (id: string, name = "t"): Item => ({ type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "{}", status: "completed" });
@@ -94,7 +102,7 @@ describe("the approval examples in the OpenAI README", () => {
       expect([...ran, ...[...sent].flatMap(([id, ok]) => (ok ? [id] : []))].filter((id) => !yes.has(id))).toEqual([]);
       const { resume, pause } = new Function(
         ...["agent", "run", "RunState", "OPENAI_HOST_ASK", "OPENAI_HOST_COMPLETE", "stream", "n", "agEvents", "sessionId", "runId"],
-        `${answer}\n${WAITING}\nreturn { resume, pause };`,
+        `${answer}\n${answer === ANSWER ? WAITING : OLD_WAITING}\nreturn { resume, pause };`,
       )(agent, run, RunState, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE, stream, n, agEvents, "s", runId) as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
       agEvents.forEach((ev) => reducer.push(AgEvent.parse(ev)));
       // What waits: the asks of every turn of this run that closed as paused.
@@ -104,7 +112,7 @@ describe("the approval examples in the OpenAI README", () => {
       if (asks.length === 0 || i > 9) return { waits, resync: reducer.needsResync, last: turns.at(-1)?.outcome?.type };
       waits.push(asks);
       const pick = asks.at(-1) ?? "";
-      yes.add(pick.replace("approval_", ""));
+      yes.add(pick.replace("approval_", "").replace(/@.*$/, ""));
       stream = await resume(JSON.parse(JSON.stringify(pause)), new Map([[pick, true]]));
     }
   }
@@ -119,7 +127,7 @@ describe("the approval examples in the OpenAI README", () => {
     ["hosted requests and function calls together", [[hosted("q1"), call("c1"), hosted("q2"), call("c2")], [done]], undefined],
   ])("%s, answered one at a time over saved runs: each call only after its own yes", async (_name, replies, expected) => {
     const { waits, resync, last } = await app(agentWith(replies));
-    if (expected !== undefined) expect(waits).toEqual(expected.map((ids) => ids.map((id) => `approval_${id}`)));
+    if (expected !== undefined) expect(waits).toEqual(expected.map((ids) => ids.map(askOf)));
     else expect(waits.map((ids) => ids.length)).toEqual([4, 3, 2, 1]);
     expect([resync, last]).toEqual([false, "success"]);
     const asked = replies.flat().filter((i) => i.type !== "message");
@@ -130,7 +138,7 @@ describe("the approval examples in the OpenAI README", () => {
     const inner = new Agent({ name: "Inner", model, tools: [t] });
     script = [[{ ...call("out", "inner"), arguments: '{"input":"go"}' }], [call("in")], [done], [done]];
     const { waits, resync, last } = await app(new Agent({ name: "Outer", model, tools: [inner.asTool({ toolName: "inner", toolDescription: "d" })] }));
-    expect([waits, ran, resync, last]).toEqual([[["approval_in"]], ["in"], false, "success"]);
+    expect([waits, ran, resync, last]).toEqual([[[askOf("in")]], ["in"], false, "success"]);
   });
 
   describe("who can answer, and Stop", () => {
@@ -168,7 +176,7 @@ describe("the approval examples in the OpenAI README", () => {
         script = [[done], [done]];
         await finish(await run(agent, [...stream.history, { role: "user", content: "Something else" }]));
         const open = store.get("s");
-        if (open !== undefined) await finish(await resume(open, new Map([["approval_c1", true]])));
+        if (open !== undefined) await finish(await resume(open, yesTo("c1")));
         expect(ran).toEqual(deleted ? [] : ["c1"]);
       }
     });
@@ -208,7 +216,7 @@ describe("the approval examples in the OpenAI README", () => {
       const first = await run(agent, "x");
       await finish(first);
       const { pause, resume } = new Function("agent", "run", "RunState", "stream", "sessionId", "runId", `${ANSWER}\nreturn { pause, resume };`)(agent, run, RunState, first, "s", "r") as { pause: unknown; resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream> };
-      const yes = new Map([["approval_c1", true]]);
+      const yes = yesTo("c1");
       const second = await resume(pause, yes);
       await expect(finish(second)).rejects.toThrow();
       expect(ran).toEqual(["t"]);
@@ -243,7 +251,7 @@ describe("the approval examples in the OpenAI README", () => {
         const store = new Map([["s", pause]]);
         if (deleted) store.delete("s"); // Stop
         const open = store.get("s");
-        if (open !== undefined) await finish(await resume(open, new Map([[`approval_${id}`, true]])));
+        if (open !== undefined) await finish(await resume(open, yesTo(id)));
         expect([...ran, ...sent.keys()]).toEqual(deleted ? [] : [id]);
       }
     });
@@ -283,7 +291,7 @@ describe("the approval examples in the OpenAI README", () => {
         const item = (await RunState.fromString(agent, pause.state)).getInterruptions()[0];
         all.shown.push(JSON.parse(z.object({ arguments: z.string() }).parse(item?.rawItem).arguments));
         script = [[done]];
-        const resumed = await resume(pause, new Map([["approval_call_1", true]]));
+        const resumed = await resume(pause, yesTo("call_1"));
         for await (const _ of resumed);
         await resumed.completed;
         all.ranWith.push(ranWith);
@@ -340,10 +348,10 @@ describe("the approval examples in the OpenAI README", () => {
       for (const pause of pauses) {
         // What a person sees comes from the pause itself, also after a restart.
         const context = z.object({ context: z.object({ context: z.object({ values: z.record(z.string(), z.unknown()) }) }) }).parse(JSON.parse(pause.state)).context.context;
-        const interruptions = (await RunState.fromString(agent, pause.state)).getInterruptions();
-        shown.push(toShow({ runContext: { context }, interruptions } as unknown as Paused).get("approval_call_1"));
+        const state = await RunState.fromString(agent, pause.state);
+        shown.push([...toShow({ runContext: { context }, state } as unknown as Paused).values()][0]);
         script = [[done]];
-        const resumed = await resume(pause, new Map([["approval_call_1", true]]));
+        const resumed = await resume(pause, yesTo("call_1"));
         for await (const _ of resumed);
         await resumed.completed;
       }
@@ -369,13 +377,13 @@ describe("the approval examples in the OpenAI README", () => {
       const first = await start(agent, "x");
       for await (const _ of first);
       await first.completed;
-      expect([...toShow(first).keys()]).toEqual(["approval_c0", "approval_c1"]);
+      expect([...toShow(first).keys()]).toEqual([askOf("c0"), askOf("c1")]);
       const state = await RunState.fromString(agent, first.state.toString());
       state.approve(state.getInterruptions()[0]!);
       const second = (await run(agent, state)) as Paused;
       for await (const _ of second);
       await second.completed;
-      expect([...toShow(second)]).toEqual([["approval_c1", { to: "bob", amount: 1, account: "main" }]]);
+      expect([...toShow(second)]).toEqual([[askOf("c1"), { to: "bob", amount: 1, account: "main" }]]);
       script = [two];
       const bare = await run(agent, "x");
       const failed = (async () => {

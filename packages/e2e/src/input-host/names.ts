@@ -2,7 +2,7 @@
 
 export const NAMES = {
   /** The version the tests put on an input. The checks here do not read it. */
-  version: "1.0.0-rc.10",
+  version: "1.0.0-rc.11",
   /** The earlier revision that a host can serve. Its answers name no input. */
   earlierVersion: "1.0.0-rc.9",
   /** The class of a refusal that means: nothing was taken, send the same input again later. */

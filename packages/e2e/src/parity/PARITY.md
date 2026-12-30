@@ -34,7 +34,7 @@ background is done, and Anthropic's models make no pictures. "same" means the sa
 | An answer that names its source | same | same | same | same | same | same | same |
 | The agent gives the work to a second agent | same | same | same | same | same | not run | not run |
 | The agent asks the user a question: the run waits, the user answers, the run goes on | same | same | 1 | 1 | 1 | 1 | same |
-| The second agent's tool needs a yes: the run waits, the user approves, the run goes on | 3 | 3 | 1 | same | same | not run | not run |
+| The second agent's tool needs a yes: the run waits, the user approves, the run goes on | 3 | 3 | same | same | same | not run | not run |
 | The agent starts work in the background, answers at once, and tells the result when the work is done | 1 | 1 | not run | not run | not run | not run | not run |
 | A tool says that it has started; its result comes after the answer, in a second run | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 | A tool that needs a yes: the user changes the city and says yes | 2 | 2 | 1 | 1 | 1 | same | 1 |
@@ -67,7 +67,6 @@ gives us nothing to do it with.
 | claude-agent-sdk | tokens | The second request costs tokens too. | framework limit | Claude Code asks the model by itself to go on after an answer that was cut off, up to three times. So the user gets the whole answer, in two messages, where the other frameworks stop. In token-limit, the SDK sends a second request that asks the model to go on, and its result says success. |
 | openai-agents | tool status | A tool that failed looks like one that worked. | framework limit | The SDK catches the error and reports the call as completed and executed. Nothing in its stream tells it from a tool that worked. With errorFunction set to null, the SDK throws to the app instead, and no result arrives. In tool-error, the SDK's item has status completed and executionStatus executed. |
 | openai-agents | tool result | The user reads a general sentence, not what went wrong. An app can change it with the tool's errorFunction. | framework limit | The SDK replaces the error's text before it reports the result. (@openai/agents-core 0.25.0, dist/tool.mjs) |
-| openai-agents | who the second agent's answer is from | In a run that goes on after a yes, the answer doesn't say that it is from the second agent. | our choice | The SDK names an agent only when it takes over. In a resumed run it doesn't, and the app can give the name as `agentName`; the app of this run doesn't. |
 | openai-agents | the request is a question | The question arrives as a request for a yes. The words are in the input of the app's tool. | framework limit | The SDK has no question of its own. A tool that needs a yes is its way to stop for a person, and the app's tool then returns the answer. The run stops with an interruption of the type tool_approval_item. |
 | openai-agents | the tool's card | The card keeps the first result. The late one is only in the answer's words. | specification | A finished card doesn't change in AgJSON. `tool.late.result` tells clients of a result that comes later, and the app of this run doesn't send it. |
 | openai-agents | tool input | The call runs with the changed city, and the card still shows the model's. | our choice | The SDK's result doesn't say with which arguments the call ran, and we don't add them yet. |

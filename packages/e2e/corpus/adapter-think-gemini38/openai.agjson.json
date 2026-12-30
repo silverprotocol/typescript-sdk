@@ -163,7 +163,8 @@
     "id": "msg_turn_openai_r2",
     "turnId": "turn_openai_r1",
     "threadId": "openai",
-    "role": "assistant"
+    "role": "assistant",
+    "agentName": "spike"
   },
   {
     "type": "text.start",

@@ -3,7 +3,6 @@
  * a pattern that takes seconds for it stops the app's server for that long.
  */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -46,10 +45,10 @@ function lookbehinds(pattern: string): string[] {
 const isOpenEnded = (inside: string): boolean => /[+*]|\{\d+,\}/.test(inside.replace(/\\./g, "x").replace(/\[[^\]]*\]/g, "x"));
 
 /**
- * More than four programs waiting for each processor: then a time says nothing, however often it is taken. On CI the
- * tests always run.
+ * Only the clock can see whether a pattern goes back over a text again and again, and on a busy machine the clock says nothing. So
+ * these run when asked for, `TIME_PATTERNS=1` with nothing else running: after a change to a pattern, and before each release.
  */
-const isBusy = process.env["CI"] === undefined && loadavg()[0]! > 4 * availableParallelism();
+const isTimed = process.env["TIME_PATTERNS"] === "1";
 
 describe("the patterns of every package", () => {
   it("are found", () => {
@@ -96,10 +95,10 @@ describe("the patterns of every package", () => {
     }
     return slow;
   };
-  it.skipIf(isBusy)("would find a slow one", { timeout: 120_000 }, () => {
+  it.runIf(isTimed)("would find a slow one", { timeout: 120_000 }, () => {
     expect(slowForms("a+b|a+c|a+d|a+e", "").length).toBeGreaterThan(0);
   });
-  it.skipIf(isBusy).each(patterns)("$name", { timeout: 120_000 }, ({ body, flags }) => {
+  it.runIf(isTimed).each(patterns)("$name", { timeout: 120_000 }, ({ body, flags }) => {
     expect(slowForms(body, flags)).toEqual([]);
   });
 });

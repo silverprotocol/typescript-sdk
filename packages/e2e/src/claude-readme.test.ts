@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { type ClaudePause, createClaudeInput, createClaudeNormalizer } from "@silverprotocol/claude-agent-sdk";
-import { AgInputRefusedError } from "@silverprotocol/core";
+import { AgInputRefusedError, approvalAskId, JsonValue } from "@silverprotocol/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const readme = readFileSync(new URL("../../claude-agent-sdk/README.md", import.meta.url), "utf8");
@@ -111,7 +111,7 @@ function app(next: Call[], o: { hookIsLate?: boolean; own?: (event: { tool_use_i
     /** The reason of the last result, or why the answer was refused. */
     answer: async (allow: boolean, pause = pauses.at(-1)) => {
       if (pause === undefined) throw new Error("no pause");
-      const [askId = pause.type === "parked" ? `approval_${pause.call.id}` : ""] = input.openAsks(pause).map(({ ask }) => ask.askId);
+      const [askId = pause.type === "parked" ? approvalAskId(pause.call.id, { pause: pause.sessionId, toolName: pause.call.name, arguments: JsonValue.parse(pause.call.input) }) : ""] = input.openAsks(pause).map(({ ask }) => ask.askId);
       last = undefined;
       try {
         for await (const _ of example.goOn(pause, [{ forInputId: "in1", answers: [{ askId, status: allow ? "resolved" : "declined" }] }], { started: [] }, o.own ? { hooks: { PreToolUse: [{ hooks: [o.own] }] } } : {}, store));
@@ -227,5 +227,44 @@ describe("the approval example in the Claude README", () => {
     const no = app([call("X", 10)], { hookIsLate: true });
     await no.answer(false);
     expect(no.ran).toEqual([]);
+  });
+});
+
+describe("the README's example of a message into a running run", () => {
+  type Said = { type: string; [k: string]: unknown };
+  const [code = ""] = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").filter((one) => one.includes("function openRun("));
+  /** Claude Code as it was seen: each message is reported as completed when its answer has ended, and it goes on until the prompt ends. */
+  function open(pauses = false) {
+    const read: string[] = [];
+    async function* query({ prompt }: { prompt: AsyncIterable<{ uuid: string }> }): AsyncGenerator<Said> {
+      for await (const { uuid } of prompt) {
+        read.push(uuid);
+        yield { type: "assistant", uuid: `u${read.length}`, session_id: "S", parent_tool_use_id: null, message: { id: `m${read.length}`, type: "message", role: "assistant", model: "m", content: [{ type: "text", text: "x" }], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } };
+        yield { type: "result", subtype: "success", is_error: false, session_id: "S", stop_reason: pauses ? "tool_deferred" : "end_turn", result: "x", usage: {}, modelUsage: {}, permission_denials: [] };
+        yield { type: "command_lifecycle", command_uuid: uuid, state: "completed", uuid: `l${read.length}`, session_id: "S" };
+      }
+    }
+    const printed = stripTypeScriptTypes(code).replace(/^import .*$/gm, "").replace(/^export /gm, "");
+    const make: (...given: unknown[]) => { send(messages: object[]): boolean; events(): AsyncIterable<{ type: string }> } = new Function("query", "createClaudeInput", `${printed}\nreturn openRun;`)(query, createClaudeInput);
+    return { run: make({}, createClaudeNormalizer()), read };
+  }
+  const say = (id: string): object[] => [{ id, role: "user", content: [{ type: "text", text: "x" }] }];
+
+  it("takes a second message while the run goes on, and ends by itself after the last answer", async () => {
+    const { run, read } = open();
+    expect(run.send(say("a"))).toBe(true);
+    const ends: string[] = [];
+    for await (const e of run.events()) {
+      if (e.type !== "turn.done") continue;
+      ends.push(e.type);
+      if (ends.length === 1) expect(run.send(say("b"))).toBe(true);
+    }
+    expect([ends.length, read.length, run.send(say("c"))]).toEqual([2, 2, false]);
+  });
+  it("takes none after a pause", async () => {
+    const { run, read } = open(true);
+    run.send(say("a"));
+    for await (const e of run.events()) if (e.type === "turn.done") expect(run.send(say("b"))).toBe(false);
+    expect(read).toHaveLength(1);
   });
 });

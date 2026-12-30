@@ -131,13 +131,30 @@
     "seq": 11
   },
   {
-    "type": "message.end",
+    "type": "content.block",
     "seq": 12,
+    "block": {
+      "type": "provider-raw",
+      "vendor": "google",
+      "raw": {
+        "groundingMetadata": {
+          "webSearchQueries": [
+            "how long is the Danube and which countries has it"
+          ]
+        }
+      }
+    },
+    "messageId": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
+    "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
+  },
+  {
+    "type": "message.end",
+    "seq": 13,
     "id": "msg_turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699"
   },
   {
     "type": "turn.done",
-    "seq": 13,
+    "seq": 14,
     "turnId": "turn_adk_e-6badb352-7bc0-491e-a0f3-711a7a0e3699",
     "outcome": {
       "type": "success"

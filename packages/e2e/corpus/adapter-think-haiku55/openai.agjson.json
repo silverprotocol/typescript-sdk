@@ -562,6 +562,7 @@
     "turnId": "turn_openai_r1",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "claude-haiku-5-5"
   },
   {

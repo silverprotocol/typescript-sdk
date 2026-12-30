@@ -4,6 +4,7 @@
  * `@openai/agents` runner. If the SDK marks a failure one day, or the package reads such a
  * mark, a case here changes and the README has to follow.
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Agent, Runner, shellTool, tool, type MCPServer, type Model } from "@openai/agents";
 import { z } from "zod";
@@ -55,6 +56,33 @@ const mcp = (callTool: MCPServer["callTool"]) => ({
 const fail = (): Promise<never> => Promise.reject(new Error("failed"));
 
 describe("a tool that fails, on the OpenAI Agents SDK", () => {
+  describe("with the README's way to show it", () => {
+    const FAILED = "This tool call failed.";
+    const showsFailure = {
+      errorFunction: () => FAILED, // it threw, or its input didn't fit
+      timeoutErrorFunction: () => FAILED,
+      customDataExtractor: ({ output }: { output: unknown }) => (output === FAILED ? { isError: true } : undefined),
+    };
+    const shown = (execute: () => Promise<string>, more: { timeoutMs?: number } = {}) => ({ tools: [tool({ name: "t", description: "d", parameters, execute, ...more, ...showsFailure })] });
+    it.each([
+      ["works", call(), shown(async () => "R"), "ok", "R"],
+      ["throws", call(), shown(fail), "error", FAILED],
+      ["runs into its time limit", call(), shown(() => new Promise((ready) => setTimeout(() => ready("R"), 200)), { timeoutMs: 10 }), "error", FAILED],
+      ["gets input that doesn't fit", call('{"n":"x"}'), shown(async () => "R"), "error", FAILED],
+      // The two limits that the README names.
+      ["returns the text itself", call(), shown(async () => FAILED), "error", FAILED],
+      ["gets arguments that are no JSON", call('{"n":'), shown(async () => "R"), "ok", undefined],
+    ])("%s", async (_, first, setup, outcome, text) => {
+      const event = await result(first, setup);
+      expect(event.outcome).toBe(outcome);
+      if (text !== undefined) expect(event.content).toEqual([{ type: "text", text }]);
+    });
+    it("is what the README says", () => {
+      const readme = readFileSync(new URL("../../openai-agents/README.md", import.meta.url), "utf8");
+      for (const line of ["errorFunction: () => FAILED, //", "timeoutErrorFunction: () => FAILED,", "customDataExtractor: ({ output }: { output: unknown }) => (output === FAILED ? { isError: true } : undefined),"]) expect(readme).toContain(line);
+    });
+  });
+
   it.each([
     ["works", call(), own(async () => "R")],
     ["throws", call(), own(fail)],

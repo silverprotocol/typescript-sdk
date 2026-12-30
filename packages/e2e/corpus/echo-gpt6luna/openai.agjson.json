@@ -147,6 +147,7 @@
     "turnId": "turn_resp_0892920fc99262d5006ab2e2bd1ab887d0977d3020a8bc32ef",
     "threadId": "openai",
     "role": "assistant",
+    "agentName": "spike",
     "model": "gpt-6-luna"
   },
   {

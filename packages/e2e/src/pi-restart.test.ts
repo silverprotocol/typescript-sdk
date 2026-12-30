@@ -337,6 +337,51 @@ describe("Pi: a call that had its yes when the server stopped", () => {
     };
   }
 
+  describe("the conversation went on, and the new question is about a call with the same id", () => {
+    /** Ann's call had its yes and waits for the app's word. Bob's call, of a later reply, has the same id. */
+    async function sameId() {
+      const { saved: { pause, messages } } = await parked("Ann");
+      const old = input.answers(pause, [{ answers: [{ askId: pause[0]!.ask.askId, status: "resolved" }] }], { started: [] }).native.pause as Parked[];
+      const { agent } = app([fauxAssistantMessage([fauxToolCall("pay", { to: "Bob" }, { id: "Ann" })], { stopReason: "toolUse", timestamp: Date.now() + 5 })], messages); // a later one, also on a fast machine
+      const asked: Parked[] = [];
+      agent.beforeToolCall = async ({ toolCall, assistantMessage }) => {
+        asked.push({ ask: { askId: "new", kind: "approval", toolCallId: toolCall.id }, toolCall, assistantMessage });
+        return { block: true, terminate: true, reason: "PLACEHOLDER" };
+      };
+      await agent.prompt("and Bob");
+      const session = stored(agent.state.messages);
+      return { pause: input.afterRestart(stored([...old, ...asked]) as Parked[], session), session };
+    }
+    const ended = (outcome: object) => ({ result: { content: text("paid Ann"), details: undefined }, ...outcome }) as unknown as Outcome;
+    const word = (key: string, how: Outcome | "started") => (how === "started" ? { started: [key] } : { started: [], finished: [{ key, outcome: how }] });
+
+    it("both are unclear, and nothing runs without a yes that counts", async () => {
+      const { pause, session } = await sameId();
+      const open = input.openAsks(pause);
+      expect(open.map((o) => [o.unclear, o.mayHaveRun])).toEqual([[true, true], [true, undefined]]);
+      expect(() => input.askAgain(pause, [open[0]!.key])).toThrow();
+      const yes = [{ answers: [{ askId: "new", status: "resolved" }] }];
+      expect(() => input.answers(pause, yes, { started: [] })).toThrow();
+      expect((await resume(pause, session, yes, { started: [open[0]!.key] })).ran).toEqual([]);
+    });
+    it.each<[string, Outcome | "started", string, string]>([
+      ["it isn't known whether it ran", "started", "error", RESULT_UNKNOWN],
+      ["it ran", ended({ isError: false, durationMs: 3 }), "ok", "paid Ann"],
+      ["it ran, and nobody saved how long it took", ended({ isError: false }), "ok", "paid Ann"],
+      ["it ran and failed", ended({ isError: true, durationMs: 3 }), "error", ""],
+      ["it failed, and nobody saved how long it took", ended({ isError: true }), "error", ""],
+    ])("the older one never reads as refused: %s", async (_, how, outcome, says) => {
+      const { pause, session } = await sameId();
+      const { ran, events, modelSaw } = await resume(pause, session, [], word(input.openAsks(pause)[0]!.key, how));
+      expect(ran).toEqual([]);
+      const done = events.flatMap((e) => (e.type === "tool.done" ? [e] : []));
+      expect(done.map((e) => [e.toolCallId, e.outcome])).toEqual([["Ann", outcome]]);
+      expect(JSON.stringify(done)).toContain(says);
+      expect(modelSaw).toContain("its id was not unique");
+      expect(reduce(events).needsResync).toBe(false);
+    });
+  });
+
   it.each(RESTART_CASES_WITH_NEW_QUESTION)("the conversation went on: $title", async (one) => {
     expect(await problemsWithNewQuestion(one, await withNewQuestion())).toEqual([]);
   });

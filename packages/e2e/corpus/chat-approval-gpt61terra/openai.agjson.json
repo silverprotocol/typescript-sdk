@@ -32,7 +32,7 @@
   },
   {
     "type": "hitl.ask",
-    "askId": "approval_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "askId": "approval_call_E1sC5yPB1C5fWo2CJdEIB7gv@cf6253bc04031ad87a214e94b7d74856",
     "kind": "approval",
     "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv",
     "turnId": "turn_openai_r1",
@@ -60,7 +60,7 @@
       "type": "paused",
       "asks": [
         {
-          "askId": "approval_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+          "askId": "approval_call_E1sC5yPB1C5fWo2CJdEIB7gv@cf6253bc04031ad87a214e94b7d74856",
           "kind": "approval",
           "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv"
         }

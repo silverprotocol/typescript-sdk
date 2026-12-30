@@ -49,7 +49,7 @@ export const NATIVES: { readonly [name: string]: { readonly events: readonly unk
     pause: () => {
       const pay = { type: "function", name: "pay", description: "", parameters: {}, strict: true, needsApproval: async () => true, isEnabled: async () => true, invoke: async () => "paid" };
       const waits = { type: "tool_approval_item", rawItem: item, toolName: "pay", agent: { name: "A", tools: [pay] } };
-      return { getInterruptions: () => [waits], approve() {}, reject() {}, addInput() {}, history: [], _context: {} };
+      return { getInterruptions: () => [waits], approve() {}, reject() {}, addInput() {}, history: [], _context: {}, _lastTurnResponse: { responseId: "r1" } }; // the reply above
     },
   },
   adk: { events: adkEvents, pause: () => ({ id: "session", events: structuredClone(adkEvents) }) },
