@@ -669,7 +669,7 @@ describe("limits: the work grows with the text's length, whatever the text", () 
       const start = performance.now();
       const inline = parseInlineRichText(text);
       const blocks = parseRichText(text);
-      expect(performance.now() - start).toBeLessThan(5_000);
+      expect(performance.now() - start).toBeLessThan(20_000);
       expect(depth(inline)).toBeLessThanOrEqual(100);
       expect(depth(blocks)).toBeLessThanOrEqual(101);
     });

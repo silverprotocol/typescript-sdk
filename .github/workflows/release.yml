@@ -72,6 +72,7 @@ jobs:
       - run: pnpm readme-types
       - run: pnpm readme-types:self-test
       - run: pnpm fixture-drift
+      - run: pnpm key-forms
       - run: pnpm test
       - run: pnpm e2e:replay
       - run: pnpm pack:smoke
