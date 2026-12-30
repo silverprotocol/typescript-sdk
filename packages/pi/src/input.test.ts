@@ -131,6 +131,48 @@ describe("modes of an approval, with the switch", () => {
   });
 });
 
+describe("the call that an open question names", () => {
+  const open = (...pause: PiParkedCall[]) => createPiInput().openAsks(pause).map((one) => (one as { toolCall?: unknown }).toolCall);
+  const saved = call("a", { to: "Ann", n: [1, { x: null }] });
+
+  it("has its name and what the model wrote, not what was changed since", () => {
+    expect(open(parked(saved))).toEqual([{ name: "pay", input: saved.arguments }]);
+    expect(open({ ...parked(saved), toolCall: call("a", { to: "Eve" }) })).toEqual([{ name: "pay", input: saved.arguments }]);
+    const { native } = createPiInput(fits).answers([parked(saved)], [{ answers: [yes("a", { reply: { to: "Eve" } })] }], NONE);
+    expect(native.calls[0]!.toolCall.arguments).toEqual({ to: "Eve" });
+    expect(open(...native.pause)).toEqual([{ name: "pay", input: saved.arguments }]);
+    const again = createPiInput().askAgain(native.pause, [createPiInput().openAsks(native.pause)[0]!.key]);
+    expect(open(...again.native)).toEqual([{ name: "pay", input: saved.arguments }]);
+  });
+  it("is there for a call that only the session shows, and for each kind of question", () => {
+    expect(open(...createPiInput().afterRestart([], [{ ...reply(saved), stopReason: "toolUse", timestamp: 1 }]))).toEqual([{ name: "pay", input: saved.arguments }]);
+    for (const kind of ["text", "form", "choice", "url", "auth"] as const) expect(open(parked(saved, { kind }))).toEqual([{ name: "pay", input: saved.arguments }]);
+  });
+  it("has no `input` that can't be read, or that could be another call's", () => {
+    const bare = [{ name: "pay" }];
+    expect(open({ ...parked(saved), assistantMessage: undefined })).toEqual(bare);
+    expect(open({ ...parked(saved), assistantMessage: reply({ ...saved, argumentsError: "no JSON" } as never) })).toEqual(bare);
+    expect(open({ ...parked(saved), assistantMessage: reply({ type: "toolCall", id: "a", name: "pay" } as never) })).toEqual(bare);
+    expect(open({ ...parked(saved), assistantMessage: reply(saved, call("a", { to: "Bob" })) })).toEqual(bare);
+    expect(open({ ...parked(saved), assistantMessage: reply(saved, saved) })).toEqual([{ name: "pay", input: saved.arguments }]);
+  });
+  it("is a copy: a change of it changes nothing that the app saved", () => {
+    const pause = [parked(saved)];
+    const [one] = createPiInput().openAsks(pause) as readonly { toolCall?: { input: { n: unknown[] } } }[];
+    one!.toolCall!.input.n.push("later");
+    expect(open(...pause)).toEqual([{ name: "pay", input: saved.arguments }]);
+  });
+});
+
+it("`support` names the blocks that a new message may hold, and each of them goes in", () => {
+  const { contentTypes } = createPiInput().support as { contentTypes?: readonly string[] };
+  const source = (mediaType: string) => ({ type: "base64", mediaType, data: "QUJD" });
+  const samples: Record<string, unknown> = { text: text("a"), image: { type: "image", source: source("image/png") }, file: { type: "file", source: source("text/plain") }, document: { type: "document", source: source("text/plain") } };
+  expect([...contentTypes!].sort()).toEqual(Object.keys(samples).sort());
+  for (const type of contentTypes!) expect(createPiInput().messages([user(samples[type])]).notApplied, type).toEqual([]);
+  for (const type of ["audio", "resource-link", "data"]) expect(createPiInput().messages([user(text("a"), { type, source: source("text/plain") })]).notApplied, type).toHaveLength(1);
+});
+
 it("a choice takes the id of one of its choices, and nothing else", () => {
   const ask = (choices?: { id: string; label: string }[]) => [parked(call("a"), { kind: "choice", ...(choices !== undefined ? { choices } : {}) })];
   const sizes = [{ id: "s", label: "Small" }, { id: "l", label: "Large" }];
@@ -322,7 +364,24 @@ describe("answers to a pause", () => {
     expect(refusal([parked(call("a"))], [{ answers: [yes("a", { reply: "x" })] }])).toEqual([["0/answers/0/reply", "reply-not-applicable"]]);
     const asked = (reply?: unknown) => createPiInput().answers([parked(call("a"), { kind: "text" })], [{ answers: [yes("a", reply === undefined ? {} : { reply })] }], NONE).native;
     expect(asked("blue").calls).toEqual([]);
-    expect([asked("blue"), asked({ a: 1 }), asked()].map((n) => (n.prompt([])[0]!.content[0] as { text: string }).text)).toEqual(["blue", '{"a":1}', "The user agreed."]);
+    expect([asked("blue"), asked({ a: 1 })].map((n) => (n.prompt([])[0]!.content[0] as { text: string }).text)).toEqual(["blue", '{"a":1}']);
+  });
+
+  it("a yes with no value is no answer to a question that asks for one", () => {
+    const only = (more: object) => (kind: string) => refusal([parked(call("a"), { kind } as never)], [{ answers: [{ ...yes("a"), ...more }] }]);
+    for (const kind of ["text", "form", "choice"]) {
+      for (const none of [{}, { reply: null }]) expect(only(none)(kind), kind).toEqual([["0/answers/0/reply", "reply-not-applicable"]]);
+      expect(only({ reply: "" })(kind), kind).toBeUndefined(); // the person left it empty
+      expect(only({ status: "declined" })(kind), kind).toBeUndefined();
+      expect(only({ status: "cancelled" })(kind), kind).toBeUndefined();
+    }
+    // Nobody types anything there: the yes is the whole answer.
+    for (const kind of ["url", "auth"]) {
+      for (const none of [{}, { reply: null }]) {
+        const { native } = createPiInput().answers([parked(call("a"), { kind } as never)], [{ answers: [{ ...yes("a"), ...none }] }], NONE);
+        expect(native.prompt([])).toMatchObject([{ content: [text("The user agreed.")] }]);
+      }
+    }
   });
 
   it("checks what the ask binds: its state and its grants", () => {

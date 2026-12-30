@@ -120,6 +120,8 @@ await scene("cut off by length", { replies: [am("cut", { stopReason: "length" })
 await scene("deferred", { replies: [am("later")], stream: { deferred: true } });
 await scene("unknown tool", { replies: [one("nope"), am("sorry")] });
 await scene("custom and injected messages", { replies: [am("a")], hooks: () => ({ convertToLlm: (ms) => ms.filter((m) => m.role !== "note") }), drive: (a) => a.prompt([{ role: "note", text: "x", timestamp: 1 }, { ...am("injected"), usage: { input: 900, output: 90, cacheRead: 0, cacheWrite: 0, totalTokens: 990, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 9 } }, timestamp: 1 }, user("hi")]) });
+const own = (title) => ({ role: "artifact", title, url: "https://example.com/plan", draft: "for nobody", timestamp: 1 });
+await scene("messages of the app's own type at three places", { replies: [one(), am("first"), am("second")], tools: t(async () => (await sleep(10), ok("ran"))), drive: async (a) => { a.followUp(own("a follow-up")); const p = a.prompt([own("in the prompt"), user("hi")]); await sleep(3); a.steer(own("steered")); await p; } });
 await scene("the same id in two turns", { replies: [one(), one(), am("ok")], tools: t() });
 await scene("the same id twice in one message, the second ends first", { replies: [am([C("t", { x: 1 }, { id: "c" }), C("t", { x: 2 }, { id: "c" })], USE), am("ok")], tools: t(async (_i, p) => (await sleep(p.x === 1 ? 20 : 1), ok(`x=${p.x}`, { structuredContent: { x: p.x } }))) });
 await scene("tools changed", { replies: [am("a")], drive: (a) => { a.state.tools = t(); return a.prompt("hi"); } });

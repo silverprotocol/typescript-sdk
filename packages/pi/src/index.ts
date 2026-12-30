@@ -53,6 +53,7 @@ import {
   AgMeta,
   AgPausedAsk,
   AgProviderMeta,
+  AgResourceLinkBlock,
   AgUsage,
   REQUEST_FAILED,
   StreamAssembler,
@@ -78,6 +79,7 @@ import {
   checkTargetRevision,
 } from "@silverprotocol/core";
 import { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, PI_HOST_PROVIDER_EVENT, PI_HOST_STARTED } from "./host-events.js";
+import { hidesArguments, withNotAllShown } from "./not-all-shown.js";
 import { FailureTexts } from "./failure-copies.js";
 import { CallFacts, readProviderEvent, type ProviderFact } from "./provider-events.js";
 
@@ -116,6 +118,17 @@ export interface PiNormalizerOptions extends CarryOptions, ToolViewOptions, Gran
    * @beta
    */
   failedReply?: (message: unknown) => { code?: string; retriable?: boolean } | undefined;
+  /** The message types of your own that are saved with the conversation: for each `role`, the members that clients may see.
+   *  Such a message goes out as a notice with one `data` block, whose `name` is the role. Only the members named here go
+   *  out, each with its whole value. Pi's own roles can't be named.
+   *
+   *  Name a type only if your `convertToLlm` never gives its messages to the model, and if they hold nothing that a
+   *  person wrote. Of a type that isn't named here, only the name goes out, live only: also of one whose name is
+   *  misspelt here. An `ext.agjson.left-out` event follows it. Without this option, all of them go out whole, live only.
+   *
+   * @beta
+   */
+  savedMessages?: Readonly<Record<string, readonly string[]>>;
   /** Whether a successful turn waits for {@link PI_HOST_COMPLETE} before it closes, so that your checked answer can go
    *  with it. `flush()` closes it without one. Default `false`.
    *
@@ -199,7 +212,7 @@ const ASSISTANT_KEYS = [
 ] as const;
 
 /** What the app asked for: the reasons of failures, and the kinds that stay out by default. */
-type Carry = Readonly<Record<CarryOption, boolean>>;
+type Carry = Readonly<Record<CarryOption, boolean>> & { readonly saved?: ReadonlyMap<string, readonly string[]> };
 
 /** Stands for Pi's thinking level where that stays out: {@link isFailureReport}
  *  needs to know that there was one. Internal, like {@link UNSURE_CONTENT}. */
@@ -211,6 +224,11 @@ const MALFORMED = "__malformed__";
 const ORIGINAL = "__original__";
 /** Members of an event that no Pi type declares, with their values. Internal. */
 const UNDECLARED = "__undeclared__";
+/** On a call of a projected reply, or on its start: no event can hold all of its arguments. */
+const NOT_SHOWN = "__not_all_shown__";
+/** Beside an original, or in a record that goes out as a whole: `savedMessages` left something out of it. It never goes out
+ *  itself: {@link takeMarks} takes it from there, and the event gets its sign. */
+const LEFT_OUT = "__left_out__";
 /** On a reply that failed: what the app said of it. Internal. */
 const SAID = "__said__";
 /** The type of what a flush says first when the run's signal is aborted. Internal. */
@@ -270,10 +288,14 @@ interface Odd {
  *  those is told. What an option keeps out isn't looked at without it. */
 function undeclared(e: { [k: string]: unknown }, carry: Carry): Odd[] {
   const out: Odd[] = []; // two parts of a reply can have the same one
+  // With `savedMessages`, a message of the app's own that stands where Pi has a record is told of once, as a whole. Its members have no notices of their own.
+  const isOwn = (o: unknown): boolean => carry.saved !== undefined && isObj(o) && typeof o["role"] === "string" && !PI_ROLES.has(o["role"]);
   const look = (o: unknown, declared: ReadonlySet<string> | undefined, at = "", staysInPlace = false): void => {
+    if (isObj(o) && o !== e && o !== e["message"] && isOwn(o)) return void out.push({ name: `${at}role`, value: o, reason: "unknown", staysInPlace });
     if (isObj(o) && declared !== undefined) for (const [k, v] of Object.entries(o)) if (!declared.has(k) && v !== undefined && k !== "__proto__") out.push({ name: at + k, value: v, reason: "unknown", staysInPlace });
   };
   const check = (o: { [k: string]: unknown }, names: readonly string[], numbers: readonly string[], at = ""): void => {
+    if (isOwn(o)) return;
     for (const k of names) if (isNoName(o[k])) out.push({ name: at + k, value: o[k], reason: "malformed", staysInPlace: true });
     for (const k of numbers) if (isNoFact(o[k])) out.push({ name: at + k, value: o[k], reason: "malformed", staysInPlace: false });
   };
@@ -315,14 +337,30 @@ function withoutKept(v: JsonValue, carry: Carry): JsonValue {
   return Object.fromEntries(Object.entries(v as Rec).filter(([k]) => !out(k)).map(([k, x]) => [k, withoutKept(x, carry)]));
 }
 
+/** Whether something was left out for `savedMessages` that needs a sign. A type that is named needs none: the app chose its members. */
+interface LeftOut { any: boolean }
+
+/** With `savedMessages`, of each message of the app's own only the type: what may go out of one that is named stands in its notice. */
+function withoutOwn(v: JsonValue, carry: Carry, left: LeftOut): JsonValue {
+  if (carry.saved === undefined) return v;
+  if (Array.isArray(v)) return v.map((x) => withoutOwn(x, carry, left));
+  if (!isObj(v)) return v;
+  const role = v["role"];
+  if (typeof role === "string" && !PI_ROLES.has(role)) {
+    if (!carry.saved.has(role) && Object.keys(v).length > 1) left.any = true;
+    return { role };
+  }
+  return Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, withoutOwn(x, carry, left)]));
+}
+
 /** How core treats an original that goes along: what a rule for every package or an
  *  option takes out leaves no mark, and a tool's own records do. */
-function unread(carry: Carry, limit: ReadLimit): UnreadOptions {
+function unread(carry: Carry, limit: ReadLimit, left: LeftOut = { any: false }): UnreadOptions {
   return {
     limit,
     carryOriginal: carry.carryOriginal,
     carryErrorText: carry.carryErrorText,
-    reduce: (v) => withoutKept(v, carry),
+    reduce: (v) => withoutOwn(withoutKept(v, carry), carry, left),
     hide: (v) => withFailedResults(v, carry.carryErrorText),
     leaveOut: ["details", "nestedCalls"],
   };
@@ -330,8 +368,9 @@ function unread(carry: Carry, limit: ReadLimit): UnreadOptions {
 
 /** The `native` of a notice, and its mark. */
 function original(v: unknown, carry: Carry, limit: ReadLimit): Rec {
-  const { native, partial } = unreadNotice({ unit: "event", reason: "other", original: v }, unread(carry, limit));
-  return pick({ native, partial }, ["native", "partial"]);
+  const left: LeftOut = { any: false };
+  const { native, partial } = unreadNotice({ unit: "event", reason: "other", original: v }, unread(carry, limit, left));
+  return { ...pick({ native, partial }, ["native", "partial"]), ...(left.any ? { [LEFT_OUT]: true } : {}) };
 }
 
 const USAGE_MEMBERS = ["input", "output", "cacheRead", "cacheWrite", "cacheWrite1h", "reasoning", "imageOutput", "totalTokens"];
@@ -349,18 +388,23 @@ function facts(from: { [k: string]: unknown }, keys: readonly string[]): Rec {
 }
 /** A name or an id goes out as it came, but for known forms of keys. Another text under such a name, one with blanks, is read as one that nobody
  *  knows, and an object goes out only with `carryOriginal`. Not for signatures: Pi keeps a whole record of OpenAI in one, with spaces. */
-function word(v: JsonValue, carry: Carry, limit: ReadLimit): JsonValue {
-  return typeof v === "string" && !/\s/.test(v) ? publicErrorText(v) : publicNative(v, { carryErrorText: carry.carryErrorText, limit });
+function word(v: JsonValue, carry: Carry, limit: ReadLimit, left: LeftOut = { any: false }): JsonValue {
+  return typeof v === "string" && !/\s/.test(v) ? publicErrorText(v) : publicNative(withoutOwn(v, carry, left), { carryErrorText: carry.carryErrorText, limit });
 }
 /** Of the names in {@link words}, those that are ids. One with a piece replaced looks like an id and leads nowhere, so it is left out whole. */
 const IDS: ReadonlySet<string> = new Set(["responseId", "id"]);
-const words = (o: Rec, keys: readonly string[], carry: Carry, limit: ReadLimit): Rec =>
-  Object.fromEntries(
+function words(o: Rec, keys: readonly string[], carry: Carry, limit: ReadLimit): Rec {
+  const left: LeftOut = { any: false };
+  // These two are read here, and such a value of them goes nowhere.
+  const isOnlyRead = (k: string): boolean => k === "model" || (k === "thinkingLevel" && !carry.carrySessionSettings);
+  const out = Object.fromEntries(
     Object.entries(o)
       .filter(([k, v]) => carry.carryOriginal || !keys.includes(k) || !isNoName(v))
-      .map(([k, v]): [string, JsonValue] => [k, keys.includes(k) ? word(v, carry, limit) : v])
+      .map(([k, v]): [string, JsonValue] => [k, keys.includes(k) ? word(v, carry, limit, isOnlyRead(k) ? undefined : left) : v])
       .filter(([k, v]) => !keys.includes(k) || !IDS.has(k) || typeof o[k] !== "string" || v === o[k]),
   );
+  return left.any ? { ...out, [LEFT_OUT]: true } : out;
+}
 const WORDS = ["api", "provider", "model", "responseModel", "responseId", "thinkingLevel", "stopReason", "rawStopReason"];
 /** The address of a page without a key, a user or a password in it. The rest of it stays as it is, a link's signature too. */
 function withCleanLinks(v: JsonValue, carry: Carry, limit: ReadLimit): JsonValue {
@@ -373,7 +417,17 @@ function withCleanLinks(v: JsonValue, carry: Carry, limit: ReadLimit): JsonValue
  *  cleaned as any original. Without it there are none. */
 function unlisted(o: { [k: string]: unknown }, declared: ReadonlySet<string>, carry: Carry, limit: ReadLimit): Rec {
   if (!carry.carryOriginal) return {}; // it only saves work: `memberFilter` takes them out by itself
-  return rec(memberFilter(unread(carry, limit))("record", pick(o, Object.keys(o).filter((k) => !declared.has(k))), {}, { limit }).value) ?? {};
+  const left: LeftOut = { any: false };
+  const out = rec(memberFilter(unread(carry, limit, left))("record", pick(o, Object.keys(o).filter((k) => !declared.has(k))), {}, { limit }).value) ?? {};
+  return left.any ? { ...out, [LEFT_OUT]: true } : out;
+}
+
+/** `v` without the {@link LEFT_OUT} marks in it, which `left` then has. */
+function takeMarks(v: JsonValue, left: LeftOut): JsonValue {
+  if (Array.isArray(v)) return v.map((x) => takeMarks(x, left));
+  if (!isObj(v)) return v;
+  if (v[LEFT_OUT] !== undefined) left.any = true;
+  return Object.fromEntries(Object.entries(v as Rec).filter(([k]) => k !== LEFT_OUT).map(([k, x]) => [k, takeMarks(x, left)]));
 }
 
 /** A native's `usage` with the members Pi declares, for a tool fills its own; and
@@ -421,6 +475,14 @@ function projectMessage(m: unknown, carry: Carry, limit: ReadLimit): Rec {
   // `data` is provider conversion state with no declared content.
   if (isObj(m["deferred"])) out["deferred"] = { ...words(pick(m["deferred"], DEFERRED_WORDS), DEFERRED_WORDS, carry, limit), ...facts(m["deferred"], ["expiresAt", "pollAfterMs"]), ...unlisted(m["deferred"], DEFERRED_DECLARED, carry, limit) };
   return out;
+}
+
+/** `out`, the projected reply `m`, with a mark on each call of which no event can hold all arguments. */
+function markHidden(m: { [k: string]: unknown }, out: Rec): Rec {
+  const { content } = m;
+  if (m["role"] !== "assistant" || !Array.isArray(content) || !Array.isArray(out["content"])) return out;
+  const isHiding = (c: unknown): boolean => isObj(c) && c["type"] === "toolCall" && hidesArguments(c["arguments"]);
+  return { ...out, content: out["content"].map((c, i) => (isObj(c) && isHiding(content[i]) ? { ...(c as Rec), [NOT_SHOWN]: true } : c)) };
 }
 
 /** The members of one streamed update. Never the message, never `partial`. */
@@ -482,13 +544,13 @@ function read(e: unknown, signal: { readonly aborted: boolean } | undefined, car
     case "message_start":
     case "message_end":
       if (!isObj(e["message"]) || typeof e["message"]["role"] !== "string") return malformed;
-      return { type, message: projectMessage(e["message"], carry, limit) };
+      return { type, message: type === "message_end" ? markHidden(e["message"], projectMessage(e["message"], carry, limit)) : projectMessage(e["message"], carry, limit) };
     case "message_update":
       if (!isObj(e["message"]) || !isObj(e["assistantMessageEvent"])) return malformed;
       return projectUpdate(e, carry, limit);
     case "tool_execution_start":
       if (typeof e["toolCallId"] !== "string") return malformed;
-      return { type, ...pick(e, ["toolCallId", "toolName"]) };
+      return { type, ...pick(e, ["toolCallId", "toolName"]), ...(hidesArguments(e["args"]) ? { [NOT_SHOWN]: true } : {}) };
     case "tool_execution_update":
     case "tool_execution_end": {
       if (typeof e["toolCallId"] !== "string") return malformed;
@@ -677,7 +739,27 @@ function withFailedResults(v: JsonValue, carry: boolean): JsonValue {
 
 /** The reports of the app that are no event of a run. */
 const APP_REPORTS: ReadonlySet<string> = new Set([PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_DENIED, PI_HOST_ASK_END, PI_HOST_PROVIDER_EVENT, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_STARTED]);
-const INTERNAL: ReadonlySet<string> = new Set([UNSURE_CONTENT, HAD_LEVEL, ORIGINAL, UNDECLARED, STOPPED, SAID]);
+const INTERNAL: ReadonlySet<string> = new Set([UNSURE_CONTENT, HAD_LEVEL, ORIGINAL, UNDECLARED, NOT_SHOWN, STOPPED, SAID]);
+
+const PI_ROLES: ReadonlySet<string> = new Set(["user", "assistant", "toolResult", "system"]);
+
+/** A list that can't be read is refused: left aside, the messages it names would go out whole. */
+function savedMessagesOf(option: unknown): Pick<Carry, "saved"> {
+  if (option === undefined) return {};
+  // A `Map`, or an object that inherits its entries, would read as an empty list.
+  const from: unknown = isObj(option) ? Object.getPrototypeOf(option) : undefined;
+  const isPlain = from === null || (isObj(from) && Object.getPrototypeOf(from) === null && Object.hasOwn(from, "isPrototypeOf"));
+  if (!isObj(option) || !isPlain) throw new TypeError("savedMessages has to be a plain object: for each role, the members that clients may see.");
+  const saved = new Map(
+    Reflect.ownKeys(option).map((role) => {
+      const members: unknown = Reflect.get(option, role);
+      if (typeof role !== "string" || role === "" || PI_ROLES.has(role)) throw new TypeError("savedMessages can name only message types of your own.");
+      if (!Array.isArray(members) || !members.every((m) => typeof m === "string")) throw new TypeError("savedMessages needs a list of member names for each role.");
+      return [role, [...members]];
+    }),
+  );
+  return { saved };
+}
 
 /** `v` without the {@link INTERNAL} members, at any depth. */
 function withoutInternal(v: JsonValue): JsonValue {
@@ -828,16 +910,45 @@ function rawFinish(api: string, raw: string): AgFinishReason | undefined {
 const picture = (c: Rec): Rec => ({ type: "image", ...pick(c, [...(/^[^ \t]+$/.test(str(c["data"]) ?? "") ? ["data"] : []), ...(/^\S+$/.test(str(c["mimeType"]) ?? "") ? ["mimeType"] : [])]) });
 
 /** A part with no typed block. One of a kind that Pi declares goes out as it is, any other as a notice. */
-function rawBlock(c: JsonValue, carry: Carry, limit: ReadLimit): AgBlock {
+function rawBlock(c: JsonValue, carry: Carry, limit: ReadLimit, left: LeftOut): AgBlock {
   if (isKnownPart(c)) return { type: "provider-raw", vendor: EXT_VENDOR, raw: c };
-  return unreadBlock(EXT_VENDOR, { unit: "part", reason: "unknown", name: rec(c)?.["type"], original: c }, unread(carry, limit));
+  return unreadBlock(EXT_VENDOR, { unit: "part", reason: "unknown", name: rec(c)?.["type"], original: c }, unread(carry, limit, left));
+}
+
+/** Two JSON values that hold the same, in whatever order their members stand. */
+function isSame(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((x, i) => isSame(x, b[i]));
+  if (!isObj(a) || !isObj(b)) return a === b;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => Object.hasOwn(b, k) && isSame(a[k], b[k]));
+}
+
+const LINK_MEMBERS = ["name", "title", "description", "mimeType", "size", "annotations", "_meta"] as const;
+
+/** An MCP link in a tool's result → its block, and behind it one with the members that the block can't hold as they are. One without
+ *  a text as its `uri` is no such part. */
+function linkBlocks(part: Rec): AgBlock[] | undefined {
+  const { type, uri, ...members } = part;
+  if (type !== "resource_link" || typeof uri !== "string") return undefined;
+  const held: Rec = {};
+  for (const k of LINK_MEMBERS) {
+    if (!Object.hasOwn(members, k)) continue;
+    const read = AgResourceLinkBlock.shape[k].safeParse(members[k]);
+    if (!read.success || !isSame(members[k], read.data)) continue;
+    held[k] = members[k]!;
+    delete members[k];
+  }
+  const block = AgResourceLinkBlock.parse({ type: "resource-link", uri, ...held });
+  return Object.keys(members).length > 0 ? [block, { type: "provider-raw", vendor: EXT_VENDOR, raw: members }] : [block];
 }
 
 /** Tool result content → blocks. An untyped Pi tool can omit `content`. */
 function mapContent(v: JsonValue | undefined): AgBlock[] {
   if (typeof v === "string") return [{ type: "text", text: v }];
-  return arr(v).map((c): AgBlock => {
+  return arr(v).flatMap((c): AgBlock | AgBlock[] => {
     const b = rec(c);
+    const link = b === undefined ? undefined : linkBlocks(b);
+    if (link !== undefined) return link;
     const signature = str(b?.["textSignature"]);
     if (b?.["type"] === "text" && typeof b["text"] === "string") {
       return { type: "text", text: b["text"], ...(signature !== undefined ? { providerMetadata: AgProviderMeta.parse({ textSignature: signature }) } : {}) };
@@ -913,6 +1024,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   let sealing: { id: string; m: Rec; usage?: AgUsage } | undefined;
   // Reset with each turn:
   let used: AgUsage | undefined; // the sum over the model calls so far
+  let hasStepped = false; // a step of this turn is over
+  let isShort = false; // a model call reported no counts at all, so that sum is not the turn's
   let stepCalls = 0; // model calls seen in the open step
   let firstError: Rec | undefined; // the first model call that failed
   let last: Rec | undefined; // the last model call, or the message of the last turn_end
@@ -924,6 +1037,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   const hidden = new Map<string, string>(); // askId → its address, where that must not go out
   const askedIds = new Set<string>(); // of every question so far. Without a limit, or a late answer could meet another one
   const doneCalls = new Set<string>(); // wire ids of the calls that have their result
+  const notShown = new Set<string>(); // wire ids of the calls of which the events can't hold all arguments
   let runIsGone = false; // the run failed or was stopped, so an answer to a question of it would come to nothing
   let stopTold = false; // the app stopped, and no turn has opened since
   let runClosed = false; // a turn of a run has closed, so a question that comes now can't be the next run's
@@ -975,6 +1089,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     stepId = undefined;
     stepCalls = 0;
     used = undefined;
+    isShort = false;
+    hasStepped = false;
     firstError = undefined;
     last = undefined;
     refused = false;
@@ -1005,6 +1121,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     if (!modelCall) return;
     stepCalls++;
     if (usage !== undefined) used = addUsage(used, usage);
+    else isShort = true;
     last = m;
     if (m["stopReason"] === "error") firstError ??= m;
   }
@@ -1027,7 +1144,14 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
 
   /** The one sign for a unit that has no place among the typed events. */
   function sign(unit: UnreadNative["unit"], reason: UnreadNative["reason"], name: unknown, own?: JsonValue): void {
-    a.emitExt(EXT_VENDOR, "unparsed", { ...unreadNotice({ unit, reason, name }, { carryOriginal: false, carryErrorText: false }), ...rec(own) });
+    const { [LEFT_OUT]: left, ...said } = rec(own) ?? {};
+    a.emitExt(EXT_VENDOR, "unparsed", { ...unreadNotice({ unit, reason, name }, { carryOriginal: false, carryErrorText: false }), ...said });
+    if (left === true) signLeftOut();
+  }
+
+  /** Right after an event out of which `savedMessages` left something. Nothing in it tells what that was. */
+  function signLeftOut(): void {
+    a.emitExt("agjson", "left-out", { names: ["savedMessages"] });
   }
 
   /** The app's own mistake, on every package an error event. Its name is one of ours, and nothing of it is repeated. */
@@ -1056,7 +1180,10 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     if (type === "message_start" || type === "message_update" || type === "message_end") {
       if (role === "user") return; // Pi repeats the host's own
       if (role === "toolResult") return type === "message_end" ? lateResult(m!, e[ORIGINAL]) : undefined;
-      if (role !== "assistant") return type === "message_end" ? frame(role ?? "", m!) : undefined;
+      if (role !== "assistant") {
+        if (type !== "message_end") return;
+        return carry.saved?.has(role ?? "") === true ? sign("event", "unplaced", role) : frame(role ?? "", m!);
+      }
       if (!lateMessage) sign("part", "unplaced", role, e[ORIGINAL]);
       lateMessage = type !== "message_end";
       return;
@@ -1087,8 +1214,21 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     else sign("part", "unplaced", "toolResult", own);
   }
 
-  /** An app's own message, whole. Its role is the kind. */
-  const frame = (kind: string, native: JsonValue): void => a.emitExt(EXT_VENDOR, "frame", { kind, frame: withoutInternal(native) });
+  /** An app's own message that is live only. Its role is the kind. Of a type that isn't in `savedMessages`, that is all. */
+  const frame = (kind: string, native: Rec): void => {
+    const left: LeftOut = { any: false };
+    a.emitExt(EXT_VENDOR, "frame", { kind, frame: withoutOwn(withoutInternal(native), carry, left) });
+    if (left.any) signLeftOut();
+  };
+
+  /** An app's own message of a type that it named: a notice, with the members that it named. */
+  function savedMessage(role: string, members: readonly string[], native: Rec, turn: string): void {
+    const own = rec(withoutInternal(native)) ?? {};
+    const id = `msg_${turn}_${++messages}`;
+    a.openMessage({ id, role: "notice", noticeSource: "framework", turnId: turn, threadId });
+    a.contentBlock(id, { type: "data", name: role, data: Object.fromEntries(Object.entries(own).filter(([k]) => members.includes(k))) });
+    a.closeMessage(id);
+  }
 
   // ── assistant message ──
 
@@ -1367,6 +1507,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
         startTool(msg, b, c, true);
         if (b.args === "" && b.assembled === undefined && b.wire !== undefined) a.toolArgsDelta(b.wire, JSON.stringify(c["arguments"] ?? {}), { cumulative: false });
         assembleTool(b, c["arguments"] ?? {}, c);
+        if (c[NOT_SHOWN] === true && b.wire !== undefined) notShown.add(b.wire);
       } else if (c["type"] === "text" || c["type"] === "thinking") {
         const kind = c["type"] === "text" ? "text" : "reasoning";
         const text = c["redacted"] === true ? "" : (str(kind === "text" ? c["text"] : c["thinking"]) ?? "");
@@ -1378,7 +1519,9 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
         if (kind === "reasoning") emitOpaque(msg, b, c);
       } else {
         // In a reply, only the members that Pi declares go out. Those of a tool's result are the app's own.
-        a.contentBlock(msg.id, rawBlock(rec(parts[i]) === undefined ? parts[i]! : c["type"] === "image" ? { ...picture(c), ...unlisted(c, PART_MEMBERS["image"]!, carry, held.limit) } : c, carry, held.limit));
+        const left: LeftOut = { any: false };
+        a.contentBlock(msg.id, rawBlock(rec(parts[i]) === undefined ? parts[i]! : c["type"] === "image" ? takeMarks({ ...picture(c), ...unlisted(c, PART_MEMBERS["image"]!, carry, held.limit) }, left) : c, carry, held.limit, left));
+        if (left.any) signLeftOut();
       }
     });
     endOpenText(msg);
@@ -1394,7 +1537,9 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     refused = call.refused;
     endCall();
     const usage = mapUsage(m["usage"]) ?? msg.usage;
-    a.emit({ type: "message.metadata", messageId: msg.id, metadata: AgMeta.parse(messageMetadata(m)) });
+    const left: LeftOut = { any: false };
+    a.emit({ type: "message.metadata", messageId: msg.id, metadata: AgMeta.parse(takeMarks(messageMetadata(m), left)) });
+    if (left.any) signLeftOut();
     cur = undefined;
     sealing = { id: msg.id, m, ...(usage !== undefined ? { usage } : {}) };
     if (streamed) seal(true);
@@ -1408,6 +1553,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     abandon();
     const turn = ensureTurn();
     if (role === "toolResult") return toolResultMessage(m, turn, own);
+    const members = carry.saved?.get(role ?? "");
+    if (members !== undefined) return savedMessage(role!, members, m, turn);
     frame(role ?? "", m);
   }
 
@@ -1420,6 +1567,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     const { durationMs: _, ...more } = extra.run ?? {};
     const run: Rec = { ...pick(result, ["usage", DETAILS_OMITTED, NESTED_CALLS_OMITTED]), ...facts(result, ["terminate"]), ...facts(extra.run ?? {}, ["durationMs"]), ...more };
     if (extra.more !== true) doneCalls.add(wire);
+    const left: LeftOut = { any: false };
+    const record = takeMarks(run, left);
     a.toolDone({
       toolCallId: wire,
       turnId: turn,
@@ -1428,9 +1577,10 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
       outcome,
       ...(outcome === "error" ? { isError: true } : {}),
       ...(structured !== undefined ? { structuredContent: structured } : {}),
-      ...(Object.keys(run).length > 0 ? { _meta: AgMeta.parse({ [TOOL_RUN_META]: run }) } : {}),
+      ...(Object.keys(run).length > 0 ? { _meta: AgMeta.parse({ [TOOL_RUN_META]: record }) } : {}),
       ...(extra.more === true ? { more: true, preliminary: true } : {}),
     });
+    if (left.any) signLeftOut();
   }
 
   function land(turn: string, { native, wire, event }: Held): void {
@@ -1441,6 +1591,11 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     denied.delete(native); // one refusal, one call
     for (const [id, ask] of asks) if (ask.toolCallId === wire) asks.delete(id);
   }
+
+  /** `ask`, and that its call has arguments that can't be shown, if it does. */
+  const sayAll = (ask: AgPausedAsk): AgPausedAsk => withNotAllShown(ask, ask.toolCallId !== undefined && notShown.has(ask.toolCallId));
+  /** The open questions. One that came before its call says only here what the call hides. */
+  const asksNow = (): AgPausedAsk[] => [...asks.values()].map(sayAll);
 
   /** Land an end event, or hold it when it parks the run for an answer: Pi
    *  gives such a call a placeholder, and its real result comes in a later run. */
@@ -1458,7 +1613,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
       if (ask.toolCallId !== wire) continue;
       const url = hidden.get(id) ?? ask.url; // the block's text can hold it, too
       const own = publicAsk({ ...ask, ...(url !== undefined ? { url } : {}), reason: why }).reason ?? "";
-      if (own === "" || own === ask.message) continue;
+      if (own === "" || sayAll({ ...ask, message: own }).message === ask.message) continue;
       if (ask.reason === undefined) asks.set(id, { ...ask, reason: own });
       else if (ask.reason !== own) asks.set(id, { ...ask, metadata: AgMeta.parse({ ...ask.metadata, blockReason: own }) });
     }
@@ -1474,6 +1629,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   function beginTool(e: Rec): void {
     const native = str(e["toolCallId"]) ?? "";
     const [wire, ...rest] = waiting.get(native) ?? [];
+    if (e[NOT_SHOWN] === true) notShown.add(wire ?? native);
     if (wire === undefined) return;
     keep(waiting, native, rest);
     active.set(native, [...(active.get(native) ?? []), wire]);
@@ -1602,7 +1758,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   function closePaused(turn: string): void {
     const usage = used;
     endStep();
-    a.closeTurnDone(turn, { outcome: { type: "paused", asks: [...asks.values()], ...completed }, ...pausedFinish(), ...(usage !== undefined ? { usage } : {}) });
+    a.closeTurnDone(turn, { outcome: { type: "paused", asks: asksNow(), ...completed }, ...pausedFinish(), ...(usage !== undefined ? { usage } : {}) });
     endTurn();
   }
 
@@ -1624,9 +1780,11 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   /** The run finished, and nothing more is to be waited for. */
   function closeFinished(turn: string): void {
     if (waitsForApp === undefined) return;
+    const { usage, ...finish } = waitsForApp;
     // The app can still ask while the turn is held open for it, and then the turn waits for the answer.
-    if (asks.size > 0) a.closeTurnDone(turn, { ...waitsForApp, outcome: { type: "paused", asks: [...asks.values()], ...completed }, ...pausedFinish() });
-    else a.closeTurnDone(turn, { outcome: { type: "success", ...completed }, ...waitsForApp });
+    if (asks.size > 0) a.closeTurnDone(turn, { ...waitsForApp, outcome: { type: "paused", asks: asksNow(), ...completed }, ...pausedFinish() });
+    // A sum that lacks a reply would read as the whole. Each reply's own counts stand on its `message.end`.
+    else a.closeTurnDone(turn, { outcome: { type: "success", ...completed }, ...finish, ...(usage !== undefined && !isShort ? { usage } : {}) });
     endTurn();
   }
 
@@ -1712,7 +1870,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     if (turnId === undefined) [askedAhead, askedAlone] = [isAhead, !isAhead];
     const turn = ensureTurn();
     const own = publicAsk(parsed.data);
-    const ask: AgPausedAsk = { ...own, ...(wire !== undefined ? { toolCallId: wire } : {}) };
+    const ask = sayAll({ ...own, ...(wire !== undefined ? { toolCallId: wire } : {}) });
     if (parsed.data.url !== undefined && own.url === undefined) hidden.set(askId, parsed.data.url);
     askedIds.add(askId);
     asks.set(askId, ask);
@@ -1737,13 +1895,20 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     }
     if (flushed) return e["type"] === PI_HOST_PROVIDER_EVENT || e["type"] === PI_HOST_STARTED ? undefined : late(e);
     settle(e);
-    // A person's words, which Pi repeats: nothing goes out for them, and they open and close nothing.
-    if (rec(e["message"])?.["role"] === "user" && (e["type"] === "message_start" || e["type"] === "message_update" || e["type"] === "message_end")) return;
+    // A person's words, which Pi repeats: they never go out, and they open and close nothing. One that came into the run gets a
+    // mark where the model reads it. Before the end of the first step it can't be told from the prompt.
+    if (rec(e["message"])?.["role"] === "user" && (e["type"] === "message_start" || e["type"] === "message_update" || e["type"] === "message_end")) {
+      if (e["type"] === "message_start" && hasStepped) a.emitExt(EXT_VENDOR, "frame", { kind: "user", frame: { role: "user" } });
+      return;
+    }
     if (!APP_REPORTS.has(e["type"] as string)) { // an event of a run
       if (askedAlone && turnId !== undefined) closeQuestions(turnId);
       askedAhead = false;
     }
     const m = rec(e["message"]) ?? {};
+    // Pi sends an app's own message only inside a run. One that comes after its end opens no turn, for nothing ran in it;
+    // and one of a type that is saved never opens one.
+    if (turnId === undefined && (e["type"] === "message_start" || e["type"] === "message_end") && typeof m["role"] === "string" && !PI_ROLES.has(m["role"]) && (runClosed || carry.saved?.has(m["role"]) === true)) return late(e);
     switch (e["type"]) {
       case "agent_start":
         if (turnId !== undefined) closeFinished(turnId); // of the run before
@@ -1777,10 +1942,12 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
       case "turn_end": {
         ensureTurn();
         abandon();
+        hasStepped = true;
         last = m;
         const usage = mapUsage(m["usage"]);
         // Its message events were hidden from this listener.
         if (stepCalls === 0 && usage !== undefined) used = addUsage(used, usage);
+        if (stepCalls === 0 && usage === undefined && m["role"] === "assistant") isShort = true;
         endStep(usage);
         return;
       }
@@ -1896,7 +2063,7 @@ function messageMetadata(m: Rec): Rec {
   return {
     ...pick(m, [
       "api", "provider", "responseModel", "responseId", "stopReason", "rawStopReason", "endTurn", "timestamp",
-      "durationMs", "thinkingLevel", "diagnostics", "deferred",
+      "durationMs", "thinkingLevel", "diagnostics", "deferred", LEFT_OUT,
     ]),
     ...(mapped !== undefined && usage !== undefined
       ? {
@@ -1924,7 +2091,7 @@ function mintInvokeNonce(): string {
  */
 export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormalizer {
   checkTargetRevision(options?.target, ACCEPTED_REVISIONS);
-  const carry = checkCarryOptions(options ?? {});
+  const carry: Carry = { ...checkCarryOptions(options ?? {}), ...savedMessagesOf(options?.savedMessages) };
   const { invokeId, threadId } = options ?? {};
   // A caller without types can pass anything here, and these two reach every event.
   const opts: PiNormalizerOptions = { ...(typeof threadId === "string" ? { threadId } : {}), ...(typeof options?.toolTitle === "function" ? { toolTitle: options.toolTitle } : {}), hostCompletion: options?.hostCompletion === true };

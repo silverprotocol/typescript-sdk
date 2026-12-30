@@ -71,6 +71,7 @@ const EXPECTED: Record<string, string> = {
   "deferred": "success:other | assistant[]",
   "unknown tool": "success:stop | assistant[call c1] tool[c1=error] assistant[text]",
   "custom and injected messages": "success:stop | assistant[text] assistant[text]",
+  "messages of the app's own type at three places": "success:stop | assistant[call c1] tool[c1=ok] assistant[text] assistant[text]",
   "the same id in two turns": "success:stop | assistant[call c1] tool[c1=ok] assistant[call c1~2] tool[c1~2=ok] assistant[text]",
   "the same id twice in one message, the second ends first": "success:stop | assistant[call c call c~2] tool[c=ok] tool[c~2=ok] assistant[text]",
   "tools changed": "success:stop | assistant[text]",
@@ -132,7 +133,7 @@ describe("recorded runs of the real Agent", () => {
   // An event that can't be read makes core rebuild the package from what it kept of the run.
   it("say the same after an event that can't be read, wherever it comes", () => {
     const broken = () => Object.defineProperty({}, "type", { enumerable: true, get() { throw new Error("no"); } });
-    for (const options of [{}, { ...EVERYTHING, carryOriginal: true }]) {
+    for (const options of [{}, { ...EVERYTHING, carryOriginal: true }, { savedMessages: { artifact: ["title"], note: ["text"] } }]) {
       for (const { name, runs } of [...scenes, ...MADE_UP]) {
         for (const [r, pushes] of runs.entries()) {
           const plain = replay([pushes], options)[0]!.map(({ seq: _seq, ...e }) => e);
@@ -157,6 +158,16 @@ describe("recorded runs of the real Agent", () => {
     const injected = of("an injected message, then a host callback throws");
     expect(injected.messages[0]).not.toHaveProperty("usage");
     expect(injected.turns[0]).not.toHaveProperty("usage");
+  });
+
+  it("save the messages of a type that the app named, where Pi sent them, and nothing else of them", () => {
+    const { runs } = scenes.find((s) => s.name === "messages of the app's own type at three places")!;
+    const out = replay(runs, { savedMessages: { artifact: ["title", "url"] }, carryOriginal: true });
+    expect(summary(out)).toBe("success:stop | notice[data] assistant[call c1] tool[c1=ok] notice[data] assistant[text] notice[data] assistant[text]");
+    const notices = reduce(out.flat()).result.messages.filter((m) => m.role === "notice");
+    expect(notices.map((m) => [m.noticeSource, m.content])).toEqual(["in the prompt", "steered", "a follow-up"].map((title) => ["framework", [{ type: "data", name: "artifact", data: { title, url: "https://example.com/plan" } }]]));
+    expect(JSON.stringify(out)).not.toMatch(/for nobody|silverprotocol\.frame/);
+    expect(JSON.stringify(replay(runs))).toContain("for nobody"); // the control
   });
 
   it("carry what an approved tool returned for the app, and none of its own record", () => {

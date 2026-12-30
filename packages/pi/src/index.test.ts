@@ -3,6 +3,7 @@
  * Pi 1.11.0 `Agent` emits, written by hand so that provider quirks its fake
  * provider cannot produce are covered too. recorded.test.ts replays real runs.
  */
+import { runInNewContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 import { AgEvent, INVALID_REQUEST_TEXT, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED, UnsupportedOptionError, reduce } from "@silverprotocol/core";
 import { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_STARTED, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, createPiNormalizer } from "./index.js";
@@ -995,6 +996,222 @@ describe("how a run ends", () => {
       expect(JSON.stringify(run([...OPEN, ...reply(msg([{ type: "later_part", error }])), CLOSE]).out)).not.toContain(WORDS);
     });
 
+    describe("a message type that the app named", () => {
+      const plan = { role: "plan", title: "Trip", steps: [1, { a: null }], secret: "S", inner: { secret: "S" } };
+      const named = { savedMessages: { plan: ["title", "steps", "missing"] } };
+      const block = { type: "data", name: "plan", data: { title: "Trip", steps: [1, { a: null }] } };
+      const go = (options: PiNormalizerOptions, ...natives: unknown[]) => {
+        const n = createPiNormalizer({ invokeId: "i", threadId: "T", ...options });
+        return [...natives.flatMap((e) => n.push(e)), ...n.flush()] as Ev[];
+      };
+      const said = (m: object) => [start(m as never), end(m as never)];
+      const answer = msg([text("ok")]);
+      const all = { ...named, carryOriginal: true, carryErrorText: true };
+
+      it.each([
+        ["before the first reply", [...said(plan), ...said(answer)]],
+        ["after a reply", [...said(answer), { type: "turn_end", message: answer, toolResults: [] }, { type: "turn_start" }, ...said(plan), ...said(answer)]],
+        ["while a reply is open", [start(msg([], { stopReason: "pending" } as never)), ...said(plan), ...said(answer)]],
+      ])("is saved %s, with the members that it named and no other", (_, natives) => {
+        const events = [...OPEN, ...natives, { type: "agent_end", messages: [plan] }];
+        for (const options of [named, all]) {
+          const out = go(options, ...events);
+          for (const e of out) AgEvent.parse(e);
+          const at = out.findIndex((e) => e["role"] === "notice");
+          const id = out[at]!["id"];
+          expect(out.slice(at, at + 3).map(({ seq: _seq, ...e }) => e)).toEqual([
+            { type: "message.start", id, turnId: out[0]!["turnId"], threadId: "T", role: "notice", noticeSource: "framework" },
+            { type: "content.block", messageId: id, turnId: out[0]!["turnId"], block },
+            { type: "message.end", id },
+          ]);
+          const { result, needsResync } = reduce(out as never);
+          expect(needsResync).toBe(false);
+          expect(result.messages.filter((m) => m.role === "notice").map((m) => [m.noticeSource, m.content])).toEqual([["framework", [block]]]);
+          expect(JSON.stringify(out)).not.toContain("secret");
+          expect(out.map((e) => e.type).filter((t) => t.startsWith("ext."))).toEqual([]);
+          const again = reduce([{ type: "messages.snapshot", seq: 0, threadId: "T", messages: result.messages, turns: result.turns }] as never);
+          expect(again.result.messages).toEqual(result.messages);
+          // The rest of the run is what it was.
+          const rest = (o: Ev[]) => o.filter((e) => /^(step\.done|turn\.|message\.end)/.test(e.type)).map((e) => [e.type, e["usage"]]).filter(([t, u]) => t !== "message.end" || u !== undefined);
+          expect(rest(out)).toEqual(rest(go({}, ...events)));
+        }
+      });
+      it("gives only a sign if it comes before the run", () => {
+        for (const options of [named, all]) {
+          const out = go(options, ...said(plan), ...OPEN, ...said(answer), CLOSE);
+          expect(out.slice(0, 2)).toEqual([{ type: "ext.silverprotocol.unparsed", seq: 0, unit: "event", reason: "unplaced", name: "plan" }, expect.objectContaining({ type: "turn.start" })]);
+          expect(out.filter((e) => e.type === "turn.start")).toHaveLength(1);
+          expect(JSON.stringify(out)).not.toMatch(/Trip|secret/);
+        }
+      });
+      it("comes with nothing else: not in an event that nobody knows, and not inside another type of the app's own", () => {
+        for (const options of [named, all]) {
+          const out = go(options, ...OPEN, { type: "later_event", messages: [plan] }, end({ role: "bundle", messages: [plan], own: 1 }), end(answer), CLOSE);
+          expect(JSON.stringify(out)).not.toMatch(/Trip|secret/);
+          expect(out.find((e) => e.type === "ext.silverprotocol.frame")).toMatchObject({ frame: { role: "bundle" } });
+        }
+      });
+      it.each([["before flush()", false], ["after flush()", true]])("gives only a sign if the app hands it over after the run, %s", (_, flushed) => {
+        for (const options of [named, all]) {
+          const n = createPiNormalizer({ invokeId: "i", ...options });
+          const run = [...[...OPEN, end(answer), CLOSE].flatMap((e) => n.push(e)), ...(flushed ? n.flush() : [])] as Ev[];
+          const after = [...said(plan).flatMap((e) => n.push(e)), ...(flushed ? [] : n.flush())] as Ev[];
+          expect(after.map(({ seq: _seq, ...e }) => e)).toEqual([{ type: "ext.silverprotocol.unparsed", unit: "event", reason: "unplaced", name: "plan" }]);
+          expect(reduce([...run, ...after] as never).result.turns).toHaveLength(1);
+        }
+      });
+      describe("and a type that it doesn't name", () => {
+        const other = { ...plan, role: "Plan" }; // one capital letter
+        const sign = { type: "ext.agjson.left-out", names: ["savedMessages"] };
+        const frame = { type: "ext.silverprotocol.frame", kind: "Plan", frame: { role: "Plan" } };
+        const bare = (out: Ev[]) => out.map(({ seq: _seq, ...e }) => e);
+        const ext = (out: Ev[]) => bare(out).filter((e) => (e["type"] as string).startsWith("ext."));
+
+        it("goes out as its name alone, with a sign right behind it, and changes nothing else", () => {
+          const natives = [...OPEN, ...said(other), ...said(answer), { type: "agent_end", messages: [other] }];
+          for (const options of [named, all, { savedMessages: {} }]) {
+            const out = go(options, ...natives);
+            for (const e of out) AgEvent.parse(e);
+            const at = out.findIndex((e) => e.type === frame.type);
+            expect(bare(out).slice(at, at + 2)).toEqual([frame, sign]);
+            expect(ext(out)).toHaveLength(2);
+            expect(JSON.stringify(out)).not.toMatch(/Trip|secret/);
+            const rest = (o: Ev[]) => bare(o).filter((e) => !(e["type"] as string).startsWith("ext."));
+            expect(rest(out)).toEqual(rest(go({ ...options, savedMessages: undefined } as never, ...natives)));
+            expect(reduce(out as never).needsResync).toBe(false);
+          }
+        });
+        it("goes out whole and with no sign, if the option isn't used", () => {
+          expect(ext(go({}, ...OPEN, ...said(other), ...said(answer), CLOSE))).toEqual([{ ...frame, frame: other }]);
+        });
+        it("gets the same sign whatever was left out, and none if there was nothing", () => {
+          const of = (m: object) => ext(go(named, ...OPEN, end(m as never), CLOSE));
+          expect(of({ role: "Plan", x: 1 })).toEqual(of({ ...other, more: ["a", "b"] }));
+          expect(of({ role: "Plan" })).toEqual([frame]);
+          expect(of({ role: "", x: "secret" })).toEqual([{ ...frame, kind: "", frame: { role: "" } }, sign]);
+        });
+        it.each([["before the run", "first"], ["after its end", "last"], ["after flush()", "flushed"]])("gives no more if it comes %s", (_, when) => {
+          const n = createPiNormalizer({ invokeId: "i", ...all });
+          const push = (...es: unknown[]) => es.flatMap((e) => n.push(e)) as Ev[];
+          const natives = [...OPEN, ...said(answer), CLOSE];
+          const out = when === "first" ? [...push(...said(other), ...natives), ...n.flush()] : when === "last" ? [...push(...natives, ...said(other)), ...n.flush()] : [...push(...natives), ...n.flush(), ...push(...said(other))];
+          expect(ext(out as Ev[])).toEqual([frame, sign]);
+        });
+        it("is left out of an original, too, and the sign comes right behind that", () => {
+          const out = go(all, ...OPEN, { type: "later_event", messages: [other, { role: "user", content: "hi" }] }, end(answer), CLOSE);
+          expect(ext(out)).toEqual([
+            { type: "ext.silverprotocol.unparsed", unit: "event", reason: "unknown", name: "later_event", native: { type: "later_event", messages: [{ role: "Plan" }, { role: "user", content: "hi" }] } },
+            sign,
+          ]);
+          // Of a type that is named, the app chose what goes out: no sign.
+          expect(ext(go(all, ...OPEN, { type: "later_event", messages: [plan] }, end(answer), CLOSE)).map((e) => e["type"])).toEqual(["ext.silverprotocol.unparsed"]);
+          // Without the original there is nothing to leave out.
+          expect(ext(go(named, ...OPEN, { type: "later_event", messages: [other] }, end(answer), CLOSE)).map((e) => e["type"])).toEqual(["ext.silverprotocol.unparsed"]);
+        });
+        describe("in a record of Pi's that goes out as a whole, right behind the event", () => {
+          const usage = { ...(msg([])["usage"] as Obj) };
+          const cost = { ...(usage["cost"] as Obj), later: other };
+          const meta = (m: Obj) => [...OPEN, ...said(msg([text("ok")], m)), CLOSE];
+          const deferred = { provider: "p", modelId: "m", api: "a", id: "i" };
+          it.each<[string, string, Obj[]]>([
+            ["the cost of a reply", "message.metadata", meta({ usage: { ...usage, cost } })],
+            ["a deferred reply", "message.metadata", meta({ deferred: { ...deferred, later: other } })],
+            ["a name in a deferred reply", "message.metadata", meta({ deferred: { ...deferred, api: other } })],
+            ["a diagnostic", "message.metadata", meta({ diagnostics: [{ type: "t", timestamp: 1, later: other }] })],
+            ["a name in a reply", "message.metadata", meta({ responseModel: other })],
+            ["a picture", "content.block", [...OPEN, ...said(msg([{ type: "image", data: "QUJD", mimeType: "image/png", later: other }, text("ok")])), CLOSE]],
+            ["the cost of a tool", "tool.done", [...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { usage: { ...usage, cost } }), CALL_END, CLOSE]],
+            ["the cost of a tool so far", "tool.done", [...OPEN, ...callReply(call("c1")), { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { content: [], details: {}, usage: { ...usage, cost } } }, toolEnd("c1"), CALL_END, CLOSE]],
+          ])("%s", (_, type, natives) => {
+            const options = { ...ALL, ...all };
+            const out = go(options, ...natives);
+            for (const e of out) AgEvent.parse(e);
+            const at = out.findIndex((e) => e.type === "ext.agjson.left-out");
+            expect(bare(out)[at]).toEqual(sign);
+            expect(out[at - 1]!.type).toBe(type);
+            expect(JSON.stringify(out[at - 1])).toContain('{"role":"Plan"}');
+            expect(JSON.stringify(out)).not.toMatch(/Trip|secret|__left_out__/);
+            expect(out.filter((e) => e.type === "ext.agjson.left-out")).toHaveLength(1);
+            // One that is named needs none, and without the option it goes out whole.
+            const listed = go({ ...options, savedMessages: { Plan: [] } }, ...natives);
+            expect(listed.map((e) => e.type)).not.toContain("ext.agjson.left-out");
+            expect(JSON.stringify(listed)).not.toMatch(/Trip|secret|__left_out__/);
+            expect(JSON.stringify(go({ ...options, savedMessages: undefined } as never, ...natives))).toContain("Trip");
+          });
+          it.each<[string, string, Obj]>([
+            ["a reply's usage", "usage", { usage: { ...other, input: "secret", later: "secret" } }],
+            ["a part of a reply", "", { content: [{ type: "text", text: "ok", ...other }] }],
+          ])("in the place of %s it is told of once, with its name alone", (_, at, m) => {
+            const natives = [...OPEN, ...said(msg([text("ok")], m)), CLOSE];
+            const name = at === "" ? "role" : `${at}.role`;
+            const notice = { type: "ext.silverprotocol.unparsed", unit: "member", reason: "unknown", name };
+            expect(ext(go(all, ...natives))).toEqual([{ ...notice, native: { role: "Plan" } }, sign]);
+            expect(JSON.stringify(go(all, ...natives))).not.toMatch(/Trip|secret|__left_out__/);
+            expect(ext(go(named, ...natives))).toEqual([notice]);
+            expect(ext(go({ ...all, savedMessages: { Plan: ["title"] } }, ...natives))).toEqual([{ ...notice, native: { role: "Plan" } }]);
+            expect(JSON.stringify(go({ carryOriginal: true }, ...natives))).toContain("secret"); // without the option, as before
+          });
+          it("but not where it goes nowhere", () => {
+            for (const m of [{ model: other }, { thinkingLevel: other }]) {
+              const out = go({ ...all, carrySessionSettings: false }, ...meta(m));
+              expect(out.map((e) => e.type)).not.toContain("ext.agjson.left-out");
+              expect(JSON.stringify(out)).not.toMatch(/Trip|secret|__left_out__/);
+            }
+          });
+        });
+        it("the same in a part of a reply that nobody knows", () => {
+          const out = go(all, ...OPEN, ...said(msg([{ type: "later_part", holds: other }, text("ok")])), CLOSE);
+          const at = out.findIndex((e) => e.type === "content.block");
+          expect(out[at]).toMatchObject({ block: { raw: { type: "later_part", holds: { role: "Plan" } } } });
+          expect(bare(out)[at + 1]).toEqual(sign);
+          expect(JSON.stringify(out)).not.toMatch(/Trip|secret/);
+        });
+      });
+      it("can be one of a name that every object has", () => {
+        const out = go({ savedMessages: { constructor: [] } }, ...OPEN, end({ role: "constructor", x: 1 }), end({ role: "toString", x: 2 }), CLOSE);
+        expect(out.find((e) => e.type === "content.block")).toMatchObject({ block: { type: "data", name: "constructor", data: {} } });
+        expect(out.filter((e) => e.type === "ext.silverprotocol.frame").map((e) => e["kind"])).toEqual(["toString"]);
+      });
+      it("keeps to the list that it was made with", () => {
+        const members = ["title"];
+        const n = createPiNormalizer({ invokeId: "i", savedMessages: { plan: members } });
+        members.push("secret");
+        expect(JSON.stringify([...OPEN, end(plan)].flatMap((e) => n.push(e)))).not.toContain("secret");
+      });
+      it("is refused if the list can't be read, or names a type of Pi's", () => {
+        for (const savedMessages of [null, "plan", ["plan"], { plan: "title" }, { plan: [1] }, { "": [] }, { user: [] }, { assistant: [] }, { toolResult: [] }, { system: [] }]) {
+          expect(() => createPiNormalizer({ savedMessages } as never), JSON.stringify(savedMessages)).toThrow(TypeError);
+        }
+      });
+      const list = { plan: ["title"] };
+      it.each<[string, object]>([
+        ["a Map", new Map(Object.entries(list))],
+        ["a Set", new Set(["plan"])],
+        ["an object that inherits its entries", Object.create(list)],
+        ["the same, from one with no prototype", Object.create(Object.assign(Object.create(null), list))],
+        ["an object of a class", new (class { plan = ["title"]; })()],
+        ["an object whose role is written as `__proto__`", { __proto__: ["title"] }],
+        ["a role that is a symbol", { [Symbol("plan")]: ["title"] }],
+      ])("is refused as %s", (_, savedMessages) => {
+        expect(() => createPiNormalizer({ savedMessages } as never)).toThrow(TypeError);
+      });
+      it.each<[string, object]>([
+        ["with no prototype", Object.assign(Object.create(null), list)],
+        ["with a role that isn't enumerable", Object.defineProperty({}, "plan", { value: ["title"] })],
+        ["from another realm", runInNewContext("({ plan: [\"title\"] })")],
+      ])("is read from an object %s", (_, savedMessages) => {
+        const out = go({ savedMessages } as never, ...OPEN, end(plan), CLOSE);
+        expect(out.find((e) => e.type === "content.block")).toMatchObject({ block: { name: "plan", data: { title: "Trip" } } });
+        expect(JSON.stringify(out)).not.toContain("secret");
+      });
+    });
+    it("a message of the app's own that it hands over after the run opens no turn", () => {
+      const n = createPiNormalizer({ invokeId: "i" });
+      const note = { role: "note", text: "x" };
+      const out = [...[...OPEN, ...textReply(), CLOSE, start(note as never), end(note)].flatMap((e) => n.push(e)), ...n.flush()] as Ev[];
+      expect(out.filter((e) => /^turn\./.test(e.type)).map((e) => e.type)).toEqual(["turn.start", "turn.done"]);
+      expect(out.at(-1)).toMatchObject({ type: "ext.silverprotocol.frame", kind: "note", frame: note });
+    });
     it("a custom message is the app's own and stays whole", () => {
       const note = { role: "note", error: WORDS, errorMessage: WORDS };
       expect(run([...OPEN, end(note), ...textReply(), CLOSE]).of("ext.silverprotocol.frame")).toMatchObject([{ frame: note }]);
@@ -1396,9 +1613,51 @@ describe("approvals", () => {
     }
     const link = { type: "resource_link", uri: "file:///a", name: "a", icons: [1] };
     const resource = { type: "resource", resource: { uri: "file:///a", text: "T" }, odd: 1 };
-    expect(raws(run([...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { content: [link, resource] }), toolMsg("c1", { content: [link, resource] }), CALL_END, CLOSE]))).toEqual([[link, undefined], [resource, undefined]]);
+    expect(raws(run([...OPEN, ...callReply(call("c1")), toolEnd("c1", {}, { content: [link, resource] }), toolMsg("c1", { content: [link, resource] }), CALL_END, CLOSE]))).toEqual([[{ icons: [1] }, undefined], [resource, undefined]]);
     // In a reply only what Pi declares goes out.
     expect(raws(run([...OPEN, start(), end(msg([resource as never])), CLOSE]))).toEqual([[{ unit: "part", reason: "unknown", name: "resource" }, true]]);
+  });
+
+  describe("a `resource_link` in a tool's result", () => {
+    const full = { uri: "https://a.test/f?X-Signature=abc", name: "f", title: "F", description: "d", mimeType: "text/plain", size: 3, annotations: { audience: ["user"], priority: 1 }, _meta: { a: { b: 1 } } };
+    const contentOf = (parts: unknown[], result: Obj = {}, options: PiNormalizerOptions = {}) => {
+      const content = parts as Obj[];
+      const failed = result["isError"] === true ? { isError: true } : {};
+      const r = run([...OPEN, ...callReply(call("c1")), toolEnd("c1", failed, { content }), toolMsg("c1", { content, ...failed }), CALL_END, CLOSE], options);
+      return r.of("tool.done").at(-1)!["content"] as Obj[];
+    };
+    it("is one `resource-link` block, with each member as it came and none that it lacks", () => {
+      expect(contentOf([{ type: "resource_link", ...full }])).toEqual([{ type: "resource-link", ...full }]);
+      expect(contentOf([{ type: "resource_link", uri: "a:b" }])).toEqual([{ type: "resource-link", uri: "a:b" }]);
+    });
+    it("has what doesn't fit right behind it, and the other parts keep their places", () => {
+      const odd = { size: 1.5, title: 5, icons: [{ src: "x" }], annotations: { audience: ["user"], later: 1 } };
+      expect(contentOf([text("1"), { type: "resource_link", uri: "a:b", name: "n", ...odd }, text("2")])).toEqual([
+        text("1"), { type: "resource-link", uri: "a:b", name: "n" }, { type: "provider-raw", vendor: "silverprotocol", raw: odd }, text("2"),
+      ]);
+    });
+    it("goes out whole as before if it has no text as its `uri`", () => {
+      for (const part of [{ type: "resource_link", name: "n" }, { type: "resource_link", uri: 5 }, { type: "resource_link", uri: null }]) {
+        expect(contentOf([part])).toEqual([{ type: "provider-raw", vendor: "silverprotocol", raw: part }]);
+      }
+    });
+    it("is the same in progress, in a result that comes alone, and in the record", () => {
+      const link = { type: "resource_link", ...full };
+      const alone = run([...OPEN, toolMsg("c9", { content: [link] }), ...textReply(), CLOSE]);
+      expect(alone.of("tool.done")[0]!["content"]).toEqual([{ type: "resource-link", ...full }]);
+      const r = run([...OPEN, ...callReply(call("c1")), { type: "tool_execution_update", toolCallId: "c1", toolName: "t", args: {}, partialResult: { content: [link], details: {} } }, toolEnd("c1", {}, { content: [link] }), toolMsg("c1", { content: [link] }), CALL_END, CLOSE]);
+      expect(r.of("tool.done").map((e) => e["content"])).toEqual([[{ type: "resource-link", ...full }], [{ type: "resource-link", ...full }]]);
+      expect(JSON.stringify(reduce(r.out as never).result.messages)).toContain('"type":"resource-link"');
+    });
+    it("of a failed call has known forms of keys taken out, as the whole result", () => {
+      const key = `sk-proj-${"MADEUP00".repeat(4)}`;
+      const part = { type: "resource_link", uri: `https://a.test/?q=${key}`, name: key, icons: [key] };
+      for (const options of [{}, REASON]) {
+        const content = contentOf([part], { isError: true }, options);
+        expect(JSON.stringify(content)).not.toContain("MADEUP00");
+      }
+      expect(contentOf([part])[0]).toMatchObject({ uri: part.uri }); // one that worked goes out as the tool gave it
+    });
   });
 
   describe("when the app says how the run ended", () => {
@@ -2011,7 +2270,53 @@ describe("usage", () => {
     expect(two(other)).toEqual({ inputTokens: 4316, outputTokens: 25, cacheReadTokens: 303, cacheWriteTokens: 4002, reasoningTokens: 3, totalTokens: 4341, costUsd: 1.3 });
     expect(two({ ...other, totalTokens: 1 })).not.toHaveProperty("totalTokens");
     expect(two({ ...other, cost: {} })).not.toHaveProperty("costUsd");
-    expect(two({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 })).toEqual(run([...OPEN, ...reply(msg([text("a")])), CLOSE], ALL).turn.usage);
+  });
+
+  describe("a turn in which a reply reports no counts at all", () => {
+    const counts = (n: number) => ({ inputTokens: 15 * n, outputTokens: 5 * n });
+    const step = (m: Obj, i: number) => [...(i > 0 ? [{ type: "turn_start" }] : []), ...reply(m)];
+    const turn = (usages: Obj[], last: Obj[] = [CLOSE], more: Obj = {}) =>
+      run([...OPEN, ...usages.flatMap((usage, i) => step(msg([text("a")], { ...(usage === FULL ? {} : { usage }), ...(i === usages.length - 1 ? more : {}) }), i)), ...last]);
+    const FULL: Obj = {};
+
+    it.each([
+      ["first", [ZERO, FULL]],
+      ["last", [FULL, ZERO]],
+      ["between others", [FULL, ZERO, FULL]],
+      ["alone", [ZERO]],
+      ["and so does every other", [ZERO, ZERO]],
+    ])("closes as a success without `usage`: %s", (_, usages) => {
+      const r = turn(usages);
+      expect(r.turn.outcome).toEqual({ type: "success" });
+      expect(r.turn).not.toHaveProperty("usage");
+      // What each reply reported stands on its own message.
+      expect(r.messages.map((m) => m.usage !== undefined)).toEqual(usages.map((u) => u === FULL));
+      for (const m of r.messages) if (m.usage !== undefined) expect(m.usage).toMatchObject(counts(1));
+    });
+    it("has the sum, if every reply reports something", () => {
+      expect(turn([FULL, FULL]).turn.usage).toMatchObject(counts(2));
+      expect(turn([FULL, { ...ZERO, input: 20, totalTokens: 20 }]).turn.usage).toMatchObject({ inputTokens: 35, outputTokens: 5 });
+    });
+    it("keeps what it had when it doesn't end well", () => {
+      expect(turn([FULL, ZERO], [CLOSE], { stopReason: "error", errorMessage: "cut" }).turn).toMatchObject({ outcome: { type: "error" }, usage: counts(1) });
+      expect(turn([FULL, ZERO], [{ type: PI_HOST_ERROR, message: "Stopped" }]).turn).toMatchObject({ outcome: { type: "error" }, usage: counts(1) });
+      expect(turn([FULL, ZERO], [{ type: PI_HOST_ASK, ask: { askId: "a", kind: "approval", message: "May it?" } }, CLOSE]).turn).toMatchObject({ outcome: { type: "paused" }, usage: counts(1) });
+    });
+    it("also when only its `turn_end` was seen", () => {
+      const m = (usage: Obj) => turnEnd(msg([text("a")], { usage }));
+      expect(run([...OPEN, ...reply(msg([text("a")])), { type: "turn_start" }, m(ZERO), CLOSE]).turn).not.toHaveProperty("usage");
+    });
+    it("also when the app holds the turn open for its checked answer", () => {
+      const natives = [...OPEN, ...reply(msg([text("a")])), { type: "turn_start" }, ...reply(msg([text("b")], { usage: ZERO })), CLOSE, { type: PI_HOST_COMPLETE, result: 1 }];
+      expect(run(natives, { hostCompletion: true }).turn).not.toHaveProperty("usage");
+    });
+    it("but not for a message that the app put in: that is no reply of a model", () => {
+      expect(run([...OPEN, ...whole(msg([text("in")], { usage: ZERO })), ...whole(msg([text("a")])), turnEnd(msg([text("a")])), CLOSE]).turn.usage).toMatchObject(counts(1));
+    });
+    it("and the next turn has its own again", () => {
+      const r = run([...OPEN, ...reply(msg([text("a")], { usage: ZERO })), CLOSE, ...OPEN, ...reply(msg([text("b")])), CLOSE]);
+      expect(r.of("turn.done").map((e) => e["usage"] !== undefined)).toEqual([false, true]);
+    });
   });
 
   it("leaves out a turn's thinking tokens when one reply doesn't report them, also with the app's own error", () => {
@@ -2295,6 +2600,29 @@ describe("what stays off the stream", () => {
     expect(JSON.stringify(r.out)).not.toContain("hi there");
   });
 
+  describe("a person's message that came into the run", () => {
+    const said = (content: unknown = "WORDS") => ({ role: "user", content, timestamp: 1 });
+    const mark = { type: "ext.silverprotocol.frame", kind: "user", frame: { role: "user" } };
+    const step = (...more: Obj[]) => [{ type: "turn_start" }, ...more, ...textReply()];
+    const without = (out: Ev[]) => out.filter((e) => e.type !== mark.type).map(({ seq: _seq, ...e }) => e);
+
+    it("has one mark, right before the reply that read it, and no word of it goes out", () => {
+      for (const options of [{}, { ...ALL, carryOriginal: true }, { savedMessages: {} }]) {
+        const natives = (...more: Obj[]) => [...OPEN, ...textReply(), ...step(...more), ...step(...(more.length > 0 ? whole(said([{ type: "text", text: "WORDS" }, { type: "image", data: "WORDS", mimeType: "image/png" }])) : [])), CLOSE];
+        const r = run(natives(...whole(said()), ...whole(said())), options);
+        expect(r.of(mark.type).map(({ seq: _seq, ...e }) => e)).toEqual([mark, mark, mark]);
+        expect(r.out.filter((e) => /^(step\.start|message\.start|ext\.)/.test(e.type)).map((e) => e.type)).toEqual(["step.start", "message.start", "step.start", mark.type, mark.type, "message.start", "step.start", mark.type, "message.start"]);
+        expect(JSON.stringify(r.out)).not.toContain("WORDS");
+        expect(without(r.out)).toEqual(without(run(natives(), options).out));
+      }
+    });
+    it("has none as a part of the prompt, or where no turn is open", () => {
+      expect(run([...OPEN, ...whole(said()), ...whole(said()), ...textReply(), CLOSE]).of(mark.type)).toEqual([]);
+      // A reply that the app put in is no step, and the next run begins anew.
+      expect(run([...OPEN, ...whole(msg([text("in")])), ...whole(said()), ...textReply(), CLOSE, ...whole(said()), ...OPEN, ...whole(said()), ...textReply(), CLOSE]).of(mark.type)).toEqual([]);
+    });
+  });
+
   it("keeps the id of every question, however many came after it", () => {
     const q = (askId: string, message = "?") => ({ type: PI_HOST_ASK, ask: { askId, kind: "text", message } });
     const many = Array.from({ length: 1100 }, (_, i) => [q(`q${i}`), { type: PI_HOST_ASK_END, askId: `q${i}` }]).flat();
@@ -2316,7 +2644,8 @@ describe("what stays off the stream", () => {
     const said = { role: "user", content: [{ type: "text", text: "WORDS" }], timestamp: 1 };
     const user = [{ type: "message_start", message: said }, end(said)];
     const ask = { type: PI_HOST_ASK, ask: { askId: "q", kind: "text", message: "?" } };
-    const typesOf = (natives: Obj[]) => JSON.stringify(run(natives, { invokeId: "x" }).out);
+    // One that comes into a run has a mark, which is no change of what is around it.
+    const typesOf = (natives: Obj[]) => JSON.stringify(run(natives, { invokeId: "x" }).out.filter((e) => e["kind"] !== "user").map(({ seq: _seq, ...e }) => e));
     expect(run(user).out).toEqual([]);
     expect(run(user.slice(1)).out).toEqual([]);
     const called = [...OPEN, ...callReply(call("c1")), { type: "tool_execution_start", toolCallId: "c1", toolName: "t", args: {} }, toolEnd("c1"), toolMsg("c1"), CALL_END, { type: "turn_start" }, ...textReply(), CLOSE];
@@ -2521,6 +2850,21 @@ describe("a failed result: known forms of keys in its parts", () => {
         expect(JSON.stringify(own({ content: [{ type: "resource", [name]: KEY }], details: {}, structuredContent: { [name]: KEY } }))).not.toContain("Fake0");
       }
     }
+  });
+
+  it("the name of a member isn't enough: its value has to look sealed, too", () => {
+    const names = ["signature", "thoughtSignature", "thought_signature", "textSignature", "thinkingSignature", "encrypted_content", "encryptedContent", "encrypted_stdout", "encryptedIndex"];
+    const everything: PiNormalizerOptions[] = [...OPTIONS, { carryOriginal: true }, { carryOriginal: true, carryErrorText: true }];
+    for (const name of names) {
+      for (const value of [KEY, `${KEY}==`, `refused for ${KEY}`]) {
+        const member = { [name]: value };
+        for (const parts of [{ content: [], structuredContent: { list: [member] } }, { content: [text("x")].map((t) => ({ ...t, ...member })) }, { content: [{ type: "new_part", inner: member }] }, { content: [{ type: "resource", resource: { uri: "file:///a", text: "t", ...member } }] }]) {
+          for (const options of everything) for (const failure of failures({ details: {}, ...parts })) expect(JSON.stringify(go(failure, options).out), name).not.toContain("Fake0");
+        }
+      }
+    }
+    // The control: what looks sealed stays.
+    for (const name of names) for (const seal of SEALS) expect(own({ content: [], details: {}, structuredContent: { [name]: seal } })["structuredContent"]).toEqual({ [name]: seal });
   });
 
   /** The result of a call that worked. */

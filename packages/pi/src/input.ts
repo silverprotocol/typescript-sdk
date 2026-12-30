@@ -10,6 +10,7 @@ import {
   checkAnswerSet,
   usesGrantModes,
   RESULT_UNKNOWN,
+  toJsonValueSafe,
   type AgAnswerCheck,
   type AgConverted,
   type AgGiven,
@@ -26,6 +27,7 @@ import {
   type JsonValue,
 } from "@silverprotocol/core";
 import { PI_HOST_ASK, PI_HOST_DENIED, PI_HOST_STARTED } from "./host-events.js";
+import { hidesArguments, withNotAllShown, withoutNotAllShown } from "./not-all-shown.js";
 
 /** An event for the next run's normalizer: that a call was refused or may have run.
  * @beta
@@ -250,6 +252,9 @@ const SAY = {
   agreed: "The user agreed.",
 } as const;
 
+/** The kinds of a question whose answer is a value. */
+const ASKS_FOR_A_VALUE: ReadonlySet<string> = new Set(["text", "form", "choice"]);
+
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : []);
@@ -335,13 +340,31 @@ function keysOf(pause: readonly PiParkedCall[]): string[] {
 }
 const wireOf = ({ ask, toolCall }: PiParkedCall): string => ask.toolCallId ?? toolCall.id;
 
+/** `ask`, and that the call which a yes would let run has arguments that can't be shown, if it does. */
+const sayAll = ({ toolCall }: PiParkedCall, ask: AgPausedAsk): AgPausedAsk => withNotAllShown(ask, hidesArguments(toolCall.arguments));
+
+/** The arguments that the model wrote: the saved call can have changed ones, from the app's hook or from a yes. They stand in
+ *  the model's reply. Undefined where that doesn't show them, or shows two calls with this id and different arguments. */
+function writtenIn({ toolCall, assistantMessage }: PiParkedCall): JsonValue | undefined {
+  const [first, ...others] = callsOf(assistantMessage).filter((c) => c["id"] === toolCall.id);
+  if (first === undefined || first["argumentsError"] !== undefined || first["arguments"] === undefined) return undefined;
+  const written = toJsonValueSafe(first["arguments"]);
+  return others.every((c) => JSON.stringify(toJsonValueSafe(c["arguments"])) === JSON.stringify(written)) ? written : undefined;
+}
+
+/** What the server reads of a call that waits, as in a `tool-call` block. Pi doesn't say from which server a tool comes. */
+function toolCallOf(call: PiParkedCall): { name: string; input?: JsonValue } {
+  const input = writtenIn(call);
+  return { name: call.toolCall.name, ...(input !== undefined ? { input } : {}) };
+}
+
 /** Every question of a saved pause that nothing has settled yet. */
 function openAsksOf(pause: readonly PiParkedCall[]): AgPendingAsk[] {
   const keys = keysOf(pause);
   return pause.flatMap((p, i) =>
     p.settled !== undefined
       ? []
-      : [{ ask: { ...p.ask, toolCallId: wireOf(p) }, key: keys[i]!, ...(p.runBy === "client" ? { runBy: "client" as const } : {}), ...(isUnclear(p, pause) ? { unclear: true as const } : {}), ...(mayHaveRun(p) ? { mayHaveRun: true as const } : {}) }],
+      : [{ ask: sayAll(p, { ...p.ask, toolCallId: wireOf(p) }), key: keys[i]!, ...{ toolCall: toolCallOf(p) }, ...(p.runBy === "client" ? { runBy: "client" as const } : {}), ...(isUnclear(p, pause) ? { unclear: true as const } : {}), ...(mayHaveRun(p) ? { mayHaveRun: true as const } : {}) }],
   );
 }
 
@@ -366,7 +389,11 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
     if (grantModeId !== undefined && !withModes) leaveOut("grantModeId", WHY.grant);
     // The model would take any text for the person's choice.
     if (call.ask.kind === "choice" && call.ask.choices !== undefined && !call.ask.choices.some(({ id }) => id === reply)) return refuse("malformed");
-    if (call.ask.kind !== "approval") return { by: "result", content: [{ type: "text", text: reply === undefined ? SAY.agreed : typeof reply === "string" ? reply : JSON.stringify(reply) }], isError: false, denied: false };
+    // A yes alone doesn't say what the person wrote or chose, and the model would read it as the answer.
+    // Nor does `null`, which a client can send for an empty field.
+    const isBare = reply === undefined || reply === null;
+    if (isBare && ASKS_FOR_A_VALUE.has(call.ask.kind)) return refuse("reply-not-applicable");
+    if (call.ask.kind !== "approval") return { by: "result", content: [{ type: "text", text: isBare ? SAY.agreed : typeof reply === "string" ? reply : JSON.stringify(reply) }], isError: false, denied: false };
     if (reply === undefined) return { by: "run" };
     // On an approval, a reply is the call's changed arguments. Nothing in Pi asks for another value there.
     if (!isRec(reply)) return refuse("reply-not-applicable");
@@ -432,6 +459,7 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
     kinds: ["start", "send", "stop", "interject"],
     members: ["messages", "answers", "results", "run"],
     settings: [...(models.length > 0 ? ["model"] : []), ...(thinkingLevels.length > 0 ? ["reasoning"] : []), ...(temperature ? ["temperature"] : []), ...(maxTokens > 0 ? ["maxTokens"] : []), ...(toolChoice ? ["toolChoice"] : [])],
+    ...{ contentTypes: ["text", "image", "file", "document"] },
     editedInput: editFits !== undefined,
     messageBesideAnswers: true,
     messageEndsAsk: true, // a new run: the model reads Pi's placeholder as the call's error
@@ -503,9 +531,13 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
       const settled = pause.map((call, i) => ({ call, key: read.keys[i]!, how: read.settled[i]! }));
       const isDenied = (how: Settled): boolean => how.by === "deny" || (how.by === "result" && how.denied) || (how.by === "saved" && how.call.as === "denied");
       const isStarted = (how: Settled): boolean => (how.by === "result" && how.started === true) || (how.by === "saved" && how.call.as === "started");
+      // Two calls can have one id, and that id is all that a report names: the first result with it takes the report. So one
+      // goes only if it is true of that call. Else a call that ran could read as refused. The results of older calls go first.
+      const inOrder = [true, false].flatMap((older) => settled.filter(({ call }) => (call.older === true) === older));
+      const isTrueOfFirst = (is: (how: Settled) => boolean, id: string): boolean => is(inOrder.find(({ call }) => call.toolCall.id === id)!.how);
       const report = settled.flatMap(({ call: { toolCall }, how }): PiInputReport[] => [
-        ...(isDenied(how) ? [{ type: PI_HOST_DENIED as typeof PI_HOST_DENIED, toolCallId: toolCall.id }] : []),
-        ...(isStarted(how) ? [{ type: PI_HOST_STARTED as typeof PI_HOST_STARTED, toolCallId: toolCall.id }] : []),
+        ...(isDenied(how) && isTrueOfFirst(isDenied, toolCall.id) ? [{ type: PI_HOST_DENIED as typeof PI_HOST_DENIED, toolCallId: toolCall.id }] : []),
+        ...(isStarted(how) && isTrueOfFirst(isStarted, toolCall.id) ? [{ type: PI_HOST_STARTED as typeof PI_HOST_STARTED, toolCallId: toolCall.id }] : []),
       ]);
       const toRun = settled.filter(({ how }) => how.by === "run");
       const approved = ({ call: { toolCall }, how }: (typeof settled)[number]) => (how.by === "run" && how.edited !== undefined ? { ...toolCall, arguments: how.edited } : toolCall);
@@ -551,17 +583,20 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
       const all = keysOf(pause);
       const of = (key: string): PiParkedCall<Call, Reply> => pause[all.indexOf(key)]!;
       const open = openAsksOf(pause).map((one) => {
-        const message = one.mayHaveRun === true ? questionFor(of(one.key), question) : undefined;
-        return message === undefined ? one : { ...one, ask: { ...one.ask, message } };
+        // Without the sentence on what can't be shown: it is added at the end again, if it is still true.
+        const { message: _, ...ask } = one.ask;
+        const message = one.mayHaveRun === true ? questionFor(of(one.key), question) : withoutNotAllShown(one.ask.message);
+        return { ...one, ask: { ...ask, ...(message !== undefined ? { message } : {}) } };
       });
       const asks = askedAgain(open, keys, ({ key }) => of(key).mayHaveRun === true && of(key).fromSession !== true, ({ key }) => of(key).toolCall.name);
+      const said = new Map([...asks].map(([key, ask]) => [key, sayAll(of(key), ask)]));
       const native = pause.map((call, i): PiParkedCall<Call, Reply> => {
-        const ask = asks.get(all[i]!);
+        const ask = said.get(all[i]!);
         if (ask === undefined || ask.askId === call.ask.askId) return call; // the same question, shown once more
         const { mayHaveRun: _, fromSession: __, ...rest } = call;
         return { ...rest, ask, askedAgain: true };
       });
-      return { native, notApplied: [], report: [...asks].map(([key, ask]) => ({ type: PI_HOST_ASK, ask, toolName: of(key).toolCall.name })) }; // it says nothing of the earlier question
+      return { native, notApplied: [], report: [...said].map(([key, ask]) => ({ type: PI_HOST_ASK, ask, toolName: of(key).toolCall.name })) }; // it says nothing of the earlier question
     },
 
     stop: () => ({ native: ["clearAllQueues", "abort"], notApplied: [], report: [] }),
@@ -573,7 +608,8 @@ function questionFor(call: PiParkedCall, question: PiInputSetup["question"]): st
   const { ask, toolCall, assistantMessage } = call;
   const written = callsOf(assistantMessage).find((c) => c["id"] === toolCall.id)?.["arguments"];
   const isEdited = written !== undefined && JSON.stringify(written) !== JSON.stringify(toolCall.arguments);
-  if (!isEdited && ask.message !== undefined) return ask.message;
+  const before = withoutNotAllShown(ask.message);
+  if (!isEdited && before !== undefined) return before;
   const own: unknown = question?.(structuredClone(pickCall(toolCall)));
   if (typeof own === "string") return own;
   if (own instanceof Promise) own.catch(() => undefined);

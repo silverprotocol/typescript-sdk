@@ -136,7 +136,7 @@
     "module": "index",
     "tag": "public",
     "decl": [
-      "export interface PiNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    invokeId?: string;\n    threadId?: string;\n    toolTitle?: (toolName: string) => string | undefined;\n    failedReply?: (message: unknown) => {\n        code?: string;\n        retriable?: boolean;\n    } | undefined;\n    hostCompletion?: boolean;\n    carryErrorText?: boolean;\n    carryOriginal?: boolean;\n    spares?: number;\n    target?: string;\n}"
+      "export interface PiNormalizerOptions extends CarryOptions, ToolViewOptions, GrantModeOptions {\n    invokeId?: string;\n    threadId?: string;\n    toolTitle?: (toolName: string) => string | undefined;\n    failedReply?: (message: unknown) => {\n        code?: string;\n        retriable?: boolean;\n    } | undefined;\n    savedMessages?: Readonly<Record<string, readonly string[]>>;\n    hostCompletion?: boolean;\n    carryErrorText?: boolean;\n    carryOriginal?: boolean;\n    spares?: number;\n    target?: string;\n}"
     ],
     "uses": {
       "CARRY_OPTIONS": [
