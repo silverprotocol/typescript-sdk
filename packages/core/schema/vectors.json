@@ -1,6 +1,6 @@
 {
  "description": "Cases as data for a program in another language. An event that does not fit the schema is given to the fold as it came: a consumer ignores it and keeps its place in the order.",
- "version": "1.0.0-rc.10",
+ "version": "1.0.0-rc.11",
  "fold": [
   {
    "name": "an answer in pieces",
@@ -1242,7 +1242,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1266,7 +1266,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1291,7 +1291,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1317,7 +1317,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "stop",
@@ -1336,7 +1336,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "stop",
@@ -1352,7 +1352,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "interject",
@@ -1378,7 +1378,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1403,7 +1403,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1433,7 +1433,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1448,7 +1448,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1466,7 +1466,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1486,7 +1486,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1507,7 +1507,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1530,7 +1530,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1548,7 +1548,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1567,7 +1567,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1593,7 +1593,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1611,7 +1611,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1641,7 +1641,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1660,7 +1660,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1689,7 +1689,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "stop",
@@ -1711,7 +1711,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "resume",
@@ -1733,7 +1733,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1759,7 +1759,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -1785,7 +1785,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1817,7 +1817,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1851,7 +1851,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1880,7 +1880,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1940,7 +1940,7 @@
   {
    "value": {
     "protocol": "other",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -1968,7 +1968,7 @@
   {
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2333,7 +2333,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2356,7 +2356,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2380,7 +2380,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2405,7 +2405,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "stop",
@@ -2423,7 +2423,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "stop",
@@ -2438,7 +2438,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "interject",
@@ -2463,7 +2463,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2487,7 +2487,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2516,7 +2516,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2528,7 +2528,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2541,7 +2541,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2556,7 +2556,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2576,7 +2576,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2594,7 +2594,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2607,7 +2607,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2621,7 +2621,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2646,7 +2646,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2659,7 +2659,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2684,7 +2684,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2698,7 +2698,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2722,7 +2722,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "stop",
@@ -2738,7 +2738,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "resume",
@@ -2755,7 +2755,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2774,7 +2774,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "send",
@@ -2794,7 +2794,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2817,7 +2817,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2843,7 +2843,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2867,7 +2867,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "agjson",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",
@@ -2917,7 +2917,7 @@
    "type": "AgInput",
    "value": {
     "protocol": "other",
-    "version": "1.0.0-rc.10",
+    "version": "1.0.0-rc.11",
     "threadId": "h1",
     "turnId": "t1",
     "kind": "start",

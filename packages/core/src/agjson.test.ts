@@ -1342,7 +1342,7 @@ describe("AGJSON_VERSION + wire-version validation", () => {
   };
 
   it("exports the spec version literal", () => {
-    expect(AGJSON_VERSION).toBe("1.0.0-rc.10");
+    expect(AGJSON_VERSION).toBe("1.0.0-rc.11");
   });
 
   it("accepts the current version and any same-major version", () => {

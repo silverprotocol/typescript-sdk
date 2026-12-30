@@ -16,6 +16,12 @@ describe("a set of answers against what is open", () => {
     expect(run(open, [{ answers: [yes("a")] }, { answers: [{ askId: "b", status: "declined" }], results: [{ toolCallId: "c-c", content: [] }] }])).toEqual({ settled: { "k-a": "answer", "k-b": "answer", "k-c": "result" }, missing: [], refused: [], left: [] });
     expect(run(open, [{ answers: [yes("a")] }])).toMatchObject({ missing: ["k-b", "k-c"], refused: [] });
   });
+  it("names what is missing without what the model wrote, also in the error", () => {
+    const named = { ...ask("a"), toolCall: { name: "pay", input: { iban: "PLANTED" } }, input: "of the package's own" };
+    const { missing, waiting } = checkAnswerSet([named, ask("b")], [], none);
+    for (const list of [missing, waiting, new AgInputRefusedError([{ path: [], code: "incomplete" }], [named, ask("b")]).missing]) expect(list).toEqual([ask("a"), ask("b")]);
+    expect(named.toolCall.name).toBe("pay");
+  });
   it("gives each answer its place", () => {
     const { settled } = checkAnswerSet(open, [{}, { answers: [yes("b", { reply: { x: 1 } })] }], none);
     expect(settled.get("k-b")).toEqual({ by: "answer", answer: { askId: "b", status: "resolved", reply: { x: 1 } }, path: [1, "answers", 0] });

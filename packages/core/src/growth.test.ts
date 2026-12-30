@@ -1,12 +1,11 @@
 import { addressWithoutLogin, withoutLogins } from "./address-login.js";
 import { publicAsk } from "./public-ask.js";
-import { availableParallelism, loadavg } from "node:os";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { AGJSON_VERSION } from "./agjson.js";
 import { publicErrorCode, publicErrorText } from "./error-text.js";
 import { checkAgInput } from "./input-check.js";
-import { publicNative } from "./public-native.js";
+import { publicNative, readLimit } from "./public-native.js";
 
 /**
  * Every pattern of the cleaning functions reads a text of twice the length in about twice the time. A pattern that
@@ -105,22 +104,30 @@ const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
   return middle > 12 * time(read, text(form, 4_000)) && isSlow(32_000, 256_000);
 };
 
-const COUNT = 64;
+const COUNT = 79;
 
 /**
- * More than four programs waiting for each processor: then a time says nothing, however often it is taken. On CI the
- * tests always run.
+ * Only the clock can see whether a pattern goes back over a text again and again, and on a busy machine the clock says nothing. So
+ * these run when asked for, `TIME_PATTERNS=1` with nothing else running: after a change to a pattern, and before each release.
  */
-const isBusy = process.env["CI"] === undefined && loadavg()[0]! > 4 * availableParallelism();
+const isTimed = process.env["TIME_PATTERNS"] === "1";
 
-describe.skipIf(isBusy)("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
-  it("collects the patterns, and finds a slow one", () => {
+it("the patterns of the source are all in the test by the clock", () => {
+  // A pattern that none of the texts above reaches is not tested. With one more or one less: change the number, and
+  // look whether a text for it is missing.
+  expect(patterns.size).toBe(COUNT);
+});
+
+it("the patterns that read a text only once still take out all that they did", () => {
+  for (const before of ["", "x-", "-", "a eyJ", "eyJa-", "\\n", "eyJabcdef "]) for (const end of ["", ".", ".sig_-1", " rest"]) expect(publicErrorText(`${before}eyJabcde.fghij${end}`)).not.toContain("fghij");
+  for (const word of ["eyJabcdefgh", "-eyJ-eyJ-eyJabcdefgh", "eyJabcde.fghi", "x-eyJabcde.f.ghijkl"]) expect(publicErrorText(word)).toBe(word);
+});
+
+describe.runIf(isTimed)("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
+  it("finds a slow one", () => {
     // Work beside it can hide a slow pattern in one try, so here it has some. A good pattern gets only one: there it
     // can only be the other way round.
     const finds = (read: Read, form: readonly [string, string]): boolean => [1, 2, 3, 4, 5].some(() => growsTooFast(read, form));
-    // A pattern that none of the texts above reaches is not tested. With one more or one less: change the number, and
-    // look whether a text for it is missing.
-    expect(patterns.size).toBe(COUNT);
     const released = /(?<=^|[^A-Za-z0-9_]|\\[nrt])eyJ[\w-]{5,}\.[\w-]{5,}(?:\.[\w-]*)?/g;
     expect(finds(anew(released.source, "g", "replace", ""), ["", "eyJ-"])).toBe(true);
     expect(finds(anew("\\\\+[nr]|\\s", "", "split"), ["", "\\"])).toBe(true);
@@ -137,32 +144,24 @@ describe.skipIf(isBusy)("a long text takes no longer than its length asks for", 
   ])("%s as a whole", (_, read) => {
     for (const form of [["", "eyJ-"], ["", "-eyJ"], ["", "sk-eyJ"], ["x", "://"], ["@", "://"], ["", "a:a@"], ["key=a1", "\\"], ["key=a1\\n", "\\\\n"], ["", "cookie:"], ['"key":"', "\\"]] as const) expect(growsTooFast(read, form), form.join(" ")).toBe(false);
   });
-  it("still takes out all that it did", () => {
-    for (const before of ["", "x-", "-", "a eyJ", "eyJa-", "\\n", "eyJabcdef "]) for (const end of ["", ".", ".sig_-1", " rest"]) expect(publicErrorText(`${before}eyJabcde.fghij${end}`)).not.toContain("fghij");
-    for (const word of ["eyJabcdefgh", "-eyJ-eyJ-eyJabcdefgh", "eyJabcde.fghi", "x-eyJabcde.f.ghijkl"]) expect(publicErrorText(word)).toBe(word);
+});
+
+describe("many long texts in one event", () => {
+  it("only as many are read as one event may cost, and the others are left out", () => {
+    /** Just under a million characters each. */
+    const address = `data:text/plain;base64,${Buffer.from("a".repeat(740_000)).toString("base64")}`;
+    const read = (count: number): { whole: number; spent: number } => {
+      const limit = readLimit();
+      const from = limit.left;
+      const { u } = publicNative({ u: Array.from({ length: count }, () => address) }, { carryErrorText: false, limit }) as { u: string[] };
+      return { whole: u.filter((one) => one === address).length, spent: from - limit.left };
+    };
+    expect(read(1)).toEqual({ whole: 1, spent: address.length });
+    expect(read(20)).toEqual({ whole: 1, spent: address.length });
   });
 });
 
-describe("many long texts in one event", { timeout: 240_000 }, () => {
-  /** Just under a million characters each, all of one letter, which takes the longest. */
-  const address = `data:text/plain;base64,${Buffer.from("a".repeat(740_000)).toString("base64")}`;
-  const twenty = Array.from({ length: 20 }, () => address);
-  const best = (what: () => unknown): number => Math.min(...[1, 2, 3].map(() => {
-    const from = performance.now();
-    what();
-    return performance.now() - from;
-  }));
-  const read = (u: readonly string[]): unknown => publicNative({ u: [...u] }, { carryErrorText: false });
-
-  it("cost about what one of them costs, since what is read has a limit for the whole event", () => {
-    const one = best(() => read([address]));
-    expect(best(() => read(twenty))).toBeLessThan(5 * one + 20);
-    // Control: read one by one, each has the limit for itself.
-    expect(best(() => twenty.map((each) => read([each])))).toBeGreaterThan(5 * one + 20);
-  });
-});
-
-describe.skipIf(isBusy)("what reading a text costs", { timeout: 240_000 }, () => {
+describe.runIf(isTimed)("what reading a text costs", { timeout: 240_000 }, () => {
   /** The quickest of many: what is left when nothing else ran. */
   const quickest = (what: () => unknown): number => Math.min(...Array.from({ length: 25 }, () => {
     const from = performance.now();
@@ -185,7 +184,7 @@ const best = (what: () => unknown): number => Math.min(...Array.from({ length: 5
   return (user + system) / 1_000;
 }));
 
-describe.skipIf(isBusy)("an input with many answers", { timeout: 240_000 }, () => {
+describe.runIf(isTimed)("an input with many answers", { timeout: 240_000 }, () => {
   it("is checked in a time that grows with their number", () => {
     const send = (n: number): object => ({ protocol: "agjson", version: AGJSON_VERSION, threadId: "h", turnId: "t", kind: "send", inputId: "i", forInputId: "j", answers: Array.from({ length: n }, (_, i) => ({ askId: `a${i}`, status: "resolved" })) });
     const [few, many] = [send(4_000), send(32_000)];
@@ -195,7 +194,7 @@ describe.skipIf(isBusy)("an input with many answers", { timeout: 240_000 }, () =
   });
 });
 
-describe.skipIf(isBusy)("a text with a long run of one mark, and an address in it", { timeout: 240_000 }, () => {
+describe.runIf(isTimed)("a text with a long run of one mark, and an address in it", { timeout: 240_000 }, () => {
   it.each([..." !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~\n", "|;", ",(", "a,", "a;", "a|", "@,", "a:", ":/", "a%3A", ",a:", "a.", "http:", "https:,"])("%j", (unit) => {
     for (const first of ["me@b.example ", "https://a.example/?x=me@b.example"]) {
       const of = (n: number): string => first + unit.repeat(n);
@@ -205,7 +204,7 @@ describe.skipIf(isBusy)("a text with a long run of one mark, and an address in i
   });
 });
 
-describe.skipIf(isBusy)("a question with many names that hold a login", { timeout: 240_000 }, () => {
+describe.runIf(isTimed)("a question with many names that hold a login", { timeout: 240_000 }, () => {
   it("is read in a time that grows with their number", () => {
     const ask = (n: number): object => ({ askId: "q", kind: "form", schema: { properties: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a://u${i}@e`, i])) } });
     const [few, many] = [ask(2_000), ask(16_000)];

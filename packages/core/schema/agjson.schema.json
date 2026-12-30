@@ -1,6 +1,6 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
- "title": "AgJSON 1.0.0-rc.10",
+ "title": "AgJSON 1.0.0-rc.11",
  "description": "The types of AgJSON by name, under $defs. It is as strict as a producer has to be. A consumer ignores an event that does not fit and keeps its place in the order; see the specification, section 0.2. One rule cannot be said in a JSON Schema: no two answers of an input have the same askId.",
  "$defs": {
   "AgA2uiError": {

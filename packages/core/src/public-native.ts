@@ -46,6 +46,9 @@ const isPassword = (name: string, v: JsonValue): boolean => name === "pwd" && ho
 /** Whatever it holds, but for a setting that is on, off or not there. */
 const holds = (v: JsonValue): boolean => v !== null && typeof v !== "boolean";
 
+/** What follows `encrypted_` in a name: a token or a password there is read by the same rules as without it. */
+const withoutEncrypted = (name: string): string => name.replace(/^encrypted(?=.)/, "");
+
 const REMOVED = "[removed]";
 /** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer: above 300
  *  characters a value is a signature, whatever it begins with. Signs that fill up base64 make a key no sealed text. */
@@ -53,7 +56,7 @@ const isKey = (v: string): boolean => v.length <= 300 && withoutKeys(v.replace(/
 /** `encrypted_stdout`, `encryptedIndex`: providers seal new members under new names. */
 const SAYS_SEALED = /^encrypted[_A-Z]/;
 /** An encrypted password or token is still one. */
-const OF_A_LOGIN = /(?:password|passwd|passphrase|secret|token|credential|cookie|authorization|api_?key|(?:private|secret|access)_?key|^encrypted_?key)s?$/i;
+const OF_A_LOGIN = /(?:password|passwd|passphrase|pwd|auth|bearer|secret|token|credential|cookie|authorization|api_?key|(?:private|secret|access)_?key|^encrypted_?key)s?$/i;
 const SEALED_NAMES = /^(?:thought|text|thinking)?signature$|^encryptedcontent$|^redacted(?:thinking|content|data)$/;
 /**
  * Whether a member holds what a provider signed or sealed and needs back byte for byte. Its name has to say so, for
@@ -283,7 +286,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
       const name = plain(k);
       if (isSealed(k, x) || isBytes(name, x)) out[k] = x;
       else if (SCHEMAS.has(name)) out[k] = texts(x);
-      else if ((isCredential(k) && holds(x)) || isPassword(name, x) || isMadeSecret(name, x)) continue;
+      else if ((isCredential(k) && holds(x)) || isPassword(withoutEncrypted(name), x) || isMadeSecret(withoutEncrypted(name), x)) continue;
       else if (named && name === "value" && holds(x)) out[k] = REMOVED;
       else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[k] = error(x, name, v["code"]); // "cause" alone is an ordinary word
       else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x, name, v["code"]);

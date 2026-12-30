@@ -19,6 +19,7 @@ export {
   STORED_WRITERS,
   UnsupportedWriterError,
 } from "./record-for.js";
+export { approvalAskId, type AskedAction } from "./ask-id.js";
 export { copyJson } from "./copy-json.js";
 export { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
 export * from "./failure.js";
@@ -30,6 +31,7 @@ export { publicAsk } from "./public-ask.js";
 export { isSealed, publicNative, type PublicNativeOptions, type ReadLimit, readLimit } from "./public-native.js";
 export * from "./unread.js";
 export * from "./input-standing.js";
+export * from "./open-calls.js";
 export { omittedFrom, unreadSnapshot, type AgOmission } from "./omitted.js";
 export * from "./host-report.js";
 export * from "./input-converter.js";

@@ -51,7 +51,7 @@ export interface RevisionRules {
 /** An entry needs a proof first: the published readers of that revision read every message this function returns,
  *  without a report. It is easier to add one than to take one away. */
 const REVISIONS: Readonly<Record<string, RevisionRules>> = Object.freeze(
-  Object.assign(Object.create(null) as Record<string, RevisionRules>, Object.fromEntries(["1.0.0-draft.8", ...Array.from({ length: 10 }, (_, i) => `1.0.0-rc.${i + 1}`)].map((revision) => [revision, {}]))),
+  Object.assign(Object.create(null) as Record<string, RevisionRules>, Object.fromEntries(["1.0.0-draft.8", ...Array.from({ length: 11 }, (_, i) => `1.0.0-rc.${i + 1}`)].map((revision) => [revision, {}]))),
 );
 
 /**

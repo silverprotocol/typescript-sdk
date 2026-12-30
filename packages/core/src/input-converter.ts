@@ -87,6 +87,14 @@ export interface AgPendingAsk {
   /** The client runs this tool: a result settles the call, or a no. Every other question waits for a person, and no result
    *  of a client settles it. */
   runBy?: "client";
+  /**
+   * The call that the question is about, named as in a `tool-call` block. `input` is what the model wrote, before anybody
+   * changed it; not there if it can't be read. It is for your server, for example to show a call that no event of the stream
+   * shows, such as one of an agent that runs as a tool. What of it a client may see is your decision. Not there for a question
+   * without a call, or when the framework doesn't say it. For a request for a sign-in the call is a means of the framework
+   * and can hold credentials, so a package leaves it out.
+   */
+  toolCall?: { name: string; serverName?: string; input?: JsonValue };
   /** Another call has the same id and is not open, for example one of the same reply that already ran. Nobody can say
    *  which of them an answer means. */
   unclear?: true;
@@ -182,7 +190,7 @@ export interface AgConverted<Native> {
  * @beta
  */
 export interface AgAnswerCheck {
-  /** The questions that still have no answer, of every pause. */
+  /** The questions that still have no answer, of every pause, without their `toolCall`: an app may give the list to a client. */
   missing: readonly AgPendingAsk[];
   /** Those of them that the set still needs. None: it is complete, and can go in. Without it, `missing` says so. */
   waiting?: readonly AgPendingAsk[];
@@ -194,9 +202,15 @@ export interface AgAnswerCheck {
  * @beta
  */
 export interface AgInputSupport {
+  /** The kinds of input that it serves: `start`, `send`, `interject`, `stop`. */
   kinds: readonly string[];
+  /** The members of those inputs that it serves: `messages`, `answers`, `results`, `run`. */
   members: readonly string[];
+  /** The members of `run` that it can apply in this setup, such as `model` or `reasoning`. */
   settings: readonly string[];
+  /** The types of content blocks that a new message may hold, such as `text` or `image`. Not there: the converter names no
+   *  list, and says in `notApplied` or `refused` what it couldn't take. */
+  contentTypes?: readonly string[];
   /** Changed arguments of a call can be applied. */
   editedInput: boolean;
   /** A new message can go beside the answers to a pause. */
@@ -226,12 +240,23 @@ export class AgInputRefusedError extends Error {
   override readonly name = "AgInputRefusedError";
   constructor(
     readonly refused: readonly AgInputRefused[],
-    /** The questions that still have no answer. */
+    /** The questions that still have no answer, without their `toolCall`: an app may give the list to a client. */
     readonly missing: readonly AgPendingAsk[] = [],
   ) {
     super(`The input can't be applied: ${[...new Set(refused.map(({ code }) => code))].join(", ")}`);
+    this.missing = missing.map(inPublic);
   }
 }
+/** An open question as anybody may see it: the members that {@link AgPendingAsk} names, but for `toolCall`, which the server has
+ *  from `openAsks()`. A package can have more on its own objects, such as what the model wrote. */
+const inPublic = ({ ask, key, pause, runBy, unclear, mayHaveRun }: AgPendingAsk): AgPendingAsk => ({
+  ask,
+  key,
+  ...(pause !== undefined ? { pause } : {}),
+  ...(runBy !== undefined ? { runBy } : {}),
+  ...(unclear !== undefined ? { unclear } : {}),
+  ...(mayHaveRun !== undefined ? { mayHaveRun } : {}),
+});
 
 /**
  * A package's input converter.
@@ -523,7 +548,7 @@ export function checkAnswerSet<Outcome = unknown>(
   if (meant.size > 1) refused.push({ path: [], code: "two-pauses" });
   const [pause] = meant;
   if (meant.size === 1) for (const one of open) if (one.pause !== pause) settled.delete(one.key);
-  const missing = open.filter(({ key }) => !settled.has(key));
+  const missing = open.filter(({ key }) => !settled.has(key)).map(inPublic);
   const granted = [...chosen.values()].filter(({ key }) => settled.get(key)?.by === "answer");
   return { settled, refused, notApplied, missing, granted, waiting: meant.size === 1 ? missing.filter((one) => one.pause === pause) : missing, ...(meant.size === 1 && pause !== undefined ? { pause } : {}) };
 }

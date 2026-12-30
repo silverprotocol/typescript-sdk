@@ -131,7 +131,19 @@ function linkNested(record: AgTurnRecord, ev: Pick<AgTurnRecord, "parentTurnId" 
  */
 const STORED_VALUE_MAX_DEPTH = AG_EVENT_MAX_DEPTH - 1;
 
+/**
+ * A question that a run asks while it goes on, as {@link Reducer.liveAsks}
+ * gives it: what its `hitl.ask` says, and its turn.
+ *
+ * @beta
+ */
+export type AgLiveAsk = Omit<Extract<AgEvent, { type: "hitl.ask" }>, "type" | "seq" | "turnId"> & { turnId: string };
+
 export class Reducer {
+  #liveAsks = new Map<string, AgLiveAsk>();
+  /** For such a question, the inputs whose newest report since then leaves it out. A turn can serve several inputs, and a report
+   *  on one of them says nothing of the other's questions. */
+  #unnamedBy = new Map<string, Set<string>>();
   /** What `input.update` reported, by `inputId`. */
   #inputs = new Map<string, AgInputRecord>();
   #lateResults = new Map<string, AgLateResult>();
@@ -773,6 +785,7 @@ export class Reducer {
             delete block.preliminary;
             this.#blockPos.delete(resultKey);
             this.#finalToolDone.add(ev.toolCallId);
+            this.#endLiveAsks((ask) => ask.toolCallId === ev.toolCallId);
           }
         } else {
           // CREATE path: first tool.done for this toolCallId.
@@ -860,6 +873,7 @@ export class Reducer {
             this.#blockPos.set(resultKey, { messageId: msg.id, index });
           } else {
             this.#finalToolDone.add(ev.toolCallId);
+            this.#endLiveAsks((ask) => ask.toolCallId === ev.toolCallId);
           }
         }
         break;
@@ -1294,7 +1308,20 @@ export class Reducer {
       case "input.update": {
         for (const one of ev.inputs) {
           const held = this.#inputs.get(one.inputId);
-          if (held === undefined || one.reportNumber > held.reportNumber) this.#inputs.set(one.inputId, { ...one, threadId: ev.threadId });
+          if (held !== undefined && one.reportNumber <= held.reportNumber) continue;
+          this.#inputs.set(one.inputId, { ...one, threadId: ev.threadId });
+          // A report without `asks` says nothing of them. One with the list names every ask of the input that is open.
+          if (one.asks === undefined) continue;
+          const open = new Set(one.asks.map((ask) => ask.askId));
+          this.#endLiveAsks((ask, key) => {
+            const inputs = this.#inputsOf(this.#topTurnOf(ask.turnId));
+            if (!inputs.has(one.inputId)) return false;
+            const unnamed = this.#unnamedBy.get(key) ?? new Set<string>();
+            this.#unnamedBy.set(key, unnamed);
+            if (open.has(ask.askId)) unnamed.delete(one.inputId);
+            else unnamed.add(one.inputId);
+            return [...inputs].every((inputId) => unnamed.has(inputId));
+          });
         }
         break;
       }
@@ -1447,16 +1474,33 @@ export class Reducer {
         this.#releaseHeldNested();
 
         // Un-park.
+        // A question of a turn that the conversation doesn't hold, or that has closed, is over; so is one whose call has a
+        // result. Any other may still wait.
+        this.#endLiveAsks(
+          (ask) =>
+            !this.#turns.has(ask.turnId) ||
+            this.#isClosedTurn(ask.turnId) ||
+            [...this.#messages.values()].some((m) => m.turnId === ask.turnId && m.content.some((b) => b.type === "tool-result" && b.toolCallId === ask.toolCallId && b.preliminary !== true)),
+        );
         this.#resync = false;
         break;
       }
 
       // ── LIVE-ONLY / NON-FOLDING (R9) ─────────────────────────────────────────
       // These events produce NO change to the fold result.
-      // `error` (bare advisory) and `hitl.ask`.
+      // `error` (bare advisory) and `hitl.ask`; an ask of a run that goes on is
+      // held beside the result, for `liveAsks`.
       // (Note: `turn.error` and `turn.abort` are NOT here — they fold in R5.)
+      case "hitl.ask": {
+        const turnId = this.#resolveTurnId(ev.turnId);
+        if (ev.duringRun !== true || turnId === undefined || this.#isClosedTurn(turnId)) break;
+        // An `askId` counts within its turn: another turn can use it for another ask.
+        const key = JSON.stringify([turnId, ev.askId]);
+        const { type: _type, seq: _seq, ...ask } = ev;
+        if (!this.#liveAsks.has(key)) this.#liveAsks.set(key, { ...ask, turnId });
+        break;
+      }
       case "error":
-      case "hitl.ask":
         // Live-only: deliberate no-op. No accumulator mutation.
         break;
 
@@ -1595,8 +1639,37 @@ export class Reducer {
       const msg = this.#messages.get(pos.messageId);
       if (msg?.turnId === resolved) {
         this.#toolArgs.delete(blockId);
+        // A result so far is kept open until its turn closes (§5 tool.done). Its block stays as it is, and a later result for
+        // the call lands where its own turn and message put it.
+        if (msg.content[pos.index]?.type === "tool-result") this.#blockPos.delete(blockId);
       }
     }
+    this.#endLiveAsks((ask) => ask.turnId === resolved);
+  }
+
+  #endLiveAsks(isOver: (ask: AgLiveAsk, key: string) => boolean): void {
+    for (const [key, ask] of this.#liveAsks) {
+      if (!isOver(ask, key)) continue;
+      this.#liveAsks.delete(key);
+      this.#unnamedBy.delete(key);
+    }
+  }
+
+  /** The inputs that a turn belongs to, by itself or by the host's reports. */
+  #inputsOf(turnId: string): Set<string> {
+    const inputs = new Set(this.#turns.get(turnId)?.inputIds);
+    for (const { inputId, turnIds } of this.#inputs.values()) if (turnIds?.includes(turnId) === true) inputs.add(inputId);
+    return inputs;
+  }
+
+  /** The turn at the top of a nested one, as far as the fold knows. */
+  #topTurnOf(turnId: string): string {
+    let top = turnId;
+    for (const seen = new Set<string>(); !seen.has(top); ) {
+      seen.add(top);
+      top = this.#turns.get(top)?.parentTurnId ?? top;
+    }
+    return top;
   }
 
   /**
@@ -1834,6 +1907,29 @@ export class Reducer {
       ...(this.#inputs.size > 0 ? { inputs: cloneValue([...this.#inputs.values()]) } : {}),
       ...(this.#lateResults.size > 0 ? { lateResults: cloneValue([...this.#lateResults.values()]) } : {}),
     };
+  }
+
+  /**
+   * The questions that a run asks while it goes on (`duringRun`), in the order
+   * they came. Show them beside those of a paused turn: {@link result} doesn't
+   * hold them, because they are not a part of the stored conversation.
+   *
+   * A question leaves the list when its call has a final result, when its turn
+   * ends, or when the host's reports on its turn's inputs, each one that came
+   * after the question, no longer name it. If the turn ends as
+   * paused and names it, it stands in that turn's `asks` from the same event on.
+   *
+   * After a snapshot it keeps a question while the turn is open there and the call
+   * has no final result. That is how this package does it, not a rule of the text.
+   *
+   * A reader that joins later doesn't have the questions asked before. Without
+   * a report nothing says that a question has been answered until its call has
+   * a result: remember on the client what the person answered.
+   *
+   * @beta
+   */
+  get liveAsks(): AgLiveAsk[] {
+    return cloneValue([...this.#liveAsks.values()]);
   }
 
   /**

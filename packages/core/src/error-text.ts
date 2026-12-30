@@ -8,6 +8,8 @@
  * Known shapes only: it can't tell a value without a known form from any other
  * word. It knows the messages of Node, not those of another runtime.
  */
+import { withoutLogin } from "./address-login.js";
+
 const REMOVED = "[removed]";
 
 /**
@@ -44,6 +46,9 @@ const ESCAPE = "%(?:25){0,3}";
 /** Where a word begins: also right after a character that is written as "\\n", "\\u003d" or "%3D", and so ends in a
  *  letter or a digit of its own. */
 const BEFORE = "(?<=^|[^A-Za-z0-9_]|\\\\[nrt]|\\\\u[0-9A-Fa-f]{4}|\\\\x[0-9A-Fa-f]{2}|%(?:25){0,3}[0-9A-Fa-f]{2})";
+/** The same for a key that says what it is. People also write a name and an "_" in front of one: `backup_<key>`. After a letter
+ *  or a digit it is a part of a word. */
+const BEFORE_KEY = BEFORE.replace("A-Za-z0-9_", "A-Za-z0-9");
 
 /** A value without quotes, and what follows it after a line break: a key that was broken in two has no form in its
  *  second half. The next line of a list of headers is not part of it. */
@@ -83,17 +88,28 @@ const PREFIX = "(?:sk|pk|rk|gsk|xai|glpat|xox[a-z]|hf|npm|gh[a-z]|github_pat|GOC
 const KEYS: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
   // It takes also a word without the dots, and leaves it as it is: each dash in it could be the place before a new one,
   // and reading on from every dash takes seconds for a long text.
-  [new RegExp(`(?=eyJ)${BEFORE}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
+  [new RegExp(`(?=eyJ)${BEFORE_KEY}eyJ[\\w-]{5,}(\\.[\\w-]{5,}(?:\\.[\\w-]*)?)?`, "g"), (all, rest) => (rest === undefined ? all! : REMOVED)],
   [new RegExp(`(?=${PREFIX})${BEFORE}${PREFIX}[\\w-]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
+  // After an "_" also a part of a longer name begins like that, `users_pk_created_at_2024_01`: there the rest has to look like one.
+  [new RegExp(`(?=${PREFIX})(?<=_)${PREFIX}[\\w-]{16,}`, "g"), (all) => (all!.split(/[-_]/).some((part) => part.length >= 10 && /\d/.test(part) && /[A-Za-z]/.test(part)) ? REMOVED : all!)],
+  // Each takes all that can belong to it, and asks for a digit only then: a look ahead from every place takes seconds.
+  [new RegExp(`(?=AKIA|ASIA)(?<=_)(?:AKIA|ASIA)[A-Z0-9]{16,}`, "g"), (all) => (/\d/.test(all!) ? REMOVED : all!)],
+  [new RegExp(`(?=AIza|AQ\\.Ab|ya29|1//0|SG\\.)(?<=_)(?:(?:AIza|AQ\\.Ab|ya29\\.|1//0)[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,})`, "g"), (all) => (/\d/.test(all!.slice(4)) ? REMOVED : all!)],
   [new RegExp(`(?=AIza|AQ\\.Ab|ya29|1//0|SG\\.|AKIA|ASIA)${BEFORE}(?:AIza[\\w-]{20,}|AQ\\.Ab(?=[\\w-]*\\d)[\\w-]{20,}|ya29\\.[\\w-]{10,}|1//0[\\w-]{20,}|SG\\.[\\w-]{10,}\\.[\\w-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{12,})`, "g"), REMOVED],
 ];
 
 const USERINFO: ReadonlyArray<readonly [RegExp, string]> = [
   // user:password@ of an address, its slashes escaped or not. A password with a slash in it ends the address early for
-  // a reader of URLs: "http://user:pa" has no port that is a number, so the rest up to the "@" belongs to it.
-  [/(:(?:\\?\/){2})[^\s/?#"'<>\\]{1,2000}@/g, `$1${REMOVED}@`],
-  [/(:(?:\\?\/){2})[^\s/?#"'<>\\@:]{0,200}:(?!\d{1,5}(?:[/?#\s"'<>\\]|$))[^\s"'<>]{1,400}@/g, `$1${REMOVED}@`],
-  [/(%3A%2F%2F)(?:(?!%2F|%3F|%23)[^\s&"'<>]){1,1000}%40/gi, `$1${REMOVED}%40`],
+  // a reader of URLs: "http://user:pa" has no port that is a number, so the rest up to the "@" belongs to it. A next
+  // parameter doesn't: an "@" in `r=https://a.example&hint=me@b.example` is that of a mail address.
+  [/(:(?:\\?\/){2})(?:(?!&[\w.-]{1,60}=)[^\s/?#"'<>\\]){1,2000}@/g, `$1${REMOVED}@`],
+  [/(:(?:\\?\/){2})(?!\[[0-9A-Fa-f:.]{2,45}\])[^\s/?#"'<>\\@:]{0,200}:(?!\d{1,5}(?:[/?#&\s"'<>\\]|[,;|][a-z][\w+.-]{0,30}:\/\/|$))(?:(?!&[\w.-]{1,60}=)[^\s"'<>]){1,400}@/g, `$1${REMOVED}@`],
+  [/(%3A%2F%2F)(?:(?!%2F|%3F|%23|%7C|%22|%26[\w.-]{1,60}(?:%3D|=))[^\s&"'<>]){1,1000}%40/gi, `$1${REMOVED}%40`],
+  // The same as Go writes it for a database: `user:password@tcp(host:3306)/name`, `user:password@/name?charset=utf8`. Without a
+  // parameter the password has to look like one: `from:src@/components` is a path.
+  [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"']{1,400}@(?=(?:tcp|udp|unix)[46]?\()/g, `$1${REMOVED}@`],
+  [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"'/@]{1,400}@(?=\/[\w.-]{0,100}\?\w{1,60}=)/g, `$1${REMOVED}@`],
+  [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:(?=[^\s"'/@]{8})(?=[^\s"'/@]{0,400}(?:\d|[^\s"'/@][A-Z]|[_=+]))[^\s"'/@]{1,400}@(?=\/[\w.-]{1,100}(?:$|[\s"',:;)]))/g, `$1${REMOVED}@`],
   [/(^|[\s"'(=])[^\s"'(=:/@]{1,200}:[^\s"'/@]{1,400}@(?=[\w.-]{1,200}:\d{2,5}\b)/g, `$1${REMOVED}@`],
 ];
 
@@ -116,10 +132,10 @@ const IN_ADDRESS = nameAndValue(`(?:${SIGN("[AD]")}|=)`);
 const escaped = (all: string, name: string, sign: string, _depth: string | undefined, value: string): string =>
   isMade(withSigns(value)) || (/pass|pwd/i.test(name) && /3d|=/i.test(sign)) || (/^auth/i.test(name) && isValue(value)) ? `${name}${sign}${REMOVED}` : all;
 
+/** A private key in its usual frame; without an end, all that follows. */
+const PRIVATE_KEY = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g;
+
 const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => string)]> = [
-  // A private key in its usual frame; without an end, all that follows.
-  [/-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g, REMOVED],
-  ...USERINFO,
   // A member or setting with its value in quotes, or a list of them: the whole value, whatever is in it. The quotes can
   // be escaped, any number of times.
   [new RegExp(`(${NAMES})(["']?\\s{0,5}[:=]\\s{0,5}\\[\\s{0,20})(${QUOTED})(?:\\s{0,20},\\s{0,20}(?:${QUOTED}))*`, "gi"), (_all, name, sign, first) => `${name}${sign}${quoteOf(first!)}${REMOVED}${quoteOf(first!)}`],
@@ -200,23 +216,30 @@ export function publicErrorText(text: string): string {
 }
 
 /** Most texts have none, and looking for it is slow. */
-const mayHaveUserinfo = (text: string): boolean => text.includes("@") || text.includes("%40");
+const mayHaveUserinfo = (text: string): boolean => text.includes("@") || /%(?:25)*40/.test(text);
+/** What stands for `[removed]@` while the addresses are read: a part of a host's name, so that one without its login isn't found
+ *  again. */
+const HELD = [[`${REMOVED}@`, "login-is-removed--x."], [`${REMOVED}%40`, "login-is-removed--y."]] as const;
 
 function read(text: string): string {
   if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
   if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
-  let out = text;
-  const hasUserinfo = mayHaveUserinfo(text);
-  for (const rule of RULES) {
-    if (!hasUserinfo && USERINFO.includes(rule as (typeof USERINFO)[number])) continue;
-    const [shape, by] = rule;
+  let out = withoutUserinfo(text.replace(PRIVATE_KEY, REMOVED));
+  for (const [shape, by] of RULES) {
     out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
   }
   return out;
 }
 
-/** An address without its user and password, the rest as it is. */
-export const withoutUserinfo = (address: string): string => (!mayHaveUserinfo(address) ? address : USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), address));
+/** A text or an address without the user and password of an address in it, the rest as it is. The patterns take the usual forms
+ *  and leave the host. Of any other form that a browser opens too, the whole address goes. */
+export function withoutUserinfo(text: string): string {
+  if (!mayHaveUserinfo(text)) return text;
+  const usual = USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), text);
+  const held = HELD.reduce((out, [mark, name]) => out.replaceAll(mark, name), usual);
+  const read = withoutLogin(held);
+  return read === held ? usual : HELD.reduce((out, [mark, name]) => out.replaceAll(name, mark), read);
+}
 
 /** A text without the keys that say what they are, the rest as it is. */
 export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => out.replace(shape, by as string), text);

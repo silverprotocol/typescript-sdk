@@ -65,7 +65,8 @@ const reducer = new Reducer();
 for (const ev of events) reducer.push(ev);
 
 const { messages, turns, artifacts, memory } = reducer.result();
-console.log(AGJSON_VERSION, messages);
+const { liveAsks } = reducer; // questions that a run asks while it goes on: draw them too
+console.log(AGJSON_VERSION, messages, liveAsks);
 ```
 
 `ingestAgEvents` validates a list of raw wire objects against `AgEvent` and never throws, whatever an entry holds
@@ -78,7 +79,32 @@ for a gap. `raw` is for live inspection only; don't persist it. Input that is no
 an event at all (not an object, no string `type`, no number `seq`) returns
 nothing and goes to the optional `onReject` callback. `Reducer` folds the
 validated stream into the normative snapshot; `AGJSON_VERSION` is the wire
-version this build implements (`1.0.0-rc.10`).
+version this build implements (`1.0.0-rc.11`).
+
+### What waits for a person or for the client
+
+**Three places tell your client what waits. Draw all three:**
+
+| What waits | Where it is |
+|---|---|
+| A question on which the run has paused | `asks` in the `outcome` of a turn that ended as `paused` |
+| A question that the run asks while it goes on (`duringRun: true`) | `reducer.liveAsks` |
+| A call that your client has to run itself | `openCalls(reducer.result())` |
+
+- **`liveAsks` isn't in `result()`,** because such a question is no part of the stored conversation. A client that draws
+  only the result doesn't show it, and the agent waits.
+- **A question leaves `liveAsks`** when its call has a final result, when its turn ends, or when your server's
+  `input.update` no longer names it. If the turn ends as paused and names it, it stands in that turn's `asks` from the same
+  event on, so it's never in both places. An answer alone doesn't take it out: remember on the client what the person has
+  answered.
+- **After a reload** a client can't know what an open question asked before it joined: a snapshot doesn't hold it. Keep
+  the question on your server for as long as it's open, and give it to the client beside the snapshot.
+- **`openCalls` goes by the call's id:** a call is open until a finished result for its id stands in a later turn. If a
+  conversation holds two calls with one id, it can't tell them apart.
+- **It says what the conversation holds.** Your server can have ended a call without a word in the stream. It then
+  answers a result for it with `not-open`.
+
+`liveAsks` and `openCalls` are beta.
 
 ### Before a client opens an address
 
@@ -332,6 +358,11 @@ if (!checked.ok) return reply(400, { code: checked.code, path: checked.path }); 
   the rest has both kinds of problem the class is `malformed`. An accepted
   input comes back with its unknown fields intact, less an own `__proto__`
   member.
+- **Set a limit for the size of a request on your server,** before you read it as JSON. Neither `checkAgInput` nor the
+  framework packages limit how much a message may hold: a text of 20 MB goes to the framework whole.
+- **Check that the sender may do what the input asks.** For a `stop` a framework package only tells you what to call. It
+  doesn't know whose run it is, so your server checks first that this sender may stop it. The same goes for an answer, a
+  result and a message in somebody's conversation.
 - **What a sender requires.** `require` in an input names what you must apply for it
   to be accepted at all, such as `"answers"`. Say what you apply:
   `checkAgInput(requestBody, { implements: ["messages", "answers"] })`. Anything else
