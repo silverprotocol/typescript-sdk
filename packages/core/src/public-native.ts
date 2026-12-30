@@ -38,6 +38,9 @@ const isMadeSecret = (name: string, v: JsonValue): boolean => (name === "token" 
 /** Whatever it holds, but for a setting that is on, off or not there. */
 const holds = (v: JsonValue): boolean => v !== null && typeof v !== "boolean";
 
+/** What follows `encrypted_` in a name: a token or a password there is read by the same rules as without it. */
+const withoutEncrypted = (name: string): string => name.replace(/^encrypted(?=.)/, "");
+
 const REMOVED = "[removed]";
 /** Nothing but a key of a known form. A signature can hold such a run of letters by chance, but is longer.
  *  The signs that fill up base64 make a key no sealed text. */
@@ -240,7 +243,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions = {})
       const name = plain(k);
       if (isSealed(name, x)) out[k] = x;
       else if (SCHEMAS.has(name)) out[k] = texts(x);
-      else if ((isCredential(k) && holds(x)) || isMadeSecret(name, x)) continue;
+      else if ((isCredential(k) && holds(x)) || isMadeSecret(withoutEncrypted(name), x)) continue;
       else if (named && name === "value" && holds(x)) out[k] = REMOVED;
       else if (NAMES_AN_ERROR.test(name) || (name === "cause" && isObject(x) && isText(x["message"]))) out[k] = error(x); // "cause" alone is an ordinary word
       else if (failed && WORDS_OF_A_FAILURE.test(name) && (isText(x) || isTexts(x))) out[k] = error(x);

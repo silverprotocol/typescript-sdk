@@ -1410,6 +1410,9 @@ export class Reducer {
       if (msg?.turnId === resolved) {
         this.#toolArgs.delete(blockId);
         this.#opaque.delete(blockId);
+        // A result so far is kept open until its turn closes (§5 tool.done). Its block stays as it is, and a later result for
+        // the call lands where its own turn and message put it.
+        if (msg.content[pos.index]?.type === "tool-result") this.#blockPos.delete(blockId);
       }
     }
   }

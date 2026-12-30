@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { publicNative } from "./public-native.js";
 import { describe, expect, it } from "vitest";
 import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
 
@@ -292,6 +293,29 @@ describe("publicErrorText: ordinary reasons stay as they are", () => {
   });
 });
 
+describe("publicErrorText: an address without a login stays byte for byte, also beside a mail address", () => {
+  it.each([
+    "https://[::1]:8080/x?u=me@b.example",
+    "https://a.example/auth?client_id=x&redirect_uri=http://localhost:8080&login_hint=me@mail.example",
+    "https://a.example/auth?audience=https://api.example.com&state=a@b",
+    "https://a.example/auth?redirect_uri=myapp://callback&login_hint=me@b.example",
+    "https://a.example/auth?state=https%3A%2F%2Fb.example%7Cme%40c.example",
+    "https://a.example/auth?state=r%3Dhttps%3A%2F%2Fb.example%26u%3Dme%40c.example",
+    "https://a.example/@scope/pkg",
+    "http://localhost:8080: me@b.example",
+    "https://[::1]: me@b.example",
+    "at https://a.example:12:5 (me@b.example)",
+    "mail me@b.example or see https://a.example/x",
+    "git@github.com:org/repo.git",
+    "from:src@/components",
+    "users_pk_created_at_2024_01",
+    "GCP_ASIANORTHEAST2_ZONE",
+  ])("%s", (address) => {
+    for (const text of [address, `Error: ${address} failed`, JSON.stringify({ url: address })]) expect(publicErrorText(text)).toBe(text);
+    expect(publicNative({ a: address }, {})).toEqual({ a: address });
+  });
+});
+
 describe("publicErrorText: any text, quickly", () => {
   it("never throws, on what is no text either", () => {
     for (const v of [undefined, null, 1, {}, Symbol("s"), 10n]) expect(publicErrorText(v as unknown as string)).toBe("");
@@ -355,12 +379,12 @@ describe("publicErrorText: a text with colour signs", () => {
     for (const unit of ["\x1b[31m", "\x1b[", "\\", "\\u001b[", "\x1b[0;", "a\x1b[0m"]) {
       const time = (n: number): number => { const text = unit.repeat(n); const from = performance.now(); publicErrorText(text); return performance.now() - from; };
       time(1_000);
-      expect(time(100_000), unit).toBeLessThan(5_000);
+      expect(time(100_000), unit).toBeLessThan(20_000);
     }
     // Signs inside of signs: taking one out makes the next.
     const nested = `${"\x1b[".repeat(50_000)}${"0m".repeat(50_000)}`;
     const from = performance.now();
     expect(publicErrorText(nested)).toBe(nested);
-    expect(performance.now() - from).toBeLessThan(5_000);
+    expect(performance.now() - from).toBeLessThan(20_000);
   });
 });

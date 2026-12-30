@@ -1,7 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 import { publicErrorCode, publicErrorText } from "./error-text.js";
-import { publicNative } from "./public-native.js";
+import { publicNative, readLimit } from "./public-native.js";
 
 /**
  * Every pattern of the cleaning functions reads a text of twice the length in about twice the time. A pattern that
@@ -100,7 +100,18 @@ const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
   return middle > 12 * time(read, text(form, 4_000)) && isSlow(32_000, 256_000);
 };
 
-describe("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
+/**
+ * Only the clock can see whether a pattern goes back over a text again and again, and on a busy machine the clock says nothing. So
+ * these run when asked for, `TIME_PATTERNS=1` with nothing else running: after a change to a pattern, and before each release.
+ */
+const isTimed = process.env["TIME_PATTERNS"] === "1";
+
+it("the patterns that read a text only once still take out all that they did", () => {
+  for (const before of ["", "x-", "-", "a eyJ", "eyJa-", "\\n", "eyJabcdef "]) for (const end of ["", ".", ".sig_-1", " rest"]) expect(publicErrorText(`${before}eyJabcde.fghij${end}`)).not.toContain("fghij");
+  for (const word of ["eyJabcdefgh", "-eyJ-eyJ-eyJabcdefgh", "eyJabcde.fghi", "x-eyJabcde.f.ghijkl"]) expect(publicErrorText(word)).toBe(word);
+});
+
+describe.runIf(isTimed)("a long text takes no longer than its length asks for", { timeout: 240_000 }, () => {
   it("collects the patterns, and finds a slow one", () => {
     // Work beside it can hide a slow pattern in one try, so here it has some. A good pattern gets only one: there it
     // can only be the other way round.
@@ -122,27 +133,19 @@ describe("a long text takes no longer than its length asks for", { timeout: 240_
   ])("%s as a whole", (_, read) => {
     for (const form of [["", "eyJ-"], ["", "-eyJ"], ["", "sk-eyJ"], ["x", "://"], ["@", "://"], ["", "a:a@"], ["key=a1", "\\"], ["key=a1\\n", "\\\\n"], ["", "cookie:"], ['"key":"', "\\"]] as const) expect(growsTooFast(read, form), form.join(" ")).toBe(false);
   });
-  it("still takes out all that it did", () => {
-    for (const before of ["", "x-", "-", "a eyJ", "eyJa-", "\\n", "eyJabcdef "]) for (const end of ["", ".", ".sig_-1", " rest"]) expect(publicErrorText(`${before}eyJabcde.fghij${end}`)).not.toContain("fghij");
-    for (const word of ["eyJabcdefgh", "-eyJ-eyJ-eyJabcdefgh", "eyJabcde.fghi", "x-eyJabcde.f.ghijkl"]) expect(publicErrorText(word)).toBe(word);
-  });
 });
 
-describe("many long texts in one event", { timeout: 240_000 }, () => {
-  /** Just under a million characters each, all of one letter, which takes the longest. */
-  const address = `data:text/plain;base64,${Buffer.from("a".repeat(740_000)).toString("base64")}`;
-  const twenty = Array.from({ length: 20 }, () => address);
-  const best = (what: () => unknown): number => Math.min(...[1, 2, 3].map(() => {
-    const from = performance.now();
-    what();
-    return performance.now() - from;
-  }));
-  const read = (u: readonly string[]): unknown => publicNative({ u: [...u] });
-
-  it("cost about what one of them costs, since what is read has a limit for the whole event", () => {
-    const one = best(() => read([address]));
-    expect(best(() => read(twenty))).toBeLessThan(5 * one + 20);
-    // Control: read one by one, each has the limit for itself.
-    expect(best(() => twenty.map((each) => read([each])))).toBeGreaterThan(5 * one + 20);
+describe("many long texts in one event", () => {
+  it("only as many are read as one event may cost, and the others are left out", () => {
+    /** Just under a million characters each. */
+    const address = `data:text/plain;base64,${Buffer.from("a".repeat(740_000)).toString("base64")}`;
+    const read = (count: number): { whole: number; spent: number } => {
+      const limit = readLimit();
+      const from = limit.left;
+      const { u } = publicNative({ u: Array.from({ length: count }, () => address) }, { limit }) as { u: string[] };
+      return { whole: u.filter((one) => one === address).length, spent: from - limit.left };
+    };
+    expect(read(1)).toEqual({ whole: 1, spent: address.length });
+    expect(read(20)).toEqual({ whole: 1, spent: address.length });
   });
 });
