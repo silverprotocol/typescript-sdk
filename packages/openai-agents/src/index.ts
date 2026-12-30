@@ -106,6 +106,7 @@ import {
   AgUsage,
   type AgSafety,
   type AgSource,
+  type AgSourcePayload,
   AgPausedAsk,
   type AgCitation,
   JsonValue,
@@ -136,20 +137,23 @@ import {
   publicErrorCode,
   publicErrorText,
   withAtomicPush,
-  toJsonValueSafeWithIssues,
   type ToolOutcome,
   type TurnDoneFields,
   AGJSON_VERSION,
   checkTargetRevision,
+  withoutLogins,
 } from "@silverprotocol/core";
+import { parseVendorJson } from "./vendor-json.js";
 import { warningsOn, warningText, withWarning } from "./warnings.js";
 import { BUILTIN_NAMES, toolOfRequest } from "./input-tools.js";
+import { ACTIONS, actionOf, askIdFor } from "./ask-id.js";
 import { ReplacedTexts, withoutCopies } from "./failure-copies.js";
 import { cleanData, cleanTexts, failureTexts } from "./failures.js";
 import { readable } from "./readable.js";
 import { forClient } from "./server-words.js";
 import { RecentMap, RecentSet, rememberNative } from "./remember.js";
 import { endsInRefusal, looksLast, RunAssembler } from "./run-turn.js";
+import { carriedToolConfig, reduceToolConfig } from "./tool-config.js";
 import { isLeftOut } from "./unread.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1918,6 +1922,12 @@ function citedFile(part: JsonValue): { sourceId: string; source: { type: "docume
   return { sourceId: part.file_id, source: { type: "document", ...(typeof part.filename === "string" && part.filename !== "" ? { filename: part.filename } : {}) } };
 }
 
+/** A page that a web search read, as a source of the turn. One whose address has a login is none, and neither is a feed of OpenAI's: it has no address. */
+function searchedPage(part: JsonValue): { sourceId: string; source: { url: string } } | undefined {
+  if (!isJsonObject(part) || typeof part.url !== "string" || !/^https?:\/\//i.test(part.url) || !URL.canParse(part.url)) return undefined;
+  return withoutLogins(part.url) === part.url ? { sourceId: part.url, source: { url: part.url } } : undefined;
+}
+
 /**
  * Split a part's raw annotations. A `url_citation` with a string `url` maps
  * to an AgCitation, and so does a `container_file_citation` with its place in
@@ -1978,110 +1988,6 @@ function vendorPhase(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-// ─── hosted MCP tool entries ─────────────────────────────────────────────────
-/** A `{tool_names, read_only}` filter, by its two known members. */
-function mcpToolFilter(v: JsonValue | undefined): JsonValue | undefined {
-  if (!isJsonObject(v)) return undefined;
-  const out: { [k: string]: JsonValue } = {};
-  if (isStringArray(v.tool_names)) out.tool_names = v.tool_names;
-  if (typeof v.read_only === "boolean") out.read_only = v.read_only;
-  return out;
-}
-
-function isStringArray(v: JsonValue | undefined): v is string[] {
-  return Array.isArray(v) && v.every((s) => typeof s === "string");
-}
-
-/**
- * The members of a hosted MCP tool entry (`type: "mcp"`) this facet carries.
- * The entry is the host's own tool configuration, so it also holds connection
- * settings; those are not part of the listing. A member absent from this table,
- * one a later SDK adds included, is not carried, and neither is a listed member
- * whose value does not have the shape its reader checks.
- */
-const MCP_ENTRY_MEMBERS: ReadonlyMap<string, (v: JsonValue) => JsonValue | undefined> = new Map([
-  ["type", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
-  ["server_label", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
-  ["server_description", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
-  ["connector_id", (v: JsonValue) => (typeof v === "string" ? v : undefined)],
-  ["allowed_tools", (v: JsonValue) => (isStringArray(v) ? v : mcpToolFilter(v))],
-  ["allowed_callers", (v: JsonValue) => (isStringArray(v) ? v : undefined)],
-  [
-    "require_approval",
-    (v: JsonValue) => {
-      if (typeof v === "string") return v;
-      if (!isJsonObject(v)) return undefined;
-      const always = mcpToolFilter(v.always);
-      const never = mcpToolFilter(v.never);
-      return { ...(always !== undefined ? { always } : {}), ...(never !== undefined ? { never } : {}) };
-    },
-  ],
-  ["defer_loading", (v: JsonValue) => (typeof v === "boolean" ? v : undefined)],
-]);
-
-/** The connection settings of a hosted MCP server, in the wire and the SDK
- *  option spellings, as they appear beside a server label on an object that is
- *  not itself an `mcp` entry (whose other members are carried). */
-const MCP_CONNECTION_MEMBERS: ReadonlySet<string> = new Set([
-  "server_url",
-  "serverUrl",
-  "authorization",
-  "headers",
-  "tunnel_id",
-  "tunnelId",
-]);
-
-/** Members that hold a credential wherever they stand, by their name without case, `-` and `_`:
- *  the names that core's `publicNative` has. */
-const CREDENTIAL_MEMBERS: ReadonlySet<string> = new Set([
-  "authorization", "proxyauthorization", "apikey", "xapikey", "xgoogapikey", "accesstoken", "refreshtoken", "idtoken", "authtoken", "xauthtoken", "bearertoken",
-  "sessiontoken", "xamzsecuritytoken", "clientsecret", "secretkey", "secretaccesskey", "awssecretaccesskey", "privatekey", "password", "passwd", "passphrase", "cookie", "setcookie",
-]);
-
-/** A text, or a list of texts, under such a name. A property of a schema with that name is an object, and stays. */
-function isCredentialMember(name: string, v: JsonValue): boolean {
-  return (typeof v === "string" || (isStringArray(v) && v.length > 0)) && CREDENTIAL_MEMBERS.has(name.toLowerCase().replace(/[-_]/g, ""));
-}
-
-/**
- * A copy of `value` in which every hosted MCP tool entry, at any depth, is
- * reduced to {@link MCP_ENTRY_MEMBERS}. An object of another type that names a
- * server label loses {@link MCP_CONNECTION_MEMBERS}, a container network
- * policy its `domain_secrets` (`domainSecrets`), and any object the
- * {@link CREDENTIAL_MEMBERS}. Everything else is carried as `JsonValue.parse`
- * gives it. A function tool's `parameters` are a schema, whose properties map
- * names to objects, so a parameter called `headers` or `server_url` is kept.
- * The match is by shape alone: a schema `default` or `examples` value that is
- * itself an object of type `mcp` is reduced too, and so is a Responses
- * `tool_choice` of that type, which loses its `name`.
- */
-function carriedToolConfig(value: unknown): JsonValue {
-  return reduceToolConfig(JsonValue.parse(value));
-}
-
-function reduceToolConfig(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) return value.map(reduceToolConfig);
-  if (!isJsonObject(value)) return value;
-  const out: { [k: string]: JsonValue } = {};
-  if (value.type === "mcp") {
-    for (const [k, v] of Object.entries(value)) {
-      const kept = MCP_ENTRY_MEMBERS.get(k)?.(v);
-      if (kept !== undefined) out[k] = kept;
-    }
-    return out;
-  }
-  const labelled = typeof value.server_label === "string" || typeof value.serverLabel === "string";
-  for (const [k, v] of Object.entries(value)) {
-    // Assigning this key would set the copy's prototype (§13.7).
-    if (k === "__proto__") continue;
-    if (labelled && MCP_CONNECTION_MEMBERS.has(k)) continue;
-    if ((k === "domain_secrets" || k === "domainSecrets") && Array.isArray(v)) continue;
-    if (isCredentialMember(k, v)) continue;
-    out[k] = reduceToolConfig(v);
-  }
-  return out;
-}
-
 /** SPEC §8.0 item 27 (draft.4): the first-class `phase` for an OpenAI
  *  vendor marker — `"commentary"` → `"interim"`; "final_answer", absent and
  *  every other value → `undefined` (a vendor spelling is never copied into
@@ -2103,7 +2009,6 @@ const ANNOTATION = { type: "plain", index: "plain", start_index: "plain", end_in
 const CALLER = { type: "plain", callerId: "plain" } as const;
 /** The calls whose card can open while the reply streams. An approval request waits for its ask. */
 const LIVE_HOSTED: ReadonlySet<string> = new Set(["web_search_call", "file_search_call", "code_interpreter_call", "image_generation_call", "mcp_call", "mcp_list_tools"]);
-const COMPUTER_ACTION = { type: "plain", x: "plain", y: "plain", button: "plain", keys: "plain", text: "plain", scroll_x: "plain", scroll_y: "plain", path: [{ x: "plain", y: "plain" }] } as const;
 const KNOWN_MEMBERS = {
   annotations: [{ ...ANNOTATION, url_citation: ANNOTATION }],
   web_search_sources: [{ type: "plain", url: "plain", name: "plain" }],
@@ -2115,10 +2020,7 @@ const KNOWN_MEMBERS = {
   caller: CALLER,
   function_call_result: { type: "plain", id: "plain", name: "plain", namespace: "plain", callId: "plain", status: "plain", caller: CALLER, output: true },
   web_search_action: { type: "plain", query: "plain", queries: "plain", url: "plain", pattern: "plain" },
-  shell_action: { type: "plain", commands: "plain", timeoutMs: "plain", timeout_ms: "plain", maxOutputLength: "plain", max_output_length: "plain" },
-  patch_operation: { type: "plain", path: "plain", diff: "plain", moveTo: "plain", move_to: "plain" },
-  computer_action: COMPUTER_ACTION,
-  computer_actions: [COMPUTER_ACTION],
+  ...ACTIONS,
   shell_result_entry: { stdout: "plain", stderr: "plain", outcome: { type: "plain", exitCode: "plain" } },
   misalignment: { detailed_explanation: "plain", error_type: "plain", review_target: "plain", steer: { message: "plain" } },
 } as const satisfies { readonly [kind: string]: KnownMembers };
@@ -2200,19 +2102,6 @@ function screenshotSource(data: string): { type: "base64"; mediaType: string; da
  * Neither home firing (the common case — most tool results carry no
  * structuredContent at all) is NOT a drop: it correctly yields `undefined`.
  */
-/**
- * Parse a JSON string the vendor hands over (tool arguments, a tool's string
- * output) into a JsonValue nested no deeper than core's JSON_SAFE_MAX_DEPTH,
- * the bound every carried native value already has. A node at or below that
- * depth becomes core's max-depth mark, so the emitted event stays inside the depth a
- * consumer folds (AG_EVENT_MAX_DEPTH). `capped` says whether any node was cut.
- * Throws on a string that is not JSON, as `JSON.parse` does.
- */
-function parseVendorJson(raw: string): { value: JsonValue; capped: boolean } {
-  const { value, issues } = toJsonValueSafeWithIssues(JSON.parse(raw));
-  return { value: JsonValue.parse(value), capped: issues.some((i) => i.kind === "max-depth") };
-}
-
 function extractStructuredContent(
   wrapperOutput: JsonValue | undefined,
   customData: JsonValue | undefined,
@@ -2405,7 +2294,7 @@ export interface OpenaiNormalizerOptions extends CarryOptions, ToolViewOptions, 
    * factory, so a `withAtomicPush` rebuild mints the SAME ids. Pass one to make
    * the output deterministic (replay, tests). A host that passes one MUST keep
    * it unique per invoke within a fold. Ids taken from the wire
-   * (`turn_<response.id>`, `turn_resume_<callId>`) are unaffected. This mirrors
+   * (`turn_<response.id>`) are unaffected. This mirrors
    * the vercel facet's e900d03.
    */
   invokeId?: string;
@@ -2626,7 +2515,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   const askedApprovals = new Map<string, string>();
   // Every ask of this run by its id, and the open ones that the host reported.
   const askIds = new Set<string>();
-  const askedFor = new Map<string, string>(); // what the stream asked for under each of them
+  const askedFor = new Map<string, string>(); // what the stream asked for, by the call and its pause
+  /** The provider's id of the newest reply: the pause in which a request stands. The SDK's saved run has the same one. */
+  let replyId: unknown;
   const refusedCalls = new Set<string>(); // reported by the host, until their result comes
   let hostAsks: AgPausedAsk[] = [];
   const warnings = new Map<string, unknown>(); // by the id of a call: what OpenAI warned of
@@ -3035,7 +2926,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     for (const tid of stashedCloseByTurn.keys()) {
       for (const callId of pendingToolsByTurn.get(tid) ?? []) {
         const askId = askedApprovals.get(callId);
-        if (askId !== undefined) asks.push({ askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningText(warnings.get(callId))) });
+        if (askId === undefined) continue;
+        // What the app has asked itself stays as it asked it: its kind, its words and its form.
+        asks.push(hostAsks.find((ask) => ask.askId === askId) ?? { askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningText(warnings.get(callId))) });
       }
     }
     return [...asks, ...hostAsks.filter(({ askId }) => !asks.some((ask) => ask.askId === askId))];
@@ -3114,7 +3007,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const own = publicAsk(parsed.data);
     const ask: AgPausedAsk = own.toolCallId === undefined ? own : { ...own, ...withWarning(own.message, warningText(warnings.get(own.toolCallId))) };
     const isOver = ask.toolCallId !== undefined && hasLanded(ask.toolCallId);
-    if (askIds.has(ask.askId) || isOver || stopped || a.hasFailed) return notAsked("unplaced");
+    // An app that makes the id by hand, as earlier versions told it: the stream has asked for this call under its full id.
+    const isShown = ask.toolCallId !== undefined && ask.askId === `approval_${ask.toolCallId}` && askedApprovals.has(ask.toolCallId);
+    if (askIds.has(ask.askId) || isShown || isOver || stopped || a.hasFailed) return notAsked("unplaced");
     askIds.add(ask.askId);
     const isOfRun = ask.duringRun === true && (isOwnTurn || a.openRun === undefined) && a.turns === ownTurns;
     if (isOfRun) closeOwnTurn();
@@ -3204,27 +3099,27 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * resumed stream's LEADING event (the live approval-resume capture,
    * 2026-09-24: after `RunState.fromString` + approve/reject, the approved or
    * rejected call's `tool_output` arrives before any `response.created`). Open a
-   * turn for it — `turn_resume_<callId>`: deterministic, and never a leg-1
-   * `turn_resp_*` id (INV-XINV) — and land the result as its OWN role:"tool"
-   * message (`messageId: "<callId>:result"`). The resumed model response then
+   * turn for it — `turn_resume_<stem>_<callId>`: the stem is the invoke's own, so two resumed invokes of
+   * one conversation have their own, and it is never a leg-1 `turn_resp_*` id (INV-XINV) — and land the result as its OWN role:"tool"
+   * message (`messageId: "<turnId>:<callId>:result"`). The resumed model response then
    * opens its assistant message in this same turn (`ensureResponseOpen`) and its
    * response.completed closes it. Returns the toolDone fields, or `undefined`
    * when the result joins a known round or an open response (unchanged).
    */
   function openTurnForLeadingResult(callId: string): { turnId: string; messageId: string } | undefined {
     if (turnId === undefined) {
-      const opened = `turn_resume_${callId}`;
+      const opened = `turn_resume_${invokeStem}_${callId}`;
       turnId = opened;
       lastTopLevelTurnId = opened;
       a.openTurn(opened, threadId);
-      return { turnId: opened, messageId: `${callId}:result` };
+      return { turnId: opened, messageId: `${opened}:${callId}:result` };
     }
     // Approve-all (pinned 2026-09-24): the resuming invoke can
     // replay SEVERAL results before its response. While the resume turn is
     // open with no assistant message yet (turnId set, msgId unset — a state
     // only this helper creates), each further result joins THAT turn as its
     // own role:"tool" message; no second turn opens.
-    if (msgId === undefined) return { turnId, messageId: `${callId}:result` };
+    if (msgId === undefined) return { turnId, messageId: `${turnId}:${callId}:result` };
     return undefined;
   }
 
@@ -3232,7 +3127,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * The owner of a tool result whose call has no `tool.start` in this invoke
    * (SPEC §5.0 INV-XINV): the leading-result turn when no response is open
    * (`openTurnForLeadingResult`), else the open turn, with the result in its
-   * own role:"tool" message, `"<callId>:result"`, the id the leading arm
+   * own role:"tool" message, `"<turnId>:<callId>:result"`, the id the leading arm
    * derives. A result carrying no `messageId` would land inside the open
    * assistant message. Undefined only while no turn is open, which
    * `openTurnForLeadingResult` never leaves.
@@ -3240,7 +3135,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   function unmatchedResultOwner(callId: string): { turnId: string; messageId: string } | undefined {
     const leading = openTurnForLeadingResult(callId);
     if (leading !== undefined) return leading;
-    return turnId !== undefined ? { turnId, messageId: `${callId}:result` } : undefined;
+    return turnId !== undefined ? { turnId, messageId: `${turnId}:${callId}:result` } : undefined;
   }
 
   /** The misalignment notice (SPEC §13.10, §8.0 item 33; see the `response.failed` arm). */
@@ -3309,6 +3204,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   /** Drive the engine from one verbatim openai-node Responses event (snake_case). */
   function driveRawResponsesEvent(ev: OpenAIRawResponsesEvent): void {
     const reply: unknown = isJsonObject(ev) ? ev.response : undefined;
+    if (translated === undefined && isJsonObject(reply) && typeof reply.id === "string") replyId = reply.id;
     for (const item of [isJsonObject(ev) ? ev.item : undefined, ...(isJsonObject(reply) && Array.isArray(reply.output) ? reply.output : [])]) noteHostedFailure(item);
     switch (ev.type) {
       case "response.created": {
@@ -3316,6 +3212,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // response before it, never to this one; so does its refusal text.
         pendingRefusal = false;
         refusalTextEmitted = false;
+        releaseNotRun();
         // A round still waiting only on listed built-in calls whose run-item
         // never streamed is released before this response's turn opens (see
         // "Built-in round attach").
@@ -3450,8 +3347,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // no-op'd here — their lifecycle is handled elsewhere.
         if (ev.item.type === "function_call" && ev.item.call_id !== undefined && ev.item.name !== undefined) {
           const fcId = ev.item.id;
-          const callId = ev.item.call_id;
           ensureResponseOpen();
+          if (isListedAgain(fcId, ev.item.call_id)) return;
+          const callId = ownCallId(ev.item.call_id);
           // Record the fc_→call_id correlation (the raw argument events carry only
           // the fc_ item id, not the call_id; this mapping allows recovery).
           instanceCallIdByItemId.set(fcId, callId);
@@ -3573,6 +3471,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // The built-in calls (and, with them, the messages) this response
         // lists, whose run-items land after this event (see "Built-in round
         // attach").
+        noteSearches(ev.response.output);
         const listing = { builtins: terminalBuiltinItems(ev.response.output), messageIds: terminalMessageIds(ev.response.output) };
         // `status` is OPTIONAL upstream and its enum is OPEN ("clients must
         // accept additional values"), so it is read through `unknown` + a typeof
@@ -3905,17 +3804,18 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return true;
   }
 
-  const namedFiles = new Set<string>();
-  /** Each file that a reply cites, once for each turn: the turn's record keeps it (`sources`). */
-  function nameFiles(annotations: readonly JsonValue[]): void {
-    const tid = turnId ?? lastTopLevelTurnId;
-    for (const file of tid === undefined ? [] : annotations.flatMap((part) => citedFile(part) ?? [])) {
-      const key = JSON.stringify([a.turns, file.sourceId]);
-      if (namedFiles.has(key)) continue;
-      namedFiles.add(key);
-      a.emit({ type: "source", ...file, turnId: tid });
+  const named = new Set<string>();
+  /** Each source once for each turn: the turn's record keeps it (`sources`). */
+  function nameSources(sources: readonly { sourceId: string; source: AgSourcePayload }[], tid = turnId ?? lastTopLevelTurnId): void {
+    for (const one of tid === undefined ? [] : sources) {
+      const key = JSON.stringify([a.turns, one.sourceId]);
+      if (named.has(key)) continue;
+      named.add(key);
+      a.emit({ type: "source", ...one, turnId: tid });
     }
   }
+  /** Each file that a reply cites. */
+  const nameFiles = (annotations: readonly JsonValue[]): void => nameSources(annotations.flatMap((part) => citedFile(part) ?? []));
 
   /** The per-part body of {@link driveMessageOutputCreated} (see its doc). */
   function driveMessageParts(item: OpenAIAssistantMessageItem, refused: string | undefined): void {
@@ -4303,6 +4203,63 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     else landedBuiltins.add(fields.toolCallId);
     hostAsks = hostAsks.filter(({ toolCallId }) => toolCallId !== fields.toolCallId);
     a.toolDone(fields);
+  }
+
+  /** The function calls that the open reply has listed, by their item's id: the same item once more is no new call. */
+  let listedCalls: { messageId: string | undefined; ids: Set<string> } = { messageId: undefined, ids: new Set() };
+  function isListedAgain(itemId: string, callId: string): boolean {
+    if (listedCalls.messageId !== msgId) listedCalls = { messageId: msgId, ids: new Set() };
+    const key = JSON.stringify([itemId ?? null, callId]);
+    if (listedCalls.ids.has(key)) return true;
+    listedCalls.ids.add(key);
+    return false;
+  }
+
+  /** Calls with an id of their own that no run-item has named, each with the reply that asks for it. The SDK passes over most of them. */
+  const notRun = new Map<string, string>();
+  /** The provider's id of each call that has one of its own here. */
+  const nativeCallIds = new Map<string, string>();
+  /** For a provider's id that came again: the call that the run-items with it mean now. */
+  const meantBy = new Map<string, string>();
+  let ownCallIds = 0;
+  /** The id of a call in this run: the provider's own, or one from the reply's message where the run has that already. */
+  function ownCallId(native: string): string {
+    if (translated !== undefined || !usedCallIds.has(native)) return native;
+    const own = unusedCallId(`${msgId ?? invokeStem}_fc${++ownCallIds}`);
+    nativeCallIds.set(own, native);
+    if (turnId !== undefined) notRun.set(own, turnId);
+    return own;
+  }
+
+  /** A run-item whose call has an id of its own, with that id. The SDK names a call's id again after the call's result only
+   *  where it runs another call. */
+  function withOwnCallId(native: { readonly [k: string]: JsonValue }): JsonValue {
+    const { item, name: kind } = native;
+    if (!isJsonObject(item) || !isJsonObject(item.rawItem)) return { ...native };
+    const { rawItem } = item;
+    const { callId } = rawItem;
+    if (typeof callId !== "string" || callId.length === 0) return { ...native };
+    let meant = meantBy.get(callId) ?? callId;
+    if (hasLanded(meant)) {
+      const next = [...notRun.keys()].find((own) => nativeCallIds.get(own) === callId);
+      // A built-in call is known from its run-item alone.
+      const isNewBuiltin = next === undefined && kind === "tool_called" && rawItem.type !== "function_call" && !(typeof rawItem.id === "string" && seenBuiltinItemIds.has(rawItem.id));
+      if (isNewBuiltin) usedCallIds.set(callId, true);
+      meant = next ?? (isNewBuiltin ? ownCallId(callId) : meant);
+      meantBy.set(callId, meant);
+    }
+    notRun.delete(meant);
+    return meant === callId ? { ...native } : { ...native, item: { ...item, rawItem: { ...rawItem, callId: meant } } };
+  }
+
+  /** The run has gone on: nothing waits any more for a call that the SDK has passed over. */
+  function releaseNotRun(): void {
+    const calls = [...notRun];
+    notRun.clear();
+    for (const [callId, tid] of calls) {
+      awaitingRunItem.delete(callId);
+      drainPendingTool(callId, tid);
+    }
   }
 
   function resolvePendingTurnId(callId: string): string | undefined {
@@ -4756,6 +4713,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const action = pd?.action;
     if (isJsonObject(action) && Array.isArray(action.sources)) {
       content.push({ type: "data", name: "web_search_sources", data: onlyKnown("web_search_sources", JsonValue.parse(action.sources)) });
+      nameSources(action.sources.flatMap((part) => searchedPage(part) ?? []));
     }
     const tools = pd?.tools;
     if (carry.carryToolList && rawItem.name === "mcp_list_tools" && Array.isArray(tools)) {
@@ -4896,7 +4854,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const approvedBy = typeof approvalRequestId === "string" && approvalRequestId.length > 0 ? approvalRequestId : undefined;
     // What OpenAI warns of before a computer action: the person who is asked should read it.
     noteWarning(toolCallId, rawItem);
-    const warned = warnings.get(toolCallId);
+    const warned = rawItem.type === "computer_call" ? warnings.get(toolCallId) : undefined;
     const checks = Array.isArray(warned) ? carriedToolConfig(warned.filter(isJsonObject)) : [];
     const pendingSafetyChecks = Array.isArray(checks) && checks.length > 0 ? withCleanMessages(onlyKnown("acknowledgedSafetyChecks", checks)) : undefined;
     if (warned !== undefined && !(Array.isArray(warned) && warned.every(isJsonObject))) unread("part", "malformed", "pending_safety_checks", null);
@@ -4956,21 +4914,18 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     if (ownerMsgId === undefined) return; // unreachable post-ensure; satisfies narrowing
     if (!announced.has(toolCallId)) startHosted(rawItem, mcpKind, toolCallId, ownerMsgId);
     if (finished.has(toolCallId)) return drainListedBuiltin(key);
+    const action = actionOf(rawItem);
     const input: JsonValue =
-      rawItem.type === "shell_call"
-        ? onlyKnown("shell_action", carriedToolConfig(rawItem.action))
-        : rawItem.type === "apply_patch_call"
-          ? onlyKnown("patch_operation", carriedToolConfig(rawItem.operation))
-          : rawItem.type === "computer_call"
-            ? onlyKnown(Array.isArray(rawItem.actions) ? "computer_actions" : "computer_action", carriedToolConfig(rawItem.actions ?? rawItem.action ?? {}))
-            : rawItem.type === "program"
-              ? // The call's whole wire payload, verbatim (the shell/apply-patch
-                // precedent): `code` is the model-authored program source.
-                {
-                  ...(rawItem.code !== undefined ? { code: rawItem.code } : {}),
-                  ...(rawItem.fingerprint !== undefined ? { fingerprint: rawItem.fingerprint } : {}),
-                }
-              : hostedInput(rawItem);
+      action !== undefined
+        ? onlyKnown(action.kind, action.value)
+        : rawItem.type === "program"
+          ? // The call's whole wire payload, verbatim (the shell/apply-patch
+            // precedent): `code` is the model-authored program source.
+            {
+              ...(rawItem.code !== undefined ? { code: rawItem.code } : {}),
+              ...(rawItem.fingerprint !== undefined ? { fingerprint: rawItem.fingerprint } : {}),
+            }
+          : rawItem.type === "hosted_tool_call" ? hostedInput(rawItem) : {};
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
     if (rawItem.type === "hosted_tool_call" && mcpKind === "mcp_approval_request") {
@@ -5022,6 +4977,44 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return undefined;
   }
 
+  type SearchItem = OpenAIToolSearchCallItem | OpenAIToolSearchOutputItem;
+  const hasSearchCallId = (item: SearchItem): boolean => resolveToolSearchCallId({ ...item, id: undefined }) !== undefined;
+  /** The SDK keeps where a search ran in `providerData`. */
+  const ranAtOpenai = (item: SearchItem): boolean => (item.execution ?? item.providerData?.execution) === "server";
+
+  /** The result's item id -> the search's, and those searches. See {@link noteSearches}. */
+  const searchByResult = new Map<string, string>();
+  const pairedSearches = new Set<string>();
+  const unclearResults = new Set<string>();
+
+  /**
+   * OpenAI's own search has no call id (`call_id: null`). Its call and its result have an `id` each, the two differ, and the
+   * SDK pairs them nowhere. The finished reply lists a result after its search. So a result belongs to the search before it, if
+   * only one is there that has none yet. With two, nothing says which, also not for the results after it, and none is guessed.
+   * One with no search before it is no search's.
+   */
+  function noteSearches(output: unknown): void {
+    let open: string[] = [];
+    let isUnclear = false;
+    for (const item of Array.isArray(output) ? output : []) {
+      if (!isJsonObject(item) || (item.type !== "tool_search_call" && item.type !== "tool_search_output")) continue;
+      const { id, call_id: callId } = item;
+      if (typeof id !== "string" || id === "" || (typeof callId === "string" && callId !== "")) continue;
+      if (item.type === "tool_search_call") {
+        open.push(id);
+        continue;
+      }
+      isUnclear ||= open.length > 1;
+      const [search] = open;
+      if (isUnclear || search === undefined) unclearResults.add(id);
+      else {
+        searchByResult.set(id, search);
+        pairedSearches.add(search);
+      }
+      open = [];
+    }
+  }
+
   /**
    * Map a `tool_search_called` run-item (fixture-drift ratchet disposition,
    * 2026-07-03 — the manifest's four `tool_search_*` entries flip from
@@ -5064,14 +5057,24 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // The item says where it ran — only `execution:"server"` is the
       // provider's (SPEC:496); "client" (the SDK's own loader / a custom
       // execute()) and absent leave the key off.
-      ...(rawItem.execution === "server" ? { providerExecuted: true } : {}),
+      ...(ranAtOpenai(rawItem) ? { providerExecuted: true } : {}),
       messageId: ownerMsgId,
     });
     const input: JsonValue = JsonValue.parse(rawItem.arguments ?? {});
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
-    registerPendingToolFor(ownerTurnId, toolCallId);
+    // No turn waits for a result that couldn't be told to be this search's.
+    if (hasSearchCallId(rawItem) || !ranAtOpenai(rawItem) || pairedSearches.has(toolCallId)) registerPendingToolFor(ownerTurnId, toolCallId);
+    else if (ownerTurnId !== undefined) turnIdByToolCallId.set(toolCallId, ownerTurnId);
     drainListedBuiltin(rawItem.id);
+  }
+
+  /** The search that a result belongs to, if anything says it. */
+  function searchOf(rawItem: OpenAIToolSearchOutputItem): string | undefined {
+    if (hasSearchCallId(rawItem)) return resolveToolSearchCallId(rawItem);
+    const { id } = rawItem;
+    if (id !== undefined && unclearResults.has(id)) return undefined;
+    return (id !== undefined ? searchByResult.get(id) : undefined) ?? resolveToolSearchCallId(rawItem);
   }
 
   /**
@@ -5092,7 +5095,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * `outcome:"ok"`.
    */
   function driveToolSearchOutput(rawItem: OpenAIToolSearchOutputItem): void {
-    const toolCallId = resolveToolSearchCallId(rawItem);
+    const toolCallId = searchOf(rawItem);
     if (toolCallId === undefined) {
       unread("part", "unplaced", "tool_search_output", rawItem);
       return;
@@ -5242,6 +5245,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // Widened reference for the switch's `default` arm — see OpenAIRunItemEvent's
       // docstring (Task 3, audit M48).
       const runItemEvent: OpenAIRunItemEvent = event;
+      // The SDK names the agent that begins only on its items, which come after its first message has opened. A name
+      // that is known stays: an item of the earlier agent can come after a handoff.
+      if (speaker === undefined) {
+        const own: unknown = Reflect.get(event.item, "agent");
+        const name: unknown = typeof own === "object" && own !== null ? Reflect.get(own, "name") : undefined;
+        if (typeof name === "string" && name !== "") speaker = name;
+      }
       // The SDK repeats the words of a refused computer call in the very next run item.
       const refused = refusalWords;
       refusalWords = undefined;
@@ -5413,6 +5423,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             // §"Spike Findings"). Caller provenance (0.14.0) rides that same
             // authoritative raw item (verbatim openai-node ≥6.46 wire), so
             // ignoring the wrapper copy here loses nothing.
+            // A question that the app asks before the SDK does has to say it too.
+            if (typeof rawItem.callId === "string") noteWarning(rawItem.callId, rawItem);
             return;
           }
           // The 2026-07-03 SDK-bump adaptation: Shell / Apply-Patch / Hosted-tool /
@@ -5471,7 +5483,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // invoke streams step items without the raw model stream
           // (resumeAcceptedModelResponse), so the transfer can be the first thing
           // seen. Open the resumed invoke's own turn here, the same
-          // `turn_resume_<callId>` its transfer result would otherwise open at
+          // `turn_resume_<stem>_<callId>` its transfer result would otherwise open at
           // handoff_occurred, so the bracket's parent is a real turn carrying the
           // host thread (SPEC §1.2: a nested turn's parentTurnId points at the
           // enclosing turn; Partition root: nested turns included). The label is
@@ -5558,10 +5570,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           return;
         }
         case "tool_approval_requested": {
-          // A human-in-the-loop approval gate on a pending tool call. `askId`
-          // mirrors the `approval_${callId}` convention of the google-adk
-          // facet's `requestedToolConfirmations` arm for the same
-          // `kind:"approval"` semantics. The gated call stays pending, so a
+          // A human-in-the-loop approval gate on a pending tool call. Its `askId`
+          // is the converter's, too ({@link askIdFor}). The gated call stays pending, so a
           // round the stream leaves waiting on it flushes paused naming this
           // ask (INV-FLUSH (2)).
           const item = event.item.rawItem;
@@ -5579,13 +5589,18 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
             return;
           }
           noteWarning(gatedId, item);
-          const askId = `approval_${gatedId}`;
+          // One that the app has reported already, under an id that it made by hand, stays as it is.
+          // The converter knows a call by the provider's id only.
+          const nativeCallId = nativeCallIds.get(gatedId) ?? gatedId;
+          const byHand = `approval_${nativeCallId}`;
+          const askId = askIds.has(byHand) ? byHand : askIdFor(nativeCallId, item, replyId);
           const own = JsonValue.parse(item);
           const wants = isJsonObject(own) ? JSON.stringify(["type", "name", "arguments", "action", "actions", "operation", "providerData"].map((k) => own[k])) : "";
-          const before = askedFor.get(askId);
-          // A second, different request under a used id: nobody can answer it by itself, so nobody is asked.
+          const place = JSON.stringify([gatedId, replyId ?? null]);
+          const before = askedFor.get(place);
+          // A second, different request under one call's id in one pause: nobody can answer it by itself, so nobody is asked.
           if (before !== undefined && before !== wants) return unread("event", "unplaced", event.name, event);
-          askedFor.set(askId, wants);
+          askedFor.set(place, wants);
           const asked = toolOfRequest(item);
           if (asked !== undefined) askedTools.set(gatedId, asked);
           askedApprovals.set(gatedId, askId);
@@ -5714,6 +5729,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     if (responsesCut && msgId !== undefined) closeResponse();
     responsesCut = false;
     translated = { id: `${invokeStem}_r${++translatedReplies}`, text: "" };
+    replyId = undefined;
     liveThinking = [];
     begunThinking = [];
     runItemIds = { message: [], reasoning: [] };
@@ -5801,6 +5817,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         // A provider can send no call id (the SDK then has "") or repeat one. Two
         // calls with one id break the fold, so the second gets an id of its own.
         const callId = item.callId.length === 0 || usedCallIds.has(item.callId) ? unusedCallId(id) : item.callId;
+        if (item.callId.length > 0 && callId !== item.callId) {
+          nativeCallIds.set(callId, item.callId);
+          if (turnId !== undefined) notRun.set(callId, turnId);
+        }
         translatedCalls.push({ native: item.callId, id: callId, name: item.name, args, reply: translatedReplies, seen: new Set() });
         driveRawResponsesEvent({ type: "response.output_item.added", item: { id, type: "function_call", call_id: callId, name: item.name } });
         driveRawResponsesEvent({ type: "response.function_call_arguments.done", item_id: id, arguments: args });
@@ -5835,6 +5855,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     finishUnknown = false;
     translated = undefined;
     if (typeof done.id === "string") translatedNativeIds.add(done.id);
+    replyId = done.id;
     resetRound();
   }
 
@@ -5902,6 +5923,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       return resumed ? { ...native, item: { ...item, rawItem: { ...rawItem, callId } } } : { ...native };
     }
     call.seen.add(kind);
+    notRun.delete(call.id);
     if (done(call)) translatedCalls.splice(translatedCalls.indexOf(call), 1); // never looked for again
     return { ...native, item: { ...item, rawItem: { ...rawItem, callId: call.id } } };
   }
@@ -5963,7 +5985,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       translated = undefined; // the error closes the open turn
       resetRound();
     }
-    if (native.type === "run_item_stream_event") return withMintedId(native);
+    if (native.type === "run_item_stream_event") {
+      const named = withMintedId(native);
+      return isJsonObject(named) ? withOwnCallId(named) : named;
+    }
     if (data?.type === "response_started") {
       lateResponses = false;
       responsesCut = roundIsResponses;
@@ -6062,6 +6087,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       }
       if (report !== undefined && report.type !== "__host_cancelled__" && stopped) return [];
       if (report?.type === HOST_COMPLETE) {
+        releaseNotRun();
         completeRun(report.result);
         return a.drain();
       }

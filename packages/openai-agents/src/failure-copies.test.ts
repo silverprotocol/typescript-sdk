@@ -62,6 +62,25 @@ describe("where a copy is looked for", () => {
     const [done] = run([...before, ...reply("r2", call), result({}, { output: [{ type: "new", say: WORDS, keep: "fine" }] })]).filter((e) => e.type === "tool.done");
     expect(done).toMatchObject({ content: [{ type: "provider-raw", raw: { type: "new", say: WORDS, keep: "fine" } }] });
   });
+  it("not in what a tool gave after its call was given up, but in what stands beside it", () => {
+    const transfer: Json = { type: "function_call", id: "f2", call_id: "t", name: "transfer_to_B", arguments: "{}", status: "completed" };
+    const sdk = ({ call_id, ...one }: Json): Json => ({ ...one, callId: call_id! });
+    const agents = { sourceAgent: { name: "A" }, targetAgent: { name: "B" } };
+    const starts = [call, transfer].map((one, output_index) => raw({ type: "response.output_item.added", output_index, item: { ...one, arguments: "" } }));
+    const [created, completed] = reply("r2", call, transfer);
+    // The SDK never says that it runs `pay`: the handoff ends its turn.
+    const late = (output: JsonValue): JsonValue[] => [
+      ...before, created!, ...starts, completed!, item("handoff_requested", sdk(transfer)),
+      item("handoff_occurred", { type: "function_call_result", callId: "t", name: "transfer_to_B", status: "completed", output: "ok" }, agents),
+      result({}, { output, caller: { type: "program", callerId: WORDS } }), later("What the tool threw."),
+    ];
+    const dropped = (output: JsonValue) => run(late(output), { carryOriginal: true }).filter((e) => e.type === "ext.openai.dropped-call" && Reflect.has(e, "result"));
+    expect(dropped(WORDS)).toMatchObject([{ result: { output: WORDS, caller: { type: "program", callerId: REQUEST_FAILED } } }]);
+    expect(dropped([{ type: "new", say: [WORDS] }])).toMatchObject([{ result: { output: [{ type: "new", say: [WORDS] }] } }]);
+    const sentence = { type: "text", text: "An error occurred while running the tool. Please try again. Error: Error: What the tool threw." };
+    expect(dropped(sentence)).toMatchObject([{ result: { output: { text: TOOL_FAILED } } }]);
+    expect(JSON.stringify(run(late(sentence), { carryOriginal: true }))).not.toContain("What the tool threw");
+  });
   it("not in the texts and data of a tool, nor in what the model writes", () => {
     const text = { type: "message", id: "m", role: "assistant", content: [{ type: "output_text", text: WORDS }] };
     const events = run([...before, ...reply("r2", call), result({ customData: { structuredContent: { say: WORDS } } }, { output: WORDS }), raw({ type: "response.created", response: { id: "r3" } }), raw({ type: "response.output_text.delta", item_id: "m", delta: WORDS }), raw({ type: "response.completed", response: { id: "r3", status: "completed", output: [text] } })]);
@@ -88,8 +107,9 @@ describe("which texts make copies", () => {
   it.each(["q".repeat(25), "db.internal:5432", "https://ann:fake@host.example/x", "/srv/app/pay.ts", "name=fake", "ann@host.example", "a.b", "two words"])("any other: %s", (words) => expect(note(words)).not.toBe(words));
   it("a known form of a key does, however short", () => {
     const said = new ReplacedTexts();
-    said.add("AKIAIOSFODNN7EXAMPLE");
-    expect(withoutCopies({ type: "tool.done", seq: 0, toolCallId: "c", content: [], outcome: "ok", _meta: { a: "AKIAIOSFODNN7EXAMPLE" } }, said)).toMatchObject({ _meta: { a: REQUEST_FAILED } });
+    const key = `AKIA${"IOSFODNN7EXAMPLE"}`;
+    said.add(key);
+    expect(withoutCopies({ type: "tool.done", seq: 0, toolCallId: "c", content: [], outcome: "ok", _meta: { a: key } }, said)).toMatchObject({ _meta: { a: REQUEST_FAILED } });
   });
   it("what a tool threw does, without the SDK's sentence and with its name", () => {
     for (const words of [WORDS, `Error: ${WORDS}`]) expect(JSON.stringify(run([...reply("r1", call), thrown(WORDS), later(words)], { carryOriginal: true }))).not.toContain(WORDS);

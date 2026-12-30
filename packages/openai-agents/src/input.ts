@@ -29,6 +29,8 @@ import {
   usesGrantModes,
 } from "@silverprotocol/core";
 import { bring, type Brought, canBring, hasNo, hasYes, keepsItsYes, kindOf, messageOfNo, toolNameOf, toolOfRequest } from "./input-tools.js";
+import { parseVendorJson } from "./vendor-json.js";
+import { askedArguments, askIdFor, replyOf } from "./ask-id.js";
 import { asReason, asResult, askIdIn, isRefusal, markFor, PLAIN_NO, UNKNOWN_RESULT_TEXT } from "./server-words.js";
 import { warningsOn, warningText, withWarning } from "./warnings.js";
 
@@ -64,10 +66,24 @@ export interface OpenaiRunSettings {
   };
 }
 
-/** What the app decides, not the sender.
+/** What the app decides, not the sender. The settings of a run are closed: a sender can set only what stands here.
  * @beta
  */
 export interface OpenaiInputSetup {
+  /** The models a sender may choose. Left out, none. */
+  models?: readonly string[];
+  /** How hard the model may think, if a sender may choose. Left out, none. A sender turns thinking off only with `"none"` in it. */
+  efforts?: readonly OpenaiReasoningEffort[];
+  /** `true` if a sender may set the temperature. */
+  temperature?: boolean;
+  /** `true` if a sender may set `topP`. */
+  topP?: boolean;
+  /** The most tokens a sender may allow for a reply. A higher number is left out, not cut down. Left out, none. */
+  maxTokens?: number;
+  /** `true` if a sender may choose between `auto`, `none` and `required`. This doesn't allow it to name a tool. */
+  toolChoice?: boolean;
+  /** The tools that a sender may name, so that the model has to call this one. Left out, none. */
+  toolChoiceNames?: readonly string[];
   /**
    * Whether this sender may use this link or file id. OpenAI's servers fetch a link, and a file id can
    * name another person's file in your account. Without it, both are left out.
@@ -79,6 +95,15 @@ export interface OpenaiInputSetup {
    * `granted`.
    */
   grantModes?: boolean;
+}
+
+/** The agent that a run starts with, as far as it is used here: what it sets itself wins over the runner's settings.
+ * @beta
+ */
+export interface OpenaiAgentSettings {
+  readonly model?: unknown;
+  readonly modelSettings?: object;
+  hasExplicitModelSettings?(): boolean;
 }
 
 /** An input for `answers()`: give the client's input whole.
@@ -122,10 +147,9 @@ export interface OpenaiStop {
   push: { type: "__host_cancelled__" };
 }
 
-const SUPPORT: AgInputSupport = Object.freeze({
+const SUPPORT: Omit<AgInputSupport, "settings"> = Object.freeze({
   kinds: Object.freeze(["start", "send", "interject", "stop"]),
   members: Object.freeze(["messages", "answers", "results", "run"]),
-  settings: Object.freeze(["model", "temperature", "topP", "maxTokens", "toolChoice", "reasoning"]),
   editedInput: true, // for a tool made with `editable()`
   messageBesideAnswers: true,
   messageEndsAsk: false,
@@ -195,6 +219,24 @@ function requestId(rawItem: unknown): string {
   return typeof id === "string" ? id : "";
 }
 
+/** The call of a request, for the app's server: its name as the card has it, and what the model wrote for it. */
+function callOf(rawItem: unknown): AgPendingAsk["toolCall"] {
+  const tool = toolOfRequest(rawItem);
+  if (tool === undefined) return undefined;
+  // Text for a function and for a tool of an MCP server. A shell, patch or computer call has an action, given as its card has it.
+  const own = member(rawItem, "arguments") ?? member(member(rawItem, "providerData"), "arguments");
+  const wrote = typeof own === "string" ? own : askedArguments(rawItem);
+  if (wrote === null) return tool;
+  if (typeof wrote !== "string") return { ...tool, input: wrote };
+  if (wrote === "") return { ...tool, input: {} };
+  try {
+    const read = parseVendorJson(wrote);
+    return read.capped ? tool : { ...tool, input: read.value };
+  } catch {
+    return tool;
+  }
+}
+
 type Request = { item: { readonly rawItem: unknown }; toolCallId: string; type: unknown; arguments: string; open: AgPendingAsk };
 
 /** What a question says that is asked again: core's words. The SDK's state keeps only its id, so they are made anew. */
@@ -216,23 +258,27 @@ function readRequests(pause: Pick<OpenaiPause, "getInterruptions">): Request[] {
     for (let n = 2; keys.has(key); n++) key = `${newAskId ?? toolCallId}#${n}`;
     keys.add(key);
     const args = member(item.rawItem, "arguments");
-    const ask: AgPausedAsk = { askId: newAskId ?? `approval_${toolCallId}`, kind: "approval", toolCallId, ...withWarning(newAskId !== undefined ? wordsAgain(toolNameOf(item)) : undefined, warningText(warningsOn(item.rawItem))) };
+    const ask: AgPausedAsk = { askId: newAskId ?? (toolCallId === "" ? "approval_" : askIdFor(toolCallId, item.rawItem, replyOf(pause, item.rawItem))), kind: "approval", toolCallId, ...withWarning(newAskId !== undefined ? wordsAgain(toolNameOf(item)) : undefined, warningText(warningsOn(item.rawItem))) };
+    const toolCall = callOf(item.rawItem);
     return [{
       item,
       toolCallId,
       type: member(item.rawItem, "type"),
       arguments: typeof args === "string" ? args : "",
-      open: { ask, key, ...(kindOf(item)?.of === "client" ? { runBy: "client" as const } : {}), ...(hasYes(pause, item) ? { mayHaveRun: true as const } : {}) },
+      open: { ask, key, ...(toolCall !== undefined ? { toolCall } : {}), ...(kindOf(item)?.of === "client" ? { runBy: "client" as const } : {}), ...(hasYes(pause, item) ? { mayHaveRun: true as const } : {}) },
     }];
   });
 }
 
-/** A client's result as the model reads it. The SDK's own result is a text, and has no flag for a failure. */
-function clientResult(result: AgInputToolResult, path: AgInputPath, notApplied: AgInputLeftOut[]): string {
+const ONLY_TEXT = "Only a text of a client's result goes to the model.";
+
+/** A client's result as the model reads it. The SDK's own result is a text, and has no flag for a failure. `undefined`: it holds
+ *  something, and nothing of that can go to the model. As an empty text it would read as a call that went well and gave nothing. */
+function clientResult(result: AgInputToolResult, path: AgInputPath, notApplied: AgInputLeftOut[]): string | undefined {
   const leaveOut = (at: AgInputPath, reason: string): void => void notApplied.push({ path: [...path, ...at], reason });
   const texts = result.content.flatMap((block, i) => {
     if (block.type === "text") return [block.text];
-    leaveOut(["content", i], "Only a text of a client's result goes to the model.");
+    leaveOut(["content", i], ONLY_TEXT);
     return [];
   });
   for (const name of ["uiData", "sideData", "_meta", "providerMetadata", "toolMetadata", "annotations"] as const) {
@@ -243,7 +289,9 @@ function clientResult(result: AgInputToolResult, path: AgInputPath, notApplied: 
     if (result.structuredContent !== undefined) leaveOut(["structuredContent"], "The model reads the text of the result.");
     return text;
   }
-  return result.structuredContent !== undefined ? JSON.stringify(result.structuredContent) : (result.errorText ?? "");
+  if (result.structuredContent !== undefined) return JSON.stringify(result.structuredContent);
+  if (result.errorText !== undefined && result.errorText !== "") return result.errorText;
+  return result.content.some(({ type }) => type !== "text") ? undefined : "";
 }
 
 /** A result that the app has saved, as the SDK would have given it to the model. */
@@ -329,12 +377,17 @@ function readGiven(pause: OpenaiPause, all: readonly AgGiven[], host: OpenaiHost
       if (!canBring(pause)) refused.push({ path, code: "not-offered" });
       else if (result.outcome === "input_required" || result.willContinue === true) refused.push({ path, code: "not-offered" });
       else if (result.outcome === "denied") {
-        const message = clientResult(result, path, notApplied);
+        const message = clientResult(result, path, notApplied) ?? "";
         decisions.set(request, { yes: false, ...(message !== "" ? { message } : {}) });
       } else {
+        const text = clientResult(result, path, notApplied);
+        if (text === undefined) {
+          refused.push({ path: [...path, "content"], code: "not-offered", reason: ONLY_TEXT });
+          continue;
+        }
         if (result.outcome === "error" || result.isError === true) notApplied.push({ path: [...path, result.outcome === "error" ? "outcome" : "isError"], reason: "The SDK has no flag for a failure. The model reads the text." });
         decisions.set(request, { yes: true });
-        brought.set(request.toolCallId, { original: request.arguments, result: clientResult(result, path, notApplied) });
+        brought.set(request.toolCallId, { original: request.arguments, result: text });
       }
       continue;
     }
@@ -378,17 +431,41 @@ function readGiven(pause: OpenaiPause, all: readonly AgGiven[], host: OpenaiHost
     notApplied.push(...read.notApplied);
     return read.native;
   });
-  return { decisions, brought, refused, notApplied, messages, missing: [...set.missing, ...unnamed], granted: set.granted };
+  // An app may hand this list to a client, so the call and its arguments stand only in `openAsks()`, under the same key.
+  const missing = [...set.missing, ...unnamed].map(({ toolCall: _, ...open }): AgPendingAsk => open);
+  return { decisions, brought, refused, notApplied, messages, missing, granted: set.granted };
 }
 
 /** What a client gets when it is asked again. What is to be said of the earlier question goes here too. */
 const askedReport = (asks: readonly { ask: AgPausedAsk; tool?: { name: string; serverName?: string } | undefined }[]): JsonValue[] =>
   asks.map(({ ask, tool }) => JsonValue.parse({ type: HOST_ASK, ask, ...(tool !== undefined ? { toolName: tool.name, ...(tool.serverName !== undefined ? { serverName: tool.serverName } : {}) } : {}) }));
 
+const CLOSED = "The app doesn't let a sender set this, or not so high.";
+const AGENT_SETS = "The agent sets this itself.";
+/** What a sender can set at all, if the app lets it. */
+const CAN_SET: readonly string[] = ["model", "temperature", "topP", "maxTokens", "toolChoice", "reasoning"];
+/** The SDK takes any other text as a tool's name. */
+const CHOICES: readonly unknown[] = ["auto", "none", "required"];
+
+/** Which settings the agent has itself. The SDK puts them over the runner's, member by member, also one that is written as `undefined`. */
+function setByAgent(agent: OpenaiAgentSettings | undefined): (name: string) => boolean {
+  const { model } = agent ?? {};
+  // Without settings of its own an agent has the SDK's defaults there, and they give way.
+  const own = typeof agent?.hasExplicitModelSettings === "function" && !agent.hasExplicitModelSettings() ? {} : (agent?.modelSettings ?? {});
+  const thinking = member(own, "reasoning");
+  return (name) => {
+    if (name === "model") return model !== undefined && model !== null && model !== "";
+    if (name === "reasoning" && typeof thinking === "object" && thinking !== null) return Object.hasOwn(thinking, "effort");
+    return Object.hasOwn(own, name);
+  };
+}
+
 /** What {@link createOpenaiInput} gives. `answers()` gives back the SDK's own `RunState` that it was given.
  * @beta
  */
 export interface OpenaiInput extends AgInputConverter<OpenaiUserMessage, OpenaiRunSettings, OpenaiPause, OpenaiPause, OpenaiStop, OpenaiPause> {
+  /** Give the `agent` that the run starts with: then what it sets itself is named in `notApplied`, and not given to the runner. */
+  settings(run: AgRunConfig, agent?: OpenaiAgentSettings): AgConverted<OpenaiRunSettings>;
   check(pause: OpenaiPause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgAnswerCheck;
   answers<Pause extends OpenaiPause>(pause: Pause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgConverted<Pause>;
   askAgain<Pause extends OpenaiPause>(pause: Pause, keys: readonly string[]): AgConverted<Pause>;
@@ -399,7 +476,7 @@ export interface OpenaiInput extends AgInputConverter<OpenaiUserMessage, OpenaiR
  *
  * - `messages()` for `run(agent, [...history, ...native], { stream: true })`, and for
  *   `stream.state.addInput(native)` while a run goes on;
- * - `settings()` for `new Runner(native)`. Say first which of them this sender may set;
+ * - `settings()` for `new Runner(native)`: only what `setup` lets a sender set;
  * - `answers()` for a pause: it puts all answers, and a new message beside them, into the SDK's saved
  *   run. Then resume it once with `run(agent, native, { stream: true })`.
  *
@@ -411,34 +488,73 @@ export interface OpenaiInput extends AgInputConverter<OpenaiUserMessage, OpenaiR
  */
 export function createOpenaiInput(setup: OpenaiInputSetup = {}): OpenaiInput {
   const usesModes = usesGrantModes(setup);
+  const { models = [], efforts = [], toolChoiceNames = [], maxTokens } = setup;
+  const most = typeof maxTokens === "number" && Number.isInteger(maxTokens) && maxTokens > 0 ? maxTokens : 0;
+  const may = new Set([
+    ...(models.length > 0 ? ["model"] : []),
+    ...(setup.temperature === true ? ["temperature"] : []),
+    ...(setup.topP === true ? ["topP"] : []),
+    ...(most > 0 ? ["maxTokens"] : []),
+    ...(setup.toolChoice === true || toolChoiceNames.length > 0 ? ["toolChoice"] : []),
+    ...(efforts.length > 0 ? ["reasoning"] : []),
+  ]);
+  /** The choice as the SDK takes it. A tool with the name of one of the three words can't be told from the word, so it can't be named. */
+  const chosenTool = (value: unknown): string | undefined => {
+    const name = typeof value === "string" ? value : member(value, "name");
+    if (typeof name !== "string") return undefined;
+    if (CHOICES.includes(name)) return typeof value === "string" && setup.toolChoice === true ? name : undefined;
+    return toolChoiceNames.includes(name) ? name : undefined;
+  };
   return {
-    support: SUPPORT,
+    support: Object.freeze({ ...SUPPORT, settings: Object.freeze([...may]) }),
     messages(messages) {
       const { native, refused, notApplied } = readMessages(messages, setup, ["messages"]);
       if (refused.length > 0) throw new AgInputRefusedError(refused);
       return { native, notApplied, report: [], ids: (messages ?? []).map(({ id }) => ({ id })) };
     },
-    settings(given) {
+    settings(given, agent) {
       const run = given ?? {}; // an input without `run` sets nothing
-      const { model, temperature, topP, maxTokens, toolChoice, reasoning, ...others } = run;
-      const notApplied = Object.entries(others).flatMap(([member, value]): AgInputLeftOut[] => (value === undefined ? [] : [{ path: ["run", member], reason: "The app sets this on its agent." }]));
-      // The SDK has no switch for thinking of its own: off is the effort `none`, and on needs an effort.
-      const isOff = reasoning?.mode === "disabled";
-      const wanted = EFFORTS.find((known) => known === reasoning?.effort);
-      const effort = isOff ? "none" : wanted;
-      const modelSettings = {
-        ...(temperature !== undefined ? { temperature } : {}),
-        ...(topP !== undefined ? { topP } : {}),
-        ...(maxTokens !== undefined ? { maxTokens } : {}),
-        ...(toolChoice !== undefined ? { toolChoice: typeof toolChoice === "string" ? toolChoice : toolChoice.name } : {}),
-        ...(effort !== undefined ? { reasoning: { effort } } : {}),
-      };
-      for (const [member, value] of Object.entries(reasoning ?? {})) {
-        if (value === undefined || (member === "mode" && effort !== undefined) || (member === "effort" && effort !== undefined && wanted === effort)) continue;
-        const reason = member === "mode" ? "The SDK turns thinking on by an effort only: name one." : member === "effort" && isOff ? "Thinking is turned off." : "The SDK has no such setting.";
-        notApplied.push({ path: ["run", "reasoning", member], reason });
+      const isAgents = setByAgent(agent);
+      const native: OpenaiRunSettings = {};
+      const notApplied: AgInputLeftOut[] = [];
+      const leaveOut = (reason: string, ...path: string[]): void => void notApplied.push({ path: ["run", ...path], reason });
+      const set = (more: NonNullable<OpenaiRunSettings["modelSettings"]>): void => void (native.modelSettings = { ...native.modelSettings, ...more });
+      for (const [name, value] of Object.entries<unknown>(run)) {
+        if (value === undefined) continue;
+        if (!may.has(name)) {
+          leaveOut(CAN_SET.includes(name) ? CLOSED : "The app sets this on its agent.", name);
+          continue;
+        }
+        const isOff = name === "reasoning" && member(value, "mode") === "disabled";
+        const effort = name !== "reasoning" ? undefined : isOff ? "none" : member(value, "effort");
+        // The SDK has no switch for thinking of its own: off is the effort `none`, and on needs an effort.
+        if (name === "reasoning" && effort === undefined) {
+          leaveOut("The SDK turns thinking on by an effort only: name one.", name);
+          continue;
+        }
+        const choice = name === "toolChoice" ? chosenTool(value) : undefined;
+        const known = efforts.find((one) => one === effort);
+        const isAllowed =
+          (name === "model" && models.some((one) => one === value)) ||
+          ((name === "temperature" || name === "topP") && typeof value === "number" && Number.isFinite(value)) ||
+          (name === "maxTokens" && typeof value === "number" && Number.isInteger(value) && value > 0 && value <= most) ||
+          choice !== undefined ||
+          known !== undefined;
+        if (!isAllowed || isAgents(name)) {
+          leaveOut(isAllowed ? AGENT_SETS : CLOSED, name);
+          continue;
+        }
+        if (name === "model" && typeof value === "string") native.model = value;
+        else if (name === "temperature" && typeof value === "number") set({ temperature: value });
+        else if (name === "topP" && typeof value === "number") set({ topP: value });
+        else if (name === "maxTokens" && typeof value === "number") set({ maxTokens: value });
+        else if (choice !== undefined) set({ toolChoice: choice });
+        else if (known !== undefined) {
+          set({ reasoning: { effort: known } });
+          for (const [more, wish] of Object.entries(value ?? {})) if (wish !== undefined && more !== "mode" && (more !== "effort" || isOff)) leaveOut(more === "effort" ? "Thinking is turned off." : "The SDK has no such setting.", name, more);
+        }
       }
-      return { native: { ...(model !== undefined ? { model } : {}), ...(Object.keys(modelSettings).length > 0 ? { modelSettings } : {}) }, notApplied, report: [] };
+      return { native, notApplied, report: [] };
     },
     openAsks: (pause) => readRequests(pause).map(({ open }) => open),
     check(pause: OpenaiPause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgAnswerCheck {

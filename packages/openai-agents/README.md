@@ -106,7 +106,7 @@ try {
   for (const { ask } of createOpenaiInput().openAsks(stream.state)) if (!isAsked(ask.askId)) agEvents.push(...n.push({ type: OPENAI_HOST_ASK, ask }));
   // Say how it ended: the SDK's stream doesn't. A run that waits for an answer hasn't ended.
   if (stream.cancelled) agEvents.push(...n.push({ type: "__host_cancelled__" }));
-  else if (stream.interruptions.length === 0) agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
+  else if (stream.interruptions.length === 0) agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE }));
 } catch {
   // The reason of a reply that failed or was cut is on its turn already. A second report would hide it.
   if (!saidWhy()) agEvents.push(...n.push({ type: "__host_error__", code: "run_failed", message: "The run failed." }));
@@ -119,6 +119,10 @@ agEvents.push(...n.flush());         // seal anything still open
 `raw_model_stream_event`); `flush()`
 drains buffered end-of-stream state. Any async/sync iterable of those native
 events works — a live streamed run, or events you captured earlier.
+
+**Add `result: stream.finalOutput` to the report** if your agent has an `outputType` (see "The checked answer of a run"), or if the
+answer isn't the model's last message: a tool's result that ends the run, or a handler's answer that it keeps out of the history.
+Otherwise leave it out: the turn would hold the whole answer a second time.
 
 **One run is one turn.** Each reply of the model is a message in it, and a tool's result is in the
 message that called it. The turn stays open while the agent works, so a client can show it as working
@@ -140,9 +144,24 @@ framework produced the stream.
 
 Spec: [silverprotocol.io/AgJSON](https://silverprotocol.io/AgJSON) — canonical
 in [silverprotocol/AgJSON](https://github.com/silverprotocol/AgJSON); wire
-version `1.0.0-rc.10`.
+version `1.0.0-rc.11`.
 
 **Let your client check an address before it opens it:** see [Before a client opens an address](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#before-a-client-opens-an-address).
+
+### What an agent does that is used as a tool
+
+If an agent is used as a tool of another one (`agent.asTool()`), clients see its call and its final result. **What it does in between
+is in no event:** its messages, its thinking and its tool calls. The SDK gives them to your server, to the function that you set as
+`onStream` in `asTool()`. Its approvals are missing as well, but you can report them: see "When an approval is not in the stream".
+With a handoff you see all of it.
+
+### Counting tokens
+
+A turn's `usage` is the sum of its replies. **The tokens of an agent that is used as a tool are missing there,** and no event says so: the SDK's stream doesn't tell them. After a handoff they are there.
+
+If you bill or set limits by tokens, read the full number on your server from the SDK's `stream.state.usage`, once
+`await stream.completed` is through. For a run that you resumed from a saved state, that number includes the earlier part of the
+run: subtract what `state.usage` said when you loaded it. A reply that failed without a count isn't in it.
 
 ### Tools that change something
 
@@ -198,9 +217,38 @@ The SDK doesn't say which view a tool's server has declared. Say it with the opt
 ## When a tool fails
 
 **`outcome: "ok"` on the result of a function tool or a local MCP tool doesn't mean that it
-succeeded.** The SDK turns a failure into an ordinary result and doesn't mark it, so this
+succeeded, unless you do what follows.** The SDK turns a failure into an ordinary result and doesn't mark it, so by itself this
 package can't tell the two apart. That holds for a tool that throws or runs into its time
 limit, and for input that doesn't fit the tool's schema.
+
+**A function tool can show that it failed.** Give every failure one text of your own, and say of that text that it is one:
+
+```ts
+import { tool } from "@openai/agents";
+import { z } from "zod";
+
+const FAILED = "This tool call failed."; // a text that none of your tools ever returns itself
+const showsFailure = {
+  errorFunction: () => FAILED, // it threw, or its input didn't fit
+  timeoutErrorFunction: () => FAILED,
+  customDataExtractor: ({ output }: { output: unknown }) => (output === FAILED ? { isError: true } : undefined),
+};
+const mail = tool({
+  name: "send_mail",
+  description: "Sends a mail.",
+  parameters: z.object({ to: z.string(), subject: z.string() }),
+  execute: async ({ to, subject }) => sendMail(to, subject),
+  ...showsFailure,
+});
+```
+
+The call then ends with the outcome `error`.
+
+- **Choose a text that no tool can return itself:** a result equal to it counts as failed.
+- **The model reads this text too,** in place of the SDK's own.
+- **With an `errorFunction` of your own, the SDK writes the real reason into its trace.** The run setting
+  `traceIncludeSensitiveData: false` keeps it out.
+- **Arguments that are no JSON at all still end with `ok`:** the SDK then asks neither of the functions.
 
 **A tool of your own MCP server can show that it failed.** Return `isError` from the server's
 `customDataExtractor`, beside `structuredContent` and `_meta` if you return those. The call then ends with the outcome
@@ -225,7 +273,7 @@ result has `ok`, and a shell or patch call's `error`. Your server knows. Push
 `{ type: OPENAI_HOST_DENIED, toolCallId }` before the result comes, and the call closes as `denied`.
 A tool guardrail knows the id as `toolCall.callId`.
 
-If a client has to know, let the tool catch its own errors and return a result that says so,
+If a client has to know why a tool failed, let the tool catch its own errors and return a result that says so,
 for example `{ ok: false, reason: "…" }`.
 
 What a client reads about a tool that throws is in "What a client reads about a failure".
@@ -350,14 +398,9 @@ What differs from the Responses API:
 - **An approval of a call that got its own id is not completed by the next run.** That run
   knows only the provider's id. The paused call keeps its ask and gets no result. The
   result arrives as a tool message of its own, or, when the provider's id was used by an
-  earlier call, under that call. When an approval with the same provider id is resumed a
-  second time in a conversation, on any model, `reduce()` stops and asks for a snapshot.
-  Two such calls in one reply do that at the first resume.
-  So call ids must be unique in a conversation for approvals to work. Current SDK versions
-  reject an empty one, and most ids repeated within a run.
+  earlier call, under that call.
 - **A call the SDK skips** because it repeats an earlier one exactly (same id, tool and
-  arguments) shows as a call with no result. Without your word on the end of the run, its turn
-  closes as `aborted`.
+  arguments) shows as a call with no result. The run goes on, and its turn ends as if the call weren't there.
 - **`providerData` on these items is not carried,** apart from encrypted reasoning and the
   annotations of a text.
   It can hold a signature the provider wants back on the next request, so continue a
@@ -450,8 +493,8 @@ client refuses the whole result of a server that sends one.
 **Some kinds leave no notice, because this package knows them and leaves them out.** They are in
 `OPENAI_NOT_CARRIED`, which this package exports; so are the raw parts of an AI SDK model and the chunks of a Chat Completions
 model, whose content the SDK sends in its own events. What they hold comes with another event. Two are
-different: **audio** and **the input of a custom tool call** are not passed on, and nothing in
-our stream says so. Read them from the SDK's events.
+different: **audio** and **the input of a custom tool call** are not passed on. The finished call, and a message with audio in it, leave a
+notice; the pieces that stream before leave none. Read them from the SDK's events.
 
 **One value is left out of an event that is read, without a notice:** the probabilities of a text's
 tokens (`logprobs`), which the API sends if you ask for them. Read them from the SDK's events.
@@ -520,7 +563,7 @@ const n = createOpenaiNormalizer({ carryErrorText: true });
   run, in what this package passes on without reading it. That is `_meta`, `providerMetadata`, an `ext.openai.*` event, and an original that you asked for. **A `_meta` from your `customDataExtractor` counts as well,**
   since nobody can tell whether you or a server wrote it: so a value of your own that is equal to such a reason becomes the fixed text. **A text in the form of a code
   stays:** up to 24 letters, digits, `_` and `-`, such as `failed`, if it's no known form of a key. A longer text that only contains the reason
-  stays as well, and so does what the model says or a tool gives, also a part of a new kind. The package keeps the last 1,000 reasons of a run, up to
+  stays as well, and so does what the model says or a tool gives, also a part of a new kind and a result that comes late. The package keeps the last 1,000 reasons of a run, up to
   4,000,000 characters in all. A copy of an older one goes out. What went out before the failure was known stays as it went.
 - **These always go out,** also without known forms of keys: your own text in a `__host_error__`,
   the answer of a hosted MCP server's own tool that failed, the output of a shell command that
@@ -587,7 +630,8 @@ try {
   await stream.completed;
   if (!stream.cancelled) agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
 } catch {
-  agEvents.push(...n.push({ type: "__host_error__", code: "run_failed", message: "The run failed." }));
+  // Not if a turn says already why it failed: see `saidWhy()` under "Usage".
+  if (!saidWhy()) agEvents.push(...n.push({ type: "__host_error__", code: "run_failed", message: "The run failed." }));
 }
 agEvents.push(...n.flush());
 ```
@@ -613,7 +657,7 @@ import { OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 
 for await (const native of stream) agEvents.push(...n.push(native));
 await stream.completed;
-agEvents.push(...n.push(stream.cancelled ? { type: "__host_cancelled__" } : { type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
+agEvents.push(...n.push(stream.cancelled ? { type: "__host_cancelled__" } : { type: OPENAI_HOST_COMPLETE }));
 agEvents.push(...n.flush());
 ```
 
@@ -625,6 +669,8 @@ code stopped the run: `stream.cancelled` is also true when your own timeout did.
   is over all the same. Delete the saved run, and refuse a later answer (see "Answering an approval"). A question that your server has
   reported (`OPENAI_HOST_ASK`) ends with the stop, and also with a run that fails.
 - **If the turn has already closed,** a stop changes nothing.
+- **A turn that closes as `aborted` has no total of tokens.** Each reply that had finished has its own count on its `message.end`: add
+  those up. The reply that was stopped has none.
 - **If nothing of the run has come yet,** the stop gives a turn that opens and closes as `aborted`. A resumed run is silent while
   its approved calls work, so its clients learn only this way that it was stopped. This package can't tell a run that is silent from
   one that never began: **push a stop only for a run that you started.**
@@ -675,8 +721,9 @@ const failure = (err: unknown) =>
 ## When a reply is cut
 
 **The turn's finish reason says it:** `"token_limit"` for the length limit, `"safety_blocked"` for a filter. If the
-run goes on after a cut reply, the turn has the finish reason of its last reply, and nothing says that an earlier
-one was cut.
+run goes on after a reply that the length limit cut, for example because it also called a tool, the turn has the
+finish reason of its last reply, and nothing says that an earlier one was cut. After a filter's cut, the turn ends
+with `"safety_blocked"`, and what follows gets a turn of its own.
 
 **You need not report the SDK's error about such a reply.** If you do:
 - the turn closed at the cut already: your error gets a turn of its own, after it;
@@ -715,9 +762,10 @@ import { OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 try {
   for await (const native of stream) agEvents.push(...n.push(native));
   await stream.completed;
-  agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
+  agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE }));
 } catch {
-  agEvents.push(...n.push({
+  // Not if a turn says already why it failed: see `saidWhy()` under "Usage".
+  if (!saidWhy()) agEvents.push(...n.push({
     type: "__host_error__",
     code: "model_error", // your own code
     message: "The model failed.", // your own text, not the SDK's: clients receive it
@@ -749,8 +797,8 @@ it five. See "Very long runs" in the README of `@silverprotocol/core`.
 ## Answering an approval
 
 **An answer counts only for the pause it was given for, and only once.** A call id is not
-guaranteed to be new: a server, a gateway or a model may use one again. An ask id made from
-it is then the same, but the request is another one.
+guaranteed to be new: a server, a gateway or a model may use one again. The `askId` of the new request is then another one, with
+two exceptions: see "Take the ask id from `openAsks()`".
 
 - **Keep each answer with its pause:** under your own ids for the session and the run,
   together with the `askId`. Never use an earlier answer for a new request, even if the
@@ -831,6 +879,8 @@ closes as `paused` can name fewer than wait (see "When an approval is not in the
 Save the run's state when it pauses, and answer that state. It holds the calls themselves:
 
 ```ts
+import { createOpenaiInput } from "@silverprotocol/openai-agents";
+
 // The run paused. `pause` stays on your server: the state holds your private context.
 const pause = { sessionId, runId, state: stream.state.toString() };
 
@@ -848,8 +898,10 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
   const state = await RunState.fromString(agent, pause.state);
   const open = state.getInterruptions();
   if (new Set(open.map(requestIdOf)).size < open.length) throw new Error("Two requests have the same id.");
+  // The questions that this pause asks, by their call. An answer to an older one finds none of them.
+  const askIds = new Map(createOpenaiInput().openAsks(state).map(({ ask }) => [ask.toolCallId, ask.askId]));
   for (const item of open) {
-    const yes = answers.get(`approval_${requestIdOf(item)}`);
+    const yes = answers.get(askIds.get(requestIdOf(item)) ?? "");
     if (yes === true) state.approve(item);
     else if (yes === false) state.reject(item);
   }
@@ -927,7 +979,9 @@ Let the tool note the values that it will run with, show those to the person, an
 refuse anything else:
 
 ```ts
-type Noted = { values: Record<string, unknown> }; // ask id → the values to show
+import { createOpenaiInput } from "@silverprotocol/openai-agents";
+
+type Noted = { values: Record<string, unknown> }; // call id → the values to show
 
 const transfer = tool({
   name: "transfer",
@@ -935,12 +989,12 @@ const transfer = tool({
   parameters: z.object({ to: z.string(), amount: z.coerce.number(), account: z.string().default("main") }),
   needsApproval: async (runContext, input, callId) => {
     const { values } = runContext.context as Noted;
-    values[`approval_${callId}`] ??= input; // the first ones: the person saw those
+    values[callId ?? ""] ??= input; // the first ones: the person saw those
     return true;
   },
   execute: async (input, runContext, details) => {
     const { values } = runContext?.context as Noted;
-    const noted = values[`approval_${details?.toolCall?.callId}`];
+    const noted = values[details?.toolCall?.callId ?? ""];
     if (JSON.stringify(noted) !== JSON.stringify(input)) throw new Error("These are not the values that were shown.");
     return sendMoney(input);
   },
@@ -952,7 +1006,7 @@ const start = (agent: Agent, input: string) => run(agent, input, { stream: true,
 // The run paused. Show these, not `rawItem.arguments`: ask id → values, for the open requests only.
 const toShow = (paused: Awaited<ReturnType<typeof start>>) => {
   const { values } = paused.runContext.context as Noted;
-  return new Map(paused.interruptions.map(requestIdOf).map((id) => [`approval_${id}`, values[`approval_${id}`]]));
+  return new Map(createOpenaiInput().openAsks(paused.state).map(({ ask }) => [ask.askId, values[ask.toolCallId ?? ""]]));
 };
 ```
 
@@ -1050,7 +1104,8 @@ const resumed = await run(agent, state, { stream: true });
 - **All answers or none.** The SDK runs an approved call as soon as the run is resumed. So
   `answers()` throws an `AgInputRefusedError` while a question has no answer. What counts is the
   SDK's own list, also for questions that its stream doesn't show. `check()` says for one person's
-  answers what is missing and what can't be applied. It never throws.
+  answers what is missing and what can't be applied. It never throws. What is missing comes without `toolCall`: find the call in `openAsks()` by
+  its `key`. Send a client the `ask` and the `key` of an entry of `openAsks()`, never the entry whole.
 - **Nothing has changed when it throws.** It also throws for an answer to a question that isn't open,
   for a second one to the same question, and for changed arguments that can't be used: the original
   never runs in their place.
@@ -1070,12 +1125,40 @@ const resumed = await run(agent, state, { stream: true });
   stopped, look into `stream.state.pendingInput`: what is left there was never sent to the model.
   After a normal end, start the next run with it. If you resume the saved state of a run that failed
   or was stopped, the SDK sends it itself: don't add it a second time.
+- **Set a limit for the size of a request on your server,** before you read it. This package doesn't limit how much a message may hold: see
+  ["Stored records and inputs"](https://github.com/silverprotocol/typescript-sdk/blob/main/packages/core/README.md#stored-records-and-inputs).
+- **Check that this sender may stop this run.** `stop()` only says what to call: see ["Stored records and inputs"](https://github.com/silverprotocol/typescript-sdk/blob/main/packages/core/README.md#stored-records-and-inputs).
 - **To stop a run,** abort the `signal` that you gave to `run()`, and see "When you stop a run". While
   a question waits, no run is active: delete the saved state, and refuse its requests.
+- **A client can set nothing of a run unless you let it.** Name in the setup what a sender may choose, and `settings()` gives
+  what a `Runner` takes:
+
+  ```ts
+  import { Runner } from "@openai/agents";
+  import { createOpenaiInput } from "@silverprotocol/openai-agents";
+
+  const convert = createOpenaiInput({ models: ["gpt-6.2-sol"], efforts: ["low", "medium"], maxTokens: 2000 });
+  const { native: settings, notApplied } = convert.settings(input.run, agent);
+  const { native: messages } = convert.messages(input.messages);
+  const stream = await new Runner(settings).run(agent, [...history, ...messages], { stream: true });
+  ```
+
+  | In the setup | What a sender may then set |
+  | --- | --- |
+  | `models`, `efforts` | one of these models, one of these efforts |
+  | `temperature: true`, `topP: true` | this number |
+  | `maxTokens: 2000` | the most tokens of a reply, up to this number. A higher one is left out, not cut down |
+  | `toolChoice: true` | `auto`, `none` or `required`, but no tool by its name |
+  | `toolChoiceNames` | one of these tools, so that the model has to call it. Not a tool that is called `auto`, `none` or `required` |
+
+  All the rest is named in `notApplied`, without its value. **Before 1.0.0-rc.33, `settings()` took all of these from any
+  client:** if yours choose one, add it to the setup when you upgrade.
+- **Give `settings()` the agent that the run starts with.** What an agent sets itself wins over the runner, so a sender's choice
+  would do nothing there: it is then named in `notApplied` too. Without the agent, `notApplied` can lack such a setting. An agent that takes over
+  by a handoff isn't looked at: what that one sets itself wins as well, and `notApplied` doesn't say so.
 - **Thinking has no switch of its own in the SDK.** `reasoning: { mode: "disabled" }` becomes the effort `none`, which older
-  reasoning models refuse. `mode: "enabled"` works together with an `effort`; alone it is named in `notApplied`.
-- **`settings()` gives what a `Runner` takes.** Say first which settings this sender may choose. It
-  leaves out the instructions and the tools: your agent has them.
+  reasoning models refuse, and which has to be in `efforts`. `mode: "enabled"` works together with an `effort`; alone it is named in `notApplied`.
+- **The instructions and the tools of an input are always left out:** your agent has them.
 - **Resume a saved state once:** delete it first (see "Answering an approval"), or put the text from after
   `answers()` in its place.
 
@@ -1115,9 +1198,19 @@ const agent = new Agent({
   schema. **But the tool's input guardrails see only the model's arguments, so your function is the one
   other check on the changed ones:** put there what a guardrail would refuse. With a tool that isn't
   wrapped, or if your function says no, a changed yes is refused as `edit-not-applicable`.
+- **A change shows nowhere by itself:** the call's card and the stored messages keep the arguments that the model wrote, and the
+  model isn't told. **To show it, let your tool's result say what it ran with:** the model reads that, and so does
+  everyone who sees the result at the call. If you need the changed arguments themselves later, keep the answer's `reply` on your
+  server, under its `askId`, once `answers()` has taken it without an error. No event brings them to a client, so send them there
+  yourself: the `hitl.ask` with that `askId` has the `toolCallId` of the card they belong to. Until
+  the call has its result, they are only accepted. **A result doesn't prove that they ran either:** a call that was refused has
+  one too, and one that failed before your function began can have the outcome `ok`. Only your tool knows, so show them as what
+  ran if its result says so.
 - **`clientTool`:** the client's result goes into `given` as `{ forInputId, results }`. The model reads its text, or
-  its structured content if it has no text. A failure has no flag in the SDK, so it's only in the text.
-  A yes alone is refused: it's no result.
+  its structured content if it has no text. **A result that holds only a picture, a file or the like is refused** as `not-offered`: the
+  SDK takes a text here, and an empty one would read as a call that went well. A failure has no flag in the SDK, so it's only in the text.
+  A yes alone is refused: it's no result. **In the events such a call looks like any other that waits for an approval:**
+  your client has to know the tool by its name, to run it instead of asking for a yes.
 - **A limit:** this package finds a paused run by a member of the SDK's state that the SDK doesn't
   document (`_context`). It is there in 0.21.0 to 0.25.0. In a version without it, answers for wrapped
   tools are refused as `not-offered`, and nothing runs.
@@ -1158,13 +1251,10 @@ A request like this can also wait beside one that is shown. **So when the SDK's 
 each request that it lists,** before `flush()`:
 
 ```ts
-import { OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
+import { createOpenaiInput, OPENAI_HOST_ASK, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 
-for (const item of stream.interruptions) {
-  const id = requestIdOf(item); // see "Answering an approval"
-  agEvents.push(...n.push({ type: OPENAI_HOST_ASK, ask: { askId: `approval_${id}`, kind: "approval", toolCallId: id } }));
-}
-agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput })); // only after the requests
+for (const { ask } of createOpenaiInput().openAsks(stream.state)) agEvents.push(...n.push({ type: OPENAI_HOST_ASK, ask }));
+agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE })); // only after the requests
 agEvents.push(...n.flush());
 ```
 
@@ -1179,6 +1269,8 @@ The turn then closes as `paused` and names them all. Without this it closes as `
   other is left out, and `[removed]` stands wherever the question repeats it, for example in `message` or `metadata`. No other
   address in the question goes out with a login in it. The question is asked all the same.
 - **The result of its call ends such a question** by itself, if you gave the call's id in `toolCallId`.
+- **The SDK takes only a yes or a no for a call that waits for an approval.** If the person has to answer with a text or a form, make
+  the tool with `clientTool()`: its result is the answer. See "Changed arguments, and tools that a client runs".
 - **If such a question is answered while the run goes on,** push `{ type: "__host_ask_end__", askId }`: the turn no
   longer waits for it. An end that can't be read leaves the
   sign described next, with the name `__host_ask_end__`; one that names no open question gives nothing.
@@ -1189,20 +1281,37 @@ The turn then closes as `paused` and names them all. Without this it closes as `
   but for one that the stream has shown.
 - **A question that you report while no run is open** gets a turn of its own, which closes as `paused`. If the run itself waits
   in the question, set `duringRun: true` in the `ask`: then the turn is the run's, unless a run of this normalizer has ended
-  before.
+  before. A client finds such a question in `reducer.liveAsks`, not in `reducer.result()`: see
+  ["What waits for a person or for the client"](https://github.com/silverprotocol/typescript-sdk/blob/main/packages/core/README.md#what-waits-for-a-person-or-for-the-client).
 - **If a question has ended and no run follows,** push `OPENAI_HOST_COMPLETE` before `flush()`. Without it its turn closes as
   `aborted`, like a cut stream.
 - **Take a new normalizer for each run.** One that has asked a question never asks it again. If a question still waits when
-  the next run starts, report it to that run's normalizer too: its turn then names the question as well.
+  the next run has ended, report it again to a new normalizer, with an `invokeId` of its own if you give one: it then has a turn of its
+  own, which closes as `paused`. Don't report it to the next run's normalizer: that run can have another call with the same id, and
+  a client would show that one's card beside the question.
 - **Two requests can share one id if an agent is used as a tool:** its own model gives its calls their ids, and your server
   can't prevent that. The person then sees one question for two requests, and `answers()` gives both a no. If you call the
   SDK's own `approve()` instead, you choose the item, and so which of the two runs.
-- **Keep the ask id as it is here:** `approval_` and the id of the call or request. This package makes
-  the same one for the approvals it shows, and you can match an answer to it within its pause.
+- **A question can say "Not all details of this call can be shown. If you say yes, it runs with those too."** in its `message`, after your
+  own words if it has some: live, on the paused turn and in `openAsks()`. Then the call has arguments that this package doesn't pass on
+  to clients. So show the `message` with each question. Your server can look at the whole text in `interruption.arguments`.
+- **Take the ask id from `openAsks()`, and never make it yourself.** It is `approval_`, the call's id, and after an `@` a mark of the
+  pause and of what is asked. So a used call id gives a new question another id, and an old answer doesn't fit it. This package makes the same
+  one for the approvals that it shows, also after a restart. **Compare it as a whole;** nothing can be read from it, and its form
+  can change in a later version. The arguments count by their values, as their event has them, at any size and to a depth of 900 levels: other blanks
+  or another order of the members make no other id. That a call has arguments that can't be shown counts too. No option changes it.
+- **Two limits:** the same action asked again has the same id if the provider gives its replies no ids (some models through the AI SDK
+  adapter). Two shell, patch or computer calls of one reply that differ only in a member this package doesn't know have the same mark. `answers()` tells
+  pauses apart in both cases by `forInputId`.
+- **A request of a hosted MCP server** keeps `approval_` and OpenAI's id of the request: by that id OpenAI decides what runs.
+- **An answer to a question that an older version asked** is refused as `not-open`, since its `askId` has the old form. The pause itself is
+  still good: `openAsks()` names its questions with their new ids. Ask the person again. A client then holds two waiting turns
+  for that call: let it show only the question of the newest one. A yes to the older question is refused. If your server or your client makes the id
+  from the call's id, change that to `openAsks()` before you update.
 - **A client can't find the call of an agent used as a tool:** the inner call is not in the stream, so
-  the `toolCallId` names a call that the client has never seen. Only your code knows the tool's name
-  and arguments (`interruption.name`, `interruption.arguments`). You can put a sentence for the user into
-  the ask's `message`. Names and arguments can be private.
+  the `toolCallId` names a call that the client has never seen. Your server has it: beside each `ask`, `openAsks()` gives
+  `toolCall`, with the tool's `name` and, as `input`, the arguments that the model wrote (left out if they can't be read). Put a sentence for
+  the user into the ask's `message`. Names and arguments can be private, so `toolCall` never goes out by itself.
 - **A turn that you append yourself after `flush()`** still works, as earlier versions of this README
   showed it. Use one of the two for a run, never both for one request.
 - **The one exception: a run that fails while a question that you reported is still open.** Its turn closes as an error and
@@ -1228,7 +1337,7 @@ import { OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 try {
   for await (const native of stream) agEvents.push(...n.push(native));
   await stream.completed;
-  agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE, result: stream.finalOutput }));
+  agEvents.push(...n.push({ type: OPENAI_HOST_COMPLETE }));
 } catch (err) {
   const output = err instanceof OutputGuardrailTripwireTriggered;
   if (!output && !(err instanceof InputGuardrailTripwireTriggered)) throw err;
@@ -1283,6 +1392,22 @@ package's own revision, so an older schema isn't served yet.**
   has a function for both checks.
 - The name, the values and the error can still change before 1.0.0.
 
+## Mapping changes
+
+What this package sends in another way than an earlier version did, for the same run and the same options. The events before and after
+are in `mapping-changes.json`.
+
+<!-- mapping changes: begin -->
+- **1.0.0-rc.33: The id of a question for an approval says which pause and which action it is for. Before, it was `approval_` and the call's id. A request of a hosted MCP server keeps its id.** Seen with @openai/agents 0.21.0 to 0.25.0. No option brings the earlier value back. In stored events: the earlier id is `approval_` and the call's id (the event's `toolCallId`), the later one has `@` and 32 characters after it
+- **1.0.0-rc.33: What a tool gave after a handoff had dropped its call stays as it came, also if it is equal to the reason of a failure earlier in the run. Before, a fixed sentence stood in its place.** Seen with made-up events in the form of @openai/agents 0.25.0; in our runs none of 0.21.0 to 0.25.0 sent a result so late. No option brings the earlier value back. In stored events: earlier, the text of the result can be the fixed sentence "The request failed. Details are not shown."
+- **1.0.0-rc.33: A resumed run that begins with a tool's result has its own id in its turn's and its messages' ids. Before, these were made from the call's id alone.** Seen with @openai/agents 0.21.0 to 0.25.0. No option brings the earlier value back. In stored events: earlier, the message of such a result is the call's id and `:result`, and later the turn's id stands before them
+- **1.0.0-rc.33: A function call has the provider's id, or, where the run has that already, one from its reply's message. In the events, the turn is the run's, and the message is the reply's. If such a call waits for an approval, the next run knows only the provider's id: the result arrives under that, and the call's own card gets none.** Seen with @openai/agents 0.21.0 to 0.25.0, models on the Responses API. No option brings the earlier value back. In stored events: such an id begins with `msg_turn_`, or, for a shell, patch or computer call, is the run's own id and `_fc` with a number; an earlier stream with two such calls can't be read to its end
+- **1.0.0-rc.33: The result of a tool search that OpenAI runs itself is at its search, and the search says `providerExecuted`. Before, the result had an id of its own, the search never got one, and a run that went well could end as `aborted`. If a reply starts a second search before the first one has its result, nothing says which result is whose: then no search gets one, an `ext.openai.unparsed` with the reason `unplaced` stands for each, and the run ends as it did.** With `{"hostCompletion":true}`. Seen with made-up replies in the form that OpenAI's guide shows, through @openai/agents 0.21.0 and 0.25.0. No option brings the earlier value back. In stored events: earlier, the result's `toolCallId` begins with `tso_` and names no call
+- **1.0.0-rc.33: If your server reports a question about a call before the stream asks for its approval, the paused turn names the question as you reported it, with its kind, its message and its form. Before, it named an approval without them.** Seen with @openai/agents 0.21.0 to 0.25.0. No option brings the earlier value back. In stored events: nothing in a stored turn tells the two apart; the live `hitl.ask` was the same before
+- **1.0.0-rc.33: The agent that begins a run is named in `agentName` from its second message on, and in a resumed run that begins with a tool's result from the first. Before, none of its messages had the name, unless your app gave it with the option `agentName`.** Seen with @openai/agents 0.21.0 to 0.25.0. No option brings the earlier value back. In stored events: earlier, no message before a handoff has a name
+- **1.0.0-rc.33: A question for an approval says in its `message` when the call has arguments that can't be shown. Before, nothing in the question said so.** Seen with @openai/agents 0.21.0 to 0.25.0, with made-up arguments. No option brings the earlier value back. In stored events: earlier, no question for an approval of a function has a `message` of the package's
+<!-- mapping changes: end -->
+
 ## Ids across invokes
 
 Build one normalizer per invoke. The facet uses ids from the wire where it has
@@ -1299,28 +1424,27 @@ one reducer:
   one of these;
 - a reasoning item with no id gets `reasoning_<stem>_<n>`, and a result with no call id
   from an earlier run `<stem>_resumed_fc<n>`;
-- a handoff gets a subagent turn `turn_<stem>_handoff_<n>`.
+- a handoff gets a subagent turn `turn_<stem>_handoff_<n>`;
+- a resumed run that begins with a result gets the turn `turn_resume_<stem>_<call id>`, and each result of an
+  earlier run's call the message `<turn id>:<call id>:result`.
 
 A resumed invoke can stream a handoff before any turn of the invoke has
 opened. The facet then opens the resumed invoke's own turn,
-`turn_resume_<callId>` (an id from the wire), at that handoff, and the handoff's
+`turn_resume_<stem>_<callId>`, at that handoff, and the handoff's
 subagent turn is parented to it, so the subagent turn carries the host's thread.
 
 By default the stem is a random `openai_<16 hex>` drawn once per normalizer.
 Pass `createOpenaiNormalizer({ invokeId })` to make the output deterministic
 (replay, tests). An `invokeId` you pass must be unique per invoke within a fold.
 
-**Known limit:** if a server sends a function call with the same id again in a later reply
-of the same run, the client's view stops at that call, and the rest of the run is missing,
-the final answer too. This happens with models on the Responses API. We have not seen a
-server do this.
-
-**Known limit:** if a server uses a call id again in a later run, and both runs were resumed
-after an approval, the second result gets the ids of the first (`turn_resume_<call id>`,
-`msg_turn_resume_<call id>` and `<call id>:result`). The fold then stops, and that run's
-result and answer are missing. A reload shows later runs again, but not what is missing. We
-have not seen a server do this. If yours can, put your run's id into those three ids before
-you store or send the events.
+**A call keeps the provider's id.** If this run has that id already, the call gets one from its reply's message,
+`msg_turn_<response id>_fc<n>` (`<stem>_fc<n>` for a shell, patch or computer call). If such a call waits for an approval, the
+next run knows only the provider's id: the result arrives under that, and the call's own card gets none.
+**This package knows one run only,** so a call's id is its own within that run, and not in the whole conversation. If two cards of a
+conversation have the id that a question's `toolCallId` names, the question is about the card in its own turn, also if a newer turn
+has one. That holds for a question of the run itself, not for one of an earlier run that you report into a run that goes on: see "When
+an approval is not in the stream". If its own turn has no such card, as after `askAgain()`, the events don't say which one it means. Then
+let your server send what the person decides on with the question: `openAsks()` gives the call and its arguments as `toolCall`.
 
 ### Thread id
 
@@ -1336,9 +1460,9 @@ host that persists by `threadId` supplies its own.
 ## Handoffs
 
 **Whose message is it?** After a handoff, each message has the name of the agent that took over in
-`agentName`. The agent that began the run stays without a name, also in a run that you resume:
-the SDK names it only after its first reply, when its message has already gone out. Your server
-knows which agent it started: pass `createOpenaiNormalizer({ agentName: agent.name })`, and for a resumed run the name of the
+`agentName`. **The first message of a new run has none:**
+the SDK names the agent that begins only on the items of its first reply, when the message of that has already gone out. Its later
+messages have the name, and so has a resumed run that begins with a tool's result. Your server knows which agent it started: for a name on every message pass `createOpenaiNormalizer({ agentName: agent.name })`, and for a resumed run the name of the
 agent that goes on. The nested turn of a
 handoff has no name when it opens either: the SDK says it only when the handoff is done.
 
@@ -1444,6 +1568,9 @@ its one `tool.done`, both from OpenAI's own item in the stream, else from its ru
   knows the card of a request by the ask that names it. All of this is from
   the API's types and runs of the SDK with a scripted API; there is no
   recording of a real server yet.
+- **The pages that a web search read are the turn's `sources`,** one for each address, live as `source` events and in the stored turn:
+  `source.url` has the address, and so has `sourceId`. OpenAI sends them only if you ask for them
+  (`include: ["web_search_call.action.sources"]`). An address with a login in it is left out there.
 - A web search's `sources`, a file search's `results`, a code interpreter's
   `outputs` land as `data` blocks, and so does an `mcp_list_tools` listing when you turn
   `carryToolList` on. An image
@@ -1505,9 +1632,9 @@ and the `mcp_call` it gates is a separate call under its own id.
 - On a resumed invoke, the items that answer the paused round arrive before
   any model round, and the SDK streams an approved call's tool result before
   any hosted answer. The invoke's first leading item, a tool result or an
-  answer, opens `turn_resume_<the call id it closes>`, and later ones join
+  answer, opens `turn_resume_<stem>_<the call id it closes>`, and later ones join
   that turn. Each lands as a tool result in a message of its own,
-  `<call id>:result`, and the resumed response then opens `msg_<that turn>`
+  `<turn id>:<call id>:result`, and the resumed response then opens `msg_<that turn>`
   there with its model.
 
 A resumed run that answers some of a paused run's approvals and leaves others

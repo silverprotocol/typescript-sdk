@@ -102,7 +102,7 @@ describe("an object that is passed on as it is", () => {
 
   it("two objects with the same new member: with the app's word both values go out", () => {
     const search = (more: Json[]): JsonValue[] => hosted("web_search_call", { action: { type: "search", query: "q", sources: more.map((m) => ({ type: "url", url: "https://a.example", ...m })) } });
-    const events = run(search([{ brand_new: "one" }, { brand_new: "two sk-proj-Fa7keFa7keFa7keFa7keFa7keFa7keFa7keFa7ke" }]), { carryOriginal: true });
+    const events = run(search([{ brand_new: "one" }, { brand_new: `two sk-proj-${"Fa7ke".repeat(8)}` }]), { carryOriginal: true });
     expect(notices(events)).toHaveLength(1);
     const text = JSON.stringify(rest(events));
     expect(text).toContain('"brand_new":"one"');
@@ -225,8 +225,8 @@ describe("what OpenAI warns of before a computer action", () => {
     const second = [raw({ type: "response.created", response: { id: "r2" } }), raw({ type: "response.completed", response: { id: "r2", status: "completed", output: [{ type: "computer_call", id: "cu2", call_id: "c", status: "completed", action: { type: "wait" } }] } })];
     const again: JsonValue[] = [done, ...second, ...["tool_called", "tool_approval_requested"].map((name) => item(name, { ...rawItem([newer]), id: "cu2" }))];
     expect(says(called([check]), ...again)).toEqual([NEWER, NEWER]);
-    // Another request under an id that was asked already is not asked again. The turn's close names it.
-    expect(says(called([check]), asked([check]), ...again)).toEqual([WARNING, NEWER]);
+    // Another request under the same call's id, in another pause: a question of its own.
+    expect(says(called([check]), asked([check]), ...again)).toEqual([WARNING, NEWER, NEWER]);
     expect(run([created, listed, called([check]), ...again]).filter((e) => e.type === "tool.start").at(-1)).toMatchObject({ providerMetadata: { pendingSafetyChecks: [newer] } });
     // The app's own words stay, with the newest warning after them.
     const own: JsonValue = { type: "__host_ask__", ask: { askId: "mine", kind: "approval", toolCallId: "c", message: "May I click?" } };
@@ -275,7 +275,10 @@ it("a call that waits for a person keeps its turn waiting in a second reply, too
       const reply = (response: string, item_: string, call_id: string): JsonValue[] => [raw({ type: "response.created", response: { id: response } }), raw({ type: "response.completed", response: { id: response, status: "completed", output: [{ type, id: item_, call_id, status: "completed", action: action[type]! }] } })];
       const called = (name: string, item_: string, call: string): JsonValue => item(name, { type, id: item_, callId: call, status: "completed", action: action[type]! });
       const events = run([...reply("r1", "i", "c"), called("tool_called", "i", "c"), item("tool_output", { ...(result[type] as Json), callId: "c" }), ...reply("r2", id, callId), called("tool_called", id, callId), called("tool_approval_requested", id, callId)]);
-      expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "paused", asks: [{ toolCallId: callId }] } });
+      const cards = events.flatMap((e) => (e.type === "tool.start" ? [e.toolCallId] : []));
+      expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "paused", asks: [{ toolCallId: cards.at(-1) }] } });
+      if (callId === "c2") expect(cards).toEqual(["c", "c2"]);
+      else if (id === "i2") expect(new Set(cards).size).toBe(2);
     }
 });
 

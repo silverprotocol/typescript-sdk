@@ -165,6 +165,23 @@
     }
   ],
   "sections": {
+    "runStateMember": {
+      "$comment": "Members of the SDK's `RunState` (dist/runState.d.ts) that the input converter reads though the SDK doesn't document them. No type inventory: packages/e2e/src/openai-ask-id-sdk.test.ts holds the first two on the installed SDK, and is red where one is gone or has another shape.",
+      "members": {
+        "_lastTurnResponse": {
+          "disposition": "handled",
+          "note": "replyOf() in src/ask-id.ts — its `responseId` is the reply that a request of the agent's own waits in, and the pause in the request's ask id. In the text of a saved run it is `lastModelResponse`."
+        },
+        "_pendingAgentToolRuns": {
+          "disposition": "handled",
+          "note": "replyInside() in src/ask-id.ts — a Map from the call of an agent that is used as a tool to the text of its saved run. Read from that text: `lastModelResponse.responseId`, `currentStep.data.interruptions[].rawItem`, and `pendingAgentToolRuns` for the agents inside."
+        },
+        "_context": {
+          "disposition": "handled",
+          "note": "src/input-tools.ts — by it a tool that editable() or clientTool() wraps finds the paused run. In a version without it, answers for such tools are refused and nothing runs."
+        }
+      }
+    },
     "runItemStreamEventName": {
       "$comment": "The `name` discriminant of a run_item_stream_event (dist/events.d.ts `RunItemStreamEventName`).",
       "members": {

@@ -77,8 +77,9 @@ export function withoutCopies(event: AgEvent, said: ReplacedTexts): AgEvent {
     return isObject(v) ? members(v, (name) => (BAGS.has(name) || (name === "raw" && v["type"] === "provider-raw") ? clean : HOLDERS.has(name) ? holder : undefined)) : v;
   };
   const own = event as unknown as Json;
-  if (event.type.startsWith("ext.")) return members(own, (name) => (OWN.has(name) ? undefined : clean)) as unknown as AgEvent;
   // What a tool gave is the tool's: only what stands beside it can hold a copy.
+  const late = (v: JsonValue): JsonValue => (isObject(v) ? members(v, (name) => (name === "output" ? undefined : clean)) : v);
+  if (event.type.startsWith("ext.")) return members(own, (name) => (OWN.has(name) ? undefined : name === "result" && event.type === "ext.openai.dropped-call" ? late : clean)) as unknown as AgEvent;
   if (event.type === "tool.done") return members(own, (name) => (BAGS.has(name) ? clean : undefined)) as unknown as AgEvent;
   return holder(own) as unknown as AgEvent;
 }

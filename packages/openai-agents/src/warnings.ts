@@ -1,10 +1,38 @@
-/** What OpenAI warns of before a computer action, for example a page that tries to give the model orders. */
+/** What the person who is asked has to read beside the question: what OpenAI warns of before a computer action, for example a page that
+ *  tries to give the model orders, and that a call has arguments that can't be shown. */
 import { publicErrorText } from "@silverprotocol/core";
 
 /** Says whose words follow. */
 const WARNS = "OpenAI warns about this action:";
 /** Says that there is a warning, where OpenAI gives no words for it or in a form that this package can't read. */
 const WARNS_ONLY = "OpenAI warns about this action. The reason can't be shown.";
+/** Says that the card doesn't have all of the arguments, and never what is missing. */
+const NOT_ALL_SHOWN = "Not all details of this call can be shown. If you say yes, it runs with those too.";
+const LEVELS = 900;
+
+const LARGE = /[eE]\+?\d{3}|\d{200}/;
+
+/** Whether a client sees less of a call's arguments than the tool gets. */
+export function hidesArguments(rawItem: unknown): boolean {
+  const text = member(rawItem, "arguments") ?? member(member(rawItem, "providerData"), "arguments");
+  // A quick look first: most texts need no second reading.
+  if (typeof text !== "string" || (!text.includes("__proto__") && !text.includes("\\u") && text.length <= 2 * LEVELS && !LARGE.test(text))) return false;
+  let layer: unknown[];
+  try {
+    layer = [JSON.parse(text)];
+  } catch {
+    return false; // the SDK refuses it too
+  }
+  for (let level = 1; layer.length > 0; level++) {
+    if (layer.some((one) => typeof one === "number" && !Number.isFinite(one))) return true;
+    const inside = layer.filter((one): one is object => typeof one === "object" && one !== null);
+    if (inside.length > 0 && level > LEVELS) return true;
+    if (inside.some((one) => Object.hasOwn(one, "__proto__"))) return true;
+    layer = inside.flatMap((one) => Object.values(one) as unknown[]);
+  }
+  return false;
+}
+
 /** A question is for reading: so many warnings, and so much of each. The call has all of it. */
 const MOST = 10;
 const LONGEST = 500;
@@ -17,9 +45,9 @@ function oneLine(words: string): string {
 
 const member = (v: unknown, name: string): unknown => (typeof v === "object" && v !== null ? Reflect.get(v, name) : undefined);
 
-/** The warnings on a call's item, as they came. The SDK keeps them in `providerData`. */
+/** The warnings on a call's item, as they came. The SDK keeps them in `providerData`. For any other call: our own, if it needs one. */
 export function warningsOn(rawItem: unknown): unknown {
-  if (member(rawItem, "type") !== "computer_call") return undefined;
+  if (member(rawItem, "type") !== "computer_call") return hidesArguments(rawItem) ? hidesArguments : undefined;
   const own = member(rawItem, "providerData");
   const found = member(own, "pending_safety_checks") ?? member(own, "pendingSafetyChecks") ?? undefined;
   return Array.isArray(found) && found.length === 0 ? undefined : found;
@@ -28,6 +56,7 @@ export function warningsOn(rawItem: unknown): unknown {
 /** What the person who is asked should read: OpenAI's words, without known forms of keys, one warning on a line. */
 export function warningText(found: unknown): string | undefined {
   if (found === undefined) return undefined;
+  if (found === hidesArguments) return NOT_ALL_SHOWN;
   const lines = (Array.isArray(found) ? found : [found]).flatMap((check: unknown) => {
     const words = [member(check, "message"), member(check, "code")].find((v): v is string => typeof v === "string" && v.trim() !== "");
     return words === undefined ? [] : [oneLine(words)];

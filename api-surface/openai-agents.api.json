@@ -293,6 +293,13 @@
       "export interface OpenAIUrlCitationAnnotation {\n    type: \"url_citation\";\n    url: string;\n    title?: string;\n    start_index?: number;\n    end_index?: number;\n}"
     ]
   },
+  "OpenaiAgentSettings": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface OpenaiAgentSettings {\n    readonly model?: unknown;\n    readonly modelSettings?: object;\n    hasExplicitModelSettings?(): boolean;\n}"
+    ]
+  },
   "OpenaiFunctionTool": {
     "module": "input-tools",
     "tag": "beta",
@@ -318,14 +325,14 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface OpenaiInput extends AgInputConverter<OpenaiUserMessage, OpenaiRunSettings, OpenaiPause, OpenaiPause, OpenaiStop, OpenaiPause> {\n    check(pause: OpenaiPause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgAnswerCheck;\n    answers<Pause extends OpenaiPause>(pause: Pause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgConverted<Pause>;\n    askAgain<Pause extends OpenaiPause>(pause: Pause, keys: readonly string[]): AgConverted<Pause>;\n}"
+      "export interface OpenaiInput extends AgInputConverter<OpenaiUserMessage, OpenaiRunSettings, OpenaiPause, OpenaiPause, OpenaiStop, OpenaiPause> {\n    settings(run: AgRunConfig, agent?: OpenaiAgentSettings): AgConverted<OpenaiRunSettings>;\n    check(pause: OpenaiPause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgAnswerCheck;\n    answers<Pause extends OpenaiPause>(pause: Pause, given: readonly OpenaiGiven[], host: OpenaiHostWord): AgConverted<Pause>;\n    askAgain<Pause extends OpenaiPause>(pause: Pause, keys: readonly string[]): AgConverted<Pause>;\n}"
     ]
   },
   "OpenaiInputSetup": {
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface OpenaiInputSetup {\n    allowSource?: (source: Exclude<AgSource, {\n        type: \"base64\";\n    }>) => boolean;\n    grantModes?: boolean;\n}"
+      "export interface OpenaiInputSetup {\n    models?: readonly string[];\n    efforts?: readonly OpenaiReasoningEffort[];\n    temperature?: boolean;\n    topP?: boolean;\n    maxTokens?: number;\n    toolChoice?: boolean;\n    toolChoiceNames?: readonly string[];\n    allowSource?: (source: Exclude<AgSource, {\n        type: \"base64\";\n    }>) => boolean;\n    grantModes?: boolean;\n}"
     ]
   },
   "OpenaiNormalizerOptions": {
