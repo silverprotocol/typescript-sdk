@@ -705,6 +705,7 @@ function runCheck(sources) {
 // rc.N), `**X.Y.Z (` for a stable version. No draft entry follows draft.8, the closing draft. An rc.K head
 // directly follows the entry before it (draft.8 for rc.1, else rc.K−1), with any erratum paragraph (`**Erratum (`,
 // the §15 errata policy) between them skipped: an erratum is applied in place and is not a revision head.
+// A paragraph of the earlier entry's own body (`*Title.* text`) is skipped the same way; any other paragraph is a finding.
 // No draft or rc head follows a stable
 // head. A stable X.0.0 head directly follows the last rc head of its line (1.0.0 follows rc.K for the
 // greatest K); a stable version other than X.0.0 directly follows a stable head for an earlier version
@@ -728,6 +729,9 @@ const statusWordFor = (version) => {
 const REVISION_HEAD = /^\*\*((?:draft|rc)\.\d+|\d+\.\d+\.\d+) \(/;
 const STABLE = /^(\d+)\.(\d+)\.(\d+)$/;
 const ERRATUM_PARAGRAPH = /^\*\*Erratum \(/;
+// A paragraph of an entry's own body: it opens with a title in italics that ends with a full stop (`*Title.* text`).
+// An entry may have such paragraphs after its head, and the next entry still directly follows it.
+const ENTRY_PARAGRAPH = /^\*[^*\s][^*]*\.\* \S/;
 function compareStable(a, b) {
   const x = STABLE.exec(a).slice(1).map(Number);
   const y = STABLE.exec(b).slice(1).map(Number);
@@ -756,7 +760,7 @@ function checkRevisionHeads(specText, tsText) {
   } else if (tag === "") {
     const [, , minor, patch] = STABLE.exec(version).map(Number);
     let j = own[0].i - 1;
-    while (j >= 0 && (lines[j].trim() === "" || ERRATUM_PARAGRAPH.test(lines[j]))) j--;
+    while (j >= 0 && (lines[j].trim() === "" || ERRATUM_PARAGRAPH.test(lines[j]) || ENTRY_PARAGRAPH.test(lines[j]))) j--;
     const prevHead = j >= 0 ? REVISION_HEAD.exec(lines[j]) : null;
     const prevDesc = `previous non-blank, non-erratum line: ${j >= 0 ? lines[j].slice(0, 48) : "none"}…`;
     if (minor === 0 && patch === 0) {
@@ -776,7 +780,7 @@ function checkRevisionHeads(specText, tsText) {
     if (rc) {
       const prev = Number(rc[1]) === 1 ? "draft.8" : `rc.${Number(rc[1]) - 1}`;
       let j = own[0].i - 1;
-      while (j >= 0 && (lines[j].trim() === "" || ERRATUM_PARAGRAPH.test(lines[j]))) j--;
+      while (j >= 0 && (lines[j].trim() === "" || ERRATUM_PARAGRAPH.test(lines[j]) || ENTRY_PARAGRAPH.test(lines[j]))) j--;
       if (j < 0 || !lines[j].startsWith(`**${prev} (`)) {
         findings.push(`  G-rc1-a: the ${tag} entry does not directly follow the ${prev} entry (previous non-blank, non-erratum line: ${j >= 0 ? lines[j].slice(0, 48) : "none"}…)`);
       }
@@ -1064,6 +1068,11 @@ async function main() {
       }
       const f = runCheck(t).findings;
       if (f.length !== 0) { console.error(`\n✖ --self-test: the stable ${v} control must produce no finding:`); for (const line of f) console.error(line); process.exit(1); }
+    }
+    const BODY = "*A topic of the entry.* Text of the entry's own paragraph.";
+    for (const [v, tail] of [["1.0.0", [RC, BODY, BODY, H100]], ["1.1.0", [H100, BODY, H110]]]) {
+      const f = runCheck(promote(v, tail)).findings.filter((l) => l.includes("G-rc1-a"));
+      if (f.length !== 0) { console.error(`\n✖ --self-test: an entry's own paragraphs before the ${v} entry must produce no G-rc1-a finding:`); for (const line of f) console.error(line); process.exit(1); }
     }
     const plants7 = [
       ["missing", "1.1.0", [H100], "§15 has 0 entry head(s) `**1.1.0 (`"],
