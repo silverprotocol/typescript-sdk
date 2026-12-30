@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Agent, hostedMcpTool, OpenAIProvider, RunState, Runner, tool, type Model, type StreamedRunResult } from "@openai/agents";
 import { z } from "zod";
-import { AgEvent, publicErrorText, Reducer, toJsonValue } from "@silverprotocol/core";
+import { AgEvent, Reducer, toJsonValue } from "@silverprotocol/core";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 
 type AnyAgent = Agent<any, any>;
@@ -102,9 +102,9 @@ describe("the approval examples in the OpenAI README", () => {
       // Nothing has run or been released that the user did not say yes to.
       expect([...ran, ...[...sent].flatMap(([id, ok]) => (ok ? [id] : []))].filter((id) => !yes.has(id))).toEqual([]);
       const { resume, pause } = new Function(
-        ...["agent", "run", "RunState", "Reducer", "publicErrorText", "stream", "n", "agEvents", "sessionId", "runId", "threadId"],
+        ...["agent", "run", "RunState", "Reducer", "createOpenaiNormalizer", "stream", "n", "agEvents", "sessionId", "runId", "threadId"],
         `${answer}\n${WAITING}\nreturn { resume, pause };`,
-      )(agent, run, RunState, Reducer, publicErrorText, stream, n, agEvents, "s", runId, "t") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
+      )(agent, run, RunState, Reducer, createOpenaiNormalizer, stream, n, agEvents, "s", runId, "t") as { resume: (p: unknown, a: Map<string, boolean>) => Promise<Stream>; pause: unknown };
       agEvents.forEach((ev) => reducer.push(AgEvent.parse(ev)));
       // What waits: the asks of every turn of this run that closed as paused.
       const own = new Set(agEvents.map((ev) => ev.turnId));

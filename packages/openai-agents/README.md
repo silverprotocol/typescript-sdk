@@ -713,28 +713,23 @@ paused turn of your own for the requests that were not shown:
 
 ```ts
 agEvents.push(...n.flush());
-const reducer = new Reducer(); // from @silverprotocol/core, as `publicErrorText`
+const reducer = new Reducer(); // from @silverprotocol/core
 agEvents.forEach((ev) => reducer.push(ev));
 const shown = new Set(
   reducer.result().turns.flatMap(({ outcome }) => (outcome?.type === "paused" ? outcome.asks.map((ask) => ask.askId) : [])),
 );
-// What OpenAI warns of before a computer action.
-const warningOf = (callId: string) => {
-  const item = stream.interruptions.find((one) => requestIdOf(one) === callId)?.rawItem;
-  const checks: unknown = item?.type === "computer_call" ? item.providerData?.pending_safety_checks : undefined;
-  if (!Array.isArray(checks) || checks.length === 0) return {};
-  const words = checks.flatMap((check) => {
-    const text = check?.message || check?.code;
-    return typeof text === "string" ? [publicErrorText(text).replace(/[\r\n]+/g, " ")] : [];
-  });
-  if (words.length === 0) return { message: "OpenAI warns about this action. The reason can't be shown." };
-  return { message: ["OpenAI warns about this action:", ...words].join("\n") };
+// What a person has to read before a yes: the package says it in the `message` of the question that it makes.
+const wordsOf = (callId: string) => {
+  const item = stream.interruptions.find((one) => requestIdOf(one) === callId);
+  const events = createOpenaiNormalizer().push({ type: "run_item_stream_event", name: "tool_approval_requested", item });
+  const [message] = events.flatMap((e) => (e.type === "hitl.ask" && typeof e.message === "string" ? [e.message] : []));
+  return message !== undefined ? { message } : {};
 };
 const asks = stream.interruptions
   .map(requestIdOf) // see "Answering an approval"
   .map((callId) => ({ askId: `approval_${callId}`, kind: "approval" as const, toolCallId: callId }))
   .filter((ask) => !shown.has(ask.askId))
-  .map((ask) => ({ ...ask, ...warningOf(ask.toolCallId) }));
+  .map((ask) => ({ ...ask, ...wordsOf(ask.toolCallId) }));
 if (asks.length > 0) {
   const turnId = `turn_${runId}_waiting`; // runId: yours, another one for each run
   let seq = agEvents.at(-1)?.seq ?? -1; // of this run
@@ -746,6 +741,9 @@ if (asks.length > 0) {
 }
 ```
 
+- **A question can say "Not all details of this call can be shown. If you say yes, it runs with those too."** in its `message`. Then the
+  call has arguments that this package doesn't pass on to clients. So show the `message` with each question. Your server can look at the whole text
+  in `interruption.arguments`. If you copied the code above from an earlier version, copy it again.
 - **OpenAI can warn of a computer action,** for example because a page tries to give the model orders. The person has to
   read it before a yes. The warning is the question's `message`, on `hitl.ask` and in the paused turn, so show that `message`
   wherever you ask. The message names up to ten warnings, each on one line of up to 500 characters.

@@ -32,7 +32,6 @@
     "sessionId": "declare const sessionId: string;",
     "threadId": "declare const threadId: string;",
     "Reducer": "import { Reducer } from \"@silverprotocol/core\";",
-    "publicErrorText": "import { publicErrorText } from \"@silverprotocol/core\";",
     "requestIdOf": "declare function requestIdOf(item: import(\"@openai/agents\").RunToolApprovalItem): string;",
     "createOpenaiNormalizer": "import { createOpenaiNormalizer } from \"@silverprotocol/openai-agents\";",
     "tool": "import { tool } from \"@openai/agents\";",

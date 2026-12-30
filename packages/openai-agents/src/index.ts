@@ -2929,7 +2929,8 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         const currentMsgId = msgId;
         noteTerminalCitations(ev.response.output);
         approvalWaits = false;
-        hostedToCome = (Array.isArray(ev.response.output) ? ev.response.output : []).filter((item) => isJsonObject(item) && HOSTED_CALL_TYPES.has(String(item.type))).length;
+        hostedToCome = (Array.isArray(ev.response.output) ? ev.response.output : []).filter((item) => isJsonObject(item) && (HOSTED_CALL_TYPES.has(String(item.type)) || item.type === "tool_search_call" || (item.type === "tool_search_output" && item.execution === "server"))).length;
+        noteSearches(ev.response.output);
         const textStreamIds = Array.from(openTextStreams);
         const reason = ev.response.incomplete_details?.reason;
         const usage = mapUsage(ev.response.usage);
@@ -3889,7 +3890,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
         : undefined;
     // What OpenAI warns of before a computer action: the person who is asked should read it.
     noteWarning(toolCallId, rawItem);
-    const warned = warnings.get(toolCallId);
+    const warned = rawItem.type === "computer_call" ? warnings.get(toolCallId) : undefined;
     const checks = Array.isArray(warned) ? warned.filter(isJsonObject) : [];
     const pendingSafetyChecks = checks.length > 0 ? withoutNew("safetyChecks", carriedToolConfig(checks)) : undefined;
     const startMeta = openaiProviderMeta({
@@ -3969,6 +3970,52 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     return undefined;
   }
 
+  type SearchItem = OpenAIToolSearchCallItem | OpenAIToolSearchOutputItem;
+  const hasSearchCallId = (item: SearchItem): boolean => resolveToolSearchCallId({ ...item, id: undefined }) !== undefined;
+  /** The SDK keeps where a search ran in `providerData`. */
+  const ranAtOpenai = (item: SearchItem): boolean => (item.execution ?? item.providerData?.execution) === "server";
+
+  /** The result's item id -> the search's, and those searches. See {@link noteSearches}. */
+  const searchByResult = new Map<string, string>();
+  const pairedSearches = new Set<string>();
+  const unclearResults = new Set<string>();
+
+  /**
+   * OpenAI's own search has no call id (`call_id: null`). Its call and its result have an `id` each, the two differ, and the
+   * SDK pairs them nowhere. The finished reply lists a result after its search. So a result belongs to the search before it, if
+   * only one is there that has none yet. With two, nothing says which, also not for the results after it, and none is guessed.
+   * One with no search before it is no search's.
+   */
+  function noteSearches(output: unknown): void {
+    let open: string[] = [];
+    let isUnclear = false;
+    for (const item of Array.isArray(output) ? output : []) {
+      if (!isJsonObject(item) || (item.type !== "tool_search_call" && item.type !== "tool_search_output")) continue;
+      const { id, call_id: callId } = item;
+      if (typeof id !== "string" || id === "" || (typeof callId === "string" && callId !== "")) continue;
+      if (item.type === "tool_search_call") {
+        open.push(id);
+        continue;
+      }
+      isUnclear ||= open.length > 1;
+      const [search] = open;
+      if (isUnclear || search === undefined) unclearResults.add(id);
+      else {
+        searchByResult.set(id, search);
+        pairedSearches.add(search);
+      }
+      open = [];
+    }
+  }
+
+  /** The search that a result belongs to, if anything says it. */
+  function searchOf(rawItem: OpenAIToolSearchOutputItem): string | undefined {
+    if (hasSearchCallId(rawItem)) return resolveToolSearchCallId(rawItem);
+    const { id } = rawItem;
+    if (id !== undefined && unclearResults.has(id)) return undefined;
+    return (id !== undefined ? searchByResult.get(id) : undefined) ?? resolveToolSearchCallId(rawItem);
+  }
+
   /**
    * Map a `tool_search_called` run-item (fixture-drift ratchet disposition,
    * 2026-07-03 — the manifest's four `tool_search_*` entries flip from
@@ -3988,7 +4035,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * like any other unresolved pending tool call, no special-casing needed.
    */
   function driveToolSearchCalled(rawItem: OpenAIToolSearchCallItem): void {
+    const late = turnId === undefined;
     ensureResponseOpen();
+    if (late) hostedTurn = turnId;
     if (msgId === undefined) return; // unreachable post-ensure; satisfies narrowing
     const toolCallId = resolveToolSearchCallId(rawItem);
     if (toolCallId === undefined) {
@@ -4009,7 +4058,9 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const input: JsonValue = JsonValue.parse(rawItem.arguments ?? {});
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
-    registerPendingTool(toolCallId);
+    // No turn waits for a result that couldn't be told to be this search's.
+    if (hasSearchCallId(rawItem) || !ranAtOpenai(rawItem) || pairedSearches.has(toolCallId)) registerPendingTool(toolCallId);
+    if (--hostedToCome <= 0) closeHostedTurn();
   }
 
   /**
@@ -4028,7 +4079,12 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
    * `outcome:"ok"`.
    */
   function driveToolSearchOutput(rawItem: OpenAIToolSearchOutputItem): void {
-    const toolCallId = resolveToolSearchCallId(rawItem);
+    landSearchResult(rawItem);
+    if (ranAtOpenai(rawItem) && --hostedToCome <= 0) closeHostedTurn();
+  }
+
+  function landSearchResult(rawItem: OpenAIToolSearchOutputItem): void {
+    const toolCallId = searchOf(rawItem);
     if (toolCallId === undefined) {
       a.emitExt("openai", "unparsed", { name: "tool_search_output_created", item: carried(carriedToolConfig(rawItem), limit) });
       return;
