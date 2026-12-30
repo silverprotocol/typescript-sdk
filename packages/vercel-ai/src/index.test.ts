@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { AgEvent, Reducer, StreamAssembler, reduce as foldBatch } from "@silverprotocol/core";
 import { VERCEL_HOST_ERROR, createVercelNormalizer } from "./index.js";
+import { REQUEST_CHARS } from "./same-request.js";
 
 function run(parts: unknown[]): AgEvent[] {
   const n = createVercelNormalizer({ invokeId: "vercel" });
@@ -1854,6 +1855,50 @@ describe("StreamProviderError carry — negative controls (absent fields ⇒ byt
     expect(run([{ type: "start" }, { type: "start-step", warnings: [] }, answer]).find((e) => e.type === "ext.vercel.frame")).toMatchObject({ frame: { toolCall: { input: { itemId: "mine" }, providerMetadata: kept } } });
   });
 
+  describe("a request for approval that comes again in a later turn of one normalizer", () => {
+    // The SDK gives a call once. A later turn that asks for it again has only the request, with the call in it.
+    const turnOf = (toolCallId: string, input: unknown = {}, isKnown = false) => {
+      const call = { type: "tool-call", toolCallId, toolName: "t", input };
+      return [{ type: "start" }, { type: "start-step", warnings: [] }, ...(isKnown ? [] : [call]), { type: "tool-approval-request", approvalId: "a1", toolCall: call }, { type: "finish-step", finishReason: "tool-calls", usage: {}, response: {} }, { type: "finish", finishReason: "tool-calls", totalUsage: {} }];
+    };
+    const two = (first: string, second: string, ...inputs: unknown[]) => {
+      const out = run([...turnOf(first, inputs[0]), ...turnOf(second, inputs[1], first === second)]);
+      expectAllParse(out);
+      const reader = new Reducer();
+      for (const e of out) reader.push(e);
+      expect(reader.needsResync).toBe(false);
+      return { asks: out.filter((e) => e.type === "hitl.ask").length, ends: out.filter((e) => e.type === "turn.done").map((e) => { const { outcome, finishReason } = e as unknown as { outcome: { asks: { askId: string; toolCallId: string }[] }; finishReason: string }; return [finishReason, ...outcome.asks.map((x) => `${x.askId} for ${x.toolCallId}`)]; }) };
+    };
+    it("is asked once, and both turns wait for it", () => {
+      expect(two("c1", "c1")).toEqual({ asks: 1, ends: [["paused", "a1 for c1"], ["paused", "a1 for c1"]] });
+    });
+    const ONCE = { asks: 1, ends: [["paused", "a1 for c1"], ["paused", "a1 for c1"]] };
+    const OTHER = { asks: 1, ends: [["paused", "a1 for c1"], ["paused"]] };
+    it("with other arguments is not the same", () => {
+      expect(two("c1", "c1", { n: 1 }, { n: 2 })).toEqual(OTHER);
+      expect(two("c1", "c1", { to: ["a", { n: 1 }] }, { to: ["a", { n: 2 }] })).toEqual(OTHER);
+      expect(two("c1", "c1", { a: 1 }, { a: "1" })).toEqual(OTHER);
+      expect(two("c1", "c1", [1, 2], [2, 1])).toEqual(OTHER);
+      expect(two("c1", "c1", { a: 1 }, { a: 1, b: 2 })).toEqual(OTHER);
+    });
+    it("with the members in another order is the same", () => {
+      expect(two("c1", "c1", { a: 1, b: { c: [1], d: null } }, { b: { d: null, c: [1] }, a: 1 })).toEqual(ONCE);
+    });
+    it("that is too large to keep, or that can't be written as JSON, counts as another one", () => {
+      const loop: { [k: string]: unknown } = {};
+      loop["loop"] = loop;
+      for (const input of [{ text: "x".repeat(REQUEST_CHARS) }, { n: Number.NaN }, { n: 1n }, { at: new Date(0) }, loop]) expect(two("c1", "c1", input, input)).toEqual(OTHER);
+      expect(two("c1", "c1", { text: "x".repeat(REQUEST_CHARS - 100) }, { text: "x".repeat(REQUEST_CHARS - 100) })).toEqual(ONCE);
+    });
+    it("for another call is no question of its own, and its turn is no success until the call has its result", () => {
+      expect(two("c1", "c2")).toEqual({ asks: 1, ends: [["paused", "a1 for c1"], ["paused"]] });
+      const result = { type: "tool-result", toolCallId: "c2", toolName: "t", input: {}, output: 1 };
+      const [start, step, call, request, ...end] = turnOf("c2");
+      const settled = run([...turnOf("c1"), start, step, call, request, result, ...end]).filter((e) => e.type === "turn.done").at(-1);
+      expect(settled).toMatchObject({ outcome: { type: "success" } });
+    });
+  });
+
   it("finish{error} with no prior error part keeps the 'provider error' fallback, message-only", () => {
     const out = run([...STEP, { type: "finish", finishReason: "error", totalUsage: {} }]);
     const terminal = out.find((e) => e.type === "turn.error");
@@ -2270,7 +2315,7 @@ describe("per-native guard: a throw mid-part discards that part's batch, emits o
     const containers = [...factory.matchAll(/^  const (\w+)(?::[^=]+)? = new (?:Set|Map)\b/gm)].map((m) => m[1]!);
     const locals = [...lets, ...containers];
     expect(locals.sort()).toEqual(
-      ["askedIds", "blockIds", "deniedReasons", "hasCutStep", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "summaries", "turnClosed", "turnCounter", "turnId", "used", "usedBlockIds"],
+      ["askedIds", "blockIds", "deniedReasons", "hasCutStep", "msgId", "openReasoningIds", "openTextIds", "pendingAsks", "pendingToolIds", "reasoningSeals", "startedToolIds", "stashedError", "stepId", "stepIndex", "summaries", "turnClosed", "turnCounter", "turnId", "unaskedCalls", "used", "usedAskIds", "usedBlockIds"],
     );
     const body = (signature: string): string => {
       const i = factory.indexOf(signature);

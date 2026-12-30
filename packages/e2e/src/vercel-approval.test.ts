@@ -222,7 +222,7 @@ describe("a request that is answered, repeated or malformed", () => {
       expect(close(evs), end.type).toMatchObject({ type: "turn.done", outcome: { type: "success" }, finishReason: "stop" });
     }
     const again = run([...OPEN, CALL, REQUEST(), FINISH(), ...OPEN, REQUEST(), FINISH()]);
-    expect(asksOf(again).map((a) => a.turnId)).toEqual(["turn_a_1", "turn_a_2"]);
+    expect(asksOf(again).map((a) => a.turnId)).toEqual(["turn_a_1"]); // the same request again: one question, and both turns wait for it
   });
 
   it("an error, an abort, a host error or a stream that just stops keeps its own close", () => {

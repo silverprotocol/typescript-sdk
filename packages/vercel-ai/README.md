@@ -111,7 +111,7 @@ as success:
 
 <!-- not a program: the shape of two events -->
 ```ts
-{ type: "hitl.ask", kind: "approval", askId, toolCallId, reason? }
+{ type: "hitl.ask", kind: "approval", askId, toolCallId, message?, reason? }
 { type: "turn.done", outcome: { type: "paused", asks: [/* the same asks */] }, finishReason: "paused" }
 ```
 
@@ -119,6 +119,18 @@ as success:
 also cut short keeps `token_limit`, `safety_blocked` or `other` there. You can
 answer its asks too. An older `ai` or provider package can report a failed or
 cut-off reply as `other`, so with an ask open it closes paused as well.
+
+**A question can say "Not all details of this call can be shown. If you say yes, it runs with those
+too."** in its `message`, live and on the paused turn. Then the call has arguments that this package
+can't pass on to clients. So show the `message` with each question, and not only the call. Your
+server has all of them, in the SDK's own messages.
+
+**A paused turn can list no question (`asks` is empty),** if you use one normalizer for several
+runs. This package asks one question for each request. Nobody can answer that turn: show that the
+run has stopped, and no empty question. Before the person writes on, settle the waiting call:
+store what `closeCalls()` gives (see [Answering an approval](#answering-an-approval)). Take its
+`asks` from the requests in the stored reply, because the turn lists none. Then the next run
+answers. With a new normalizer for each run, as above, you don't meet this.
 
 To answer, start a new run with your stored AI SDK messages and one tool message:
 
@@ -417,6 +429,13 @@ it is then the same, but the request is another one.
   reported, `responseMessages` has them. Otherwise store your answers, then
   `closeCalls(seen, answers)`, then `finished` from below: `seen` are the parts of that run's
   stream. With ai 6, `finished` has these results already: use `closeCalls()` only if it is empty.
+- **A tool that yields, cut before its last result: settle its call with `closeCalls()`.** The
+  card keeps the last piece, marked as not final (`preliminary`), and nothing on it says that the
+  call was given up. So end a spinner there when its turn has closed. If you ask again and run the
+  call all the same, the new result stands beside the old piece. **Clients with a version before
+  0.12.34 that saw that piece stop there,** and show neither the new result nor the answer after
+  it. For them, send a `messages.snapshot` before that run, with the `messages` and `turns` of
+  your own fold and the next `seq`, and store it with the events.
 - **The SDK accepts the same answer again,** also with the secret, and the tool then runs
   again. "Only once" is your check: remove the ask from your store before you start the run
   that answers it.

@@ -133,8 +133,10 @@
  */
 
 import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
+import { writtenRequest } from "./same-request.js";
 import { AgProviderMeta, AgUsage, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
 import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutSignedRequests } from "./failure-text.js";
+import { hidesArguments, NOT_ALL_SHOWN } from "./not-shown.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
 
@@ -726,6 +728,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   // asked stay in `askedIds`, so a repeated request never asks twice.
   const pendingAsks = new Map<string, AgPausedAsk>();
   const askedIds = new Set<string>();
+  const usedAskIds = new Map<string, string | undefined>(); // the id of every question so far, of all turns, and its request, written
+  const unaskedCalls = new Set<string>(); // calls of the open turn whose request isn't asked about
   let stashedError: ErrorFields | undefined; // last in-band error fields (arms A/B)
 
   /** A PRIOR-CALL result (no tool.start in this invoke; streamText's initial
@@ -744,6 +748,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     hasCutStep = false;
     pendingAsks.clear();
     askedIds.clear();
+    unaskedCalls.clear();
   }
 
   function keepSeals(id: string, part: { [k: string]: unknown }): void {
@@ -753,6 +758,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
 
   /** A call with a result, an error or a denial is no longer waiting. */
   function settleAsksOf(toolCallId: string): void {
+    unaskedCalls.delete(toolCallId);
     for (const [id, ask] of pendingAsks) if (ask.toolCallId === toolCallId) pendingAsks.delete(id);
   }
 
@@ -1072,7 +1078,13 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const askId = str(part["approvalId"]);
         const { signature: _signature, ...rest } = part; // in no event (header)
         const frame = () => a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(rest) });
-        if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId)) {
+        const request = writtenRequest(rec(part["toolCall"]));
+        // One question for each request, whatever turn it comes in. The same one again leaves its turn waiting for the same
+        // question. A turn with a request that isn't asked about is no success.
+        const isAgain = askId !== undefined && usedAskIds.has(askId);
+        const isOther = isAgain && !askedIds.has(askId) && (request === undefined || usedAskIds.get(askId) !== request);
+        if (isOther && part["isAutomatic"] !== true) unaskedCalls.add(str(rec(part["toolCall"])?.["toolCallId"]) ?? "");
+        if (part["isAutomatic"] === true || askId === undefined || askId === "" || askedIds.has(askId) || isOther) {
           frame();
           return;
         }
@@ -1083,15 +1095,17 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           askId,
           kind: "approval",
           ...(toolCallId !== undefined ? { toolCallId } : {}),
+          ...(hidesArguments(call?.["input"]) ? { message: NOT_ALL_SHOWN } : {}),
           ...(reason !== undefined ? { reason } : {}),
           ...(call?.["providerExecuted"] === true ? { metadata: { [PROVIDER_RUN_META]: true } } : {}),
         };
         const turn = ensureTurn();
         askedIds.add(askId);
+        usedAskIds.set(askId, request);
         pendingAsks.set(askId, ask);
         // The deprecated copy, before the ask.
         frame();
-        a.emit({ type: "hitl.ask", turnId: turn, ...ask });
+        if (!isAgain) a.emit({ type: "hitl.ask", turnId: turn, ...ask });
         return;
       }
       case "tool-approval-response": {
@@ -1101,6 +1115,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         // compared strictly (`false`, not falsy); `reason` is typeof-guarded,
         // so an empty string is kept.
         pendingAsks.delete(str(part["approvalId"]) ?? "");
+        unaskedCalls.delete(str(rec(part["toolCall"])?.["toolCallId"]) ?? "");
         if (part["approved"] === false) {
           const toolCallId = str(rec(part["toolCall"])?.["toolCallId"]);
           const reason = str(part["reason"]);
@@ -1209,7 +1224,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           });
         } else {
           const mapped = mapFinishReason(part["finishReason"]);
-          const waiting = pendingAsks.size > 0;
+          const waiting = pendingAsks.size > 0 || unaskedCalls.size > 0;
           const finishReason = waiting && (mapped === "stop" || mapped === "tool_call") ? "paused" : mapped;
           const finishReasonRaw = fallbackFinishReasonRaw(finishReason, part);
           a.closeTurnDone(t, {
@@ -1354,6 +1369,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       pendingAsks: [...pendingAsks],
       reasoningSeals: [...reasoningSeals],
       askedIds: [...askedIds],
+      usedAskIds: [...usedAskIds],
+      unaskedCalls: [...unaskedCalls],
       stashedError,
     };
   }
@@ -1388,6 +1405,10 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const [k, v] of s.reasoningSeals) reasoningSeals.set(k, v);
     askedIds.clear();
     for (const k of s.askedIds) askedIds.add(k);
+    usedAskIds.clear();
+    for (const [k, v] of s.usedAskIds) usedAskIds.set(k, v);
+    unaskedCalls.clear();
+    for (const k of s.unaskedCalls) unaskedCalls.add(k);
     stashedError = s.stashedError;
   }
 
