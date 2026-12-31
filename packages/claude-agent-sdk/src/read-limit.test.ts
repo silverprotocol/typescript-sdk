@@ -37,10 +37,10 @@ describe("the limit for long texts", () => {
     expect(count(push([{ type: "system", subtype: "background_tasks_changed", uuid: "u1", session_id: "s1", tasks }]), "data:text/plain,")).toBe(1);
     expect(count(push([{ type: "a_later_kind", uuid: "u1", session_id: "s1", ...members(10) }]), "data:text/plain,")).toBe(1);
   });
-  it("a frame with 60 members takes less work than fifteen frames with one, whose limits are their own", () => {
-    const single = Array.from({ length: 15 }, (_, i) => status(members(1, i)));
+  it("a frame with 60 members takes less than half the work of 60 frames with one, whose limits are their own", () => {
+    const single = Array.from({ length: 60 }, (_, i) => status(members(1, i)));
     push(single.slice(0, 3));
-    expect(Math.min(work([status(members(60))]), work([status(members(60))]))).toBeLessThan(work(single));
+    expect(Math.min(work([status(members(60))]), work([status(members(60))]))).toBeLessThan(work(single) / 2);
   }, 300_000);
   const text = `data:text/plain,${"word ".repeat(120_000)}`;
   it.each<[string, Json]>([
