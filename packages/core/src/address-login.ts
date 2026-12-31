@@ -30,27 +30,39 @@ const hasAt = (text: string): boolean => text.includes("@") || /%(?:25)*40/.test
 /** One without a scheme is read as a part of some page. */
 const read = (address: string): URL | undefined => (URL.canParse(address) ? new URL(address) : URL.canParse(address, "https://page.invalid") ? new URL(address, "https://page.invalid") : undefined);
 
+/** A name or a value of a query. `of`: the name that the value belongs to. */
+type Parameter = { text: string; of?: string };
 /** The names and values of a query, decoded. `URLSearchParams` takes a time that grows with the square of their number when many
  *  names are escaped and have no value, on some versions of Node: on 24.24.0, but not on 22.24.0. */
-const parametersOf = (query: string): string[] =>
-  query.slice(1).split("&").flatMap((one) => {
+const parametersOf = (query: string): Parameter[] =>
+  query.slice(1).split("&").flatMap((one): Parameter[] => {
     const at = one.indexOf("=");
-    return at === -1 ? [one] : [one.slice(0, at), one.slice(at + 1)];
-  }).filter((one) => one !== "").map((one) => decoded(one.replaceAll("+", " ")));
+    const name = decoded((at === -1 ? one : one.slice(0, at)).replaceAll("+", " "));
+    return at === -1 ? [{ text: name }] : [{ text: name }, { text: decoded(one.slice(at + 1).replaceAll("+", " ")), of: name }];
+  }).filter(({ text }) => text !== "");
 
 /** `//name:password@a.example` in a value of a query, escaped or not: a page takes it for an address with its own scheme. */
-function isLoginWithoutScheme(value: string, inside: number, noText: boolean): boolean {
+function isLoginWithoutScheme(value: string, inside: number, noText: NoText): boolean {
   let plain = value;
   for (let n = 0; n < DEPTH && /^%(?:25)*(?:2F|5C)/i.test(plain); n++) plain = decoded(plain);
   return /^[\\/]{2}[^\\/]/.test(plain) && plain.includes("@") && hasLogin(plain, inside, noText);
 }
 /** Words that say what a mail address after them is for: `user:me@a.example`, `acct:me@a.example`. */
 const BEFORE_A_MAIL_ADDRESS = /^(?:user|group|domain|(?:deleted:)?serviceaccount|principal(?:set)?|mailto|e-?mail|mail|acct|account|sips?|xmpp|im|smtp|upn|to|cc|bcc|from|reply-to|sender|owner|member)$/i;
+/** How an address is read. `false`: it can be a text with an address in it. `true`: it is an address and nothing else. `"sign-in"`: it is
+ *  also the link that a person opens to sign in, so it can carry something of the app's own. */
+type NoText = boolean | "sign-in";
+/** What a sign-in link carries for the app itself, as a hint at a person or as the name of a service, by the standards for signing
+ *  in. An app can put an id and a mail address there: `state=chat-1:me@a.example`. */
+const OF_THE_APP = /^(?:state|relaystate|nonce|login_hint|acr_values|audience|resource)$/i;
+/** The whole of a value: one `@`, and a domain after it. A number at the end, a port or a path belongs to a server. */
+const IS_A_MAIL_ADDRESS = /^[^\s@/?#]+@(?:[\w-]+\.)+[a-z][\w-]+$/i;
 /** `name:password@a.example`, the whole of a value. A text can say the same with another meaning, so only a member that holds
  *  one address and nothing else is read for it. */
-function isBareLogin(value: string): boolean {
-  let plain = value;
+function isBareLogin({ text, of }: Parameter, noText: NoText): boolean {
+  let plain = text;
   for (let n = 0; n < DEPTH && !plain.includes("@") && ESCAPED_COLON.test(plain); n++) plain = decoded(plain);
+  if (noText === "sign-in" && of !== undefined && OF_THE_APP.test(of) && IS_A_MAIL_ADDRESS.test(plain)) return false;
   const name = /^(?!\d{1,2}:\d{2}@)([^\s:/?#@]{1,200}):[^\s@/]{1,400}@[\w.-]{1,250}(?::\d{1,5})?(?:[/?#]|$)/.exec(plain)?.[1]; // not a time and a place, `12:30@hall`
   return name !== undefined && !BEFORE_A_MAIL_ADDRESS.test(name);
 }
@@ -58,29 +70,29 @@ function isBareLogin(value: string): boolean {
 /** Whether an address has a user name or a password in it, or another address inside it has. Each value of the query is read by
  *  itself, so that an e-mail address in the next value is no login. `noText`: a blank in a value can also stand inside of an
  *  address, and not only after one. */
-export function hasLogin(address: string, inside = DEPTH, noText = false): boolean {
+export function hasLogin(address: string, inside = DEPTH, noText: NoText = false): boolean {
   const url = read(address);
   if (url === undefined) return address.includes("@"); // no browser opens it: a password with a "/" in it, for example
   // Inside another address, "https://a.example|me@b.example" is a list.
   if (url.password !== "" || (url.username !== "" && !(inside < DEPTH && url.username.includes("%7C")))) return true;
   // Nobody nests an address this deep for a good reason either: what still holds one, and an `@`, counts as a login.
   if (inside === 0) return hasAt(address) && addressIn(address.slice(address.search(BEGIN) + 1)) !== undefined;
-  const values = [...parametersOf(url.search), ...parametersOf(url.hash)];
-  if (values.some((value) => isLoginWithoutScheme(value, inside - 1, noText) || (noText && isBareLogin(value)))) return true;
+  const parameters = [...parametersOf(url.search), ...parametersOf(url.hash)];
+  if (parameters.some((one) => isLoginWithoutScheme(one.text, inside - 1, noText) || (noText && isBareLogin(one, noText)))) return true;
   // In a path two slashes are often one too many, so only a name and a password after them count.
   const afterSlashes = /^(?:[\\/]|%(?:25)*(?:2F|5C)){2,}([^\\/@%]*(?::|%(?:25)*3A).*)$/is.exec(url.pathname)?.[1];
   if (afterSlashes !== undefined && isLoginWithoutScheme(`//${ESCAPED_COLON.test(afterSlashes) && !afterSlashes.includes("@") ? decoded(afterSlashes) : afterSlashes}`, inside - 1, noText)) return true;
-  return [...values, url.pathname].some((value) => valueHasLogin(value, inside - 1, noText));
+  return [...parameters.map(({ text }) => text), url.pathname].some((value) => valueHasLogin(value, inside - 1, noText));
 }
 /** The same for what stands in an address, decoded: another address, or a text with some. */
-function valueHasLogin(value: string, inside: number, noText: boolean): boolean {
+function valueHasLogin(value: string, inside: number, noText: NoText): boolean {
   if (URL.canParse(value)) return hasLogin(value, inside, noText);
   const words = value.split(/[\s"'<>]+/);
   if (noText) words.push((ESCAPED_BLANK.test(value) ? decoded(value) : value).replace(/\s+/g, ""));
   return words.some((word) => wordsHaveLogin(word.split(/[&|;,]+/), inside, noText));
 }
 /** `words`: the parts of one word, cut where a list goes on. */
-function wordsHaveLogin(words: readonly string[], inside: number, noText = false): boolean {
+function wordsHaveLogin(words: readonly string[], inside: number, noText: NoText = false): boolean {
   const lastAt = words.reduce((last, word, i) => (hasAt(word) ? i : last), -1);
   return words.some((word, i) => {
     if (i > lastAt) return false;
@@ -184,8 +196,11 @@ function brokenAt(parts: readonly string[], i: number): { instead: string; end: 
  * and nothing else, as `authorizationUrl` does. It's stricter there than {@link withoutLogins}: no blank or line break begins a
  * text, so a login that has one is found too. What no browser opens is read as a text.
  * So an address with a text in one of its values that names an address and then an e-mail address comes out as `[removed]`.
+ *
+ * `signIn`: the address is the link that a person opens to sign in. An id with a mail address stays there in the parameters that
+ * the standards for signing in keep for the app, for a person or for a service, such as `state`.
  */
-export const addressWithoutLogin = (address: string): string => (hasAt(address) && URL.canParse(address) && hasLogin(address, DEPTH, true) ? REMOVED : withoutLogin(address));
+export const addressWithoutLogin = (address: string, { signIn = false }: { signIn?: boolean } = {}): string => (hasAt(address) && URL.canParse(address) && hasLogin(address, DEPTH, signIn ? "sign-in" : true) ? REMOVED : withoutLogin(address));
 
 /** Whether the blanks and line breaks in a text that `URL` reads as one address stand in its login. If not, it's a text that begins
  *  with an address: `https://a.example ask me@b.example`. */
@@ -202,7 +217,7 @@ function isOneAddress(text: string): boolean {
 function partHasLogin(part: string): boolean {
   if (!hasAt(part)) return false;
   if ((BEGIN.test(part) || /^[\\/?]/.test(part)) && wordsHaveLogin([part], DEPTH)) return true;
-  return ESCAPED_COLON.test(part) && parametersOf(`?${part}`).some((value) => valueHasLogin(value, DEPTH - 1, false) || value.split(/[&|;,]+/).some(isBrokenLogin));
+  return ESCAPED_COLON.test(part) && parametersOf(`?${part}`).some(({ text }) => valueHasLogin(text, DEPTH - 1, false) || text.split(/[&|;,]+/).some(isBrokenLogin));
 }
 /** Whether an address with a blank in its login stands in a value. `see https://a.example or mail me@b.example` is a text. */
 function isBrokenLogin(words: string): boolean {
