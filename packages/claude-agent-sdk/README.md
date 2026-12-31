@@ -330,7 +330,8 @@ it is then the same, but the request is another one.
 - **A card can show less than what the tool gets:** sometimes `[MaxDepth]` stands in place of a
   part, sometimes there is no sign. No event and no question says so. So before a yes, let the
   person see the arguments from the saved call, or from your `canUseTool`. If your app can't show
-  them, say no.
+  them, say no. Do this with every version of the Claude Agent SDK: none that we tried, from
+  0.2.76 to 0.3.358, makes it unnecessary.
 - **Remove the open request from your store before the call runs,** in one step that only
   one server can win. Otherwise the same yes can run the call twice, for example after a
   restart. If the server stops after that step, the yes is used up, and your app can't tell
@@ -367,12 +368,14 @@ it is then the same, but the request is another one.
 
 With the Claude Agent SDK:
 
-- **For paused approvals, use SDK 0.3.339 or newer.** Every version we tested from 0.2.119
-  to 0.3.337 can decide the paused call on the resume before it knows your hook. A call that
-  the user refused then runs if it only reads, such as `Read`, or `cat` in `Bash`, or if its
-  tool is allowed in advance. With some of these versions this is rare; when Claude Code got
-  its first message late, it happened almost every time. From 0.3.339 to 0.3.358 we did not see it,
-  in the versions and the ways we tested.
+- **For paused approvals, use SDK 0.3.339 or newer.** Older versions can decide the paused call
+  on the resume before they know your hook: every version we tested from 0.2.119 to 0.3.337, and
+  before that at least 0.2.89 and 0.2.113. A call that the user refused then runs if it only reads,
+  such as `Read`, or `cat` in `Bash`, or if its tool is allowed in advance. With some of these
+  versions this is rare; when Claude Code got its first message late, it happened almost every
+  time. **A yes can also run nothing:** with some versions from 0.2.89 to 0.3.319, the resumed run
+  refused a call that the user had allowed. From 0.3.339 to 0.3.358 we saw neither, in the versions
+  and the ways we tested.
   What counts is the Claude Code that runs: if your app starts its own
   (`pathToClaudeCodeExecutable`), it needs version 2.1.339 or newer.
   This release line is tested with SDK 0.3.348.
