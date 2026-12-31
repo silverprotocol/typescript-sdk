@@ -123,7 +123,14 @@ cut-off reply as `other`, so with an ask open it closes paused as well.
 **A question can say "Not all details of this call can be shown. If you say yes, it runs with those
 too."** in its `message`, live and on the paused turn. Then the call has arguments that this package
 can't pass on to clients. So show the `message` with each question, and not only the call. Your
-server has all of them, in the SDK's own messages.
+server has all of them, in the SDK's own messages. Look at them there before you store the messages
+as JSON text, which can't hold every value.
+
+**With a tool that the provider runs, a question also says so if a number in its call may have been
+rounded:** a whole one beyond 2^53 - 1, or one with more than 15 digits. The SDK has read the call by
+then, so its messages have the rounded number, too, and the provider goes by its own. Not every rounded
+number can be told. So let such a tool take long ids and exact amounts as text, not as numbers. If you
+can't change it, a middleware around the model (`wrapLanguageModel`) still gets the call's `input` as text.
 
 **A paused turn can list no question (`asks` is empty),** if you use one normalizer for several
 runs. This package asks one question for each request. Nobody can answer that turn: show that the

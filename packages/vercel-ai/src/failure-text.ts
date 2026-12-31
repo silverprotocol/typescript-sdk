@@ -175,6 +175,19 @@ export function unreadable(native: JsonValue): JsonValue {
   return { ...cleaned, ...Object.fromEntries(members.filter(([k]) => TOOL_MEMBERS.has(k))) };
 }
 
+/** `v` with every member named `__proto__` dropped at any depth, its siblings
+ *  kept, as a new value: a JSON object can hold such a member as data, and the
+ *  facet emits none, as core's ingest copy keeps none. */
+export function withoutProtoKeys(v: JsonValue): JsonValue {
+  if (Array.isArray(v)) return v.map(withoutProtoKeys);
+  if (typeof v === "object" && v !== null) {
+    const out: { [k: string]: JsonValue } = {};
+    for (const [k, x] of Object.entries(v)) if (k !== "__proto__") out[k] = withoutProtoKeys(x);
+    return out;
+  }
+  return v;
+}
+
 /**
  * What a tool got or gave, less the signature of an approval request of the AI SDK, which is a credential: in a request itself
  * (`type: "tool-approval-request"`) and in the `approval` of a UI message's tool part. By that shape only: all else is content

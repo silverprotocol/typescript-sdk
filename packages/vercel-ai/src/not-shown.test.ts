@@ -11,8 +11,8 @@ const nested = (levels: number): unknown => {
   return v;
 };
 const usage = { inputTokens: 1, outputTokens: 1, totalTokens: 2 };
-const run = (given: unknown, more: object = {}): Ev[] => {
-  const call = { type: "tool-call", toolCallId: "c", toolName: "pay", input: given };
+const run = (given: unknown, more: object = {}, ofCall: object = {}): Ev[] => {
+  const call = { type: "tool-call", toolCallId: "c", toolName: "pay", input: given, ...ofCall };
   const n = createVercelNormalizer();
   const out = [
     { type: "start" },
@@ -50,5 +50,10 @@ describe("arguments that the card doesn't show whole", () => {
     const out = run(given);
     expect(asked(out)).toEqual({ askId: "a", kind: "approval", toolCallId: "c" });
     expect(out.find((e) => e.type === "tool.args.assembled")!["input"]).toEqual(given);
+  });
+  it.each([[9_007_199_254_740_992, true], [0.123_456_789_012_345_67, true], [9_007_199_254_740_991, false], [0.1, false], [1.5e-7, false]])("a number that may have been rounded counts only for a tool that the provider runs: %s", (amount, isSaid) => {
+    const given = { list: [{ amount }] };
+    expect(asked(run(given, {}, { providerExecuted: true, dynamic: true }))["message"]).toBe(isSaid ? SAID : undefined);
+    expect(asked(run(given))).not.toHaveProperty("message"); // the tool gets the same number as the card
   });
 });

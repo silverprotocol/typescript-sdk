@@ -135,7 +135,7 @@
 import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
 import { writtenRequest } from "./same-request.js";
 import { AgProviderMeta, AgUsage, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
-import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutSignedRequests } from "./failure-text.js";
+import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
 import { hidesArguments, NOT_ALL_SHOWN } from "./not-shown.js";
 
 // ─── host-boundary sentinel (error arm C) ────────────────────────────────────
@@ -168,19 +168,6 @@ export interface VercelStreamPart {
  *  cannot change an event already emitted. No global structuredClone. */
 function safeJson(v: unknown): JsonValue {
   return withoutProtoKeys(toJsonValueSafe(v));
-}
-
-/** `v` with every member named `__proto__` dropped at any depth, its siblings
- *  kept, as a new value: a JSON object can hold such a member as data, and the
- *  facet emits none, as core's ingest copy keeps none. */
-function withoutProtoKeys(v: JsonValue): JsonValue {
-  if (Array.isArray(v)) return v.map(withoutProtoKeys);
-  if (typeof v === "object" && v !== null) {
-    const out: { [k: string]: JsonValue } = {};
-    for (const [k, x] of Object.entries(v)) if (k !== "__proto__") out[k] = withoutProtoKeys(x);
-    return out;
-  }
-  return v;
 }
 
 /** True for a non-null, non-array object carrying a string `type` (guard idiom
@@ -1095,7 +1082,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           askId,
           kind: "approval",
           ...(toolCallId !== undefined ? { toolCallId } : {}),
-          ...(hidesArguments(call?.["input"]) ? { message: NOT_ALL_SHOWN } : {}),
+          ...(hidesArguments(call?.["input"], call?.["providerExecuted"] === true) ? { message: NOT_ALL_SHOWN } : {}),
           ...(reason !== undefined ? { reason } : {}),
           ...(call?.["providerExecuted"] === true ? { metadata: { [PROVIDER_RUN_META]: true } } : {}),
         };
