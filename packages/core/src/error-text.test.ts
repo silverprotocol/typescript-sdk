@@ -397,3 +397,24 @@ describe("publicErrorText: a text with colour signs", () => {
     expect(readings).toBe(1);
   });
 });
+
+describe("each kind of secret is found when nothing else in the text looks like one", () => {
+  // The cleaner first looks which words a text has, and tries only the patterns that need them.
+  const long = ["4f9Kd7Qw2Zx8", "Lm3Vb6Np1Rt5"].join("");
+  it.each(["authorization", "Cookie", "token", "api_key", "client_secret", "password", "PASSWD", "passphrase", "pwd", "credential", "x-auth"])("a setting: %s", (name) => {
+    for (const text of [`${name}: a=${long}`, `{"${name}":"${long}"}`, `{'${name}':'${long}'}`]) expect(publicErrorText(text)).not.toContain(long);
+  });
+  it.each(["passphrase", "pwd", "passwd"])("a setting with a short value: %s", (name) => {
+    expect(publicErrorText(`${name}=hunter`)).toBe(`${name}=[removed]`);
+  });
+  it.each(["sig", "code", "auth", "jwt", "X-Amz-Signature", "X-Goog-Signature"])("a link's %s", (name) => {
+    for (const before of ["?", "&", "#", ";"]) expect(publicErrorText(`at /a${before}${name}=${long}`)).not.toContain(long);
+    for (const text of [`at /a%3F${name}%3D${long}`, `at /a?${name}\\u003d${long}`]) expect(publicErrorText(text)).not.toContain(long);
+  });
+  it.each([["pwd", "%3D"], ["pwd", "\\u003d"], ["pwd", "\\u003a"]])("a setting that is escaped: %s%s", (name, sign) => {
+    expect(publicErrorText(`${name}${sign}${long}`)).not.toContain(long);
+  });
+  it.each([["ASIA", long.toUpperCase()], ["AKIA", long.toUpperCase()], ["AIza", long], ["AQ.Ab", long], ["ya29.", long], ["1//0", long], ["SG.", `${long}.${long}`], ["sk-", long], ["hf_", long]])("a key that says what it is: %s", (start, rest) => {
+    for (const before of ["", "a_"]) expect(publicErrorText(`no access with ${before}${start}${rest}`)).not.toContain(rest);
+  });
+});

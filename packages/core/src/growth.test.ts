@@ -42,8 +42,10 @@ RegExp.prototype.exec = function (this: RegExp, text: string): RegExpExecArray |
   found(this, "test");
   return original.exec.call(this, text);
 };
+/** Some patterns are tried only for a text that has one of their words or signs. This has them all, and nothing that goes. */
+const EVERY_WORD = `authorization cookie passwd key bearer eyJ AKIA AIza - _ [ ] < > ? & # ; = : , " ' \\" \\u003d % %40 @tcp(h) @/a? @/a @h:12 Headers. is an invalid header URL that includes Failed to parse Referrer is not a valid HTTP PRIVATE KEY-----`;
 try {
-  for (const v of ["x", "key=Ab123456789012 a@b", '"key":"Ab1234567890123"', "authorization: Bearer Ab123456789", "https://u:p@h/?key=Ab123456789&token=a1b2c3d4e5f6a1b2c3d4e5f6a1b2", "data:text/plain,x", 'headers ["key", "Ab1234567890123"]']) {
+  for (const v of [EVERY_WORD, "x", "key=Ab123456789012 a@b", '"key":"Ab1234567890123"', "authorization: Bearer Ab123456789", "https://u:p@h/?key=Ab123456789&token=a1b2c3d4e5f6a1b2c3d4e5f6a1b2", "data:text/plain,x", 'headers ["key", "Ab1234567890123"]']) {
     publicErrorText(v);
     publicErrorCode(v);
     publicNative({ note: v, url: v, error: v, code: v, signature: v, data: v, token: v, [v]: v, properties: { error: v, key: v }, errors: [{ name: "Error", message: v }] });
