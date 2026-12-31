@@ -127,7 +127,7 @@ server has all of them, in the SDK's own messages. Look at them there before you
 as JSON text, which can't hold every value.
 
 **With a tool that the provider runs, a question also says so if a number in its call may have been
-rounded:** a whole one beyond 2^53 - 1, or one with more than 15 digits. The SDK has read the call by
+rounded:** a whole one beyond 2^53 - 1, or a fraction with more than 15 digits. The SDK has read the call by
 then, so its messages have the rounded number, too, and the provider goes by its own. Not every rounded
 number can be told. So let such a tool take long ids and exact amounts as text, not as numbers. If you
 can't change it, a middleware around the model (`wrapLanguageModel`) still gets the call's `input` as text.
@@ -150,6 +150,7 @@ const unclear = replies.map((reply) => reply.flatMap((part) => (part.type === "t
 const refuseAll = unclear || replies.length === 0;
 const answers = { role: "tool" as const, content: asks.map((ask) => ({
   type: "tool-approval-response" as const, approvalId: ask.askId, approved: !refuseAll && decisions[ask.askId] === true,
+  ...(ask.metadata?.["vercel/providerExecuted"] === true ? { providerExecuted: true } : {}), // or the provider never gets the answer
 })) };
 streamText({ model, tools, messages: [...storedMessages, answers] }); // a new normalizer for this run
 ```
@@ -176,9 +177,10 @@ streamText({ model, tools, messages: [...storedMessages, answers] }); // a new n
 - **The result lands in the new turn,** as a tool message with the same
   `toolCallId`. The earlier turn stays paused in the record.
 - **A tool the provider runs** (a hosted MCP server) has
-  `metadata["vercel/providerExecuted"]` on its ask. Answer it the same way and run
-  nothing yourself. Its approved result comes back under a new `toolCallId`. ai
-  6.0.0 doesn't report these requests at all.
+  `metadata["vercel/providerExecuted"]` on its ask. Its answer needs
+  `providerExecuted: true`, as in the example: without it the SDK doesn't send the answer on, neither a
+  yes nor a no, and the tool never runs. Run nothing yourself. Its approved result comes back under a
+  new `toolCallId`. ai 6.0.0 doesn't report these requests at all.
 
 **Reading `ext.vercel.frame` for a request that became an ask is deprecated.** On
 this line that event still comes, without the `signature`, just before the ask. In
@@ -430,6 +432,10 @@ it is then the same, but the request is another one.
   refusal would reach the provider as a result without its call. The next request then doesn't
   mention that call. We saw this in the requests that the SDK makes for OpenAI; what the
   service itself does with a request left open, we have not run.
+- **A yes for such a tool goes out again with every later request.** So if the run with that yes was
+  stopped or broke off, and brought no result of the tool, set `approved: false` on that answer in your
+  stored messages before the next run; a no behind the yes isn't sent. Otherwise the tool can still run,
+  also after Stop. How the provider takes a no after a yes, we have not run.
 - **If the run that you started with an answer fails or is stopped, keep its results.** The
   approved tools have run by then, and without their results the model may ask for them again.
   Never report such a call as refused. If the run ended with an error that the provider

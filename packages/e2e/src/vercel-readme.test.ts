@@ -15,7 +15,7 @@ import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
 const readme = readFileSync(new URL("../../vercel-ai/README.md", import.meta.url), "utf8");
 const example = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((code) => code.includes("const answers = "));
 const code = example[0]!.split("streamText(")[0]!.replaceAll(" as const", "");
-const makeAnswers = new Function("storedMessages", "asks", "decisions", `${code}\nreturn answers;`) as (storedMessages: ModelMessage[], asks: Array<Pick<AgPausedAsk, "askId">>, decisions: Record<string, boolean>) => ModelMessage;
+const makeAnswers = new Function("storedMessages", "asks", "decisions", `${code}\nreturn answers;`) as (storedMessages: ModelMessage[], asks: Array<Pick<AgPausedAsk, "askId" | "metadata">>, decisions: Record<string, boolean>) => ModelMessage;
 /** What the README says to keep of a run with ai 7. */
 const kept = /`(await result\.\w+)` with ai 7/.exec(readme)![1]!;
 const keep = new Function("result", `return (async () => ${kept})();`) as (result: unknown) => Promise<ModelMessage[]>;
@@ -52,6 +52,15 @@ function app() {
 
 describe("the approval example in the AI SDK README", () => {
   it("is there once", () => expect(example).toHaveLength(1));
+
+  it.each([true, false])("an answer for a tool that the provider runs reaches it: %s", async (approved) => {
+    const stored: ModelMessage[] = [{ role: "user", content: "go" }, { role: "assistant", content: [{ type: "tool-call", toolCallId: "m", toolName: "mcp.pay", input: {}, providerExecuted: true }, { type: "tool-approval-request", approvalId: "r", toolCallId: "m" }] }];
+    let prompt: Prompt = [];
+    const model = new MockLanguageModelV4({ doStream: async (options) => ((prompt = options.prompt as unknown as Prompt), { stream: new ReadableStream({ start(c) { for (const p of [{ type: "stream-start", warnings: [] }, ...TEXT]) c.enqueue(p); c.close(); } }) as never }) });
+    const answers = makeAnswers(stored, [{ askId: "r", metadata: { "vercel/providerExecuted": true } }], { r: approved });
+    await streamText({ model, messages: [...stored, answers] }).consumeStream();
+    expect(prompt.at(-1)!.content).toMatchObject([{ type: "tool-approval-response", approvalId: "r", approved }]);
+  });
 
   it.each([
     ["all approved", [true, true, true], [1, 2, 3]],
