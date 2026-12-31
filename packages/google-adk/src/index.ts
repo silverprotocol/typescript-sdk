@@ -152,7 +152,7 @@ import {
   withoutCopies,
   withPublicResponses,
 } from "./failure-text.js";
-import { holdsUnshown, UNSHOWN, withNotice, withUnshownNumbers } from "./not-all-shown.js";
+import { holdsUnshown, UNSHOWN, withNotice, withUnshownRequests } from "./not-all-shown.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
 import { emitUnknownNative, holdsUnknownNative, isUnknownPart, readableEvent } from "./unknown-native.js";
@@ -2890,7 +2890,7 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   // re-drives to the same ids and no push() reads randomness.
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
   const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent });
-  return { push: (native) => inner.push(withUnshownNumbers(hostErrorAsNative(withoutSummary(native)), ADK_REQUEST_CONFIRMATION)), flush: () => inner.flush() };
+  return { push: (native) => inner.push(withUnshownRequests(hostErrorAsNative(withoutSummary(native)), ADK_REQUEST_CONFIRMATION)), flush: () => inner.flush() };
 }
 
 /**
