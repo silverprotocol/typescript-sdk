@@ -64,21 +64,23 @@ const isValue = (s: string): boolean => isMade(s) || partsOf(s).some((part) => p
 const isListed = (quoted: string): boolean => /\d/.test(quoted) ? quoted.length >= 10 : quoted.length >= 18 && /[A-Z+/=]/.test(quoted);
 const quoteOf = (quoted: string): string => quoted.charAt(0);
 
-const SCHEME = /^(?:bearer|basic|digest|token|api-?key|key|bot|oauth|shared(?:access)?key|negotiate|ntlm|aws4-hmac-sha256)$/i;
+const SCHEMES = "(?:bearer|basic|digest|token|api-?key|key|bot|oauth|shared(?:access)?key|negotiate|ntlm|aws4-hmac-sha256)";
+const SCHEME = new RegExp(`^${SCHEMES}$`, "i");
 
 /**
  * What follows `authorization:` without quotes. The first word goes whatever it
  * is, a known scheme aside, then all up to the last that can be a value, then the
  * `name=value` pairs of a signature.
  */
-function authorization(all: string, name: string, words: string, broken: string, pairs: string): string {
+function authorization(_all: string, name: string, words: string, broken: string, pairs: string): string {
   const found = words.split(/(\s+)/);
   const hasScheme = SCHEME.test(found[0]!) && found.length > 1;
-  if (found[hasScheme ? 2 : 0]!.startsWith(REMOVED)) return all;
   let end = hasScheme ? 3 : 1;
   for (let i = end + 1; i < found.length; i += 2) if (isValue(found[i]!)) end = i + 1;
   const rest = found.slice(end).join("");
-  return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
+  const [from, to] = [hasScheme ? found[0]!.length + found[1]!.length : 0, words.length - rest.length];
+  const stays = rest === "" ? "" : beginOfNext(words, from, to); // at the end of all, `replaced` looks for it
+  return `${name}${hasScheme ? `${found[0]} ` : ""}${REMOVED}${stays}${rest}${rest === "" ? "" : broken}${rest === "" && isValue(pairs) ? "" : pairs}`;
 }
 
 /** How many providers begin their keys. */
@@ -151,13 +153,13 @@ const RULES: ReadonlyArray<readonly [RegExp, string | ((...found: string[]) => s
   [new RegExp(`((?:[?&#;]|${ESCAPE}(?:3F|26|23|3B))(?:[\\w.-]{0,40}(?:${NAMES})|${IN_LINK})${SIGN("D")})${ESCAPED_VALUE}`, "gi"), (all, name, _depth, value) => (/(?:[?&#;]|3F|26|23|3B)code\\*(?:%(?:25){0,3}|u00)3D$/i.test(name!) && value!.length < 8 ? all! : `${name}${REMOVED}`)],
   [ESCAPED, escaped as (...found: string[]) => string],
   // Without quotes.
-  [new RegExp(`(authorization["']?\\s{0,5}[:=]\\s{0,5})([^\\s,;"'\\\\]+(?:[^\\S\\r\\n]{1,5}(?![\\w-]{1,40}=")[^\\s,;"'\\\\]+){0,3})(${BROKEN})((?:(?:[^\\S\\r\\n]|,){1,5}[\\w-]{1,40}=(?:"[^"\\\\]{0,500}"|[^\\s,;"'\\\\]+)){0,10})`, "gi"), authorization as (...found: string[]) => string],
+  [new RegExp(`(authorization["']?\\s{0,5}[:=]\\s{0,5})(?!\\s{0,5}(?:${SCHEMES}[^\\S\\r\\n]{1,5})?\\[removed\\])([^\\s,;"'\\\\]+(?:[^\\S\\r\\n]{1,5}(?![\\w-]{1,40}="|[A-Za-z_-]{0,40}authorization["']?\\s{0,5}[:=])[^\\s,;"'\\\\]+){0,3})(${BROKEN})((?:(?:[^\\S\\r\\n]|,){1,5}[\\w-]{1,40}=(?:"[^"\\\\]{0,500}"|[^\\s,;"'\\\\]+)){0,10})`, "gi"), authorization as (...found: string[]) => string],
   [/(cookie\s{0,5}[:=]\s{0,5})(?!\[removed\])([^\s"'\\=]{1,200}=[^\r\n"'\\]*)/gi, `$1${REMOVED}`],
   [new RegExp(`(pass(?:word|wd|phrase)|pwd)(=)(?!\\[removed\\])[^\\s,;"'<>\\\\]+${BROKEN}`, "gi"), `$1$2${REMOVED}`],
   [new RegExp(`(${NAMES})(\\s{0,5}[:=]\\s{0,5})([^\\s,;"'&<>()\\\\\\[\\]{}]+${BROKEN})`, "gi"), (all, name, sign, value) => (isMade(value!) ? `${name}${sign}${REMOVED}` : all!)],
-  [new RegExp(`(?=Bearer|Basic)${BEFORE}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
+  [new RegExp(`(?=Bearer|Basic)${BEFORE_KEY}(Bearer|Basic)(\\s{1,5}|${ESCAPE}20|\\+)(?!(?:Bearer|Basic)\\b)(${RUN}${BROKEN})`, "gi"), (all, scheme, space, value) => (isValue(value!) ? `${scheme}${space}${REMOVED}` : all!)],
   // A long value right after the word: "unknown key 7f3a…".
-  [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w*-])`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
+  [new RegExp(`((?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5})([A-Za-z0-9_-]{24,})(?![\\w-]|\\*\\*)`, "gi"), (all, word, value) => (/\d/.test(value!) ? `${word}${REMOVED}` : all!)],
   ...KEYS,
 ];
 
@@ -188,6 +190,21 @@ function withoutColours(text: string): { joined: string; parted: string } {
   return { joined, parted: [0, ...cuts].map((at, n) => joined.slice(at, cuts[n])).join(" ") };
 }
 
+/** So often one text is read. What still changes then stays behind whole: no ordinary text does. */
+const READINGS = 5;
+
+/** The same until no sign is left: one that stands inside of another leaves a new one. */
+function withoutAllColours(text: string): { joined: string; parted: string } | undefined {
+  let { joined, parted } = withoutColours(text);
+  for (let n = 1, before = text; joined !== before; n++) {
+    if (n > READINGS) return undefined;
+    before = joined;
+    joined = withoutColours(joined).joined;
+    parted = withoutColours(parted).parted;
+  }
+  return { joined, parted };
+}
+
 /**
  * The text of an error as it may go into an event: a text in which Node repeats
  * a header or an address is replaced whole by {@link INVALID_REQUEST_TEXT}, and
@@ -203,16 +220,21 @@ function withoutColours(text: string): { joined: string; parted: string } {
 export function publicErrorText(text: string): string {
   if (typeof text !== "string") return "";
   try {
-    const { joined, parted } = withoutColours(text);
-    for (const plain of joined === text ? [] : parted === joined ? [joined] : [parted, joined]) {
-      const cleaned = read(plain);
-      if (cleaned !== plain) return cleaned;
-    }
-    return read(text);
+    return untilNothingGoes(text, readWithColours);
   } catch {
     // Not known to happen. No text is better than one nobody looked at.
     return INVALID_REQUEST_TEXT;
   }
+}
+function readWithColours(text: string): string {
+  const plains = withoutAllColours(text);
+  if (plains === undefined) return REMOVED;
+  const { joined, parted } = plains;
+  for (const plain of joined === text ? [] : parted === joined ? [joined] : [parted, joined]) {
+    const cleaned = read(plain);
+    if (cleaned !== plain) return cleaned;
+  }
+  return read(text);
 }
 
 /** Most texts have none, and looking for it is slow. */
@@ -221,14 +243,67 @@ const mayHaveUserinfo = (text: string): boolean => text.includes("@") || /%(?:25
  *  again. */
 const HELD = [[`${REMOVED}@`, "login-is-removed--x."], [`${REMOVED}%40`, "login-is-removed--y."]] as const;
 
+/** Reads a text until nothing more goes. A text in which nothing goes is read once. */
+export function untilNothingGoes(text: string, reading: (text: string) => string): string {
+  let out = text;
+  for (let n = 0; n <= READINGS; n++) {
+    const next = reading(out);
+    if (next === out) return out;
+    out = next;
+  }
+  return REMOVED;
+}
+
 function read(text: string): string {
   if (REPEATS_A_VALUE.some((message) => message.test(text))) return INVALID_REQUEST_TEXT;
   if (text.includes("ERR_INVALID_URL") && text.includes("input")) return INVALID_REQUEST_TEXT; // the error printed whole
   let out = withoutUserinfo(text.replace(PRIVATE_KEY, REMOVED));
-  for (const [shape, by] of RULES) {
-    out = typeof by === "string" ? out.replace(shape, by) : out.replace(shape, by);
-  }
+  for (const [shape, by] of RULES) out = replaced(out, shape, by);
   return out;
+}
+
+/** The word before a value, with the value; and the beginnings of keys that have a sign in them at which another key ends. */
+const NEXT = new RegExp(
+  [
+    // In quotes, and behind these two names, any value goes.
+    `(?<any>(?:${NAMES})["']?\\s{0,5}[:=]\\s{0,5}["']|(?:authorization["']?|cookie)\\s{0,5}[:=]\\s{0,5}[^\\s,;"'\\\\])`,
+    `(?:bearer|basic)(?:\\s{1,5}|${ESCAPE}20|\\+)(?<a>[^\\s,;"'&<>()\\\\]{8,})`,
+    `(?:${NAMES})["']?\\s{0,5}[:=]\\s{0,5}["']?(?<b>[^\\s,;"'&<>()\\\\]{8,})`,
+    `(?:key|token|secret|credential|password)s?(?: provided| given| is| was)?[\\s:=,'"\`(]{1,5}(?<c>[\\w-]{24,})`,
+  ].join("|"),
+  "iy",
+);
+const NEXT_KEY = /AIza[\w-]{20,}|AQ\.Ab[\w-]{20,}|ya29\.[\w-]{10,}|1\/\/0[\w-]{20,}|SG\.[\w-]{10,}\.[\w-]{10,}/y;
+const FIRST_OF_NEXT = /[abcekmpst]/i;
+const FIRST_OF_NEXT_KEY = /[ASy1]/;
+/** So far before the end of a match the next key can begin, and so much of what follows says whether it does. */
+const [BEFORE_END, AFTER_END] = [40, 100];
+/** Something goes that stands in `text` up to `end`. It can end in the beginning of the next key, or in the word before it: that, or
+ *  nothing. It has to stay, and goes in the next reading. */
+function beginOfNext(text: string, begin: number, end: number): string {
+  const from = Math.max(begin + 1, end - BEFORE_END);
+  const near = text.slice(from, end + AFTER_END);
+  for (let at = 0; at < end - from; at++) {
+    const first = near.charAt(at);
+    NEXT.lastIndex = NEXT_KEY.lastIndex = at;
+    const { any, a, b, c } = (FIRST_OF_NEXT.test(first) && NEXT.exec(near)?.groups) || {};
+    const value = a ?? b ?? c;
+    if ((any ?? value) !== undefined && NEXT.lastIndex > end - from && (any !== undefined || isValue(value!))) return near.slice(at, end - from);
+    if (FIRST_OF_NEXT_KEY.test(first) && NEXT_KEY.test(near) && NEXT_KEY.lastIndex > end - from) return near.slice(at, end - from);
+  }
+  return "";
+}
+/** `text.replace(shape, by)`, with {@link beginOfNext}. */
+function replaced(text: string, shape: RegExp, by: string | ((...found: string[]) => string)): string {
+  return text.replace(shape, (...found: string[]) => {
+    const all = found[0]!;
+    const now = typeof by === "string" ? by.replace(/\$(\d)/g, (_, n: string) => found[Number(n)] ?? "") : by(...found);
+    if (now === all) return now;
+    // Behind the groups stand the place and the whole text, and the groups by name if there are any.
+    const begin = found.find((x) => typeof x === "number") as unknown as number;
+    const stays = beginOfNext(text, begin, begin + all.length);
+    return now.endsWith(stays) ? now : now + stays;
+  });
 }
 
 /** A text or an address without the user and password of an address in it, the rest as it is. The patterns take the usual forms
@@ -237,12 +312,12 @@ export function withoutUserinfo(text: string): string {
   if (!mayHaveUserinfo(text)) return text;
   const usual = USERINFO.reduce((out, [shape, by]) => out.replace(shape, by), text);
   const held = HELD.reduce((out, [mark, name]) => out.replaceAll(mark, name), usual);
-  const read = withoutLogin(held);
+  const read = withoutLogin(held, beginOfNext);
   return read === held ? usual : HELD.reduce((out, [mark, name]) => out.replaceAll(name, mark), read);
 }
 
 /** A text without the keys that say what they are, the rest as it is. */
-export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => out.replace(shape, by as string), text);
+export const withoutKeys = (text: string): string => KEYS.reduce((out, [shape, by]) => replaced(out, shape, by), text);
 
 /** What stands before a name in a link that is no user's secret: it signs the link, or says where a list goes on. */
 const OF_A_LINK = /(?:x-(?:amz|goog)-[\w-]{0,30}|(?:page|next|continuation|cursor|sync)[-_.]?)$/i;

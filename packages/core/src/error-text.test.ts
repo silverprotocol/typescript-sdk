@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { publicNative } from "./public-native.js";
 import { describe, expect, it } from "vitest";
-import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
+import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText, untilNothingGoes } from "./error-text.js";
 
 const V = "Zq7Fake7739xWvalue"; // no known form
 const K = `sk-${"Fake7739abcdef0123".repeat(2)}`;
@@ -384,7 +384,16 @@ describe("publicErrorText: a text with colour signs", () => {
     // Signs inside of signs: taking one out makes the next.
     const nested = `${"\x1b[".repeat(50_000)}${"0m".repeat(50_000)}`;
     const from = performance.now();
-    expect(publicErrorText(nested)).toBe(nested);
+    expect(publicErrorText(nested)).toBe("[removed]"); // no end in sight, and no program writes that
     expect(performance.now() - from).toBeLessThan(20_000);
+  });
+  it("a text whose reading comes to no rest stays behind whole", () => {
+    let readings = 0;
+    expect(untilNothingGoes("a", (text) => (readings++, `${text}a`))).toBe("[removed]");
+    expect(readings).toBeLessThan(10);
+    expect(untilNothingGoes("aaa", (text) => text.replace("a", ""))).toBe("");
+    readings = 0;
+    expect(untilNothingGoes("a", (text) => (readings++, text))).toBe("a");
+    expect(readings).toBe(1);
   });
 });

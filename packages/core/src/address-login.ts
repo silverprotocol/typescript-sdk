@@ -143,7 +143,7 @@ const BLANKS = 3;
  * The same holds for an address inside of another one. A member that holds an address and nothing else has no such doubt:
  * {@link addressWithoutLogin}.
  */
-function withoutBrokenLogins(text: string): string {
+function withoutBrokenLogins(text: string, stays: Stays): string {
   const parts = text.split(/(\s+)/); // a word, what separates it from the next one, and so on
   const out: string[] = [];
   for (let i = 0; i < parts.length; i += 2) {
@@ -152,7 +152,8 @@ function withoutBrokenLogins(text: string): string {
     if (broken === undefined) out.push(word, parts[i + 1] ?? "");
     else {
       // What follows the address can hold the next one.
-      out.push(broken.instead);
+      const last = parts[broken.end]!;
+      out.push(broken.instead, broken.tail === "" ? stays(parts.slice(broken.end, broken.end + 5).join(""), 0, last.length) : "");
       parts[broken.end] = broken.tail;
       i = broken.end - 2;
     }
@@ -225,19 +226,25 @@ function isBrokenLogin(words: string): boolean {
   return address !== undefined && isOneAddress(address) && hasLogin(address, DEPTH - 1);
 }
 
+/** What stays of the end of something that goes: `text` from `begin` to `end`. */
+type Stays = (text: string, begin: number, end: number) => string;
 /** The text with `[removed]` for each address in it that has a login. */
-export function withoutLogin(text: string): string {
+export function withoutLogin(text: string, stays: Stays = () => ""): string {
   if (!text.includes("@") && !text.includes("%")) return text;
   // `URL` overlooks a tab or a line break in the middle of an address, and escapes a blank.
   if (/^\s*[a-z][a-z0-9+.-]*:/i.test(text) && URL.canParse(text)) {
     const { username, password } = new URL(text);
     if ((username !== "" || password !== "") && isOneAddress(text.trim())) return REMOVED;
   }
-  return withoutBrokenLogins(text).replace(/[^\s"'<>]+/g, (word) => {
+  const whole = withoutBrokenLogins(text, stays);
+  return whole.replace(/[^\s"'<>]+/g, (word, begin: number) => {
     // The backslashes at its end belong to the quote after it: a JSON text in another one stays readable.
     let end = word.length;
     while (word[end - 1] === "\\") end--;
-    return word.slice(0, end).split(SEAM).map((part) => (partHasLogin(part) ? REMOVED : part)).join("") + word.slice(end);
+    const parts = word.slice(0, end).split(SEAM);
+    const read = parts.map((part) => (partHasLogin(part) ? REMOVED : part));
+    const isLastGone = read.at(-1) !== parts.at(-1);
+    return read.join("") + (isLastGone ? stays(whole, begin + end - parts.at(-1)!.length, begin + end) : "") + word.slice(end);
   });
 }
 
@@ -252,7 +259,7 @@ export function withoutLogin(text: string): string {
  * For what a framework says of a sign-in, or of anything else with addresses in it, when it goes to a client. A
  * question goes through {@link publicAsk}, which does this too.
  */
-export const withoutLogins = (value: JsonValue): JsonValue => changeTexts(value, withoutLogin, withoutLogin);
+export const withoutLogins = (value: JsonValue): JsonValue => changeTexts(value, (v) => withoutLogin(v), (v) => withoutLogin(v));
 
 /** A copy with every text and every name changed. A member whose name is in `stays` keeps its value; so do such members of the
  *  entries, if it is a list. */
