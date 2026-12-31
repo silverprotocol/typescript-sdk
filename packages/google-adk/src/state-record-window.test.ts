@@ -166,19 +166,19 @@ describe("createAdkNormalizer — a state record inside a streamed call (§8.0 i
     expect(deltas(run([p1!, p2!, s!, otherText], true))).toEqual(["Hel", "lo", "Hel"]);
   });
 
-  it("a same-source chunk after a record, then another source's chunk: the first repeat renders nothing, the other renders in full (the window is per turn)", () => {
+  it("a same-source chunk after a record, then another source's chunk: neither repeat renders again what its own source streamed", () => {
     const [p1, p2, s] = call("PPS");
     const x: AdkEvent = { invocationId: INV, author: "planner_agent", id: "m9", partial: true, content: { role: "model", parts: [{ text: "X" }] }, actions: actions({}), longRunningToolIds: [] };
     const wor: AdkEvent = { invocationId: INV, author: "other_agent", id: "o-4", partial: true, content: { role: "model", parts: [{ text: "Wor" }] }, actions: actions({}), longRunningToolIds: [] };
     const aFinal: AdkEvent = { invocationId: INV, author: "planner_agent", id: "m9", partial: false, content: { role: "model", parts: [{ text: "HelloX" }] }, actions: actions({}), longRunningToolIds: [] };
     const bFinal: AdkEvent = { invocationId: INV, author: "other_agent", id: "o-4", partial: false, content: { role: "model", parts: [{ text: "World" }] }, actions: actions({}), longRunningToolIds: [] };
-    expect(deltas(run([p1!, p2!, s!, x, wor, aFinal, bFinal], true))).toEqual(["Hel", "lo", "X", "Wor", "World"]);
+    expect(deltas(run([p1!, p2!, s!, x, wor, aFinal, bFinal], true))).toEqual(["Hel", "lo", "X", "Wor", "ld"]);
   });
 
-  it("control: a held window closes first when the turn's next event comes from another source", () => {
+  it("another source's text in between: it renders in full, and the repeat after it renders nothing", () => {
     const [p1, p2, s, f] = call("PPSF");
     // Another source's repeat-looking text, even one marked `partial: false`, is not this call's: it renders in full.
     const otherRepeat: AdkEvent = { invocationId: INV, author: "other_agent", id: "o-1", partial: false, content: { role: "model", parts: [{ text: "Hel" }] }, actions: actions({}), longRunningToolIds: [] };
-    expect(deltas(run([p1!, p2!, s!, otherRepeat, f!], true))).toEqual(["Hel", "lo", "Hel", "Hello"]);
+    expect(deltas(run([p1!, p2!, s!, otherRepeat, f!], true))).toEqual(["Hel", "lo", "Hel"]);
   });
 });

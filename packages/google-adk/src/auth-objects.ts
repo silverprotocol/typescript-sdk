@@ -53,15 +53,17 @@ export function snakeKey(k: string): string {
 /** Whether a member of a sign-in request holds an address and nothing else, by its name, so that one a later ADK adds is read as
  *  one too: `authUri`, `token_uri`, `openIdConnectUrl`, `revocationEndpoint`. */
 export const holdsAddress = (name: string): boolean => /(?:ur[il]|endpoint)$/i.test(name);
+/** Whether it's the link that a person opens: `authUri`, `authorizationUrl`, `authorization_endpoint`. */
+const isSignInLink = (name: string): boolean => /^auth(?:orization)?_?(?:ur[il]|endpoint)$/i.test(name);
 /** {@link withoutLogins}, and in those members the stricter reading. Every sign-in request that goes out comes through here.
  *  `name`: the member that holds the value. */
 function withoutAnyLogin(value: JsonValue, name = ""): JsonValue {
-  const addresses = (v: JsonValue, isAddress: boolean): JsonValue => {
-    if (typeof v === "string") return isAddress ? addressWithoutLogin(v) : v;
-    if (Array.isArray(v)) return v.map((x) => addresses(x, isAddress));
-    return isJsonObject(v) ? Object.fromEntries(Object.entries(v).flatMap(([k, x]) => (k === "__proto__" ? [] : [[k, addresses(x, holdsAddress(k))]]))) : v;
+  const addresses = (v: JsonValue, isAddress: boolean, signIn: boolean): JsonValue => {
+    if (typeof v === "string") return isAddress ? addressWithoutLogin(v, { signIn }) : v;
+    if (Array.isArray(v)) return v.map((x) => addresses(x, isAddress, signIn));
+    return isJsonObject(v) ? Object.fromEntries(Object.entries(v).flatMap(([k, x]) => (k === "__proto__" ? [] : [[k, addresses(x, holdsAddress(k), isSignInLink(k))]]))) : v;
   };
-  return withoutLogins(addresses(value, holdsAddress(name)));
+  return withoutLogins(addresses(value, holdsAddress(name), isSignInLink(name)));
 }
 
 /** Copy only the allowlisted members of `v` (camel or snake spelling), each

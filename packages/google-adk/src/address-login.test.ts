@@ -38,6 +38,12 @@ describe("a text with a long run of one mark or part, and an address in it", () 
         expect(workOf(() => read(text)) / text.length, first).toBeLessThan(40);
       }
   });
+  it("many of one mark after an address are read in a straight line", () => {
+    const text = `https://m${"\\".repeat(200_000)} x@b.example`;
+    const start = performance.now();
+    withoutLogins(text);
+    expect(performance.now() - start).toBeLessThan(3_000);
+  });
   it("is read at all", () => {
     for (const part of PARTS) for (const read of READS) expect(workOf(() => read(FIRST[1] + part.repeat(100))), part).toBeGreaterThan(100);
   });
@@ -59,5 +65,21 @@ describe.runIf(process.env["TIME_PATTERNS"] === "1")("the patterns, in processor
         const time = (n: number): number => best(() => read(first + mark.repeat(n)));
         expect(time(64_000), first).toBeLessThan(20 * time(8_000) + 40); // eight times as long
       }
+  });
+});
+
+describe("a sign-in link that an app builds itself", () => {
+  const e = encodeURIComponent;
+  const NAMES = ["state", "nonce", "login_hint", "RelayState", "acr_values", "audience", "resource"];
+  it.each(["chat-1:me@a.example", "42:me@mail.a.example", "app:chat-1:me@a.example"])("keeps the app's own %s", (own) => {
+    for (const name of NAMES)
+      for (const at of [`https://login.example/auth?client_id=x&${name}=${own}`, `https://login.example/auth?${name}=${e(own)}&scope=openid`, `https://login.example/auth?${name}=${e(e(own))}`, `https://login.example/auth#${name}=${e(own)}`, `https://login.example/auth?redirect_uri=${e(`https://b.example/cb?${name}=${e(own)}`)}`])
+      {
+        expect(addressWithoutLogin(at, { signIn: true })).toBe(at);
+        expect(addressWithoutLogin(at)).toBe("[removed]"); // only in the link that a person opens
+      }
+  });
+  it.each(NAMES)("goes with a login in it, also in %s", (name) => {
+    for (const at of [`https://login.example/auth?${name}=${e("https://me:secret@b.example")}`, `https://me:secret@login.example/auth?${name}=${e("chat-1:me@a.example")}`, `https://login.example/auth?${name}=${e("me:secret@b.example/x?u=me@c.example")}`]) expect(addressWithoutLogin(at, { signIn: true })).toBe("[removed]");
   });
 });

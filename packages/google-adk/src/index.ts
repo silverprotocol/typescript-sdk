@@ -1046,6 +1046,16 @@ function bringsContent(event: AdkEvent): boolean {
   return [event.errorCode, event.errorMessage, event.promptFeedback, event.output].some((member) => member !== undefined && member !== null);
 }
 
+/** An event without the thoughts that its source has streamed already: ADK repeats them in the event that closes the call. A
+ *  signature that no streamed piece had stays, without the words. */
+function withoutThoughts(event: AdkEvent, signatures: readonly string[]): AdkEvent {
+  const parts = (event.content?.parts ?? []).flatMap((part) => {
+    if (part.thought !== true || typeof part.text !== "string") return [part];
+    return typeof part.thoughtSignature === "string" && part.thoughtSignature !== "" && !signatures.includes(part.thoughtSignature) ? [{ ...part, text: "" }] : [];
+  });
+  return { ...event, content: { ...event.content, parts } };
+}
+
 /** Whether a part holds nothing to show: no member but an empty text or a
  *  signature. */
 function isEmptyPart(part: AdkPart): boolean {
@@ -3136,10 +3146,24 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // Per turn key: whether the previous event carried both turnComplete and
   // interrupted, the message after which ADK re-yields a bare {interrupted}.
   const previousBothFlags = new Map<string, boolean>();
-  // Turns a final response closed as success on arrival (without the
-  // host-completion event only). An interruption that follows such a close
-  // interrupts the next generation, not the closed one (SPEC §8.0 item 17).
-  const successClosed = new Set<string>();
+  // Per source, the error its previous event carried, and the failures a remote agent's events reported (repeatsError).
+  const previousError = new Map<string, { error: string | undefined; closing: boolean }>();
+  const relayedErrors = new Set<string>();
+  // Per source, what it has streamed since ADK's last closing event for it, in whichever turn: agents side by side share a
+  // turn, so the turn's own window holds the texts of all of them. And whether the current event only closes that stream.
+  const ownStream = new Map<string, { text: string; thoughts: string; signatures: readonly string[] }>();
+  // Per run, the sources that have given a text, streamed or whole.
+  const speakers = new Map<string, Set<string>>();
+  let closesOwnStream = false;
+  // When another source has given a text in the run, what this one has streamed itself: the turn's window can hold the other's
+  // text, so it can't tell what the event repeats. Empty when the event repeats none of it.
+  let streamedBeside: string | undefined;
+  // The signatures of the thoughts that the current event repeats, when it does: only a further one is new.
+  let repeatedThoughts: readonly string[] | undefined;
+  // Turns a final response or an error closed on arrival (a success only
+  // without the host-completion event). An interruption that follows such a
+  // close interrupts the next generation, not the closed one (SPEC §8.0 item 17).
+  const closedOnArrival = new Set<string>();
   // The open turns that have had the `error` event about something the package does
   // not know in an ADK event (see unknown-native.ts), which each turn has at
   // most once, and whether one was emitted since the last turn opened, for an
@@ -3325,8 +3349,8 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       if (finalOfPausingAgent(turnId, event)) finalWhileAsking.add(turnId);
       return;
     }
-    // No ask is pending here, so a close without an error is a success.
-    if (errorClose === undefined) successClosed.add(turnId);
+    // No ask is pending here, so a close without an error is a success. ADK can go on after either.
+    closedOnArrival.add(turnId);
     closeOnFinalResponse(event, turnId, messageId, errorClose);
   }
 
@@ -3588,14 +3612,17 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     }
     if (isLiveEvidence(event)) liveSession = true;
     const received = event;
+    if (repeatedThoughts !== undefined) event = withoutThoughts(event, repeatedThoughts);
     // What follows a finished turn without opening the next one adds no block
     // to it: its metadata is carried beside the turn (driveAdkTopLevel).
-    if (successClosed.has(turnId)) event = withoutContent(event);
+    if (closedOnArrival.has(turnId)) event = withoutContent(event);
     if (!openTurns.has(turnId) && /_g\d+$/.test(turnId) && isErrorAlone(event)) {
       // The run failed after a turn that ended: the next turn holds that
       // error, and no message.
       openTurns.add(turnId);
       markClosed(turnId);
+      closedOnArrival.add(turnId);
+      noteShownError(event);
       a.openTurn(turnId, threadId);
       noteUnknown(received, turnId, leftOut);
       a.closeTurnError(turnId, errorCloseOf(event) ?? { message: UNCODED_ERROR_STATEMENT });
@@ -3681,7 +3708,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const mirrorKey = isPartial ? undefined : mirroredAggregate(event, parts, skipped);
     const mirrorText = mirrorKey !== undefined ? adkAggregation.get(mirrorKey)?.text : undefined;
     const alreadyStreamed = mirrorText ?? (!isPartial && isRelayedUserMessage(event) ? "" : (streamedText.get(turnId) ?? ""));
-    const isAggregate = !isPartial && alreadyStreamed.length > 0;
+    const isAggregate = !isPartial && (alreadyStreamed.length > 0 || streamedBeside !== undefined);
     const aggregateText = isAggregate
       ? parts
           .filter(
@@ -3690,7 +3717,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
           .map((p) => p.text ?? "")
           .join("")
       : "";
-    const base = mirrorText ?? repeatBase(turnId, alreadyStreamed, aggregateText);
+    const base = mirrorText ?? streamedBeside ?? repeatBase(turnId, alreadyStreamed, aggregateText);
     const suppressAggregateText =
       isAggregate && aggregateText.length > 0 && base.startsWith(aggregateText);
     let residualTail =
@@ -3786,7 +3813,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
-    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), successClosed.has(turnId), carriedModelVersion, limit, (box) => replyKey !== undefined && sentInPieces.isShown(replyKey, box, isPartial)); // standalone/content arms (Tasks 4–5)
+    driveAdkTopLevel(a, event, messageId, turnId, pendingAsks, reserved, streamedTranscription, closedTurns.has(turnId), closedOnArrival.has(turnId), carriedModelVersion, limit, (box) => replyKey !== undefined && sentInPieces.isShown(replyKey, box, isPartial)); // standalone/content arms (Tasks 4–5)
     if (replyKey !== undefined && !isPartial && (event.finishReason !== undefined || parts.some((p) => typeof p.text === "string" || p.functionResponse !== undefined))) sentInPieces.delete(replyKey);
     if ((pendingAsks.get(turnId)?.length ?? 0) > asksBefore) {
       const authors = askingAuthors.get(turnId) ?? new Set<string | undefined>();
@@ -3856,15 +3883,22 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const base = key !== undefined ? `turn_${invokeStem}_${key}` : `turn_${invokeStem}`;
     const reyield = previousBothFlags.get(base) === true;
     previousBothFlags.set(base, event.turnComplete === true && event.interrupted === true);
+    streamedBeside = undefined;
+    repeatedThoughts = undefined;
+    closesOwnStream = readOwnStream(base, event);
+    const sameError = repeatsError(base, event);
     const g = generationOf.get(base) ?? 0;
     const current = g === 0 ? base : `${base}_g${g}`;
-    // An interruption after a success close interrupts the next generation.
-    // So does any other event that follows a success close and brings content:
+    // An interruption after a close on arrival interrupts the next generation.
+    // So does any other event that follows such a close and brings content:
     // ADK can go on after a final response (the model's answer after a tool, a
-    // loop's next iteration, a sequence's next agent), and nothing may land
-    // after the closed turn's end.
-    const interruptsNext = successClosed.has(current) && (event.interrupted === true || (bringsContent(event) && !repeatsClosedTurn(current, event)));
+    // loop's next iteration, a sequence's next agent) and after an error (a
+    // sequence's next agent, another try), and nothing may land after the
+    // closed turn's end.
+    const interruptsNext = closedOnArrival.has(current) && (event.interrupted === true || (bringsContent(event) && !sameError && !repeatsClosedTurn(current, event)));
     if (!interruptsNext) {
+      // The turn that is open now is another agent's: the repeat of an error that closed an earlier one is no error of it.
+      if (sameError && !closedTurns.has(current)) return undefined;
       if (!interruptClosed.has(current)) return current;
       // An event push() removed relayed-repeat parts from is not that
       // re-yield even when nothing is left of it: its marker needs a turn, so
@@ -3886,11 +3920,63 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     return [streamed, streamed.slice(at)].find((base) => base !== "" && (base.startsWith(text) || text.startsWith(base))) ?? "";
   }
 
+  /** The error of this event has been shown, though the event is partial. */
+  function noteShownError(event: AdkEvent): void {
+    const key = turnKey(event);
+    const source = JSON.stringify([key !== undefined ? `turn_${invokeStem}_${key}` : `turn_${invokeStem}`, eventSource(event)]);
+    previousError.set(source, { error: JSON.stringify([event.errorCode, event.errorMessage]), closing: event.partial === false });
+  }
+
+  /** Keep what a source streams, and say whether this event is ADK's closing one that holds exactly that and nothing else.
+   *  Called once for each event. */
+  function readOwnStream(base: string, event: AdkEvent): boolean {
+    const parts = event.content?.parts ?? [];
+    if (isRelayedEvent(event) || !parts.some((part) => typeof part.text === "string" && part.text !== "")) return false;
+    const source = JSON.stringify([base, eventSource(event)]);
+    const own = ownStream.get(source) ?? { text: "", thoughts: "", signatures: [] };
+    const speaking = (speakers.get(base) ?? new Set<string>()).add(source);
+    speakers.set(base, speaking);
+    const joined = (thought: boolean): string => parts.map((part) => (typeof part.text === "string" && (part.thought === true) === thought ? part.text : "")).join("");
+    if (event.partial === true) {
+      ownStream.set(source, { text: own.text + joined(false), thoughts: own.thoughts + joined(true), signatures: [...own.signatures, ...parts.flatMap((part) => (part.thought === true && typeof part.thoughtSignature === "string" ? [part.thoughtSignature] : []))] });
+      return false;
+    }
+    ownStream.delete(source);
+    if (event.partial === false && own.thoughts !== "" && joined(true) === own.thoughts) repeatedThoughts = own.signatures;
+    const onlyText = parts.every((part) => typeof part.text === "string" || isEmptyPart(part));
+    if (speaking.size > 1) streamedBeside = event.partial === false && joined(false).startsWith(own.text) ? own.text : "";
+    return event.partial === false && onlyText && joined(false) === own.text && (joined(true) === own.thoughts || joined(true) === "");
+  }
+
+  /** Whether an event only reports an error again that its source has reported: with streaming, ADK's event that closes a
+   *  call holds the error of the event before it, and a remote agent's closing event can hold an earlier failure of the
+   *  same task. Called once for each event. */
+  function repeatsError(base: string, event: AdkEvent): boolean {
+    const source = JSON.stringify([base, eventSource(event)]);
+    const previous = previousError.get(source);
+    const { errorCode, errorMessage, customMetadata } = event;
+    const error = errorCode !== undefined && errorMessage !== undefined ? JSON.stringify([errorCode, errorMessage]) : undefined;
+    const closing = event.partial === false;
+    // A partial event's error has not been shown yet, unless it gets a turn of its own (noteShownError).
+    previousError.set(source, { error: event.partial === true ? undefined : error, closing });
+    if (error === undefined) return false;
+    const holdsMore = !closesOwnStream && (event.content?.parts ?? []).some((part) => !isEmptyPart(part));
+    const task = isJsonObject(customMetadata) ? customMetadata["a2a:task_id"] : undefined;
+    if (isJsonObject(customMetadata) && task !== undefined && task !== null) {
+      const failure = JSON.stringify([source, task, error, event.usageMetadata ?? null]);
+      // Only an event before the closing one is repeated by it, and once: the same failure in a later run of the task is new.
+      if (event.turnComplete !== true || customMetadata["a2a:request"] === undefined) relayedErrors.add(failure);
+      else if (relayedErrors.delete(failure)) return !holdsMore;
+    }
+    return closing && previous !== undefined && !previous.closing && previous.error === error && !holdsMore;
+  }
+
   /** Whether an event only repeats text its closed turn streamed: ADK's
    *  aggregate, which the turn's window suppresses. */
   function repeatsClosedTurn(turnId: string, event: AdkEvent): boolean {
     const parts = event.content?.parts ?? [];
     if (event.partial === true || parts.length === 0) return false;
+    if (streamedBeside !== undefined) return closesOwnStream;
     const streamed = streamedText.get(turnId) ?? "";
     if (!parts.every((p) => typeof p.text === "string" || isEmptyPart(p))) return false;
     // The repeat can hold the call's thoughts too, which the turn streamed.

@@ -33,6 +33,26 @@ function holdsNoJsonNumber(args: unknown): boolean {
   }
   return false;
 }
+/** Whether arguments hold a number that can have had more digits: JavaScript rounds a longer one as it reads it, and nothing
+ *  tells afterwards. */
+function holdsRoundedNumber(args: unknown): boolean {
+  const seen = new Set<object>();
+  const rest: unknown[] = [args];
+  while (rest.length > 0) {
+    const one = rest.pop();
+    if (typeof one === "number" && (Number.isInteger(one) ? !Number.isSafeInteger(one) : digitsOf(one) > 15)) return true;
+    if (typeof one !== "object" || one === null || seen.has(one)) continue;
+    seen.add(one);
+    for (const inner of Object.values(one)) rest.push(inner);
+  }
+  return false;
+}
+const digitsOf = (n: number): number => String(Math.abs(n)).replace(/e.*$/, "").replace(".", "").replace(/^0+/, "").length;
+/** Whether ADK's `RemoteA2AAgent` gives an event of a remote agent on. That agent keeps its own call, and runs that one. */
+function isOfRemoteAgent(native: unknown): boolean {
+  const metadata = member(native, "customMetadata") ?? member(native, "custom_metadata");
+  return typeof metadata === "object" && metadata !== null && Object.keys(metadata).some((key) => key.startsWith("a2a:"));
+}
 /** Stands on a native that {@link withUnshownNumbers} has read, and never leaves the package. */
 export const UNSHOWN = "silverprotocol:unshown";
 const member = (v: unknown, name: string): unknown => (typeof v === "object" && v !== null ? Reflect.get(v, name) : undefined);
@@ -48,7 +68,8 @@ export function withUnshownNumbers(native: unknown, request: string): unknown {
       if (member(call, "name") !== request) return [];
       const args = member(call, "args");
       const waiting = member(args, "originalFunctionCall") ?? member(args, "original_function_call");
-      return holdsNoJsonNumber(member(waiting, "args")) ? [String(member(call, "id"))] : [];
+      const given = member(waiting, "args");
+      return holdsNoJsonNumber(given) || (isOfRemoteAgent(native) && holdsRoundedNumber(given)) ? [String(member(call, "id"))] : [];
     });
     return ids.length === 0 ? native : { ...(native as object), [UNSHOWN]: ids };
   } catch {
