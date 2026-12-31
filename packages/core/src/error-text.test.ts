@@ -418,3 +418,14 @@ describe("each kind of secret is found when nothing else in the text looks like 
     for (const before of ["", "a_"]) expect(publicErrorText(`no access with ${before}${start}${rest}`)).not.toContain(rest);
   });
 });
+
+it.each([
+  ["-authorization: hunter", "-authorization: [removed]"],
+  ["jwtoken=abcdefg1", "jwtoken=[removed]"],
+  ["basicookie: a=b\n", "basicookie: [removed]\n"],
+])("a name that begins within another word is found in a long text as in a short one: %s", (words, read) => {
+  for (const length of [9_999, 10_000, 10_001]) {
+    const rest = " z".repeat(length).slice(0, length - words.length);
+    expect(publicErrorText(words + rest)).toBe(read + rest);
+  }
+});

@@ -178,44 +178,51 @@ describe.runIf(isTimed)("what reading a text costs", { timeout: 240_000 }, () =>
   });
 });
 
-/** The least processor time of five runs, in milliseconds: other programs don't count in it. */
-const best = (what: () => unknown): number => Math.min(...Array.from({ length: 5 }, () => {
-  const from = process.cpuUsage();
-  what();
-  const { user, system } = process.cpuUsage(from);
-  return (user + system) / 1_000;
-}));
+/** The least processor time of five runs, in milliseconds: other programs don't count in it. Each run has a turn of its own, since core
+ *  remembers a long text until the running code has ended. */
+const best = async (what: () => unknown): Promise<number> => {
+  let least = Infinity;
+  for (let i = 0; i < 5; i++) {
+    await new Promise((next) => setImmediate(next));
+    const from = process.cpuUsage();
+    what();
+    const { user, system } = process.cpuUsage(from);
+    least = Math.min(least, (user + system) / 1_000);
+  }
+  return least;
+};
+
 
 describe.runIf(isTimed)("an input with many answers", { timeout: 240_000 }, () => {
-  it("is checked in a time that grows with their number", () => {
+  it("is checked in a time that grows with their number", async () => {
     const send = (n: number): object => ({ protocol: "agjson", version: AGJSON_VERSION, threadId: "h", turnId: "t", kind: "send", inputId: "i", forInputId: "j", answers: Array.from({ length: n }, (_, i) => ({ askId: `a${i}`, status: "resolved" })) });
     const [few, many] = [send(4_000), send(32_000)];
     expect(checkAgInput(many).ok).toBe(true);
     // Eight times as many: twenty is room for a busy machine, and one pass for each answer took sixty times as long.
-    expect(best(() => checkAgInput(many))).toBeLessThan(20 * best(() => checkAgInput(few)) + 20);
+    expect(await best(() => checkAgInput(many))).toBeLessThan(20 * await best(() => checkAgInput(few)) + 20);
   });
 });
 
 describe.runIf(isTimed)("a text with a long run of one mark, and an address in it", { timeout: 240_000 }, () => {
-  it.each([..." !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~\n", "|;", ",(", "a,", "a;", "a|", "@,", "a:", ":/", "a%3A", ",a:", "a.", "http:", "https:,"])("%j", (unit) => {
+  it.each([..." !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~\n", "|;", ",(", "a,", "a;", "a|", "@,", "a:", ":/", "a%3A", ",a:", "a.", "http:", "https:,"])("%j", async (unit) => {
     for (const first of ["me@b.example ", "https://a.example/?x=me@b.example"]) {
       const of = (n: number): string => first + unit.repeat(n);
-      expect(best(() => withoutLogins(of(64_000)))).toBeLessThan(20 * best(() => withoutLogins(of(8_000))) + 40);
-      expect(best(() => addressWithoutLogin(of(64_000)))).toBeLessThan(20 * best(() => addressWithoutLogin(of(8_000))) + 40);
+      expect(await best(() => withoutLogins(of(64_000)))).toBeLessThan(20 * await best(() => withoutLogins(of(8_000))) + 40);
+      expect(await best(() => addressWithoutLogin(of(64_000)))).toBeLessThan(20 * await best(() => addressWithoutLogin(of(8_000))) + 40);
     }
   });
 });
 
 describe.runIf(isTimed)("a question with many names that hold a login", { timeout: 240_000 }, () => {
-  it("is read in a time that grows with their number", () => {
+  it("is read in a time that grows with their number", async () => {
     const ask = (n: number): object => ({ askId: "q", kind: "form", schema: { properties: Object.fromEntries(Array.from({ length: n }, (_, i) => [`a://u${i}@e`, i])) } });
     const [few, many] = [ask(2_000), ask(16_000)];
     for (const unit of ["://a:", ":%2F%2Fa:b@", "%25", "?&a=", "https%253A%252F%252Fa%253Ab%2540c&", "https%3A%2F%2Fa.example%2F&", "//a:", "x%40 ", "/a@b ", "a://b:c ", "a://b c:d@e "]) {
       const of = (n: number): object => ({ askId: "q", kind: "url", url: `https://a.example/?${unit.repeat(n)}@%40`, metadata: { at: `https://a.example/?${unit.repeat(n)}@%40`, text: `see ${unit.repeat(n)}@%40` } });
-      expect(best(() => publicAsk(of(64_000))), unit).toBeLessThan(20 * best(() => publicAsk(of(8_000))) + 40);
+      expect(await best(() => publicAsk(of(64_000))), unit).toBeLessThan(20 * await best(() => publicAsk(of(8_000))) + 40);
     }
     expect(Object.keys((publicAsk(many) as { schema: { properties: object } }).schema.properties)).toHaveLength(16_000);
     // Eight times as many. Counting from two for each name took sixty times as long.
-    expect(best(() => publicAsk(many))).toBeLessThan(20 * best(() => publicAsk(few)) + 20);
+    expect(await best(() => publicAsk(many))).toBeLessThan(20 * await best(() => publicAsk(few)) + 20);
   });
 });

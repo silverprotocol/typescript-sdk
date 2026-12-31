@@ -4,6 +4,7 @@
  */
 import type { JsonValue } from "./agjson.js";
 import { asUrl, isAddress } from "./as-url.js";
+import { readOnce } from "./read-once.js";
 
 export const REMOVED = "[removed]";
 /** How deep one address may stand in another, and how often it may be escaped. */
@@ -244,8 +245,8 @@ function brokenAt(parts: Parts): { instead: string; end: number; tail: string } 
  *
  * @beta
  */
-export const addressWithoutLogin = (address: string): string =>
-  remembering(() => (hasAt(address) && isAddress(address) && hasLogin(address, DEPTH, true) ? REMOVED : withoutLogin(address)));
+export const addressWithoutLogin = (address: string): string => readAddress(address);
+const readAddress = readOnce((address) => remembering(() => (hasAt(address) && isAddress(address) && hasLogin(address, DEPTH, true) ? REMOVED : withoutLogin(address))));
 
 /** Whether the blanks and line breaks in a text that `URL` reads as one address stand in its login. If not, it's a text that begins
  *  with an address: `https://a.example ask me@b.example`. */
@@ -305,7 +306,9 @@ function isBrokenLogin(words: string): boolean {
 /** What stays of the end of something that goes: `text` from `begin` to `end`. */
 type Stays = (text: string, begin: number, end: number) => string;
 /** The text with `[removed]` for each address in it that has a login. */
-export function withoutLogin(text: string, stays: Stays = () => ""): string {
+export const withoutLogin = (text: string, stays?: Stays): string => (stays === undefined ? readText(text) : withoutLoginOf(text, stays));
+const readText = readOnce((text) => withoutLoginOf(text, () => ""));
+function withoutLoginOf(text: string, stays: Stays): string {
   if (!text.includes("@") && !text.includes("%")) return text;
   // `URL` overlooks a tab or a line break in the middle of an address, and escapes a blank.
   // Its login stands before the first "/", "?" or "#" after the slashes: without an "@" there it has none.
