@@ -4,7 +4,7 @@
  * there is to go by.
  */
 import type { JsonValue } from "./agjson.js";
-import { publicErrorCode, publicErrorObject, publicErrorText, withoutKeys, withoutKeysInAddress, withoutUserinfo } from "./error-text.js";
+import { publicErrorCode, publicErrorObject, publicErrorText, untilNothingGoes, withoutKeys, withoutKeysInAddress, withoutUserinfo } from "./error-text.js";
 import { failureOf, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED } from "./failure.js";
 import { toJsonValueSafe } from "./wire.js";
 
@@ -156,6 +156,9 @@ const address = (v: string): string =>
     return isCredential(name) || isToken(name) ? `${sign}${name}=${REMOVED}` : `${sign}${name}=${withoutKeysInAddress(value!)}`;
   }).join("");
 
+/** What was an address can be a text once a key at its beginning is gone. */
+const addressOrText = (v: string): string => (ADDRESS.test(v) ? address(v) : publicErrorText(v));
+
 /**
  * How much of long texts may still be read in one event: see {@link readLimit}.
  *
@@ -247,7 +250,7 @@ export function publicNative(native: unknown, options: PublicNativeOptions): Jso
   };
 
   const budget = options.limit ?? readLimit();
-  const text = (v: string): string => (isData(v) && (isTextType(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : ADDRESS.test(v) ? address(v) : publicErrorText(v));
+  const text = (v: string): string => (isData(v) && (isTextType(v) || ANY_TYPE.test(v) || !DATA.test(v)) ? dataText(v, budget) : DATA.test(v) ? v : untilNothingGoes(v, addressOrText));
 
   /** Below a schema: names are properties that it defines, unless what stands there is no definition. The arguments of a
    *  call can have the same name as a schema. */

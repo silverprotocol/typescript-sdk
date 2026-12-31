@@ -104,7 +104,7 @@ const growsTooFast = (read: Read, form: readonly [string, string]): boolean => {
   return middle > 12 * time(read, text(form, 4_000)) && isSlow(32_000, 256_000);
 };
 
-const COUNT = 79;
+const COUNT = 81;
 
 /**
  * Only the clock can see whether a pattern goes back over a text again and again, and on a busy machine the clock says nothing. So
