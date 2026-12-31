@@ -12,17 +12,46 @@ const LEVELS = 900;
 
 const LARGE = /[eE]\+?\d{3}|\d{200}/;
 
-/** Whether a client sees less of a call's arguments than the tool gets. */
+/** A number as its digits and a power of ten, so that two ways to write the same one are equal. */
+function plainNumber(written: string): string {
+  const [size = "", power = "0"] = written.replace(/^-/, "").toLowerCase().split(/e(?=[+-]?\d+$)/);
+  const [whole = "", part = ""] = size.split(".");
+  const digits = whole + part;
+  let from = 0;
+  let to = digits.length;
+  while (from < to && digits[from] === "0") from++;
+  while (to > from && digits[to - 1] === "0") to--;
+  return from === to ? "0" : `${written.startsWith("-") ? "-" : ""}${digits.slice(from, to)}e${Number(power) - part.length + digits.length - to}`;
+}
+
+/** Whether a card has other arguments than this text says. The text itself goes back to OpenAI and on to the server. */
+function readsOtherwise(text: string, value: unknown): boolean {
+  const bare = text.replace(/"[^"\\]*(?:\\.[^"\\]*)*"/g, '""');
+  for (const [written] of bare.matchAll(/-?\d[\d.eE+-]*/g)) if (plainNumber(written) !== plainNumber(String(Number(written)))) return true;
+  let names = 0;
+  for (const open = [value]; open.length > 0; ) {
+    const one = open.pop();
+    if (typeof one !== "object" || one === null) continue;
+    if (!Array.isArray(one)) names += Object.keys(one).length;
+    for (const inside of Object.values(one)) open.push(inside);
+  }
+  return names !== bare.split(":").length - 1;
+}
+
+/** Whether a client sees less of a call's arguments than the tool gets, or something else. */
 export function hidesArguments(rawItem: unknown): boolean {
   const text = member(rawItem, "arguments") ?? member(member(rawItem, "providerData"), "arguments");
-  // A quick look first: most texts need no second reading.
-  if (typeof text !== "string" || (!text.includes("__proto__") && !text.includes("\\u") && text.length <= 2 * LEVELS && !LARGE.test(text))) return false;
+  if (text === undefined || text === null || text === "") return false; // there are none
+  if (typeof text !== "string") return true; // of a kind that no card has
   let layer: unknown[];
   try {
     layer = [JSON.parse(text)];
   } catch {
-    return false; // the SDK refuses it too
+    return true; // a card has nothing of it
   }
+  if (member(rawItem, "type") === "hosted_tool_call" && readsOtherwise(text, layer[0])) return true;
+  // A quick look first: most need no second reading.
+  if (!text.includes("__proto__") && !text.includes("\\u") && text.length <= 2 * LEVELS && !LARGE.test(text)) return false;
   for (let level = 1; layer.length > 0; level++) {
     if (layer.some((one) => typeof one === "number" && !Number.isFinite(one))) return true;
     const inside = layer.filter((one): one is object => typeof one === "object" && one !== null);

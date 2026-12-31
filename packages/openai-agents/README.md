@@ -742,8 +742,11 @@ if (asks.length > 0) {
 ```
 
 - **A question can say "Not all details of this call can be shown. If you say yes, it runs with those too."** in its `message`. Then the
-  call has arguments that this package doesn't pass on to clients. So show the `message` with each question. Your server can look at the whole text
-  in `interruption.arguments`. If you copied the code above from an earlier version, copy it again.
+  call has arguments that this package doesn't pass on to clients, or, for a request of a
+  hosted MCP server, the card isn't exactly what is sent on, for example because of a number with very many digits. So show the `message` with each question. Your server can look at the whole text
+  in `interruption.arguments`,
+  and for a request of a hosted MCP server in `interruption.rawItem.providerData.arguments`: read that
+  as a text, since a long number changes when it is parsed as JSON. If you copied the code above from an earlier version, copy it again.
 - **OpenAI can warn of a computer action,** for example because a page tries to give the model orders. The person has to
   read it before a yes. The warning is the question's `message`, on `hitl.ask` and in the paused turn, so show that `message`
   wherever you ask. The message names up to ten warnings, each on one line of up to 500 characters.
