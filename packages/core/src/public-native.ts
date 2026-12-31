@@ -126,30 +126,32 @@ const isData = (v: string): boolean => /^\s*data:[^,]{0,300},/i.test(v);
 /** A `data:` address that holds a text: its text without keys, in the form it came in. `left`: how many characters
  *  may still be read. */
 function dataText(v: string, budget: ReadLimit): string {
-  const [, head, body] = /^(\s*data:[^,]{0,300},)([\s\S]*)$/i.exec(v)!;
+  const head = /^\s*data:[^,]{0,300},/i.exec(v)![0];
+  const body = v.slice(head.length);
   const isLong = v.length > budget.left;
   if (isLong && !ANY_TYPE.test(v)) return REMOVED;
   const read = (text: string): string => {
     budget.left -= v.length;
     return publicErrorText(text);
   };
-  if (!/;base64,$/i.test(head!)) return isLong ? REMOVED : head + unescaped(body!, read);
+  if (!/;base64,$/i.test(head)) return isLong ? REMOVED : head + unescaped(body, read);
   try {
     // Each byte as one character: a key has only signs of ASCII, and all other bytes go back as they came, whatever
     // encoding the text has.
-    const bytes = atob(decodeURIComponent(body!));
+    const bytes = atob(decodeURIComponent(body));
     if (ANY_TYPE.test(v) && NO_TEXT.test(bytes)) return v;
     if (isLong) return REMOVED;
     const cleaned = read(bytes);
     return cleaned === bytes ? v : head + btoa(cleaned);
   } catch {
-    return isLong ? REMOVED : head + read(body!); // it says base64 and holds something else
+    return isLong ? REMOVED : head + read(body); // it says base64 and holds something else
   }
 }
 
 /** A link without its user and password, a parameter named for a credential, or a key that says what it is. */
 const address = (v: string): string =>
   withoutUserinfo(v).split(/(?=[?&#;])/).map((part) => {
+    if (part.length < 3) return part; // a sign and at most one more: no name with a value
     const [, sign, name, value] = /^([?&#;])([^=]*)=([\s\S]*)$/.exec(part) ?? [];
     if (name === undefined) return withoutKeysInAddress(part);
     if (SIGNS.test(name) && !/^sk-/.test(value!)) return part;
