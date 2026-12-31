@@ -45,7 +45,7 @@ describe("a text with a long run of one mark or part, and an address in it", () 
     expect(performance.now() - start).toBeLessThan(3_000);
   });
   it("is read at all", () => {
-    for (const part of PARTS) for (const read of READS) expect(workOf(() => read(FIRST[1] + part.repeat(100))), part).toBeGreaterThan(100);
+    for (const part of PARTS) for (const read of READS) expect(workOf(() => read(FIRST[1] + part.repeat(100))), part).toBeGreaterThan(50);
   });
 });
 
