@@ -98,6 +98,7 @@
  *     verified immaterial — client-initiated echo, no content loss.
  */
 import {
+  addressWithoutLogin,
   type AgEvent,
   type AgBlock,
   type AgFinishReason,
@@ -141,7 +142,6 @@ import {
   type TurnDoneFields,
   AGJSON_VERSION,
   checkTargetRevision,
-  withoutLogins,
 } from "@silverprotocol/core";
 import { parseVendorJson } from "./vendor-json.js";
 import { warningsOn, warningText, withWarning } from "./warnings.js";
@@ -1922,10 +1922,20 @@ function citedFile(part: JsonValue): { sourceId: string; source: { type: "docume
   return { sourceId: part.file_id, source: { type: "document", ...(typeof part.filename === "string" && part.filename !== "" ? { filename: part.filename } : {}) } };
 }
 
+/** Whether `text` can be read as an address. */
+const isAddress = (text: string): boolean => {
+  try {
+    new URL(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /** A page that a web search read, as a source of the turn. One whose address has a login is none, and neither is a feed of OpenAI's: it has no address. */
 function searchedPage(part: JsonValue): { sourceId: string; source: { url: string } } | undefined {
-  if (!isJsonObject(part) || typeof part.url !== "string" || !/^https?:\/\//i.test(part.url) || !URL.canParse(part.url)) return undefined;
-  return withoutLogins(part.url) === part.url ? { sourceId: part.url, source: { url: part.url } } : undefined;
+  if (!isJsonObject(part) || typeof part.url !== "string" || !/^https?:\/\//i.test(part.url) || !isAddress(part.url)) return undefined;
+  return addressWithoutLogin(part.url) === part.url ? { sourceId: part.url, source: { url: part.url } } : undefined;
 }
 
 /**
