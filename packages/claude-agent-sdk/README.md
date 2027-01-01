@@ -181,6 +181,10 @@ a hook's output and the reason for a refusal.
   of keys are taken out of every such answer, also out of an example in it that is
   no real key. The same is done when a tool reads a log that Claude Code wrote of
   its own work.
+- **Words stay as they came:** the model's answer and its thinking, the arguments of a
+  call, a quoted text, a title and the name of a file. So a login or a key can stand in them,
+  and your clients then see it. Don't put one where a model or a web page can repeat it, such as
+  in a prompt, in a file that the agent reads or in a document that it can cite.
 - **Any other tool call that did not fail is not looked at.** A shell command that prints
   its environment prints your API key too, because Claude Code hands its own
   environment to the shell. Give Claude Code only the variables it needs (`env`),
@@ -398,12 +402,23 @@ With the Claude Agent SDK:
   refused calls of MCP tools, then did not run in our tests, but do not rely on it: use a
   newer version.
 - **The saved call** is `deferred_tool_use` on the SDK's result (`deferredToolUse` on
-  `ext.anthropic.result-meta`). Show the user its `name` and `input`: they are what Claude
-  Code passes to the tool. A resumed run that pauses on the same call again does not repeat
-  the call in the stream, so there it is the only place that has the arguments.
+  `ext.anthropic.result-meta`). Show the user its `name` and `input`: Claude Code
+  passes them to the tool if no hook changed the call before it paused, and nothing changes it
+  after the yes. A resumed run that pauses on the same call again does not repeat the call in the
+  stream, so there it is the only place that has the arguments.
 - **A tool of your own can still change the input:** if its schema has defaults or
   conversions, the tool runs with other values. Pass the input through the schema first, and
-  show the user the result.
+  show the user the result. A wrapper of yours around the tool can change it too, and nothing
+  shows that: let it change no arguments.
+- **Change arguments before the person is asked, never after the yes.** A `PreToolUse` hook that
+  changes a call runs before your `canUseTool`, and the card still shows what the model wrote. So
+  show the person what your `canUseTool` got, and give the same back after a yes.
+- **Don't change a call that pauses, not even before the pause.** The saved call then has the
+  changed arguments, but Claude Code goes on with those that the model wrote (seen with SDK
+  0.3.339, 0.3.348 and 0.3.358). So code of your own can ask a person about the changed
+  ones and run the others. The example runs nothing and asks again. A limit or a
+  default of your own belongs in a refusal: let a `PreToolUse` hook say no before the pause, and
+  say which arguments are right. Claude can then make a new call with them.
 - **A subagent's call cannot be approved this way.** Its pause may be reported, but a resume
   does not run the call. The example refuses such a call and asks Claude to make it in the
   main conversation.
@@ -413,6 +428,8 @@ With the Claude Agent SDK:
   two calls. The stream can then show other arguments than those that run. SDK 0.3.358 pauses
   neither.
 - **With `canUseTool`** the stream has no ask, so your app makes the ask and its id.
+  Put the arguments that your `canUseTool` got into that question, and not those of the card:
+  the card shows what the model wrote.
 - **No part of a client's message can answer a paused call here.** Only your hook,
   `canUseTool` and your permission rules can. But any message, also one that says "no",
   ends the wait: Claude Code then asks them again, and runs the call if they let it.

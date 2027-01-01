@@ -58,6 +58,7 @@ import {
   readLimit,
 } from "@silverprotocol/core";
 import { createFailureCleaner } from "./failure-words.js";
+import { namedLink, namedTitle, withNamedLinks } from "./named-links.js";
 
 // ─── types DERIVED from SDKMessage (version-correct) ──────────────────────────
 // The platform's `@anthropic-ai/sdk` (the bundled copy the Claude Agent SDK pins)
@@ -367,7 +368,7 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "char",
         citedText: c.cited_text,
-        title: c.document_title ?? undefined,
+        title: namedTitle(c.document_title),
         documentIndex: c.document_index,
         startCharIndex: c.start_char_index,
         endCharIndex: c.end_char_index,
@@ -377,7 +378,7 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "page",
         citedText: c.cited_text,
-        title: c.document_title ?? undefined,
+        title: namedTitle(c.document_title),
         documentIndex: c.document_index,
         startPage: c.start_page_number,
         endPage: c.end_page_number,
@@ -386,7 +387,7 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "block",
         citedText: c.cited_text,
-        title: c.document_title ?? undefined,
+        title: namedTitle(c.document_title),
         documentIndex: c.document_index,
         startBlockIndex: c.start_block_index,
         endBlockIndex: c.end_block_index,
@@ -395,8 +396,8 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "url",
         citedText: c.cited_text,
-        url: c.url,
-        title: c.title ?? undefined,
+        url: namedLink(c.url),
+        title: namedTitle(c.title, c.url),
         encryptedIndex: c.encrypted_index,
         indexFrame: "response",
       });
@@ -404,8 +405,8 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "block",
         citedText: c.cited_text,
-        title: c.title ?? undefined,
-        source: c.source ?? undefined,
+        title: namedTitle(c.title, c.source),
+        source: c.source == null ? undefined : namedLink(c.source),
         documentIndex: c.search_result_index,
         startBlockIndex: c.start_block_index,
         endBlockIndex: c.end_block_index,
@@ -419,13 +420,13 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
 // lifecycle: container uploads, server-tool-result blocks, …) onto an AgBlock for
 // content.block. BetaContentBlock has no `image` arm on the ASSISTANT side, so
 // these pass through as provider-raw (spec §2 provider-raw), preserving the
-// vendor shape losslessly — nothing is silently dropped. The block is plain JSON;
+// vendor shape — nothing is silently dropped, and an address in it has no login. The block is plain JSON;
 // JsonValue.parse validates it at the opaque pass-through boundary (no cast).
 function assistantContentBlockToAgBlock(block: BetaContentBlock): AgBlock {
   return {
     type: "provider-raw",
     vendor: "anthropic",
-    raw: carryVerbatim(block),
+    raw: withNamedLinks(carryVerbatim(block)),
   };
 }
 
@@ -2696,7 +2697,7 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
           a.contentBlock(messageId, {
             type: "provider-raw",
             vendor: "anthropic",
-            raw: carryVerbatim(block),
+            raw: withNamedLinks(carryVerbatim(block)),
           });
           p.streamBlocks.set(index, { kind: "emitted" });
           return;
