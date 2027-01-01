@@ -114,7 +114,11 @@ import {
   type Normalizer,
   StreamAssembler,
   type ToolOutcome,
+  publicAskText,
   publicErrorText,
+  publicLink,
+  sameArguments,
+  publicTitle,
   type ReadLimit,
   readLimit,
   toJsonValueSafe,
@@ -137,7 +141,6 @@ import {
   scrubCredentialCallArgs,
   adkAuthConfigView,
 } from "./auth-objects.js";
-import { withoutLogin } from "./address-login.js";
 import { withReadRecords } from "./carried-records.js";
 import {
   ADK_CONFIRMATION_PENDING_ERROR,
@@ -1265,7 +1268,7 @@ const ADK_REQUEST_CONFIRMATION = "adk_request_confirmation";
  *  asked, and per turn the ORIGINAL tool-call ids those asks cover (so items
  *  12/18 yield no second ask for them). */
 /** `unshown`: the ids of the approval requests in the native being read whose call has arguments that no event holds. */
-type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>>; unshown: ReadonlySet<string> };
+type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>>; unshown: ReadonlySet<string>; readonly cards: Map<string, JsonValue> };
 
 /** A member of `v` by camelCase or snake_case name. */
 function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined {
@@ -1292,6 +1295,24 @@ function unshownRequests(native: JsonValue, marked: JsonValue | undefined): Read
   })]);
 }
 
+/** The input of ADK's own request, for a yes, a sign-in or an answer, with the words of its question as they stand in the question. */
+function withPublicWords(input: JsonValue): JsonValue {
+  if (!isJsonObject(input)) return input;
+  const read = (name: string, value: JsonValue): JsonValue => {
+    if (name === "message" && typeof value === "string") return publicAskText(value);
+    const isOfTheYes = name === "toolConfirmation" || name === "tool_confirmation";
+    return isOfTheYes && isJsonObject(value) && typeof value["hint"] === "string" ? { ...value, hint: publicAskText(value["hint"]) } : value;
+  };
+  return Object.fromEntries(Object.entries(input).map(([name, value]) => [name, read(name, value)]));
+}
+
+/** Whether ADK asks about other arguments than the call's card shows. Something changed them on their way to this package. */
+function isOtherThanCard(args: JsonValue, cards: ReadonlyMap<string, JsonValue>): boolean {
+  const original = memberOf(args, "originalFunctionCall");
+  const card = cards.get(stringMember(original, "id") ?? "");
+  return card !== undefined && !sameArguments(memberOf(original, "args") ?? {}, card);
+}
+
 /** The ask a reserved adk_request_* call yields (SPEC §8.0 item 26). */
 function reservedCallAsk(
   name: string,
@@ -1309,7 +1330,7 @@ function reservedCallAsk(
         kind: isJsonObject(schema) ? "form" : "text",
         toolCallId: callId,
         resumeBinding: "id",
-        ...(message !== undefined ? { message } : {}),
+        ...(message !== undefined ? { message: publicAskText(message) } : {}),
         ...(isJsonObject(schema) ? { schema } : {}),
         ...(payload !== undefined ? { metadata: { payload } } : {}),
       },
@@ -1327,7 +1348,7 @@ function reservedCallAsk(
         kind: "auth",
         toolCallId: callId,
         resumeBinding: "id",
-        ...(message !== undefined ? { message: withoutLogin(message) } : {}),
+        ...(message !== undefined ? { message: publicAskText(message) } : {}),
         ...(view !== undefined ? { authConfig: view } : {}),
         metadata: {
           authConfig: scrubAdkAuthConfig(authConfig),
@@ -1347,7 +1368,7 @@ function reservedCallAsk(
   if (typeof confirmed === "boolean") metadata["confirmed"] = confirmed;
   if (payload !== undefined) metadata["payload"] = payload;
   if (originalId !== undefined) metadata["originalFunctionCallId"] = originalId;
-  const own = hint !== undefined && !isAdkHint(hint) ? hint : undefined;
+  const own = hint !== undefined && !isAdkHint(hint) ? publicAskText(hint) : undefined;
   const said = isUnshown ? withNotice(own) : own;
   return {
     ask: {
@@ -1807,6 +1828,24 @@ function functionResponseToToolDoneFields(
   return { content: [{ type: "data", name: name ?? "", data: response }] };
 }
 
+/** Google's own pointer to a page that its search found: a token that Google made and nothing else, so no login and nobody's key. By
+ *  chance it can look as if it held one. */
+const SEARCH_POINTER = /^https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[\w-]+(?:=|%3D)*$/;
+const linkOf = (address: string): string => (SEARCH_POINTER.test(address) ? address : publicLink(address));
+/** A title as a client may get it. One that only repeats the address beside it reads as that does. */
+const titleOf = (title: string, address: string | undefined): string => (title === address ? linkOf(title) : publicTitle(title));
+
+/** Google's citations, each address and title as a client may get it. */
+function withCitedLinks(metadata: JsonValue): JsonValue {
+  if (!isJsonObject(metadata) || !Array.isArray(metadata["citations"])) return metadata;
+  const citations = metadata["citations"].map((one) => {
+    if (!isJsonObject(one)) return one;
+    const { uri, title } = one;
+    return { ...one, ...(typeof uri === "string" ? { uri: linkOf(uri) } : {}), ...(typeof title === "string" ? { title: titleOf(title, typeof uri === "string" ? uri : undefined) } : {}) };
+  });
+  return { ...metadata, citations };
+}
+
 // ─── groundingMetadata.groundingSupports → ONE citations[] (audit M22) ────────
 // Each `groundingSupports` entry is a distinct SEGMENT of the SAME grounded text
 // output (its own offsets + sourceIds, self-contained), so collecting them into
@@ -2088,6 +2127,8 @@ function driveAdkPart(
   limit: ReadLimit,
   _assembledToolCalls: Set<string>,
   answeredToolCalls: Set<string>,
+  /** The arguments on each call's card, by its id. */
+  cards: Map<string, JsonValue>,
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
   blockIds: BlockIdMint,
@@ -2241,7 +2282,7 @@ function driveAdkPart(
     // them to the allowlist (see scrubAdkAuthConfig) before they reach
     // tool.args.* and the folded tool-call block.
     const rawInput: JsonValue = JsonValue.parse(fc.args ?? {});
-    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? scrubCredentialCallArgs(rawInput) : fc.name === ADK_REQUEST_CONFIRMATION ? readAs("confirmationArgs", rawInput, limit) : rawInput;
+    const input: JsonValue = fc.name === ADK_REQUEST_CREDENTIAL ? withPublicWords(scrubCredentialCallArgs(rawInput)) : fc.name === ADK_REQUEST_CONFIRMATION ? withPublicWords(readAs("confirmationArgs", rawInput, limit)) : fc.name === ADK_REQUEST_INPUT ? withPublicWords(rawInput) : rawInput;
     const longRunning =
       event.longRunningToolIds !== undefined && event.longRunningToolIds.includes(toolCallId)
         ? true
@@ -2257,6 +2298,7 @@ function driveAdkPart(
           : undefined,
     });
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
+    cards.set(toolCallId, input);
     a.toolArgsAssembled(toolCallId, input, {
       signature:
         part.thoughtSignature !== undefined && part.thoughtSignature.length > 0
@@ -2359,7 +2401,7 @@ function driveAdkPart(
       const displayName = stringMember(part.inlineData, "displayName");
       a.contentBlock(
         messageId,
-        inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName } : {}) }),
+        inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName: publicTitle(displayName) } : {}) }),
       );
     } else {
       carryUnmappableArm(a, messageId, "inlineData", part.inlineData, limit);
@@ -2400,7 +2442,7 @@ function driveAdkPart(
     if (fileUri !== undefined) {
       a.contentBlock(messageId, {
         type: "resource-link",
-        uri: fileUri,
+        uri: linkOf(fileUri),
         // stringMember: a JSON-null mimeType is absent (null guard; it rode
         // the block as `null`, which the schema rejects).
         mimeType: stringMember(part.fileData, "mimeType"),
@@ -2414,7 +2456,7 @@ function driveAdkPart(
         a.contentBlock(messageId, {
           type: "provider-raw",
           vendor: "google",
-          raw: reduceCarried({ fileData: { displayName } }),
+          raw: reduceCarried({ fileData: { displayName: titleOf(displayName, fileUri) } }),
         });
       }
     } else {
@@ -2549,7 +2591,7 @@ function driveAdkTopLevel(
           a.emit({
             type: "source",
             sourceId: `grounding_${chunkIndex}`,
-            source: { url: chunk.web.uri, title: chunk.web.title },
+            source: { url: linkOf(chunk.web.uri), title: typeof chunk.web.title === "string" ? titleOf(chunk.web.title, chunk.web.uri) : chunk.web.title },
           });
         }
       });
@@ -2585,7 +2627,7 @@ function driveAdkTopLevel(
       if (callId === undefined || callId.length === 0 || reserved.asked.has(callId)) continue;
       reserved.asked.add(callId);
       const args = isJsonObject(fc["args"]) ? fc["args"] : {};
-      const { ask, originalId } = reservedCallAsk(name, callId, args, reserved.unshown.has(callId));
+      const { ask, originalId } = reservedCallAsk(name, callId, args, reserved.unshown.has(callId) || isOtherThanCard(args, reserved.cards));
       if (originalId !== undefined) {
         const originals = reserved.originalsByTurn.get(turnId) ?? new Set<string>();
         originals.add(originalId);
@@ -2644,7 +2686,7 @@ function driveAdkTopLevel(
           askId: `approval_${callId}`,
           kind: "approval",
           toolCallId: callId,
-          ...(conf.hint !== undefined && !isAdkHint(conf.hint) ? { message: conf.hint } : {}),
+          ...(conf.hint !== undefined && !isAdkHint(conf.hint) ? { message: publicAskText(conf.hint) } : {}),
           ...(Object.keys(metadata).length > 0 ? { metadata } : {}),
         };
         a.emit({ type: "hitl.ask", ...ask });
@@ -2755,7 +2797,7 @@ function driveAdkTopLevel(
   if (event.isolationScope !== undefined)
     unmappedEvent["isolationScope"] = JsonValue.parse(event.isolationScope);
   if (event.citationMetadata !== undefined)
-    unmappedEvent["citationMetadata"] = JsonValue.parse(event.citationMetadata);
+    unmappedEvent["citationMetadata"] = withCitedLinks(JsonValue.parse(event.citationMetadata));
   if (event.customMetadata !== undefined) {
     const kept = carriedMetadata(JsonValue.parse(event.customMetadata));
     if (kept !== undefined) unmappedEvent["customMetadata"] = kept;
@@ -3116,7 +3158,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   const pendingAsks = new Map<string, AgPausedAsk[]>();
   // Pause-family bookkeeping (item 26): reserved-call ids already asked, and the
   // original tool-call ids their asks cover, per turn.
-  const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map(), unshown: new Set() };
+  const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map(), unshown: new Set(), cards: new Map() };
   // Host obligation 4 (opt-in): a success close stashed until the sentinel, and
   // the non-HITL long-running calls still unanswered, per turn.
   const deferredClose = new Map<string, AdkEvent>();
@@ -3766,6 +3808,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         limit,
         assembledToolCalls,
         answeredToolCalls,
+        reserved.cards,
         toolCallMint,
         nullIdResponseIds,
         blockIds,

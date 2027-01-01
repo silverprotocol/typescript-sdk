@@ -48,3 +48,22 @@ describe("a question about a call with arguments that lie too deep to be shown",
     }
   });
 });
+
+describe("a question about other arguments than the call's card shows", () => {
+  const native = (id: string, parts: unknown[], more: object = {}) => ({ id, invocationId: "i", author: "a", timestamp: 1, content: { role: "model", parts }, ...more });
+  const messages = (card: unknown, asked: unknown, asks = "c"): unknown[] => {
+    const n = createAdkNormalizer({ invokeId: "x", hostCompletion: true });
+    const request = { functionCall: { id: "r", name: "adk_request_confirmation", args: { originalFunctionCall: { id: asks, name: "pay", args: asked }, toolConfirmation: { hint: "Pay?", confirmed: false } } } };
+    const natives = [native("1", [{ functionCall: { id: "c", name: "pay", args: card } }]), native("2", [request], { longRunningToolIds: ["r"] }), { type: "__host_complete__" }];
+    // The question stands in its own event and, word for word, in the turn that waits.
+    const events = natives.flatMap((one) => n.push(one as never)).filter(({ type }) => type === "hitl.ask" || type === "turn.done");
+    return events.map((e) => /"message":("(?:[^"\\]|\\.)*")/.exec(JSON.stringify(e))?.[1]).map((text) => (text === undefined ? text : JSON.parse(text)));
+  };
+  const SAYS = `Pay?\n${"Not all details of this call can be shown. If you say yes, it runs with those too."}`;
+  it("says it, live and in the paused turn", () => {
+    for (const [card, asked] of [[{ amount: 1 }, { amount: 100 }], [{ amount: 1 }, { amount: "1" }], [{ amount: 1 }, { amount: 1, to: "me" }], [{ amount: 1, to: "me" }, { amount: 1 }], [{}, { amount: 1 }]]) expect(messages(card, asked)).toEqual([SAYS, SAYS]);
+  });
+  it("says nothing where they are the same, in any order, or where the stream holds no such call", () => {
+    for (const [card, asked, asks] of [[{ amount: 1, to: { a: [1, null] } }, { to: { a: [1, null] }, amount: 1 }], [{}, {}], [{ amount: 1 }, { amount: 100 }, "another"]] as const) expect(messages(card, asked, asks)).toEqual(["Pay?", "Pay?"]);
+  });
+});

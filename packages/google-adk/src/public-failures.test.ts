@@ -75,7 +75,7 @@ describe("the words of a failure", () => {
       expect(wire).toContain(WORD);
       expect(wire).not.toContain(KEY);
     }
-    expect(all(run([call, answer({ isError: true, content: [{ type: "resource", resource: { uri, text: "x" } }] })]))).toContain(uri);
+    expect(all(run([call, answer({ isError: true, content: [{ type: "resource", resource: { uri, text: "x" } }] })]))).toContain("https://files.example/a?signature=[removed]");
   });
 
   it("an ordinary reason comes through as it is, and so does the outcome", () => {
@@ -153,10 +153,34 @@ describe("the rest of a failed result", () => {
     for (const none of [null, false, 0, ""]) expect(done(run([call, answer({ error: none, ...rest })]))["content"]).toEqual([{ type: "data", name: "look", data: { error: none, ...rest } }]);
   });
 
-  it("keeps a link that is signed, without a user and password, and a file's bytes", () => {
+  it("keeps a link without a user and password and without what signs it, and a file's bytes", () => {
     const bytes = "AAECAwQF".repeat(20);
     const result = done(run([call, answer({ error: "m", uri: "https://u:pw@files.example/a?signature=abc", data: bytes })]));
-    expect(result["content"]).toMatchObject([{ data: { uri: "https://[removed]@files.example/a?signature=abc", data: bytes } }]);
+    expect(result["content"]).toMatchObject([{ data: { uri: "https://[removed]@files.example/a?signature=[removed]", data: bytes } }]);
+  });
+});
+
+describe("the parts beside a response", () => {
+  const bytes = "AAECAwQF".repeat(20);
+  const beside = (response: Obj) =>
+    JSON.stringify(run([call, { ...answer(response), content: { role: "user", parts: [{ functionResponse: { id: "c1", name: "t", response, parts: [{ fileData: { fileUri: "https://u:pw@files.example/a?signature=abc", mimeType: "image/png" } }, { inlineData: { data: bytes, mimeType: "image/png" } }] } }] } }]));
+  it("are read as a text where the tool failed, but for a file's bytes, and stay as they came where it worked", () => {
+    for (const response of [{ error: "m" }, { isError: true, content: [] }] as Obj[]) {
+      expect(beside(response)).toContain('"https://[removed]@files.example/a?signature=[removed]"');
+      expect(beside(response)).toContain(bytes);
+    }
+    expect(beside({ note: "done" })).toContain('"https://u:pw@files.example/a?signature=abc"');
+  });
+});
+
+describe("a signed link", () => {
+  const SIGNED = "https://b.s3.amazonaws.com/a.png?X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20270101&X-Amz-Signature=0123456789abcdef0123456789abcdef";
+  const link = (isError: boolean) => answer({ ...(isError ? { isError } : {}), content: [{ type: "resource_link", uri: SIGNED, name: "a.png" }] });
+  it("goes out of a failed tool without what signs it, and whole from one that worked", () => {
+    const failed = JSON.stringify(run([call, link(true)]));
+    expect(failed).toContain("https://b.s3.amazonaws.com/a.png?");
+    expect(failed).not.toMatch(/AKIAIOSFODNN7EXAMPLE|0123456789abcdef/);
+    expect(JSON.stringify(run([call, link(false)]))).toContain(JSON.stringify(SIGNED));
   });
 });
 

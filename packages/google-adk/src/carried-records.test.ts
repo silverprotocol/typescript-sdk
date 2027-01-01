@@ -20,7 +20,7 @@ const spoken = { text: TEXT, finished: true, languageCode: "de", speakerLabel: "
 
 /** Each record with its declared members, the natives that hold it, and where a carry has it. */
 const RECORDS: Array<[string, Obj, (record: Obj) => Obj[], string]> = [
-  ["citationMetadata", { citations: [{ startIndex: 0, endIndex: 1, uri: `https://a.example/?${TEXT}`, title: TEXT, license: "l", publicationDate: { year: 2026 } }] }, (r) => [ev({ citationMetadata: r })], "citationMetadata"],
+  ["citationMetadata", { citations: [{ startIndex: 0, endIndex: 1, uri: "https://a.example/?a=1", title: TEXT, license: "l", publicationDate: { year: 2026 } }] }, (r) => [ev({ citationMetadata: r })], "citationMetadata"],
   ["nodeInfo", { path: "w@1/n@1", outputFor: ["w"], messageAsOutput: true }, (r) => [ev({ nodeInfo: r })], "nodeInfo"],
   ["widget", { id: "w", provider: "mcp", payload: { x: TEXT } }, (r) => [ev({ actions: { renderUiWidgets: [r] } })], "renderUiWidgets"],
   ["audioTranscription", spoken, (r) => [part({ inlineData: { data: "AA==", mimeType: "audio/wav" }, audioTranscription: r })], "audioTranscription"],

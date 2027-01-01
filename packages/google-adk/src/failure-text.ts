@@ -91,7 +91,7 @@ function mapValues(value: JsonValue, f: (v: JsonValue, key: string | undefined) 
   return changed ? Object.fromEntries(out) : value;
 }
 
-/** Members that hold a file's bytes, and members that hold an address: a link keeps what signs it. */
+/** Members that hold a file's bytes, and members that hold an address. */
 const BYTES: ReadonlySet<string> = new Set(["data", "blob"]);
 const ADDRESSES: ReadonlySet<string> = new Set(["uri", "url", "fileUri", "resourceUri"]);
 
@@ -110,7 +110,8 @@ function cleaned(value: JsonValue, key?: string): JsonValue {
   if (typeof value === "string") {
     if (key !== undefined && BYTES.has(key) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(value)) return value;
     if (key === undefined || !ADDRESSES.has(key)) return publicErrorText(value);
-    return /^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : publicErrorText(textWithoutLogins(value));
+    // Then as a text: of a failure, what signs a link doesn't go out either.
+    return publicErrorText(/^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : textWithoutLogins(value));
   }
   return mapValues(value, (v, k) => cleaned(v, k ?? key));
 }
@@ -135,6 +136,9 @@ function isOwnToolFailure(response: Obj, status: string, text: string): boolean 
   return response["status"] === status && typeof response[text] === "string" && Object.keys(response).length === 2;
 }
 
+/** Whether a response has an `error`. As classifyFunctionResponse reads it: these values, and ADK's pending text, are no failure. */
+const saysError = (response: Obj): boolean => ![undefined, null, false, 0, "", ADK_CONFIRMATION_PENDING_ERROR].some((none) => response["error"] === none);
+
 /** A function response as it may go out. Whether it reads as failed or refused doesn't change. */
 export function publicResponse(response: JsonValue, rules: FailureRules): JsonValue {
   if (!isJsonObject(response)) return response;
@@ -146,8 +150,7 @@ export function publicResponse(response: JsonValue, rules: FailureRules): JsonVa
     rememberReplaced(rules.known, text, by);
     return by;
   };
-  // As classifyFunctionResponse reads it: these values, and ADK's pending text, are no failure.
-  const failed = ![undefined, null, false, 0, "", ADK_CONFIRMATION_PENDING_ERROR].some((none) => response["error"] === none);
+  const failed = saysError(response);
   if (response["response_type"] === RETRY_PLUGIN)
     return mapValues(response, (v, k) => (k === "error_details" || k === "reflection_guidance" ? replaced(v) : k === "error_type" ? publicErrorCode(v) : k === "response_type" || k === "retry_count" ? v : unreadMember(k, v)));
   if (isOwnToolFailure(response, "ERROR", "error_details") || isOwnToolFailure(response, "error", "error_message"))
@@ -171,7 +174,10 @@ export function withPublicResponses(value: JsonValue, rules: FailureRules): Json
   return mapValues(value, (v, k) => {
     if (k !== undefined && APP_DATA.has(k)) return v;
     if ((k === "functionResponse" || k === "function_response") && isJsonObject(v)) {
-      return mapValues(v, (r, m) => (m === "response" && r !== undefined ? publicResponse(r, rules) : r));
+      // What stands beside a failure, in the response or in its parts, is read as a text of it.
+      const response = v["response"];
+      const failed = isJsonObject(response) && (response["isError"] === true || saysError(response));
+      return mapValues(v, (r, m) => (r === undefined ? r : m === "response" ? publicResponse(r, rules) : m === "parts" && failed ? cleaned(r) : r));
     }
     if ((k === "functionCall" || k === "function_call") && isJsonObject(v))
       return v["name"] === MODEL_RETRY_TOOL ? mapValues(v, (args, m) => (m === "args" && args !== undefined ? publicResponse(args, rules) : args)) : v;
