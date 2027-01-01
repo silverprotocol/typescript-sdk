@@ -56,6 +56,7 @@ This package has looked at each of these and leaves it out. No notice tells of i
 | `tool_execution_end` `result.details`, also `message_end/toolResult` `message.details`, also `tool_execution_update` `partialResult.details` | The tool's own record: it can hold local paths, and the model never reads it. Where it held something, `detailsOmitted: true` stands in `_meta["silverprotocol/piToolRun"]` of the result, and nothing else of it. |
 | `tool_execution_end` `result.nestedCalls`, also `message_end/toolResult` `message.nestedCalls`, also `tool_execution_update` `partialResult.nestedCalls` | Calls that the tool made itself, with their arguments. Where it held something, `nestedCallsOmitted: true` stands in `_meta["silverprotocol/piToolRun"]` of the result, and nothing else of it. |
 | `message_end/assistant` `message.diagnostics[].details` | Pi's own record of a failure inside it. With `carryDiagnostics`: where it held something, `detailsOmitted: true` stands in the entry of `metadata.diagnostics`, and nothing else of it. |
+| `message_end/assistant` `message.content[].thinkingSignature.content` | Of a reasoning item of OpenAI's Responses API that goes out in its parts: an empty `content`, and with it the item's `type`, a `status` of `completed`, and where one part of its summary ends and the next begins. Its words, its id and its sealed part go out, each in its own place. An item that holds anything else, or no sealed part, goes out whole. **A later request may need it back;** see section 4. The README says how to make the item again. |
 | `message_end/assistant` `message.providerThinkingLevel` | The provider's name for the thinking level. **A later request may need it back;** see section 4. Pi has it in its own messages: keep those for the next request. |
 | `message_end/toolResult` `message.timestamp`; `message_end/system` `message.timestamp` | Says only when Pi wrote the message. |
 | `tool_execution_update` `partialResult.terminate` | Counts only on the last result. |
@@ -111,7 +112,9 @@ provider's code.
 
 | Name | Read back by | In our events | Known from |
 | --- | --- | --- | --- |
-| `thinkingSignature` | OpenAI, OpenAI-compatible servers | sent: `reasoning.end` `providerMetadata.thinkingSignature` | source, @earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js |
+| `thinkingSignature` | OpenAI, OpenAI-compatible servers | sent: `reasoning.end` `providerMetadata.thinkingSignature`. Not sent: a reasoning item of OpenAI's Responses API whose words, id and sealed part all have a place of their own | source, @earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js |
+| `encrypted_content` | OpenAI | sent: `reasoning.opaque` `value` | source, @earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js |
+| `id` | OpenAI | sent: `reasoning.opaque` `itemId` | source, @earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js |
 | `thinkingSignature` | Anthropic, Google, Amazon Bedrock | sent: `reasoning.opaque` `value` | source, @earendil-works/pi-ai 1.12.0, api/anthropic-messages.js, api/google-shared.js, api/bedrock-converse-stream.js |
 | `textSignature` | OpenAI, Google | sent: `text.end` `providerMetadata.textSignature` | source, @earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js, api/google-shared.js |
 | `thoughtSignature` | Google, OpenAI-compatible servers | sent: `tool.args.assembled` `signature` | source, @earendil-works/pi-ai 1.12.0, api/google-shared.js, api/openai-completions-reasoning.js |
@@ -119,6 +122,7 @@ provider's code.
 | `api` | every provider | sent: `message.metadata` `metadata.api`. Not sent: a known form of a key in it | source, @earendil-works/pi-ai 1.12.0, api/transform-messages.js |
 | `provider` | every provider | sent: `message.metadata` `metadata.provider`. Not sent: a known form of a key in it | source, @earendil-works/pi-ai 1.12.0, api/transform-messages.js |
 | `model` | every provider | sent: `message.start` `model`. Not sent: a known form of a key in it | source, @earendil-works/pi-ai 1.12.0, api/transform-messages.js |
+| `message.content[].thinkingSignature.content` | OpenAI | **not sent** (on `message_end/assistant`) | source, @earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js |
 | `message.providerThinkingLevel` | Anthropic, OpenAI | **not sent** (on `message_end/assistant`) | source, Pi 1.12.0 |
 
 ## 5. What is taken out or replaced
@@ -153,7 +157,9 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 
 | Words | When |
 | --- | --- |
-| `Not all details of this call can be shown. If you say yes, it runs with those too.` | At the end of a question's `message`: its call has arguments that no event can hold. |
+| `Not all details of this call can be shown. If you say yes, it runs with those too.` | At the end of a question's `message`: its call has arguments that no event can hold, or your app handed on others than the card shows. |
+| `Not all details of this call can be shown, so it shouldn't run. Please say no.` | The same, for a call that your client runs. |
+| `This call was not run: its arguments are not the ones that were approved.` | As the result of a call: the package's check refused it before the tool. |
 | `The run ended with an error` | The run failed, and neither Pi nor your app gave a reason. |
 | `It is not known whether this call ran.` | Your app brings a failed result for a call that may have run before your server stopped. |
 | `The app's report <name> could not be read.` | Your app reported something in a form that this package can't read. The event is an `error` that ends no turn. |

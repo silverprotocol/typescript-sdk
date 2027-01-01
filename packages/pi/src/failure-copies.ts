@@ -2,7 +2,7 @@
  * The words of a failure can stand a second time in something that this package passes on without reading it, for example
  * in the metadata of a later reply. They are replaced there too, or the fixed text at the failure would be of no use.
  */
-import { publicErrorCode, publicErrorText, REQUEST_FAILED, type AgEvent, type JsonValue } from "@silverprotocol/core";
+import { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorText, REQUEST_FAILED, type AgEvent, type JsonValue } from "@silverprotocol/core";
 
 type Obj = { [k: string]: JsonValue };
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -16,22 +16,35 @@ export const makesCopies = (text: string): boolean => text !== "" && !(/^[A-Za-z
 
 /** The words of the failures so far, as they came and as they can go out: without known forms of keys. */
 export class FailureTexts {
-  readonly #texts = new Set<string>();
+  /** The words as they came, and without keys where somebody asked. */
+  readonly #texts = new Map<string, string | undefined>();
 
   add(text: unknown): void {
     if (typeof text !== "string" || !makesCopies(text)) return;
-    for (const one of [text, publicErrorText(text)]) if (one !== "[removed]") this.#texts.add(one);
-    for (const oldest of this.#texts) {
+    if (text !== "[removed]" && !this.#texts.has(text)) this.#texts.set(text, undefined);
+    for (const oldest of this.#texts.keys()) {
       if (this.#texts.size <= MOST) break;
       this.#texts.delete(oldest);
     }
+  }
+
+  /** Whether `v` is the words of a failure. Reading them takes time, so they are read only for a text that a reading can have made. */
+  #has(v: string): boolean {
+    if (this.#texts.has(v)) return true;
+    if (v === "[removed]" || !(v.includes("[removed]") || v === INVALID_REQUEST_TEXT)) return false;
+    for (const [text, read] of this.#texts) {
+      const cleaned = read ?? publicErrorText(text);
+      if (read === undefined) this.#texts.set(text, cleaned);
+      if (cleaned === v) return true;
+    }
+    return false;
   }
 
   /** The events without copies. `seals`: whether a member holds what a provider sealed and needs back as it is. */
   outOf(events: AgEvent[], seals: (name: string, v: string) => boolean, own: string): AgEvent[] {
     if (this.#texts.size === 0) return events;
     const clean = (v: JsonValue, name = ""): JsonValue => {
-      if (typeof v === "string") return this.#texts.has(v) && name !== "rawStopReason" && !seals(name, v) ? REQUEST_FAILED : v;
+      if (typeof v === "string") return this.#has(v) && name !== "rawStopReason" && !seals(name, v) ? REQUEST_FAILED : v;
       if (Array.isArray(v)) return v.map((x) => clean(x, name));
       return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clean(x, k)])) : v;
     };

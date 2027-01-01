@@ -470,6 +470,19 @@
       "note": "With `carryDiagnostics`: where it held something, `detailsOmitted: true` stands in the entry of `metadata.diagnostics`, and nothing else of it."
     },
     {
+      "id": "reply-reasoning-item-rest",
+      "native": "message_end/assistant",
+      "member": "message.content[].thinkingSignature.content",
+      "why": "Of a reasoning item of OpenAI's Responses API that goes out in its parts: an empty `content`, and with it the item's `type`, a `status` of `completed`, and where one part of its summary ends and the next begins. Its words, its id and its sealed part go out, each in its own place. An item that holds anything else, or no sealed part, goes out whole.",
+      "goesBack": true,
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js",
+      "note": "The README says how to make the item again."
+    },
+    {
       "id": "reply-provider-thinking-level",
       "native": "message_end/assistant",
       "member": "message.providerThinkingLevel",
@@ -1064,6 +1077,37 @@
         "OpenAI-compatible servers"
       ],
       "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js",
+      "except": "a reasoning item of OpenAI's Responses API whose words, id and sealed part all have a place of their own"
+    },
+    {
+      "id": "back-reasoning-sealed",
+      "places": [
+        [
+          "reasoning.opaque",
+          "value"
+        ]
+      ],
+      "name": "encrypted_content",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
+      "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js"
+    },
+    {
+      "id": "back-reasoning-id",
+      "places": [
+        [
+          "reasoning.opaque",
+          "itemId"
+        ]
+      ],
+      "name": "id",
+      "providers": [
+        "OpenAI"
+      ],
+      "known": "source",
       "readAt": "@earendil-works/pi-ai 1.12.0, api/openai-responses-shared.js"
     },
     {
@@ -1408,7 +1452,15 @@
   "ownWords": [
     {
       "text": "Not all details of this call can be shown. If you say yes, it runs with those too.",
-      "when": "At the end of a question's `message`: its call has arguments that no event can hold."
+      "when": "At the end of a question's `message`: its call has arguments that no event can hold, or your app handed on others than the card shows."
+    },
+    {
+      "text": "Not all details of this call can be shown, so it shouldn't run. Please say no.",
+      "when": "The same, for a call that your client runs."
+    },
+    {
+      "text": "This call was not run: its arguments are not the ones that were approved.",
+      "when": "As the result of a call: the package's check refused it before the tool."
     },
     {
       "text": "The run ended with an error",

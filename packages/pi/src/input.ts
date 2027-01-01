@@ -5,6 +5,7 @@
  */
 import {
   AgInputRefusedError,
+  argumentsReadTheSame,
   askedAgain,
   type AgGranted,
   checkAnswerSet,
@@ -25,8 +26,12 @@ import {
   type AgPausedAsk,
   type AgPendingAsk,
   type JsonValue,
+  type AgOutcome,
+  publicAsk,
 } from "@silverprotocol/core";
 import { PI_HOST_ASK, PI_HOST_DENIED, PI_HOST_STARTED } from "./host-events.js";
+import { checkOf, isApproved, type PiApprovalCheck } from "./same-input.js";
+import { isIdOf } from "./wire-id.js";
 import { hidesArguments, withNotAllShown, withoutNotAllShown } from "./not-all-shown.js";
 
 /** An event for the next run's normalizer: that a call was refused or may have run.
@@ -59,6 +64,10 @@ export interface PiParkedCall<Call extends PiToolCall = PiToolCall, Reply = unkn
   toolCall: Call;
   /** From the same hook: the reply that has the call. */
   assistantMessage: Reply;
+  /** A copy of the hook's `args` at the question, which is what the person decided on. Only from your own store, never from a client. */
+  input?: unknown;
+  /** The arguments that a person wrote in their place. {@link PiStep.pause} has them. */
+  edit?: Record<string, unknown>;
   /** `client`: the client runs this tool, so only a result settles the call. */
   runBy?: "client";
   /** The call had its yes, so it may have run. Save {@link PiStep.pause}, and it is set where it has to be. */
@@ -71,6 +80,20 @@ export interface PiParkedCall<Call extends PiToolCall = PiToolCall, Reply = unkn
   settled?: PiSettledCall;
   /** From {@link PiInputConverter.askAgain}: the question stays open until it is answered, also when the conversation goes on. */
   askedAgain?: true;
+}
+
+/** What your `beforeToolCall` hook knows of a call that it parked.
+ * @beta
+ */
+export interface PiHookCall<Call extends PiToolCall = PiToolCall, Reply = unknown> {
+  toolCall: Call;
+  assistantMessage: Reply;
+  /** The id that you gave its question. */
+  askId?: string;
+  /** A copy of the hook's `args` when you asked: `structuredClone(args)`. */
+  input?: unknown;
+  /** You named it with `PI_HOST_CLIENT_CALL`. */
+  runBy?: "client";
 }
 
 /** A decision about a parked call that is saved with its pause.
@@ -144,8 +167,10 @@ export interface PiStep<Call extends PiToolCall = PiToolCall, Reply = unknown> {
   /** The pause as it stands now: the approved calls are marked with `mayHaveRun`, and have the arguments that the person
    *  approved; the others have what was decided. Pi's session shows none of this. */
   pause: readonly PiParkedCall<Call, Reply>[];
-  /** The calls that a person approved, with the arguments that they approved. `key`: as in {@link PiOpenAsk}. */
-  calls: readonly { key: string; toolCall: Call; assistantMessage: Reply }[];
+  /** The calls that a person approved, with the arguments that they approved. `key`: as in {@link PiOpenAsk}. `beforeToolCall`: hand it
+   *  to `runToolCall`. If the tool would get other arguments than the person approved, it doesn't run. A call that was saved without
+   *  `input` runs without this check. With a hook of your own, call this one last. */
+  calls: readonly { key: string; toolCall: Call; assistantMessage: Reply; beforeToolCall: PiApprovalCheck }[];
   /** The messages without the placeholders that stand for the waiting calls. With `outcomes`, a call from before the
    *  newest messages gets its result where the call is: a provider takes it nowhere else. */
   history<Message>(messages: readonly Message[], outcomes?: readonly PiCallOutcome[]): Message[];
@@ -177,8 +202,9 @@ export interface PiInputSetup {
    *  comes again. */
   question?: (toolCall: PiToolCall) => string;
   /** Whether these arguments fit the call's tool, for example with Pi's `validateToolArguments`. Without it, an answer
-   *  that edits a call's arguments is refused. */
-  editFits?: (toolCall: PiToolCall, edited: Record<string, unknown>) => boolean;
+   *  that edits a call's arguments is refused. `isEdit` says whether what the tool would get is the edit, by the same rule as the
+   *  check before the tool: see {@link PiStep.calls}. */
+  editFits?: (toolCall: PiToolCall, edited: Record<string, unknown>, isEdit: (args: unknown) => boolean) => boolean;
   /** The models that a sender may choose, by the names that your app gives them. */
   models?: readonly string[];
   /** The thinking levels that a sender may choose. */
@@ -207,6 +233,12 @@ export type PiStop = readonly ["clearAllQueues", "abort"];
  * @beta
  */
 export interface PiInputConverter<Call extends PiToolCall = PiToolCall, Reply = unknown> extends AgInputConverter<PiUserMessage, PiSettings, readonly PiParkedCall<Call, Reply>[], PiStep<Call, Reply>, PiStop, readonly PiParkedCall<Call, Reply>[]> {
+  /**
+   * The pause to save: each of the calls that your hook parked, in that order, with its question or its place in `openCalls`
+   * of the paused turn. Leaves out a call that the turn doesn't name: nothing waits for it. `outcome`: that of `turn.done`. Empty for a turn
+   * that didn't pause.
+   */
+  paused(outcome: AgOutcome | JsonValue, calls: readonly PiHookCall<Call, Reply>[]): PiParkedCall<Call, Reply>[];
   /**
    * The pause to go on with after a restart, from the pause that you saved (or an empty list) and the session's messages.
    * Adds the calls that have no result in the session, for example because the server stopped while your
@@ -341,7 +373,21 @@ function keysOf(pause: readonly PiParkedCall[]): string[] {
 const wireOf = ({ ask, toolCall }: PiParkedCall): string => ask.toolCallId ?? toolCall.id;
 
 /** `ask`, and that the call which a yes would let run has arguments that can't be shown, if it does. */
-const sayAll = ({ toolCall }: PiParkedCall, ask: AgPausedAsk): AgPausedAsk => withNotAllShown(ask, hidesArguments(toolCall.arguments));
+const sayAll = (call: PiParkedCall, ask: AgPausedAsk): AgPausedAsk => withNotAllShown(ask, isNotWhole(call), call.runBy === "client");
+/** Whether the call gets more or others than its card shows. */
+const isNotWhole = (call: PiParkedCall): boolean => hidesArguments(call.toolCall.arguments) || isOther(call);
+/** The same, for a question that went out without modes because of it, whatever the app saved. One that an earlier version sent out can
+ *  have had modes, and then its answer names one: a call saved by such a version has no `input`, so that its question stays as it is. */
+function asSent(call: PiParkedCall, ask: AgPausedAsk): AgPausedAsk {
+  const said = sayAll(call, ask);
+  return call.input !== undefined && isNotWhole(call) ? withoutModes(said) : said;
+}
+const withoutModes = ({ grantModes: _, ...ask }: AgPausedAsk): AgPausedAsk => ask;
+/** Whether the hook had other arguments than the card shows. */
+function isOther(call: PiParkedCall): boolean {
+  const card = call.input === undefined ? undefined : writtenIn(call);
+  return card !== undefined && !argumentsReadTheSame(card, call.input);
+}
 
 /** The arguments that the model wrote: the saved call can have changed ones, from the app's hook or from a yes. They stand in
  *  the model's reply. Undefined where that doesn't show them, or shows two calls with this id and different arguments. */
@@ -352,19 +398,25 @@ function writtenIn({ toolCall, assistantMessage }: PiParkedCall): JsonValue | un
   return others.every((c) => JSON.stringify(toJsonValueSafe(c["arguments"])) === JSON.stringify(written)) ? written : undefined;
 }
 
+/** See {@link PiStep.calls}. */
+function checkFor(call: PiParkedCall, edited: Rec | undefined): PiApprovalCheck {
+  if (call.input === undefined) return async () => undefined; // nobody can say what the person was shown
+  return checkOf({ input: call.input, edit: edited ?? call.edit, written: writtenIn(call) });
+}
+
 /** What the server reads of a call that waits, as in a `tool-call` block. Pi doesn't say from which server a tool comes. */
 function toolCallOf(call: PiParkedCall): { name: string; input?: JsonValue } {
   const input = writtenIn(call);
   return { name: call.toolCall.name, ...(input !== undefined ? { input } : {}) };
 }
 
-/** Every question of a saved pause that nothing has settled yet. */
+/** Every question of a saved pause that nothing has settled yet, as it may go to clients: read like the one on the stream. */
 function openAsksOf(pause: readonly PiParkedCall[]): AgPendingAsk[] {
   const keys = keysOf(pause);
   return pause.flatMap((p, i) =>
     p.settled !== undefined
       ? []
-      : [{ ask: sayAll(p, { ...p.ask, toolCallId: wireOf(p) }), key: keys[i]!, ...{ toolCall: toolCallOf(p) }, ...(p.runBy === "client" ? { runBy: "client" as const } : {}), ...(isUnclear(p, pause) ? { unclear: true as const } : {}), ...(mayHaveRun(p) ? { mayHaveRun: true as const } : {}) }],
+      : [{ ask: asSent(p, publicAsk({ ...p.ask, toolCallId: wireOf(p) })), key: keys[i]!, ...{ toolCall: toolCallOf(p) }, ...(p.runBy === "client" ? { runBy: "client" as const } : {}), ...(isUnclear(p, pause) ? { unclear: true as const } : {}), ...(mayHaveRun(p) ? { mayHaveRun: true as const } : {}) }],
   );
 }
 
@@ -400,7 +452,7 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
     const copy = structuredClone(reply);
     let fits = false;
     try {
-      const said: unknown = editFits?.(structuredClone(pickCall(call.toolCall)), structuredClone(copy));
+      const said: unknown = editFits?.(structuredClone(pickCall(call.toolCall)), structuredClone(copy), (args) => isApproved(args, { input: call.input, edit: copy, written: writtenIn(call) }));
       if (said instanceof Promise) said.catch(() => undefined); // no yes, and a failure of it must not end the process
       fits = said === true;
     } catch {
@@ -426,7 +478,13 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
 
   function readAll(pause: readonly PiParkedCall[], given: readonly AgGiven[], host: AgHostWord<PiCallOutcome>): Notes & { settled: (Settled | undefined)[]; users: PiUserMessage[]; keys: string[]; missing: readonly AgPendingAsk[]; granted: readonly AgGranted[] } {
     const open = openAsksOf(pause);
-    const set = checkAnswerSet(open, given, host, withModes ? { toolOf: ({ key }) => ({ name: pause[keysOf(pause).indexOf(key)]!.toolCall.name }) } : undefined);
+    // A question that went out without modes has none here either, also where the app hands over its own copy of it.
+    const byId = new Map(pause.map((one) => [one.ask.askId, one]));
+    const word = isRec(host) && Array.isArray(host["asks"]) ? { ...host, asks: (host.asks as readonly AgPausedAsk[]).map((ask) => {
+      const one = isRec(ask) ? byId.get(ask.askId) : undefined;
+      return one === undefined ? ask : asSent(one, ask);
+    }) } : host;
+    const set = checkAnswerSet(open, given, word, withModes ? { toolOf: ({ key }) => ({ name: pause[keysOf(pause).indexOf(key)]!.toolCall.name }) } : undefined);
     const notes: Notes = { refused: [...set.refused], notApplied: [...set.notApplied] };
     // Core names a member that nobody knows. This one says that the person changed the arguments: as a plain yes, the call would run with the old ones.
     for (const { path } of set.notApplied) if (path.at(-1) === "editedInput") notes.refused.push({ path, code: "malformed" });
@@ -509,6 +567,23 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
       return open;
     },
 
+    paused(outcome, calls) {
+      if (!isRec(outcome) || outcome["type"] !== "paused") return [];
+      const { asks, openCalls = [] } = outcome as Extract<AgOutcome, { type: "paused" }>;
+      const free = new Set<string>([...openCalls.map(({ toolCallId }) => toolCallId), ...asks.flatMap(({ askId, toolCallId }) => (toolCallId === undefined || calls.some((one) => one.askId === askId) ? [] : [toolCallId]))]);
+      // The newest first: an id can come again in a run, and only a call of its last reply can wait.
+      return [...calls].reverse().flatMap(({ toolCall, assistantMessage, askId, input, runBy }): PiParkedCall<Call, Reply>[] => {
+        const call = { toolCall, assistantMessage, ...(input !== undefined ? { input } : {}), ...(runBy === "client" ? { runBy } : {}) };
+        const own = askId === undefined ? undefined : asks.find((ask) => ask.askId === askId);
+        if (own !== undefined) return [{ ask: own, ...call }];
+        const toolCallId = runBy === "client" ? (free.has(toolCall.id) ? toolCall.id : [...free].find((wire) => isIdOf(wire, toolCall.id))) : undefined;
+        if (toolCallId === undefined) return [];
+        free.delete(toolCallId);
+        // No client has seen a question where the turn lists the call. Its id is only for this server.
+        return [{ ask: asks.find((ask) => ask.toolCallId === toolCallId) ?? { askId: crypto.randomUUID(), kind: "approval", toolCallId }, ...call }];
+      }).reverse();
+    },
+
     afterRestart(saved, messages) {
       const unusable = unusableIn(saved);
       if (unusable.length > 0) throw new AgInputRefusedError(unusable);
@@ -561,12 +636,12 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
       return {
         native: {
           pause: settled.map((one) => {
-            if (one.how.by === "run") return { ...one.call, toolCall: approved(one), mayHaveRun: true as const };
+            if (one.how.by === "run") return { ...one.call, toolCall: approved(one), ...(one.how.edited !== undefined ? { edit: one.how.edited } : {}), mayHaveRun: true as const };
             const { mayHaveRun: _, ...call } = one.call;
             const result = resultOfCall(one, () => { throw new Error("only a call that runs has an outcome to come"); });
             return { ...call, settled: { result, ...(isDenied(one.how) ? { as: "denied" as const } : isStarted(one.how) ? { as: "started" as const } : {}) } };
           }),
-          calls: toRun.map((one) => ({ key: one.key, toolCall: approved(one), assistantMessage: one.call.assistantMessage })),
+          calls: toRun.map((one) => ({ key: one.key, toolCall: approved(one), assistantMessage: one.call.assistantMessage, beforeToolCall: checkFor(one.call, one.how.by === "run" ? one.how.edited : undefined) })),
           history: (messages, outcomes) => settleIn(messages, pause, outcomes === undefined ? undefined : resultsWith(outcomes)),
           earlier: (outcomes) => resultsWith(outcomes).flatMap((message, i) => (pause[i]!.older === true ? [{ type: "message_start" as const, message }, { type: "message_end" as const, message }] : [])),
           prompt: (outcomes) => [...resultsWith(outcomes).filter((_, i) => pause[i]!.older !== true), ...read.users],
@@ -586,13 +661,14 @@ export function createPiInput<Call extends PiToolCall = PiToolCall, Reply = unkn
         // Without the sentence on what can't be shown: it is added at the end again, if it is still true.
         const { message: _, ...ask } = one.ask;
         const message = one.mayHaveRun === true ? questionFor(of(one.key), question) : withoutNotAllShown(one.ask.message);
-        return { ...one, ask: { ...ask, ...(message !== undefined ? { message } : {}) } };
+        return { ...one, ask: publicAsk({ ...ask, ...(message !== undefined ? { message } : {}) }) };
       });
       const asks = askedAgain(open, keys, ({ key }) => of(key).mayHaveRun === true && of(key).fromSession !== true, ({ key }) => of(key).toolCall.name);
-      const said = new Map([...asks].map(([key, ask]) => [key, sayAll(of(key), ask)]));
+      const said = new Map([...asks].map(([key, ask]) => [key, isNotWhole(of(key)) ? withoutModes(sayAll(of(key), ask)) : ask]));
       const native = pause.map((call, i): PiParkedCall<Call, Reply> => {
         const ask = said.get(all[i]!);
-        if (ask === undefined || ask.askId === call.ask.askId) return call; // the same question, shown once more
+        if (ask === undefined) return call;
+        if (ask.askId === call.ask.askId) return { ...call, ask }; // the same question, as it is shown once more
         const { mayHaveRun: _, fromSession: __, ...rest } = call;
         return { ...rest, ask, askedAgain: true };
       });

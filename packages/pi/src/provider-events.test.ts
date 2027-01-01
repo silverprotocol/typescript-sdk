@@ -36,12 +36,14 @@ describe("what an app hands on of a provider's raw events", () => {
     expect(last.map((b) => [b["phase"], b["providerMetadata"]?.["phase"]])).toEqual([[undefined, "final_answer"]]);
   });
 
-  it("the address of a page goes out without a key, a user or a password in it, and otherwise byte for byte", () => {
+  it("an address with a user name, a password or a key gets `[removed]` in their place, and any other goes out byte for byte", () => {
     const KEY = `sk-proj-${"MADEUP00".repeat(4)}`; // made up
     const pairs: [string, string][] = [
       [`https://a.test/p?q=1&api_key=${KEY}#part`, "https://a.test/p?q=1&api_key=[removed]#part"],
       ["https://joe:Made0UpPassw0rd77@a.test/p", "https://[removed]@a.test/p"],
+      [`https://joe:Made0UpPassw0rd77@a.test/p?api_key=${KEY}`, "https://[removed]@a.test/p?api_key=[removed]"],
       [`https://a.test/${KEY}/p`, "https://a.test/[removed]/p"],
+      ["https://a.test/item?key=blue-lamp-20&page=2", "https://a.test/item?key=[removed]&page=2"], // by its name alone, also a harmless one
       ...["https://a.test/p?q=a%20b&page=2&next_page_token=abc#x-y", "https://a.test/ü/%E4%BD%A0?x=[1]&&y=", "https://b.s3.test/k?X-Amz-Signature=0123456789abcdef0123456789abcdef&X-Amz-Expires=60", "www.a.test/plain", "a book on my shelf"].map((u): [string, string] => [u, u]),
     ];
     const start = { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } };
@@ -53,6 +55,17 @@ describe("what an app hands on of a provider's raw events", () => {
       expect(cites(one(...openai(0, [{ type: "output_text", text: "hi", annotations: [url(came, 0, 2)] }])).texts)[0]![0]![0]).toBe(goes);
       if (/^https:/.test(came)) expect(one({ candidates: [{ content: { parts: [{ text: "hi" }] }, groundingMetadata: { groundingChunks: [{ web: { uri: came, title: "T" } }] } }] }).of("source")[0]!["source"]["url"]).toBe(goes);
     }
+  });
+
+  it("a title that is nothing but a link reads like the address beside it; words stay as they came", () => {
+    const login = `joe:${"Made0Up"}Passw0rd77`;
+    /** What goes out for a title, beside the address of its page or beside another one. */
+    const beside = (address: string, title: string): Obj => run(streamed(openai(0, [{ type: "output_text", text: "hi", annotations: [{ ...url(address, 0, 2), title }] }]), reply([text("hi")]))).texts[0]!["citations"][0];
+    const ofGoogle = (title: string) => run(streamed([{ candidates: [{ content: { parts: [{ text: "hi" }] }, groundingMetadata: { groundingChunks: [{ web: { uri: "https://a.test/p", title } }] } }] }], reply([text("hi")]))).of("source")[0]!["source"]["title"];
+    for (const [link, goes] of [[`https://${login}@a.test/p`, "https://[removed]@a.test/p"], ["https://b.s3.test/k?X-Amz-Signature=0123456789abcdef0123456789abcdef", undefined]] as const) {
+      expect([ofGoogle(link), beside("https://b.test", link)["title"], beside(link, link)["title"], beside(link, link)["url"]]).toEqual(Array(4).fill(goes ?? link));
+    }
+    for (const words of ["A page on paint", "Re:hi", "AC/DC", "a.test"]) expect([ofGoogle(words), beside("https://b.test", words)["title"]]).toEqual([words, words]);
   });
 
   it("an unknown reason of a blocked prompt goes out as it came if it is one word, and else without keys", () => {

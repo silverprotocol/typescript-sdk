@@ -1,4 +1,4 @@
-/** The events that a host pushes beside Pi's own. No client sees them. All but the last mean the same on every package. */
+/** The events that a host pushes beside Pi's own. No client sees them. Those with a name from core mean the same on every package. */
 import { HOST_ASK, HOST_ASK_END, HOST_CANCELLED, HOST_COMPLETE, HOST_DENIED, HOST_ERROR, HOST_INPUT_REPORT, HOST_STARTED } from "@silverprotocol/core";
 
 /** `type` of the event a host pushes when the run itself threw and Pi emitted
@@ -9,8 +9,11 @@ export const PI_HOST_ERROR = HOST_ERROR;
 
 /**
  * `type` of the event a host pushes when a call waits for a person:
- * `{type, ask}`, where `ask` is an AgJSON paused ask and `ask.toolCallId` is
+ * `{type, ask, input?}`, where `ask` is an AgJSON paused ask and `ask.toolCallId` is
  * Pi's own tool call id. Push it from the hook, before it waits or blocks.
+ *
+ * `input`: the hook's `args`, as they are. If they are others than the card shows, the question says at its end that not all
+ * details can be shown. Nothing of them goes out.
  *
  * A call blocked with `terminate: true` after its ask is parked: the turn closes
  * `paused` and the call has no result yet. If Pi carries on in the same run
@@ -31,6 +34,18 @@ export const PI_HOST_ASK = HOST_ASK;
  * @beta
  */
 export const PI_HOST_DENIED = HOST_DENIED;
+
+/**
+ * `type` of the event a host pushes for a call that its client runs: `{type, toolCallId}`, with Pi's own id of this one call.
+ * Push it from the hook, before it blocks the call with `terminate: true`. At the run's end the turn then closes `paused` and
+ * lists the call in `openCalls`, and nobody is asked to approve it. If the events can't show all of the call's arguments, it
+ * becomes a question that says so.
+ *
+ * Name only a call that your hook hands to the client, and never one that it refuses: clients would wait for it.
+ *
+ * @beta
+ */
+export const PI_HOST_CLIENT_CALL = "__host_client_call__";
 
 /**
  * `type` of the event a host pushes when it no longer waits for the answer to an ask, and no result

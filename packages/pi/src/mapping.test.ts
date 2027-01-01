@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { AgEvent, reduce, REQUEST_FAILED, RESULT_UNKNOWN, TOOL_FAILED } from "@silverprotocol/core";
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import { createPiNormalizer, type PiNormalizerOptions } from "./index.js";
+import { NOT_APPROVED } from "./same-input.js";
 
 const FILE = new URL("./mapping-members.md", import.meta.url);
 const read = (name: string): any => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8"));
@@ -118,7 +119,7 @@ const ALL: PiNormalizerOptions = { ...Object.assign({}, ...OPTIONS), carryOrigin
 
 const plantOf = (v: unknown): string | undefined => /"\$plant":"(\w+)"/.exec(JSON.stringify(v))?.[1];
 const fill = (v: any, mark: unknown): any =>
-  typeof v !== "object" || v === null ? v : Array.isArray(v) ? v.map((x) => fill(x, mark)) : "$plant" in v ? structuredClone(mark) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, mark)]));
+  typeof v !== "object" || v === null ? v : Array.isArray(v) ? v.map((x) => fill(x, mark)) : "$plant" in v ? (typeof mark === "string" ? `${v["$before"] ?? ""}${mark}${v["$after"] ?? ""}` : structuredClone(mark)) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x, mark)]));
 /** Two marks of one kind, of two lengths. */
 const marks = (kind: string | undefined): [unknown, unknown] => (kind === "number" ? [7654321, 98765432] : kind === "object" ? [{ zz: MARK }, { zz: `${MARK}${MARK}` }] : [MARK, `${MARK}${MARK}`]);
 const play = (natives: Obj[], options: PiNormalizerOptions): Obj[] => {
@@ -248,8 +249,11 @@ describe("mapping.json", () => {
     const reply = natives.find((e) => e["message"]?.role === "assistant")!["message"];
     const start = { type: "agent_start" };
     const deep = JSON.parse(`${"[".repeat(1100)}${"]".repeat(1100)}`);
+    const ofClient = [start, { type: "message_end", message: { ...reply, content: [{ type: "toolCall", id: "c1", name: "t", arguments: { deep } }], stopReason: "toolUse" } }, { type: "__host_client_call__", toolCallId: "c1" }];
     const own = [
       play([start, { type: "message_end", message: { ...reply, content: [{ type: "toolCall", id: "c1", name: "t", arguments: { deep } }], stopReason: "toolUse" } }, { type: "__host_ask__", ask: { askId: "q", kind: "approval", toolCallId: "c1" } }], {}).find((e) => e["type"] === "hitl.ask")!["message"],
+      play(ofClient, {}).find((e) => e["type"] === "hitl.ask")!["message"],
+      NOT_APPROVED,
       play([start, { type: "message_end", message: { ...reply, content: [], stopReason: "error" } }, { type: "agent_end", messages: [] }], {}).at(-1)!["message"],
       play([{ type: "__host_started__", toolCallId: "c1" }, start, { type: "message_end", message: { role: "toolResult", toolCallId: "c1", toolName: "t", content: [{ type: "text", text: RESULT_UNKNOWN }], isError: true, timestamp: 1 } }], {}).find((e) => e["type"] === "tool.done")!["content"][0].text,
       play([start, { type: "__host_started__" }], {}).find((e) => e["type"] === "error")!["message"].replace("__host_started__", "<name>"),

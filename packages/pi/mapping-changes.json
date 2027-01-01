@@ -1,5 +1,385 @@
 [
   {
+    "withheld": "A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again."
+  },
+  {
+    "withheld": "A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again."
+  },
+  {
+    "withheld": "In the address of a source or a citation, passwords and keys are found in more cases than before, and a title that is nothing but a link is read in the same way. `[removed]` stands for what is found, now and then also for a value that was harmless.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-4",
+    "usage": "No count changes.",
+    "stored": "search the addresses and titles of stored sources and citations for links with a user name, a password or a key in them, take it out, and change each password and key that you find."
+  },
+  {
+    "change": "A question for an approval says at its end that not all details of its call can be shown, also where the card shows other arguments than the call has, if your app hands those on with the question, as `input`. Before, that member wasn't read.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "made-up events in the form of @earendil-works/pi-agent-core 1.12.0",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "pending",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "toolCall",
+              "id": "c1",
+              "name": "book",
+              "arguments": {
+                "day": "Monday"
+              }
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "toolUse",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "tool_execution_start",
+        "toolCallId": "c1",
+        "toolName": "book",
+        "args": {
+          "day": "Monday"
+        }
+      },
+      {
+        "type": "__host_ask__",
+        "ask": {
+          "askId": "q1",
+          "kind": "approval",
+          "message": "Book the room?",
+          "toolCallId": "c1"
+        },
+        "input": {
+          "day": "Monday",
+          "room": "A"
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_i_1",
+        "askId": "q1",
+        "kind": "approval",
+        "message": "Book the room?",
+        "toolCallId": "c1"
+      }
+    ],
+    "after": [
+      {
+        "type": "hitl.ask",
+        "turnId": "turn_i_1",
+        "askId": "q1",
+        "kind": "approval",
+        "message": "Book the room?\nNot all details of this call can be shown. If you say yes, it runs with those too.",
+        "toolCallId": "c1"
+      }
+    ],
+    "toldApart": "cannot",
+    "earlierValueWith": "none",
+    "usage": "Without `input` nothing changes."
+  },
+  {
+    "withheld": "Of a download link with a signature in what a failed tool gives, the signature is left out in more cases than before. The link then no longer opens the file.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-5",
+    "usage": "No count changes.",
+    "stored": "look in the stored results of failed tools for such links. Most of them stop working by themselves after a time; the service that made the link can say when."
+  },
+  {
+    "withheld": "A call that a person approved doesn't run if its arguments are no longer the approved ones, where your app hands the package's check on to Pi. Its result is an error that says so.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-2",
+    "usage": "No count changes.",
+    "stored": "an approval there says what a person allowed, not what ran."
+  },
+  {
+    "change": "The thinking of a model behind OpenAI's Responses API no longer goes out twice. Its sealed part stands in `reasoning.opaque` alone, now with the id of OpenAI's item as `itemId`, and `reasoning.end` has no `thinkingSignature`. Before, that member held the whole item: the words of the thinking and the sealed part a second time. It still does where the item has anything that has no place of its own, or no sealed part.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "made-up events in the form of @earendil-works/pi-agent-core 1.12.0; a recorded reply of OpenAI, played again, changes in the same way",
+    "native": [
+      {
+        "type": "agent_start"
+      },
+      {
+        "type": "turn_start"
+      },
+      {
+        "type": "message_start",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I add 2 and 3.",
+              "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_1\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"I add 2 and 3.\"}],\"encrypted_content\":\"c2VhbGVk\"}"
+            },
+            {
+              "type": "text",
+              "text": "5"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "message_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I add 2 and 3.",
+              "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_1\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"I add 2 and 3.\"}],\"encrypted_content\":\"c2VhbGVk\"}"
+            },
+            {
+              "type": "text",
+              "text": "5"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        }
+      },
+      {
+        "type": "turn_end",
+        "message": {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "I add 2 and 3.",
+              "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_1\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"I add 2 and 3.\"}],\"encrypted_content\":\"c2VhbGVk\"}"
+            },
+            {
+              "type": "text",
+              "text": "5"
+            }
+          ],
+          "api": "openai-responses",
+          "provider": "openai",
+          "model": "m",
+          "usage": {
+            "input": 1,
+            "output": 1,
+            "cacheRead": 0,
+            "cacheWrite": 0,
+            "totalTokens": 2,
+            "cost": {
+              "input": 0,
+              "output": 0,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "total": 0
+            }
+          },
+          "stopReason": "stop",
+          "timestamp": 1
+        },
+        "toolResults": []
+      },
+      {
+        "type": "agent_end",
+        "messages": [
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "I add 2 and 3.",
+                "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_1\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"I add 2 and 3.\"}],\"encrypted_content\":\"c2VhbGVk\"}"
+              },
+              {
+                "type": "text",
+                "text": "5"
+              }
+            ],
+            "api": "openai-responses",
+            "provider": "openai",
+            "model": "m",
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "totalTokens": 2,
+              "cost": {
+                "input": 0,
+                "output": 0,
+                "cacheRead": 0,
+                "cacheWrite": 0,
+                "total": 0
+              }
+            },
+            "stopReason": "stop",
+            "timestamp": 1
+          }
+        ]
+      }
+    ],
+    "before": [
+      {
+        "type": "reasoning.end",
+        "id": "msg_turn_i_1_1_b0",
+        "messageId": "msg_turn_i_1_1",
+        "providerMetadata": {
+          "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_1\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"I add 2 and 3.\"}],\"encrypted_content\":\"c2VhbGVk\"}"
+        },
+        "turnId": "turn_i_1"
+      },
+      {
+        "type": "reasoning.opaque",
+        "id": "msg_turn_i_1_1_b0",
+        "messageId": "msg_turn_i_1_1",
+        "kind": "encrypted",
+        "value": "c2VhbGVk",
+        "turnId": "turn_i_1",
+        "provider": "openai"
+      }
+    ],
+    "after": [
+      {
+        "type": "reasoning.end",
+        "id": "msg_turn_i_1_1_b0",
+        "messageId": "msg_turn_i_1_1",
+        "turnId": "turn_i_1"
+      },
+      {
+        "type": "reasoning.opaque",
+        "id": "msg_turn_i_1_1_b0",
+        "messageId": "msg_turn_i_1_1",
+        "kind": "encrypted",
+        "value": "c2VhbGVk",
+        "provider": "openai",
+        "itemId": "rs_1",
+        "turnId": "turn_i_1"
+      }
+    ],
+    "toldApart": {
+      "says": "a reasoning block with an `opaque` of OpenAI and an `itemId` comes from this release or a later one. One with a `thinkingSignature` can come from any.",
+      "at": [
+        "reasoning.opaque",
+        "itemId"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "If your app makes Pi's messages from our events, make the item as the README shows. It takes both forms."
+  },
+  {
+    "withheld": "A question for an approval says in more cases than before that not all details of its call can be shown.",
+    "first": { "1.0": "1.0.0-rc.37" },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a question that is still open doesn't say it. Look at the call that your app saved, at the values in its `toolCall.arguments`, before you pass on a yes. If your app saved it as JSON, a value can be lost there too; after the yes, the call runs as it stands there."
+  },
+  {
     "change": "A question says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.",
     "first": "1.0.0-rc.33",
     "options": {},

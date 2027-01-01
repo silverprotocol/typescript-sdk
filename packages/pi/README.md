@@ -9,24 +9,30 @@ AgJSON. It doesn't replace Pi, and it never imports it.
 
 ```ts
 import { Agent } from "@earendil-works/pi-agent-core";
+import type { AgEvent } from "@silverprotocol/core";
 import { createPiNormalizer, PI_HOST_PROVIDER_EVENT } from "@silverprotocol/pi";
 
+// `agInput` is the AgInput that a client sent, and that this run is for. A `start` can come without an id: make one, and store it with the input.
+const inputIds = [agInput.inputId ?? crypto.randomUUID()];
+const forInput = (ev: AgEvent): AgEvent => (ev.type === "turn.start" ? Object.assign({}, ev, { inputIds: [...inputIds] }) : ev);
 // One normalizer per run: build a new one for each prompt() or continue().
 const pi = createPiNormalizer({ threadId });
-// Sources, refusals, blocked prompts and the mark for interim text. Pi leaves them out of its own events.
+// Sources, refusals and blocked prompts: Pi leaves them out of its own events. The mark for interim text is read here too.
 agent.onProviderStreamEvent = (data) => {
-  for (const ev of pi.push({ type: PI_HOST_PROVIDER_EVENT, data })) send(ev);
+  for (const ev of pi.push({ type: PI_HOST_PROVIDER_EVENT, data }).map(forInput)) send(ev);
 };
 const stop = agent.subscribe((event, signal) => {
-  for (const ev of pi.push(event, signal)) send(ev);
+  for (const ev of pi.push(event, signal).map(forInput)) send(ev);
 });
 try {
   await agent.prompt("Hello");
 } finally {
   stop();
-  for (const ev of pi.flush()) send(ev);
+  for (const ev of pi.flush().map(forInput)) send(ev);
 }
 ```
+
+**Put the input's id on the turn,** as `forInput` does here: without it, a client can't answer a question or send a tool's result. See [Put the input's id on the turn](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#put-the-inputs-id-on-the-turn) in core's README.
 
 - **Pass `signal`.** Pi emits no event for some cancels. Without the signal,
   such a run closes as a success.
@@ -35,6 +41,8 @@ try {
   store events under it.
 - **`send` must not throw.** Pi awaits its listeners, and a listener that throws
   fails the user's run. `push()` itself never throws.
+- **By default, every failed request to a model reads the same.** To tell clients whether it is worth trying again, give the
+  normalizer [`failedReply`](#a-code-and-whether-to-try-again): one line.
 
 A Pi run becomes one AgJSON turn, and each Pi turn inside it becomes a step.
 
@@ -83,10 +91,10 @@ waiting for approval closes as a success.**
 ```ts
 import { runToolCall, type AgentToolCall } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { AgEvent, AgGiven, AgPausedAsk } from "@silverprotocol/core";
-import { createPiInput, PI_HOST_ASK, type PiParkedCall } from "@silverprotocol/pi";
+import type { AgEvent, AgGiven } from "@silverprotocol/core";
+import { createPiInput, PI_HOST_ASK, PI_HOST_CANCELLED, type PiParkedCall } from "@silverprotocol/pi";
 
-type Call = { toolCall: AgentToolCall; assistantMessage: AssistantMessage };
+type Call = { toolCall: AgentToolCall; assistantMessage: AssistantMessage; input?: unknown; runBy?: "client" };
 const input = createPiInput<AgentToolCall, AssistantMessage>();
 const asked = new Map<string, Call>(); // by askId. The run goes on, so it is too early to answer.
 let pause: PiParkedCall<AgentToolCall, AssistantMessage>[] = []; // the run stopped for these, so answers count
@@ -96,9 +104,9 @@ let stopping = new AbortController(); // for approved calls: agent.abort() doesn
 
 agent.beforeToolCall = async ({ toolCall, assistantMessage, args }) => {
   const askId = crypto.randomUUID(); // a new one for every ask
-  asked.set(askId, { toolCall, assistantMessage });
+  asked.set(askId, { toolCall, assistantMessage, input: structuredClone(args) }); // what the person decides on
   const message = `Run ${toolCall.name} with ${JSON.stringify(args)}?`; // what the tool will get
-  push({ type: PI_HOST_ASK, ask: { askId, kind: "approval", message, toolCallId: toolCall.id } });
+  push({ type: PI_HOST_ASK, ask: { askId, kind: "approval", message, toolCallId: toolCall.id }, input: args });
   return { block: true, terminate: true, reason: "Waiting for approval" }; // parks the run
 };
 
@@ -117,11 +125,7 @@ function forget() {
 function track(ev: AgEvent) {
   if (ev.type === "turn.error" || ev.type === "turn.abort") return forget(); // the run failed or was cut
   if (ev.type !== "turn.done") return;
-  const { asks = [] } = ev.outcome as { asks?: AgPausedAsk[] }; // only a paused turn has them
-  pause = asks.flatMap((ask) => {
-    const call = asked.get(ask.askId);
-    return call === undefined ? [] : [{ ask, ...call }];
-  });
+  pause = input.paused(ev.outcome, [...asked].map(([askId, call]) => ({ askId, ...call }))); // empty if the turn didn't pause
 }
 
 // A new run ends every ask from before it: the model may ask for the same call again.
@@ -154,8 +158,9 @@ async function answer(one: AgGiven) {
   const { tools } = agent.state;
   const messages = native.history(agent.state.messages);
   const outcomes = [];
-  for (const { toolCall, assistantMessage } of native.calls) {
-    outcomes.push(await runToolCall(toolCall, { tools, assistantMessage, context: { messages, tools }, signal }));
+  for (const { toolCall, assistantMessage, beforeToolCall } of native.calls) {
+    // `beforeToolCall` refuses the call if the tool would get other arguments than the person approved
+    outcomes.push(await runToolCall(toolCall, { tools, assistantMessage, context: { messages, tools }, signal, beforeToolCall }));
   } // if you save the pause, save each outcome with it, by the call's `key`
   const next = native.prompt(outcomes);
   agent.state.messages = native.history(agent.state.messages, outcomes);
@@ -165,6 +170,7 @@ async function answer(one: AgGiven) {
     // Stopped: the model gets no turn, but it has to read later what already ran, or it could ask for it again.
     agent.state.messages = [...agent.state.messages, ...next];
     for (const message of next) [{ type: "message_start", message }, { type: "message_end", message }].forEach(push);
+    push({ type: PI_HOST_CANCELLED }); // or clients read that the run broke off
   } else await agent.prompt(next);
   finishRun(); // your own: send what pi.flush() returns
 }
@@ -200,7 +206,8 @@ password in it is taken out whole.
 has the three steps, and when to leave them out. On Pi:
 
 - **Hand the stored questions over with the answer,** as `asks` beside `started`: those of the paused turn that is being
-  answered, from your store and never from the client. Only they say which modes the person was offered. An `ask` in the pause
+  answered, from your store and never from the client. If a
+  question was shown again, that is the newest turn that has it. Only they say which modes the person was offered. An `ask` in the pause
   that you give to `answers()` doesn't count for that, even if it has modes of its own.
 - **A question that you push with `grantModes` of its own** keeps them, and the option isn't asked. An empty list means a plain yes.
 - **Without `grantModes: true`** all is as before: modes of your own are checked against the pause, and the chosen one stands in
@@ -249,6 +256,77 @@ of its own, by `askId`. Set `duringRun: true` in that ask. The client finds such
 When the answer comes, remove the entry and call it. If the person
 refused, push `{ type: PI_HOST_DENIED, toolCallId: toolCall.id }` before you return
 `{ block: true }`.
+
+### A tool that your client runs
+
+Some tools run in the client: a file picker, for example, or the camera. Your hook parks such a call, and your app names it,
+by the id of this one call. The turn then closes as `paused` and lists the call in `openCalls`, and nobody is asked to approve it.
+Your client runs the tool and sends its result. Add this to the example above, which stays as it is:
+
+```ts
+import { PI_HOST_CLIENT_CALL } from "@silverprotocol/pi";
+
+const CLIENT_TOOLS = new Set(["pick_file"]); // your own list
+const askPerson = agent.beforeToolCall; // the hook of the example above
+
+agent.beforeToolCall = async (context, signal) => {
+  const { toolCall, assistantMessage } = context;
+  if (!CLIENT_TOOLS.has(toolCall.name)) return askPerson?.(context, signal);
+  asked.set(crypto.randomUUID(), { toolCall, assistantMessage, runBy: "client" }); // no question, so no client sees this id
+  push({ type: PI_HOST_CLIENT_CALL, toolCallId: toolCall.id });
+  return { block: true, terminate: true, reason: "The client runs this tool" };
+};
+```
+
+When the result came, call `answer({ results: [{ toolCallId, content }] })`.
+
+- **Name only a call that your hook hands to the client,** never one that it refuses: clients would wait for a call that nobody runs.
+  Push the event before the hook blocks. One that names no open call gives one `ext.silverprotocol.unparsed` event with the `name`
+  `__host_client_call__` and the `reason` `unplaced`, and changes nothing.
+- **Your client finds the call** with `openCalls(reducer.result())`, and its name and arguments on the card
+  ([core's README](https://github.com/silverprotocol/typescript-sdk/tree/main/packages/core#what-waits-for-a-person-or-for-the-client)).
+- **Only a result settles it.** A client that can't or won't run it sends a result with `outcome: "denied"`. Your server can say no
+  with the call's `key` from `openAsks(pause)`, in `deny`. The `ask` in the pause of such a call is only for your server: no client has seen it.
+- **The client gets the arguments that the model wrote.** If your hook or the tool's `prepareArguments` changes them, ask a question
+  instead and show the changed ones there.
+- **If the events can't show all arguments, the call stays a question:** an approval whose `message` says "Not all details of this call
+  can be shown, so it shouldn't run. Please say no." It is in no `openCalls`. `input.paused()` finds it too. A yes to it is refused, and a result still counts.
+- **A run that fails or is stopped leaves no call to the client.** The block is the call's result then.
+- **Without this event all is as before:** the call looks like any other that waits for an approval.
+- **Don't take a client's result on trust.** Whoever can send you an input can write one.
+
+### Only what the person approved runs
+
+Your own code can change a call's arguments after the question: a tool's `prepareArguments` runs again when a parked call runs, and
+a `beforeToolCall` hook can write into `args`. Two things in the example above guard against that:
+
+- **The check before the tool.** Save a copy of the hook's `args` as `input` when you ask, and hand each call's `beforeToolCall` from
+  `native.calls` to `runToolCall`. If the tool would get anything else than the person approved, it doesn't run. The call's result is
+  then an error that says so, to the model and to your clients. **Without it, whatever your code made of the arguments runs.** A call
+  that you saved without `input` runs unchecked too.
+- **The sentence on the question.** Push `input: args` beside the `ask`. If the card of the call shows other arguments, the question
+  ends with "Not all details of this call can be shown. If you say yes, it runs with those too." Nothing of `input` goes out.
+- **A hook of your own for `runToolCall`** comes first, and the check last: after it, nothing may change `args` any more.
+
+  ```ts
+  import type { BeforeToolCallContext, BeforeToolCallResult } from "@earendil-works/pi-agent-core";
+  import type { PiApprovalCheck } from "@silverprotocol/pi";
+
+  declare const own: (context: BeforeToolCallContext, signal?: AbortSignal) => Promise<BeforeToolCallResult | undefined>;
+
+  export const withCheck = (check: PiApprovalCheck) => async (context: BeforeToolCallContext, signal?: AbortSignal) =>
+    (await own(context, signal)) ?? check(context);
+  ```
+
+- **If your hook waits for the person,** make the check before you ask, with `const check = onlyApproved(args)`, and end the hook with
+  `return check({ args })`.
+- **After an edit,** the tool gets what the person wrote, and beside it only what your `prepareArguments` or your hook had added before
+  the question, with the same value. In a list nothing may be added.
+- **A value that is new each time,** such as a time or a random id, can't be used with an approval: the call would never run. Make it
+  inside the tool. The same holds for what JSON can't hold, such as a `Map` or `NaN`.
+- **Take `input` from your own store,** never from a client: who can write it decides what counts as approved.
+- **What the check can't see:** what a tool does with its arguments inside, for example one that hands them on to another function, and
+  a change by code that your hook started and didn't wait for.
 
 ## Answering an approval
 
@@ -341,6 +419,8 @@ and across runs, and Pi doesn't check them.
   this package can't pass on to clients. So show the `message` with each question, and not only the call. The package adds it by itself to a question
   that names the call with `toolCallId`. It doesn't know a call that a tool makes itself: say there in your own words what is asked. Your server has
   all arguments, in `args` and in the saved `toolCall`.
+- **A question doesn't say it in every case in which something isn't shown.** So before you pass on a yes, let your server compare
+  the values in the saved `toolCall.arguments` with the call's card: the values themselves, not a JSON text of them.
 - **Do not change a call's input after the ask was sent.** The person would say yes to one
   input, and another would run. Change it in the `beforeToolCall` hook before you push the
   ask, and show the changed input in the ask's `message`.
@@ -424,7 +504,8 @@ The example's `answer()` resumes the run. If you write that yourself instead:
 - **To let the person stop a parked call after the yes,** pass your own `signal` to
   `runToolCall`: `agent.abort()` doesn't reach a tool that runs before `prompt()`. A
   tool that ignores the signal still finishes. If the person stopped, don't call
-  `prompt()` yet. Keep the result for the next one, because the call still needs it.
+  `prompt()` yet. Keep the result for the next one, because the call still needs it. And push
+  `{ type: PI_HOST_CANCELLED }` before `flush()`, as the example does.
   Either way, the tool call on the stream keeps the model's arguments.
 - **If the person refuses a parked call,** do the same with a result that says so, and
   push `{ type: PI_HOST_DENIED, toolCallId }` to the new normalizer before the
@@ -454,7 +535,6 @@ The example's `answer()` resumes the run. If you write that yourself instead:
 `Agent` takes. It runs nothing and stores nothing: your app does both.
 
 ```ts
-import { isDeepStrictEqual } from "node:util";
 import type { AgentToolCall } from "@earendil-works/pi-agent-core";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { createPiInput } from "@silverprotocol/pi";
@@ -462,13 +542,13 @@ import { createPiInput } from "@silverprotocol/pi";
 const input = createPiInput({
   models: ["fast", "best"], // the names of your app; leave out what a sender may not choose
   thinkingLevels: ["off", "low", "high"],
-  editFits: (toolCall, edited) => {
+  editFits: (toolCall, edited, isEdit) => {
     const tool = agent.state.tools.find((t) => t.name === toolCall.name);
     if (tool === undefined) return false;
     // What the tool would get. Pi changes some values, "5" to 5, and throws for those that don't fit.
     const prepared = tool.prepareArguments?.(structuredClone(edited)) ?? edited;
     const got = validateToolArguments(tool, { ...toolCall, arguments: prepared as AgentToolCall["arguments"] });
-    return isDeepStrictEqual(got, edited); // or another call would run than the person wrote
+    return isEdit(got); // or another call would run than the person wrote
   },
 });
 
@@ -480,11 +560,11 @@ Then set `agent.state.thinkingLevel` and your model, and pass `messages` to `age
 to resume a paused run is in the [first example](#approvals-need-your-help): `answer()` there takes
 what one input brings, `{ answers, results, messages }`.
 
-- **What to save for each call:** `{ ask, toolCall, assistantMessage }`. `ask` is from the paused
-  turn's `outcome.asks`; the other two are what your `beforeToolCall` hook got. Add
-  `runBy: "client"` for a tool that the client runs: only a result or a no settles that
-  call, and a result from a client for any other call is refused. The question itself doesn't say that the client
-  runs the tool. A client that doesn't know the tool shows the question of the `kind` that you pushed: its yes is
+- **What to save for each call:** `{ ask, toolCall, assistantMessage, input }`. `ask` is from the paused
+  turn's `outcome.asks`; `toolCall` and `assistantMessage` are what your `beforeToolCall` hook got, and `input` is a copy of its `args`. `input.paused(outcome, calls)` puts them together. Add
+  `runBy: "client"` for [a tool that the client runs](#a-tool-that-your-client-runs): only a result or a no settles that
+  call, and a result from a client for any other call is refused. If you asked a question for such a call and didn't name it, the
+  question doesn't say that the client runs the tool: a client that doesn't know the tool shows it, its yes is
   refused, also with a value, and nothing runs.
 - **The rules of [Answering an approval](#answering-an-approval) stay with your app:** who may
   answer, one use of each answer, and what the person was shown. The converter checks only that
@@ -601,15 +681,19 @@ what one input brings, `{ answers, results, messages }`.
 - **A message with nothing that Pi can take is refused,** with the code `not-offered`: otherwise the model would be asked
   without the person's words.
 - **A click in a tool's view** is no input that the converter takes. Handle it in your app.
-- **An edit is not on the stream.** Pi gets the changed arguments, and the card and the record keep those that the model
-  wrote. So keep the changed ones on your server, from the answer that you handed over, and show them on the card yourself, as what
-  the person allowed.
+- **A change is not on the stream.** When a person, a hook or your own code changes a call's arguments before the tool runs, this package's
+  events and the stored conversation keep those that the model wrote, and `executedInput` is not set: Pi's events don't say what the
+  call ran with. What a person allowed stands in the `reply` of the answer. Keep it on your server, and show it on the card yourself,
+  as what the person allowed.
   - **The call's result doesn't prove that they ran.** A call that Pi's check of the tool's schema or your hook refuses never runs, and closes
     with `error`, as one does that ran and failed. With `ok` the tool did run, but the schema (`"2"` becomes `2`), the
-    tool's `prepareArguments` or your `beforeToolCall` hook can have changed the arguments once more. Only your tool knows
-    what it ran with. So let its result say so, and show the arguments as what ran only then.
-  - **One case is different:** if your server stopped and the question is asked again, its text names them, unless you write that text
-    yourself (`question`).
+    tool's `prepareArguments` or your `beforeToolCall` hook can have changed the arguments once more.
+  - **Your own code can read what the tool got:** `args` in Pi's `afterToolCall` hook is the object that Pi handed to the tool, after
+    the schema and your `beforeToolCall` hook. Pi doesn't call it for a call that didn't run. For a parked call, hand your `afterToolCall`
+    on to `runToolCall`, or nothing tells you; the same holds for a call that a tool makes itself. A tool that writes into its own
+    input changes what the hook shows. For a tool that your client runs, nothing on your server says what the client ran with.
+  - **One case is different:** if your server stopped and the question is asked again, its text names the changed arguments, unless
+    you write that text yourself (`question`).
 
 **To tell clients where their inputs stand,** push `{ type: PI_HOST_INPUT_REPORT, inputs }`, with the entries of an
 `input.update`, after a run has ended and before the next one begins. While a turn is open, or before the first run, clients
@@ -748,11 +832,15 @@ agent.onProviderStreamEvent = (data) => push({ type: PI_HOST_PROVIDER_EVENT, dat
   know, they get the name of the kind.
 - **Many citations can span the same text.** The quoted texts of one part of an OpenAI answer are together no
   longer than that part; a citation beyond that has its place and an empty `citedText`. Show its title or address then.
-- **A page's address goes out without a user, a password or a key of a known form in it,** and without a
-  parameter that is named for one, such as `api_key`. The rest stays as it came, a link's signature too.
-  A part that only looks like a password or a key is replaced as well, so such a link can stop working.
-- **It works for** Claude's own API, OpenAI's Responses and Chat Completions, and Gemini. Events of other
-  providers, Amazon Bedrock too, change nothing. Citations of files that you gave OpenAI are left out.
+- **Put no user name and no password into a link.** In a page's address this package looks for them, for keys of a known form and for
+  parameters that are named for one, such as `api_key`, and `[removed]` stands in place of each that it finds. Such a link can stop
+  working. The rest stays as it came, a link's signature too. A title that is nothing but a link is read in the same way.
+- **Words stay as they came:** the model's answer and its thinking, a call's arguments, a quoted text, a title that isn't a link. A password or a key that
+  stands there reaches your clients. So don't put one where a model or a page can repeat it: not in a prompt, a document or a tool's
+  result.
+- **It works for** Claude's own API, OpenAI's Responses and Chat Completions, and Gemini, but not for Gemini through Google's
+  Interactions API (`google-interactions`). Events of other providers, such as Amazon Bedrock and Mistral, change nothing: the
+  citations in them are left out, with no sign. So are citations of files that you gave OpenAI.
 - **Behind a server that speaks Pi's own format** (`api: "pi-messages"`), none of this can be known: that
   server has dropped it before your app sees anything.
 
@@ -949,7 +1037,8 @@ doesn't know, and an event can come too late. Your clients then get a notice, ne
   A tool that passes on somebody else's data should clean it itself. Or take out what a client must not see in Pi's
   `afterToolCall` hook, or put it into `details`, which never goes out.
 - **If the tool marked its result as failed,** the parts go out too, but without the forms of keys and passwords that this
-  package knows. If the tool threw, clients get the fixed text instead.
+  package knows. A download link with a signature loses it, and no longer opens the file. If the tool threw, clients get the fixed
+  text instead.
 - **A new member inside something that Pi declares,** for example in a reply's `usage`, is told by its
   name alone: `"unit": "member"`, `"name": "usage.new_count"`. It never goes out beside the others.
   The same goes for an object where Pi declares a name, or a text where it declares a number: that has the
@@ -958,9 +1047,25 @@ doesn't know, and an event can come too late. Your clients then get a notice, ne
   events are for your clients. Pi sends parts of a reply back to the provider, such as signatures, and a new
   member that is only told by its name can be one of them. An app that rebuilds the history from our events
   would lose it without a sign from Pi.
-- **The thinking of an OpenAI model stands twice in our events:** once whole, in `providerMetadata.thinkingSignature`, because
-  Pi sends exactly that text back to OpenAI, and its sealed part again in `reasoning.opaque`, where a client finds it for every
-  framework. If you store our events, keep both.
+- **If you do make Pi's messages from our events,** the thinking of a model behind OpenAI's Responses API needs a line of its own.
+  Pi keeps OpenAI's whole item in `thinkingSignature`. We send its parts, each once: the words as the block's text, the sealed
+  part as its `opaque`, and the item's id as its `itemId`. This makes the item again, also from a block that an earlier version
+  stored:
+
+  ```ts
+  import type { AgBlock } from "@silverprotocol/core";
+
+  function thinkingSignature(block: Extract<AgBlock, { type: "reasoning" }>): string | undefined {
+    const whole = block.providerMetadata?.["thinkingSignature"]; // before 1.0.0-rc.37, and where the parts don't say all
+    if (typeof whole === "string") return whole;
+    if (block.opaque === undefined || block.itemId === undefined) return block.opaque?.value; // another provider's
+    const summary = block.text ? [{ type: "summary_text", text: block.text }] : [];
+    return JSON.stringify({ type: "reasoning", id: block.itemId, summary, encrypted_content: block.opaque.value });
+  }
+  ```
+
+  Two things are lost: where one part of the summary ended and the next began, and an empty `content`. **We have checked what Pi
+  then sends, not yet what OpenAI says to it.** With Pi's own messages, as above, nothing is lost.
 - **To see the original,** for example while you upgrade Pi, create the normalizer with
   `carryOriginal: true`. The notice then has it as `native`, and a part's block has it as `raw`. A new
   member of a record that goes out as a whole stays in its place instead, each time: in `metadata.cost`,
@@ -1088,6 +1193,14 @@ What this package sends in another way than an earlier version did, for the same
 before and after are in `mapping-changes.json`.
 
 <!-- mapping changes: begin -->
+- **1.0.0-rc.37 (1.0): A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.** Security notice: SP-2027-01-01-7. No count changes. Events and messages you stored before: a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again.
+- **1.0.0-rc.37 (1.0): A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again.
+- **1.0.0-rc.37 (1.0): In the address of a source or a citation, passwords and keys are found in more cases than before, and a title that is nothing but a link is read in the same way. `[removed]` stands for what is found, now and then also for a value that was harmless.** Security notice: SP-2027-01-01-4. No count changes. Events and messages you stored before: search the addresses and titles of stored sources and citations for links with a user name, a password or a key in them, take it out, and change each password and key that you find.
+- **1.0.0-rc.37: A question for an approval says at its end that not all details of its call can be shown, also where the card shows other arguments than the call has, if your app hands those on with the question, as `input`. Before, that member wasn't read.** Seen with made-up events in the form of @earendil-works/pi-agent-core 1.12.0. No option brings the earlier value back. Without `input` nothing changes. Stored events don't tell which release wrote them.
+- **1.0.0-rc.37 (1.0): Of a download link with a signature in what a failed tool gives, the signature is left out in more cases than before. The link then no longer opens the file.** In its place stands “[removed]”. Security notice: SP-2027-01-01-5. No count changes. Events and messages you stored before: look in the stored results of failed tools for such links. Most of them stop working by themselves after a time; the service that made the link can say when.
+- **1.0.0-rc.37 (1.0): A call that a person approved doesn't run if its arguments are no longer the approved ones, where your app hands the package's check on to Pi. Its result is an error that says so.** Security notice: SP-2027-01-01-2. No count changes. Events and messages you stored before: an approval there says what a person allowed, not what ran.
+- **1.0.0-rc.37: The thinking of a model behind OpenAI's Responses API no longer goes out twice. Its sealed part stands in `reasoning.opaque` alone, now with the id of OpenAI's item as `itemId`, and `reasoning.end` has no `thinkingSignature`. Before, that member held the whole item: the words of the thinking and the sealed part a second time. It still does where the item has anything that has no place of its own, or no sealed part.** Seen with made-up events in the form of @earendil-works/pi-agent-core 1.12.0; a recorded reply of OpenAI, played again, changes in the same way. No option brings the earlier value back. If your app makes Pi's messages from our events, make the item as the README shows. It takes both forms. In stored events: a reasoning block with an `opaque` of OpenAI and an `itemId` comes from this release or a later one. One with a `thinkingSignature` can come from any.
+- **1.0.0-rc.37 (1.0): A question for an approval says in more cases than before that not all details of its call can be shown.** Security notice: SP-2026-12-30-4. No count changes. Events and messages you stored before: a question that is still open doesn't say it. Look at the call that your app saved, at the values in its `toolCall.arguments`, before you pass on a yes. If your app saved it as JSON, a value can be lost there too; after the yes, the call runs as it stands there.
 - **1.0.0-rc.33: A question says at the end of its `message` when its call has arguments that can't be shown. Before, nothing in the question said so.** Seen with made-up events in the form of @earendil-works/pi-agent-core 1.12.0. No option brings the earlier value back. Show the `message` with each question, and not only the call. Stored events don't tell which release wrote them.
 - **1.0.0-rc.33: A part `resource_link` in a tool's result goes out as a `resource-link` block. Members that the block doesn't have, such as `icons`, stand in a `provider-raw` block right behind it. Before, the whole part was a `provider-raw` block. One without a text as its `uri` still is.** Seen with made-up events in the form of @earendil-works/pi-agent-core 1.12.0. No option brings the earlier value back. Read stored conversations for both forms. In stored events: a `provider-raw` block whose `raw` has the type `resource_link` and a `uri` comes from an earlier release.
 - **1.0.0-rc.33: A message that a person sends into a run, with `steer()` or `followUp()`, has a live mark at the place where the model reads it: `ext.silverprotocol.frame` of the kind `user`. It holds no word of the message. Before, nothing told of it.** Seen with made-up events in the form of @earendil-works/pi-agent-core 1.12.0; the `Agent` of 1.3.0 and 1.12.0 sends such a message at the same place. No option brings the earlier value back. If your client shows every `ext.silverprotocol.frame`, let it pass over this kind, or show that a message was read. Stored events don't tell which release wrote them.
@@ -1098,10 +1211,6 @@ before and after are in `mapping-changes.json`.
 
 ## Limits
 
-- **A tool that the client runs looks like an ordinary question.** A client that doesn't know the tool shows it as an approval or a form, and
-  its yes is refused. The reason: for Pi it is a call like any other, which your hook blocked, and AgJSON has no rule yet for how an app tells
-  a package like this one that a client is to run it. The `runBy: "client"` that you [save](#from-an-agjson-input-to-pis-calls) reaches your server alone. So give such a tool
-  only to clients that know its name and send its result, and let others say no.
 - **Only the `Agent` class.** The Pi coding agent wraps the same events, but it
   retries and ends turns differently, and is not supported.
 - **`agentLoop()` never ends its stream when a callback throws.** Use `Agent`, or
@@ -1109,9 +1218,16 @@ before and after are in `mapping-changes.json`.
 - **Sources, refusals and blocked prompts need [one more line](#sources-refusals-and-blocked-prompts)**
   in your app. Without it, a refusal looks like a normal answer, and a blocked prompt like any error.
 - **A `deferred` reply closes as a success with no answer yet**
-  (`finishReason: "other"`, `finishReasonRaw: "deferred"`).
+  (`finishReason: "other"`, `finishReasonRaw: "deferred"`). To tell clients that more comes, push a
+  [`PI_HOST_INPUT_REPORT`](#from-an-agjson-input-to-pis-calls) after the run, with the input's id, the turn's id and no `running`: then the input doesn't count as ended.
+  When you have fetched the answer, give it a turn of its own: a new normalizer that gets `agent_start`, `turn_start`, a `message_end`
+  with the fetched message, `turn_end` and `agent_end`. Then report again, with both turns, `running: []` and `asks: []`.
 - **If the token limit cuts a reply with a tool call in it,** the call fails, Pi asks the model again, and the turn doesn't say that a reply
   was cut. `metadata.stopReason` of that reply does: it is `length`.
+- **A conversation that your app shortens, resets or branches** gives no event: Pi tells of none, for example after `transformContext`. If
+  people should see it, write a turn of your own with a `compaction` block in it, whose `text` is your summary.
+- **There is no function that makes AgJSON of a conversation that Pi already holds.** Store the events of each run, or your fold
+  of them, from the start.
 - **Notices are live only.** After a reload, nothing says that something was left out. Neither does a result say that your
   `afterToolCall` hook changed it.
 - **What a person did in a tool's view** can't be sent back through `createPiInput()`. `notApplied` names it; handle it in your app.

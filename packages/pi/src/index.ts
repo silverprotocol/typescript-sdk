@@ -66,7 +66,10 @@ import {
   NORMALIZER_ERROR_MESSAGE,
   publicErrorCode,
   publicErrorText,
+  argumentsReadTheSame,
+  publicLink,
   publicNative,
+  publicTitle,
   readLimit,
   toJsonValueSafe,
   unreadBlock,
@@ -78,7 +81,9 @@ import {
   AGJSON_VERSION,
   checkTargetRevision,
 } from "@silverprotocol/core";
-import { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, PI_HOST_PROVIDER_EVENT, PI_HOST_STARTED } from "./host-events.js";
+import { NOT_APPROVED } from "./same-input.js";
+import { isIdOf } from "./wire-id.js";
+import { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_CLIENT_CALL, PI_HOST_COMPLETE, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, PI_HOST_PROVIDER_EVENT, PI_HOST_STARTED } from "./host-events.js";
 import { hidesArguments, withNotAllShown } from "./not-all-shown.js";
 import { FailureTexts } from "./failure-copies.js";
 import { CallFacts, readProviderEvent, type ProviderFact } from "./provider-events.js";
@@ -247,7 +252,7 @@ const EVENT_MEMBERS: { [type: string]: ReadonlySet<string> } = {
   message_end: members("type message"),
   tool_execution_start: members("type toolCallId toolName args"),
   tool_execution_update: members("type toolCallId toolName args partialResult"),
-  tool_execution_end: members("type toolCallId toolName args result isError durationMs"),
+  tool_execution_end: members("type toolCallId toolName result isError durationMs"),
 };
 const MESSAGE_MEMBERS: { [role: string]: ReadonlySet<string> } = {
   assistant: members("role content api provider model responseModel responseId providerThinkingLevel thinkingLevel diagnostics usage stopReason deferred errorMessage rawStopReason endTurn timestamp durationMs"),
@@ -389,7 +394,9 @@ function facts(from: { [k: string]: unknown }, keys: readonly string[]): Rec {
 /** A name or an id goes out as it came, but for known forms of keys. Another text under such a name, one with blanks, is read as one that nobody
  *  knows, and an object goes out only with `carryOriginal`. Not for signatures: Pi keeps a whole record of OpenAI in one, with spaces. */
 function word(v: JsonValue, carry: Carry, limit: ReadLimit, left: LeftOut = { any: false }): JsonValue {
-  return typeof v === "string" && !/\s/.test(v) ? publicErrorText(v) : publicNative(withoutOwn(v, carry, left), { carryErrorText: carry.carryErrorText, limit });
+  if (typeof v === "string" && !/\s/.test(v)) return once("text", v, publicErrorText);
+  const read = (): JsonValue => publicNative(withoutOwn(v, carry, left), { carryErrorText: carry.carryErrorText, limit });
+  return typeof v === "string" && !/^\s*data:/i.test(v) ? once("word", v, read) : read(); // a `data:` text counts toward the limit each time
 }
 /** Of the names in {@link words}, those that are ids. One with a piece replaced looks like an id and leads nowhere, so it is left out whole. */
 const IDS: ReadonlySet<string> = new Set(["responseId", "id"]);
@@ -406,11 +413,17 @@ function words(o: Rec, keys: readonly string[], carry: Carry, limit: ReadLimit):
   return left.any ? { ...out, [LEFT_OUT]: true } : out;
 }
 const WORDS = ["api", "provider", "model", "responseModel", "responseId", "thinkingLevel", "stopReason", "rawStopReason"];
-/** The address of a page without a key, a user or a password in it. The rest of it stays as it is, a link's signature too. */
+/** The addresses of pages, read for user names, passwords and known keys. What signs a link stays. A title that is the address once more
+ *  reads the same as it. */
 function withCleanLinks(v: JsonValue, carry: Carry, limit: ReadLimit): JsonValue {
   if (Array.isArray(v)) return v.map((x) => withCleanLinks(x, carry, limit));
   if (!isObj(v)) return v;
-  return Object.fromEntries(Object.entries(v as Rec).map(([k, x]) => [k, typeof x === "string" && (k === "url" || k === "source") ? publicNative(x, { carryErrorText: true, limit }) : k === "reasonRaw" ? word(x, carry, limit) : withCleanLinks(x, carry, limit)]));
+  const { url, source } = v as Rec;
+  return Object.fromEntries(Object.entries(v as Rec).map(([k, x]): [string, JsonValue] => {
+    if (typeof x !== "string") return [k, withCleanLinks(x, carry, limit)];
+    if (k === "url" || k === "source" || (k === "title" && (x === url || x === source))) return [k, publicLink(x, { limit })];
+    return [k, k === "title" ? publicTitle(x) : k === "reasonRaw" ? word(x, carry, limit) : x];
+  }));
 }
 
 /** In a record that goes out as a whole: with `carryOriginal`, the members that no Pi type declares stay in their place,
@@ -460,9 +473,10 @@ function projectMessage(m: unknown, carry: Carry, limit: ReadLimit): Rec {
   if (!carry.carrySessionSettings) delete out["thinkingLevel"];
   delete out["providerThinkingLevel"]; // only Pi's next request needs it, and Pi has it in its own messages
   const why = str(out["errorMessage"]) ?? "";
-  if (out["errorMessage"] !== undefined) out["errorMessage"] = why === "" ? "" : failureOf("request", { text: why }, carry.carryErrorText).message;
+  if (out["errorMessage"] !== undefined) out["errorMessage"] = why === "" ? "" : wordsOf(why, carry.carryErrorText);
   // The provider's word for why it stopped: a reason, not an error text, so it stays.
-  if (typeof out["rawStopReason"] === "string") out["rawStopReason"] = publicErrorText(out["rawStopReason"]);
+  // {@link word} hands back as it came what looks like bytes. Here that is read too.
+  if (typeof out["rawStopReason"] === "string") out["rawStopReason"] = once("text", out["rawStopReason"], publicErrorText);
   if (Array.isArray(out["content"])) out["content"] = out["content"].map((c) => withArgumentsError(c, carry.carryErrorText));
   if (carry.carryDiagnostics && Array.isArray(m["diagnostics"])) {
     // Type and code only: the rest can hold a URL, a response body or a stack.
@@ -505,7 +519,7 @@ function projectUpdate(e: { [k: string]: unknown }, carry: Carry, limit: ReadLim
 
 const KNOWN = new Set([
   "agent_start", "agent_end", "turn_start", "turn_end", "message_start", "message_update", "message_end",
-  "tool_execution_start", "tool_execution_update", "tool_execution_end", PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_DENIED, PI_HOST_ASK_END, PI_HOST_PROVIDER_EVENT, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_STARTED,
+  "tool_execution_start", "tool_execution_update", "tool_execution_end", PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_CLIENT_CALL, PI_HOST_DENIED, PI_HOST_ASK_END, PI_HOST_PROVIDER_EVENT, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_STARTED,
 ]);
 
 /** An event as this package reads it, with what a notice about it would need. */
@@ -598,17 +612,43 @@ function isAborted(signal: { readonly aborted: boolean } | undefined): boolean {
 // text of the app or of its tool stays. Whatever stays has known credential
 // forms removed.
 
-/** The member of a projected failure that keeps a text whose author Pi does not
- *  name. The normalizer uses it only when the app says that it refused the call.
- *  INVARIANT: it holds the original text, so nothing may emit a projected record
- *  before {@link withoutInternal} has run over it. */
+/** What was read in this turn already. Pi says a failure in up to three events, and reading a long text takes time. */
+let readings: Map<string, JsonValue> | undefined;
+/** Runs `push` with the readings of its own normalizer. */
+function withReadings<T>(own: Map<string, JsonValue>, push: () => T): T {
+  const outer = readings; // a function of the app can push into another normalizer
+  readings = own;
+  try {
+    return push();
+  } finally {
+    readings = outer;
+  }
+}
+/** `read(v)`, or what it gave for the same value before. `read` depends on nothing but `v` and the options. */
+function once<T extends JsonValue>(kind: string, v: T, read: (v: T) => JsonValue): JsonValue {
+  const key = readings === undefined ? "" : typeof v === "string" ? v : JSON.stringify(v);
+  if (readings === undefined || key.length < 1_000) return read(v); // quicker than looking it up
+  const at = `${kind} ${key}`;
+  const now = readings.get(at) ?? read(v);
+  readings.set(at, now);
+  return now;
+}
+
+/** A failure's text that Pi or a provider worded, as clients may read it. */
+const wordsOf = (text: unknown, carry: boolean): string => (carry && typeof text === "string" && text !== "" ? (once("text", text, publicErrorText) as string) : REQUEST_FAILED);
+
+/** The member of a projected failure that keeps a content whose author Pi does not
+ *  name. The normalizer uses it only when the app says that it refused the call, and
+ *  reads it only then ({@link cleanContent}).
+ *  INVARIANT: it holds the original text, keys too, so nothing may emit a projected
+ *  record before {@link withoutInternal} has run over it. */
 const UNSURE_CONTENT = "__unsure_content__";
 
 /** A call's `argumentsError` is Pi's text about arguments it could not read. The fixed text for a tool stands on results only. */
 function withArgumentsError(c: JsonValue, carry: boolean): JsonValue {
   const call = rec(c);
   return call?.["type"] === "toolCall" && call["argumentsError"] !== undefined
-    ? { ...call, argumentsError: failureOf("request", { text: call["argumentsError"] }, carry).message }
+    ? { ...call, argumentsError: wordsOf(call["argumentsError"], carry) }
     : c;
 }
 
@@ -638,14 +678,16 @@ function withSeals(was: JsonValue, now: JsonValue): JsonValue {
 }
 
 /** The content of a failed result. Every part of it: one that goes out whole can repeat the failure too. */
-function cleanContent(content: JsonValue | undefined): JsonValue {
+const cleanContent = (content: JsonValue | undefined): JsonValue => (content === undefined ? [] : once("content", content, readContent));
+function readContent(content: JsonValue): JsonValue {
   if (typeof content === "string") return publicErrorText(content);
   const limit = readLimit(); // one for all parts
   return arr(content).map((c): JsonValue => {
     const b = rec(c);
     if (b?.["type"] === "text" && typeof b["text"] === "string") return { ...b, text: publicErrorText(b["text"]), ...(typeof b["textSignature"] === "string" ? { textSignature: cleanMember("textSignature", b["textSignature"]) } : {}) };
     if (b?.["type"] === "image" && typeof b["data"] === "string" && typeof b["mimeType"] === "string") return c; // only its bytes go out
-    return withSeals(c, publicNative(c, { carryErrorText: true, limit })); // the caller decides whether the words go out
+    // The caller decides whether the words go out. Each text is read as the words of a failure, a link too: its signature opens the file.
+    return withSeals(c, cleanTexts(publicNative(c, { carryErrorText: true, limit })));
   });
 }
 
@@ -673,10 +715,12 @@ function ownFailure(e: { [k: string]: unknown }, result: Rec): boolean {
 
 /** The result of a failed call. `known`: the text is the tool's or the app's own. */
 function failedResult({ ...result }: Rec, known: boolean, carry: boolean): Rec {
-  const content = cleanContent(result["content"]);
   // Only the tool or the app writes this one, and it can repeat the text.
-  if (result["structuredContent"] !== undefined) result["structuredContent"] = cleanTexts(result["structuredContent"]);
-  return known || carry ? { ...result, content } : { ...result, content: [{ type: "text", text: TOOL_FAILED }], [UNSURE_CONTENT]: content };
+  if (result["structuredContent"] !== undefined) result["structuredContent"] = once("texts", result["structuredContent"], cleanTexts);
+  const [only, ...others] = arr(result["content"]);
+  const isOurs = others.length === 0 && rec(only)?.["text"] === NOT_APPROVED;
+  if (known || carry || isOurs) return { ...result, content: cleanContent(result["content"]) };
+  return { ...result, content: [{ type: "text", text: TOOL_FAILED }], [UNSURE_CONTENT]: result["content"] ?? [] };
 }
 
 /** Takes in the words of the failures of a native, where Pi, a provider or a thrown error wrote them. Not those of the app or
@@ -738,7 +782,7 @@ function withFailedResults(v: JsonValue, carry: boolean): JsonValue {
 }
 
 /** The reports of the app that are no event of a run. */
-const APP_REPORTS: ReadonlySet<string> = new Set([PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_DENIED, PI_HOST_ASK_END, PI_HOST_PROVIDER_EVENT, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_STARTED]);
+const APP_REPORTS: ReadonlySet<string> = new Set([PI_HOST_ERROR, PI_HOST_ASK, PI_HOST_CLIENT_CALL, PI_HOST_DENIED, PI_HOST_ASK_END, PI_HOST_PROVIDER_EVENT, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_STARTED]);
 const INTERNAL: ReadonlySet<string> = new Set([UNSURE_CONTENT, HAD_LEVEL, ORIGINAL, UNDECLARED, NOT_SHOWN, STOPPED, SAID]);
 
 const PI_ROLES: ReadonlySet<string> = new Set(["user", "assistant", "toolResult", "system"]);
@@ -848,9 +892,6 @@ function addUsage(sum: AgUsage | undefined, next: AgUsage): AgUsage {
     ...(both("costUsd") ? { costUsd: add("costUsd") } : {}),
   };
 }
-
-/** Whether this package can have given a call with Pi's id `native` the id `wire`. See `mintCallId`. */
-const isIdOf = (wire: string, native: string): boolean => (native === "" ? /^call_msg_/.test(wire) : wire === native || (wire.startsWith(`${native}~`) && /^[1-9][0-9]*$/.test(wire.slice(native.length + 1))));
 
 /** The most entries of a list that a normal run leaves empty. */
 const MOST = 1000;
@@ -973,7 +1014,7 @@ function parseObject(text: string): JsonValue {
 // ─── the normalizer ──────────────────────────────────────────────────────────
 
 /** `text` is what was emitted; `held` is a blank line that waits for what follows it. */
-interface TextBlock { kind: "text" | "reasoning"; id: string; text: string; held: string; ended: boolean; meta?: string }
+interface TextBlock { kind: "text" | "reasoning"; id: string; text: string; held: string; ended: boolean; meta?: string; sealed?: string }
 interface ToolBlock { kind: "tool"; native?: string; wire?: string; name?: string; held: string[]; args: string; assembled?: string }
 type Block = TextBlock | ToolBlock;
 /** A tool call's end event that has not landed: `wire` is its AgJSON call id. */
@@ -1037,7 +1078,9 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   const hidden = new Map<string, string>(); // askId → its address, where that must not go out
   const askedIds = new Set<string>(); // of every question so far. Without a limit, or a late answer could meet another one
   const doneCalls = new Set<string>(); // wire ids of the calls that have their result
-  const notShown = new Set<string>(); // wire ids of the calls of which the events can't hold all arguments
+  const clients = new Set<string>(); // wire ids of the calls that the app's client runs
+  const notShown = new Set<string>(); // wire ids of the calls that get more or others than their card shows
+  const cards = new Map<string, JsonValue>(); // the arguments on the cards of this turn, by wire id
   let runIsGone = false; // the run failed or was stopped, so an answer to a question of it would come to nothing
   let stopTold = false; // the app stopped, and no turn has opened since
   let runClosed = false; // a turn of a run has closed, so a question that comes now can't be the next run's
@@ -1104,6 +1147,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     askedAlone = false;
     askedAhead = false;
     denied.clear();
+    clients.clear();
+    cards.clear();
     parked = [];
     goesOn = false;
     cancelled = false;
@@ -1128,7 +1173,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
 
   /** Decide a waiting message from the event that follows it. */
   function settle(e: Rec): void {
-    if (sealing === undefined || e["type"] === PI_HOST_ASK || e["type"] === PI_HOST_DENIED || e["type"] === PI_HOST_ASK_END || e["type"] === PI_HOST_PROVIDER_EVENT || e["type"] === PI_HOST_STARTED) return;
+    if (sealing === undefined || e["type"] === PI_HOST_ASK || e["type"] === PI_HOST_CLIENT_CALL || e["type"] === PI_HOST_DENIED || e["type"] === PI_HOST_ASK_END || e["type"] === PI_HOST_PROVIDER_EVENT || e["type"] === PI_HOST_STARTED) return;
     switch (e["type"]) {
       case "message_start":
       case "message_end":
@@ -1262,7 +1307,9 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
       return s === undefined ? undefined : { textSignature: s };
     }
     const s = str(c["thinkingSignature"]);
-    return s === undefined || hasOpaqueSignature(msg.api) ? undefined : { thinkingSignature: s };
+    if (s === undefined || hasOpaqueSignature(msg.api)) return undefined;
+    // A block that already has the item keeps it: the sealed part can come after the block's end.
+    return b.meta === undefined && itemInParts(msg.api, s, b.text) !== undefined ? undefined : { thinkingSignature: s };
   }
 
   /** The pages of this call that have no event yet. Their ids are new for each. */
@@ -1305,12 +1352,16 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   /** Reasoning that must go back to the provider unchanged. */
   function emitOpaque(msg: OpenMessage, b: TextBlock, c: Rec): void {
     const value = str(c["thinkingSignature"]);
-    if (value === undefined || value === "") return;
+    if (value === undefined || value === "" || value === b.sealed) return;
+    b.sealed = value;
     if (hasOpaqueSignature(msg.api)) {
       a.reasoningOpaque(b.id, msg.id, { kind: c["redacted"] === true ? "redacted" : "signature", value, provider: isGoogle(msg.api) ? "google" : "anthropic" });
     } else if (msg.api.includes("responses")) {
       const encrypted = str(rec(parseObject(value))?.["encrypted_content"]);
-      if (encrypted !== undefined) a.reasoningOpaque(b.id, msg.id, { kind: "encrypted", value: encrypted, provider: "openai" });
+      const itemId = b.meta === undefined ? itemInParts(msg.api, value, b.text) : undefined;
+      if (encrypted === undefined) return;
+      if (itemId === undefined) a.reasoningOpaque(b.id, msg.id, { kind: "encrypted", value: encrypted, provider: "openai" });
+      else a.emit({ type: "reasoning.opaque", id: b.id, messageId: msg.id, kind: "encrypted", value: encrypted, provider: "openai", itemId });
     }
   }
 
@@ -1413,6 +1464,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
         // A redacted block's text is Pi's own placeholder, not reasoning.
         if (c["redacted"] !== true && text.startsWith(b.text)) addText(msg, b, text.slice(b.text.length));
         endText(msg, b, c);
+        // The item itself didn't go out: its sealed part must not wait for the reply's end, which may never come.
+        if (b.kind === "reasoning" && b.meta === undefined && itemInParts(msg.api, str(c["thinkingSignature"]) ?? "", b.text) !== undefined) emitOpaque(msg, b, c);
         return;
       }
       case "toolcall_start":
@@ -1507,6 +1560,7 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
         startTool(msg, b, c, true);
         if (b.args === "" && b.assembled === undefined && b.wire !== undefined) a.toolArgsDelta(b.wire, JSON.stringify(c["arguments"] ?? {}), { cumulative: false });
         assembleTool(b, c["arguments"] ?? {}, c);
+        if (b.wire !== undefined) cards.set(b.wire, c["arguments"] ?? {});
         if (c[NOT_SHOWN] === true && b.wire !== undefined) notShown.add(b.wire);
       } else if (c["type"] === "text" || c["type"] === "thinking") {
         const kind = c["type"] === "text" ? "text" : "reasoning";
@@ -1586,16 +1640,19 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
   function land(turn: string, { native, wire, event }: Held): void {
     const refused = denied.has(native) && event["durationMs"] === undefined;
     const result: Rec = { ...rec(event["result"]) };
-    if (refused && result[UNSURE_CONTENT] !== undefined) result["content"] = result[UNSURE_CONTENT]; // the app refused it: its own words
+    if (refused && result[UNSURE_CONTENT] !== undefined) result["content"] = cleanContent(result[UNSURE_CONTENT]); // the app refused it: its own words
     toolResult(wire, turn, result, event["isError"] === true, { denied: refused, run: { ...pick(event, ["durationMs"]), ...(event["hostToolName"] !== undefined ? { toolName: event["hostToolName"] } : {}) } });
     denied.delete(native); // one refusal, one call
     for (const [id, ask] of asks) if (ask.toolCallId === wire) asks.delete(id);
   }
 
   /** `ask`, and that its call has arguments that can't be shown, if it does. */
-  const sayAll = (ask: AgPausedAsk): AgPausedAsk => withNotAllShown(ask, ask.toolCallId !== undefined && notShown.has(ask.toolCallId));
+  const sayAll = (ask: AgPausedAsk): AgPausedAsk => withNotAllShown(ask, ask.toolCallId !== undefined && notShown.has(ask.toolCallId), ask.toolCallId !== undefined && clients.has(ask.toolCallId));
   /** The open questions. One that came before its call says only here what the call hides. */
   const asksNow = (): AgPausedAsk[] => [...asks.values()].map(sayAll);
+
+  /** The parked calls that the client runs, and that no open question names. */
+  const leftToClient = (): Held[] => parked.filter(({ wire }) => clients.has(wire) && ![...asks.values()].some((ask) => ask.toolCallId === wire || ask.metadata?.["requestCallId"] === wire));
 
   /** Land an end event, or hold it when it parks the run for an answer: Pi
    *  gives such a call a placeholder, and its real result comes in a later run. */
@@ -1603,14 +1660,14 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     const { native, wire, event } = call;
     const blocked = event["durationMs"] === undefined && rec(event["result"])?.["terminate"] === true;
     const asked = [...asks.values()].some((ask) => ask.toolCallId === wire);
-    if (!blocked || !asked || denied.has(native)) return land(turn, call);
+    if (!blocked || !(asked || clients.has(wire)) || denied.has(native)) return land(turn, call);
     parked.push(call);
     hold();
     // The placeholder is not a result, but its text is the host's own: keep it on
     // the ask. Never as the message, which a person reads: it was written for the model.
     const why = mapContent(rec(event["result"])?.["content"]).flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
     for (const [id, ask] of asks) {
-      if (ask.toolCallId !== wire) continue;
+      if (ask.toolCallId !== wire || id === askIdOfClients(turn, wire)) continue; // the package's own question says all that there is to say
       const url = hidden.get(id) ?? ask.url; // the block's text can hold it, too
       const own = publicAsk({ ...ask, ...(url !== undefined ? { url } : {}), reason: why }).reason ?? "";
       if (own === "" || sayAll({ ...ask, message: own }).message === ask.message) continue;
@@ -1672,10 +1729,10 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
       hold(); // a rebuild has to find the same match
       // Messages come in call order. Take the end event with this message's
       // content, for the parts only the end event has.
-      const said = (r: Rec | undefined): JsonValue => r?.[UNSURE_CONTENT] ?? r?.["content"] ?? [];
-      const same = (e: Rec): boolean =>
-        e["durationMs"] === own["durationMs"] &&
-        JSON.stringify(said(rec(e["result"]))) === JSON.stringify(said(m));
+      const read = (r: Rec | undefined): string => JSON.stringify(r?.[UNSURE_CONTENT] !== undefined ? cleanContent(r[UNSURE_CONTENT]) : (r?.["content"] ?? []));
+      const isAlike = (r: Rec | undefined): boolean =>
+        (r?.[UNSURE_CONTENT] !== undefined && m[UNSURE_CONTENT] !== undefined && JSON.stringify(r[UNSURE_CONTENT]) === JSON.stringify(m[UNSURE_CONTENT])) || read(r) === read(m);
+      const same = (e: Rec): boolean => e["durationMs"] === own["durationMs"] && isAlike(rec(e["result"]));
       const matches = events.filter(same);
       const structured = new Set(matches.map((e) => JSON.stringify(rec(e["result"])?.["structuredContent"])));
       keep(active, native, running.slice(1));
@@ -1718,10 +1775,12 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     return parked.length > 0 && asks.size > 0 && !goesOn && !open;
   }
 
-  /** The run failed or was cut: keep a signalled pause, else the blocks were the results. */
+  /** The run failed or was cut: keep a signalled pause, else the blocks were the results. A call is left to the client only at
+   *  a run's normal end, so for one of those the block always was. */
   function settleParked(turn: string): void {
-    if (pauseSignalled()) closePaused(turn);
-    else unpark(turn);
+    if (!pauseSignalled()) return unpark(turn);
+    for (const call of leftToClient()) land(turn, call);
+    closePaused(turn);
   }
 
   function signEnded(native: string): void {
@@ -1755,10 +1814,12 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     return finish === undefined || finish.finishReason === "stop" || finish.finishReason === "tool_call" ? { finishReason: "paused" } : finish;
   }
 
-  function closePaused(turn: string): void {
+  function closePaused(turn: string, left: readonly Held[] = []): void {
+    const started = [...usedCallIds];
+    const openCalls = left.map(({ wire }) => wire).sort((x, y) => started.indexOf(x) - started.indexOf(y)).map((toolCallId) => ({ toolCallId }));
     const usage = used;
     endStep();
-    a.closeTurnDone(turn, { outcome: { type: "paused", asks: asksNow(), ...completed }, ...pausedFinish(), ...(usage !== undefined ? { usage } : {}) });
+    a.closeTurnDone(turn, { outcome: { type: "paused", asks: asksNow(), ...(openCalls.length > 0 ? { openCalls } : {}), ...completed }, ...pausedFinish(), ...(usage !== undefined ? { usage } : {}) });
     endTurn();
   }
 
@@ -1798,7 +1859,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     const stop = str(end?.["stopReason"]);
     const finished = stop === "stop" || stop === "length";
     if (cancelled || stop === "aborted" || (aborted && !finished)) return closeCancelled(turn);
-    if (stop !== "error" && asks.size > 0) return closePaused(turn);
+    const left = leftToClient();
+    if (stop !== "error" && (asks.size > 0 || left.length > 0)) return closePaused(turn, left);
     if (stop === "error" && parked.length > 0) {
       settleParked(turn);
       turn = ensureTurn();
@@ -1869,12 +1931,29 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
     if (isAhead && askedAlone && turnId !== undefined) closeQuestions(turnId);
     if (turnId === undefined) [askedAhead, askedAlone] = [isAhead, !isAhead];
     const turn = ensureTurn();
+    // What the hook has can be other than what the model wrote, which the card shows. Without a card here, nobody can say that it isn't.
+    if (wire !== undefined && e["input"] !== undefined && !(cards.has(wire) && argumentsReadTheSame(cards.get(wire), e["input"]))) notShown.add(wire);
     const own = publicAsk(parsed.data);
     const ask = sayAll({ ...own, ...(wire !== undefined ? { toolCallId: wire } : {}) });
     if (parsed.data.url !== undefined && own.url === undefined) hidden.set(askId, parsed.data.url);
     askedIds.add(askId);
     asks.set(askId, ask);
     a.emit({ type: "hitl.ask", turnId: turn, ...ask });
+  }
+
+  /** Of the question for a client's call that can't be shown whole. */
+  const askIdOfClients = (turn: string, wire: string): string => `client_${turn}_${wire}`;
+
+  /** The app's word that its client runs a call. A call of which the events lack something stays a question: the client would
+   *  run what it can see, and nothing else would tell that there is more. */
+  function clientsCall(e: Rec): void {
+    const id = str(e["toolCallId"]);
+    if (id === undefined) return badReport(PI_HOST_CLIENT_CALL);
+    const wire = active.get(id)?.at(-1) ?? waiting.get(id)?.[0];
+    if (turnId === undefined || wire === undefined || cancelled) return sign("event", "unplaced", PI_HOST_CLIENT_CALL);
+    if (clients.has(wire)) return;
+    clients.add(wire);
+    if (notShown.has(wire) && ![...asks.values()].some((ask) => ask.toolCallId === wire)) askedOf({ ask: { askId: askIdOfClients(turnId, wire), kind: "approval", toolCallId: id } });
   }
 
   function drive(e: Rec): void {
@@ -1964,6 +2043,8 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
         return hostError(e);
       case PI_HOST_ASK:
         return askedOf(e);
+      case PI_HOST_CLIENT_CALL:
+        return clientsCall(e);
       case PI_HOST_STARTED: {
         const id = str(e["toolCallId"]);
         if (id === undefined) return badReport(PI_HOST_STARTED);
@@ -2028,7 +2109,10 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
       carryEnded();
       if (turnId !== undefined && (askedAlone || askedAhead) && asks.size > 0 && !cancelled) closePaused(turnId);
       if (turnId !== undefined) closeFinished(turnId);
-      if (turnId !== undefined && !cancelled && pauseSignalled()) closePaused(turnId);
+      if (turnId !== undefined && !cancelled && pauseSignalled()) {
+        for (const { event } of leftToClient()) sign("event", "unplaced", "tool_execution_end", event[ORIGINAL]); // the run's end never came
+        closePaused(turnId);
+      }
       // Whether a block was the result is not known, and a flush lands none (INV-FLUSH).
       for (const { event } of parked) sign("event", "unplaced", "tool_execution_end", event[ORIGINAL]);
       parked = [];
@@ -2048,6 +2132,17 @@ function createInner(options: PiNormalizerOptions, stem: string, carry: Carry, r
 /** Pi's report of a run that threw (`Agent.handleRunFailure`). */
 function isFailureReport(m: Rec | undefined): boolean {
   return m?.["role"] === "assistant" && (m["stopReason"] === "error" || m["stopReason"] === "aborted") && m[HAD_LEVEL] !== true;
+}
+
+/** The id of the reasoning item in `thinkingSignature`, if the block's text, its sealed part and this id say all that the item does. Then the
+ *  item itself isn't sent: its words and its sealed part would go out twice. */
+function itemInParts(api: string, signature: string, text: string): string | undefined {
+  if (!api.includes("responses")) return undefined;
+  const { type, id, summary, content, encrypted_content: sealed, status, ...others } = rec(parseObject(signature)) ?? {};
+  if (type !== "reasoning" || typeof id !== "string" || id === "" || typeof sealed !== "string" || sealed === "" || Object.keys(others).length > 0) return undefined;
+  if ((status ?? "completed") !== "completed" || !Array.isArray(summary) || (Array.isArray(content) ? content.length > 0 : (content ?? null) !== null)) return undefined;
+  const words = summary.map((part) => (isObj(part) && part["type"] === "summary_text" && Object.keys(part).length === 2 ? str(part["text"]) : undefined));
+  return words.includes(undefined) || words.join("\n\n") !== text ? undefined : id;
 }
 
 /** Apis whose thinking signature is an opaque blob for the same provider. */
@@ -2129,30 +2224,34 @@ export function createPiNormalizer(options: PiNormalizerOptions = {}): PiNormali
   const inner = withGrantModes(viewed, options ?? undefined);
   const failures = new FailuresSeen();
   const withoutCopies = (events: AgEvent[]): AgEvent[] => failures.texts.outOf(events, goesBack, TOOL_RUN_META);
+  const read = new Map<string, JsonValue>();
+  const push = (native: unknown, signal?: { readonly aborted: boolean }): AgEvent[] => {
+    let e: Rec;
+    try {
+      if (!carry.carryErrorText) failures.read(native);
+    } catch {
+      // A getter threw. The event can still be read without that member.
+    }
+    try {
+      e = project(native, signal, carry, (held.limit = readLimit()));
+      lastSignal = e["type"] === "agent_start" ? signal : (signal ?? lastSignal);
+      // Pi says at the run's end that it was stopped. A hook that still asks in between has the run's signal to go by.
+      if (e["type"] === PI_HOST_ASK && isAborted(lastSignal)) e = { ...e, [STOPPED]: true };
+      const said = saidOf(e, native);
+      if (said !== undefined) e = { ...e, message: { ...rec(e["message"]), [SAID]: said } };
+    } catch {
+      e = { type: UNREADABLE }; // a getter threw
+    }
+    const { role, toolCallId, toolName } = (e["message"] ?? {}) as Rec;
+    alone = role === "toolResult" && typeof toolCallId === "string" && typeof toolName === "string" ? { id: toolCallId, name: toolName } : undefined;
+    const out = withoutCopies(inner.push(e));
+    if (e["type"] === "turn_end" || e["type"] === "agent_end") read.clear();
+    return out;
+  };
   return {
-    push(native, signal) {
-      let e: Rec;
-      try {
-        if (!carry.carryErrorText) failures.read(native);
-      } catch {
-        // A getter threw. The event can still be read without that member.
-      }
-      try {
-        e = project(native, signal, carry, (held.limit = readLimit()));
-        lastSignal = e["type"] === "agent_start" ? signal : (signal ?? lastSignal);
-        // Pi says at the run's end that it was stopped. A hook that still asks in between has the run's signal to go by.
-        if (e["type"] === PI_HOST_ASK && isAborted(lastSignal)) e = { ...e, [STOPPED]: true };
-        const said = saidOf(e, native);
-        if (said !== undefined) e = { ...e, message: { ...rec(e["message"]), [SAID]: said } };
-      } catch {
-        e = { type: UNREADABLE }; // a getter threw
-      }
-      const { role, toolCallId, toolName } = (e["message"] ?? {}) as Rec;
-      alone = role === "toolResult" && typeof toolCallId === "string" && typeof toolName === "string" ? { id: toolCallId, name: toolName } : undefined;
-      return withoutCopies(inner.push(e));
-    },
+    push: (native, signal) => withReadings(read, () => push(native, signal)),
     // Pi's own end of a stopped run can be missing, for example when the app no longer listens.
-    flush: () => withoutCopies([...(isAborted(lastSignal) ? inner.push({ type: SIGNALLED }) : []), ...inner.flush()]),
+    flush: () => withReadings(read, () => withoutCopies([...(isAborted(lastSignal) ? inner.push({ type: SIGNALLED }) : []), ...inner.flush()])),
   };
 }
 
@@ -2160,5 +2259,6 @@ export default createPiNormalizer;
 export type { AgEvent, AgPausedAsk, JsonValue };
 
 export { PACKAGE } from "./version.js";
-export { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_COMPLETE, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, PI_HOST_PROVIDER_EVENT, PI_HOST_STARTED } from "./host-events.js";
+export { PI_HOST_ASK, PI_HOST_ASK_END, PI_HOST_CANCELLED, PI_HOST_CLIENT_CALL, PI_HOST_COMPLETE, PI_HOST_DENIED, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, PI_HOST_PROVIDER_EVENT, PI_HOST_STARTED } from "./host-events.js";
 export * from "./input.js";
+export { onlyApproved, type PiApprovalCheck } from "./same-input.js";

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ASKED_AGAIN, reduce, type AgPausedAsk } from "@silverprotocol/core";
+import { ASKED_AGAIN, reduce, type AgPausedAsk, NOT_ALL_SHOWN } from "@silverprotocol/core";
 import { createPiInput, createPiNormalizer, PI_HOST_ASK, type PiParkedCall } from "./index.js";
-import { hidesArguments, NOT_ALL_SHOWN } from "./not-all-shown.js";
+import { hidesArguments } from "./not-all-shown.js";
 
 type Obj = { [k: string]: unknown };
 const nested = (levels: number): unknown => JSON.parse(`${'{"a":'.repeat(levels)}1${"}".repeat(levels)}`);
@@ -33,7 +33,7 @@ describe("a question about a call that has arguments which can't be shown", () =
     expect(whole(deep, asks({ message: `Pay?\n${NOT_ALL_SHOWN}` })).live).toEqual([`Pay?\n${NOT_ALL_SHOWN}`]); // once
   });
   it("says nothing if all of it can be shown", () => {
-    for (const args of [{}, { to: "Bob", n: [1, null, { x: false }] }, nested(900), undefined]) {
+    for (const args of [{}, { to: "Bob", n: [1, null, { x: false }] }, nested(900), undefined, "text", 5, ["text"]]) {
       expect(whole(args, asks({ message: "Pay Bob?" }))).toMatchObject({ live: ["Pay Bob?"], paused: ["Pay Bob?"] });
       expect(whole(args, asks()).live).toEqual([undefined]);
     }
@@ -100,5 +100,5 @@ describe("the same in the converter", () => {
 
 it("what counts as hidden", () => {
   for (const args of [deep, { list: [deep] }]) expect(hidesArguments(args)).toBe(true);
-  for (const args of [undefined, null, "text", {}, { a: undefined, b: null, c: [], d: "" }, nested(900)]) expect(hidesArguments(args)).toBe(false);
+  for (const args of [undefined, null, "text", "", 5, 0, true, false, [], ["text", 5], {}, { a: undefined, b: null, c: [], d: "" }, nested(900)]) expect(hidesArguments(args)).toBe(false);
 });

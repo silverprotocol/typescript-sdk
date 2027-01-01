@@ -1,5 +1,5 @@
 {
-"_": "Beside the tests, not published. For each id: the natives of one small run, and the places that this run reaches; for a value on request or the text of a failure, with its option. A value to plant stands as $plant. All samples of an id together have to reach every place of its entry.",
+"_": "Beside the tests, not published. For each id: the natives of one small run, and the places that this run reaches; for a value on request or the text of a failure, with its option. A value to plant stands as $plant. With $before and $after, it stands in a text. All samples of an id together have to reach every place of its entry.",
 "kind-event": [
 {"natives":[{"type":"agent_start"},{"type":{"$plant":"text"},"a":1},{"type":"agent_end","messages":[]}],"reaches":[["ext.silverprotocol.unparsed","name"]]}
 ],
@@ -266,6 +266,15 @@
 ],
 "back-thinking-signature": [
 {"natives":[{"type":"agent_start"},{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"t","thinkingSignature":{"$plant":"text"}}],"api":"openai-responses","provider":"p","model":"m","usage":{"input":1,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":2,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","timestamp":1}},{"type":"agent_end","messages":[]}],"reaches":[["reasoning.end","providerMetadata.thinkingSignature"]]}
+],
+"back-reasoning-sealed": [
+{"natives":[{"type":"agent_start"},{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"t","thinkingSignature":{"$plant":"text","$before":"{\"type\":\"reasoning\",\"id\":\"rs_1\",\"status\":\"completed\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"t\"}],\"content\":[],\"encrypted_content\":\"","$after":"\"}"}}],"api":"openai-responses","provider":"p","model":"m","usage":{"input":1,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":2,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","timestamp":1}},{"type":"agent_end","messages":[]}],"reaches":[["reasoning.opaque","value"]]}
+],
+"back-reasoning-id": [
+{"natives":[{"type":"agent_start"},{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"t","thinkingSignature":{"$plant":"text","$before":"{\"type\":\"reasoning\",\"id\":\"","$after":"\",\"status\":\"completed\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"t\"}],\"content\":[],\"encrypted_content\":\"sealed\"}"}}],"api":"openai-responses","provider":"p","model":"m","usage":{"input":1,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":2,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","timestamp":1}},{"type":"agent_end","messages":[]}],"reaches":[["reasoning.opaque","itemId"]]}
+],
+"reply-reasoning-item-rest": [
+{"natives":[{"type":"agent_start"},{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"t","thinkingSignature":"{\"type\":\"reasoning\",\"id\":\"rs_1\",\"status\":\"completed\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"t\"}],\"content\":[],\"encrypted_content\":\"sealed\"}"}],"api":"openai-responses","provider":"p","model":"m","usage":{"input":1,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":2,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","timestamp":1}},{"type":"agent_end","messages":[]}],"reaches":[]}
 ],
 "back-thinking-opaque": [
 {"natives":[{"type":"agent_start"},{"type":"message_end","message":{"role":"assistant","content":[{"type":"thinking","thinking":"t","thinkingSignature":{"$plant":"text"}}],"api":"anthropic-messages","provider":"p","model":"m","usage":{"input":1,"output":1,"cacheRead":0,"cacheWrite":0,"totalTokens":2,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"stopReason":"stop","timestamp":1}},{"type":"agent_end","messages":[]}],"reaches":[["reasoning.opaque","value"]]},

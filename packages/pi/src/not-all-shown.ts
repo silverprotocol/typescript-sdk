@@ -1,12 +1,11 @@
 /** A call can have arguments that no event can hold, and the tool gets them after a yes. Who is asked has to know that there are some. */
-import { type AgPausedAsk, copyJson, type JsonValue, toJsonValueSafe } from "@silverprotocol/core";
+import { type AgPausedAsk, copyJson, type JsonValue, NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT, toJsonValueSafe } from "@silverprotocol/core";
 
-/** Says that the card doesn't have all of the arguments, and never what is missing. The same words in every package. */
-export const NOT_ALL_SHOWN = "Not all details of this call can be shown. If you say yes, it runs with those too.";
+/** Whether the members of `o` are all that it holds. */
+const isPlain = (o: object): boolean => ["[object Object]", "[object Array]"].includes(Object.prototype.toString.call(o));
 
 /** Whether the events of a call lack something of the arguments that its tool gets. `args`: as Pi has them. */
 export function hidesArguments(args: unknown): boolean {
-  if (typeof args !== "object" || args === null) return false;
   try {
     // As they stand in a reply: the depth counts from there.
     let pairs: [had: unknown, shown: JsonValue | undefined][] = [[[{ arguments: args }], copyJson(toJsonValueSafe([{ arguments: args }]))]];
@@ -19,7 +18,7 @@ export function hidesArguments(args: unknown): boolean {
           if (had !== null && shown === null) return true;
           continue;
         }
-        if (typeof shown !== "object" || shown === null) return true;
+        if (typeof shown !== "object" || shown === null || !isPlain(had)) return true;
         for (const name of Object.keys(had)) inside.push([Reflect.get(had, name), Object.hasOwn(shown, name) ? (Reflect.get(shown, name) as JsonValue) : undefined]);
       }
       pairs = inside;
@@ -33,16 +32,20 @@ export function hidesArguments(args: unknown): boolean {
 /** The question about such a call: after a yes to it, the call runs. An answer of another kind is the call's result, unless the run waits in the hook. */
 const letsItRun = ({ kind, duringRun }: AgPausedAsk): boolean => kind === "approval" || duringRun === true;
 
+const sentenceIn = (message: string | undefined): string | undefined => [NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT].find((one) => message?.endsWith(one) === true);
+
 /** A question's text without the sentence, or undefined if there is no other. */
 export function withoutNotAllShown(message: string | undefined): string | undefined {
-  if (message?.endsWith(NOT_ALL_SHOWN) !== true) return message;
-  const own = message.slice(0, -NOT_ALL_SHOWN.length).trimEnd();
+  const sentence = sentenceIn(message);
+  if (message === undefined || sentence === undefined) return message;
+  const own = message.slice(0, -sentence.length).trimEnd();
   return own === "" ? undefined : own;
 }
 
-/** `ask`, with the sentence at the end of its `message` if the call `hides` something. Not twice. */
-export function withNotAllShown(ask: AgPausedAsk, hides: boolean): AgPausedAsk {
-  if (!hides || !letsItRun(ask)) return ask;
+/** `ask`, with the sentence at the end of its `message` if the call `hides` something. Not twice. `isClients`: the client runs the call. */
+export function withNotAllShown(ask: AgPausedAsk, hides: boolean, isClients = false): AgPausedAsk {
+  if (!hides || (!isClients && !letsItRun(ask))) return ask;
+  const sentence = isClients ? NOT_ALL_SHOWN_TO_CLIENT : NOT_ALL_SHOWN;
   const message = (ask.message ?? "").trimEnd();
-  return message.endsWith(NOT_ALL_SHOWN) ? ask : { ...ask, message: message === "" ? NOT_ALL_SHOWN : `${message}\n${NOT_ALL_SHOWN}` };
+  return sentenceIn(message) !== undefined ? ask : { ...ask, message: message === "" ? sentence : `${message}\n${sentence}` };
 }

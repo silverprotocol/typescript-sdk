@@ -231,6 +231,47 @@ describe("streaming", () => {
     expect(r.of("reasoning.end")).toHaveLength(1);
   });
 
+  describe("a reasoning item of OpenAI", () => {
+    const api = { api: "openai-responses", provider: "openai" };
+    const item = { type: "reasoning", id: "rs_1", summary: [{ type: "summary_text", text: "one" }, { type: "summary_text", text: "two" }], content: [], encrypted_content: "ENC" };
+    const words = "one\n\ntwo";
+    const streamed = (signature: string) => {
+      const c = [thinking(words, { thinkingSignature: signature })];
+      return [...OPEN, start(api), upd("thinking_start", 0, [thinking("")], {}, api), upd("thinking_delta", 0, [thinking("one")], { delta: "one" }, api), upd("thinking_end", 0, c, { content: words }, api)];
+    };
+    const whole = (signature: string) => [...streamed(signature), end(msg([thinking(words, { thinkingSignature: signature })], api)), CLOSE];
+
+    it("goes out in its parts, each once", () => {
+      for (const more of [{}, { status: "completed" }, { status: null, content: null }]) {
+        const signature = JSON.stringify({ ...item, ...more });
+        for (const natives of [whole(signature), [...OPEN, start(api), end(msg([thinking(words, { thinkingSignature: signature })], api)), CLOSE]]) {
+          const r = run(natives);
+          expect(blocks(r)[0]).toEqual({ type: "reasoning", text: words, opaque: { kind: "encrypted", value: "ENC", provider: "openai" }, itemId: "rs_1" });
+          expect(JSON.stringify(r.out).match(/ENC/g)).toHaveLength(1);
+          expect(JSON.stringify(r.out).match(/two/g)).toHaveLength(1);
+        }
+      }
+    });
+    it("has its sealed part and its id also if the reply breaks off after the thinking", () => {
+      expect(run(streamed(JSON.stringify(item))).of("reasoning.opaque")).toMatchObject([{ value: "ENC", itemId: "rs_1" }]);
+    });
+    it("goes out whole if its parts don't say all of it", () => {
+      const others = [{ encrypted_content: null }, { encrypted_content: "" }, { content: [{ type: "reasoning_text", text: "raw" }] }, { status: "incomplete" }, { new_member: 1 }, { id: "" }, { id: 5 }, { type: "other" }, { summary: "one" }, { summary: [{ type: "summary_text", text: "else" }] }, { summary: [...item.summary.slice(0, 1), { type: "new_part", text: "two" }] }, { summary: [item.summary[0], { ...item.summary[1], more: 1 }] }];
+      for (const more of others) {
+        const signature = JSON.stringify({ ...item, ...more });
+        const block = blocks(run(whole(signature)))[0]!;
+        expect(block, signature).toMatchObject({ text: words, providerMetadata: { thinkingSignature: signature } });
+        expect(block).not.toHaveProperty("itemId");
+        expect((block["opaque"] as Obj | undefined)?.["value"]).toBe("encrypted_content" in more ? (more.encrypted_content ?? undefined) : "ENC");
+      }
+    });
+    it("stays whole if its sealed part came after the thinking had ended", () => {
+      const late = JSON.stringify(item);
+      const r = run([...streamed(JSON.stringify({ ...item, encrypted_content: undefined })), end(msg([thinking(words, { thinkingSignature: late })], api)), CLOSE]);
+      expect(blocks(r)[0]).toEqual({ type: "reasoning", text: words, opaque: { kind: "encrypted", value: "ENC", provider: "openai" }, providerMetadata: { thinkingSignature: late } });
+    });
+  });
+
   it("adds text that only the end event has", () => {
     const r = run([...OPEN, start(), upd("text_start", 0, [text("")]), upd("text_delta", 0, [text("a")], { delta: "a" }), upd("text_delta", 0, [text("ab")], { delta: "b" }), upd("text_end", 0, [text("abc")], { content: "abc" })]);
     expect(blocks(r)[0]).toMatchObject({ text: "abc" });
@@ -2991,3 +3032,20 @@ function set(o: Obj, path: string[], v: unknown): void {
   for (const k of path.slice(0, -1)) at = at[k];
   at[path.at(-1)!] = v;
 }
+
+describe("a signed download link in what a tool gives", () => {
+  const signature = "0123456789abcdef".repeat(4);
+  const link = `https://b.s3.amazonaws.com/k.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=${signature}`;
+  const parts: Obj[] = [text(`see ${link}`), { type: "resource_link", uri: link, name: "n" }, { type: "resource", resource: { uri: link, mimeType: "application/pdf", text: "t" } }, { type: "new_part", a: { b: [{ href: link }] } }];
+  const give = (failed: boolean, options?: PiNormalizerOptions) => JSON.stringify(run([...OPEN, ...callReply(call("c1")), toolEnd("c1", { isError: failed }, { content: parts, structuredContent: { url: link }, ...(failed ? { isError: true } : {}) }), CALL_END, CLOSE], options).of("tool.done"));
+  it("loses its signature if the tool failed, in every part, and the rest of it stays", () => {
+    for (const options of [undefined, REASON]) {
+      const out = give(true, options);
+      expect(out).not.toContain(signature);
+      expect(out.split("https://b.s3.amazonaws.com/k.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=[removed]")).toHaveLength(6);
+    }
+  });
+  it("stays whole if the tool worked", () => {
+    expect(give(false).split(link)).toHaveLength(6);
+  });
+});

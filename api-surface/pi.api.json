@@ -55,6 +55,13 @@
       "export declare const PI_HOST_CANCELLED = \"__host_cancelled__\";"
     ]
   },
+  "PI_HOST_CLIENT_CALL": {
+    "module": "host-events",
+    "tag": "beta",
+    "decl": [
+      "export declare const PI_HOST_CLIENT_CALL = \"__host_client_call__\";"
+    ]
+  },
   "PI_HOST_COMPLETE": {
     "module": "host-events",
     "tag": "beta",
@@ -97,6 +104,13 @@
       "export declare const PI_HOST_STARTED = \"__host_started__\";"
     ]
   },
+  "PiApprovalCheck": {
+    "module": "same-input",
+    "tag": "beta",
+    "decl": [
+      "export type PiApprovalCheck = (context: {\n    readonly args: unknown;\n}) => Promise<{\n    block: true;\n    reason: string;\n} | undefined>;"
+    ]
+  },
   "PiCallOutcome": {
     "module": "input",
     "tag": "beta",
@@ -104,11 +118,18 @@
       "export interface PiCallOutcome {\n    result: {\n        content: unknown[];\n    };\n    isError: boolean;\n    durationMs?: number;\n}"
     ]
   },
+  "PiHookCall": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface PiHookCall<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    toolCall: Call;\n    assistantMessage: Reply;\n    askId?: string;\n    input?: unknown;\n    runBy?: \"client\";\n}"
+    ]
+  },
   "PiInputConverter": {
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface PiInputConverter<Call extends PiToolCall = PiToolCall, Reply = unknown> extends AgInputConverter<PiUserMessage, PiSettings, readonly PiParkedCall<Call, Reply>[], PiStep<Call, Reply>, PiStop, readonly PiParkedCall<Call, Reply>[]> {\n    afterRestart(saved: readonly PiParkedCall<Call, Reply>[], messages: readonly unknown[]): PiParkedCall<Call, Reply>[];\n    answers(pause: readonly PiParkedCall<Call, Reply>[], given: readonly AgGiven[], host: AgHostWord<PiCallOutcome>): Omit<AgConverted<PiStep<Call, Reply>>, \"report\"> & {\n        report: readonly PiInputReport[];\n    };\n    askAgain(pause: readonly PiParkedCall<Call, Reply>[], keys: readonly string[]): Omit<AgConverted<readonly PiParkedCall<Call, Reply>[]>, \"report\"> & {\n        report: readonly PiQuestionReport[];\n    };\n}"
+      "export interface PiInputConverter<Call extends PiToolCall = PiToolCall, Reply = unknown> extends AgInputConverter<PiUserMessage, PiSettings, readonly PiParkedCall<Call, Reply>[], PiStep<Call, Reply>, PiStop, readonly PiParkedCall<Call, Reply>[]> {\n    paused(outcome: AgOutcome | JsonValue, calls: readonly PiHookCall<Call, Reply>[]): PiParkedCall<Call, Reply>[];\n    afterRestart(saved: readonly PiParkedCall<Call, Reply>[], messages: readonly unknown[]): PiParkedCall<Call, Reply>[];\n    answers(pause: readonly PiParkedCall<Call, Reply>[], given: readonly AgGiven[], host: AgHostWord<PiCallOutcome>): Omit<AgConverted<PiStep<Call, Reply>>, \"report\"> & {\n        report: readonly PiInputReport[];\n    };\n    askAgain(pause: readonly PiParkedCall<Call, Reply>[], keys: readonly string[]): Omit<AgConverted<readonly PiParkedCall<Call, Reply>[]>, \"report\"> & {\n        report: readonly PiQuestionReport[];\n    };\n}"
     ]
   },
   "PiInputReport": {
@@ -122,7 +143,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface PiInputSetup {\n    question?: (toolCall: PiToolCall) => string;\n    editFits?: (toolCall: PiToolCall, edited: Record<string, unknown>) => boolean;\n    models?: readonly string[];\n    thinkingLevels?: readonly string[];\n    temperature?: boolean;\n    maxTokens?: number;\n    toolChoice?: boolean;\n    thinkingBudget?: number;\n    grantModes?: boolean;\n}"
+      "export interface PiInputSetup {\n    question?: (toolCall: PiToolCall) => string;\n    editFits?: (toolCall: PiToolCall, edited: Record<string, unknown>, isEdit: (args: unknown) => boolean) => boolean;\n    models?: readonly string[];\n    thinkingLevels?: readonly string[];\n    temperature?: boolean;\n    maxTokens?: number;\n    toolChoice?: boolean;\n    thinkingBudget?: number;\n    grantModes?: boolean;\n}"
     ]
   },
   "PiNormalizer": {
@@ -160,7 +181,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface PiParkedCall<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    ask: AgPausedAsk;\n    toolCall: Call;\n    assistantMessage: Reply;\n    runBy?: \"client\";\n    mayHaveRun?: true;\n    fromSession?: true;\n    older?: true;\n    settled?: PiSettledCall;\n    askedAgain?: true;\n}"
+      "export interface PiParkedCall<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    ask: AgPausedAsk;\n    toolCall: Call;\n    assistantMessage: Reply;\n    input?: unknown;\n    edit?: Record<string, unknown>;\n    runBy?: \"client\";\n    mayHaveRun?: true;\n    fromSession?: true;\n    older?: true;\n    settled?: PiSettledCall;\n    askedAgain?: true;\n}"
     ]
   },
   "PiQuestionReport": {
@@ -195,7 +216,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface PiStep<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    pause: readonly PiParkedCall<Call, Reply>[];\n    calls: readonly {\n        key: string;\n        toolCall: Call;\n        assistantMessage: Reply;\n    }[];\n    history<Message>(messages: readonly Message[], outcomes?: readonly PiCallOutcome[]): Message[];\n    earlier(outcomes: readonly PiCallOutcome[]): PiResultEvent[];\n    prompt(outcomes: readonly PiCallOutcome[]): (PiToolResultMessage | PiUserMessage)[];\n}"
+      "export interface PiStep<Call extends PiToolCall = PiToolCall, Reply = unknown> {\n    pause: readonly PiParkedCall<Call, Reply>[];\n    calls: readonly {\n        key: string;\n        toolCall: Call;\n        assistantMessage: Reply;\n        beforeToolCall: PiApprovalCheck;\n    }[];\n    history<Message>(messages: readonly Message[], outcomes?: readonly PiCallOutcome[]): Message[];\n    earlier(outcomes: readonly PiCallOutcome[]): PiResultEvent[];\n    prompt(outcomes: readonly PiCallOutcome[]): (PiToolResultMessage | PiUserMessage)[];\n}"
     ]
   },
   "PiStop": {
@@ -245,6 +266,13 @@
     "tag": "public",
     "decl": [
       "export declare function createPiNormalizer(options?: PiNormalizerOptions): PiNormalizer;"
+    ]
+  },
+  "onlyApproved": {
+    "module": "same-input",
+    "tag": "beta",
+    "decl": [
+      "export declare function onlyApproved(args: unknown): PiApprovalCheck;"
     ]
   }
 }

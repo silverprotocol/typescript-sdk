@@ -261,7 +261,7 @@ describe("answers to a pause", () => {
   it("a yes runs the call, a no is its result, and a new message goes beside them", () => {
     const pause = two();
     const { native, report, notApplied } = createPiInput().answers(pause, [{ answers: [no("a", { reason: "too much" })] }, { answers: [yes("b")], messages: [user(text("and hello"))] }], NONE);
-    expect(native.calls).toEqual([{ key: '["ask-b","b"]', toolCall: pause[1]!.toolCall, assistantMessage: pause[1]!.assistantMessage }]);
+    expect(native.calls).toEqual([{ key: '["ask-b","b"]', toolCall: pause[1]!.toolCall, assistantMessage: pause[1]!.assistantMessage, beforeToolCall: expect.any(Function) }]);
     expect(native.prompt([ran("paid Bob")])).toMatchObject([
       { role: "toolResult", toolCallId: "a", isError: true, content: [text("The user declined: too much")] },
       { role: "toolResult", toolCallId: "b", isError: false, content: [text("paid Bob")], details: { d: 1 }, durationMs: 3 },
