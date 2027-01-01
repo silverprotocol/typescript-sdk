@@ -378,8 +378,7 @@ function withoutLoginIn(text: string, begin: number, word: string, stays: Stays)
  * An address that stands more than five deep in others is not read any further: with an `@` in it, it counts as one with a
  * login.
  *
- * For what a framework says of a sign-in, or of anything else with addresses in it, when it goes to a client. A
- * question goes through {@link publicAsk}, which does this too.
+ * For what a framework says of a sign-in, or of anything else with addresses in it, when it goes to a client.
  */
 export const withoutLogins = (value: JsonValue): JsonValue => remembering(() => changeTexts(value, (v) => withoutLogin(v), (v) => withoutLogin(v)));
 

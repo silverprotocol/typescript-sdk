@@ -88,8 +88,12 @@ in your page.
 ```ts
 /** The address, if a client may open it; otherwise undefined. */
 export function openable(address: string): string | undefined {
-  if (!URL.canParse(address)) return undefined; // no whole address, such as "/login"
-  const url = new URL(address);
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return undefined; // no whole address, such as "/login"
+  }
   if (url.username !== "" || url.password !== "") return undefined; // https://bank.example@evil.test/ leads to evil.test
   return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
 }
@@ -268,6 +272,12 @@ the text of an error is only read. A value that is a `data:` address with a text
 too, also in base64, in the usual forms. What goes beyond a million characters in one event is
 left out, and a text in another form is passed on as it is, so don't put keys where a text can
 repeat them. A link in content that a package does know, like a tool's result, is sent as it is.
+
+`publicLink` reads the link of a source, a citation or a file like a text, and every package uses it there. What signs a link
+stays, but for a signature that by chance holds the form of a key; that one is taken out. What says where a list goes on is read
+the same way. The `AWSAccessKeyId` beside an older link's `Signature` stays, too: it says who signed, and is no secret. A value
+under a name like `key`, `code`, `auth` or `access_token` reads `[removed]`, also where it was no secret: such a link may open
+another page, or none.
 
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";

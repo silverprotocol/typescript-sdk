@@ -51,6 +51,8 @@ const isSealed = (name: string, v: JsonValue): boolean =>
 /** What a tool or a call of one has beside its name: such a name is not an error's. */
 const OF_A_TOOL: ReadonlySet<string> = new Set([...SCHEMAS, "args", "arguments", "input", "callid", "toolcallid"]);
 
+/** A member that holds an address and nothing else. */
+export const NAMES_AN_ADDRESS = /(?:^|[_-])(?:url|uri|href|link)$|(?:Url|URL|Uri|URI|Href|Link)$/;
 const ADDRESS = /^[a-z][a-z0-9+.-]*:\/\/\S+$/i;
 /** Bytes. A `data:` address without base64 is a text, and so is one that says base64 and holds something else. */
 const DATA = /^data:(?!text\/)[^,\s]{0,200};base64,[\w+/=%\r\n-]*$|^data:[^,\s]{0,200};base64,[A-Za-z0-9+/=%\r\n]*$|^[A-Za-z0-9+/=\r\n]{400,}$/;
@@ -88,7 +90,7 @@ const NO_TEXT = /[\0-\x08\x0e-\x1a\x1c-\x1f\x7f]/;
 /** So many characters are read in the `data:` addresses of one native, all together: reading them stops everything else, for
  *  up to a fifth of a second. A text beyond that is not passed on unread: it is left out. */
 const MOST = 1_000_000;
-const isData = (v: string): boolean => /^\s*data:[^,]{0,300},/i.test(v);
+export const isData = (v: string): boolean => /^\s*data:[^,]{0,300},/i.test(v);
 /** A `data:` address that holds a text: its text without keys, in the form it came in. `left`: how many characters
  *  may still be read. */
 function dataText(v: string, budget: ReadLimit): string {

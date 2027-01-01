@@ -696,6 +696,13 @@
       "export type TurnDoneFields = Omit<TurnDoneEvent, \"type\" | \"seq\" | \"turnId\">;"
     ]
   },
+  "argumentsReadTheSame": {
+    "module": "same-arguments",
+    "tag": "beta",
+    "decl": [
+      "export declare const argumentsReadTheSame: (shown: unknown, args: unknown) => boolean;"
+    ]
+  },
   "checkAgInput": {
     "module": "input-check",
     "tag": "public",
@@ -724,11 +731,25 @@
       "export declare function isJsonValue(v: unknown): v is JsonValue;"
     ]
   },
+  "isLink": {
+    "module": "public-link",
+    "tag": "beta",
+    "decl": [
+      "export declare const isLink: (value: unknown, member?: string) => boolean;"
+    ]
+  },
   "normalizerErrorCode": {
     "module": "atomic-push",
     "tag": "beta",
     "decl": [
       "export declare function normalizerErrorCode(err: unknown): string;"
+    ]
+  },
+  "publicAskText": {
+    "module": "public-ask-text",
+    "tag": "beta",
+    "decl": [
+      "export declare const publicAskText: (words: string) => string;"
     ]
   },
   "publicErrorCode": {
@@ -752,11 +773,25 @@
       "export declare function publicErrorText(text: string): string;"
     ]
   },
+  "publicLink": {
+    "module": "public-link",
+    "tag": "beta",
+    "decl": [
+      "export declare const publicLink: (link: string, { limit }?: {\n    limit?: ReadLimit;\n}) => string;"
+    ]
+  },
   "publicNative": {
     "module": "public-native",
     "tag": "beta",
     "decl": [
       "export declare function publicNative(native: unknown, options?: PublicNativeOptions): JsonValue;"
+    ]
+  },
+  "publicTitle": {
+    "module": "public-link",
+    "tag": "beta",
+    "decl": [
+      "export declare const publicTitle: (title: string) => string;"
     ]
   },
   "readLimit": {
@@ -792,6 +827,13 @@
     "tag": "public",
     "decl": [
       "export declare function reduce(events: AgEvent[]): {\n    result: AgReduceResult;\n    needsResync: boolean;\n};"
+    ]
+  },
+  "sameArguments": {
+    "module": "same-arguments",
+    "tag": "beta",
+    "decl": [
+      "export declare const sameArguments: (args: unknown, shown: unknown, { isWritten: byAPerson }?: {\n    isWritten?: boolean;\n}) => boolean;"
     ]
   },
   "toJsonValue": {

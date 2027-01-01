@@ -7,5 +7,8 @@ export * from "./atomic-push.js";
 export * from "./record.js";
 export * from "./input-check.js";
 export * from "./persist.js";
+export { isLink, publicLink, publicTitle } from "./public-link.js";
+export { argumentsReadTheSame, sameArguments } from "./same-arguments.js";
+export { publicAskText } from "./public-ask-text.js";
 export { INVALID_REQUEST_TEXT, publicErrorCode, publicErrorObject, publicErrorText } from "./error-text.js";
 export { publicNative, type PublicNativeOptions, type ReadLimit, readLimit } from "./public-native.js";
