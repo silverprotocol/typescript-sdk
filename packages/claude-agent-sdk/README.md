@@ -209,6 +209,16 @@ That is the text the model received, and the package passes it on as it is, in t
 A picture is also in the event, as an `image` block. A PDF and audio are not, and
 of a long text the event holds the beginning at most.
 
+**Other tools name paths too:** `Edit` says which file it changed, for example. Take it that the
+text of any tool of Claude Code can hold the full path of a file on your server.
+
+**Links to files that an MCP tool returns** (`resource_link`) go out as Claude Code gives them,
+addresses on your server (`file:`) included: as a line of the result's text, and whole in its
+`_meta["anthropic/resourceLinks"]`.
+
+**A tool's result that worked goes out as the tool gave it, web addresses in it included.** Don't
+put a user name or a password into an address that a tool returns.
+
 What to do with these files is up to your app:
 
 - **Your own tool:** store the file yourself and return a link to it, instead of
