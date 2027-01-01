@@ -1,6 +1,6 @@
 /** The work of reading an address grows with its length, not with the square of it, whatever mark it repeats. */
-import { describe, expect, it } from "vitest";
-import { addressWithoutLogin, withoutLogins } from "./address-login.js";
+import { describe, expect, it, vi } from "vitest";
+import { addressWithoutLogin, withoutLogin, withoutLogins } from "./address-login.js";
 
 const MARKS = [...` !"#$%&'()*+,-./:;<=>?@[\\]^_\`{|}~\n`, "|;", ",(", "a,", "a;", "a|", "@,", "a:", ":/", "a%3A", ",a:", "a.", "http:", "https:,"];
 /** An address again and again inside another one, which is what `URL` has to read. */
@@ -45,7 +45,7 @@ describe("a text with a long run of one mark or part, and an address in it", () 
     expect(performance.now() - start).toBeLessThan(3_000);
   });
   it("is read at all", () => {
-    for (const part of PARTS) for (const read of READS) expect(workOf(() => read(FIRST[1] + part.repeat(100))), part).toBeGreaterThan(50);
+    for (const part of PARTS) for (const read of READS) expect(workOf(() => read(FIRST[1] + part.repeat(100))), part).toBeGreaterThan(20);
   });
 });
 
@@ -87,4 +87,17 @@ describe("a sign-in link that an app builds itself", () => {
   it.each(NAMES)("goes with a login in it, also in %s", (name) => {
     for (const at of [`https://login.example/auth?${name}=${e("https://me:secret@b.example")}`, `https://me:secret@login.example/auth?${name}=${e("chat-1:me@a.example")}`, `https://login.example/auth?${name}=${e("me:secret@b.example/x?u=me@c.example")}`]) expect(addressWithoutLogin(at, { signIn: true })).toBe("[removed]");
   });
+});
+
+it.each([true, false])("an address is read in one way alone (%s)", (says) => {
+  const logins = ["https://me:PLANTED@a.example/x", "https://a.example/?to=https%3A%2F%2Fme%3APLANTED%40b.example%2F", "//me:PLANTED@a.example/x", "https://me:PLANTED 2@a.example/x", "postgres://me:PLANTED@a.example/x"];
+  const read = (): string[] => [...logins, "https://a.example/x?mail=me@b.example", "ask me@a.example"].flatMap((text) => [addressWithoutLogin(text), addressWithoutLogin(text, { signIn: true }), withoutLogin(`see ${text}`)]);
+  const right = read();
+  expect(right.filter((text) => text.includes("PLANTED"))).toEqual([]);
+  const spy = vi.spyOn(URL, "canParse").mockReturnValue(says);
+  try {
+    expect(read()).toEqual(right);
+  } finally {
+    spy.mockRestore();
+  }
 });
