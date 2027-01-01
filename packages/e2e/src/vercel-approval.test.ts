@@ -201,7 +201,8 @@ describe("a request that is answered, repeated or malformed", () => {
     }
     for (const more of [{ toolCall: undefined }, { toolCall: "c" }, { toolCall: { toolCallId: 1 }, reason: { a: 1 } }]) {
       const evs = over(REQUEST(more), FINISH());
-      expect(pausedAsks(evs)).toEqual([{ askId: "ap", kind: "approval" }]);
+      // A yes to it runs something that no card shows.
+      expect(pausedAsks(evs)).toEqual([{ askId: "ap", kind: "approval", message: "Not all details of this call can be shown. If you say yes, it runs with those too." }]);
     }
   });
 
