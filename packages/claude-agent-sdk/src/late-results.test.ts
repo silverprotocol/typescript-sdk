@@ -1,6 +1,6 @@
 // Work that a call started can end after the call's own result. Claude Code says so in a notice that names the call.
 import { AgEvent, CARRY_OPTIONS, type JsonValue, Reducer, UnsupportedOptionError } from "@silverprotocol/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { type ClaudeNormalizerOptions, createClaudeNormalizer } from "./index.js";
 
 type Json = { [k: string]: JsonValue };
@@ -69,6 +69,17 @@ describe("a late result", () => {
     expect(late).toEqual([{ type: "tool.late.result", threadId: "s1", toolCallId: "t1", resultMessageId: "t1:result", status: "completed", content }]);
     expect(fold.lateResults).toMatchObject([{ content }]);
     for (const none of [[], [{ uri: "/srv/out.txt", name: "b" }], "x"]) expect(run([...BACKGROUND, ended("completed", { resource_links: none })]).late).toEqual([expect.not.objectContaining({ content: expect.anything() })]);
+  });
+  it("has every link whose address new URL() can read", () => {
+    const links = [{ uri: "https://files.example/a", name: "a" }, { uri: "app://notes/1", name: "b" }];
+    const canParse = vi.spyOn(URL, "canParse").mockReturnValue(false);
+    try {
+      const { late } = run([...BACKGROUND, ended("completed", { resource_links: [...links, { uri: "/srv/out.txt", name: "d" }, { uri: "file:///srv/out.txt", name: "e" }] })]);
+      expect(late).toMatchObject([{ content: links.map((link) => ({ type: "resource-link", ...link })) }]);
+      expect(JSON.stringify(late)).not.toContain("/srv/");
+    } finally {
+      canParse.mockRestore();
+    }
   });
   describe("a link", () => {
     const every = Object.fromEntries([...CARRY_OPTIONS, "progress", "fileChanges"].map((name) => [name, true]));

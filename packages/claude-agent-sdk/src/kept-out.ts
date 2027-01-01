@@ -66,8 +66,19 @@ function toolResult(frame: Json, carry: Carry): Json {
   return out;
 }
 
+/** The address as read, or undefined for what is none. */
+function addressOf(text: string): URL | undefined {
+  try {
+    return new URL(text);
+  } catch {
+    return undefined;
+  }
+}
 /** An address that doesn't lead into the server's own files: neither `file:` nor a path, also one with a drive's letter. */
-export const isPublicAddress = (uri: unknown): boolean => typeof uri === "string" && URL.canParse(uri) && !/^(?:file|[a-z]):$/.test(new URL(uri).protocol);
+export const isPublicAddress = (uri: unknown): boolean => {
+  const address = typeof uri === "string" ? addressOf(uri) : undefined;
+  return address !== undefined && !/^(?:file|[a-z]):$/.test(address.protocol);
+};
 /** The files that a task gave by reference, without those on the server itself. */
 const publicLinks = (v: JsonValue): JsonValue => (Array.isArray(v) ? v.filter((link) => isObject(link) && isPublicAddress(link["uri"])) : []);
 
