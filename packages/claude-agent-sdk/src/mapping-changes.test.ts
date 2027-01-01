@@ -6,7 +6,7 @@ import { createClaudeNormalizer } from "./index.js";
 
 const isObject = (v: JsonValue | undefined): v is { [k: string]: JsonValue } => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: JsonValue | undefined): JsonValue[] => (Array.isArray(v) ? v : []);
-const entries = list(JsonValue.parse(JSON.parse(readFileSync(new URL("../mapping-changes.json", import.meta.url), "utf8")))).filter(isObject);
+const entries = list(JsonValue.parse(JSON.parse(readFileSync(new URL("../mapping-changes.json", import.meta.url), "utf8")))).filter(isObject).filter((one) => !("withheld" in one)); // that form gives no messages and no events
 
 describe("mapping-changes.json", () => {
   it("has entries", () => expect(entries.length).toBeGreaterThan(0));

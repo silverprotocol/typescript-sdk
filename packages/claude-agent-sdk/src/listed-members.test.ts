@@ -37,6 +37,15 @@ describe("a member that no list names, in a frame that goes out as it is", () =>
     expect(notices(evs).map((e) => [Reflect.get(e, "name"), Reflect.has(e, "native")])).toEqual([["usage.new_count", false], ["new_member", false]]);
     expect(JSON.stringify(evs)).not.toContain("Zq7");
   });
+  it("who began the run, in the note on a result, is a plain value: its text goes out, an object doesn't", () => {
+    const call: Json = { type: "assistant", uuid: "u0", session_id: "s1", parent_tool_use_id: null, message: { id: "m1", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id: "t1", name: "Bash", input: {} }], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } };
+    const note = (run_input: JsonValue): AgEvent[] => run([call, { type: "user", uuid: "u1", session_id: "s1", parent_tool_use_id: null, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "x" }] }, tool_result_meta: [{ id: "t1", built_in_tool: "Bash", run_input }] }]);
+    const meta = (evs: readonly AgEvent[]) => evs.find((e) => e.type === "tool.done")?._meta?.["anthropic/toolResultMeta"];
+    expect(meta(note("person_typed"))).toEqual({ id: "t1", built_in_tool: "Bash", run_input: "person_typed" });
+    const odd = note({ command: "planted" });
+    expect(JSON.stringify(odd)).not.toContain("planted");
+    expect(notices(odd)).toMatchObject([{ reason: "malformed", name: expect.stringContaining("run_input") }]);
+  });
   it("an object where Claude Code has a plain value today is told as malformed, and does not go out", () => {
     const evs = run([progress({ last_tool_name: { planted: "planted" } })]);
     expect(notices(evs)).toMatchObject([{ reason: "malformed", name: "last_tool_name" }]);

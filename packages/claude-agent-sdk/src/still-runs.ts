@@ -11,22 +11,24 @@ export function createStillRuns(): { read(native: unknown): void; now(runHasEnde
   /** The call that started a task, by the task's id. */
   const calls = new Map<string, string>();
   let listed: string[] | undefined;
-  let hasStarted = false;
+  /** The tasks that have started, and of which nothing says yet that they ended. Work that Claude waits for stands in no list. */
+  const open = new Set<string>();
   return {
     read(native) {
       if (!isObject(native) || native["type"] !== "system") return;
       const { subtype, task_id: task, tool_use_id: call, tasks } = native;
       if (subtype === "task_started" && typeof task === "string") {
-        hasStarted = true;
+        open.add(task);
         if (typeof call === "string") calls.set(task, call);
         forgetOldest(calls);
       }
+      if (subtype === "task_notification" && typeof task === "string") open.delete(task);
       if (subtype !== "background_tasks_changed" || !Array.isArray(tasks)) return;
       // Ambient ones are no work: Claude Code says that a host leaves them out.
       listed = tasks.flatMap((one) => (isObject(one) && typeof one["task_id"] === "string" && one["ambient"] !== true ? [one["task_id"]] : []));
     },
     now(runHasEnded) {
-      const isEmpty = listed === undefined ? !hasStarted : listed.length === 0;
+      const isEmpty = listed === undefined ? open.size === 0 : listed.length === 0;
       // The list is empty before the last answer has come, and what still stood in it at the end nobody knows.
       if (listed === undefined || isEmpty || runHasEnded) return isEmpty && runHasEnded ? [] : undefined;
       return listed.map((id) => {

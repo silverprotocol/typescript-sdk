@@ -1,5 +1,5 @@
 // The ways to say yes that an app offers, and the questions of an MCP server: what a client gets, and what its answer becomes.
-import { approvalAskId, AgEvent, type AgGrantMode, type AgHitlAnswer, AgInputRefusedError, type AgPausedAsk, type JsonValue } from "@silverprotocol/core";
+import { approvalAskId, AgEvent, type AgGrantMode, type AgHitlAnswer, AgInputRefusedError, type AgPausedAsk, HOST_ASK, type JsonValue, NOT_ALL_SHOWN, Reducer } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeInputConverter, type ClaudePause, type ClaudeStep, createClaudeInput, createClaudeNormalizer } from "./index.js";
 
@@ -20,16 +20,50 @@ describe("approve and remember", () => {
   const stored = (askId: string, more: Partial<AgPausedAsk> = {}): AgPausedAsk[] => [{ askId, kind: "approval", toolCallId: "t1", grantModes: MODES, ...more }];
   const choose = (converter: ClaudeInputConverter, pause: ClaudePause, askId: string, grantModeId: string | undefined, asks: AgPausedAsk[]) => converter.answers(pause, [{ forInputId: "in1", answers: [{ askId, status: "resolved", ...(grantModeId !== undefined ? { grantModeId } : {}) }] }], { started: [], asks });
 
-  it("the app's function gets the tool and its server, also where the call began in an earlier run", () => {
+  const says = (input: JsonValue = { amount: 5 }, name = "mcp__app__pay") => ({ type: "assistant", ...base, parent_tool_use_id: null, message: { id: "m1", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id: "t1", name, input }], stop_reason: null, usage } });
+  it("the app's function gets the tool and its server", () => {
     const asked: unknown[] = [];
     const n = createClaudeNormalizer({ grantModes: (...given) => (asked.push(given), MODES) });
-    const evs = [opening("app"), result()].flatMap((f) => n.push(f));
+    const evs = [opening("app"), says(), result()].flatMap((f) => n.push(f));
     expect(asked).toEqual([["mcp__app__pay", "app"]]);
     expect(evs.find((e) => e.type === "hitl.ask")).toMatchObject({ askId: PARKED, grantModes: MODES });
     expect(evs.at(-1)).toMatchObject({ outcome: { asks: [{ askId: PARKED, grantModes: MODES }] } });
     const two = createClaudeNormalizer({ grantModes: (...given) => (asked.push(given), undefined) });
-    for (const f of [opening("a__b"), result("mcp__a__b__c")]) two.push(f);
+    for (const f of [opening("a__b"), says({ amount: 5 }, "mcp__a__b__c"), result("mcp__a__b__c")]) two.push(f);
     expect(asked.at(-1)).toEqual(["mcp__a__b__c", "a__b"]);
+  });
+  describe("a question that says that not all can be shown takes a plain yes or a no", () => {
+    const deep = (): JsonValue => Array.from({ length: 2000 }).reduce<JsonValue>((inner) => [inner], 1);
+    const report = (more: { [k: string]: JsonValue }, ask: { [k: string]: JsonValue } = {}) => ({ type: HOST_ASK, toolName: "mcp__app__pay", ask: { askId: "a1", kind: "approval", toolCallId: "t1", message: "Pay?", duringRun: true, ...ask }, ...more });
+    const ends = { ...result(), stop_reason: "end_turn", deferred_tool_use: undefined };
+    const own = { grantModes: MODES.map((mode) => ({ ...mode })) };
+    const saved = (input: JsonValue) => ({ ...result(), deferred_tool_use: { id: "t1", name: "mcp__app__pay", input } });
+    const asks = (frames: readonly unknown[], isOn: boolean) => {
+      const n = createClaudeNormalizer(isOn ? { grantModes: () => MODES } : {});
+      const evs = [...frames.flatMap((f) => n.push(f)), ...n.flush()];
+      const live = evs.flatMap((e) => (e.type === "hitl.ask" ? [e] : []));
+      const fold = new Reducer();
+      for (const e of evs) fold.push(e);
+      const paused = fold.result().turns.flatMap((turn) => turn.asks ?? []);
+      expect([live.length, paused.length]).toEqual([1, 1]);
+      return [...live, ...paused];
+    };
+    it.each<[string, unknown[], boolean]>([
+      ["the saved arguments differ from the card", [says(), saved({ amount: 500 })], false],
+      ["this run has no card", [result()], false],
+      ["the arguments can't be shown", [says({ amount: deep() }), saved({ amount: deep() })], false],
+      ["the app reports other arguments", [says(), report({ input: { amount: 500 } }), ends], false],
+      ["the app reports them with modes of its own", [says(), report({ input: { amount: 500 } }, own), ends], true],
+      ["the app reports them before the card was read", [report({ input: { amount: 5 } }), says(), ends], false],
+    ])("%s", (_, frames, hasOwn) => {
+      for (const isOn of hasOwn ? [true, false] : [true]) for (const ask of asks(frames, isOn)) {
+        expect(String(ask.message).endsWith(NOT_ALL_SHOWN)).toBe(true);
+        expect(ask).not.toHaveProperty("grantModes");
+      }
+    });
+    it.each<[string, unknown[]]>([["a paused call", [says(), result()]], ["a reported question", [says(), report({ input: { amount: 5 } }), ends]], ["one without arguments", [says(), report({}), ends]], ["one with modes of its own", [says(), report({ input: { amount: 5 } }, own), ends]]])("any other keeps its modes: %s", (_, frames) => {
+      for (const ask of asks(frames, true)) expect(ask.grantModes).toEqual(MODES);
+    });
   });
   it("a yes gives the mode that the person was offered, for a paused call and for one that waits", () => {
     const paused = choose(own, parked(), PARKED, "always", stored(PARKED));
@@ -51,6 +85,28 @@ describe("approve and remember", () => {
     for (const [mode, asks] of wrong) expect(() => choose(own, parked(), PARKED, mode, asks)).toThrow(AgInputRefusedError);
     expect(() => settle(createClaudeInput(), parked(), { askId: PARKED, grantModeId: "once" })).toThrow(AgInputRefusedError);
     expect(settle(own, parked(), { askId: PARKED, status: "declined" })).toMatchObject({ hook: { permissionDecision: "deny" } });
+  });
+  it("checks an answer against the one form of the question that the app hands over, and takes no yes with two", () => {
+    const [first] = stored(PARKED);
+    if (first === undefined) throw new Error("no question");
+    const { grantModes: _, ...plain } = first;
+    const again: AgPausedAsk = { ...plain, message: NOT_ALL_SHOWN };
+    const isTaken = (asks: AgPausedAsk[], mode?: string) => {
+      try {
+        return choose(own, parked(), PARKED, mode, asks).native.type === "parked";
+      } catch (error) {
+        expect(error).toBeInstanceOf(AgInputRefusedError);
+        return false;
+      }
+    };
+    const yeses = [undefined, "once", "always"];
+    expect(yeses.map((mode) => isTaken([first], mode))).toEqual([false, true, true]);
+    expect(yeses.map((mode) => isTaken([again], mode))).toEqual([true, false, false]);
+    for (const both of [[first, again], [again, first]]) {
+      expect(yeses.map((mode) => isTaken(both, mode))).toEqual([false, false, false]);
+      const no = own.answers(parked(), [{ forInputId: "in1", answers: [{ askId: PARKED, status: "declined" }] }], { started: [], asks: both });
+      expect(no.native).toMatchObject({ hook: { permissionDecision: "deny" } });
+    }
   });
   it("a question of Claude Code has no modes, and is a form also while the run waits", () => {
     const input = { questions: [{ question: "Size?", options: [{ label: "S" }] }] };

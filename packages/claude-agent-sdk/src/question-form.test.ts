@@ -13,7 +13,7 @@ function askOf(input: JsonValue, name?: string): AgPausedAsk | undefined {
   const n = createClaudeNormalizer({ invokeId: "i" });
   const base = { uuid: "u", session_id: "s1", parent_tool_use_id: null };
   const evs = [
-    { type: "assistant", ...base, message: { id: "m", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", ...call({}, name) }], stop_reason: "tool_use", usage } },
+    { type: "assistant", ...base, message: { id: "m", type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", ...call(input, name) }], stop_reason: "tool_use", usage } },
     { type: "result", ...base, subtype: "success", is_error: false, num_turns: 1, result: "", stop_reason: "tool_deferred", usage, modelUsage: {}, total_cost_usd: 0, permission_denials: [], deferred_tool_use: call(input, name) },
   ].flatMap((f) => n.push(f)).concat(n.flush());
   for (const e of evs) expect(AgEvent.safeParse(e).success, JSON.stringify(e)).toBe(true);

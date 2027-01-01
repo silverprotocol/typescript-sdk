@@ -1,5 +1,186 @@
 [
   {
+    "withheld": "A known key, such as an API key, goes out in no words of a question any more, its `message`, its `reason` and what its choices say: `[removed]` stands for it, so a person sees that something stood there. Other words stay letter for letter, also a signed link to a stored file.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-7",
+    "usage": "No count changes.",
+    "stored": "a question that you stored keeps its words. Clean them with `publicAskText()` of `@silverprotocol/core` before you show them again."
+  },
+  {
+    "withheld": "A question for an approval that says that not all details of its call can be shown has no `grantModes`, also with the option of that name: it takes a plain yes or a no.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2026-12-30-4",
+    "usage": "No count changes.",
+    "stored": "a question that you stored with modes keeps them, and a yes to it names one. To have it without them, end the pause with a stop and let it come again."
+  },
+  {
+    "change": "A document in a tool's result, such as a PDF that Claude reads, goes out as a `document` block, with its title if it has one. Other members that it has, such as `citations`, stand in a `provider-raw` block right behind it. Before, the whole part was a `provider-raw` block. A document whose content is a text or a list of parts still is.",
+    "first": "1.0.0-rc.37",
+    "options": {},
+    "framework": "@anthropic-ai/claude-agent-sdk 0.3.358",
+    "native": [
+      {
+        "type": "assistant",
+        "uuid": "00000000-0000-4000-8000-000000000001",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "id": "msg_1",
+          "type": "message",
+          "role": "assistant",
+          "model": "claude-sonnet-5-5",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_1",
+              "name": "Read",
+              "input": {
+                "file_path": "a.pdf"
+              }
+            }
+          ],
+          "stop_reason": "tool_use",
+          "stop_sequence": null,
+          "usage": {
+            "input_tokens": 10,
+            "output_tokens": 5
+          }
+        }
+      },
+      {
+        "type": "user",
+        "uuid": "00000000-0000-4000-8000-000000000002",
+        "session_id": "session-1",
+        "parent_tool_use_id": null,
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_1",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "PDF file read: a.pdf (9 bytes)"
+                },
+                {
+                  "type": "document",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "application/pdf",
+                    "data": "JVBERi0xLjQK"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "before": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_msg_1",
+        "toolCallId": "toolu_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "PDF file read: a.pdf (9 bytes)"
+          },
+          {
+            "type": "provider-raw",
+            "vendor": "anthropic",
+            "raw": {
+              "type": "document",
+              "source": {
+                "type": "base64",
+                "media_type": "application/pdf",
+                "data": "JVBERi0xLjQK"
+              }
+            }
+          }
+        ],
+        "outcome": "ok",
+        "isError": false,
+        "messageId": "toolu_1:result"
+      }
+    ],
+    "after": [
+      {
+        "type": "tool.done",
+        "turnId": "turn_msg_1",
+        "toolCallId": "toolu_1",
+        "content": [
+          {
+            "type": "text",
+            "text": "PDF file read: a.pdf (9 bytes)"
+          },
+          {
+            "type": "document",
+            "source": {
+              "type": "base64",
+              "mediaType": "application/pdf",
+              "data": "JVBERi0xLjQK"
+            }
+          }
+        ],
+        "outcome": "ok",
+        "isError": false,
+        "messageId": "toolu_1:result"
+      }
+    ],
+    "toldApart": {
+      "says": "a `provider-raw` block whose `raw` has the type `document` and a `source` of the type `base64`, `url` or `file` comes from an earlier release.",
+      "at": [
+        "tool.done",
+        "content"
+      ]
+    },
+    "earlierValueWith": "none",
+    "usage": "Read stored conversations for both forms."
+  },
+  {
+    "withheld": "The question that your app reports from `canUseTool` can be about other arguments than the card of the call shows. If your app hands over `input` with it, the question now says so at the end of its `message`.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-3",
+    "usage": "No count changes.",
+    "stored": "a question that is still open doesn't say it. Compare the card with what your `canUseTool` got."
+  },
+  {
+    "withheld": "After a person's yes, the `canUseTool` that you give to `calls()` can't change the arguments of the call any more. If it gives others back, the call is refused. Before, it ran with them.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2027-01-01-3",
+    "usage": "No count changes.",
+    "stored": "`input_changed: true` beside a result says that a call ran with other arguments than its card shows, also where the person changed them."
+  },
+  {
+    "withheld": "A user name, a password and known forms of keys in the address of a cited source, and of a page that a search on Anthropic's servers found or opened. The same in a title that is nothing but a link.",
+    "first": {
+      "1.0": "1.0.0-rc.37",
+      "0.12": "0.12.39"
+    },
+    "inItsPlace": "[removed]",
+    "notice": "SP-2027-01-01-4",
+    "usage": "No count changes.",
+    "stored": "search what you have stored of citations and web searches for addresses with a password or a key, take them out, and change each one that you find."
+  },
+  {
+    "withheld": "The card of a call can show less than what the tool gets. The question of a paused call now says so at the end of its `message` in many cases, but not in all.",
+    "first": {
+      "1.0": "1.0.0-rc.37"
+    },
+    "notice": "SP-2026-12-30-4",
+    "stored": "no question there says so. Compare the card with the call that your server saved."
+  },
+  {
     "change": "The id of the question for a paused call has a mark of the session, the tool and its arguments. Before, it was `approval_` and the call's id. A question of Claude Code (`AskUserQuestion`) that pauses has the new one, too.",
     "first": "1.0.0-rc.33",
     "options": {},

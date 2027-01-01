@@ -5,6 +5,7 @@
  */
 import type { CanUseTool, EffortLevel, ElicitationRequest, ElicitationResult, HookCallback, HookJSONOutput, Options } from "@anthropic-ai/claude-agent-sdk";
 import { atOnce } from "./at-once.js";
+import { hasUnshowable, saysNotAllShown, withNotAllShown, withoutNotAllShown } from "./not-all-shown.js";
 import { askForCall, askIdOfParked, QUESTION, questionAnswers } from "./question-form.js";
 import { serverByName } from "./tool-server.js";
 import {
@@ -22,15 +23,17 @@ import {
   AgInputRefusedError,
   type AgInputToolResult,
   type AgMessage,
-  AgPausedAsk,
+  type AgEvent, AgPausedAsk,
   type AgPendingAsk,
   type AgRunConfig,
   type AgSettledBy,
   askedAgain,
   checkAnswerSet,
   HOST_STARTED,
+  NOT_ALL_SHOWN_TO_CLIENT,
   publicAsk,
   RESULT_UNKNOWN,
+  sameArguments,
   JsonValue,
   usesGrantModes,
   toJsonValueSafe,
@@ -94,10 +97,13 @@ export interface ClaudeWaitingCall {
  * pause looks the same before and after. `asked` is the question that {@link AgInputConverter.askAgain} put in place of the
  * first one.
  *
+ * `question` is the `hitl.ask` that the normalizer gave for this pause, as it came. Only that one was compared with the card
+ * that people see, so its words are the exact ones. Without it, the question says that not all of the call can be shown.
+ *
  * @beta
  */
 export type ClaudePause =
-  | { type: "parked"; sessionId: string; call: { id: string; name: string; input: { readonly [k: string]: unknown } }; inputIds: readonly string[]; resumedWith?: ClaudeStep; asked?: AgPausedAsk }
+  | { type: "parked"; sessionId: string; call: { id: string; name: string; input: { readonly [k: string]: unknown } }; inputIds: readonly string[]; resumedWith?: ClaudeStep; asked?: AgPausedAsk; question?: AgEvent | undefined }
   | { type: "waiting"; calls: readonly ClaudeWaitingCall[] }
   | { type: "elicitation"; askId: string; request: ElicitationRequest };
 
@@ -171,6 +177,13 @@ export interface ClaudeInputSetup {
   responseFormat?: boolean;
   /** The names of the tools that the client runs, as Claude Code calls them (`mcp__<server>__<tool>`). Only these take a result from an input. */
   clientTools?: readonly string[];
+  /**
+   * `true`: the handler of each of `clientTools` returns the `result` of the step, and does nothing itself. A result from the
+   * client for a paused call is taken only then: Claude Code runs the handler all the same, and what it returns is what counts.
+   * With `report` in {@link ClaudeInputConverter.calls}, such a call then also goes to the client as its own, without a
+   * question for an approval.
+   */
+  clientCalls?: boolean;
   /**
    * What the tool's own schema makes of an input; undefined when it doesn't take it. A person's edit runs only if
    * this gives exactly what the person wrote. Without this function no edit is taken.
@@ -279,6 +292,7 @@ const SAY = {
   closed: "The server closed this call: by its record nobody approved it, and it did not run. Make it again if it is still needed.",
   unreadable: "The server can't read its record of earlier calls, so it lets no call run.",
   unasked: "A person has to approve this call, and nobody was asked. Make it again.",
+  changed: "The server changed this call after it was approved, so it did not run.",
   ruleFailed: "The server could not check its rules for this call, so it refused it.",
   unstored: "The server could not store that this call waits for a person, so it refused it.",
   subagent: "A person has to approve this, and a subagent cannot wait for that. The main agent has to make this call.",
@@ -315,9 +329,17 @@ function same(first: unknown, second: unknown): boolean {
   return true;
 }
 
+/** A question that the app saved, as it may go to a client; itself where nothing in it changes. */
+function shownOf(saved: AgPausedAsk): AgPausedAsk {
+  const shown = publicAsk(saved);
+  return same(shown, saved) ? saved : shown;
+}
+
 /** Whether the app's saved result has the form that a handler returns. */
 const isReturn = (v: unknown): v is ClaudeToolReturn => isObject(v) && Array.isArray(v["content"]) && typeof v["isError"] === "boolean";
 
+/** What the app has to do before a client's result for a paused call is taken. */
+const NEEDS_SWITCH = "Set `clientCalls: true` in createClaudeInput(), once the handler of this tool returns the step's `result`. Without it, the handler's own result would stand in place of the client's.";
 /** What settles one call: a yes with what runs, a no with what the model is told, or the client's result. */
 type Settled = { yes: { [k: string]: unknown }; edited: boolean } | { no: string; isUnknown?: true } | { result: ClaudeToolReturn } | { elicited: ElicitationResult };
 interface Open extends AgPendingAsk {
@@ -330,6 +352,14 @@ interface Open extends AgPendingAsk {
 
 /** A call that never ran and that the server closed. The package reads it; see `calls()`. */
 export const NOT_RUN_REPORT = "__host_not_run__";
+/**
+ * Names one call, by its id, that your client runs: `{ type: CLAUDE_CLIENT_CALL, toolCallId }`, pushed into the normalizer of
+ * the run before the call's pause. The call then waits for the client's result, and nobody is asked to approve it. If its card
+ * is known to hide a part, the question stays, and says so. Send it only for a call that you hand to the client. {@link ClaudeInputSetup.clientCalls} does it for you.
+ *
+ * @beta
+ */
+export const CLAUDE_CLIENT_CALL = "__host_client_call__";
 /** A question that comes a second time, without a run. The package makes a turn of it; see `askAgain()`. */
 export const ASKED_REPORT = "__host_asked_again__";
 
@@ -349,7 +379,7 @@ function saidOf(pause: Parked): "nothing" | "no" | "mayHaveRun" {
 }
 
 /** See {@link ClaudeInputConverter.calls}. It lets no old call run, and what it can't read is refused. */
-function callsOf({ paused, remember, step, hook, canUseTool, report }: ClaudeRun): ClaudeCalls {
+function callsOf({ paused, remember, step, hook, canUseTool, report }: ClaudeRun, isClients: (tool: string) => boolean): ClaudeCalls {
   const list: unknown = paused;
   /** The old calls by their ids, and whether each may have run. An id alone doesn't say it. */
   const old = new Map<string, boolean>();
@@ -379,19 +409,21 @@ function callsOf({ paused, remember, step, hook, canUseTool, report }: ClaudeRun
   };
   const deny = (permissionDecisionReason: string): HookJSONOutput => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason } });
 
-  /** What the app's own rules say of a call that a person decides: a refusal, or the arguments it may run with. */
-  const byRules = async (tool: string, input: Record<string, unknown>, id: string, signal: AbortSignal): Promise<{ no: string } | { input: Record<string, unknown> }> => {
-    if (canUseTool === undefined || hook !== undefined) return { input };
+  /** Why the app's own rules refuse a call that a person decides, if they do. What runs after a yes is what the person approved:
+   *  rules that give other arguments back refuse it. */
+  const noByRules = async (tool: string, input: Record<string, unknown>, id: string, signal: AbortSignal, isApproved: boolean): Promise<string | undefined> => {
+    if (canUseTool === undefined || hook !== undefined) return undefined;
     try {
-      const said = await canUseTool(tool, input, { signal, toolUseID: id, requestId: id });
-      if (said?.behavior === "allow") return { input: said.updatedInput ?? input };
-      return { no: said?.behavior === "deny" && said.message !== "" ? said.message : SAY.refused };
+      // A copy: the app's function can write into what it gets.
+      const said = await canUseTool(tool, structuredClone(input), { signal, toolUseID: id, requestId: id });
+      if (said?.behavior === "allow") return isApproved && said.updatedInput !== undefined && !sameArguments(said.updatedInput, input) ? SAY.changed : undefined;
+      return said?.behavior === "deny" && said.message !== "" ? said.message : SAY.refused;
     } catch {
-      return { no: SAY.ruleFailed };
+      return SAY.ruleFailed;
     }
   };
   /** The arguments that the answered call was let go with. */
-  let given: unknown = step !== undefined && "updatedInput" in step.hook ? step.hook.updatedInput : undefined;
+  const given: unknown = step !== undefined && "updatedInput" in step.hook ? step.hook.updatedInput : undefined;
   let refusedByRules: string | undefined;
   const signalOf = (options: unknown): AbortSignal => (isObject(options) && options["signal"] instanceof AbortSignal ? options["signal"] : new AbortController().signal);
   const inputOf = (v: unknown): Record<string, unknown> => (isObject(v) ? v : {});
@@ -403,15 +435,8 @@ function callsOf({ paused, remember, step, hook, canUseTool, report }: ClaudeRun
     if (step !== undefined && !hookAnswered && !promptAnswered && isStep(id, event.tool_name, event.tool_input)) {
       hookAnswered = true;
       if (step.hook.permissionDecision !== "allow") return { hookSpecificOutput: step.hook };
-      const input = inputOf(given ?? event.tool_input);
-      const said = await byRules(event.tool_name, input, id, signalOf(rest[1]));
-      if ("no" in said) {
-        refusedByRules = said.no;
-        return deny(said.no);
-      }
-      if (same(said.input, input)) return { hookSpecificOutput: step.hook };
-      given = said.input;
-      return { hookSpecificOutput: { ...step.hook, updatedInput: said.input } };
+      refusedByRules = await noByRules(event.tool_name, inputOf(given ?? event.tool_input), id, signalOf(rest[1]), true);
+      return refusedByRules !== undefined ? deny(refusedByRules) : { hookSpecificOutput: step.hook };
     }
     const why = refusal(id);
     if (why !== undefined) return deny(why);
@@ -420,14 +445,22 @@ function callsOf({ paused, remember, step, hook, canUseTool, report }: ClaudeRun
     if (output?.hookEventName !== "PreToolUse" || output.permissionDecision !== "defer") return said;
     // Its pause can be reported, but no resume runs the call.
     if (event.agent_id !== undefined) return deny(SAY.subagent);
-    const rules = await byRules(event.tool_name, inputOf(event.tool_input), id, signalOf(rest[1]));
-    if ("no" in rules) return deny(rules.no);
+    const no = await noByRules(event.tool_name, inputOf(event.tool_input), id, signalOf(rest[1]), false);
+    if (no !== undefined) return deny(no);
     try {
       await remember(id); // before the call pauses: the server can stop before the result comes
     } catch {
       return deny(SAY.unstored);
     }
     old.set(id, false); // these callbacks can be asked again before the app reads its list anew
+    // Only here is the call handed to the client: nothing above has refused it.
+    if (isClients(event.tool_name)) {
+      try {
+        atOnce<unknown>(report?.({ type: CLAUDE_CLIENT_CALL, toolCallId: id }));
+      } catch {
+        // The client then reads a question for an approval, and its result settles the call all the same.
+      }
+    }
     return said;
   };
   const onPrompt: CanUseTool = async (tool, input, options) => {
@@ -439,8 +472,8 @@ function callsOf({ paused, remember, step, hook, canUseTool, report }: ClaudeRun
       promptAnswered = true;
       if (refusedByRules !== undefined) return { behavior: "deny", message: refusedByRules };
       if (hookAnswered || step.permission.behavior !== "allow") return hookAnswered && step.permission.behavior === "allow" ? { ...step.permission, updatedInput: input } : step.permission;
-      const said = await byRules(tool, inputOf(step.permission.updatedInput ?? input), id, options.signal);
-      return "no" in said ? { behavior: "deny", message: said.no } : { ...step.permission, updatedInput: said.input };
+      const no = await noByRules(tool, inputOf(step.permission.updatedInput ?? input), id, options.signal, true);
+      return no !== undefined ? { behavior: "deny", message: no } : step.permission;
     }
     const why = refusal(id);
     if (why !== undefined) return { behavior: "deny", message: why };
@@ -492,6 +525,7 @@ function ofThisPause(pause: ClaudePause, given: readonly ClaudeGiven[], refused:
  */
 export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConverter {
   const clientTools = new Set(setup.clientTools ?? []);
+  const handsOver = setup.clientCalls === true;
   const usesModes = usesGrantModes(setup);
   const toolOf = (one: Open | undefined): { name: string; serverName?: string } | undefined => {
     if (one === undefined || one.request !== undefined) return undefined;
@@ -505,6 +539,28 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
     return { name, ...(serverName !== undefined ? { serverName } : {}), ...(isObject(input) ? { input: toJsonValueSafe(input) } : {}) };
   }
 
+  /** The question for a call that waits in the process. The app has its arguments there, so it says only what no card can show. */
+  const askWith = (call: Parameters<typeof askForCall>[0]): AgPausedAsk => withNotAllShown(askForCall(call), hasUnshowable(call.input));
+
+  const isHandedOver = (tool: string): boolean => handsOver && clientTools.has(tool);
+  /**
+   * Whether not all of a paused call was shown. Only the question that went out can say no. An older version saved none, also where
+   * it asked again. A call that went to the client as its own had no question, since nothing of it was known to be hidden.
+   */
+  function hidesPart(pause: Parked): boolean {
+    const saved: unknown = pause.question;
+    const { id, name, input } = pause.call;
+    if (!isObject(saved) || saved["askId"] !== askIdOfParked(pause.sessionId, { id, name, input: toJsonValueSafe(input) })) return !isHandedOver(name) || hasUnshowable(input);
+    return hasUnshowable(input) || (typeof saved["message"] === "string" && saysNotAllShown(saved["message"]));
+  }
+
+  /** Which of the two sentences the question of a paused call has: the one that went out, or the one for how this app is set up. */
+  function isForClient(pause: Parked): boolean {
+    const saved: unknown = pause.question;
+    const words = isObject(saved) && typeof saved["message"] === "string" ? saved["message"] : "";
+    return saysNotAllShown(words) ? words.endsWith(NOT_ALL_SHOWN_TO_CLIENT) : isHandedOver(pause.call.name);
+  }
+
   function openOf(pause: ClaudePause): Open[] {
     if (pause.type === "parked") {
       const { id, name, input } = pause.call;
@@ -514,7 +570,7 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
       // The second question has its own id, so an answer to the first one finds nothing.
       const { asked } = pause;
       const isReadable = asked === undefined || (AgPausedAsk.safeParse(asked).success && asked.askId !== "" && asked.toolCallId === id);
-      const ask: AgPausedAsk = asked !== undefined && isReadable ? asked : askForCall({ id, name, input, askId: askIdOfParked(pause.sessionId, { id, name, input: toJsonValueSafe(input) }) });
+      const ask: AgPausedAsk = asked !== undefined && isReadable ? withNotAllShown(shownOf(asked), hidesPart(pause), isForClient(pause)) : withNotAllShown(askForCall({ id, name, input, askId: askIdOfParked(pause.sessionId, { id, name, input: toJsonValueSafe(input) }) }), hidesPart(pause), isForClient(pause));
       const of = `${pause.sessionId}/${JSON.stringify(savedInputIds(pause) ?? [])}/${id}`;
       const key = asked === undefined ? of : `${of}/${ask.askId}`;
       return [{ id, tool: name, input, key, ask, ...(isClient ? { runBy: "client" } : {}), ...(isReadable ? {} : { unclear: true }), ...(said === "mayHaveRun" ? { mayHaveRun: true } : {}) }];
@@ -532,7 +588,7 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
       const key = `${toolUseID}/${askId}`;
       const before = seen.get(key) ?? 0;
       seen.set(key, before + 1);
-      return { id: toolUseID, tool: toolName, input, key: before === 0 ? key : `${key}/${before}`, ask: { ...(isResult ? { askId, kind: "form" as const, toolCallId: toolUseID } : askForCall({ id: toolUseID, name: toolName, input, askId })), duringRun: true }, ...(isResult ? { runBy: "client" } : {}) };
+      return { id: toolUseID, tool: toolName, input, key: before === 0 ? key : `${key}/${before}`, ask: { ...(isResult ? { askId, kind: "form" as const, toolCallId: toolUseID } : askWith({ id: toolUseID, name: toolName, input, askId })), duringRun: true }, ...(isResult ? { runBy: "client" } : {}) };
     });
   }
 
@@ -617,12 +673,15 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
         case "answer":
           return byAnswer(one, by.answer, by.path, refused, notApplied);
         case "result":
+          // Claude Code runs the tool's handler, and its own result would stand there in place of the client's.
+          if (pause.type === "parked" && !handsOver) return void refused.push({ path: by.path, code: "not-offered", reason: NEEDS_SWITCH });
           return byResult(by.result, by.path, refused, notApplied);
         case "started":
           started.push(one.id);
           return { no: SAY.started, isUnknown: true };
         case "finished":
           // Only the handler of a client's tool gives back a result that is there already. Claude Code would run any other tool again.
+          if (clientTools.has(one.tool) && !handsOver) return void refused.push({ path: ["host", "finished"], code: "not-offered", reason: NEEDS_SWITCH });
           if (!clientTools.has(one.tool) || !isReturn(by.outcome)) return void refused.push({ path: ["host", "finished"], code: "not-offered" });
           return { result: by.outcome };
         case "denied":
@@ -770,16 +829,19 @@ export function createClaudeInput(setup: ClaudeInputSetup = {}): ClaudeInputConv
       if (pause.type !== "parked") throw new AgInputRefusedError([{ path: ["keys"], code: "not-offered" }]);
       const before: unknown = pause.resumedWith;
       const hadYes = isObject(before) && before["was"] === "yes" && same(before["call"], pause.call);
-      const [ask] = askedAgain(openOf(pause), keys, () => hadYes, () => pause.call.name).values();
+      // The words of the old question are taken without the sentence, and it stands at the end of the new one.
+      const open = openOf(pause).map((one) => (one.ask === pause.asked ? one : { ...one, ask: withoutNotAllShown(one.ask) }));
+      const [again] = askedAgain(open, keys, () => hadYes, () => pause.call.name).values();
+      const ask = again === undefined || again === pause.asked ? again : withNotAllShown(again, hidesPart(pause), isForClient(pause));
       if (ask === undefined) throw new AgInputRefusedError([{ path: ["keys"], code: "incomplete" }]);
       // The old yes stood in `resumedWith` alone, so it is gone. What it had changed in the arguments goes with it.
-      const { type, sessionId, call, inputIds } = pause;
+      const { type, sessionId, call, inputIds, question } = pause;
       const report = [{ type: ASKED_REPORT, sessionId, ask: JsonValue.parse(ask) }];
       // The same question once more: the server had stopped before a client got it.
       if (ask === pause.asked) return { native: pause, notApplied: [], report };
-      return { native: { type, sessionId, call, inputIds, asked: ask }, notApplied: [], report };
+      return { native: { type, sessionId, call, inputIds, asked: ask, ...(question !== undefined ? { question } : {}) }, notApplied: [], report };
     },
-    calls: callsOf,
+    calls: (run) => callsOf(run, isHandedOver),
     stop: () => ({ native: { interrupt: "query", then: "abortController" }, notApplied: [], report: [] }),
   };
 }

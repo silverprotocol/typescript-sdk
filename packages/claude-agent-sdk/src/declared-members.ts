@@ -100,7 +100,7 @@ export function readUndeclaredMembers(frame: Json, read: (name: string, v: JsonV
 export const isKnownKind = (frame: Json): boolean => frame["type"] === "result" || KINDS.has(String(frame["type"] === "system" ? frame["subtype"] : frame["type"]));
 
 /** What the model, a tool or the app put there, whatever its form. Everything else here is a plain value of Claude Code's. */
-const CONTENT: ReadonlySet<string> = new Set(["message", "event", "tool_use_result", "resource_links", "pasted_content", "inline_pastes", "file_attachments", "tool_input", "input", "run_input"]);
+const CONTENT: ReadonlySet<string> = new Set(["message", "event", "tool_use_result", "resource_links", "pasted_content", "inline_pastes", "file_attachments", "tool_input", "input"]);
 /** Any of these marks a message that Claude Code wrote (added-text.ts), also in a form that nobody knows, so none may get lost before it is read. */
 const MARKS: ReadonlySet<string> = new Set(["isSynthetic", "isMeta", "isCompactSummary"]);
 /** The members that hold a list of objects. */

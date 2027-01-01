@@ -1,10 +1,11 @@
 /**
  * other-blocks.ts: the blocks and parts that have no mapping of their own in
  * index.ts. A kind that the Anthropic SDK or MCP declares goes out whole, a
- * resource and a link to one as the block AgJSON has for it, and any other kind
+ * document, a resource and a link to one as the block AgJSON has for it, and any other kind
  * as a short notice, or with `carryOriginal` as the part itself.
  */
-import { AgAnnotations, type AgBlock, AgEmbeddedResource, AgResourceLinkBlock, type JsonValue, publicNative, type ReadLimit, unreadBlock } from "@silverprotocol/core";
+import { AgAnnotations, type AgBlock, AgEmbeddedResource, AgResourceLinkBlock, AgSource, type JsonValue, publicNative, type ReadLimit, unreadBlock } from "@silverprotocol/core";
+import { withNamedLinks } from "./named-links.js";
 import type { Giver } from "./tool-server.js";
 
 type Json = { readonly [k: string]: JsonValue };
@@ -45,6 +46,17 @@ const LINK = AgResourceLinkBlock.shape;
 const LINK_MEMBERS: { readonly [k: string]: Schema } = { name: LINK.name, title: LINK.title, description: LINK.description, mimeType: LINK.mimeType, size: LINK.size, annotations: LINK.annotations, _meta: LINK._meta };
 const RESOURCE_MEMBERS: { readonly [k: string]: Schema } = { annotations: AgAnnotations, _meta: LINK._meta };
 
+/** Where a document's file is, in AgJSON's words. A text or a list of parts has none, and neither has anything with one more member. */
+function documentSource(v: JsonValue | undefined): AgSource | undefined {
+  if (!isObject(v)) return undefined;
+  const { type, media_type: mediaType, data, url, file_id: fileId, ...rest } = v;
+  if (mediaType !== undefined && (typeof mediaType !== "string" || !MEDIA_TYPE.test(mediaType))) return undefined;
+  const source = { type, ...(mediaType !== undefined ? { mediaType } : {}), ...(data !== undefined ? { data } : {}), ...(url !== undefined ? { url } : {}), ...(fileId !== undefined ? { fileId } : {}) };
+  const read = AgSource.safeParse(source);
+  return read.success && Object.keys(rest).length === 0 && same(source, read.data) ? read.data : undefined;
+}
+const DOCUMENT_MEMBERS: { readonly [k: string]: Schema } = { title: LINK.title };
+
 /** `reduce` takes out what must never be sent; `limitOf` gives the current frame's limit for long texts. */
 export function createOtherBlocks(options: { carryOriginal: boolean; carryErrorText: boolean }, reduce: (native: unknown) => JsonValue, limitOf: () => ReadLimit): OtherBlocks {
   // `partial` is only for the notice (SPEC §12): a block that something was taken out of doesn't have it.
@@ -78,6 +90,12 @@ export function createOtherBlocks(options: { carryOriginal: boolean; carryErrorT
       delete members["uri"];
       return make(LINK_MEMBERS, (held) => AgResourceLinkBlock.parse({ type: "resource-link", uri, ...held }));
     }
+    if (type === "document") {
+      const source = documentSource(members["source"]);
+      if (source === undefined) return undefined;
+      delete members["source"];
+      return make(DOCUMENT_MEMBERS, ({ title }) => ({ type: "document", source, ...(typeof title === "string" ? { title } : {}) }));
+    }
     if (type === "resource") {
       const resource = members["resource"];
       const read = AgEmbeddedResource.safeParse(resource);
@@ -98,7 +116,7 @@ export function createOtherBlocks(options: { carryOriginal: boolean; carryErrorT
     return typeof kind === "string" && kinds.has(kind);
   };
   return {
-    block: (native) => (is(CARRIED_BLOCKS, native) ? [whole(native)] : other(native)),
+    block: (native) => (is(CARRIED_BLOCKS, native) ? [{ type: "provider-raw", vendor: "anthropic", raw: withNamedLinks(reduce(native)) }] : other(native)),
     // What a tool gave is content, also a kind of part that this version doesn't know: the app's own as it is, that of a server
     // it connected without keys. What Claude Code itself fills is told by its kind.
     part(native, giver = "app") {

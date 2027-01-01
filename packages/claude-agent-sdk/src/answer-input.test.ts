@@ -14,7 +14,7 @@ const says = (status: string, forInputId?: unknown, askId = PARKED): ClaudeGiven
 const yes = (forInputId?: unknown): ClaudeGiven[] => says("resolved", forInputId);
 const picked = (forInputId: string): ClaudeGiven[] => [{ forInputId, results: [{ toolCallId: "t1", content: [{ type: "text", text: "picked" }] }] }];
 const plain = createClaudeInput();
-const own = createClaudeInput({ clientTools: ["mcp__app__pay"] });
+const own = createClaudeInput({ clientTools: ["mcp__app__pay"], clientCalls: true });
 
 /** What the converter makes of the answers: the decision, or the codes of the refusal. */
 function said(of: ClaudePause, given: ClaudeGiven[], host = HOST, converter = plain): string {

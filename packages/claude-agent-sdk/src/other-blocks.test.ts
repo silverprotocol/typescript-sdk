@@ -39,6 +39,38 @@ describe("a block or part of a kind the SDK or MCP declares goes out whole", () 
   });
 });
 
+describe("a document in a tool's result", () => {
+  const SOURCES: [string, Json, Json][] = [
+    ["its data", { type: "base64", media_type: "application/pdf", data: "JVBERi0=" }, { type: "base64", mediaType: "application/pdf", data: "JVBERi0=" }],
+    ["an address", { type: "url", url: "https://files.example/a.pdf" }, { type: "url", url: "https://files.example/a.pdf" }],
+    ["a file's id", { type: "file", file_id: "file_1" }, { type: "file", fileId: "file_1" }],
+  ];
+  it.each(SOURCES)("is a document block, by %s", (_, source, ours) => {
+    expect(inResult({ type: "document", source })).toEqual([{ type: "document", source: ours }]);
+    expect(inResult({ type: "document", source, title: "Terms" })).toEqual([{ type: "document", source: ours, title: "Terms" }]);
+  });
+  it("what the block can't hold follows alone, and the file is there once", () => {
+    const more = { title: null, context: "x", citations: { enabled: true }, cache_control: { type: "ephemeral" } };
+    const [, source, ours] = SOURCES[0]!;
+    expect(inResult({ type: "document", source, ...more })).toEqual([{ type: "document", source: ours }, raw(more)]);
+  });
+  it("one without a file of its own goes out whole, as it came", () => {
+    const sources: JsonValue[] = [{ type: "text", media_type: "text/plain", data: "x" }, { type: "content", content: [{ type: "text", text: "x" }] }, { type: "base64", data: "AA" }, { type: "base64", media_type: "no type", data: "AA" }, { type: "base64", media_type: "application/pdf" }, { type: "url", url: 5 }, { type: "url", url: "https://a.example", later: 1 }, "x", null];
+    for (const source of sources) expect(inResult({ type: "document", source, title: "T" }), JSON.stringify(source)).toEqual([raw({ type: "document", source, title: "T" })]);
+    expect(inResult({ type: "document" })).toEqual([raw({ type: "document" })]);
+  });
+  it("is the same in a subagent's call, and stands in the stored conversation", () => {
+    const [, source, ours] = SOURCES[0]!;
+    const result = (parent: string | null, id: string): Json => ({ ...frame("user", { message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "document", source }] }] } }), parent_tool_use_id: parent });
+    const call = (parent: string | null, id: string, name: string, m: string): Json => ({ ...assistant([{ type: "tool_use", id, name, input: {} }]), parent_tool_use_id: parent, message: { id: m, type: "message", role: "assistant", model: "m", content: [{ type: "tool_use", id, name, input: {} }], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } });
+    const evs = run([call(null, "t0", "Agent", "m1"), call("t0", "t1", "Read", "m2"), result("t0", "t1")]);
+    expect(evs.flatMap((e) => (e.type === "tool.done" ? e.content : []))).toEqual([{ type: "document", source: ours }]);
+    const fold = new Reducer();
+    for (const e of evs) fold.push(e);
+    expect(JSON.stringify(fold.result().messages)).toContain(JSON.stringify({ type: "document", source: ours }));
+  });
+});
+
 describe("a block of another kind is a notice", () => {
   it.each([["block", inMessage], ["streamed block", inStream]] as const)("%s: its name, and with carryOriginal the part itself", (_, go) => {
     const native = { type: "a_later_kind", text: "planted" };

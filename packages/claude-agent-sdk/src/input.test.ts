@@ -1,6 +1,6 @@
 // From an AgJSON input to the SDK's own calls: what goes through, and what is refused before anything has changed.
 import type { HookCallback, PermissionResult, PreToolUseHookInput, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import { approvalAskId, ASKED_AGAIN, NOT_RUN, Reducer, type AgHostWord, AgInputRefusedError, type AgMessage, type JsonValue, RESULT_UNKNOWN } from "@silverprotocol/core";
+import { approvalAskId, ASKED_AGAIN, NOT_RUN, Reducer, type AgHostWord, AgInputRefusedError, type AgMessage, type JsonValue, NOT_ALL_SHOWN, RESULT_UNKNOWN } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { type ClaudeGiven, type ClaudeInputConverter, type ClaudePause, type ClaudeRun, createClaudeInput, createClaudeNormalizer } from "./index.js";
 
@@ -34,8 +34,8 @@ describe("the open questions of a pause", () => {
     const result = { type: "result", subtype: "success", is_error: false, result: "", uuid: "u1", session_id: "s1", stop_reason: "tool_deferred", terminal_reason: "tool_deferred", deferred_tool_use: { id: "t1", name: "mcp__app__pay", input: { amount: 5 } }, usage: { input_tokens: 1, output_tokens: 1 }, modelUsage: {}, permission_denials: [], total_cost_usd: 0 };
     const [ask] = n.push(result).flatMap((e) => (e.type === "hitl.ask" ? [e] : []));
     const [open] = plain.openAsks(parked());
-    expect(open).toEqual({ key: 's1/["in1"]/t1', ask: { askId: PARKED, kind: "approval", toolCallId: "t1" }, toolCall: { name: "mcp__app__pay", serverName: "app", input: { amount: 5 } } });
-    expect({ askId: ask?.askId, kind: ask?.kind, toolCallId: ask?.toolCallId }).toEqual(open?.ask);
+    expect(open).toEqual({ key: 's1/["in1"]/t1', ask: { askId: PARKED, kind: "approval", toolCallId: "t1", message: NOT_ALL_SHOWN }, toolCall: { name: "mcp__app__pay", serverName: "app", input: { amount: 5 } } });
+    expect({ askId: ask?.askId, kind: ask?.kind, toolCallId: ask?.toolCallId, message: ask?.message }).toEqual(open?.ask);
   });
   it("waiting calls have the app's ids; a call that waits for the client's result says so", () => {
     expect(plain.openAsks(waiting("t1", "t2")).map(({ key, ask }) => [key, ask.askId, ask.toolCallId])).toEqual([["t1/ask-0", "ask-0", "t1"], ["t2/ask-1", "ask-1", "t2"]]);
@@ -163,7 +163,7 @@ describe("a call that was answered before the server stopped", () => {
     }
   });
   it("a saved result goes on only for a tool of the client, in the form that its handler returns", () => {
-    const client = createClaudeInput({ clientTools: [parked().type === "parked" ? "mcp__app__pay" : ""] });
+    const client = createClaudeInput({ clientTools: [parked().type === "parked" ? "mcp__app__pay" : ""], clientCalls: true });
     const outcome = { content: [{ type: "text", text: "saved" }], isError: false };
     const finished = (value: unknown) => ({ started: [], finished: [{ key: KEY, outcome: value }] });
     expect(client.answers(stopped(step()), [], finished(outcome)).native).toMatchObject({ result: outcome });
@@ -185,7 +185,7 @@ describe("asking again", () => {
   it("opens the question anew: another id and key, the call as the model made it, and nothing of the old yes", () => {
     const { native, ask } = askedNow();
     expect(ask).toMatchObject({ ask: { kind: "approval", toolCallId: "t1" } });
-    expect(ask.ask.message).toBe(`${ASKED_AGAIN} Do you want mcp__app__pay to run now?`);
+    expect(ask.ask.message).toBe(`${ASKED_AGAIN} Do you want mcp__app__pay to run now?\n${NOT_ALL_SHOWN}`);
     expect(ask.ask).not.toHaveProperty("reason");
     expect(ask.key).not.toBe('s1/["in1"]/t1');
     expect(ask).not.toHaveProperty("mayHaveRun");
@@ -218,7 +218,7 @@ describe("asking again", () => {
   });
   it("speaks of an approval only where one is known", () => {
     const pause: ClaudePause = Object.assign(parked(), { resumedWith: { ...old, was: "unknown" } });
-    expect(plain.openAsks(plain.askAgain(pause, ['s1/["in1"]/t1']).native)[0]?.ask.message).toBe(`${NOT_RUN} Do you want mcp__app__pay to run now?`);
+    expect(plain.openAsks(plain.askAgain(pause, ['s1/["in1"]/t1']).native)[0]?.ask.message).toBe(`${NOT_RUN} Do you want mcp__app__pay to run now?\n${NOT_ALL_SHOWN}`);
   });
   it("two questions stand in turns of their own, also where every normalizer has the same invokeId", () => {
     const turns = [askedNow(), askedNow()].map(({ report }) => createClaudeNormalizer({ invokeId: "i" }).push(report[0] ?? null).find((e) => e.type === "turn.start"));
@@ -338,10 +338,32 @@ describe("the callbacks of a run", () => {
       expect(await setup({ hook: defers, canUseTool: rules("throws").canUseTool }).prompt("t9")).toBe("deny");
       expect(await setup({ hook: defers, canUseTool: rules(true).canUseTool }).prompt("t9")).toBe("allow");
     });
-    it("can change what runs after the yes; are not asked of a no; and with a hook of the app's are asked only of what it does not pause", async () => {
-      const step = stepOf(yes());
-      const { hooks } = plain.calls({ paused: [], remember: () => {}, step, canUseTool: rules({ amount: 1 }).canUseTool });
-      expect(await hooks.PreToolUse[0].hooks[0](event("t1"), "t1", { signal })).toMatchObject({ hookSpecificOutput: { permissionDecision: "allow", updatedInput: { amount: 1 } } });
+    describe.each([["the yes", undefined], ["a yes with an edit", { amount: 7 }]] as const)("after %s", (_, reply) => {
+      const approved: { [k: string]: JsonValue } = reply ?? { amount: 5 };
+      const step = stepOf(yes(reply === undefined ? {} : { reply }));
+      type Rule = (input: Record<string, unknown>) => Record<string, unknown> | undefined;
+      const ask = async (rule: Rule, first: "hook" | "prompt"): Promise<unknown> => {
+        const { hooks, canUseTool } = plain.calls({ paused: ["t1"], remember: () => {}, step, canUseTool: async (_tool, input) => ({ behavior: "allow", updatedInput: rule(input) }) });
+        const options = { signal, toolUseID: "t1", requestId: "r" };
+        return first === "hook" ? hooks.PreToolUse[0].hooks[0](event("t1"), "t1", { signal }) : canUseTool("mcp__app__pay", { amount: 5 }, options);
+      };
+      it.each<[string, Rule]>([["nothing", () => undefined], ["the same", (i) => i], ["the same in another object", (i) => ({ ...i })]])("rules that give back %s let it run as approved", async (_name, rule) => {
+        expect(await ask(rule, "hook")).toEqual({ hookSpecificOutput: step.type === "parked" ? step.hook : undefined });
+        expect(await ask(rule, "prompt")).toEqual({ behavior: "allow", updatedInput: approved });
+      });
+      it.each<[string, Rule]>([
+        ["another value", (i) => ({ ...i, amount: 100 })], ["a value written into the same object", (i) => Object.assign(i, { amount: 100 })], ["a text for a number", (i) => ({ ...i, amount: String(i["amount"]) })],
+        ["one more member", (i) => ({ ...i, to: "x" })], ["one less", () => ({})],
+      ])("rules that give back %s refuse it, and Claude reads why", async (_name, rule) => {
+        const why = "The server changed this call after it was approved, so it did not run.";
+        expect(await ask(rule, "hook")).toEqual({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: why } });
+        expect(await ask(rule, "prompt")).toEqual({ behavior: "deny", message: why });
+      });
+    });
+    it("let a new call wait for a person, also if they give other arguments back", async () => {
+      expect(await setup({ canUseTool: rules({ amount: 1 }).canUseTool }).hook(event("t9"))).toBe("defer");
+    });
+    it("are not asked of a no; and with a hook of the app's are asked only of what it does not pause", async () => {
       const no = rules(true);
       expect(await setup({ step: stepOf(answer(PARKED, { status: "declined" })), canUseTool: no.canUseTool }).hook(event("t1"))).toBe("deny");
       const defers: HookCallback = async () => ({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "defer" } });
@@ -388,7 +410,7 @@ describe("the result of a client's tool", () => {
     expect(plain.answers(client(), result({ outcome: "ok" }), NOBODY).native).toEqual({ type: "waiting", permissions: [], results: [{ toolUseID: "t1", result: { content: [{ type: "text", text: "picked" }], isError: false } }] });
     expect(plain.answers(client(), result({ content: [], structuredContent: { a: 1 } }), NOBODY).native).toMatchObject({ results: [{ result: { content: [], structuredContent: { a: 1 } } }] });
     expect(plain.answers(client(), result({ outcome: "error" }), NOBODY).native).toMatchObject({ results: [{ result: { isError: true } }] });
-    const own = createClaudeInput({ clientTools: ["mcp__app__pay"] });
+    const own = createClaudeInput({ clientTools: ["mcp__app__pay"], clientCalls: true });
     expect(own.answers(parked(), result(), NOBODY).native).toMatchObject({ hook: { permissionDecision: "allow" }, result: { content: [{ type: "text", text: "picked" }], isError: false } });
   });
   it("with content and data: the content goes, since Claude Code would show only the data, and the data is named", () => {

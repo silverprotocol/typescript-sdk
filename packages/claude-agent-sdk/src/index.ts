@@ -34,7 +34,7 @@
  * (`message.id`, block `id`, `tool_use_id`).
  */
 import { withoutHookCommand } from "./hook-command.js";
-import { ASKED_REPORT, NOT_RUN_REPORT } from "./input.js";
+import { ASKED_REPORT, CLAUDE_CLIENT_CALL, NOT_RUN_REPORT } from "./input.js";
 import { createBoundaryReader, withoutAddedText } from "./added-text.js";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import {
@@ -86,12 +86,14 @@ import {
 import { createFailureCopies } from "./failure-copies.js";
 import { createFailureWords } from "./failure-words.js";
 import { checkFileChanges, fileChange, sized } from "./file-change.js";
+import { createNotAllShown } from "./not-all-shown.js";
 import { askForCall, askIdOfParked } from "./question-form.js";
 import { createEstimates } from "./thinking-estimate.js";
 import { knownMembers, recordMembers, TEXT_PART } from "./declared-members.js";
 import { isPublicAddress, keepOut, turnedOn, withoutCost, withoutCostOf } from "./kept-out.js";
 import { forgetOldest, KEPT } from "./newest.js";
 import { createStillRuns } from "./still-runs.js";
+import { namedLink, namedTitle } from "./named-links.js";
 import { CARRIED_PARTS, createOtherBlocks, type OtherBlocks } from "./other-blocks.js";
 import { createRepeatedAnswer } from "./repeated-answer.js";
 import { createTurnUsage } from "./turn-usage.js";
@@ -405,7 +407,7 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "char",
         citedText: c.cited_text,
-        title: c.document_title ?? undefined,
+        title: namedTitle(c.document_title),
         documentIndex: c.document_index,
         startCharIndex: c.start_char_index,
         endCharIndex: c.end_char_index,
@@ -415,7 +417,7 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "page",
         citedText: c.cited_text,
-        title: c.document_title ?? undefined,
+        title: namedTitle(c.document_title),
         documentIndex: c.document_index,
         startPage: c.start_page_number,
         endPage: c.end_page_number,
@@ -424,7 +426,7 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "block",
         citedText: c.cited_text,
-        title: c.document_title ?? undefined,
+        title: namedTitle(c.document_title),
         documentIndex: c.document_index,
         startBlockIndex: c.start_block_index,
         endBlockIndex: c.end_block_index,
@@ -433,8 +435,8 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "url",
         citedText: c.cited_text,
-        url: c.url,
-        title: c.title ?? undefined,
+        url: namedLink(c.url),
+        title: namedTitle(c.title, c.url),
         encryptedIndex: c.encrypted_index,
         indexFrame: "response",
       });
@@ -442,8 +444,8 @@ function citationCandidates(citations: BetaTextCitationT[]): AgCitation[] {
       result.push({
         kind: "block",
         citedText: c.cited_text,
-        title: c.title ?? undefined,
-        source: c.source ?? undefined,
+        title: namedTitle(c.title, c.source),
+        source: c.source == null ? undefined : namedLink(c.source),
         documentIndex: c.search_result_index,
         startBlockIndex: c.start_block_index,
         endBlockIndex: c.end_block_index,
@@ -1986,7 +1988,7 @@ function mintInvokeNonce(): string {
  * rebuild re-drives it from the journal. Its one invoke-unique input, the
  * fallback id stem, comes from the caller, which mints and holds it.
  */
-function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeStem: () => string): Normalizer {
+function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeStem: () => string, hidesPart: () => boolean): Normalizer {
   const a = new StreamAssembler();
 
   // The turn of each subagent, by the call that started it, so that the result of
@@ -2514,6 +2516,8 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
    * The no that Claude Code gets for one is nobody's refusal.
    */
   const serverRefused = new Map<string, string>();
+  /** The calls that the app has named, each by its id, as run by its client. */
+  const ofClient = new Set<string>();
   /**
    * A question that comes a second time, with no run beside it: a turn of its own that waits. Nothing is said of the
    * first question here, and this is the only place that would.
@@ -4629,16 +4633,23 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
       const deferredCall = readDeferredCall(msg);
       const stop: unknown = msg.stop_reason;
       const asks = endAsks((one) => one.turnId === turnId); // reported by the host, and still open at the end of the run
-      if (deferredCall !== undefined && stop === "tool_deferred") {
+      // A call that the app has named as its client's waits for the client's result, and nobody is asked (SPEC §8.0, item 49).
+      // Not one whose card hides a part: the client runs what its card shows, and only the question says that something is missing.
+      const isClients = deferredCall !== undefined && stop === "tool_deferred" && ofClient.has(deferredCall.id) && !hidesPart();
+      // Without the call's start in this turn it can't be listed here; the turn that has the start lists it, if the app named it there.
+      // A question of the app names its call itself.
+      const isAsked = (id: string): boolean => asks.some((one) => one.toolCallId === id || one.metadata?.["requestCallId"] === id);
+      const left = isClients && openCalls.get(deferredCall.id) === turnId && !isAsked(deferredCall.id) ? [{ toolCallId: deferredCall.id }] : [];
+      if (deferredCall !== undefined && stop === "tool_deferred" && !isClients) {
         const ask = askForCall({ ...deferredCall, askId: askIdOfParked(msg.session_id, deferredCall) });
         // The app can have reported it under this very id: then it was asked already, and the close names it once.
         if (!askedIds.has(ask.askId)) a.emit({ type: "hitl.ask", turnId, ...ask });
         askedIds.add(ask.askId);
         if (!asks.some((one) => one.askId === ask.askId)) asks.push(ask);
       }
-      if (asks.length > 0) {
+      if (asks.length > 0 || isClients) {
         a.closeTurnDone(turnId, {
-          outcome: { type: "paused", asks },
+          outcome: { type: "paused", asks, ...(left.length > 0 ? { openCalls: left } : {}) },
           // A question of the app can stand open after a reply that was cut or refused: the reader still learns that.
           finishReason: pausedReason(mapStopReason(msg.stop_reason)),
           ...(turnUsage !== undefined ? { usage: turnUsage } : {}),
@@ -5020,6 +5031,11 @@ function createInnerClaudeNormalizer(options: ClaudeNormalizerOptions, invokeSte
         else a.emit({ type: "error", message: "malformed host report", code: "malformed_host_report" });
         return noteEnd(a.drain());
       }
+      if (isJsonObject(original) && original["type"] === CLAUDE_CLIENT_CALL) {
+        if (typeof original["toolCallId"] === "string") ofClient.add(original["toolCallId"]);
+        else a.emit({ type: "error", message: "malformed host report", code: "malformed_host_report" });
+        return noteEnd(a.drain());
+      }
       const report = readHostReport(original);
       if (report !== undefined) {
         if (report === "malformed" && isJsonObject(original) && (original["type"] === HOST_ASK || original["type"] === HOST_ASK_END)) notAsked("malformed", original["type"]);
@@ -5154,7 +5170,9 @@ export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): C
   const carry = checkCarryOptions(options);
   let stem = options.invokeId;
   const invokeStem = (): string => (stem ??= `claude_${mintInvokeNonce()}`);
-  const guarded = withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem), { remember: rememberFrame, errorMessages: carry.carryErrorText, ...(options.spares !== undefined ? { spares: options.spares } : {}) });
+  /** Of the call whose pause is being read: whether its card is known to hide a part. */
+  let isPartHidden = false;
+  const guarded = withAtomicPush(() => createInnerClaudeNormalizer(options, invokeStem, () => isPartHidden), { remember: rememberFrame, errorMessages: carry.carryErrorText, ...(options.spares !== undefined ? { spares: options.spares } : {}) });
   const withoutRepeat = createRepeatedAnswer();
   const isAfterBoundary = createBoundaryReader();
   const carried = { summary: carry.carrySummary, instructions: carry.carryAgentInstructions };
@@ -5170,18 +5188,31 @@ export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): C
   const parked = new Map<string, string>();
   let connected: readonly string[] = [];
   const work = createStillRuns();
-  const whole = withGrantModes(withToolViews(finished, options), options, (toolCallId) => {
-    const name = parked.get(toolCallId);
-    return name === undefined ? undefined : { name, serverName: serverOf(name, connected) };
-  });
-  return {
+  const sayNotAllShown = createNotAllShown();
+  const viewed = withToolViews(finished, options);
+  /** With core's sentence on a question whose card isn't whole. `withGrantModes` reads it there, so it stands around this. */
+  const worded: Normalizer = {
     push(native) {
       connected = connectedServers(native) ?? connected;
       const call = readSafely(() => readDeferredCall(native));
       if (typeof call?.name === "string") parked.set(call.id, call.name);
       readSafely(() => work.read(native));
-      return whole.push(native);
+      readSafely(() => {
+        if (isJsonObject(native) && native["type"] === CLAUDE_CLIENT_CALL && typeof native["toolCallId"] === "string") sayNotAllShown.name(native["toolCallId"]);
+      });
+      isPartHidden = call !== undefined && readSafely(() => sayNotAllShown.hides(call)) !== false;
+      const isEnd = readSafely(() => isJsonObject(native) && native["type"] === "result") === true;
+      const reported = readSafely(() => (isJsonObject(native) && native["type"] === HOST_ASK && native["input"] !== undefined ? { input: native["input"] } : undefined));
+      return sayNotAllShown.say(viewed.push(native), call, isEnd, reported);
     },
+    flush: () => sayNotAllShown.say(viewed.flush(), undefined, false),
+  };
+  const whole = withGrantModes(worded, options, (toolCallId) => {
+    const name = parked.get(toolCallId);
+    return name === undefined ? undefined : { name, serverName: serverOf(name, connected) };
+  });
+  return {
+    push: (native) => whole.push(native),
     flush: () => whole.flush(),
     stillRuns: (runHasEnded = false) => work.now(runHasEnded),
   };
@@ -5190,6 +5221,6 @@ export function createClaudeNormalizer(options: ClaudeNormalizerOptions = {}): C
 export default createClaudeNormalizer;
 export { mapStopReason };
 
-export { createClaudeInput } from "./input.js";
+export { CLAUDE_CLIENT_CALL, createClaudeInput } from "./input.js";
 export type { ClaudeCalls, ClaudeGiven, ClaudeRun, ClaudeImageType, ClaudeInputConverter, ClaudeInputMessage, ClaudeInputPart, ClaudeInputSetup, ClaudeSettings, ClaudePause, ClaudePermission, ClaudeStep, ClaudeStop, ClaudeToolReturn, ClaudeWaitingCall } from "./input.js";
 export { PACKAGE } from "./version.js";

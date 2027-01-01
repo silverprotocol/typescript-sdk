@@ -6,6 +6,13 @@
       "export declare const ACCEPTED_REVISIONS: readonly string[];"
     ]
   },
+  "CLAUDE_CLIENT_CALL": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export declare const CLAUDE_CLIENT_CALL = \"__host_client_call__\";"
+    ]
+  },
   "CLAUDE_HOST_ERROR_TYPE": {
     "module": "index",
     "tag": "public",
@@ -59,7 +66,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export interface ClaudeInputSetup {\n    models?: readonly string[];\n    efforts?: readonly EffortLevel[];\n    thinking?: boolean;\n    responseFormat?: boolean;\n    clientTools?: readonly string[];\n    readInput?: (toolName: string, input: {\n        readonly [k: string]: JsonValue;\n    }) => unknown;\n    grantModes?: boolean;\n    mcpServers?: readonly string[];\n    allowLink?: (url: string) => boolean;\n}"
+      "export interface ClaudeInputSetup {\n    models?: readonly string[];\n    efforts?: readonly EffortLevel[];\n    thinking?: boolean;\n    responseFormat?: boolean;\n    clientTools?: readonly string[];\n    clientCalls?: boolean;\n    readInput?: (toolName: string, input: {\n        readonly [k: string]: JsonValue;\n    }) => unknown;\n    grantModes?: boolean;\n    mcpServers?: readonly string[];\n    allowLink?: (url: string) => boolean;\n}"
     ]
   },
   "ClaudeNormalizer": {
@@ -97,7 +104,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export type ClaudePause = {\n    type: \"parked\";\n    sessionId: string;\n    call: {\n        id: string;\n        name: string;\n        input: {\n            readonly [k: string]: unknown;\n        };\n    };\n    inputIds: readonly string[];\n    resumedWith?: ClaudeStep;\n    asked?: AgPausedAsk;\n} | {\n    type: \"waiting\";\n    calls: readonly ClaudeWaitingCall[];\n} | {\n    type: \"elicitation\";\n    askId: string;\n    request: ElicitationRequest;\n};"
+      "export type ClaudePause = {\n    type: \"parked\";\n    sessionId: string;\n    call: {\n        id: string;\n        name: string;\n        input: {\n            readonly [k: string]: unknown;\n        };\n    };\n    inputIds: readonly string[];\n    resumedWith?: ClaudeStep;\n    asked?: AgPausedAsk;\n    question?: AgEvent | undefined;\n} | {\n    type: \"waiting\";\n    calls: readonly ClaudeWaitingCall[];\n} | {\n    type: \"elicitation\";\n    askId: string;\n    request: ElicitationRequest;\n};"
     ]
   },
   "ClaudePermission": {

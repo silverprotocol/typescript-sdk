@@ -62,8 +62,8 @@ go out.
 | `system/permission_denied` `decision_reason_type` | `tool.done` `_meta["anthropic/permissionDenied"].decisionReasonType` |
 | `system/permission_denied` `decision_reason` | `tool.done` `_meta["anthropic/permissionDenied"].decisionReason` |
 | `system/permission_denied` `agent_id` | `tool.done` `_meta["anthropic/permissionDenied"].agentId` |
-| `assistant/web_search_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6. |
-| `assistant/web_fetch_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6. |
+| `assistant/web_search_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. In an address (`url`, and a `title` that is one), `[removed]` stands for a login and for a known key. Of a failed one see section 6. |
+| `assistant/web_fetch_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. In an address (`url`, and a `title` that is one), `[removed]` stands for a login and for a known key. Of a failed one see section 6. |
 | `assistant/advisor_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6. |
 | `assistant/code_execution_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6. |
 | `assistant/bash_code_execution_tool_result`, everything in `message.content[]` | `content.block` `block.raw`. The result of a tool that ran on Anthropic's servers, as it came. Of a failed one see section 6. |
@@ -72,7 +72,7 @@ go out.
 | `assistant/container_upload`, everything in `message.content[]` | `content.block` `block.raw`. As it came. |
 | `assistant/fallback`, everything in `message.content[]` | `content.block` `block.raw`. As it came. |
 | `assistant/mcp_tool_listing`, everything in `message.content[]` | `content.block` `block.raw`. As it came. |
-| `user/tool_result`, everything in `message.content[].content[]` | `tool.done` `content[].raw`. The tool wrote it, so it goes out whole. Parts of the types `search_result`, `document`, `tool_reference`, `browser_state`, `tool_addition`, `tool_removal`, `audio`. A part of a type that this version doesn't know goes out the same way from your own tool, less known forms of keys from an MCP server outside your process, and leaves a notice from a built-in tool of Claude Code. A text, a picture, a resource and a link to one have blocks of their own. |
+| `user/tool_result`, everything in `message.content[].content[]` | `tool.done` `content[].raw`. The tool wrote it, so it goes out whole. Parts of the types `search_result`, `document` with a text or a list of parts, `tool_reference`, `browser_state`, `tool_addition`, `tool_removal`, `audio`. A part of a type that this version doesn't know goes out the same way from your own tool, less known forms of keys from an MCP server outside your process, and leaves a notice from a built-in tool of Claude Code. A text, a picture, any other document, a resource and a link to one have blocks of their own. |
 | `result` `fast_mode_disabled_reason` | `ext.anthropic.result-meta` `fastModeDisabledReason` |
 | `result` `user_message_uuid` | `ext.anthropic.result-meta` `userMessageUuid` |
 | `result` `resume_reason` | `ext.anthropic.result-meta` `resumeReason` |
@@ -299,6 +299,7 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 
 | Words | When |
 | --- | --- |
+| `Not all details of this call can be shown. If you say yes, it runs with those too.` | At the end of a question's `message`: the card of its call lacks something or shows it in another way, or this run has no card to compare with. |
 | `normalizer error` | This package failed on a frame. The run goes on. |
 | `malformed host report` | Your app pushed a report in a wrong form. |
 | `subagent failed` | A subagent failed, and nothing says why. |

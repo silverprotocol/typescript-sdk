@@ -95,6 +95,9 @@ function textOf(content: JsonValue | undefined): string {
   return Array.isArray(content) ? content.map((p) => (isObject(p) && typeof p["text"] === "string" ? p["text"] : "")).join("\n") : "";
 }
 
+/** Whether `copy` is `text` as Claude Code repeats it: the same, or with "Error: " before it. */
+const isRepeatOf = (copy: string, text: string): boolean => text !== "" && (copy === text || (copy.length === text.length + 7 && copy.startsWith("Error: ") && copy.endsWith(text)));
+
 /** A message, an event and a tool's result are read member by member, and Claude Code's notes on a result by their own reader. */
 const APART = ["message", "event", "tool_use_result", "tool_result_meta"];
 /** What a model, a tool or the app wrote. */
@@ -371,7 +374,11 @@ export function createFailureWords(carry: boolean, limitOf: () => ReadLimit, onR
       return cleanedRecord(changed(n, { remedy: (v) => (isObject(v) ? changed(v, { message: copied, details: copied }) : v) }));
     };
     // The sibling repeats the content of the frame's one result. The tool's own `_meta` is no result (SPEC §2.1) and stays.
+    // Claude Code writes a failure's text there once more, word for word. No event has that copy, so it is not read again. The
+    // frame of a call that did not run can go out whole, if the stream ends too early: that one keeps it, and it is read.
+    const isRepeat = (v: JsonValue): boolean => typeof v === "string" && !notes.some((n) => n["non_execution_kind"] !== undefined) && failed.some((b) => isRepeatOf(v, textOf(b["content"])));
     const sibling = (v: JsonValue): JsonValue | undefined => {
+      if (isRepeat(v)) return undefined;
       if (carry || kept.size === failed.length) return cleanedSibling(v);
       if (isReport(v)) return changed(v, { content: () => undefined, structuredContent: () => undefined });
       return isObject(v) ? cleaned(changed(readUndeclared(v, new Set(["_meta"]), unread), { content: () => undefined, structuredContent: () => undefined })) : undefined;

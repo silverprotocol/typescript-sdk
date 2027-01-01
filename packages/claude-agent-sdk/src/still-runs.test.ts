@@ -36,6 +36,15 @@ describe("stillRuns", () => {
     expect(after(started("k1")).stillRuns(true)).toBeUndefined();
     expect(after(started("k1")).stillRuns()).toBeUndefined();
   });
+  it("knows the end of work that Claude waited for, which stands in no list", () => {
+    const ended = (task: string): Json => system("task_notification", { task_id: task, status: "completed", summary: "d", output_file: "" });
+    const n = after(...RUN, started("k1", "t1"), started("k2", "t2"), ended("k1"));
+    expect([n.stillRuns(), n.stillRuns(true)]).toEqual([undefined, undefined]);
+    n.push(ended("k2"));
+    expect([n.stillRuns(), n.stillRuns(true)]).toEqual([undefined, []]);
+    n.push(started("k1", "t3"));
+    expect(n.stillRuns(true)).toBeUndefined();
+  });
   it("leaves out what Claude Code calls no activity, and what it can't read", () => {
     expect(after(list({ task_id: "k1", ambient: true }, { task_id: 7 }, { task_id: "k2" })).stillRuns()).toEqual([{ id: "k2" }]);
     const throws = { type: "system", get subtype(): string { throw new Error("late"); } };

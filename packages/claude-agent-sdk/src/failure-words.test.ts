@@ -423,6 +423,18 @@ describe("the words of a failure", () => {
     expect(run([assistant("m1", [text(WORDS)], { error: "unknown", api_error_status: 400 }), result({ ...due, api_error_status: 400 })]).evs.at(-1)).toMatchObject({ code: "unknown" });
   });
 
+  it("a second copy of a failed tool's text goes out cleaned or not at all, also where the frame goes out whole", () => {
+    const copies = { "word for word": `Error: ${WORDS}`, "in other words": `It failed: ${WORDS}` };
+    for (const [name, copy] of Object.entries(copies)) for (const didRun of [true, false]) for (const tool of ["Bash", "mcp__s__t"]) for (let i = 0; i < 4; i++) {
+      const n = createClaudeNormalizer({ carryErrorText: (i & 1) > 0, carryOriginal: (i & 2) > 0 });
+      const failed = returned("t1", WORDS, { tool_use_result: copy, ...(didRun ? {} : { tool_result_meta: [{ id: "t1", non_execution_kind: "user-rejected" }] }) });
+      const out = JSON.stringify([assistant("m1", [call("t1", tool)]), failed].flatMap((f) => n.push(f)).concat(n.flush()));
+      expect(out, name).not.toContain(KEY);
+      // The stream ended while the refusal was held: its frame goes out, with the copy where the original is asked for.
+      expect(out.includes("It failed: ") || out.includes(`Error: ${CLEANED}`), `${name} ${didRun} ${i}`).toBe(!didRun && (i & 2) > 0);
+    }
+  });
+
   it("the frames the app pushed are not changed", () => {
     const frames = FAILURES["a tool server or a tool of the app fails"] ?? [];
     const before = JSON.stringify(frames);
