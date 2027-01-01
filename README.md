@@ -113,7 +113,7 @@ What a client gets from such a tool on each framework:
 | --- | --- | --- |
 | `google-adk` | MCP's form: a text and a `resource_link` | the text and a `resource-link` block |
 | `claude-agent-sdk` | an MCP `resource_link` | the link in a line of text, and in `_meta["anthropic/resourceLinks"]` |
-| `vercel-ai`, a plain tool | an object with the link and the name | the object in `structuredContent`, and as JSON text |
+| `vercel-ai`, a plain tool | an object with the link and the name | the object as one `data` block |
 | `vercel-ai`, an MCP tool | a text and a `resource_link` | the text and a `resource-link` block |
 | `openai-agents` | a line of text with the link | only that text |
 | `pi` | a line of text with the link | only that text |

@@ -6,7 +6,13 @@
  * started the run; the tool may have run; and that state was loaded again. An app that saves only the pause, before the
  * yes, has nothing in which such a call shows, and each package's README has to say so. {@link problemsOf} says what went wrong; a test expects an empty list.
  */
-import { type AgAnswerCheck, type AgGiven, type AgHostWord, AgInputRefusedError, type AgPausedAsk, type AgPendingAsk, RESULT_UNKNOWN, ASKED_AGAIN, NOT_RUN } from "@silverprotocol/core";
+import { type AgAnswerCheck, type AgGiven, type AgHostWord, AgInputRefusedError, type AgPausedAsk, type AgPendingAsk, RESULT_UNKNOWN, ASKED_AGAIN, NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT, NOT_RUN } from "@silverprotocol/core";
+
+/** A package can end a question with one of these, where the card of its call isn't all that the tool gets. */
+const SENTENCES = [NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT];
+/** The sentence on details that aren't shown, if the words end with one. */
+const notAllShownOf = (words: string): string => SENTENCES.find((one) => words.endsWith(one)) ?? "";
+const withoutNotAllShown = (words: string): string => words.slice(0, words.length - notAllShownOf(words).length).trim();
 
 export interface RestartScene {
   /** What `openAsks()` gives after the restart. The scene has this one call. */
@@ -284,8 +290,10 @@ export async function problemsWhenAskedAgain(build: () => Promise<RestartSceneAs
     const said = now.ask.message ?? "";
     const why = [ASKED_AGAIN, NOT_RUN].find((words) => said.startsWith(words));
     say("its message begins with why it comes again", why !== undefined);
-    const question = said.slice(why?.length ?? 0).trim();
-    say("and then asks: what the old message said, or, where it had none, about the call", (old.ask.message ?? "") === "" ? question.endsWith("?") : question === old.ask.message);
+    const question = withoutNotAllShown(said.slice(why?.length ?? 0));
+    const oldWords = withoutNotAllShown(old.ask.message ?? "");
+    say("and then asks: what the old message said, or, where it had none, about the call", oldWords === "" ? question.endsWith("?") : question === oldWords);
+    say("what the old question said of details that aren't shown, the new one says too", notAllShownOf(old.ask.message ?? "") === "" || notAllShownOf(said) === notAllShownOf(old.ask.message ?? ""));
     say("the old reason, if it had one, is still there and alone", now.ask.reason === old.ask.reason);
     say("what the app saves has changed", scene.state() !== before);
     say("the old yes is refused", (await codes(scene.resume(answer(old.ask, "resolved"), nothing()))).includes("not-open"));

@@ -58,7 +58,7 @@
  * one. This proves the detector can actually fail (M58's lesson — a gate
  * that cannot fail is a defect — applied to the gate itself).
  */
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 const scriptDir = import.meta.dirname;
@@ -810,6 +810,48 @@ function checkRevisionHeads(specText, tsText) {
   return { findings, version, tag, head, statusWord: statusWords.length === 1 ? statusWords[0] : null };
 }
 
+// 9. Version badges: a shields.io badge in a README that names a version of the specification says AGJSON_VERSION. A
+// badge is written by hand and no release step touches it, so it goes stale without this. Two rules, since a label can
+// be renamed: (a) by the version: any shields.io address that, decoded, holds a version in the specification's
+// pre-release form (`x.y.z-rc.n`, `x.y.z-draft.n`) has to hold the constant, whatever its label; (b) by the label: a
+// `badge/spec-<version>-` address has to hold the constant, which also covers a stable version, where (a) sees no
+// suffix. shields.io writes a hyphen inside a label as `--`. A README without such a badge is not a finding.
+const SHIELDS_ADDRESS = /https?:\/\/(?:img\.)?shields\.io\/[^\s"'<>)\]]+/g;
+const SPEC_LABEL = /\/badge\/spec-((?:[^-\s"')]|--)+)-/;
+const SPEC_PRERELEASE = /\d+\.\d+\.\d+-(?:rc|draft)\.\d+/g;
+function checkVersionBadges(readmes, version) {
+  const findings = [];
+  let badges = 0;
+  for (const { path, text } of readmes) {
+    text.split("\n").forEach((line, i) => {
+      for (const [address] of line.matchAll(SHIELDS_ADDRESS)) {
+        let decoded = address;
+        try { decoded = decodeURIComponent(address); } catch { /* an address that does not decode is read as written */ }
+        const says = new Set(decoded.replaceAll("--", "-").match(SPEC_PRERELEASE) ?? []);
+        const label = SPEC_LABEL.exec(address);
+        if (label) says.add(label[1].replaceAll("--", "-"));
+        if (says.size === 0) continue;
+        badges++;
+        for (const one of says) if (one !== version) findings.push(`  G-badge: ${path}:${i + 1} carries a badge for ${one}; AGJSON_VERSION is ${version}`);
+      }
+    });
+  }
+  return { findings, badges };
+}
+
+/** The READMEs that can carry a spec badge: the SDK's own, each package's, and the specification's where this tree holds it (the SDK mirror does not). */
+async function loadReadmes() {
+  const root = resolve(scriptDir, "..");
+  const packages = (await readdir(resolve(root, "packages"), { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const candidates = [["README.md", resolve(root, "README.md")], ...packages.map((p) => [`packages/${p}/README.md`, resolve(root, "packages", p, "README.md")]), ["protocol/README.md", resolve(root, "..", "..", "protocol", "README.md")]];
+  const readmes = [];
+  for (const [path, file] of candidates) {
+    const text = await readFile(file, "utf8").catch(() => null);
+    if (text !== null) readmes.push({ path, text });
+  }
+  return readmes;
+}
+
 async function loadRealSources() {
   const [spec, ts] = await Promise.all([
     readFile(specPath, "utf8"),
@@ -840,6 +882,15 @@ async function main() {
     `✓ SPEC ↔ agjson.ts wire types in sync (${checked.specEventTypes} AgEvent.type literal(s), ${checked.specInputKinds} AgInput.kind literal(s), ${checked.schemaUsageFields} AgUsage field(s) checked); §12 closed-set table: ${checked.tableRows} row(s) ↔ ${checked.enumSites} z.enum site(s); SPEC unions: ${checked.specUnions} bound through the table, ${checked.enumSitesPinned} of ${checked.enumSites6} z.enum site(s) pinned — check 5 keys ${checked.enumSites}, this keyer also reaches AgCitationUnit, AgCitationBounds, AgRunConfig.toolChoice and AgMcpAppViewMessage.params.mode)`,
   );
   console.log(`✓ revision heads: §15 carries one \`**${checked.revisionHead} (\` entry head; the header and §12 read ${checked.specVersion} (= AGJSON_VERSION); the status word is "${checked.statusWord}"`);
+  const readmes = await loadReadmes();
+  const badgeCheck = checkVersionBadges(readmes, checked.specVersion);
+  if (badgeCheck.findings.length > 0) {
+    console.error(`\n✖ version badge drift detected (${badgeCheck.findings.length} issue(s)):\n`);
+    for (const line of badgeCheck.findings) console.error(line);
+    console.error("\nFix: set the badge in the named README to AGJSON_VERSION (a hyphen is written `--` in a shields.io label).");
+    process.exit(1);
+  }
+  console.log(`✓ version badges: ${badgeCheck.badges} badge(s) that name a version of the specification, in ${readmes.length} README(s) say ${checked.specVersion}`);
   if (census) {
     console.log("\n§12-bound census (SPEC union → resolved location [rule] → row line(s) → compared z.enum site(s)):");
     for (const e of checked.census.receipt) console.log(`  SPEC.md:${String(e.line).padStart(4)}  ${e.location}  →  ${e.mapped}  [${e.rule}]  rows ${e.rows.join(",") || "—"}  sites ${e.sites.join(" ") || "—"}`);
@@ -1162,6 +1213,29 @@ async function main() {
     }
     console.log(`\n✓ --self-test: check 7 erratum paragraphs — ${nextRc} after an erratum paragraph stayed green; a stray paragraph before ${nextRc} produced the expected drift:`);
     for (const line of errPlant) console.log(`${line}   [stray paragraph before ${nextRc}]`);
+    // Check 9, version badges. Control: a badge for the live version, in the form shields.io writes it, stays green, and so
+    // does a README with no spec badge. Plants: a badge for another version, and a second, stale badge beside a right one.
+    const badgeFor = (v) => `  <a href="https://example.test"><img src="https://img.shields.io/badge/spec-${v.replaceAll("-", "--")}-6ee7ff"></a>`;
+    const stale = "0.0.0-rc.0";
+    if (badgeCheck.badges === 0) { console.error("\n✖ --self-test: the live tree carries no badge that names a version of the specification"); process.exit(1); }
+    const badgeControl = checkVersionBadges([{ path: "A.md", text: `# A\n${badgeFor(cur)}\n` }, { path: "B.md", text: "# B\nno badge\n" }], cur);
+    if (badgeControl.findings.length !== 0 || badgeControl.badges !== 1) { console.error("\n✖ --self-test: a badge for the live version, and a README without one, must produce no G-badge finding:"); for (const line of badgeControl.findings) console.error(line); process.exit(1); }
+    const otherLabel = `[![AgJSON spec](https://img.shields.io/badge/AgJSON%20spec-${stale.replaceAll("-", "--")}-blue.svg?style=flat)](https://example.test)`;
+    const otherForm = `<img src="https://shields.io/static/v1?label=AgJSON&message=${stale}&color=blue">`;
+    const noVersion = `[![npm](https://img.shields.io/npm/v/@example/core.svg)](https://example.test)`;
+    const badgePlants = [
+      ["a badge for another version", [{ path: "A.md", text: `# A\n${badgeFor(stale)}\n` }], ["A.md:2"]],
+      ["a stale badge beside a right one", [{ path: "A.md", text: `${badgeFor(cur)}\n` }, { path: "B.md", text: `x\ny\n${badgeFor(stale)}\n` }], ["B.md:3"]],
+      ["a stale badge under another label", [{ path: "A.md", text: `${otherLabel}\n` }], ["A.md:1"]],
+      ["a stale badge in the address form with a query", [{ path: "A.md", text: `${noVersion}\n${otherForm}\n` }], ["A.md:2"]],
+    ];
+    const noVersionRun = checkVersionBadges([{ path: "A.md", text: `${noVersion}\n` }], cur);
+    if (noVersionRun.findings.length !== 0 || noVersionRun.badges !== 0) { console.error("\n✖ --self-test: a badge that names no version of the specification must be neither a finding nor counted"); process.exit(1); }
+    for (const [name, files, at] of badgePlants) {
+      const hits = checkVersionBadges(files, cur).findings;
+      if (hits.length !== at.length || !at.every((place, i) => hits[i].includes(`G-badge: ${place} carries a badge for ${stale}`))) { console.error(`\n✖ --self-test: the check-9 plant "${name}" did not surface its finding (got: ${hits.join(" | ") || "nothing"})`); process.exit(1); }
+    }
+    console.log(`\n✓ --self-test: check 9 version badges — a badge for ${cur} and a README without one stayed green; ${badgePlants.length} plants each produced the expected G-badge finding`);
   }
 }
 

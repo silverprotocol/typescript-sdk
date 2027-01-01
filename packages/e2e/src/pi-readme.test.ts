@@ -7,8 +7,8 @@ import { readFileSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
 import { Agent, runToolCall, type AgentTool, type BeforeToolCallContext } from "@earendil-works/pi-agent-core";
 import { fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
-import { reduce, type AgEvent, type AgGiven } from "@silverprotocol/core";
-import { PI_HOST_ASK, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, createPiInput, createPiNormalizer, type PiParkedCall } from "@silverprotocol/pi";
+import { NOT_ALL_SHOWN, openCalls, reduce, type AgEvent, type AgGiven } from "@silverprotocol/core";
+import { PI_HOST_ASK, PI_HOST_CANCELLED, PI_HOST_CLIENT_CALL, PI_HOST_ERROR, PI_HOST_INPUT_REPORT, createPiInput, createPiNormalizer, type PiParkedCall } from "@silverprotocol/pi";
 import { describe, expect, it } from "vitest";
 
 const readme = readFileSync(new URL("../../pi/README.md", import.meta.url), "utf8");
@@ -27,7 +27,7 @@ const pay = (to: string, id = "c1") => fauxToolCall("pay", { to }, { id });
 const reply = (...calls: ReturnType<typeof pay>[]): Reply => fauxAssistantMessage(calls, { stopReason: "toolUse" });
 const calls = (...to: string[]): Reply => reply(...to.map((name) => pay(name)));
 
-function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) {
+function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}, onClient = false) {
   const fake = fauxProvider({ api: "faux" });
   fake.setResponses(replies);
   const paid: string[] = [];
@@ -41,7 +41,7 @@ function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) 
   const push = (e: unknown, signal?: AbortSignal): void => send(pi.push(e, signal));
   const startRun = (): void => void (pi = createPiNormalizer({ invokeId: `run${++runs}`, threadId: "T" }));
   const finishRun = (): void => send(pi.flush());
-  const { asked, track, stopAll, answer, saved, load, askAgain } = new Function("agent", "push", "runToolCall", "PI_HOST_ASK", "createPiInput", "startRun", "finishRun", `${example("agent.beforeToolCall = ")}\nreturn { asked, track, stopAll, answer, saved: () => ({ pause, given }), load: (s) => ({ pause, given } = s), askAgain: async (key, save) => {${example("input.askAgain(")}} };`)(agent, push, runToolCall, PI_HOST_ASK, createPiInput, startRun, finishRun) as Printed;
+  const { asked, track, stopAll, answer, saved, load, askAgain } = new Function("agent", "push", "runToolCall", "PI_HOST_ASK", "PI_HOST_CANCELLED", "PI_HOST_CLIENT_CALL", "createPiInput", "startRun", "finishRun", `${example("const asked = new Map")}\n${onClient ? example("PI_HOST_CLIENT_CALL") : ""}\nreturn { asked, track, stopAll, answer, saved: () => ({ pause, given }), load: (s) => ({ pause, given } = s), askAgain: async (key, save) => {${example("input.askAgain(")}} };`)(agent, push, runToolCall, PI_HOST_ASK, PI_HOST_CANCELLED, PI_HOST_CLIENT_CALL, createPiInput, startRun, finishRun) as Printed;
   agent.subscribe(push);
   const run = async (input: Parameters<Agent["prompt"]>[0] & {}): Promise<void> => {
     startRun();
@@ -51,7 +51,7 @@ function app(replies: (Reply | (() => Reply))[], more: Partial<AgentTool> = {}) 
   const say = (askId: string, status = "resolved", more: object = {}): Promise<{ refused: string } | undefined> => answer({ answers: [{ askId, status, ...more }] });
   const asks = (): string[] => out.flatMap((e) => (e.type === "hitl.ask" ? [String(e["askId"])] : []));
   const message = (): unknown => out.flatMap((e) => (e.type === "hitl.ask" ? [e["message"]] : []))[0];
-  return { agent, asked, stopAll, say, saved, load, askAgain, run, paid, got, message, asks, results: () => reduce(out).result.messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? [`${b.toolCallId} ${b.outcome}`] : []))), ends: () => reduce(out).result.turns.map((t) => t.outcome?.type), stored: () => reduce(out).result.turns.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : [])) };
+  return { agent, answer, waits: () => openCalls(reduce(out).result).map((one) => one.toolCallId), asked, stopAll, say, saved, load, askAgain, run, paid, got, message, asks, results: () => reduce(out).result.messages.flatMap((m) => m.content.flatMap((b) => (b.type === "tool-result" ? [`${b.toolCallId} ${b.outcome}`] : []))), ends: () => reduce(out).result.turns.map((t) => t.outcome?.type), aborts: () => out.flatMap((e) => (e.type === "turn.abort" ? [e.reason] : [])), stored: () => reduce(out).result.turns.flatMap((t) => (t.outcome?.type === "paused" ? t.outcome.asks : [])) };
 }
 
 describe("the approval example in the Pi README, when several calls wait", () => {
@@ -120,6 +120,7 @@ describe("the approval example in the Pi README, when several calls wait", () =>
     for (const askId of a.asks()) await a.say(askId);
     expect(a.paid).toEqual(["Ann"]); // it had started; the second one hadn't
     expect(requests).toBe(0);
+    expect(a.aborts()).toEqual(["cancelled"]); // not "stream-truncated", which clients show as broken off
   });
 
   it("keeps what a stopped call did: the model reads it when the person writes on, and the clients see it at once", async () => {
@@ -137,6 +138,39 @@ describe("the approval example in the Pi README, when several calls wait", () =>
     expect(JSON.stringify(read)).not.toContain("Waiting for approval"); // or the model could ask for Ann's again
     expect(a.results()).toEqual(["a ok", "b error"]);
     expect(a.paid).toEqual(["Ann"]);
+  });
+});
+
+describe("the example for a tool that the client runs in the Pi README", () => {
+  const pick = (id: string) => fauxToolCall("pick_file", { to: "file" }, { id });
+  const content = [{ type: "text" as const, text: "picked" }];
+  const both = () => app([reply(pick("f"), pay("Ann", "a")), fauxAssistantMessage("done")], {}, true);
+
+  it("the client's call waits beside a question, and the run goes on once both are settled", async () => {
+    const a = both();
+    a.agent.state.tools = [...a.agent.state.tools, { ...a.agent.state.tools[0]!, name: "pick_file" }];
+    await a.run("go");
+    expect([a.asks().length, a.waits(), a.ends()]).toEqual([1, ["f"], ["paused"]]);
+    expect(await a.say(a.asks()[0]!)).toBeUndefined();
+    expect([a.paid, a.ends()]).toEqual([[], ["paused"]]);
+    expect(await a.answer({ results: [{ toolCallId: "a", content }] })).toEqual({ refused: "not-open" }); // the person decides on that one
+    expect(await a.answer({ results: [{ toolCallId: "f", content }] })).toBeUndefined();
+    expect([a.paid, a.results(), a.waits(), a.ends()]).toEqual([["Ann"], ["f ok", "a ok"], [], ["paused", "success"]]);
+    expect(JSON.stringify(a.agent.state.messages)).toContain("picked");
+    expect(JSON.stringify(a.agent.state.messages)).not.toContain("The client runs this tool");
+  });
+
+  it("the same on a new server that loads what is stored as JSON; a yes for the call runs nothing", async () => {
+    const [first, second] = [both(), app([fauxAssistantMessage("done")], {}, true)];
+    first.agent.state.tools = [...first.agent.state.tools, { ...first.agent.state.tools[0]!, name: "pick_file" }];
+    await first.run("go");
+    const { pause, given } = JSON.parse(JSON.stringify(first.saved())) as Saved;
+    second.load({ pause, given });
+    second.agent.state.messages = JSON.parse(JSON.stringify(first.agent.state.messages)) as Agent["state"]["messages"];
+    expect(await second.say(pause[0]!.ask.askId)).toMatchObject({ refused: expect.any(String) });
+    await second.say(first.asks()[0]!, "declined");
+    await second.answer({ results: [{ toolCallId: "f", content: [], outcome: "denied" }] });
+    expect([second.paid, second.results()]).toEqual([[], ["f denied", "a denied"]]);
   });
 });
 
@@ -265,7 +299,8 @@ describe("the approval example in the Pi README, when the tool gets other argume
     prepareArguments: (args) => { const { name, ...rest } = args as { name: string }; return { to: name, ...rest }; },
   };
   const asText = (): Reply => fauxAssistantMessage([fauxToolCall("pay", written, { id: "c1" })], { stopReason: "toolUse" });
-  const shown = 'Run pay with {"to":"Ann","amount":5}?';
+  // The card has the model's own arguments, so the question says that there are others.
+  const shown = `Run pay with {"to":"Ann","amount":5}?\n${NOT_ALL_SHOWN}`;
 
   it("shows the person what a parked call gives the tool", async () => {
     const a = app([asText(), fauxAssistantMessage("done")], tool);
@@ -274,6 +309,29 @@ describe("the approval example in the Pi README, when the tool gets other argume
     expect(a.saved().pause.map((call) => call.toolCall.arguments)).toEqual([written]);
     await a.say(a.asks()[0]!);
     expect(a.got).toEqual([{ to: "Ann", amount: 5 }]);
+  });
+
+  it("runs nothing but what the person approved", async () => {
+    const refused = "This call was not run: its arguments are not the ones that were approved.";
+    // The tool's preparation gives something else the second time.
+    let times = 0;
+    const other = app([asText(), fauxAssistantMessage("done")], { ...tool, prepareArguments: (args) => ({ ...(tool.prepareArguments!(args) as object), ...(++times > 1 ? { amount: 100 } : {}) }) });
+    await other.run("go");
+    await other.say(other.asks()[0]!);
+    // The hook changes the arguments before it asks, and the call is saved as Pi gave it.
+    const lost = app([asText(), fauxAssistantMessage("done")], tool);
+    const hook = lost.agent.beforeToolCall!;
+    lost.agent.beforeToolCall = async (context: BeforeToolCallContext, signal) => {
+      (context.args as { amount: number }).amount = 100;
+      return hook(context, signal);
+    };
+    await lost.run("go");
+    expect(lost.message()).toContain('"amount":100');
+    await lost.say(lost.asks()[0]!);
+    for (const a of [other, lost]) {
+      expect([a.got, a.results(), a.ends()]).toEqual([[], ["c1 error"], ["paused", "success"]]);
+      expect(JSON.stringify(a.agent.state.messages)).toContain(refused);
+    }
   });
 
   it("runs the hook's own arguments, with its changes, when the hook does not park", async () => {
@@ -421,5 +479,25 @@ describe("the step limit example in the Pi README", () => {
 
   it("says nothing when the model finishes in time", async () => {
     expect(await limited(19)).toEqual({ requests: 20, ends: [{ type: "success" }] });
+  });
+});
+
+describe("the README's way back to Pi for the thinking of a model behind OpenAI's Responses API", () => {
+  const { thinkingSignature } = new Function(`${example("function thinkingSignature(")}\nreturn { thinkingSignature };`)() as { thinkingSignature: (block: unknown) => string | undefined };
+  const item = { type: "reasoning", id: "rs_1", summary: [{ type: "summary_text", text: "I add." }], encrypted_content: "sealed" };
+  const back = (signature: string, thinking = "I add.", api = "openai-responses"): string | undefined => {
+    const n = createPiNormalizer({ invokeId: "i" });
+    const message = { ...fauxAssistantMessage([{ type: "thinking", thinking, thinkingSignature: signature }]), api };
+    const events = [{ type: "agent_start" }, { type: "turn_start" }, { type: "message_end", message }, { type: "agent_end", messages: [message] }].flatMap((e) => n.push(e)).concat(n.flush());
+    return thinkingSignature(JSON.parse(JSON.stringify(reduce(events).result.messages[0]!.content[0]))); // as stored
+  };
+  it("makes the item again from its parts, and takes a whole one as it is", () => {
+    expect(JSON.parse(back(JSON.stringify(item))!)).toEqual(item);
+    const whole = JSON.stringify({ ...item, encrypted_content: null });
+    expect(back(whole)).toBe(whole);
+    expect(thinkingSignature({ type: "reasoning", text: "I add.", providerMetadata: { thinkingSignature: JSON.stringify(item) }, opaque: { kind: "encrypted", value: "sealed" } })).toBe(JSON.stringify(item)); // of an earlier version
+  });
+  it("gives another provider's signature as it is", () => {
+    expect(back("SIG", "hm", "anthropic-messages")).toBe("SIG");
   });
 });

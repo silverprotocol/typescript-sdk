@@ -116,10 +116,10 @@ describe("what a client gets from the share_file tool", () => {
     expect((result["_meta"] as Record<string, unknown>)["anthropic/resourceLinks"]).toEqual([{ uri: url, name: "report.pdf", mimeType: "application/pdf" }]);
   }, 60_000);
 
-  it("vercel-ai: the tool's object in structuredContent, and as JSON text", async () => {
+  it("vercel-ai: the tool's object as one data block", async () => {
     const { url, blocks, result } = await run("vercel-ai");
-    expect(result["structuredContent"]).toEqual(link(url));
-    expect(blocks).toEqual([{ type: "text", text: JSON.stringify(link(url)) }]);
+    expect(blocks).toEqual([{ type: "data", name: "share_file", data: link(url) }]);
+    expect(result["structuredContent"]).toBeUndefined();
   }, 60_000);
 
   it.each(["openai-agents", "pi"])("%s: only a line of text", async (framework) => {

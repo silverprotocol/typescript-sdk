@@ -174,21 +174,21 @@ describe("the approval example in the ADK README", () => {
 describe("the first example in the ADK README", () => {
   const first = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").find((code) => code.includes("runner.runAsync("));
   /** The example as printed, but for its model, which is scripted. */
-  const run = async (model: BaseLlm): Promise<{ closes: string[]; error?: unknown }> => {
+  const run = async (model: BaseLlm, input: { inputId?: string } = { inputId: "i1" }): Promise<{ closes: string[]; inputIds: unknown[]; error?: unknown }> => {
     if (first === undefined) throw new Error("no example runs an agent");
     const agEvents: AgEvent[] = [];
     const body = stripTypeScriptTypes(first)
       .replace(/^import .*$/gm, "")
       .replace('model: "gemini-3.8-flash"', "model")
-      .replace("const agEvents = [];", "");
+      .replace(/const agEvents\s*= \[\];/, "");
     expect(body).toContain("model,");
     // eslint-disable-next-line @typescript-eslint/no-implied-eval
-    const example = new Function("LlmAgent", "InMemoryRunner", "createAdkNormalizer", "model", "agEvents", `return (async () => {${body}})();`) as (...given: unknown[]) => Promise<void>;
-    const error = await example(LlmAgent, InMemoryRunner, createAdkNormalizer, model, agEvents).then(
+    const example = new Function("LlmAgent", "InMemoryRunner", "createAdkNormalizer", "model", "agEvents", "input", `return (async () => {${body}})();`) as (...given: unknown[]) => Promise<void>;
+    const error = await example(LlmAgent, InMemoryRunner, createAdkNormalizer, model, agEvents, input).then(
       () => undefined,
       (e: unknown) => e,
     );
-    return { closes: agEvents.flatMap((e) => (e.type === "turn.done" ? [AgOutcome.parse(e.outcome).type] : e.type === "turn.abort" || e.type === "turn.error" ? [e.type] : [])), ...(error !== undefined ? { error } : {}) };
+    return { closes: agEvents.flatMap((e) => (e.type === "turn.done" ? [AgOutcome.parse(e.outcome).type] : e.type === "turn.abort" || e.type === "turn.error" ? [e.type] : [])), inputIds: agEvents.flatMap((e) => (e.type === "turn.start" ? [e.inputIds] : [])), ...(error !== undefined ? { error } : {}) };
   };
   class Replies extends BaseLlm {
     constructor(private readonly reply: () => LlmResponse) {
@@ -203,13 +203,45 @@ describe("the first example in the ADK README", () => {
   }
 
   it("closes a run that returned as a success, also one whose answer has no finish reason", async () => {
-    expect(await run(new Replies(() => ({ content: { role: "model", parts: [{ text: "Hi." }] } })))).toEqual({ closes: ["success"] });
+    expect(await run(new Replies(() => ({ content: { role: "model", parts: [{ text: "Hi." }] } })))).toEqual({ closes: ["success"], inputIds: [["i1"]] });
   });
 
   it("closes a run that threw, and not as a success", async () => {
     const { closes } = await run(new Replies(() => { throw new Error("the model failed"); }));
     expect(closes).toHaveLength(1);
     expect(closes).not.toContain("success");
+  });
+
+  it("puts an id of its own on the turn when the input has none", async () => {
+    const { inputIds } = await run(new Replies(() => ({ content: { role: "model", parts: [{ text: "Hi." }] } })), {});
+    expect(inputIds).toEqual([[expect.stringMatching(/^[0-9a-f-]{36}$/)]]);
+  });
+});
+
+describe("the README's tool that saves a file", () => {
+  it("gives the client a link to it, and the server can load the file", async () => {
+    const code = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1] ?? "").filter((one) => one.includes("saveArtifact("));
+    expect(code).toHaveLength(1);
+    const z = { object: () => ({ type: Type.OBJECT, properties: { text: { type: Type.STRING } } }), string: () => undefined };
+    // eslint-disable-next-line @typescript-eslint/no-implied-eval
+    const tool = new Function("FunctionTool", "z", `${stripTypeScriptTypes(code[0] ?? "").replace(/^import .*$/gm, "")}\nreturn makeReport;`)(FunctionTool, z) as FunctionTool;
+    class Scripted extends BaseLlm {
+      private calls = 0;
+      async *generateContentAsync(): AsyncGenerator<LlmResponse, void> {
+        yield { content: { role: "model", parts: this.calls++ === 0 ? [{ functionCall: { id: "c1", name: "make_report", args: { text: "Hi." } } }] : [{ text: "Done." }] } };
+      }
+      async connect(): Promise<never> {
+        throw new Error("not live");
+      }
+    }
+    const runner = new InMemoryRunner({ agent: new LlmAgent({ name: "a", model: new Scripted({ model: "scripted" }), tools: [tool] }) });
+    const { id: sessionId } = await runner.sessionService.createSession({ appName: runner.appName, userId: "u" });
+    const n = createAdkNormalizer({ hostCompletion: true });
+    const out: AgEvent[] = [];
+    for await (const native of runner.runAsync({ userId: "u", sessionId, newMessage: text("Go.") })) out.push(...n.push(native));
+    expect(out.find((e) => e.type === "tool.done")).toMatchObject({ outcome: "ok", content: [{ type: "text", text: "Saved report.txt." }, { type: "resource-link", uri: `https://app.example/conversations/${sessionId}/files/report.txt?version=0`, name: "report.txt" }] });
+    const file = await runner.artifactService?.loadArtifact({ appName: runner.appName, userId: "u", sessionId, filename: "report.txt", version: 0 });
+    expect(Buffer.from(file?.inlineData?.data ?? "", "base64").toString()).toBe("Hi.");
   });
 });
 

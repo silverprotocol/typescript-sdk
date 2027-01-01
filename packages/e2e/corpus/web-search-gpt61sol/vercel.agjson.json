@@ -42,137 +42,137 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "ws_06215cb3161172da006af15251c86c87d2a386b1187d927a5b",
     "outcome": "ok",
-    "structuredContent": {
-      "action": {
-        "type": "search",
-        "query": "site.bluejs.org release schedule Active LTS November 2026 Blue.js",
-        "queries": [
-          "site.bluejs.org release schedule Active LTS November 2026 Blue.js"
-        ]
-      },
-      "sources": [
-        {
-          "type": "url",
-          "url": "https://releases.example/schedule"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-1"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-2"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-3"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-4"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-5"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-6"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-7"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-8"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-9"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-10"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-11"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-12"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-13"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-14"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-15"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-16"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-17"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-18"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-19"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-20"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-21"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-22"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-23"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-24"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-25"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-26"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-27"
-        },
-        {
-          "type": "url",
-          "url": "https://pages.example/made-up-page-28"
-        }
-      ]
-    },
     "content": [
       {
-        "type": "text",
-        "text": "{\"action\":{\"type\":\"search\",\"query\":\"site.bluejs.org release schedule Active LTS November 2026 Blue.js\",\"queries\":[\"site.bluejs.org release schedule Active LTS November 2026 Blue.js\"]},\"sources\":[{\"type\":\"url\",\"url\":\"https://releases.example/schedule\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-1\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-2\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-3\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-4\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-5\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-6\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-7\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-8\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-9\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-10\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-11\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-12\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-13\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-14\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-15\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-16\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-17\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-18\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-19\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-20\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-21\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-22\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-23\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-24\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-25\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-26\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-27\"},{\"type\":\"url\",\"url\":\"https://pages.example/made-up-page-28\"}]}"
+        "type": "data",
+        "name": "web_search",
+        "data": {
+          "action": {
+            "type": "search",
+            "query": "site.bluejs.org release schedule Active LTS November 2026 Blue.js",
+            "queries": [
+              "site.bluejs.org release schedule Active LTS November 2026 Blue.js"
+            ]
+          },
+          "sources": [
+            {
+              "type": "url",
+              "url": "https://releases.example/schedule"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-1"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-2"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-3"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-4"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-5"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-6"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-7"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-8"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-9"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-10"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-11"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-12"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-13"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-14"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-15"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-16"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-17"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-18"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-19"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-20"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-21"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-22"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-23"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-24"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-25"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-26"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-27"
+            },
+            {
+              "type": "url",
+              "url": "https://pages.example/made-up-page-28"
+            }
+          ]
+        }
       }
     ]
   },
@@ -459,16 +459,16 @@
     "turnId": "turn_vercel_1",
     "toolCallId": "ws_06215cb3161172da006af1525408d087d29629bcfd603183a2",
     "outcome": "ok",
-    "structuredContent": {
-      "action": {
-        "type": "openPage",
-        "url": "https://releases.example/schedule"
-      }
-    },
     "content": [
       {
-        "type": "text",
-        "text": "{\"action\":{\"type\":\"openPage\",\"url\":\"https://releases.example/schedule\"}}"
+        "type": "data",
+        "name": "web_search",
+        "data": {
+          "action": {
+            "type": "openPage",
+            "url": "https://releases.example/schedule"
+          }
+        }
       }
     ]
   },

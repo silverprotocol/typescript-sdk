@@ -85,6 +85,12 @@ const INCOMPLETE = { path: [], code: "incomplete" };
 
 describe("a user's message", () => {
   const PNG = "iVBORw0KGgo=";
+  it("sound is named for what it is, as an audio block and as a file", () => {
+    const source = { type: "base64" as const, mediaType: "audio/wav", data: "AAAA" };
+    const { native, notApplied } = input.messages([user({ type: "text", text: "Hear" }, { type: "audio", source }, { type: "file", source }, { type: "code", language: "a", code: "b" })]);
+    expect(native).toMatchObject([{ content: [{ type: "input_text", text: "Hear" }] }]);
+    expect(notApplied.map(({ path, reason }) => [path.at(-1), reason])).toEqual([[1, "Sound and film are not handed on."], [2, "Sound and film are not handed on."], [3, "A user's message can't have this kind of block."]]);
+  });
   it("reaches the model as its text and its files", async () => {
     const { model: m, read } = model(says("ok"));
     const { native, notApplied } = input.messages([user({ type: "text", text: "Look" }, { type: "image", source: { type: "base64", mediaType: "image/png", data: PNG } }, { type: "file", filename: "a.pdf", source: { type: "base64", mediaType: "application/pdf", data: "JVBERi0=" } })]);
@@ -662,10 +668,10 @@ describe("a tool whose arguments a person may change", () => {
 });
 
 describe("a tool that the client runs", () => {
-  function picker(needsApproval = true) {
+  function picker(needsApproval = true, options?: { asksPerson: boolean }) {
     let ran = 0;
     const m = model([{ ...calls("p")[0]!, name: "pick" }], says("done"));
-    const pick = clientTool(tool({ name: "pick", description: "d", parameters: z.object({}), needsApproval, execute: () => ((ran += 1), Promise.resolve("never")) }));
+    const pick = clientTool(tool({ name: "pick", description: "d", parameters: z.object({}), needsApproval, execute: () => ((ran += 1), Promise.resolve("never")) }), options);
     return { agent: new Agent({ name: "A", model: m.model, tools: [pick] }), read: m.read, ran: () => ran };
   }
   const result = (more: object) => [{ forInputId: "in1", results: [{ toolCallId: "p", content: [], ...more }] }];
@@ -715,6 +721,80 @@ describe("a tool that the client runs", () => {
     const second = await drive(agent, native, "i2", report);
     expect(second.events.find((e) => e.type === "tool.done")).toMatchObject({ outcome: "denied" });
     expect(JSON.stringify(read.at(-1))).toContain("Monday");
+  });
+
+  describe("a reply to one that asks the person is its result", () => {
+    const asker = () => picker(true, { asksPerson: true });
+    const answer = (more: object = {}) => ({ askId: "approval_p", status: "resolved", reply: "Turin", ...more });
+    const open = { inputIds: ["in1"], started: [] };
+
+    it.each([["a text", "Turin", "Turin"], ["an object", { city: "Turin" }, '{\\"city\\":\\"Turin\\"}'], ["an empty text", "", '"text":""']] as const)("%s: the model reads it, also after a restart, and the tool's own code never runs", async (_, reply, seen) => {
+      const { agent, read, ran } = asker();
+      const { stream } = await drive(agent, "x", "i1");
+      const state = await RunState.fromString(agent, stream.state.toString());
+      const { native, notApplied, report } = input.answers(state, [{ forInputId: "in1", answers: [answer({ reply })] }], open);
+      expect([notApplied, report]).toEqual([[], []]);
+      const { events } = await drive(agent, native, "i2");
+      expect(events.filter((e) => e.type === "tool.done")).toMatchObject([{ toolCallId: "p", outcome: "ok" }]);
+      expect(JSON.stringify(read.at(-1))).toContain(seen);
+      expect(ran()).toBe(0);
+    });
+
+    it("the app's own question goes out alone if it comes before the SDK's request and has its id", async () => {
+      const { agent } = asker();
+      const stream = await run(agent, "x", { stream: true });
+      const n = createOpenaiNormalizer({ invokeId: "i1", hostCompletion: true });
+      const events: AgEvent[] = [];
+      for await (const native of stream) {
+        if (native.type === "run_item_stream_event" && native.name === "tool_approval_requested")
+          for (const { ask, runBy } of input.openAsks(stream.state)) if (runBy === "client") events.push(...n.push({ type: OPENAI_HOST_ASK, ask: { ...ask, kind: "text", message: "Which city?" } }));
+        events.push(...n.push(native));
+      }
+      events.push(...n.flush());
+      const asks = events.flatMap((e) => (e.type === "hitl.ask" ? [e] : []));
+      expect(asks).toMatchObject([{ kind: "text", message: "Which city?", toolCallId: "p" }]);
+      expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "paused", asks: [{ kind: "text", message: "Which city?" }] } });
+      expect(input.check(stream.state, [{ forInputId: "in1", answers: [answer({ askId: asks[0]?.askId })] }], open)).toMatchObject({ refused: [], missing: [] });
+    });
+
+    it("of any other tool that the client runs it is refused: the client can have meant changed arguments", async () => {
+      for (const options of [undefined, { asksPerson: false }]) {
+        const { agent, read } = picker(true, options);
+        const { stream } = await drive(agent, "x", "i1");
+        for (const reply of [{ day: "Friday" }, "Turin"]) expect(refusal(() => input.answers(stream.state, [{ forInputId: "in1", answers: [answer({ reply })] }], open))).toContainEqual({ path: [0, "answers", 0, "status"], code: "reply-not-applicable" });
+        expect(read).toHaveLength(1);
+      }
+    });
+
+    it("what can't be taken is named at its place in what was given", async () => {
+      const { agent } = asker();
+      const { stream } = await drive(agent, "x", "i1");
+      const check = (...inputs: object[]) => input.check(stream.state, inputs.map((one) => ({ forInputId: "in1", ...one })) as never, open);
+      const other = { askId: "nobody", status: "resolved" };
+      expect(check({ answers: [other, answer({ reason: "why" }), other] })).toMatchObject({ refused: [{ path: [0, "answers", 0, "askId"] }, { path: [0, "answers", 2, "askId"] }], notApplied: [{ path: [0, "answers", 1, "reason"] }], missing: [] });
+      expect(check({ answers: [answer(), answer()] }).refused).toEqual([{ path: [0, "answers", 1, "askId"], code: "twice" }]);
+      expect(check({ results: [{ toolCallId: "p", content: TEXT }] }, { answers: [other, answer()] }).refused).toMatchObject([{ path: [1, "answers", 0, "askId"] }, { path: [1, "answers", 1, "askId"], code: "twice" }]);
+      // As the client guide builds an answer: with members that hold nothing, or what the question had given.
+      for (const more of [{ token: undefined, requestState: undefined, reason: undefined, grantModeId: undefined }, { token: "t" }, { requestState: "s" }]) expect(check({ answers: [answer(more)] })).toMatchObject({ refused: [], notApplied: [], missing: [] });
+      expect(check({ answers: [answer({ later: 1 })] })).toMatchObject({ refused: [], notApplied: [{ path: [0, "answers", 0, "later"] }], missing: [] });
+      // A yes without one is no result, and a chosen rule for later calls has no place here.
+      for (const more of [{ reply: undefined }, { grantModeId: "always" }]) expect(check({ answers: [answer(more)] }).refused).not.toEqual([]);
+    });
+
+    it("the same with modes for a yes, and on a call that the client doesn't run a reply is refused as before", async () => {
+      const { agent } = asker();
+      const { stream } = await drive(agent, "x", "i1");
+      expect(shortIds({ grantModes: true }).check(stream.state, [{ forInputId: "in1", answers: [answer()] }], open)).toMatchObject({ refused: [], missing: [] });
+      const own = new Agent({ name: "A", model: model([{ ...calls("p")[0]!, name: "pick" }]).model, tools: [tool({ name: "pick", description: "d", parameters: z.object({}), needsApproval: true, execute: () => Promise.resolve("R") })] });
+      const { stream: other } = await drive(own, "x", "i1");
+      expect(input.check(other.state, [{ forInputId: "in1", answers: [answer()] }], open).refused).toEqual([{ path: [0, "answers", 0, "reply"], code: "edit-not-applicable" }]);
+    });
+
+    it("without the ids of the paused inputs it counts for nothing", async () => {
+      const { agent } = asker();
+      const { stream } = await drive(agent, "x", "i1");
+      expect(input.check(stream.state, [{ forInputId: "in1", answers: [answer()] }], { started: [] } as never)).toMatchObject({ refused: [{ code: "not-open" }], missing: [{ ask: { toolCallId: "p" } }] });
+    });
   });
 
   it("made without `needsApproval`, it never runs, and the run fails", async () => {
@@ -841,6 +921,7 @@ describe("the settings of an input", () => {
     expect(set({ mode: "enabled", effort: "high" })).toEqual([{ effort: "high" }, []]);
     expect(set({ mode: "enabled" })).toEqual([undefined, [["reasoning", "The SDK turns thinking on by an effort only: name one."]]]);
     expect(set({ mode: "enabled", effort: "low", budgetTokens: 5 })).toEqual([{ effort: "low" }, [["budgetTokens", "The SDK has no such setting."]]]);
+    expect(set({ mode: "enabled", effort: "low", summary: "auto" })).toEqual([{ effort: "low" }, [["summary", "AgJSON has no such setting."]]]);
     expect(createOpenaiInput({ efforts: ["low"] }).settings({ reasoning: { mode: "disabled" } })).toEqual({ native: {}, notApplied: [{ path: ["run", "reasoning"], reason: CLOSED }], report: [] });
   });
 

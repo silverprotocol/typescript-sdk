@@ -51,8 +51,13 @@ describe.each(packages)("the changes to a mapping that $name lists", ({ folder, 
       events.push(...normalizer.flush());
     }).not.toThrow();
     const [before, after] = [list(one["before"]).filter(isObject), list(one["after"]).filter(isObject)];
-    // This version gives the later events,
-    for (const event of after) expect(often(events, event), canonical(event)).toBeGreaterThan(0);
+    // This version gives the later events, in the order of the list and as often as it holds them,
+    let from = 0;
+    for (const event of after) {
+      const at = events.findIndex((one, index) => index >= from && canonical(one) === canonical(event));
+      expect(at, canonical(event)).toBeGreaterThanOrEqual(0);
+      from = at + 1;
+    }
     // and not all of the earlier ones as often as before;
     if (before.length > 0) expect(before.every((event) => often(events, event) >= often(before, event))).toBe(false);
     // the two lists are not the same;

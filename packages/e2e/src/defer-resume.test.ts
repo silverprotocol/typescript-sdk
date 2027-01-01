@@ -47,14 +47,14 @@ interface Pair {
   fw: "claude" | "openai";
   threadId?: string;
   outcome?: "ok" | "denied";
-  resumeTurnId?: (callId: string) => string;
+  resumeTurnId?: string;
 }
 const PAIRS: Pair[] = [
   { leg: "pair-claude allow", first: "defer-tool-sonnet5", resume: "defer-tool-sonnet5-resume-allow", fw: "claude", threadId: "th-defer", outcome: "ok" },
   { leg: "pair-claude deny", first: "defer-tool-sonnet5", resume: "defer-tool-sonnet5-resume-deny", fw: "claude", threadId: "th-defer", outcome: "denied" },
-  { leg: "pair-openai approve", first: "approval-tool-gpt6sol", resume: "approval-tool-gpt6sol-resume-approve", fw: "openai", resumeTurnId: (id) => `turn_resume_openai_${id}` },
+  { leg: "pair-openai approve", first: "approval-tool-gpt6sol", resume: "approval-tool-gpt6sol-resume-approve", fw: "openai", resumeTurnId: "turn_openai_c59e00aa7" },
   // agents-core 0.18.0 carries no structural rejection signal, so no outcome is pinned on reject.
-  { leg: "pair-openai reject", first: "approval-tool-gpt6sol", resume: "approval-tool-gpt6sol-resume-reject", fw: "openai", resumeTurnId: (id) => `turn_resume_openai_${id}` },
+  { leg: "pair-openai reject", first: "approval-tool-gpt6sol", resume: "approval-tool-gpt6sol-resume-reject", fw: "openai", resumeTurnId: "turn_openai_c59e00aa7" },
 ];
 
 describe("§10 item 47: a cross-invoke tool result folds as its own role:'tool' message of the resuming invoke (c20)", () => {
@@ -86,7 +86,7 @@ describe("§10 item 47: a cross-invoke tool result folds as its own role:'tool' 
       // It names a turn this invoke opened, new to the fold, and its own new message.
       expect(turnStarts(resume).has(done["turnId"] as string)).toBe(true);
       expect(turnStarts(first).has(done["turnId"] as string)).toBe(false);
-      if (p.resumeTurnId !== undefined) expect(done["turnId"]).toBe(p.resumeTurnId(id));
+      if (p.resumeTurnId !== undefined) expect(done["turnId"]).toBe(p.resumeTurnId);
       // The OpenAI SDK can use a call's id again in a later run, so there the turn's id stands in front (§5.0 INV-XINV).
       expect(done["messageId"]).toBe(p.fw === "openai" ? `${done["turnId"]}:${id}:result` : `${id}:result`);
       expect(messageIds(first).has(done["messageId"] as string)).toBe(false);

@@ -55,9 +55,9 @@ const vercelPriorResult = (callId: string): JsonValue[] => [
   { type: "finish", finishReason: "stop", totalUsage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 } },
 ];
 
-const CASES: Array<{ name: string; natives: JsonValue[]; callIds: string[]; byTurn?: (invokeId: string, call: string) => string; make: (invokeId: string) => Push }> = [
+const CASES: Array<{ name: string; natives: JsonValue[]; callIds: string[]; byTurn?: (invokeId: string) => string; make: (invokeId: string) => Push }> = [
   { name: "claude-agent-sdk, a tool result (echo-opus55)", natives: corpus("echo-opus55/claude.native.json"), callIds: ["toolu_01MBrN8cZ6uBvsWWG8XJ16Yt"], make: (i) => createClaudeNormalizer({ invokeId: i }) as unknown as Push },
-  { name: "openai-agents, a resumed approval's leading result (approval-tool-gpt6sol-resume-approve)", natives: corpus("approval-tool-gpt6sol-resume-approve/openai.native.json"), callIds: ["call_xqZZcXHOAmS73QrOGrXeJfON"], byTurn: (i, call) => `turn_resume_${i}_${call}`, make: (i) => createOpenaiNormalizer({ invokeId: i }) as unknown as Push },
+  { name: "openai-agents, a resumed approval's leading result (approval-tool-gpt6sol-resume-approve)", natives: corpus("approval-tool-gpt6sol-resume-approve/openai.native.json"), callIds: ["call_xqZZcXHOAmS73QrOGrXeJfON"], byTurn: (i) => `turn_${i}_c59e00aa7`, make: (i) => createOpenaiNormalizer({ invokeId: i }) as unknown as Push },
   { name: "vercel-ai, a prior call's result", natives: vercelPriorResult("call_prior1"), callIds: ["call_prior1"], byTurn: (i) => `turn_${i}_1`, make: (i) => createVercelNormalizer({ invokeId: i }) as unknown as Push },
 ];
 
@@ -76,7 +76,7 @@ describe("ids a facet mints across two invokes of one fold", () => {
         expect(s).toEqual([]);
         const r = fold(a, b);
         expect(r.needsResync).toBe(false);
-        expect(r.result().messages.filter((m) => m.role === "tool").map((m) => m.id)).toEqual(["inv-a", "inv-b"].map((i) => `${c.byTurn?.(i, c.callIds[0]!)}:${c.callIds[0]}:result`));
+        expect(r.result().messages.filter((m) => m.role === "tool").map((m) => m.id)).toEqual(["inv-a", "inv-b"].map((i) => `${c.byTurn?.(i)}:${c.callIds[0]}:result`));
         return;
       }
       expect(s.length).toBeGreaterThan(0);

@@ -5,6 +5,7 @@ import { createAdkNormalizer } from "@silverprotocol/google-adk";
 import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
 import { createPiNormalizer } from "@silverprotocol/pi";
 import { createVercelNormalizer } from "@silverprotocol/vercel-ai";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 type Raw = Record<string, unknown>;
@@ -108,6 +109,124 @@ describe("a call that the framework leaves to the app", () => {
     expect(of(later, "tool.done").map((one) => one["executedInput"])).toEqual([{ a: 2 }]);
     const same = drive(createVercelNormalizer({ invokeId: "i" }) as Normalizer, [...vercelStep, vercelCall("c1"), { ...result, input: { a: 1 } }, ...vercelEnd]);
     expect(of(same, "tool.done").map((one) => "executedInput" in one)).toEqual([false]);
+  });
+});
+
+describe("the arguments that a call ran with", () => {
+  const PLANTED = { planted: "RAN-WITH" };
+  const holders = (events: readonly Raw[]): Raw[] => of(events, "tool.done").filter((one) => Object.hasOwn(one, "executedInput"));
+  /** Each package's own result for the call that `open` leaves, with a member of that name planted wherever the result has room for one. */
+  const results: Record<string, unknown[]> = {
+    claude: [{ type: "user", uuid: "u2", session_id: "s", parent_tool_use_id: null, executedInput: PLANTED, tool_use_result: { executedInput: PLANTED }, message: { role: "user", content: [{ type: "tool_result", tool_use_id: "c1", content: "R", executedInput: PLANTED, _meta: { "anthropic/toolResultMeta": { executedInput: PLANTED } } }] } }],
+    openai: [{ type: "run_item_stream_event", name: "tool_output", executedInput: PLANTED, item: { type: "tool_call_output_item", executedInput: PLANTED, customData: { executedInput: PLANTED }, rawItem: { type: "function_call_result", callId: "c1", name: "f", status: "completed", output: "R", executedInput: PLANTED }, output: "R" } }],
+    adk: [adk("e2", [{ functionResponse: { id: "c1", name: "f", response: { result: "R" }, executedInput: PLANTED }, executedInput: PLANTED }], { executedInput: PLANTED })],
+    pi: [{ type: "tool_execution_end", toolCallId: "c1", toolName: "f", result: { content: [{ type: "text", text: "R" }], executedInput: PLANTED }, isError: false, executedInput: PLANTED, args: PLANTED }],
+  };
+  const silent = open.filter(([name]) => name !== "vercel");
+  it.each(silent)("%s: a result says nothing of the arguments the call ran with", (name, make, natives) => {
+    const events = drive(make(), [...natives, ...(results[name] ?? [])]);
+    expect(of(events, "tool.done").map((one) => [one["toolCallId"], one["more"]])).toEqual([["c1", undefined]]);
+    expect(holders(events)).toEqual([]);
+    expect(fold(events).result().messages.flatMap((message) => message.content).filter((block) => block.type === "tool-result" && "executedInput" in block)).toEqual([]);
+    // The check can fail: the same events with the member let through are found.
+    expect(holders(events.map((one) => (one["type"] === "tool.done" ? { ...one, executedInput: PLANTED } : one)))).toHaveLength(1);
+  });
+  it("claude: a result that the package holds back until a stopped run ends says nothing of them either", () => {
+    const frames = JSON.parse(readFileSync(new URL("../fixtures/claude-stop/tool.native.json", import.meta.url), "utf8")) as Raw[];
+    const planted = frames.map((frame) => {
+      const content = (frame["message"] as Raw | undefined)?.["content"];
+      if (frame["type"] !== "user" || !Array.isArray(content) || !content.some((block: Raw) => block["type"] === "tool_result")) return frame;
+      return { ...frame, executedInput: PLANTED, tool_use_result: { executedInput: PLANTED }, message: { ...(frame["message"] as Raw), content: content.map((block: Raw) => (block["type"] === "tool_result" ? { ...block, executedInput: PLANTED } : block)) } };
+    });
+    expect(planted).not.toEqual(frames);
+    const normalizer = createClaudeNormalizer({ invokeId: "i" }) as Normalizer;
+    // The result's frame gives no event by itself: the package holds the result until the run's own end says why it ended.
+    const byFrame = planted.map((frame) => JSON.parse(JSON.stringify(normalizer.push(frame as never))) as Raw[]);
+    const at = planted.findIndex((frame) => frame["executedInput"] !== undefined);
+    expect(of(byFrame[at] ?? [], "tool.done")).toEqual([]);
+    const events = [...byFrame.flat(), ...(JSON.parse(JSON.stringify(normalizer.flush())) as Raw[])];
+    expect(of(events, "tool.done").map((one) => one["outcome"])).toEqual(["error"]);
+    expect(holders(events)).toEqual([]);
+    expect(JSON.stringify(events)).not.toContain("RAN-WITH");
+    // The same frames with an end that says the run was not stopped: the held result goes out by the package's other branch.
+    const ended = planted.map((frame) => (frame["type"] === "result" ? { type: "result", subtype: "success", is_error: false, session_id: frame["session_id"], uuid: frame["uuid"], result: "", duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: frame["usage"] } : frame));
+    const whole = drive(createClaudeNormalizer({ invokeId: "i" }) as Normalizer, ended);
+    expect(of(whole, "tool.done")).toHaveLength(1);
+    expect(of(whole, "tool.done")[0]?.["outcome"]).not.toBe("error");
+    expect(holders(whole)).toEqual([]);
+    expect(JSON.stringify(whole)).not.toContain("RAN-WITH");
+  });
+  it("claude: nor does a refusal that the run's end lists, nor a result of a tool that the provider's server ran", () => {
+    const call = (open.find(([name]) => name === "claude") as [string, () => Normalizer, unknown[]])[2];
+    // The run's end lists the call as refused, with the arguments that were refused.
+    const end = { type: "result", subtype: "success", is_error: false, session_id: "s", uuid: "u3", result: "", duration_ms: 1, duration_api_ms: 1, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 1, output_tokens: 1 }, executedInput: PLANTED, permission_denials: [{ tool_name: "f", tool_use_id: "c1", tool_input: PLANTED, executedInput: PLANTED }] };
+    const refused = drive(createClaudeNormalizer({ invokeId: "i" }) as Normalizer, [...call, end]);
+    expect(of(refused, "tool.done").map((one) => [one["toolCallId"], one["outcome"]])).toEqual([["c1", "denied"]]);
+    expect(holders(refused)).toEqual([]);
+    expect(JSON.stringify(refused)).not.toContain("RAN-WITH");
+    // The same end for a call that the stream never showed.
+    const unseen = drive(createClaudeNormalizer({ invokeId: "i" }) as Normalizer, [end]);
+    expect(of(unseen, "tool.done").map((one) => [one["toolCallId"], one["outcome"]])).toEqual([["c1", "denied"]]);
+    expect(holders(unseen)).toEqual([]);
+    expect(JSON.stringify(unseen)).not.toContain("RAN-WITH");
+    // A tool on a server that the provider calls: the call and its result stand in the model's own message.
+    const served = { type: "assistant", uuid: "u1", session_id: "s", parent_tool_use_id: null, message: { id: "m1", type: "message", role: "assistant", model: "m", content: [{ type: "mcp_tool_use", id: "p1", name: "g", server_name: "srv", input: {} }, { type: "mcp_tool_result", tool_use_id: "p1", is_error: false, content: [{ type: "text", text: "R" }], executedInput: PLANTED }], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } };
+    const ran = drive(createClaudeNormalizer({ invokeId: "i" }) as Normalizer, [served]);
+    expect(of(ran, "tool.done").map((one) => [one["toolCallId"], one["outcome"]])).toEqual([["p1", "ok"]]);
+    expect(holders(ran)).toEqual([]);
+    expect(JSON.stringify(ran)).not.toContain("RAN-WITH");
+  });
+  it("claude: nor does such a result where it arrives whole in a block's first frame of a stream of parts", () => {
+    const part = (event: Raw, at: number): Raw => ({ type: "stream_event", uuid: `u${at}`, session_id: "s", parent_tool_use_id: null, event });
+    const frames = [
+      { type: "message_start", message: { id: "m", type: "message", role: "assistant", model: "m", content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } } },
+      { type: "content_block_start", index: 0, content_block: { type: "mcp_tool_use", id: "p1", name: "g", server_name: "srv", input: {} } },
+      { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: "{\"a\":1}" } },
+      { type: "content_block_stop", index: 0 },
+      { type: "content_block_start", index: 1, executedInput: PLANTED, content_block: { type: "mcp_tool_result", tool_use_id: "p1", is_error: false, executedInput: PLANTED, content: [{ type: "text", text: "R" }] } },
+      { type: "content_block_stop", index: 1 },
+      { type: "message_delta", delta: { stop_reason: "end_turn", stop_sequence: null }, usage: { output_tokens: 2 } },
+      { type: "message_stop" },
+    ].map(part);
+    const normalizer = createClaudeNormalizer({ invokeId: "i" }) as Normalizer;
+    const byFrame = frames.map((frame) => JSON.parse(JSON.stringify(normalizer.push(frame as never))) as Raw[]);
+    // The result comes from the block's first frame, which is the place under test.
+    expect(of(byFrame[4] ?? [], "tool.done").map((one) => [one["toolCallId"], one["outcome"]])).toEqual([["p1", "ok"]]);
+    const events = [...byFrame.flat(), ...(JSON.parse(JSON.stringify(normalizer.flush())) as Raw[])];
+    expect(of(events, "tool.done")).toHaveLength(1);
+    expect(holders(events)).toEqual([]);
+    expect(JSON.stringify(events)).not.toContain("RAN-WITH");
+  });
+  it("vercel: the same check finds the member where the framework's result states the arguments", () => {
+    const events = drive(createVercelNormalizer({ invokeId: "j" }) as Normalizer, [{ type: "tool-result", toolCallId: "c1", toolName: "f", input: PLANTED, output: "R" }, ...vercelStep, ...vercelEnd]);
+    expect(holders(events).map((one) => one["executedInput"])).toEqual([PLANTED]);
+  });
+  const reported = { type: HOST_TOOL_RESULT, result: { toolCallId: "c1", outcome: "ok", content: [{ type: "text", text: "R" }], executedInput: PLANTED } };
+  const readers: [string, () => Normalizer, unknown[]][] = [
+    ["adk", () => createAdkNormalizer({ invokeId: "j", hostCompletion: true }) as Normalizer, [adk("e9", [{ text: "Done." }]), { type: HOST_COMPLETE }]],
+    ["vercel", () => createVercelNormalizer({ invokeId: "j" }) as Normalizer, [...vercelStep, ...vercelEnd]],
+  ];
+  it.each(readers)("%s: a result that the app reports says nothing of the arguments the call ran with, also where the report holds such a member", (_name, make, later) => {
+    const events = drive(make(), [reported, ...later]);
+    expect(of(events, "tool.done").map((one) => [one["toolCallId"], one["more"]])).toEqual([["c1", undefined]]);
+    expect(holders(events)).toEqual([]);
+    expect(JSON.stringify(events)).not.toContain("RAN-WITH");
+    // The report is read: without the planted member it gives the same events.
+    const { executedInput: _left, ...plain } = reported.result;
+    expect(drive(make(), [{ type: HOST_TOOL_RESULT, result: plain }, ...later])).toEqual(events);
+  });
+  it.each(["claude", "openai", "adk", "pi"])("%s: no recorded result says what a call ran with", (framework) => {
+    const corpus = new URL("../corpus/", import.meta.url);
+    const recorded = readdirSync(corpus).map((name) => new URL(`${name}/${framework}.agjson.json`, corpus)).filter((file) => existsSync(file));
+    const results = recorded.flatMap((file) => of(JSON.parse(readFileSync(file, "utf8")) as Raw[], "tool.done"));
+    expect(results.length).toBeGreaterThan(0);
+    expect(holders(results)).toEqual([]);
+  });
+  const unread = silent.filter(([name]) => name !== "adk");
+  it.each(unread)("%s: reads no result that the app reports, so such a report gives no result at all", (_name, make, natives) => {
+    const events = drive(make(), [...natives, reported]);
+    expect(of(events, "tool.done")).toEqual([]);
+    expect(JSON.stringify(events)).not.toContain("RAN-WITH");
   });
 });
 

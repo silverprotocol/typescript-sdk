@@ -4,12 +4,11 @@
  * `@openai/agents` runner. If the SDK marks a failure one day, or the package reads such a
  * mark, a case here changes and the README has to follow.
  */
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Agent, Runner, shellTool, tool, type MCPServer, type Model } from "@openai/agents";
 import { z } from "zod";
 import { toJsonValue, type AgEvent } from "@silverprotocol/core";
-import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+import { clientTool, createOpenaiInput, createOpenaiNormalizer, editable, markFailures, markServerFailures, type OpenaiGiven } from "@silverprotocol/openai-agents";
 
 type NativeEvent = ReturnType<Model["getStreamedResponse"]> extends AsyncIterable<infer E> ? E : never;
 type Output = Extract<NativeEvent, { type: "response_done" }>["response"]["output"];
@@ -28,12 +27,15 @@ function scripted(...replies: Output[]): Model {
     },
   };
 }
-async function result(first: Output, setup: Partial<ConstructorParameters<typeof Agent>[0]>): Promise<{ outcome?: string | undefined; content?: unknown }> {
+async function all(first: Output, setup: Partial<ConstructorParameters<typeof Agent>[0]>): Promise<AgEvent[]> {
   const stream = await new Runner({ tracingDisabled: true }).run(new Agent({ ...setup, name: "A", model: scripted(first) }), "x", { stream: true });
   const normalizer = createOpenaiNormalizer({ invokeId: "i", threadId: "t" });
   const events: AgEvent[] = [];
   for await (const event of stream) events.push(...normalizer.push(toJsonValue(event)));
-  events.push(...normalizer.flush());
+  return [...events, ...normalizer.flush()];
+}
+async function result(first: Output, setup: Partial<ConstructorParameters<typeof Agent>[0]>): Promise<{ outcome?: string | undefined; content?: unknown }> {
+  const events = await all(first, setup);
   const found = events.flatMap((e) => (e.type === "tool.done" ? [e] : []));
   expect(found).toHaveLength(1);
   return z.object({ outcome: z.string().optional(), content: z.unknown() }).parse(found[0]);
@@ -56,30 +58,118 @@ const mcp = (callTool: MCPServer["callTool"]) => ({
 const fail = (): Promise<never> => Promise.reject(new Error("failed"));
 
 describe("a tool that fails, on the OpenAI Agents SDK", () => {
-  describe("with the README's way to show it", () => {
-    const FAILED = "This tool call failed.";
-    const showsFailure = {
-      errorFunction: () => FAILED, // it threw, or its input didn't fit
-      timeoutErrorFunction: () => FAILED,
-      customDataExtractor: ({ output }: { output: unknown }) => (output === FAILED ? { isError: true } : undefined),
-    };
-    const shown = (execute: () => Promise<string>, more: { timeoutMs?: number } = {}) => ({ tools: [tool({ name: "t", description: "d", parameters, execute, ...more, ...showsFailure })] });
+  describe("made with `markFailures()`", () => {
+    const markedTool = markFailures(tool);
+    const SDK_SAYS = "An error occurred while running the tool.";
+    const marked = (execute: () => Promise<string>, more: object = {}) => ({ tools: [markedTool({ name: "t", description: "d", parameters, execute, ...more })] });
+    const guard = { name: "g", run: () => Promise.resolve({ behavior: { type: "rejectContent" as const, message: "No." } }) };
     it.each([
-      ["works", call(), shown(async () => "R"), "ok", "R"],
-      ["throws", call(), shown(fail), "error", FAILED],
-      ["runs into its time limit", call(), shown(() => new Promise((ready) => setTimeout(() => ready("R"), 200)), { timeoutMs: 10 }), "error", FAILED],
-      ["gets input that doesn't fit", call('{"n":"x"}'), shown(async () => "R"), "error", FAILED],
-      // The two limits that the README names.
-      ["returns the text itself", call(), shown(async () => FAILED), "error", FAILED],
-      ["gets arguments that are no JSON", call('{"n":'), shown(async () => "R"), "ok", undefined],
+      ["works", call(), marked(async () => "R"), "ok", "R"],
+      ["throws", call(), marked(fail), "error", SDK_SAYS],
+      ["runs into its time limit", call(), marked(() => new Promise((ready) => setTimeout(() => ready("R"), 200)), { timeoutMs: 10 }), "error", undefined],
+      ["gets input that doesn't fit", call('{"n":"x"}'), marked(async () => "R"), "error", SDK_SAYS],
+      ["returns the SDK's own sentence", call(), marked(async () => SDK_SAYS), "ok", SDK_SAYS],
+      ["is refused by its input guardrail", call(), marked(async () => "R", { inputGuardrails: [{ ...guard, type: "tool_input" }] }), "error", "No."],
+      ["is refused by its output guardrail", call(), marked(async () => "R", { outputGuardrails: [{ ...guard, type: "tool_output" }] }), "ok", "No."],
+      ["gets arguments that are no JSON", call('{"n":'), marked(async () => "R"), "ok", undefined],
+      ["throws, with words of the app's own", call(), marked(fail, { errorFunction: () => "MINE" }), "error", "MINE"],
     ])("%s", async (_, first, setup, outcome, text) => {
       const event = await result(first, setup);
       expect(event.outcome).toBe(outcome);
       if (text !== undefined) expect(event.content).toEqual([{ type: "text", text }]);
     });
-    it("is what the README says", () => {
-      const readme = readFileSync(new URL("../../openai-agents/README.md", import.meta.url), "utf8");
-      for (const line of ["errorFunction: () => FAILED, //", "timeoutErrorFunction: () => FAILED,", "customDataExtractor: ({ output }: { output: unknown }) => (output === FAILED ? { isError: true } : undefined),"]) expect(readme).toContain(line);
+
+    it("of two calls only the one that failed is marked, and the app's own data stays", async () => {
+      const two: Output = [1, 2].map((n) => ({ type: "function_call", callId: `c${n}`, name: "t", arguments: `{"n":${n}}`, status: "completed" }));
+      const t = markedTool({ name: "t", description: "d", parameters, execute: ({ n }) => (n === 1 ? fail() : Promise.resolve("R")), customDataExtractor: () => ({ structuredContent: { mine: 1 } }) });
+      const dones = (await all(two, { tools: [t] })).flatMap((e) => (e.type === "tool.done" ? [[e.toolCallId, e.outcome, e.structuredContent]] : []));
+      expect(dones).toEqual([["c1", "error", { mine: 1 }], ["c2", "ok", { mine: 1 }]]);
+    });
+
+    it("a marked tool that calls another one: each has marks of its own", async () => {
+      const inner = markedTool({ name: "inner", description: "d", parameters, execute: async () => "R" });
+      const outer = (more: (context: never, details: never) => Promise<unknown>) =>
+        markedTool({ name: "t", description: "d", parameters, execute: async (_, context, details) => { await more(context as never, details as never); return fail(); } });
+      const t = outer((context, details) => inner.invoke(context, '{"n":1}', details));
+      const unnamed = outer((context) => inner.invoke(context, '{"n":1}'));
+      for (const one of [t, unnamed]) expect((await result(call(), { tools: [one] })).outcome).toBe("error");
+    });
+
+    it("a person's no stays a no, and what a client gave for the call stays its result", async () => {
+      const convert = createOpenaiInput();
+      const settled = async (wrap: (one: ReturnType<typeof tool>) => ReturnType<typeof tool>, how: object) => {
+        const agent = new Agent({ name: "A", model: scripted(call()), tools: [wrap(markedTool({ name: "t", description: "d", parameters, needsApproval: true, execute: async () => "R" }))] });
+        const runner = new Runner({ tracingDisabled: true });
+        const paused = await runner.run(agent, "x", { stream: true });
+        for await (const _ of paused);
+        const [open] = convert.openAsks(paused.state);
+        const { native, report } = convert.answers(paused.state, [{ forInputId: "in", ...("status" in how ? { answers: [{ askId: open?.ask.askId, ...how }] } : { results: [{ toolCallId: "c1", ...how }] }) }] as OpenaiGiven[], { inputIds: ["in"], started: [] });
+        const n = createOpenaiNormalizer({ invokeId: "i" });
+        const events = report.flatMap((e) => n.push(e));
+        for await (const e of await runner.run(agent, native, { stream: true })) events.push(...n.push(toJsonValue(e)));
+        return events.flatMap((e) => (e.type === "tool.done" ? [[e.outcome, JSON.stringify(e.content).includes("Turin")]] : []));
+      };
+      const same = (one: ReturnType<typeof tool>) => one;
+      expect(await settled(same, { status: "declined" })).toEqual([["denied", false]]);
+      expect(await settled(same, { status: "declined", reason: "Not now" })).toEqual([["denied", false]]);
+      expect(await settled(same, { status: "resolved" })).toEqual([["ok", false]]);
+      expect(await settled(clientTool, { content: [{ type: "text", text: "Turin" }] })).toEqual([["ok", true]]);
+      expect(await settled((one) => editable(one, () => true), { status: "resolved", reply: { n: 2 } })).toEqual([["ok", false]]);
+    });
+
+    it("an end that comes after the time limit changes nothing, also for a later call with the same id", async () => {
+      let options: { execute: (...args: unknown[]) => Promise<unknown>; customDataExtractor: (context: object) => Promise<unknown> } | undefined;
+      let finish = (_: string): void => {};
+      const make = markFailures((one: object) => void (options = one as typeof options));
+      const calls = [new Promise<string>((ready) => (finish = ready)), fail()];
+      calls[1]?.catch(() => {});
+      make({ execute: () => calls.shift() });
+      const runContext = {};
+      const about = { toolCall: { callId: "c" } };
+      const late = options!.execute({}, runContext, about);
+      expect(await options!.customDataExtractor({ runContext, ...about })).toEqual({ isError: true });
+      finish("late");
+      await late;
+      await options!.execute({}, runContext, about).catch(() => {});
+      expect(await options!.customDataExtractor({ runContext, ...about })).toEqual({ isError: true });
+      // A tool that isn't told its call: nothing can be said of it, so nothing is.
+      make({ execute: async () => "R" });
+      const other = {};
+      await options!.execute({}, other);
+      expect(await options!.customDataExtractor({ runContext: other, ...about })).toBeUndefined();
+    });
+  });
+
+  describe("of an MCP server that goes through `markServerFailures()`", () => {
+    const server = (gives: () => Promise<{ content: { type: "text"; text: string }[]; isError?: boolean }>, more: object = {}) => {
+      const [one] = mcp(async () => (await gives()).content).mcpServers;
+      return { ...one!, callToolResult: gives, ...more };
+    };
+    it.each([
+      ["works", async () => ({ content: [{ type: "text" as const, text: "R" }] }), {}, "ok", "R"],
+      ["says `isError`", async () => ({ content: [{ type: "text" as const, text: "bad" }], isError: true }), {}, "error", "bad"],
+      ["throws", fail, {}, "error", "An error occurred while running the tool."],
+      ["throws, and the server has words of its own", fail, { errorFunction: () => "MINE" }, "ok", "MINE"],
+    ])("%s", async (_, gives, more, outcome, text) => {
+      for (const times of [1, 2]) {
+        const given = server(gives, more);
+        const before = { ...given };
+        const wrapped = times === 1 ? markServerFailures(given) : markServerFailures(markServerFailures(given));
+        const event = await result(call(), { mcpServers: [wrapped as unknown as MCPServer] });
+        expect([event.outcome, JSON.stringify(event.content).includes(JSON.stringify(text))]).toEqual([outcome, true]);
+        expect(given).toEqual(before);
+      }
+    });
+    it("a member with a setter can be written, on the server itself", () => {
+      class Own {
+        #level = 1;
+        get level() { return this.#level; }
+        set level(n: number) { this.#level = n; }
+      }
+      const given = new Own();
+      const wrapped = markServerFailures(given);
+      wrapped.level = 5;
+      expect([given.level, wrapped.level]).toEqual([5, 5]);
     });
   });
 

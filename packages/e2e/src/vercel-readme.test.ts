@@ -15,7 +15,7 @@ import { createVercelInput, createVercelNormalizer, stepLimit, VERCEL_HOST_ERROR
 const readme = readFileSync(new URL("../../vercel-ai/README.md", import.meta.url), "utf8");
 const example = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((code) => code.includes("const answers = "));
 const code = example[0]!.split("streamText(")[0]!.replaceAll(" as const", "");
-const makeAnswers = new Function("storedMessages", "asks", "decisions", `${code}\nreturn answers;`) as (storedMessages: ModelMessage[], asks: Array<Pick<AgPausedAsk, "askId">>, decisions: Record<string, boolean>) => ModelMessage;
+const makeAnswers = new Function("storedMessages", "asks", "decisions", `${code}\nreturn answers;`) as (storedMessages: ModelMessage[], asks: Array<Pick<AgPausedAsk, "askId" | "metadata">>, decisions: Record<string, boolean>) => ModelMessage;
 /** What the README says to keep of a run with ai 7. */
 const kept = /`(await result\.\w+)` with ai 7/.exec(readme)![1]!;
 const keep = new Function("result", `return (async () => ${kept})();`) as (result: unknown) => Promise<ModelMessage[]>;
@@ -52,6 +52,15 @@ function app() {
 
 describe("the approval example in the AI SDK README", () => {
   it("is there once", () => expect(example).toHaveLength(1));
+
+  it.each([true, false])("an answer for a tool that the provider runs reaches it: %s", async (approved) => {
+    const stored: ModelMessage[] = [{ role: "user", content: "go" }, { role: "assistant", content: [{ type: "tool-call", toolCallId: "m", toolName: "mcp.pay", input: {}, providerExecuted: true }, { type: "tool-approval-request", approvalId: "r", toolCallId: "m" }] }];
+    let prompt: Prompt = [];
+    const model = new MockLanguageModelV4({ doStream: async (options) => ((prompt = options.prompt as unknown as Prompt), { stream: new ReadableStream({ start(c) { for (const p of [{ type: "stream-start", warnings: [] }, ...TEXT]) c.enqueue(p); c.close(); } }) as never }) });
+    const answers = makeAnswers(stored, [{ askId: "r", metadata: { "vercel/providerExecuted": true } }], { r: approved });
+    await streamText({ model, messages: [...stored, answers] }).consumeStream();
+    expect(prompt.at(-1)!.content).toMatchObject([{ type: "tool-approval-response", approvalId: "r", approved }]);
+  });
 
   it.each([
     ["all approved", [true, true, true], [1, 2, 3]],
@@ -262,6 +271,73 @@ describe("the README's example from a client's input to `streamText`", () => {
   });
 });
 
+
+describe("a question that a tool asks the person, in the AI SDK README", () => {
+  const printed = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((block) => block.includes("const questionTools"));
+  const { newNormalizer, converter, answersOf } = new Function("createVercelInput", "createVercelNormalizer", `${stripTypeScriptTypes(printed[0]!).replace(/^import .*$/gm, "")}\nreturn { newNormalizer, converter, answersOf };`)(createVercelInput, createVercelNormalizer) as {
+    newNormalizer: () => ReturnType<typeof createVercelNormalizer>; converter: ReturnType<typeof createVercelInput>; answersOf: ReturnType<typeof createVercelInput>["answers"];
+  };
+
+  it("is there once", () => expect(printed).toHaveLength(1));
+
+  it("the question goes out beside an approval, one answer isn't enough, and the reply reaches the model as the tool's result", async () => {
+    let ran = 0;
+    let prompt: Prompt = [];
+    const tools = { ask_user: tool({ inputSchema: z.object({ question: z.string() }) }), pay: tool({ inputSchema: z.object({}), needsApproval: true, execute: async () => `paid ${++ran}` }) };
+    const run = async (messages: ModelMessage[], report: readonly unknown[], ...parts: unknown[]) => {
+      const model = new MockLanguageModelV4({ doStream: async (options) => ((prompt = options.prompt as unknown as Prompt), { stream: new ReadableStream({ start(c) { for (const part of [{ type: "stream-start", warnings: [] }, ...parts]) c.enqueue(part as never); c.close(); } }) }) });
+      const result = streamText({ model, tools, messages });
+      const n = newNormalizer();
+      const events = report.flatMap((one) => n.push(one as never));
+      for await (const part of result.fullStream) events.push(...n.push(part));
+      events.push(...n.flush());
+      return { events, stored: JSON.stringify([...messages, ...(await keep(result))]) };
+    };
+    const first = await run([{ role: "user", content: "go" }], [], { type: "tool-call", toolCallId: "q", toolName: "ask_user", input: '{"question":"Which one?"}' }, { type: "tool-call", toolCallId: "p", toolName: "pay", input: "{}" }, FINISH("tool-calls"));
+    const turn = reduce(first.events).result.turns[0]!;
+    const asks = turn.outcome?.type === "paused" ? turn.outcome.asks : [];
+    expect(asks).toMatchObject([{ kind: "approval", toolCallId: "p" }, { kind: "text", toolCallId: "q", message: "Which one?" }]);
+    expect(turn.outcome).not.toHaveProperty("openCalls");
+    const pause = { messages: JSON.parse(first.stored) as ModelMessage[] };
+    expect(converter.openAsks(pause).map(({ ask }) => ask.askId).sort()).toEqual(asks.map(({ askId }) => askId).sort());
+    const reply = { answers: [{ askId: asks[1]!.askId, status: "resolved" as const, reply: "the red one" }] };
+    expect(converter.check(pause, [reply], { started: [] }).missing).toHaveLength(1);
+    expect(() => answersOf(pause, [reply], { started: [] })).toThrow();
+    const { native, report } = answersOf(pause, [reply, { answers: [{ askId: asks[0]!.askId, status: "resolved" }] }], { started: [] });
+    const second = await run(JSON.parse(JSON.stringify(native.messages)) as ModelMessage[], report, ...TEXT);
+    expect(ran).toBe(1);
+    const results = prompt.filter((m) => m.role === "tool").flatMap((m) => m.content).filter((c) => c.type === "tool-result");
+    expect(results.find((c) => c.toolCallId === "q")?.output).toMatchObject({ type: "text", value: "the red one" });
+    expect(results).toHaveLength(2);
+    expect(second.events.filter((e) => e.type === "tool.done" && e.toolCallId === "q")).toMatchObject([{ outcome: "ok", content: [{ type: "text", text: "the red one" }] }]);
+    expect(second.events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
+  });
+});
+
+describe("a file that was uploaded before, in the AI SDK README", () => {
+  const printed = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((block) => block.includes("function converterFor("));
+  const converterFor = new Function("createVercelInput", `${stripTypeScriptTypes(printed[0]!).replace(/^import .*$/gm, "")}\nreturn converterFor;`)(createVercelInput) as (userId: string, load: (userId: string) => Promise<ReadonlyMap<string, Record<string, string>>>) => Promise<ReturnType<typeof createVercelInput>>;
+
+  it("is there once", () => expect(printed).toHaveLength(1));
+
+  it("the model gets a person's own file, and never one of somebody else", async () => {
+    const files: Record<string, ReadonlyMap<string, Record<string, string>>> = { ann: new Map([["a1", { "mock-provider": "file-ann" }]]), ben: new Map() };
+    const reach = async (userId: string) => {
+      const { native, notApplied } = (await converterFor(userId, async (id) => files[id]!)).messages([{ id: "m", role: "user", content: [{ type: "text", text: "read it" }, { type: "file", source: { type: "file", fileId: "a1", mediaType: "application/pdf" } }] }]);
+      let prompt = "";
+      const model = new MockLanguageModelV4({ doStream: async (options) => ((prompt = JSON.stringify(options.prompt)), { stream: new ReadableStream({ start(c) { for (const part of [{ type: "stream-start", warnings: [] }, ...TEXT]) c.enqueue(part as never); c.close(); } }) }) });
+      await streamText({ model, messages: native as ModelMessage[] }).consumeStream();
+      return { prompt, left: notApplied.length };
+    };
+    const [ann, ben] = [await reach("ann"), await reach("ben")];
+    expect(ann.prompt).toContain('{"type":"reference","reference":{"mock-provider":"file-ann"}}');
+    expect(ann.left).toBe(0);
+    expect(ben.prompt).toContain("read it");
+    expect(ben.prompt).not.toContain("file-ann");
+    expect(ben.left).toBe(1);
+    for (const { prompt } of [ann, ben]) expect(prompt).not.toContain("a1");
+  });
+});
 
 describe("the step limit in the AI SDK README, as printed", () => {
   const printed = [...readme.matchAll(/```ts\n([\s\S]*?)```/g)].map((m) => m[1]!).filter((block) => block.includes("function runWithLimit("));

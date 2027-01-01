@@ -165,8 +165,13 @@ export function createFileRoute(app: { storage: Storage; files: Files; maySee(us
  * `/files/../account/delete` as `/account/delete`.
  */
 export function isFileLink(link: string, publicUrl: string): boolean {
-  if (!URL.canParse(link)) return false;
-  const [url, app] = [new URL(link), new URL(publicUrl)];
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return false;
+  }
+  const app = new URL(publicUrl);
   const path = `${app.pathname.replace(/\/+$/, "")}/files/`;
   return url.origin === app.origin && url.username === "" && url.password === "" && url.search === "" && url.hash === "" && url.pathname.startsWith(path) && /^[0-9a-f-]{36}$/.test(url.pathname.slice(path.length));
 }

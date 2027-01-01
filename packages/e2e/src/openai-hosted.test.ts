@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { describe, it, expect } from "vitest";
 import type { AgEvent } from "@silverprotocol/core";
 import { Reducer } from "@silverprotocol/core";
-import { createOpenaiNormalizer } from "@silverprotocol/openai-agents";
+import { createOpenaiNormalizer, OPENAI_HOST_COMPLETE } from "@silverprotocol/openai-agents";
 import { askOf } from "./openai-ask-ids.js";
 
 type Native = { type?: string; name?: string; data?: { type?: string; event?: { type?: string; response?: { id?: string } } } };
@@ -200,11 +200,11 @@ describe("openai hosted-MCP approvals answered in the same invoke and on resume"
     const paused = first.tagged.find((t) => t.ev.type === "turn.done")?.ev["outcome"] as { type: string; asks: Array<{ askId: string }> };
     expect([paused.type, paused.asks.map((a) => a.askId)]).toEqual(["paused", [askOf("call_1"), askOf("call_2")]]);
     const closes = (id: string) => second.tagged.filter((t) => t.ev.type === "tool.done" && t.ev["toolCallId"] === id).map((t) => [t.ev["outcome"], t.ev["turnId"]]);
-    expect(closes("call_1")).toEqual([["ok", "turn_resume_openai-2_call_1"]]);
+    expect(closes("call_1")).toEqual([["ok", "turn_openai-2_ca6591209"]]);
     expect(closes("call_2")).toEqual([]);
     expect(second.tagged.filter((t) => t.ev.type === "hitl.ask")).toEqual([]);
     const terminals = second.tagged.filter((t) => ["turn.done", "turn.error", "turn.abort"].includes(t.ev.type));
-    expect(terminals.map((t) => [t.ev.type, t.ev["turnId"], t.ev["reason"]])).toEqual([["turn.abort", "turn_resume_openai-2_call_1", "stream-truncated"]]);
+    expect(terminals.map((t) => [t.ev.type, t.ev["turnId"], t.ev["reason"]])).toEqual([["turn.abort", "turn_openai-2_ca6591209", "stream-truncated"]]);
     const alone = [1, 2].map((k) => drive(`function-partial-resume.invoke${k}`, { invokeId: `openai-${k}` }).needsResync);
     expect(alone, "each invoke folded alone").toEqual([false, false]);
     expect(reducer.needsResync, "the two invokes through one reducer").toBe(false);
@@ -217,14 +217,14 @@ describe("openai hosted-MCP approvals answered in the same invoke and on resume"
     const paused = first.tagged.find((t) => t.ev.type === "turn.done")?.ev["outcome"] as { type: string; asks: Array<{ askId: string }> };
     expect([paused.type, paused.asks.map((a) => a.askId)]).toEqual(["paused", ["approval_mcpr_1", "approval_mcpr_2"]]);
     const closes = (tagged: Tagged[], id: string) => tagged.filter((t) => t.ev.type === "tool.done" && t.ev["toolCallId"] === id).map((t) => [t.ev["outcome"], t.ev["turnId"]]);
-    expect(closes(second.tagged, "mcpr_1")).toEqual([["ok", "turn_resume_openai-2_mcpr_1"]]);
+    expect(closes(second.tagged, "mcpr_1")).toEqual([["ok", "turn_openai-2_c730afcbf"]]);
     expect(closes(second.tagged, "mcpr_2")).toEqual([]);
     expect(second.tagged.filter((t) => t.ev.type === "hitl.ask")).toEqual([]);
     const secondTerminals = second.tagged.filter((t) => ["turn.done", "turn.error", "turn.abort"].includes(t.ev.type));
-    expect(secondTerminals.map((t) => [t.ev.type, t.ev["turnId"], t.ev["reason"]])).toEqual([["turn.abort", "turn_resume_openai-2_mcpr_1", "stream-truncated"]]);
-    expect(closes(third.tagged, "mcpr_2")).toEqual([["denied", "turn_resume_openai-3_mcpr_2"]]);
+    expect(secondTerminals.map((t) => [t.ev.type, t.ev["turnId"], t.ev["reason"]])).toEqual([["turn.abort", "turn_openai-2_c730afcbf", "stream-truncated"]]);
+    expect(closes(third.tagged, "mcpr_2")).toEqual([["denied", "turn_openai-3_c740afe52"]]);
     const thirdDone = third.tagged.filter((t) => t.ev.type === "turn.done").map((t) => [t.ev["turnId"], (t.ev["outcome"] as { type: string }).type]);
-    expect(thirdDone).toEqual([["turn_resume_openai-3_mcpr_2", "success"]]);
+    expect(thirdDone).toEqual([["turn_openai-3_c740afe52", "success"]]);
     expect(invokes.flatMap((x) => x.tagged).filter((t) => String(t.ev["toolCallId"] ?? "").includes(":approval-response"))).toEqual([]);
     const alone = [1, 2, 3].map((k) => drive(`hosted-mcp-partial-resume.invoke${k}`, { invokeId: `openai-${k}` }).needsResync);
     expect(alone, "each invoke folded alone").toEqual([false, false, false]);
@@ -319,4 +319,40 @@ describe("openai computer-tool engine fixtures: the pinned inputs", () => {
       expect([...opened].filter((t) => !closed.has(t))).toEqual([]);
     });
   }
+});
+
+describe("a report of the end that comes too early", () => {
+  for (const name of ["hosted-mcp-onapproval", "hosted-mcp-onapproval-reject", "hosted-mcp-sticky-approve.invoke2", "hosted-mcp-sticky-reject.invoke2"]) {
+    const natives = load(name).filter((native) => !String((native as { type?: unknown }).type).startsWith("__host_"));
+    const fold = (at: number): Reducer => {
+      const n = createOpenaiNormalizer({ invokeId: "i", hostCompletion: true });
+      const reducer = new Reducer();
+      const push = (native: Parameters<typeof n.push>[0]) => n.push(native).forEach((ev) => reducer.push(ev));
+      natives.forEach((native, i) => {
+        if (i === at) push({ type: OPENAI_HOST_COMPLETE });
+        push(native);
+      });
+      if (at >= natives.length) push({ type: OPENAI_HOST_COMPLETE });
+      n.flush().forEach((ev) => reducer.push(ev));
+      return reducer;
+    };
+    it(`${name}: a client reads on wherever the report comes`, () => {
+      expect(natives.map((_, at) => at).filter((at) => fold(at).needsResync)).toEqual([]);
+      expect(fold(natives.length).result().turns.at(-1)?.outcome).toMatchObject({ type: "success" });
+    });
+  }
+
+  it("a request that the app keeps back from the package leaves a notice, and the turn still ends as the app says", () => {
+    const natives = load("hosted-mcp-onapproval").filter((native) => !String(native.type).startsWith("__host_"));
+    const isRequest = (native: Native) => JSON.stringify(native).includes('"mcp_approval_request"') && native.type === "run_item_stream_event";
+    const firstReply = natives.slice(0, natives.findIndex(isRequest));
+    expect(firstReply.length).toBeGreaterThan(0);
+    const n = createOpenaiNormalizer({ invokeId: "i", hostCompletion: true });
+    const events = [...firstReply, { type: OPENAI_HOST_COMPLETE }].flatMap((native) => n.push(native)).concat(n.flush());
+    const reducer = new Reducer();
+    events.forEach((ev) => reducer.push(ev));
+    expect(reducer.needsResync).toBe(false);
+    expect(events.filter((ev) => ev.type === "ext.openai.unparsed")).toMatchObject([{ unit: "event", reason: "other", name: "mcp_approval_request" }, { unit: "event", reason: "other", name: "mcp_approval_request" }]);
+    expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
+  });
 });

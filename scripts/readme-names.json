@@ -14,7 +14,12 @@
     "reply": "declare function reply(status: number, body: object): void;",
     "reducer": "declare const reducer: import(\"@silverprotocol/core\").Reducer;",
     "store": "declare const store: { save(value: object): Promise<void> };",
-    "log": "declare const log: { info(...what: unknown[]): void };"
+    "log": "declare const log: { info(...what: unknown[]): void };",
+    "input": "declare const input: import(\"@silverprotocol/core\").AgInput;",
+    "agEvents": "declare const agEvents: import(\"@silverprotocol/core\").AgEvent[];",
+    "n": "declare const n: { push(native: unknown): import(\"@silverprotocol/core\").AgEvent[]; flush(): import(\"@silverprotocol/core\").AgEvent[] };",
+    "native": "declare const native: unknown;",
+    "forInput": "declare function forInput(ev: import(\"@silverprotocol/core\").AgEvent): import(\"@silverprotocol/core\").AgEvent;"
   },
   "google-adk": {
     "z": "import { z } from \"zod\";",
@@ -35,7 +40,11 @@
     "sessionId": "declare const sessionId: string;",
     "plugin": "declare const plugin: import(\"@silverprotocol/google-adk/plugin\").AdkPlugin;",
     "run": "declare const run: import(\"@silverprotocol/core\").AgRunConfig;",
+    "input": "declare const input: import(\"@silverprotocol/core\").AgInput;",
     "newMessage": "declare const newMessage: { role: string; parts: { text: string }[] };",
+    "session": "declare const session: import(\"@google/adk\").Session;",
+    "n": "declare const n: import(\"@silverprotocol/core\").Normalizer;",
+    "agEvents": "declare const agEvents: import(\"@silverprotocol/core\").AgEvent[];",
     "yourConfig": "declare const yourConfig: import(\"@google/adk\").RunConfig;"
   },
   "openai-agents": {
@@ -56,7 +65,7 @@
     "z": "import { z } from \"zod\";",
     "Agent": "import type { Agent } from \"@openai/agents\";",
     "saidWhy": "declare function saidWhy(): boolean;",
-    "input": "declare const input: { messages: import(\"@silverprotocol/core\").AgMessage[]; run: import(\"@silverprotocol/core\").AgRunConfig };",
+    "input": "declare const input: { inputId?: string; messages: import(\"@silverprotocol/core\").AgMessage[]; run: import(\"@silverprotocol/core\").AgRunConfig };",
     "mayUse": "declare const mayUse: NonNullable<import(\"@silverprotocol/openai-agents\").OpenaiInputSetup[\"allowSource\"]>;",
     "history": "declare const history: import(\"@openai/agents\").AgentInputItem[];",
     "saved": "declare const saved: string;",
@@ -79,6 +88,7 @@
     "call": "declare const call: import(\"@earendil-works/pi-agent-core\").AgentToolCall;",
     "tools": "declare const tools: import(\"@earendil-works/pi-agent-core\").AgentTool<any>[];",
     "signal": "declare const signal: AbortSignal;",
+    "agInput": "declare const agInput: import(\"@silverprotocol/core\").AgInput;",
     "input": "declare const input: import(\"@silverprotocol/pi\").PiInputConverter;",
     "pause": "declare let pause: import(\"@silverprotocol/pi\").PiParkedCall[];",
     "given": "declare let given: import(\"@silverprotocol/core\").AgGiven[];",
@@ -86,13 +96,15 @@
     "save": "declare function save(pause: readonly import(\"@silverprotocol/pi\").PiParkedCall[]): Promise<void>;",
     "startRun": "declare function startRun(): void;",
     "finishRun": "declare function finishRun(): void;",
-    "request": "declare const request: { messages: import(\"@silverprotocol/core\").AgMessage[]; run?: import(\"@silverprotocol/core\").AgRunConfig };"
+    "request": "declare const request: { messages: import(\"@silverprotocol/core\").AgMessage[]; run?: import(\"@silverprotocol/core\").AgRunConfig };",
+    "asked": "declare const asked: Map<string, { toolCall: import(\"@earendil-works/pi-agent-core\").AgentToolCall; assistantMessage: import(\"@earendil-works/pi-ai\").AssistantMessage; runBy?: \"client\" }>;"
   },
   "richtext": {
     "parseRichText": "import { parseRichText } from \"@silverprotocol/richtext\";"
   },
   "vercel-ai": {
     "echoTool": "declare const echoTool: import(\"ai\").Tool;",
+    "input": "declare const input: import(\"@silverprotocol/core\").AgInput;",
     "asks": "declare const asks: import(\"@silverprotocol/core\").AgPausedAsk[];",
     "decisions": "declare const decisions: Record<string, boolean>;",
     "storedMessages": "declare const storedMessages: import(\"ai\").ModelMessage[];",

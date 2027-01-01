@@ -1,5 +1,5 @@
 /** The table of cases for a call that may have run: green on a converter that holds the rule, red on each known mistake. */
-import { type AgGiven, type AgHostWord, AgInputRefusedError, type AgPendingAsk, askedAgain, checkAnswerSet, RESULT_UNKNOWN } from "@silverprotocol/core";
+import { type AgGiven, type AgHostWord, AgInputRefusedError, type AgPendingAsk, askedAgain, checkAnswerSet, NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT, RESULT_UNKNOWN } from "@silverprotocol/core";
 import { describe, expect, it } from "vitest";
 import { problemsAfterANo, problemsAfterTheResult, problemsOf, problemsWhenAskedAgain, problemsWithNewQuestion, problemsWithTwoPauses, RESTART_CASES, RESTART_CASES_WITH_NEW_QUESTION, type RestartScene, type RestartSceneAfterTheResult, type RestartSceneAskedAgain, type RestartSceneWithNewQuestion, type RestartSceneWithTwoPauses, SAVED } from "./restart-cases.js";
 
@@ -167,8 +167,8 @@ describe("the server stops when the result has just been shown", () => {
 
 describe("the app knows that the call had not started, and the person is asked again", () => {
   type Mistake = "oldYesRunsIt" | "sameId" | "stillMarked" | "bothAreOpen" | "runsAtOnce" | "modelHears" | "clientHearsNothing" | "noReason" | "reasonInstead" | "notSaved" | "yesIsLost" | "yesCountsTwice" | "noIsUnknown" | "showsAnother" | "sameTurn" | "anotherCall" | "forgetsTheSecondYes" | "secondYesRunsIt" | "goodOneGoesIn" | "goodOneIsKept";
-  const build = (mistake?: Mistake) => async (): Promise<RestartSceneAskedAgain> => {
-    const old: AgPendingAsk = { key: "k", ask: { askId: "a", kind: "approval", toolCallId: "c" }, mayHaveRun: true };
+  const build = (mistake?: Mistake | "sentenceIsLost", words?: string) => async (): Promise<RestartSceneAskedAgain> => {
+    const old: AgPendingAsk = { key: "k", ask: { askId: "a", kind: "approval", toolCallId: "c", ...(words !== undefined ? { message: words } : {}) }, mayHaveRun: true };
     let open: AgPendingAsk[] = [old];
     let isAskedAgain = false;
     let stops = 0;
@@ -182,7 +182,7 @@ describe("the app knows that the call had not started, and the person is asked a
       check: read,
       askAgain: async (keys) => {
         const { message, ...ask } = askedAgain(mistake === "showsAnother" ? open.map((one) => ({ ...one, mayHaveRun: true as const })) : open, keys, () => true).get(keys[0]!)!;
-        const next = { ...ask, ...(mistake === "sameId" ? { askId: "a" } : {}), ...(mistake === "anotherCall" ? { toolCallId: "d" } : {}), message: mistake === "noReason" ? "Run it?" : mistake === "reasonInstead" ? undefined : message, ...(mistake === "reasonInstead" ? { reason: message } : {}) } as typeof ask;
+        const next = { ...ask, ...(mistake === "sameId" ? { askId: "a" } : {}), ...(mistake === "anotherCall" ? { toolCallId: "d" } : {}), message: mistake === "noReason" ? "Run it?" : mistake === "reasonInstead" ? undefined : mistake === "sentenceIsLost" ? message?.replace(/\n[^\n]*$/, "").trim() : message, ...(mistake === "reasonInstead" ? { reason: message } : {}) } as typeof ask;
         open = [{ key: `k-${next.askId}`, ask: next, ...(mistake === "stillMarked" ? { mayHaveRun: true as const } : {}) }, ...(mistake === "bothAreOpen" ? [old] : [])];
         isAskedAgain = true;
         return { turnId: `t${mistake === "sameTurn" ? next.askId : ++reports}`, asks: mistake === "clientHearsNothing" ? [] : [next], runs: mistake === "runsAtOnce" ? 1 : 0, modelCalls: mistake === "modelHears" ? 1 : 0 };
@@ -209,6 +209,11 @@ describe("the app knows that the call had not started, and the person is asked a
   };
   it("nothing runs until the new question has its yes, and the old yes counts for nothing", async () => {
     expect(await problemsWhenAskedAgain(build())).toEqual([]);
+  });
+  it.each([NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT])("a question says it again when it ended with: %s", async (sentence) => {
+    const words = `Run it?\n${sentence}`;
+    expect(await problemsWhenAskedAgain(build(undefined, words))).toEqual([]);
+    expect((await problemsWhenAskedAgain(build("sentenceIsLost", words))).join("\n")).toContain("the new one says too");
   });
   it.each([
     ["the old yes still runs it", "oldYesRunsIt", "the old yes is refused"],

@@ -350,6 +350,14 @@ describe("the other kinds of call", () => {
     expect(modelSaw).toContain("from the client");
   });
 
+  it("a saved result with a key in it: clients read it without known forms of keys, the model whole", async () => {
+    const paused = await stopped([callOf("a")], (ran) => [plain(ran)] as Tools);
+    const key = `sk-${"Fake7739abcdef0123".repeat(2)}`;
+    const { done, modelSaw } = await resume(paused, [], { inputIds: ["in1"], started: [], finished: [{ key: "a", outcome: `The new key is ${key}. Keep it.` }] });
+    expect(done).toMatchObject([{ outcome: "ok", content: [{ type: "text", text: "The new key is [removed]. Keep it." }] }]);
+    expect(modelSaw).toContain(key);
+  });
+
   it("a call inside an agent that is used as a tool", async () => {
     const ran: string[] = [];
     const inner = app([callOf("deep")], () => [plain(ran, "deep")] as Tools);

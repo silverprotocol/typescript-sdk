@@ -2,13 +2,13 @@
   {
     "type": "turn.start",
     "seq": 0,
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_openai_c7aa4bf7e",
     "threadId": "openai"
   },
   {
     "type": "tool.done",
     "seq": 1,
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_openai_c7aa4bf7e",
     "toolCallId": "call_E1sC5yPB1C5fWo2CJdEIB7gv",
     "content": [
       {
@@ -21,13 +21,13 @@
     "providerMetadata": {
       "executionStatus": "executed"
     },
-    "messageId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv:call_E1sC5yPB1C5fWo2CJdEIB7gv:result"
+    "messageId": "turn_openai_c7aa4bf7e:call_E1sC5yPB1C5fWo2CJdEIB7gv:result"
   },
   {
     "type": "message.start",
     "seq": 2,
-    "id": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "id": "msg_turn_openai_c7aa4bf7e",
+    "turnId": "turn_openai_c7aa4bf7e",
     "threadId": "openai",
     "role": "assistant",
     "agentName": "spike",
@@ -37,69 +37,69 @@
     "type": "text.start",
     "seq": 3,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
+    "turnId": "turn_openai_c7aa4bf7e",
     "role": "assistant"
   },
   {
     "type": "text.delta",
     "seq": 4,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
     "delta": "con",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "text.delta",
     "seq": 5,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
     "delta": "formance",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "text.delta",
     "seq": 6,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
     "delta": "-pro",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "text.delta",
     "seq": 7,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
     "delta": "be",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "text.delta",
     "seq": 8,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
     "delta": "-",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "text.delta",
     "seq": 9,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "messageId": "msg_turn_openai_c7aa4bf7e",
     "delta": "approval",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "text.end",
     "seq": 10,
     "id": "openai_r1_m1",
-    "messageId": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv"
+    "messageId": "msg_turn_openai_c7aa4bf7e",
+    "turnId": "turn_openai_c7aa4bf7e"
   },
   {
     "type": "message.end",
     "seq": 11,
-    "id": "msg_turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "id": "msg_turn_openai_c7aa4bf7e",
     "usage": {
       "cumulative": false,
       "inputTokens": 224,
@@ -113,7 +113,7 @@
   {
     "type": "turn.done",
     "seq": 12,
-    "turnId": "turn_resume_openai_call_E1sC5yPB1C5fWo2CJdEIB7gv",
+    "turnId": "turn_openai_c7aa4bf7e",
     "outcome": {
       "type": "success"
     },

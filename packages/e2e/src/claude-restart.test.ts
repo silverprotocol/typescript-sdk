@@ -33,7 +33,7 @@ function example(clientTools: readonly string[]): Example {
   const code = stripTypeScriptTypes(printed).replace(/^import .*$/gm, "").replace(/^export /gm, "").replace("60_000", "2_500");
   expect(code).toContain("2_500");
   const make: unknown = new Function("query", "createClaudeInput", "createClaudeNormalizer", `${code}\nreturn { start, goOn, askAgain };`)(
-    query, (setup: object) => createClaudeInput({ ...setup, clientTools }), createClaudeNormalizer);
+    query, (setup: object) => createClaudeInput({ ...setup, clientTools, clientCalls: true }), createClaudeNormalizer);
   return make as Example;
 }
 
@@ -134,7 +134,7 @@ async function afterStop(kind: Kind, isShown = false, isNo = false): Promise<Res
     if (call !== undefined) pause = { type: "parked", sessionId: session, call: Paused.parse(call), inputIds: ["m"] };
   }
   if (pause === undefined) throw new Error("no pause");
-  const convert = createClaudeInput({ clientTools: isClients ? [NAME] : [] });
+  const convert = createClaudeInput({ clientTools: isClients ? [NAME] : [], clientCalls: true });
   const [ask] = convert.openAsks(pause);
   const first: AgGiven[] = isClients ? [{ results: [{ toolCallId: CALL, content: [{ type: "text", text: "from the client" }] }] }] : [{ answers: [{ askId: ask?.ask.askId ?? "", status: "resolved" }] }];
   let before = { runs: 0, shown: "" };

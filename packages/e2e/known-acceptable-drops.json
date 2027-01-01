@@ -4855,7 +4855,15 @@
   },
   {
     "path": "[*].message.content[*].thinkingSignature",
-    "reason": "pi: an empty signature inside an update; the finished one is on reasoning.opaque",
+    "reason": "pi: an empty signature inside an update; the finished one is on reasoning.opaque. Of a reasoning item of OpenAI, the text, the sealed part and the id go out, each in its own place, and not the item a second time",
+    "reviewed": "any",
+    "frameworks": [
+      "pi"
+    ]
+  },
+  {
+    "path": "[*].messages[*].content[*].thinkingSignature",
+    "reason": "pi: the messages of the run, repeated at its end. Of a reasoning item of OpenAI, the text, the sealed part and the id go out, each in its own place, and not the item a second time",
     "reviewed": "any",
     "frameworks": [
       "pi"

@@ -226,14 +226,14 @@ function withoutPlantedOnlyWireInput(got: unknown[], want: unknown[]): number {
 }
 
 /**
- * The question for a planted call has a sentence of the package's, and its id counts that. Removes both, in place, from the questions of the planted events whose control twin says nothing. Returns how many.
+ * The question for a planted call has a sentence of the package's. `ids`: whether its id counts what was planted, or is that of the control. Removes the sentence, and makes the ids alike, in place, where that holds and the control twin says nothing. Returns how many.
  */
-function withoutPlantedOnlyNotice(got: unknown[], want: unknown[]): number {
+function withoutPlantedOnlyNotice(got: unknown[], want: unknown[], ids: "differ" | "same"): number {
   let n = 0;
   const walk = (g: unknown, c: unknown): void => {
     if (typeof g !== "object" || g === null || typeof c !== "object" || c === null) return;
     const [ask, control] = [g, c] as Record<string, unknown>[];
-    if (ask && control && typeof ask["askId"] === "string" && typeof control["askId"] === "string" && String(ask["message"]).startsWith("Not all details of this call can be shown.") && control["message"] === undefined && ask["askId"] !== control["askId"]) {
+    if (ask && control && typeof ask["askId"] === "string" && typeof control["askId"] === "string" && String(ask["message"]).startsWith("Not all details of this call can be shown.") && control["message"] === undefined && (ask["askId"] === control["askId"]) === (ids === "same")) {
       delete ask["message"];
       ask["askId"] = control["askId"];
       n++;
@@ -289,6 +289,7 @@ describe("facet events from natives planted with each value kind beside a carrie
       let plantedFiles = 0;
       let claudeWireInputOnlyPlanted = 0;
       let openaiNoticeOnlyPlanted = 0;
+      let claudeNoticeOnlyPlanted = 0;
       for (const file of natives) {
         const raw = JSON.parse(readFileSync(new URL(file, CORPUS), "utf8")) as JsonValue[];
         const control = driveWith(file, raw, (n) => planted(n, { [SIBLING]: 1 }));
@@ -301,7 +302,8 @@ describe("facet events from natives planted with each value kind beside a carrie
         if (JSON.stringify(events.map((e) => e.type)) !== JSON.stringify(control.map((e) => e.type))) found.push(`${file} event types differ`);
         const [got, want] = [comparable(events), comparable(control)] as [unknown[], unknown[]];
         if (inferFramework(file) === "claude") claudeWireInputOnlyPlanted += withoutPlantedOnlyWireInput(got, want);
-        if (inferFramework(file) === "openai") openaiNoticeOnlyPlanted += withoutPlantedOnlyNotice(got, want);
+        if (inferFramework(file) === "claude") claudeNoticeOnlyPlanted += withoutPlantedOnlyNotice(got, want, "same");
+        if (inferFramework(file) === "openai") openaiNoticeOnlyPlanted += withoutPlantedOnlyNotice(got, want, "differ");
         if (JSON.stringify(got) !== JSON.stringify(want)) found.push(`${file} events differ from the control`);
         for (const e of events) if (JSON.stringify(e).includes(SIBLING)) carried.add(`${inferFramework(file)} ${e.type}`);
       }
@@ -312,6 +314,7 @@ describe("facet events from natives planted with each value kind beside a carrie
       // This count reaching 0 means the facet no longer does so: remove withoutPlantedOnlyWireInput then.
       expect(claudeWireInputOnlyPlanted).toBeGreaterThan(0);
       expect(openaiNoticeOnlyPlanted).toBeGreaterThan(0);
+      expect(claudeNoticeOnlyPlanted).toBeGreaterThan(0);
       // Non-vacuity: the sibling planted beside the member reaches tool input on every facet, and shared state on google-adk.
       for (const fw of ["claude", "openai", "adk", "vercel", "pi"]) expect(carried, fw).toContain(`${fw} tool.args.assembled`);
       expect(carried).toContain("adk state.delta");

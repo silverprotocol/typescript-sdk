@@ -268,7 +268,7 @@ const change = record({
 const withheld = record({
   withheld: text, unit: maybe(oneOf("the value", "the member", "the object", "the request", "the result")), // general words only: never a name or a path
    first: (v) => typeof v === "object" && v !== null && Object.keys(v).length > 0 && Object.values(v).every(text),
-  inItsPlace: maybe(text), notice: text, usage: maybe(text), stored: text,
+  inItsPlace: maybe(text), notice: (v) => text(v) && /^(?:SP-\d{4}-\d{2}-\d{2}-\d+|GHSA(?:-[a-z0-9]{4}){3}|CVE-\d{4}-\d{4,})$/.test(v), usage: maybe(text), stored: text,
 });
 
 export function changeProblems(entries) {
@@ -276,7 +276,7 @@ export function changeProblems(entries) {
   return entries.flatMap((e, i) => (change(e) || withheld(e) ? [] : [`mapping-changes[${i}] has neither the form of a change nor that of a withholding`]));
 }
 
-const NOTICE = (id) => (id === "to follow" ? "A security notice will follow." : `Security notice: ${id}.`);
+const NOTICE = (id) => `Security notice: ${id}.`;
 /** Newest first, as the file has them. A withholding tells no input and no event. */
 export const renderChanges = (entries) =>
   entries.map((e) =>
