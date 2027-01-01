@@ -210,7 +210,8 @@ The SDK reports most failures in the stream, and this package turns them into `e
 `turn.error`, and a failed tool into a `tool.done` with its error text. **Clients get the
 reason as the SDK or the provider wrote it,** without known forms of keys and passwords. A
 key that has no known form stays. In 1.0, clients get a fixed text instead, unless you turn
-the reasons on.
+the reasons on. The words of a question for an approval, and those with which your app or a
+person refused a call, go out in both, without known forms of keys and passwords, too.
 
 A broken connection can make the SDK's loop itself throw. Then close the turn with a text of
 your own:
@@ -253,7 +254,13 @@ agEvents.push(...n.flush());
 such as the metadata of a text or the details of a refusal. Not from what a later request has
 to return unchanged: a signature, a sealed value, a quote in a citation. Nor from the
 ids by which calls, texts and messages are found, or from content: what the model, a tool, a page
-or your app wrote. A provider's id with such a key in it is left out whole.
+or your app wrote. A provider's id with such a key in it is left out whole. The address of
+a source or a citation is the exception: `[removed]` stands there for a user name and a password, and
+for a known form of a key. So it does in a title or a file name that is nothing but an address. This
+finds the usual forms, not every one, and a link that needed them may not open any more. Words stay as they
+came: the answer, a quoted text, a title, a file name. So a login or a key can stand in them, and it goes
+out. Don't put one where a model or a page can repeat it. If one can stand there all the same, look
+through these texts on your server before you send the events.
 
 ### If you turn on `includeRawChunks`
 
@@ -266,7 +273,7 @@ for one, repeats its `instructions` and your tools.
   event leaves a gap in `seq`, and the client stops updating until it gets a snapshot.
 - **Only what can repeat your request is cleaned:** known forms of keys in an error, and the
   authorization and headers of an MCP server's settings. The rest is as the provider sent
-  it, so a key that the model or a tool writes stays in.
+  it, so a login or a key that the model, a tool or a page writes stays in, also in an address.
 
 ### If you turn on `streamRetries`
 
@@ -412,9 +419,17 @@ it is then the same, but the request is another one.
 - **Set `experimental_toolApprovalSecret` in every app that asks for approvals** (ai 6.0.202
   and later). It makes the SDK sign each approval request and check the signature when the
   answer comes back, so a request that your server did not make, or whose arguments were
-  changed, runs nothing. It does not replace the points above: a client can still answer a
-  real request, and the rest of a history is not signed. Before ai 6.0.202 there is no such
+  changed in the stored messages, runs nothing. It covers no more than those messages, and
+  does not replace the points above: a client can still answer a real request, and the rest of a
+  history is not signed. Before ai 6.0.202 there is no such
   option.
+- **If your own code changes what a tool gets, do it where the person is then shown what will run:** in
+  `experimental_refineToolInput` (ai 7), in the tool's schema, or in a middleware around the model. The card
+  then has the value as the tool's schema adjusted it. **Never
+  change the input object in a callback,** such as `needsApproval`, `onStepFinish` or `onToolExecutionStart`:
+  only look at it there. Otherwise a person can say yes to one thing, and the tool runs with another.
+  If the SDK's request already has other arguments than the card, the question ends with "Not all details
+  of this call can be shown." and so on, also if a transform of your own rewrote only one of the two; of a later change no event says anything.
 - **After Stop, when a run fails, or when the user writes something new instead of answering,
   take the open requests out of your store first.** That is what stops a late yes; a refusal in
   the messages does not. A yes that comes later still runs the tool, also after the user's next

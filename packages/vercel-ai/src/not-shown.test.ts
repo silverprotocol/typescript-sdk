@@ -56,4 +56,14 @@ describe("arguments that the card doesn't show whole", () => {
     expect(asked(run(given, {}, { providerExecuted: true, dynamic: true }))["message"]).toBe(isSaid ? SAID : undefined);
     expect(asked(run(given))).not.toHaveProperty("message"); // the tool gets the same number as the card
   });
+
+  it("a request with other arguments than the card: the question says so, and not if only the order differs", () => {
+    const card = { to: "Ann", amount: 1 };
+    const said = (input: object, more: object = {}) => asked(run(card, { toolCall: { type: "tool-call", toolCallId: "c", toolName: "pay", input, ...more } }))["message"];
+    expect(said({ to: "Ann", amount: 2 })).toBe(SAID);
+    expect(said({ to: "Ann" })).toBe(SAID);
+    expect(said({ to: "Ann", amount: "1" })).toBe(SAID);
+    expect(said({ amount: 1, to: "Ann" })).toBeUndefined();
+    expect(said({ to: "Ann", amount: 2 }, { toolCallId: "earlier" })).toBe(SAID); // this run has no card of that call
+  });
 });

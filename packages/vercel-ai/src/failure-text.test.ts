@@ -420,7 +420,7 @@ describe("known forms of keys in what a provider writes beside the answer", () =
   it("what the app, the model and a page wrote stays in such a frame", () => {
     const [key] = FORMS as [string];
     const parts = [{ type: "steering-message", id: "m", message: { role: "user", content: key } }, { type: "tool-approval-response", approvalId: "a", approved: false, reason: `because ${key}`, toolCall: call({ input: { a: key }, title: key }) }, { type: "source", sourceType: "url", id: "s", url: `https://a.example/${key}`, title: key }];
-    for (const part of parts) expect(JSON.stringify(run([part]).of("ext.vercel.frame")!["frame"]), part.type).toBe(JSON.stringify(part));
+    for (const part of parts) expect(JSON.stringify(run([part]).of("ext.vercel.frame")!["frame"]), part.type).toBe(JSON.stringify("url" in part ? { ...part, url: part.url!.replace(key, "[removed]") } : "reason" in part ? { ...part, reason: "because [removed]" } : part)); // an address is no content, and the words of a refusal are read as an error text is
   });
 
   it("one event reads only so much of long texts in all its metadata", () => {

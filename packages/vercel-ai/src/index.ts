@@ -134,7 +134,7 @@
 
 import type { AgEvent, AgFinishReason, AgOpaque, AgOpaqueKind, AgPausedAsk, JsonValue, Normalizer, ReadLimit } from "@silverprotocol/core";
 import { writtenRequest } from "./same-request.js";
-import { AgProviderMeta, AgUsage, StreamAssembler, publicErrorCode, publicErrorObject, publicErrorText, readLimit, toJsonValueSafe } from "@silverprotocol/core";
+import { AgProviderMeta, AgUsage, StreamAssembler, publicErrorCode, publicErrorObject, publicAskText, publicErrorText, sameArguments, readLimit, toJsonValueSafe } from "@silverprotocol/core";
 import { cleanedRaw, cleanedResult, downloadFailed, saysError, unreadable, codeOf, withoutKeysInFailure, withoutKnownKeys, withoutKnownKeysInFrame, withoutProtoKeys, withoutSignedRequests } from "./failure-text.js";
 import { hidesArguments, NOT_ALL_SHOWN } from "./not-shown.js";
 
@@ -716,6 +716,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
   const pendingAsks = new Map<string, AgPausedAsk>();
   const askedIds = new Set<string>();
   const usedAskIds = new Map<string, string | undefined>(); // the id of every question so far, of all turns, and its request, written
+  const shownInputs = new Map<string, string>(); // the arguments on the card of each call of the open turn, written
   const unaskedCalls = new Set<string>(); // calls of the open turn whose request isn't asked about
   let stashedError: ErrorFields | undefined; // last in-band error fields (arms A/B)
 
@@ -728,6 +729,12 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     return { messageId: `${turn}:${toolCallId}:result`, turnId: turn };
   }
 
+  /** Whether the card has these arguments of a call. `false` also where this turn has no card of it. */
+  function isOnCard(toolCallId: string | undefined, input: unknown): boolean {
+    const shown = shownInputs.get(toolCallId ?? "");
+    return shown !== undefined && sameArguments(withoutSignedRequests(safeJson(input ?? {})), JSON.parse(shown));
+  }
+
   /** The turn has its terminal: its asks don't reach a later turn. */
   function endTurn(): void {
     turnClosed = true;
@@ -735,6 +742,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     hasCutStep = false;
     pendingAsks.clear();
     askedIds.clear();
+    shownInputs.clear();
     unaskedCalls.clear();
   }
 
@@ -991,6 +999,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         const name = str(part["toolName"]);
         if (toolCallId === undefined || name === undefined) break;
         const input = withoutSignedRequests(safeJson(part["input"] ?? {})); // parsed OBJECT on this wire (verified)
+        shownInputs.set(toolCallId, JSON.stringify(input));
         if (!pendingToolIds.has(toolCallId)) {
           // Non-streamed call: synthesize the start+delta pair so the tool
           // lifecycle stays well-formed (openai-facet built-in-tool precedent).
@@ -1064,7 +1073,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       case "tool-approval-request": {
         const askId = str(part["approvalId"]);
         const { signature: _signature, ...rest } = part; // in no event (header)
-        const frame = () => a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(rest) });
+        const why = rest["reason"];
+        const frame = () => a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried({ ...rest, ...(typeof why === "string" ? { reason: publicAskText(why) } : {}) }) });
         const request = writtenRequest(rec(part["toolCall"]));
         // One question for each request, whatever turn it comes in. The same one again leaves its turn waiting for the same
         // question. A turn with a request that isn't asked about is no success.
@@ -1082,8 +1092,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           askId,
           kind: "approval",
           ...(toolCallId !== undefined ? { toolCallId } : {}),
-          ...(hidesArguments(call?.["input"], call?.["providerExecuted"] === true) ? { message: NOT_ALL_SHOWN } : {}),
-          ...(reason !== undefined ? { reason } : {}),
+          ...(!isOnCard(toolCallId, call?.["input"]) || hidesArguments(call?.["input"], call?.["providerExecuted"] === true) ? { message: NOT_ALL_SHOWN } : {}),
+          ...(reason !== undefined ? { reason: publicAskText(reason) } : {}),
           ...(call?.["providerExecuted"] === true ? { metadata: { [PROVIDER_RUN_META]: true } } : {}),
         };
         const turn = ensureTurn();
@@ -1096,8 +1106,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
         return;
       }
       case "tool-approval-response": {
-        // The answer the host's policy gave. The part rides the frame carry below
-        // byte-identically. A DENYING response's `reason` is only read here so the tool-output-denied that
+        // The answer the host's policy gave. The part rides a frame, its `reason` read as an error's text is. A DENYING response's `reason` is only read here so the tool-output-denied that
         // follows it can carry the text the model receives. `approved` is
         // compared strictly (`false`, not falsy); `reason` is typeof-guarded,
         // so an empty string is kept.
@@ -1107,11 +1116,13 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
           const toolCallId = str(rec(part["toolCall"])?.["toolCallId"]);
           const reason = str(part["reason"]);
           if (toolCallId !== undefined) {
-            if (reason !== undefined) deniedReasons.set(toolCallId, reason);
+            if (reason !== undefined) deniedReasons.set(toolCallId, publicErrorText(reason));
             else deniedReasons.delete(toolCallId);
           }
         }
-        break; // → frame carry
+        const { reason: why } = part;
+        a.emitExt(EXT_VENDOR, "frame", { kind: part.type, frame: carried(typeof why === "string" ? { ...part, reason: publicErrorText(why) } : part) });
+        return;
       }
       case "tool-output-denied": {
         // ai>=7.0.102 (8b92ba9) in-step auto-denial, plus the initial-pass
@@ -1357,6 +1368,7 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
       reasoningSeals: [...reasoningSeals],
       askedIds: [...askedIds],
       usedAskIds: [...usedAskIds],
+      shownInputs: [...shownInputs],
       unaskedCalls: [...unaskedCalls],
       stashedError,
     };
@@ -1394,6 +1406,8 @@ export function createVercelNormalizer(options: VercelNormalizerOptions = {}): N
     for (const k of s.askedIds) askedIds.add(k);
     usedAskIds.clear();
     for (const [k, v] of s.usedAskIds) usedAskIds.set(k, v);
+    shownInputs.clear();
+    for (const [k, v] of s.shownInputs) shownInputs.set(k, v);
     unaskedCalls.clear();
     for (const k of s.unaskedCalls) unaskedCalls.add(k);
     stashedError = s.stashedError;

@@ -1,5 +1,5 @@
 /** What this package adds to core's rules for known forms of keys (publicErrorText). Clients get the reason of a failure without them. */
-import { publicErrorCode, publicErrorObject, publicErrorText, publicNative, type JsonValue, type ReadLimit } from "@silverprotocol/core";
+import { publicErrorCode, publicErrorObject, publicErrorText, publicLink, publicNative, publicTitle, type JsonValue, type ReadLimit } from "@silverprotocol/core";
 
 /** This package's own words for a file that could not be loaded. */
 export const downloadFailed = (status: number | undefined): string => (status === undefined ? "Failed to download a file" : `Failed to download a file: HTTP ${status}`);
@@ -106,15 +106,26 @@ export function cleanedRaw(v: JsonValue): JsonValue {
 /** A member whose name says that it holds an error: `error`, `lastError`, `errors`, `errorText`. */
 export const saysError = (name: string): boolean => /error/i.test(name);
 
-/** What a citation quotes and the page or document that it names: content, which a later request may have to give back as it
- *  was. Only in a citation: under the same name something else can stand elsewhere. */
-const QUOTES = new Set(["cited_text", "citedText", "document_title", "title", "filename", "url"]);
+/** What a citation quotes and what it calls the page or document: words, which stay as they came. Only in a citation: under the
+ *  same name something else can stand elsewhere. */
+const QUOTES = new Set(["cited_text", "citedText"]);
+const NAMES = new Set(["document_title", "title", "filename"]);
+/** What links to it: `source` is a search result's address, or the app's own name for it. */
+const LINKS = new Set(["url", "source"]);
 const isCitation = (v: Obj): boolean => v["cited_text"] !== undefined || v["citedText"] !== undefined || (typeof v["type"] === "string" && /citation$|_location$|^source$/.test(v["type"]));
 /** Where the providers of the AI SDK put what they signed or sealed and need back unchanged. The name alone decides: such a
  *  text is random or a record of its own, so nothing in it can be told from a key by its look. */
 const SEALED = new Set(["signature", "thoughtsignature", "encryptedcontent", "reasoningencryptedcontent", "encryptedindex", "redacteddata"]);
 const isSealed = (name: string, beside: Obj): boolean =>
   SEALED.has(name.toLowerCase().replace(/[-_]/g, "")) || (name === "data" && typeof beside["type"] === "string" && /encrypted|redacted/.test(beside["type"]));
+
+/** Google's own pointer to a page that its search found: a token that Google made and nothing else, so no login and nobody's key. By
+ *  chance it can look as if it held one. */
+const SEARCH_POINTER = /^https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[\w-]+(?:=|%3D)*$/;
+/** The address of a source or a citation as a client may get it. */
+const linkOf = (address: string, limit: ReadLimit): string => (SEARCH_POINTER.test(address) ? address : publicLink(address, { limit }));
+/** A title, a file name or an id beside an address. One that is that address gets what the address gets. */
+const publicName = (name: string, address: unknown, limit: ReadLimit): string => (name === address ? linkOf(name, limit) : publicTitle(name));
 
 /**
  * What a provider or the SDK wrote beside the answer, with known forms of keys taken out of each text by core's rules. Nothing
@@ -125,18 +136,18 @@ export function withoutKnownKeys(v: JsonValue, limit: ReadLimit): JsonValue {
   if (Array.isArray(v)) return v.map((x) => withoutKnownKeys(x, limit));
   if (isObj(v)) {
     const quotes = isCitation(v);
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)]));
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, quotes && LINKS.has(k) && typeof x === "string" ? linkOf(x, limit) : quotes && NAMES.has(k) && typeof x === "string" ? publicName(x, v["url"] ?? v["source"], limit) : (quotes && QUOTES.has(k) && typeof x === "string") || isSealed(k, v) ? x : withoutKnownKeys(x, limit)]));
   }
   return typeof v !== "string" ? v : publicNative(v, { limit });
 }
 
-/** `true`: content of the app, the model, a tool or a page. An object: some of its members are. */
-type Content = { readonly [member: string]: true | Content };
+/** `true`: content of the app, the model, a tool or a page. An object: some of its members are. `"link"`: an address, cleaned by {@link linkOf}, `"name"`: by {@link publicName}. */
+type Content = { readonly [member: string]: true | "link" | "name" | Content };
 const CALL: Content = { type: true, toolCallId: true, toolName: true, input: true, inputSchemaInput: true, title: true, error: true, toolMetadata: true };
 const FILE: Content = { type: true, file: { mediaType: true, base64: true, base64Data: true, uint8Array: true, uint8ArrayData: true } };
 /** Of each part that goes out as a frame although it is content: what of it is. */
 const FRAMES: { readonly [type: string]: Content } = {
-  source: { type: true, sourceType: true, id: true, url: true, title: true, filename: true, mediaType: true },
+  source: { type: true, sourceType: true, id: "name", url: "link", title: "name", filename: "name", mediaType: true },
   file: FILE,
   "reasoning-file": FILE,
   "steering-message": { type: true, id: true, message: true },
@@ -149,7 +160,7 @@ export function withoutKnownKeysInFrame(frame: JsonValue, limit: ReadLimit): Jso
   const read = (v: JsonValue, content: Content): JsonValue =>
     !isObj(v) ? withoutKnownKeys(v, limit) : Object.fromEntries(Object.entries(v).map(([k, x]) => {
       const known = Object.hasOwn(content, k) ? content[k] : undefined;
-      return [k, known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : read(x, known)];
+      return [k, known === "link" || known === "name" ? (typeof x === "string" ? known === "link" ? linkOf(x, limit) : publicName(x, v["url"], limit) : withoutKnownKeys(x, limit)) : known === true ? x : known === undefined ? withoutKnownKeys(x, limit) : read(x, known)];
     }));
   const type = isObj(frame) ? frame["type"] : undefined;
   return typeof type === "string" && Object.hasOwn(FRAMES, type) ? read(frame, FRAMES[type]!) : frame;
