@@ -8,6 +8,7 @@
  */
 import { type AgGrantMode, AgHitlAnswer, AgInput, AgInputToolResult, type AgMessage, type AgPausedAsk, type AgRunConfig, type JsonValue, validateHitlAnswer } from "./agjson.js";
 import { modesIn } from "./grant-modes.js";
+import { withPublicWords } from "./public-ask.js";
 
 /** Where in an input something stands, for example `["messages", 0, "content", 1]`. A path into a list of inputs
  *  begins with the place in that list.
@@ -248,9 +249,10 @@ export class AgInputRefusedError extends Error {
   }
 }
 /** An open question as anybody may see it: the members that {@link AgPendingAsk} names, but for `toolCall`, which the server has
- *  from `openAsks()`. A package can have more on its own objects, such as what the model wrote. */
+ *  from `openAsks()`. An app can have stored it with words that hold a key. A package can have more on its own objects, such as what the
+ *  model wrote. */
 const inPublic = ({ ask, key, pause, runBy, unclear, mayHaveRun }: AgPendingAsk): AgPendingAsk => ({
-  ask,
+  ask: withPublicWords(ask),
   key,
   ...(pause !== undefined ? { pause } : {}),
   ...(runBy !== undefined ? { runBy } : {}),

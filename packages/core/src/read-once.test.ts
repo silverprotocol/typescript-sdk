@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressWithoutLogin, withoutLogins } from "./address-login.js";
+import { addressWithoutLogin, withoutLogin } from "./address-login.js";
 import { publicErrorText } from "./error-text.js";
 import { readOnce } from "./read-once.js";
 
@@ -55,10 +55,15 @@ describe("readOnce", () => {
     expect(times()).toBe(2);
   });
   it("never gives the answer of another way to read", () => {
-    // Read as an address this has a login, and as a text it has none.
+    // Read as an address this has a login. As a sign-in link, and in a text, it carries something of the app's own.
     const link = (n: number): string => `https://a.example/?state=chat-1:me@b.example&x=${"a".repeat(1_000 + n)}`;
-    const ways: ReadonlyArray<readonly [(text: string) => string, (text: string) => string]> = [[addressWithoutLogin, () => "[removed]"], [(text) => String(withoutLogins(text)), (text) => text]];
-    for (const [n, order] of [[0, 1], [1, 0]].entries()) for (const k of [...order, ...order]) expect(ways[k]![0](link(n))).toBe(ways[k]![1](link(n)));
+    const ways: ReadonlyArray<readonly [(text: string) => string, (text: string) => string]> = [
+      [(text) => addressWithoutLogin(text), () => "[removed]"],
+      [(text) => addressWithoutLogin(text, { signIn: true }), (text) => text],
+      [(text) => withoutLogin(text), (text) => text],
+      [(text) => withoutLogin(text, () => ""), (text) => text],
+    ];
+    for (const [n, order] of [[0, 1, 2, 3], [3, 2, 1, 0]].entries()) for (const k of [...order, ...order]) expect(ways[k]![0](link(n))).toBe(ways[k]![1](link(n)));
   });
   it("gives the same text for a failure that is read twice", () => {
     const text = `password: ${"ab12".repeat(3)} ${"word ".repeat(300)}`;

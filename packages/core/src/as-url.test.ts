@@ -16,6 +16,7 @@ const WITH_LOGIN = [
 const WITHOUT = ["https://a.example/x?mail=me@b.example", "https://a.example/x", "ask me@a.example", "x", "https://a.example/#me@b.example"];
 const WAYS: Readonly<Record<string, (text: string) => unknown>> = {
   addressWithoutLogin: (text) => addressWithoutLogin(text),
+  "addressWithoutLogin, sign-in": (text) => addressWithoutLogin(text, { signIn: true }),
   withoutLogin: (text) => withoutLogin(`see ${text}`),
   publicErrorText: (text) => publicErrorText(`It failed: ${text}`),
   "publicAsk, url": (text) => publicAsk({ askId: "q", kind: "url", url: text, message: `Open ${text} now` }),

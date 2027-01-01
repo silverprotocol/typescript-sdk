@@ -6,6 +6,7 @@ import { type GrantModeOptions, usesGrantModes, withGrantModes } from "./grant-m
 import { HOST_ASK, readHostReport } from "./host-report.js";
 import { type AgHostWord, type AgPendingAsk, checkAnswerSet } from "./input-converter.js";
 import { type Normalizer, StreamAssembler } from "./stream-assembler.js";
+import { NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT } from "./not-all-shown.js";
 
 const MODES: AgGrantMode[] = [
   { id: "once", label: "Allow once" },
@@ -53,6 +54,24 @@ describe("withGrantModes", () => {
     const events = run({ grantModes: () => MODES }, [start("c"), ask("a", { kind: "text" }), ask("b", { toolCallId: undefined }), ask("d", { toolCallId: "nobody" }), ask("e", { grantModes: own }), ask("f", { grantModes: [] })]);
     expect(modesOf(events)).toEqual([undefined, undefined, undefined, own, []]);
   });
+  it("a question that says that not all of its call can be shown has no modes, live and in the paused turn", () => {
+    const own = { grantModes: [{ id: "mine" }] };
+    const grantModes = vi.fn(() => MODES);
+    for (const sentence of [NOT_ALL_SHOWN, NOT_ALL_SHOWN_TO_CLIENT])
+      for (const message of [sentence, `Run it?\n${sentence}`, `Run it?\n${sentence}\nA line of the app.`]) {
+        const events = run({ grantModes }, [start("c"), ask("q", { message }), ask("o", { message, ...own }), paused({ askId: "q", message }, { askId: "o", message, ...own })]);
+        expect(modesOf(events)).toEqual([undefined, undefined, undefined, undefined]);
+        // Only one of the two holds the words.
+        expect(modesOf(run({ grantModes }, [start("c"), ask("q", { message }), paused({ askId: "q" })]))).toEqual([undefined, undefined]);
+      }
+    expect(grantModes).not.toHaveBeenCalled();
+    expect(modesOf(run({ grantModes }, [start("c"), ask("q", { message: "Run it?" }), paused({ askId: "q", message: "Run it?" }, { askId: "o", ...own })]))).toEqual([MODES, MODES, own.grantModes]);
+    // Without the option as well, and then nothing else changes.
+    for (const options of [{}, { grantModes: undefined }])
+      expect(modesOf(run(options, [start("c"), ask("q", { message: NOT_ALL_SHOWN, ...own }), ask("o", { message: "Run it?", ...own }), paused({ askId: "q", ...own }, { askId: "o", ...own })]))).toEqual([undefined, own.grantModes, undefined, own.grantModes]);
+    const reported = { type: HOST_ASK, toolName: "weather", ask: { askId: "h", kind: "approval", toolCallId: "x", message: `Run it?\n${NOT_ALL_SHOWN}` } };
+    expect(modesOf(run({ grantModes }, [reported, { ...reported, ask: { ...reported.ask, askId: "i", message: "Run it?" } }]))).toEqual([undefined, MODES]);
+  });
   it("takes the tool of a call from an earlier run from the package", () => {
     const grantModes = vi.fn(() => MODES);
     expect(modesOf(run({ grantModes }, [ask("q")], (id) => (id === "c" ? { name: "mail" } : undefined)))).toEqual([MODES]);
@@ -93,9 +112,10 @@ describe("withGrantModes", () => {
   it("takes nothing that a library put on Object.prototype for the app's word", () => {
     const planted = Object.prototype as { grantModes?: unknown };
     try {
-      planted.grantModes = () => MODES;
-      const n = inner();
-      expect(withGrantModes(n, {})).toBe(n);
+      const library = vi.fn(() => MODES);
+      planted.grantModes = library;
+      run({}, [start("c"), ask("q")]);
+      expect(library).not.toHaveBeenCalled();
       planted.grantModes = [{ id: "planted" }];
       const [, question] = run({ grantModes: () => MODES }, [start("c"), ask("q")]);
       expect(question).toHaveProperty("grantModes", MODES);
@@ -107,7 +127,8 @@ describe("withGrantModes", () => {
   });
   it("refuses an option that is no function or has another name, and changes nothing without it", () => {
     const n = inner();
-    expect(withGrantModes(n, {})).toBe(n);
+    const events = [start("c"), ask("q"), paused({ askId: "q" })];
+    expect(run({}, events)).toEqual(events.flatMap((one) => n.push(one)));
     for (const options of [{ grantModes: true }, { grantMode: () => MODES }, { grant_modes: () => MODES }, { onGrantModesProblem: 1 }]) expect(() => withGrantModes(n, options as never)).toThrow(UnsupportedOptionError);
   });
 });

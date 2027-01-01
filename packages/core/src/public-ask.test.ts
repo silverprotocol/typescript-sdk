@@ -109,7 +109,7 @@ describe("the address of a question", () => {
       expect(publicAsk({ askId: "q", kind: "url", url: clean })).toHaveProperty("url", clean);
     }
     for (const sign of [";", ",", "|"]) expect(JSON.stringify(publicAsk({ askId: "q", kind: "form", metadata: { at: `https://a.example/?q=see+https://me:secret${sign}x@b.example` } }))).not.toContain("secret");
-    for (const clean of ["https://a.example/?q=see+https://b.example,me@c.example", "https://a.example/?q=https://b.example|me@c.example", "/a@b /c@d ?x=@me"]) expect(publicAsk({ askId: "q", kind: "form", message: clean }).message).toBe(clean);
+    for (const clean of ["https://a.example/?q=see+https://b.example,me@c.example", "https://a.example/?q=https://b.example|me@c.example", "/a@b /c@d ?x=@me"]) expect(publicAsk({ askId: "q", kind: "form", metadata: { at: clean } }).metadata).toEqual({ at: clean });
   });
   it("a blank or a line break in a login doesn't hide it, and one after an address begins a text", () => {
     // Not as the `url` too: then the address goes from everywhere, and this would prove nothing.
@@ -148,6 +148,23 @@ describe("the address of a question", () => {
       expect(withoutLogins(`https://a.example/?t=${e(`see ${at} or mail me@c.example`)}`)).toBe(`https://a.example/?t=${e(`see ${at} or mail me@c.example`)}`);
       for (const text of [`See ${at} please`, `See ${at}, or ${e("https://b.example/x")} and ${e("u=me@c.example")}`]) expect(withoutLogins(text)).toBe(text);
     }
+  });
+  it("what an app puts of its own into a sign-in link stays, also an id with a mail address", () => {
+    const e = encodeURIComponent;
+    const authConfig = (at: string) => ({ scheme: "x", authorizationUrl: at });
+    for (const own of ["chat-1:me@a.example", "42:me@mail.a.example", "app:chat-1:me@a.example"]) for (const name of ["state", "nonce", "login_hint", "RelayState", "acr_values", "audience", "resource"]) {
+      for (const at of [`https://login.example/auth?client_id=x&${name}=${own}`, `https://login.example/auth?${name}=${e(own)}&scope=openid`, `https://login.example/auth?${name}=${e(e(own))}`, `https://login.example/auth#${name}=${e(own)}`, `https://login.example/auth?redirect_uri=${e(`https://b.example/cb?${name}=${e(own)}`)}`]) {
+        expect(addressWithoutLogin(at, { signIn: true })).toBe(at);
+        expect(addressWithoutLogin(at)).toBe("[removed]"); // only in the link that a person opens
+        expect(publicAsk({ askId: "q", kind: "auth", authConfig: authConfig(at) } as AgPausedAsk).authConfig).toEqual(authConfig(at));
+      }
+      // An address with a login goes, wherever it stands.
+      for (const at of [`https://login.example/auth?${name}=${e("https://me:secret@b.example")}`, `https://me:secret@login.example/auth?${name}=${e(own)}`, `https://login.example/auth?${name}=${e("me:secret@b.example/x?u=me@c.example")}`]) expect(addressWithoutLogin(at, { signIn: true })).toBe("[removed]");
+    }
+  });
+  it("an escape of four digits is no sign: it stays, and hides nothing after it", () => {
+    for (const at of ["https://a.example/?u=me%u0040b.example&x=%3A", "https://a.example/?u=https%3A//me%u0040b.example"]) expect(addressWithoutLogin(at)).toBe(at);
+    expect(addressWithoutLogin("https://a.example/?a=%u0041&u=https%3A//me%3Asecret%40b.example")).toBe("[removed]");
   });
   it("a sign-in's address is an address and no text, whatever blanks it has", () => {
     for (const at of ["https://me.you: secret@b.example", "https://me.you :secret@b.example", "https://me:1234 5@b.example", "https://m e@b.example"]) {

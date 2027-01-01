@@ -298,6 +298,8 @@ function withoutAllColours(text: string): { joined: string; parted: string } | u
  * An ordinary reason comes back as it is. Never throws. A text with colour signs
  * is read without them, and loses them only if something is removed.
  *
+ * A text that comes back changed has `[removed]` in it, or is {@link INVALID_REQUEST_TEXT}.
+ *
  * For any text a package knows to be about a failure, wherever it stands. Not
  * for what a tool or a model wrote: that is content.
  *
@@ -370,6 +372,14 @@ const [BEFORE_END, AFTER_END] = [40, 100];
 /** Something goes that stands in `text` up to `end`. It can end in the beginning of the next key, or in the word before it: that, or
  *  nothing. It has to stay, and goes in the next reading. */
 function beginOfNext(text: string, begin: number, end: number): string {
+  const next = nextWord(text, begin, end);
+  if (next === "") return "";
+  // The line breaks before it stay too: two settings on two lines stay two lines.
+  let from = end - next.length;
+  while (from > begin + 1 && (text[from - 1] === "\n" || text[from - 1] === "\r")) from--;
+  return text.slice(from, end);
+}
+function nextWord(text: string, begin: number, end: number): string {
   const from = Math.max(begin + 1, end - BEFORE_END);
   let near: string | undefined;
   for (let place = from; place < end; place++) {

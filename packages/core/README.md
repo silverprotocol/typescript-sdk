@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/@silverprotocol/core"><img src="https://img.shields.io/npm/v/%40silverprotocol%2Fcore?color=0a7"></a>
   <a href="https://github.com/silverprotocol/AgJSON/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue"></a>
-  <a href="https://silverprotocol.io/AgJSON"><img src="https://img.shields.io/badge/spec-1.0.0--rc.9-6ee7ff"></a>
+  <a href="https://silverprotocol.io/AgJSON"><img src="https://img.shields.io/badge/spec-1.0.0--rc.11-6ee7ff"></a>
 </p>
 
 ---
@@ -115,8 +115,12 @@ in your page.
 ```ts
 /** The address, if a client may open it; otherwise undefined. */
 export function openable(address: string): string | undefined {
-  if (!URL.canParse(address)) return undefined; // no whole address, such as "/login"
-  const url = new URL(address);
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return undefined; // no whole address, such as "/login"
+  }
   if (url.username !== "" || url.password !== "") return undefined; // https://bank.example@evil.test/ leads to evil.test
   return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
 }
@@ -308,6 +312,43 @@ Your server can send the event itself. While a normalizer writes the stream, pus
 it gets its place and its number: `{ type: "__host_input_report__", inputs }`, after a run's turn has ended. While a run's
 turn is open, the report is refused: an `ext.<vendor>.unparsed` event says so, nothing is kept, and you push it again later.
 
+#### If you end a pause and drop an answer
+
+A paused run can wait for several answers, and you keep those that came first. If you end such a pause before the last one
+is there, for example because you let the run ask again, each answer that you had accepted no longer counts, and nothing that
+it approves may run. Its input still has to get an end: write one turn for it, once. Core has no function for that, so write
+it by hand:
+
+```ts
+import type { AgEvent, AgInputStanding } from "@silverprotocol/core";
+
+// `turnId`: one that no run of this conversation has used, kept in your record, so that it's the same if you write it again.
+// `seq`: from 0 in a run of its own. After the last event of a run, go on from that event's number.
+function turnNotApplied(threadId: string, turnId: string, report: AgInputStanding): AgEvent[] {
+  const { inputId } = report; // the input that brought the answer
+  return [
+    { type: "turn.start", seq: 0, threadId, turnId, inputIds: [inputId] },
+    {
+      type: "turn.error",
+      seq: 1,
+      turnId,
+      message: "The question was taken back, so your answer no longer counts.", // your own words
+      code: "input_not_applied", // you never handed it to the framework
+    },
+    // Only if your server sends `input.update` at all.
+    { type: "input.update", seq: 2, threadId, inputs: [{ ...report, turnIds: [turnId], running: [], asks: [] }] },
+  ];
+}
+```
+
+Store the turn like any other. Send it in a run of its own, or after the last event of a run. Mark the input as begun in your
+record, and hand over nothing of it later.
+
+- **If you had accepted no answer for that pause, you owe no such turn.** That is the common case.
+- **If a stop took the input itself back, you owe none either.** It is in the stop's receipt.
+- **If your record can't show that you never handed the answer to the framework,** the code is `input_end_unknown`. An answer
+  whose hand-over already ran to its end owes no such turn.
+
 `tool.late.result` says how work ended that a call had started and that went on after
 the call's own result. It stands in `result.lateResults`, not in the messages.
 
@@ -484,6 +525,45 @@ for await (const native of query({ prompt: "call the echo tool" }))
 agEvents.push(...n.flush());        // seal anything still open
 ```
 
+### Put the input's id on the turn
+
+If your server takes `AgInput`s from clients, each turn has to say which input it is for:
+`inputIds` on `turn.start`. The packages don't know the id, so your server adds it, as
+`forInput` does below. Without it, a client can't answer a question or send a tool's
+result, because both have to name that input.
+
+Before the loop:
+
+```ts
+import type { AgEvent } from "@silverprotocol/core";
+
+// `input` is the AgInput that a client sent, and that this run is for. A `start` can come without an id: make one, and store it with the input.
+const inputIds = [input.inputId ?? crypto.randomUUID()];
+const forInput = (ev: AgEvent): AgEvent => (ev.type === "turn.start" ? Object.assign({}, ev, { inputIds: [...inputIds] }) : ev);
+```
+
+And on everything the normalizer gives, `flush()` too, before you store or send it:
+
+```ts
+agEvents.push(...n.push(native).map(forInput));
+agEvents.push(...n.flush().map(forInput));
+```
+
+- **You gave the run another input while it was going on?** If you can tell which input a
+  turn is for, give that turn that id alone. If you can't, give every turn that begins
+  after it both ids: `inputIds.push(id)` does that.
+- **A run that goes on after an answer** is for the input that brought the answer, so it
+  has that input's id.
+- **A turn that you send again** keeps the `inputIds` it began with.
+- **No input, no `inputIds`:** for a run that no client's input started, as from a
+  schedule, leave this out. The same goes for a turn that your server opens only to write
+  its own result for a call it ended.
+- **A question that was stored open before your server did this** can't be answered as it
+  is: its turn has no `inputIds`. Give that turn one in your store, once: the `inputId` of
+  the input that it was for, or a new id if you don't have it. Then send your clients the
+  conversation again, as a `messages.snapshot` with its `turns`. A repeated `turn.start`
+  doesn't bring the id. If an answer is then refused as `not-open`, ask the person again.
+
 ### For a client on an older schema
 
 A server can be newer than its clients. Every normalizer takes the schema revision to
@@ -565,6 +645,20 @@ login in it goes out in no member. For a question that your app reports, every p
 such addresses out of any other value, and leaves every other address as it is, also a sign-in link with an e-mail address in it.
 For a member that holds one address and no text, use `addressWithoutLogin`, which is stricter.
 
+`publicAsk` also takes known keys out of a question's words: its `message`, its `reason`, and what its choices and grant modes
+say. `[removed]` stands there, so a person sees that something is missing. What an answer names or brings back stays as it is,
+also the `value` of a choice, and so does the signature of a link to a stored file: the person may have to open it. Modes that you
+give by the option `grantModes` are your own words, and nobody reads them.
+For the words alone, use `publicAskText`. It can take too much: `mail it to https://a.example,me@b.example` reads like a
+login, so put a blank after the comma. If a question holds the call that it is about, in a member of its `metadata`, give that
+name to `publicAsk` as `{ stays: ["name"] }`: then it stays as it is on the call's own card.
+
+`publicLink` reads the link of a source, a citation or a file like a text, and every package uses it there. What signs a link
+stays, but for a signature that by chance holds the form of a key; that one is taken out. What says where a list goes on is read
+the same way. The `AWSAccessKeyId` beside an older link's `Signature` stays, too: it says who signed, and is no secret. A value
+under a name like `key`, `code`, `auth` or `access_token` reads `[removed]`, also where it was no secret: such a link may open
+another page, or none.
+
 What it can't know stays in the text:
 - a key without a known form or name, or one cut into pieces: "unknown key 7f3a…";
 - a value in an encoding it doesn't read, base64 for example, except after `Basic`;
@@ -639,6 +733,12 @@ const grantModes = (toolName: string, serverName: string | undefined) =>
 The label is all that the person goes by, so it has to say how far the yes reaches: this tool or all of them, these
 arguments or any. No package can check that. Your function has to answer at once. If it fails, the question takes a plain
 yes, and `console.warn` names the tool, or `onGrantModesProblem` if you give that.
+
+**A question that says that not all details of its call can be shown takes a plain yes or a no.** It has no modes, with the
+option and without it, also if your app reports it with modes of its own. So nobody makes a rule of what the card doesn't show. That holds for new questions. One that an earlier version has stored with modes stays as
+it was stored, and a yes to it has to name one of them. To have it without them, end the pause with a stop, and let the question
+come again as a new one. An answer that you had accepted for that pause then
+[gets a turn of its own](#if-you-end-a-pause-and-drop-an-answer).
 
 If your app reports a question itself, with `__host_ask__`, the stream may not have named its call yet. Then name the tool
 beside the `ask`: `{ type: "__host_ask__", ask, toolName, serverName }`. No client sees the two names.

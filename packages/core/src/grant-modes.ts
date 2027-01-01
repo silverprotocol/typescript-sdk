@@ -9,6 +9,7 @@ import { givenOption } from "./given-option.js";
 import { HOST_ASK } from "./host-names.js";
 import type { Normalizer } from "./stream-assembler.js";
 import { caught, toldOnce } from "./told-once.js";
+import { saysNotAllShown } from "./not-all-shown.js";
 
 /**
  * The option of every framework package's normalizer for the ways in which a person can say yes.
@@ -78,7 +79,10 @@ export function modesIn(value: unknown, needsLabel: boolean): AgGrantMode[] | un
 /**
  * Puts the modes that the option `grantModes` gives for a tool on each approval of one of its calls: on `hitl.ask`, and the
  * same ones on the question in the paused turn's `asks`. A question that has modes of its own keeps them, and one whose
- * tool nobody knows gets none. Without the option nothing changes.
+ * tool nobody knows gets none.
+ *
+ * A question that says that not all details of its call can be shown has no modes, also none of its own, with the option and without it: a
+ * person can't make a rule of what the card doesn't show. It takes a plain yes or a no.
  *
  * Wrap the finished normalizer, outside of {@link withAtomicPush}: then the app's function is asked once for a question, also
  * when a run is rebuilt.
@@ -102,7 +106,6 @@ export function withGrantModes(
   const told = givenOption(options, "onGrantModesProblem");
   if (ask !== undefined && typeof ask !== "function") throw new UnsupportedOptionError("grantModes", "a function");
   if (told !== undefined && typeof told !== "function") throw new UnsupportedOptionError("onGrantModesProblem", "a function");
-  if (ask === undefined) return normalizer;
 
   const warnOnce = toldOnce((told as GrantModeOptions["onGrantModesProblem"]) ?? (({ toolName, reason }) => console.warn(`grantModes: a plain approval for the tool ${JSON.stringify(toolName)}, ${reason}`)));
   // Neither forgets anything before the run ends, like the ids of tool calls everywhere in core: a question can come long after
@@ -110,6 +113,8 @@ export function withGrantModes(
   const tools = new Map<string, { name: string; serverName?: string | undefined }>();
   /** The one answer for each question of this run, by its id and its call. */
   const given = new Map<string, readonly AgGrantMode[] | undefined>();
+  /** The questions whose card isn't whole. */
+  const notWhole = new Set<string>();
 
   const reportedTool = (native: unknown): void => {
     try {
@@ -121,11 +126,11 @@ export function withGrantModes(
     }
   };
 
-  const answerFor = (toolCallId: string): readonly AgGrantMode[] | undefined => {
+  const answerFor = (app: (...names: never[]) => unknown, toolCallId: string): readonly AgGrantMode[] | undefined => {
     const tool = tools.get(toolCallId) ?? toolOf?.(toolCallId);
     if (tool === undefined) return undefined;
     try {
-      const answer: unknown = Reflect.apply(ask, undefined, [tool.name, tool.serverName]);
+      const answer: unknown = Reflect.apply(app, undefined, [tool.name, tool.serverName]);
       if (answer === undefined) return undefined;
       const late = caught(answer);
       const modes = late ? undefined : modesIn(answer, true);
@@ -137,10 +142,16 @@ export function withGrantModes(
     return undefined;
   };
 
-  const withModes = <Ask extends Pick<AgPausedAsk, "askId" | "kind" | "toolCallId" | "grantModes">>(one: Ask): Ask => {
-    if (one.kind !== "approval" || one.toolCallId === undefined || Object.hasOwn(one, "grantModes")) return one;
+  const withModes = <Ask extends Pick<AgPausedAsk, "askId" | "kind" | "toolCallId" | "message" | "grantModes">>(one: Ask): Ask => {
+    if (one.kind !== "approval") return one;
     const key = JSON.stringify([one.askId, one.toolCallId]);
-    if (!given.has(key)) given.set(key, answerFor(one.toolCallId));
+    if (saysNotAllShown(one.message)) notWhole.add(key); // the live question and the paused one say the same
+    if (notWhole.has(key)) {
+      const { grantModes: _, ...rest } = one;
+      return rest as Ask;
+    }
+    if (ask === undefined || one.toolCallId === undefined || Object.hasOwn(one, "grantModes")) return one;
+    if (!given.has(key)) given.set(key, answerFor(ask as never, one.toolCallId));
     const modes = given.get(key);
     return modes === undefined ? one : { ...one, grantModes: modes.map((mode) => ({ ...mode })) };
   };

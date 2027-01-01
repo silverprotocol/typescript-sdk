@@ -1021,6 +1021,20 @@
       "export declare const NORMALIZER_ERROR_MESSAGE = \"normalizer error\";"
     ]
   },
+  "NOT_ALL_SHOWN": {
+    "module": "not-all-shown",
+    "tag": "beta",
+    "decl": [
+      "export declare const NOT_ALL_SHOWN = \"Not all details of this call can be shown. If you say yes, it runs with those too.\";"
+    ]
+  },
+  "NOT_ALL_SHOWN_TO_CLIENT": {
+    "module": "not-all-shown",
+    "tag": "beta",
+    "decl": [
+      "export declare const NOT_ALL_SHOWN_TO_CLIENT = \"Not all details of this call can be shown, so it shouldn't run. Please say no.\";"
+    ]
+  },
   "NOT_RUN": {
     "module": "input-converter",
     "tag": "beta",
@@ -1236,7 +1250,7 @@
     "module": "address-login",
     "tag": "beta",
     "decl": [
-      "export declare const addressWithoutLogin: (address: string) => string;"
+      "export declare const addressWithoutLogin: (address: string, { signIn }?: {\n    signIn?: boolean;\n}) => string;"
     ]
   },
   "approvalAskId": {
@@ -1244,6 +1258,13 @@
     "tag": "beta",
     "decl": [
       "export declare function approvalAskId(callId: string, { pause, toolName, arguments: input }: AskedAction): string;"
+    ]
+  },
+  "argumentsReadTheSame": {
+    "module": "same-arguments",
+    "tag": "beta",
+    "decl": [
+      "export declare const argumentsReadTheSame: (shown: unknown, args: unknown) => boolean;"
     ]
   },
   "askedAgain": {
@@ -1331,6 +1352,13 @@
       "export declare function isJsonValue(v: unknown): v is JsonValue;"
     ]
   },
+  "isLink": {
+    "module": "public-link",
+    "tag": "beta",
+    "decl": [
+      "export declare const isLink: (value: unknown, member?: string) => boolean;"
+    ]
+  },
   "isListedStoredWriter": {
     "module": "record-for",
     "tag": "beta",
@@ -1377,7 +1405,14 @@
     "module": "public-ask",
     "tag": "beta",
     "decl": [
-      "export declare function publicAsk<Ask extends object>(ask: Ask): Ask;"
+      "export declare function publicAsk<Ask extends object>(ask: Ask, { stays }?: {\n    readonly stays?: readonly string[];\n}): Ask;"
+    ]
+  },
+  "publicAskText": {
+    "module": "public-ask",
+    "tag": "beta",
+    "decl": [
+      "export declare const publicAskText: (words: string) => string;"
     ]
   },
   "publicErrorCode": {
@@ -1401,11 +1436,25 @@
       "export declare function publicErrorText(text: string): string;"
     ]
   },
+  "publicLink": {
+    "module": "public-link",
+    "tag": "beta",
+    "decl": [
+      "export declare const publicLink: (link: string, { limit }?: {\n    limit?: ReadLimit;\n}) => string;"
+    ]
+  },
   "publicNative": {
     "module": "public-native",
     "tag": "beta",
     "decl": [
       "export declare function publicNative(native: unknown, options: PublicNativeOptions): JsonValue;"
+    ]
+  },
+  "publicTitle": {
+    "module": "public-link",
+    "tag": "beta",
+    "decl": [
+      "export declare const publicTitle: (title: string) => string;"
     ]
   },
   "readBlocks": {
@@ -1462,6 +1511,13 @@
     "tag": "public",
     "decl": [
       "export declare function reduce(events: AgEvent[]): {\n    result: AgReduceResult;\n    needsResync: boolean;\n    resync: {\n        messages: boolean;\n        state: boolean;\n    };\n    omissions: readonly AgOmission[];\n};"
+    ]
+  },
+  "sameArguments": {
+    "module": "same-arguments",
+    "tag": "beta",
+    "decl": [
+      "export declare const sameArguments: (args: unknown, shown: unknown, { isWritten: byAPerson }?: {\n    isWritten?: boolean;\n}) => boolean;"
     ]
   },
   "toJsonValue": {

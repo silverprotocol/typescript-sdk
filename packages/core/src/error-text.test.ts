@@ -419,6 +419,40 @@ describe("each kind of secret is found when nothing else in the text looks like 
   });
 });
 
+it.each(["\n", "\r\n", "\n\n"])("two settings on two lines stay on two lines", (between) => {
+  const [a, b] = [["4f9Kd7Qw", "2Zx8Lm3V"].join(""), ["b6Np1Rt5", "Yc8Hj2Ws"].join("")];
+  expect(publicErrorText(`password: ${a}${between}api_key: ${b}`)).toBe(`password: [removed]${between}api_key: [removed]`);
+});
+
+it("a text that comes back changed has the mark in it, or is the fixed sentence", () => {
+  const key = ["4f9Kd7Qw2Zx8", "Lm3Vb6Np1Rt5"].join("");
+  const pieces = [
+    ...["authorization: ", "Cookie: a=", "token=", '"api_key":"', "password: ", "Bearer ", "?sig=", "%3Fcode%3D", "sk-", "eyJ", "AKIA", "x-api-key: "],
+    ...["https://", "me:", "@a.example/", "@tcp(h:3306)", "%3A%2F%2F", "%40", "postgres://u:", "/n?a=1"],
+    ...["\u001b[31m", "\\u001b[0m", "\n", "\r\n", " ", '"', "'", "\\", ",", "&", "#", "<", ">", "[removed]", "word", "12:30", key, `${key}.${key}`],
+    ...["Headers.append: \"", '" is an invalid header value.', "URL that includes credentials", "-----BEGIN PRIVATE KEY-----", "-----END PRIVATE KEY-----"],
+  ];
+  // The same numbers in each run.
+  let state = 7;
+  const next = (below: number): number => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) % below;
+  };
+  let changed = 0;
+  const without: string[] = [];
+  for (let i = 0; i < 20_000; i++) {
+    const text = Array.from({ length: 1 + next(8) }, () => pieces[next(pieces.length)]).join("");
+    const read = publicErrorText(text);
+    if (read === text) continue;
+    changed++;
+    if (!read.includes("[removed]") && read !== INVALID_REQUEST_TEXT) without.push(text);
+  }
+  expect(without).toEqual([]);
+  expect(changed).toBeGreaterThan(5_000);
+});
+
 it.each([
   ["-authorization: hunter", "-authorization: [removed]"],
   ["jwtoken=abcdefg1", "jwtoken=[removed]"],
