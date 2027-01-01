@@ -517,7 +517,7 @@ export interface OpenAIComputerCallItem {
 export interface OpenAIComputerCallResultItem {
   type: "computer_call_result";
   callId: string;
-  output: { type: "computer_screenshot"; data: string };
+  output: { type: "computer_screenshot"; data: string; providerData?: { [k: string]: JsonValue } };
   id?: string;
   providerData?: { [k: string]: JsonValue };
 }
@@ -3673,6 +3673,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
       // `base64` arm) rather than dropping it via the text-only path. The SDK
       // sends a `data:` URL, and that arm holds the base64 text alone.
       const data: unknown = rawItem.output?.data;
+      // The app's reason for a refusal. The SDK repeats it in a message, which is passed on: known as a failure's
+      // text, it loses known forms of keys there.
+      const said: unknown = rawItem.output?.providerData?.message;
+      if (typeof said === "string") failureText(said);
       content = typeof data === "string" ? [{ type: "file", source: screenshotSource(data), filename: "screenshot.png" }] : [];
       // No status/error discriminant exists on this wire arm (unlike shell/apply-patch).
       outcome = "ok";
@@ -4242,7 +4246,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               toolCallId: rawItem.callId,
               forTurnId: releasedFrom,
               reason: "result-after-release",
-              result: withoutNew("functionResult", lateResult(carriedToolConfig(rawItem))),
+              result: withoutNew("functionResult", lateResult(carriedToolConfig(rawItem), event.item.executionStatus !== undefined)),
             });
             return;
           }
@@ -4251,7 +4255,10 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // `extractStructuredContent`'s doc for the two peer-supported homes and
           // the playbook 2026-07-03 wire-truth findings behind them).
           const outcome: ToolOutcome = rawItem.status === "incomplete" ? "error" : "ok";
-          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia, rawItem.status === "incomplete");
+          // The SDK marks a call that ran. The text of any other one is the reason why it did not: the app's for a refusal, or an
+          // input guardrail's.
+          const hasRun = event.item.executionStatus !== undefined;
+          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia, rawItem.status === "incomplete" || !hasRun);
           const structuredContent = extractStructuredContent(event.item.output, event.item.customData);
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
           // payload is MCP-Apps view data → ALSO `uiData` (SPEC.md:332), leaving

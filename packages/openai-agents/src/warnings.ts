@@ -24,9 +24,28 @@ function plainNumber(written: string): string {
   return from === to ? "0" : `${written.startsWith("-") ? "-" : ""}${digits.slice(from, to)}e${Number(power) - part.length + digits.length - to}`;
 }
 
+/** A JSON text with nothing in its strings. A loop, since a pattern fails on a string with millions of escapes. */
+function withoutStrings(text: string): string {
+  const parts: string[] = [];
+  let from = 0;
+  for (let open = text.indexOf('"'); open !== -1; open = text.indexOf('"', from)) {
+    let close = open;
+    let escapes: number;
+    do {
+      close = text.indexOf('"', close + 1);
+      if (close === -1) return parts.join(""); // no JSON text ends like this
+      escapes = 0;
+      while (text[close - 1 - escapes] === "\\") escapes++;
+    } while (escapes % 2 === 1);
+    parts.push(text.slice(from, open), '""');
+    from = close + 1;
+  }
+  return parts.join("") + text.slice(from);
+}
+
 /** Whether a card has other arguments than this text says. The text itself goes back to OpenAI and on to the server. */
 function readsOtherwise(text: string, value: unknown): boolean {
-  const bare = text.replace(/"[^"\\]*(?:\\.[^"\\]*)*"/g, '""');
+  const bare = withoutStrings(text);
   for (const [written] of bare.matchAll(/-?\d[\d.eE+-]*/g)) if (plainNumber(written) !== plainNumber(String(Number(written)))) return true;
   let names = 0;
   for (const open = [value]; open.length > 0; ) {
@@ -38,8 +57,17 @@ function readsOtherwise(text: string, value: unknown): boolean {
   return names !== bare.split(":").length - 1;
 }
 
-/** Whether a client sees less of a call's arguments than the tool gets, or something else. */
+/** Whether a client sees less of a call's arguments than the tool gets, or something else. If they can't be compared, yes. */
 export function hidesArguments(rawItem: unknown): boolean {
+  try {
+    return comparesOtherwise(rawItem);
+  } catch {
+    // Not known to happen. A question that says too much is better than none.
+    return true;
+  }
+}
+
+function comparesOtherwise(rawItem: unknown): boolean {
   const text = member(rawItem, "arguments") ?? member(member(rawItem, "providerData"), "arguments");
   if (text === undefined || text === null || text === "") return false; // there are none
   if (typeof text !== "string") return true; // of a kind that no card has

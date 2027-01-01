@@ -12,7 +12,7 @@ const raw = (event: Json): Json => ({ type: "raw_model_stream_event", data: { ty
 const reply = (id: string, ...output: Json[]): Json[] => [raw({ type: "response.created", response: { id } }), raw({ type: "response.completed", response: { id, status: "completed", output } })];
 const item = (name: string, rawItem: Json, more: Json = {}): Json => ({ type: "run_item_stream_event", name, item: { type: "x", rawItem, ...more } });
 const call: Json = { type: "function_call", id: "f", call_id: "c", name: "pay", arguments: "{}", status: "completed" };
-const result = (more: Json = {}, own: Json = {}): Json => item("tool_output", { type: "function_call_result", callId: "c", name: "pay", status: "completed", output: "ok", ...own }, { output: "ok", ...more });
+const result = (more: Json = {}, own: Json = {}): Json => item("tool_output", { type: "function_call_result", callId: "c", name: "pay", status: "completed", output: "ok", ...own }, { output: "ok", executionStatus: "executed", ...more });
 const passedOn = result({ customData: { _meta: { a: [{ b: WORDS }], own: `mine: ${KEY}` } } }, { caller: { type: "program", callerId: WORDS } });
 const run = (...natives: unknown[]): AgEvent[] => {
   const n = createOpenaiNormalizer({ invokeId: "i" });

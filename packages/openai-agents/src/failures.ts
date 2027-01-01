@@ -67,10 +67,11 @@ export function carried(value: JsonValue, limit: ReadLimit): JsonValue {
   return publicNative(value, { limit, keepInErrors: ["misalignment"] });
 }
 
-/** A function's result that is carried whole because its call was given up. */
-export function lateResult(item: JsonValue): JsonValue {
+/** A function's result that is carried whole because its call was given up. Without `hasRun`, it is the reason why the call did not run. */
+export function lateResult(item: JsonValue, hasRun: boolean): JsonValue {
   if (!isObject(item)) return item;
-  const said = (part: JsonValue): JsonValue => (typeof part === "string" ? functionText(part) : isObject(part) && typeof part["text"] === "string" ? { ...part, text: functionText(part["text"]) } : part);
+  const clean = hasRun ? functionText : failureText;
+  const said = (part: JsonValue): JsonValue => (typeof part === "string" ? clean(part) : isObject(part) && typeof part["text"] === "string" ? { ...part, text: clean(part["text"]) } : part);
   const { output } = item;
   return output === undefined ? item : { ...item, output: Array.isArray(output) ? output.map(said) : said(output) };
 }

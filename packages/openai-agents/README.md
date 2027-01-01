@@ -422,7 +422,10 @@ for what a call or a program gave back before it failed or was cut short.
   What a model, a tool or your app wrote goes out as it is.
 - **What your own code returns for a failed tool goes out as it is,** for example from a tool's
   `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
-  tool failed. Write that text for your clients too.
+  tool failed. The same holds for the message of a tool's OUTPUT guardrail: the SDK sends it like the tool's own answer.
+  Write these texts for your clients too.
+- **Why a call was refused goes out without known forms of keys:** your own reason, or the message of a tool's input
+  guardrail.
 - **A text that is equal to such a reason** loses the same forms where this package only passes it on, in the same event or a later
   one of the run: in `_meta`, in `providerMetadata` and in the `ext.openai.*` events. Everything else there goes out as it came.
 - **What this can't catch:** a secret with no known form.

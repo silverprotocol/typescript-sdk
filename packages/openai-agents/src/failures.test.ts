@@ -21,7 +21,9 @@ const completed = end("response.completed", {});
 const failed = (error: Json): Json => end("response.failed", { error });
 const added = (id: string, name: string): Json => raw({ type: "response.output_item.added", item: { type: "function_call", id: `fc_${id}`, call_id: id, name, arguments: "" } });
 const args = (id: string): Json => raw({ type: "response.function_call_arguments.done", item_id: `fc_${id}`, arguments: "{}" });
-const answered = (output: JsonValue, callId = "c1"): Json => item("tool_output", { type: "function_call_result", callId, name: "look_up", status: "completed", output });
+/** The SDK marks a call that ran. A refused one has no mark. */
+const RAN: Json = { executionStatus: "executed" };
+const answered = (output: JsonValue, callId = "c1", mark: Json = RAN): Json => item("tool_output", { type: "function_call_result", callId, name: "look_up", status: "completed", output }, mark);
 const hosted = (name: string, error: JsonValue): Json[] => [created, completed, item("tool_called", { type: "hosted_tool_call", id: "h1", name, status: "completed", providerData: { type: name, error } })];
 const shell = (entries: Json[]): Json[] => [created, completed, item("tool_output", { type: "shell_call_output", callId: "c1", output: entries })];
 const entry = (stdout: string, stderr: string, exitCode: number | null): Json => ({ stdout, stderr, outcome: { type: "exit", exitCode } });
@@ -108,6 +110,21 @@ describe("what always goes out, without known forms of keys", () => {
     expect(Reflect.get(run([created, failed({ message: "m", misalignment: ordinary })]).events.find((e) => e.type === "text.start") ?? {}, "_meta")).toEqual({ "openai/misalignment": ordinary });
   });
 
+  it("why a call was refused, with every other word", () => {
+    const call = [created, added("c1", "look_up"), args("c1"), completed];
+    const computer = (message: string): Json => item("tool_output", { type: "computer_call_result", callId: "c1", output: { type: "computer_screenshot", data: "data:image/png;base64,AA==", providerData: { approvalStatus: "rejected", message } } });
+    const repeated = (text: string): Json => item("message_output_created", { type: "message", role: "assistant", status: "completed", content: [{ type: "output_text", text }] });
+    for (const [said, seen] of [["Tool execution was not approved.", "Tool execution was not approved."], ["Please ask me first: error 5, token 7 ", "Please ask me first: error 5, token 7 "], [REASON, CLEAN]] as const) {
+      for (const output of [said, { type: "text", text: said }, [{ type: "input_text", text: said }]]) {
+        const { events, all } = run([...call, answered(output, "c1", {})]);
+        expect(one(events, "tool.done")).toMatchObject({ content: [{ type: "text", text: seen }] });
+        if (said !== seen) expect(all).not.toContain(said);
+      }
+      expect(one(run([created, completed, computer(said), repeated(said)]).events, "ext.openai.late-message")).toMatchObject({ text: seen });
+    }
+    expect(one(plain([...call, answered(REASON)]), "tool.done")).toMatchObject({ content: [{ type: "text", text: REASON }] });
+  });
+
   it("a tool's ordinary output is not touched", () => {
     const text = "the page says: error 5, Authorization: see chapter 2";
     for (const natives of [[created, added("c1", "look_up"), args("c1"), completed, answered(text)], shell([entry(text, "", 0)]), patch("completed", text)]) expect(one(run(natives).events, "tool.done")).toMatchObject({ content: [{ type: "text", text }] });
@@ -191,6 +208,10 @@ describe("a failure inside an event that is carried whole", () => {
     for (const output of [{ type: "text", text: SDK_SAID }, [{ type: "input_text", text: "ok 1" }, { type: "input_text", text: SDK_SAID }]]) {
       expect(carriedText([...natives, answered(output)])).toContain(CLEAN);
     }
+    // The reason why a call did not run: no known form of a key, and every other word.
+    const late = (mark: Json): unknown => plain([...natives, answered(REASON, "c1", mark)]).filter((e) => e.type === "ext.openai.dropped-call").at(-1);
+    expect(late({})).toMatchObject({ result: { output: CLEAN } });
+    expect(late(RAN)).toMatchObject({ result: { output: REASON } });
   });
 
   it("the notice beside an error stays with it", () => {
@@ -318,7 +339,7 @@ describe("what a hosted call that failed gave back", () => {
 });
 
 describe("a result that is marked as cut short, or of which one command failed", () => {
-  const cutFunction = (output: JsonValue, status = "incomplete"): Json[] => [created, added("c1", "look_up"), args("c1"), completed, item("tool_output", { type: "function_call_result", callId: "c1", name: "look_up", status, output })];
+  const cutFunction = (output: JsonValue, status = "incomplete"): Json[] => [created, added("c1", "look_up"), args("c1"), completed, item("tool_output", { type: "function_call_result", callId: "c1", name: "look_up", status, output }, RAN)];
   const cutProgram = (output: string, status = "incomplete"): Json[] => [created, completed, item("tool_output", { type: "program_output", callId: "c1", status, output })];
 
   it("a function's text and a program's print lose known forms of keys", () => {
