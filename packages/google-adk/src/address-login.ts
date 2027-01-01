@@ -4,6 +4,7 @@
  * Internal to this package. The 1.0 line has the same in `@silverprotocol/core`; keep the two alike.
  */
 import type { JsonValue } from "@silverprotocol/core";
+import { readOnce } from "./read-once.js";
 
 export const REMOVED = "[removed]";
 /** How deep one address may stand in another, and how often it may be escaped. */
@@ -257,8 +258,10 @@ function brokenAt(parts: Parts): { instead: string; end: number; tail: string } 
  * `signIn`: the address is the link that a person opens to sign in. An id with a mail address stays there in the parameters that
  * the standards for signing in keep for the app, for a person or for a service, such as `state`.
  */
-export const addressWithoutLogin = (address: string, { signIn = false }: { signIn?: boolean } = {}): string =>
-  remembering(() => (hasAt(address) && URL.canParse(address) && hasLogin(address, DEPTH, signIn ? "sign-in" : true) ? REMOVED : withoutLogin(address)));
+export const addressWithoutLogin = (address: string, { signIn = false }: { signIn?: boolean } = {}): string => (signIn ? readSignInLink : readAddress)(address);
+const readerOf = (noText: true | "sign-in"): ((address: string) => string) =>
+  readOnce((address) => remembering(() => (hasAt(address) && URL.canParse(address) && hasLogin(address, DEPTH, noText) ? REMOVED : withoutLogin(address))));
+const [readAddress, readSignInLink] = [readerOf(true), readerOf("sign-in")];
 
 /** Whether the blanks and line breaks in a text that `URL` reads as one address stand in its login. If not, it's a text that begins
  *  with an address: `https://a.example ask me@b.example`. */
@@ -318,7 +321,9 @@ function isBrokenLogin(words: string): boolean {
 /** What stays of the end of something that goes: `text` from `begin` to `end`. */
 type Stays = (text: string, begin: number, end: number) => string;
 /** The text with `[removed]` for each address in it that has a login. */
-export function withoutLogin(text: string, stays: Stays = () => ""): string {
+export const withoutLogin = (text: string, stays?: Stays): string => (stays === undefined ? readText(text) : withoutLoginOf(text, stays));
+const readText = readOnce((text) => withoutLoginOf(text, () => ""));
+function withoutLoginOf(text: string, stays: Stays): string {
   if (!text.includes("@") && !text.includes("%")) return text;
   // `URL` overlooks a tab or a line break in the middle of an address, and escapes a blank.
   // Its login stands before the first "/", "?" or "#" after the slashes: without an "@" there it has none.

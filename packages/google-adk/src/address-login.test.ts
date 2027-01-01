@@ -52,18 +52,23 @@ describe("a text with a long run of one mark or part, and an address in it", () 
 /** A search pattern that goes back over a text again and again is no work that can be counted. This measures time, so it runs only
  *  when asked for: `TIME_PATTERNS=1`, with nothing else running. Do so after a change to a pattern in `address-login.ts`. */
 describe.runIf(process.env["TIME_PATTERNS"] === "1")("the patterns, in processor time", { timeout: 240_000 }, () => {
-  const best = (run: () => unknown): number =>
-    Math.min(...Array.from({ length: 3 }, () => {
+  // Each run has a turn of its own, since a long text is remembered until the running code has ended.
+  const best = async (run: () => unknown): Promise<number> => {
+    let least = Infinity;
+    for (let i = 0; i < 3; i++) {
+      await new Promise((next) => setImmediate(next));
       const from = process.cpuUsage();
       run();
       const { user, system } = process.cpuUsage(from);
-      return (user + system) / 1000;
-    }));
-  it.each(MARKS)("%j", (mark) => {
+      least = Math.min(least, (user + system) / 1000);
+    }
+    return least;
+  };
+  it.each(MARKS)("%j", async (mark) => {
     for (const first of FIRST)
       for (const read of READS) {
-        const time = (n: number): number => best(() => read(first + mark.repeat(n)));
-        expect(time(64_000), first).toBeLessThan(20 * time(8_000) + 40); // eight times as long
+        const time = (n: number): Promise<number> => best(() => read(first + mark.repeat(n)));
+        expect(await time(64_000), first).toBeLessThan(20 * (await time(8_000)) + 40); // eight times as long
       }
   });
 });
