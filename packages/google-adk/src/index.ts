@@ -125,6 +125,7 @@ import {
   type ToolViewOptions,
   withAtomicPush,
   publicAsk,
+  publicAskText,
   withGrantModes,
   withToolViews,
   AGJSON_VERSION,
@@ -133,6 +134,9 @@ import {
   checkTargetRevision,
   publicErrorCode,
   publicErrorText,
+  publicLink,
+  sameArguments,
+  publicTitle,
   readHostReport,
   REQUEST_FAILED,
   readLimit,
@@ -159,6 +163,7 @@ import { type EventReader, eventReaders } from "./carried-records.js";
 import {
   ADK_CONFIRMATION_PENDING_ERROR,
   ADK_POLICY_REJECTION_PREFIX,
+  ADK_REJECTION_ERROR_CODE,
   ADK_REJECTION_ERRORS,
   ADK_SIGN_IN_PENDING_RESULT,
   type FailureRules,
@@ -173,7 +178,7 @@ import {
   isRetryReport,
 } from "./failure-text.js";
 import { SentInPieces } from "./sent-in-pieces.js";
-import { holdsUnshown, UNSHOWN, withNotice, withUnshownNumbers } from "./not-all-shown.js";
+import { holdsUnshown, UNSHOWN, withNotice, withUnshownRequests } from "./not-all-shown.js";
 import { isJsonObject, stringMember, withoutProtoMembers } from "./json-guards.js";
 import { withoutMediaContent } from "./remember.js";
 import { emitUnknownNative, holdsUnknownNative, isUnknownPart, kindOfPart, readableEvent } from "./unknown-native.js";
@@ -1464,8 +1469,9 @@ const ADK_USER_CHOICE = "get_user_choice";
  *  12/18 yield no second ask for them). */
 /** The first responses of calls that wait for a yes or a sign-in, by turn and call: see heldResponse(). */
 type HeldResponses = Map<string, Map<string, { readonly source: string; readonly emit: () => void }>>;
-/** `unshown`: the ids of the approval requests in the native being read whose call has arguments that no event holds. */
-type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>>; unshown: ReadonlySet<string> };
+/** `unshown`: the ids of the calls in the native being read that have arguments that no event holds, and of the requests for an
+ *  approval of such a call. */
+type ReservedAskState = { asked: Set<string>; originalsByTurn: Map<string, Set<string>>; unshown: ReadonlySet<string>; readonly cards: Map<string, JsonValue> };
 
 /** Whether a call only asks a person about another call: for a yes, or for a sign-in. The ask says all of it, so the call is
  *  no tool of the stream (spec §8.0 item 26). */
@@ -1484,18 +1490,28 @@ function memberOf(v: JsonValue | undefined, name: string): JsonValue | undefined
 /** ADK's sentence for a tool that says nothing itself (tools/tool_confirmation.js). It tells a programmer how to answer. */
 const isAdkHint = (hint: string): boolean => /^Please approve or reject the tool call [^\n]{0,300}\(\) by responding with a FunctionResponse with an expected ToolConfirmation payload\.$/.test(hint);
 
-/** The approval requests in a native, by their id, whose call has arguments that no event will hold. Read before push() leaves
- *  them out. */
+/** The calls in a native, by their id, that have arguments that no event will hold, and the requests for an approval of such a
+ *  call. Read before push() leaves them out. */
 function unshownRequests(native: JsonValue, marked: JsonValue | undefined): ReadonlySet<string> {
   const parts = memberOf(memberOf(native, "content"), "parts");
   if (!Array.isArray(parts)) return new Set();
   const numbers = Array.isArray(marked) ? marked.filter((id) => typeof id === "string") : [];
   return new Set([...numbers, ...parts.flatMap((part) => {
     const call = memberOf(part, "functionCall");
-    if (stringMember(call, "name") !== ADK_REQUEST_CONFIRMATION) return [];
-    const args = memberOf(memberOf(memberOf(call, "args"), "originalFunctionCall"), "args");
+    const own = memberOf(call, "args");
+    const args = stringMember(call, "name") === ADK_REQUEST_CONFIRMATION ? memberOf(memberOf(own, "originalFunctionCall"), "args") : own;
     return args !== undefined && holdsUnshown(args) ? [stringMember(call, "id") ?? ""] : [];
   })]);
+}
+
+/** The input of ADK's own request for an answer with the words of its question as they stand in the question. No tool runs by it. */
+const withPublicWords = (input: JsonValue): JsonValue => (isJsonObject(input) && typeof input["message"] === "string" ? { ...input, message: publicAskText(input["message"]) } : input);
+
+/** Whether ADK asks about other arguments than the call's card shows. Something changed them on their way to this package. */
+function isOtherThanCard(args: JsonValue, cards: ReadonlyMap<string, JsonValue>): boolean {
+  const original = memberOf(args, "originalFunctionCall");
+  const card = cards.get(stringMember(original, "id") ?? "");
+  return card !== undefined && !sameArguments(memberOf(original, "args") ?? {}, card);
 }
 
 /** The ask a reserved adk_request_* call yields (SPEC §8.0 item 26). */
@@ -1788,8 +1804,6 @@ function turnKey(ev: AdkEvent): string | undefined {
 // security_plugin.js:75 and :113, run_skill_inline_script_tool.js:160-163.
 // The pending literal: function_tool.js :240 and
 // computer_use/computer_use_tool.js :84 at 2.6.0.
-const ADK_REJECTION_ERROR_CODE = "CONFIRMATION_REJECTED";
-
 type ToolResultClassification = {
   outcome: ToolOutcome;
   isError?: true;
@@ -2214,6 +2228,24 @@ function chunkIndicesOf(indices: unknown): number[] {
   return positions.length === indices.length ? positions : [];
 }
 
+/** Google's own pointer to a page that its search found: a token that Google made and nothing else, so no login and nobody's key. By
+ *  chance it can look as if it held one. */
+const SEARCH_POINTER = /^https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[\w-]+(?:=|%3D)*$/;
+const linkOf = (address: string): string => (SEARCH_POINTER.test(address) ? address : publicLink(address));
+/** A title as a client may get it. One that only repeats the address beside it reads as that does. */
+const titleOf = (title: string, address: string | undefined): string => (title === address ? linkOf(title) : publicTitle(title));
+
+/** Google's citations, each address and title as a client may get it. */
+function withCitedLinks(metadata: JsonValue): JsonValue {
+  if (!isJsonObject(metadata) || !Array.isArray(metadata["citations"])) return metadata;
+  const citations = metadata["citations"].map((one) => {
+    if (!isJsonObject(one)) return one;
+    const { uri, title } = one;
+    return { ...one, ...(typeof uri === "string" ? { uri: linkOf(uri) } : {}), ...(typeof title === "string" ? { title: titleOf(title, typeof uri === "string" ? uri : undefined) } : {}) };
+  });
+  return { ...metadata, citations };
+}
+
 /** The `source` payload of one grounding chunk. A chunk with a web address is a
  *  link; any other is a document with its title. For a chunk that is not a web
  *  page, providerMetadata.google names its kind and holds what a host needs to
@@ -2231,9 +2263,14 @@ function groundingSource(chunk: JsonValue, carryDocumentAddress: boolean): Pick<
   const kind = known;
   const held = isJsonObject(chunk) && kind !== undefined ? chunk[kind] : undefined;
   const text = (key: string): string | undefined => (held !== undefined && isJsonObject(held) ? stringMember(held, key) : undefined);
-  const title = text("title");
+  const address = (key: string): string | undefined => {
+    const given = text(key);
+    return given === undefined ? undefined : linkOf(given);
+  };
+  const given = text("title");
+  const title = given === undefined ? undefined : titleOf(given, ["uri", "sourceUri", "imageUri"].map(text).find((one) => one === given));
   const retrieved = kind === "retrievedContext";
-  const uri = kind === "image" ? (text("sourceUri") ?? text("imageUri")) : retrieved && !carryDocumentAddress ? undefined : text("uri");
+  const uri = kind === "image" ? (address("sourceUri") ?? address("imageUri")) : retrieved && !carryDocumentAddress ? undefined : address("uri");
   const isLink = uri !== undefined && (kind === "web" || /^https?:/i.test(uri));
   const source = isLink
     ? { url: uri, ...(title !== undefined ? { title } : {}) }
@@ -2241,7 +2278,7 @@ function groundingSource(chunk: JsonValue, carryDocumentAddress: boolean): Pick<
   if (kind === undefined || kind === "web") return { source };
   const page = held !== undefined && isJsonObject(held) ? finiteNumber(held["pageNumber"]) : undefined;
   const placeId = retrieved ? undefined : text("placeId");
-  const imageUri = retrieved ? undefined : text("imageUri");
+  const imageUri = retrieved ? undefined : address("imageUri");
   return {
     source,
     providerMetadata: AgProviderMeta.parse({
@@ -2668,6 +2705,16 @@ function payloadCount(part: AdkPart): number {
   return n;
 }
 
+/** The state of a remote task as ADK's A2A relay records it, in A2A's own word; undefined where the event records none. A
+ *  status whose message has the user's role is a repeated request and no word of the agent's (CONFORMANCE §10.62 (d)). */
+function remoteTaskState(event: AdkEvent): string | undefined {
+  const bag: unknown = event.customMetadata;
+  const response: unknown = isJsonObject(bag) ? bag["a2a:response"] : undefined;
+  if (!isJsonObject(response) || (response["kind"] !== "status-update" && response["kind"] !== "task")) return undefined;
+  const status = response["status"];
+  return stringMember(memberOf(status, "message"), "role") === "user" ? undefined : stringMember(status, "state");
+}
+
 /** The remote task's state, and the parts of an event (by native index) that
  *  relay its progress. */
 interface RelayedProgress {
@@ -2775,6 +2822,8 @@ function driveAdkPart(
   streamsCall: Set<string>,
   answeredToolCalls: Set<string>,
   heldResponses: HeldResponses,
+  /** The arguments on each call's card, by its id. */
+  cards: Map<string, JsonValue>,
   mint: ToolCallMintState,
   nullIdResponseIds: Map<number, string | undefined>,
   blockIds: BlockIdMint,
@@ -2942,7 +2991,8 @@ function driveAdkPart(
     const providerCallIndex = realId !== null ? undefined : nativeIndex;
     // The native is this push's own copy, and plain JSON (withAtomicPush): copying a long input again takes its time.
     const args: unknown = fc.args ?? {};
-    const input: JsonValue = isJsonObject(args) ? args : JsonValue.parse(args);
+    const given: JsonValue = isJsonObject(args) ? args : JsonValue.parse(args);
+    const input = fc.name === ADK_REQUEST_INPUT ? withPublicWords(given) : given;
     const longRunning =
       event.longRunningToolIds !== undefined && event.longRunningToolIds.includes(toolCallId)
         ? true
@@ -2959,6 +3009,7 @@ function driveAdkPart(
           : undefined,
     });
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
+    cards.set(toolCallId, input);
     a.toolArgsAssembled(toolCallId, input, {
       signature:
         part.thoughtSignature !== undefined && part.thoughtSignature.length > 0
@@ -3077,7 +3128,7 @@ function driveAdkPart(
       const displayName = stringMember(part.inlineData, "displayName");
       a.contentBlock(
         messageId,
-        inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName } : {}) }, ownSignature),
+        inlineDataBlock({ mimeType, data, ...(displayName !== undefined ? { displayName: publicTitle(displayName) } : {}) }, ownSignature),
       );
     } else {
       carryUnmappableArm(a, messageId, "inlineData", part.inlineData, limit, signed);
@@ -3120,7 +3171,7 @@ function driveAdkPart(
     if (fileUri !== undefined) {
       a.contentBlock(messageId, {
         type: "resource-link",
-        uri: fileUri,
+        uri: linkOf(fileUri),
         // stringMember: a JSON-null mimeType is absent (null guard; it rode
         // the block as `null`, which the schema rejects).
         mimeType: stringMember(part.fileData, "mimeType"),
@@ -3135,7 +3186,7 @@ function driveAdkPart(
         a.contentBlock(messageId, {
           type: "provider-raw",
           vendor: "google",
-          raw: reduceCarried({ fileData: { displayName } }),
+          raw: reduceCarried({ fileData: { displayName: titleOf(displayName, fileUri) } }),
         });
       }
     } else {
@@ -3197,7 +3248,8 @@ function driveAdkTopLevel(
 ): void {
   /** A question of ADK's: what a client gets now and what the paused close names is the same. */
   const tellAsk = (turn: string, made: AgPausedAsk): void => {
-    const ask = publicAsk(made);
+    // The person has to see what will run, so the call in it stays as it is on its card.
+    const ask = publicAsk(made, { stays: ["originalFunctionCall"] });
     a.emit({ type: "hitl.ask", ...ask });
     trackPendingAsk(pendingAsks, turn, ask);
   };
@@ -3315,7 +3367,7 @@ function driveAdkTopLevel(
       if (name !== ADK_REQUEST_INPUT && !asksAboutCall(name) && !chooses) continue;
       if (callId === undefined || callId.length === 0 || reserved.asked.has(callId)) continue;
       reserved.asked.add(callId);
-      const { ask, originalId } = reservedCallAsk(String(name), callId, args, limit, reserved.unshown.has(callId));
+      const { ask, originalId } = reservedCallAsk(String(name), callId, args, limit, reserved.unshown.has(callId) || isOtherThanCard(args, reserved.cards));
       if (originalId !== undefined) {
         const originals = reserved.originalsByTurn.get(turnId) ?? new Set<string>();
         originals.add(originalId);
@@ -3518,7 +3570,7 @@ function driveAdkTopLevel(
   if (event.route !== undefined) unmappedEvent["route"] = JsonValue.parse(event.route);
   carryPlace("nodeInfo", "isolationScope");
   if (event.citationMetadata !== undefined)
-    unmappedEvent["citationMetadata"] = JsonValue.parse(event.citationMetadata);
+    unmappedEvent["citationMetadata"] = withCitedLinks(JsonValue.parse(event.citationMetadata));
   const grounding = { ...groundingSupportsCarry(event.groundingMetadata), ...searchQueries(event.groundingMetadata, isShown) };
   if (Object.keys(grounding).length > 0) unmappedEvent["groundingMetadata"] = grounding;
   if (event.customMetadata !== undefined) {
@@ -3651,6 +3703,15 @@ export interface AdkNormalizerOptions extends ToolViewOptions, GrantModeOptions 
  * in place of the one that ADK names.
  */
 export const ADK_HOST_COMPLETE_TYPE = HOST_COMPLETE;
+
+/**
+ * Says of one call, by its id, that it waits for its result from your client: `{ type: "__host_open_call__", toolCallId }`.
+ * Push it before `__host_complete__`, with the option `hostCompletion`. The turn then closes as `paused` and names the call in
+ * `outcome.openCalls`, as it does by itself for a `LongRunningFunctionTool`. It is for calls of which ADK's events don't say
+ * that they wait, as with ADK's setting `pauseOnToolCalls`. A call that has a result, or that the open turn doesn't hold, can't
+ * be named, and neither can one whose details can't all be shown: a notice (`ext.google.unparsed`) goes out in its place.
+ */
+export const ADK_HOST_OPEN_CALL = "__host_open_call__";
 
 /** What stands on the wire for a report of the host that is none by its form. It repeats nothing of it. */
 const MALFORMED_REPORT = "A report of the app could not be read.";
@@ -4039,7 +4100,7 @@ export function createAdkNormalizer(options: AdkNormalizerOptions = {}): Normali
   const invokeStem = options.invokeId ?? `adk_${mintInvokeNonce()}`;
   const { carryErrorText: carry, carrySummary } = checkCarryOptions(options); // the others of the family have nothing to carry here
   const inner = withAtomicPush(() => createInnerAdkNormalizer(options, invokeStem), { remember: withoutMediaContent, errorMessages: carry, ...(options.spares !== undefined ? { spares: options.spares } : {}) });
-  const push = (native: unknown): AgEvent[] => inner.push(withUnshownNumbers(thrownErrorAsNative(carrySummary ? native : withoutSummary(native), carry), ADK_REQUEST_CONFIRMATION));
+  const push = (native: unknown): AgEvent[] => inner.push(withUnshownRequests(thrownErrorAsNative(carrySummary ? native : withoutSummary(native), carry), ADK_REQUEST_CONFIRMATION));
   // What the input converter reports stands before the run's first event, whose invocation it can't know: it waits
   // for that event, so that it is part of the run's turn and not of one beside it.
   let begun = false;
@@ -4323,7 +4384,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   let flushing = false;
   // Pause-family bookkeeping (item 26): reserved-call ids already asked, and the
   // original tool-call ids their asks cover, per turn.
-  const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map(), unshown: new Set() };
+  const reserved: ReservedAskState = { asked: new Set(), originalsByTurn: new Map(), unshown: new Set(), cards: new Map() };
   // Host obligation 4 (opt-in): a success close stashed until the sentinel, and
   // the non-HITL long-running calls still unanswered, per turn.
   const deferredClose = new Map<string, AdkEvent>();
@@ -4388,6 +4449,14 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
   // close waits for the invocation's end (maybeCloseTurn).
   const pauseEnded = new Set<string>();
   const pendingLongRunning = new Map<string, Set<string>>();
+  /** Per turn, the agents that have said or called something since their last tool's result. */
+  const hasSpoken = new Map<string, Set<string>>();
+  /** Turns whose newest model call gave its count of tokens, no reason, and nothing to read. */
+  const isSilent = new Set<string>();
+  /** The calls that a turn's events hold, by id, and whether their events hold all of the arguments. */
+  const callsOf = new Map<string, Map<string, boolean>>();
+  /** Per turn, the remote agents (by name) whose task waits, with the state in A2A's own word. */
+  const remoteWaits = new Map<string, Map<string, string>>();
   /** The event of a turn's last long-running call, when its finish reason says more than an ordinary end. */
   const finalCall = new Map<string, AdkEvent>();
   const assembledToolCalls = new Set<string>(); // FC dedup across partial/aggregate (Task 3)
@@ -4758,13 +4827,34 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     closeOnFinalResponse(event, turnId, messageId);
   }
 
+  /** The app names a call that its client runs (spec §8.0 item 49: by the id of the single call). It then counts as ADK's own
+   *  long-running calls do. */
+  function leaveToClient(toolCallId: JsonValue | undefined): void {
+    if (typeof toolCallId !== "string" || toolCallId === "") return notAsked("malformed", ADK_HOST_OPEN_CALL);
+    const turnId = [...openTurns].find((one) => !closedTurns.has(one) && callsOf.get(one)?.has(toolCallId) === true);
+    // Its client would run it from a card that lacks a part, and nobody would know.
+    if (turnId === undefined || callsOf.get(turnId)?.get(toolCallId) !== true || !assembledToolCalls.has(toolCallId) || answeredToolCalls.has(toolCallId)) return notAsked("unplaced", ADK_HOST_OPEN_CALL);
+    pendingLongRunning.set(turnId, (pendingLongRunning.get(turnId) ?? new Set<string>()).add(toolCallId));
+  }
+
+  /** A question for an approval as it may stand beside the card of its call. Where the card lacks a part, the question says so, and
+   *  core lets it offer no choice for later calls. */
+  function withWordOnCard(ask: AgPausedAsk): AgPausedAsk {
+    const { kind, toolCallId } = ask;
+    if (kind !== "approval" || toolCallId === undefined) return ask;
+    // The card can be in the event that is being read: a question alone in its turn is closed by that event.
+    const lacks = reserved.unshown.has(toolCallId) || [...callsOf.values()].some((calls) => calls.get(toolCallId) === false);
+    return lacks ? { ...ask, message: withNotice(ask.message) } : ask;
+  }
+
   /** What a turn waits for: its open questions, and, when the run has returned, the calls that ADK left to its caller (spec
    *  §8.0 item 49). A call that a question is about is not named again. `undefined`: nothing. */
   function pausedOutcome(turnId: string): Extract<AgOutcome, { type: "paused" }> | undefined {
-    const asks = pendingAsks.get(turnId) ?? [];
+    const asks = (pendingAsks.get(turnId) ?? []).map(withWordOnCard); // the card can have come after the question
     const named = new Set(asks.flatMap((ask) => [ask.toolCallId, requestIdOf(ask)]));
-    const left = hostCompleted.has(turnId) ? [...(pendingLongRunning.get(turnId) ?? [])] : [];
-    const openCalls = left.filter((toolCallId) => assembledToolCalls.has(toolCallId) && !answeredToolCalls.has(toolCallId) && !named.has(toolCallId)).map((toolCallId) => ({ toolCallId }));
+    const left = hostCompleted.has(turnId) ? (pendingLongRunning.get(turnId) ?? new Set<string>()) : new Set<string>();
+    // In the order in which the calls began.
+    const openCalls = [...assembledToolCalls].filter((toolCallId) => left.has(toolCallId) && !answeredToolCalls.has(toolCallId) && !named.has(toolCallId)).map((toolCallId) => ({ toolCallId }));
     if (asks.length === 0 && openCalls.length === 0) return undefined;
     return { type: "paused", asks, ...(openCalls.length > 0 ? { openCalls } : {}) };
   }
@@ -4773,6 +4863,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
    *  the asks were pending closes as it would have on arrival (paused, with its
    *  safety and lossy-finish carries); otherwise a plain paused close. */
   function closePaused(turnId: string, messageId: string, asks: AgPausedAsk[]): void {
+    // Spec §8.0 item 49 names a call that is left to the caller also when its card lacks a part, and a sign can't say which one it is.
+    for (const { toolCallId } of pausedOutcome(turnId)?.openCalls ?? [])
+      if (callsOf.get(turnId)?.get(toolCallId) === false) a.emitExt("google", "unparsed", unreadNotice({ unit: "member", reason: "malformed", name: "args" }, { carryOriginal: false, carryErrorText: false }));
     successClosed.add(turnId); // the run that goes on after the answer has the same invocation: it gets a turn of its own
     const stashed = deferredClose.get(turnId);
     if (stashed !== undefined) {
@@ -4801,7 +4894,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     streamedText, liveReportsOnly, pendingUsageDetails, heldByLiveRecord, heldByStateRecord, adkAggregation, streamedTranscription, carriedModelVersion,
     usageDetailsByTurn, openTurns, closedTurns, usageByTurn, usageReportsByTurn, firstInBandError, openCallReport, streamEnded, heldText, previousBySource,
     lastReport, inBandErrorsBySource, pendingAsks, heldResponses, deferredClose, finalWhileAsking, askingAuthors, hostAsked, askTurns, interruptPending, interruptClosed, successClosed, hostCompleted, stoppedTurns,
-    unknownSignalled, awaitingReply, pauseEnded, pendingLongRunning, finalCall, streamsCall, streamBlocks, streamedThoughts, placedCitations, thoughtBlocks, messageByTurn, personsMessage, personsMessages, unopened,
+    unknownSignalled, awaitingReply, pauseEnded, pendingLongRunning, hasSpoken, isSilent, remoteWaits, callsOf, finalCall, streamsCall, streamBlocks, streamedThoughts, placedCitations, thoughtBlocks, messageByTurn, personsMessage, personsMessages, unopened,
     streamingAuthor, groundingByTurn, toolCallMint.openWindowCounts, reserved.originalsByTurn,
     sentInPieces,
   ];
@@ -4950,7 +5043,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const paused = outcome !== undefined && (nativeFinish === undefined || finish.value === "stop" || finish.value === "tool_call");
     a.closeTurnDone(turnId, {
       outcome: outcome ?? successOf(turnId),
-      finishReason: paused ? "paused" : finish.value,
+      // The reason of an earlier answer says nothing of a call after it that gave nothing to read. ADK drops the reason of a
+      // blocked prompt in SSE.
+      finishReason: paused ? "paused" : isSilent.has(turnId) && finish.value === "stop" && lastAnswer?.turnId !== turnId ? "unknown" : finish.value,
       // draft.4 (SPEC.md:941, §10 item 23): a lossy mapping carries the
       // native value verbatim in turn.done.finishReasonRaw. That is the value
       // finishReason was mapped from: the wire finishReason, or for an
@@ -4960,6 +5055,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       ...(!paused && rawFinish !== undefined && finish.lossy ? { finishReasonRaw: rawFinish } : {}),
       ...(usage !== undefined ? { usage } : {}),
       ...(safety !== undefined ? { safety } : {}),
+      ...(outcome === undefined ? taskStateOf(turnId) : {}),
     });
   }
 
@@ -5113,6 +5209,37 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     a.closeTurnError(turnId, { message: error.message, ...(error.code !== undefined ? { code: error.code } : {}), ...(error.retriable === true ? { retriable: true } : {}), ...(usage !== undefined ? { usage } : {}) });
   }
 
+  /** What a turn's close says beside its reason. */
+  function trackClose(event: AdkEvent, turnId: string): void {
+    const agent = event.author ?? "";
+    const parts = event.content?.parts ?? [];
+    const spoken = hasSpoken.get(turnId) ?? new Set<string>();
+    hasSpoken.set(turnId, spoken);
+    if (parts.length > 0 || event.outputTranscription !== undefined || event.inputTranscription !== undefined) {
+      isSilent.delete(turnId);
+      if (parts.some((part) => part.functionResponse !== undefined)) spoken.delete(agent); // the model is called again
+      else spoken.add(agent);
+    } else if (event.usageMetadata !== undefined && event.finishReason === undefined && event.errorCode === undefined && event.partial !== true && !spoken.has(agent)) isSilent.add(turnId);
+    for (const { functionCall } of parts) {
+      const id = stringMember(functionCall, "id");
+      if (id === undefined || id === "") continue;
+      const calls = callsOf.get(turnId) ?? new Map<string, boolean>();
+      callsOf.set(turnId, calls.set(id, calls.get(id) !== false && !reserved.unshown.has(id)));
+    }
+    const state = remoteTaskState(event);
+    if (state === undefined) return;
+    const waits = remoteWaits.get(turnId) ?? new Map<string, string>();
+    waits.delete(agent); // the newest is the last one
+    if (state === "input-required" || state === "auth-required") waits.set(agent, state);
+    remoteWaits.set(turnId, waits);
+  }
+
+  /** The state of a remote task that waits, for a turn that has no question for it: a client learns of it only here. */
+  function taskStateOf(turnId: string): { taskState?: string } {
+    const state = [...(remoteWaits.get(turnId)?.values() ?? [])].at(-1);
+    return state !== undefined ? { taskState: state } : {};
+  }
+
   /** Host obligation 4 bookkeeping: a call named in longRunningToolIds is
    *  pending until its functionResponse arrives. */
   function trackLongRunning(event: AdkEvent, turnId: string): void {
@@ -5182,8 +5309,9 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
       closeMessages(turnId);
       a.closeTurnDone(turnId, {
         outcome: successOf(turnId),
-        finishReason: "stop",
+        finishReason: isSilent.has(turnId) && result === undefined ? "unknown" : "stop",
         ...(usage !== undefined ? { usage } : {}),
+        ...taskStateOf(turnId),
       });
     }
   }
@@ -5295,6 +5423,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     const isOfRun = ask.duringRun === true && !runClosed;
     const isBeside = open !== undefined && isOfRun && askTurns.get(open) === false; // the open turn is for questions alone
     if (isBeside) closeAskTurn(open);
+    ask = withWordOnCard(ask);
     const turnId = open !== undefined && !isBeside ? open : `turn_${invokeStem}_host_ask_${hostAskTurns++}`;
     if (turnId !== open) askTurns.set(turnId, isOfRun);
     ensureOpen(turnId);
@@ -5863,6 +5992,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         streamsCall,
         answeredToolCalls,
         heldResponses,
+        reserved.cards,
         toolCallMint,
         nullIdResponseIds,
         blockIds,
@@ -5950,6 +6080,7 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
     // aggregate never arrives simply die with the invoke's closure — bounded,
     // per-invoke.
 
+    trackClose(event, turnId);
     if (!isPartial) trackLongRunning(event, turnId);
     const asksBefore = pendingAsks.get(turnId)?.length ?? 0;
     // The event's text, when the client has it word for word.
@@ -6137,6 +6268,10 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
         runFailed = true;
         return a.drain();
       }
+      if (isJsonObject(read) && read["type"] === ADK_HOST_OPEN_CALL) {
+        leaveToClient(read["toolCallId"]);
+        return a.drain();
+      }
       // A report of the host is a host<->facet contract input (SPEC §8.0 host
       // obligation 4), like obligation 1's `__host_error__`: NOT a framework
       // native. So §8.0's graceful-degradation rule ("MUST NOT silently drop a
@@ -6252,4 +6387,4 @@ function createInnerAdkNormalizer(options: AdkNormalizerOptions, invokeStem: str
 }
 
 export { PACKAGE } from "./version.js";
-export { createAdkInput, type AdkInputContent, type AdkInputConverter, type AdkInputPart, type AdkEffort, type AdkInputSetup, type AdkPause, type AdkSettings, type AdkAskedAgain, type AdkQuestionEvent, type AdkSessionEvent, type AdkStep, type AdkStop } from "./input.js";
+export { createAdkInput, type AdkInputContent, type AdkInputConverter, type AdkOpenAsk, type AdkInputPart, type AdkEffort, type AdkInputSetup, type AdkPause, type AdkSettings, type AdkAskedAgain, type AdkQuestionEvent, type AdkSessionEvent, type AdkStep, type AdkStop } from "./input.js";

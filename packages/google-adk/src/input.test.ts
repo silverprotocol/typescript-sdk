@@ -176,6 +176,41 @@ for (const resumable of [false, true])
       expect(await given({ content: [text], outcome: "error" })).toMatchObject({ model: { pick: { error: "Two files." } }, leftOut: [] });
     });
 
+    it("a call that the client runs says to the server when its card lacks a part, and ends with a refusal", async () => {
+      for (const [args, partial] of [[{ a: 1, list: [{ b: null }] }, false], [{}, false], [{ at: new Date(0) }, false], [{ at: new Map([["k", 1]]) }, true]] as [Record<string, unknown>, boolean][]) {
+        const a = await app([call("p1", "pick", args)], setup);
+        const [one, ...more] = a.input.openAsks(await a.session());
+        expect(more).toEqual([]);
+        expect(one?.runBy).toBe("client");
+        expect(one?.notAllShown).toBe(partial ? true : undefined);
+        if (!partial) continue;
+        await a.answer([], { started: [], deny: [one?.key ?? ""] });
+        expect(a.seen.at(-1)?.at(-1)).toEqual({ pick: { error: "The user declined.", error_code: "CONFIRMATION_REJECTED" } });
+        expect([await a.open(), a.cards()]).toEqual([[], ["p1 denied"]]);
+      }
+    });
+
+    it("a person's no to a call that the client runs reads as refused, and the model has that person's words", async () => {
+      const refused = async (given: AgGiven) => {
+        const a = await app([call("p1", "pick")], setup);
+        const leftOut = await a.answer([given]);
+        expect(a.cards()).toEqual(["p1 denied"]);
+        expect(await a.open()).toEqual([]);
+        const card = a.card("p1");
+        expect(card).toMatchObject({ content: [{ type: "data", data: { error: "The user declined.", error_code: "CONFIRMATION_REJECTED" } }] });
+        for (const member of ["isError", "errorText", "errorCode"]) expect(card).not.toHaveProperty(member);
+        return { model: a.seen.at(-1)?.at(-1), leftOut: leftOut.map(({ path }) => path.slice(3).join(".")) };
+      };
+      const text = { type: "text" as const, text: "Not this file." };
+      const read = (error: string) => ({ pick: { error, error_code: "CONFIRMATION_REJECTED" } });
+      expect(await refused({ results: [{ toolCallId: "p1", content: [text], outcome: "denied" }] })).toEqual({ model: read("Not this file."), leftOut: [] });
+      expect(await refused({ results: [{ toolCallId: "p1", content: [], outcome: "denied", errorCode: "E1" }] })).toEqual({ model: read("The user declined."), leftOut: ["errorCode"] });
+      for (const status of ["declined", "cancelled"] as const) {
+        expect(await refused({ answers: [{ askId: "p1", status }] })).toEqual({ model: read("The user declined."), leftOut: [] });
+        expect(await refused({ answers: [{ askId: "p1", status, reason: "Not today." }] })).toEqual({ model: read("Not today."), leftOut: [] });
+      }
+    });
+
     it("a call that may have run never runs again, and the model is told; one with a saved result has it", async () => {
       const a = await app(two, setup);
       const [first, second] = await a.open();
@@ -212,7 +247,7 @@ for (const resumable of [false, true])
     });
 
     it("ADK's choice tool: the model reads the option that the person chose, or that he declined", async () => {
-      for (const [answer, read] of [[{ status: "resolved", reply: "1" }, { result: "Blue" }], [{ status: "declined" }, { error: "The user declined." }]] as const) {
+      for (const [answer, read] of [[{ status: "resolved", reply: "1" }, { result: "Blue" }], [{ status: "declined" }, { error: "The user declined.", error_code: "CONFIRMATION_REJECTED" }]] as const) {
         const a = await app([call("g1", "get_user_choice", { options: ["Red", "Blue"] })], setup);
         const [question, ...others] = await a.open();
         expect(others).toEqual([]);
@@ -220,6 +255,7 @@ for (const resumable of [false, true])
         for (const reply of ["2", "Blue", 1, undefined]) expect((await a.check([{ answers: [{ askId: "g1", status: "resolved", ...(reply !== undefined ? { reply } : {}) }] }])).refused).toMatchObject([{ code: "reply-not-applicable" }]);
         await a.answer([{ answers: [{ askId: "g1", ...answer }] }]);
         expect(a.seen.at(-1)).toEqual(["Go.", "call get_user_choice", { get_user_choice: read }]);
+        expect(a.cards()).toEqual([answer.status === "resolved" ? "g1 ok" : "g1 denied"]);
         expect(await a.open()).toEqual([]);
       }
     });

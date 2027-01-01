@@ -22,7 +22,7 @@ const summary: Obj = { role: "model", parts: [{ text: TEXT }, { functionCall: { 
 
 /** Each record with its declared members, the natives that hold it, and where a carry has it. */
 const RECORDS: Array<[string, Obj, (record: Obj) => Obj[], string]> = [
-  ["citationMetadata", { citations: [{ startIndex: 0, endIndex: 1, uri: `https://a.example/?${TEXT}`, title: TEXT, license: "l", publicationDate: { year: 2026 } }] }, (r) => [ev({ citationMetadata: r })], "citationMetadata"],
+  ["citationMetadata", { citations: [{ startIndex: 0, endIndex: 1, uri: "https://a.example/?a=1", title: TEXT, license: "l", publicationDate: { year: 2026 } }] }, (r) => [ev({ citationMetadata: r })], "citationMetadata"],
   ["logprobsResult", { topCandidates: [{ candidates: [{ token: TEXT, tokenId: 1, logProbability: -1 }] }], chosenCandidates: [{ token: TEXT, tokenId: 1, logProbability: -1 }], logProbabilitySum: -1 }, (r) => [ev({ logprobsResult: r })], "logprobsResult"],
   ["cacheMetadata", { cacheName: TEXT, expireTime: 1, fingerprint: "f", invocationsUsed: 1, contentsCount: 1, createdAt: 1 }, (r) => [ev({ cacheMetadata: r })], "cacheMetadata"],
   ["nodeInfo", { path: "w@1/n@1", outputFor: ["w"], messageAsOutput: true }, (r) => [ev({ nodeInfo: r })], "nodeInfo"],

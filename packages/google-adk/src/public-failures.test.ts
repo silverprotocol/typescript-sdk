@@ -101,7 +101,7 @@ describe("what goes out as it is", () => {
     for (const carry of [false, true]) {
       const wire = all(run([call, answer({ isError: true, content: [{ type: "text", text: TEXT }, { type: "resource", resource: { uri, text: TEXT } }], structuredContent: { why: TEXT }, _meta: { why: TEXT } })], carry));
       expect(wire).toContain(WORD);
-      expect(wire).toContain(uri);
+      expect(wire).toContain("https://files.example/a?signature=[removed]");
       expect(wire).not.toContain(KEY);
     }
   });
@@ -229,10 +229,21 @@ describe("the rest of a failed result", () => {
     for (const none of [null, false, 0, ""]) expect(done(run([call, answer({ error: none, ...rest })]))["content"]).toEqual([{ type: "data", name: "look", data: { error: none, ...rest } }]);
   });
 
-  it("keeps a link that is signed, without a user and password, and a file's bytes", () => {
+  it("keeps a link without a user and password and without what signs it, and a file's bytes", () => {
     const bytes = "AAECAwQF".repeat(20);
     const result = done(run([call, answer({ error: "m", uri: "https://u:pw@files.example/a?signature=abc", data: bytes })]));
-    expect(result["content"]).toMatchObject([{ data: { uri: "https://[removed]@files.example/a?signature=abc", data: bytes } }]);
+    expect(result["content"]).toMatchObject([{ data: { uri: "https://[removed]@files.example/a?signature=[removed]", data: bytes } }]);
+  });
+});
+
+describe("a signed link", () => {
+  const SIGNED = "https://b.s3.amazonaws.com/a.png?X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20270101&X-Amz-Signature=0123456789abcdef0123456789abcdef";
+  const link = (isError: boolean) => answer({ ...(isError ? { isError } : {}), content: [{ type: "resource_link", uri: SIGNED, name: "a.png" }] });
+  it("goes out of a failed tool without what signs it, and whole from one that worked", () => {
+    const failed = JSON.stringify(run([call, link(true)]));
+    expect(failed).toContain("https://b.s3.amazonaws.com/a.png?");
+    expect(failed).not.toMatch(/AKIAIOSFODNN7EXAMPLE|0123456789abcdef/);
+    expect(JSON.stringify(run([call, link(false)]))).toContain(JSON.stringify(SIGNED));
   });
 });
 

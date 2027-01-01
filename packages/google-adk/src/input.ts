@@ -24,12 +24,13 @@ import {
   usesGrantModes,
   type JsonValue,
   toJsonValue,
+  toJsonValueSafe,
   RESULT_UNKNOWN,
   askedAgain,
 } from "@silverprotocol/core";
-import { ADK_CONFIRMATION_PENDING_ERROR } from "./failure-text.js";
+import { ADK_CONFIRMATION_PENDING_ERROR, ADK_REJECTION_ERROR_CODE, USER_DECLINED } from "./failure-text.js";
 import { createAdkNormalizer } from "./index.js";
-import { withNotice, withoutNotice, withUnshownNumbers } from "./not-all-shown.js";
+import { isCardPartial, withNotice, withoutNotice, withUnshownRequests } from "./not-all-shown.js";
 import { isJsonObject, isTooDeep, withoutProtoMembers } from "./json-guards.js";
 import { APPROVAL, CHOSEN, type ChosenSettings, holdsEdit, holdsNote, type NoteSealer, type PluginNote, type SealedSettings, sealChoice, writeNote } from "./plugin-note.js";
 
@@ -162,10 +163,23 @@ export interface AdkSettings {
   runConfig?: { readonly [CHOSEN]: SealedSettings };
 }
 
+/** An entry of `openAsks()`.
+ * @beta
+ */
+export interface AdkOpenAsk extends AgPendingAsk {
+  /**
+   * The client runs this tool, and its card can't show all details of the call: the client would run something else than the
+   * model asked for. Don't pass the call on. Its key in `deny` of `answers()` ends it, and the model reads that it was refused.
+   */
+  notAllShown?: true;
+}
+
 /** From {@link createAdkInput}.
  * @beta
  */
-export type AdkInputConverter = AgInputConverter<AdkInputContent, AdkSettings, AdkPause, AdkStep, AdkStop, AdkAskedAgain>;
+export interface AdkInputConverter extends AgInputConverter<AdkInputContent, AdkSettings, AdkPause, AdkStep, AdkStop, AdkAskedAgain> {
+  openAsks(pause: AdkPause): readonly AdkOpenAsk[];
+}
 
 const WHY = {
   block: "ADK can't take this kind of content",
@@ -190,7 +204,7 @@ const SAY = {
   written: "Written by the server, not by a person. The call had its yes, and the app has said what became of it: see its result.",
   /** The same, for a question that is put again. */
   closed: "Written by the server, not by a person. The call had its yes, but the server stopped before it ran, so the person is asked again.",
-  denied: "The user declined.",
+  denied: USER_DECLINED,
   empty: "The user left the answer empty.",
   /** ADK's own words for a call that got a no (tools/tool_confirmation.js). */
   rejected: "This tool call is rejected.",
@@ -239,14 +253,42 @@ const partsOf = (event: Obj): Obj[] => {
 };
 const textOf = (value: JsonValue | undefined): string => (typeof value === "string" ? value : "");
 
+/** An event as JSON. One value that JSON can't hold doesn't take the session's other questions away: a mark stands in its place, as in the stream. */
+function copyOfEvent(event: unknown): JsonValue {
+  try {
+    return toJsonValue(event);
+  } catch {
+    return toJsonValue(toJsonValueSafe(event, { errorMessages: false }));
+  }
+}
+
 /** The events of a session, as JSON. One that is none holds no question that ADK could go on with. */
 function readEvents(pause: AdkPause): Obj[] {
   const events: unknown = isJsonObject(pause) ? Reflect.get(pause, "events") : undefined;
   if (!Array.isArray(events)) return [];
   return events.flatMap((raw: unknown): Obj[] => {
-    const event = toJsonValue(withUnshownNumbers(raw, APPROVAL));
-    return isJsonObject(event) && event["partial"] !== true ? [event] : [];
+    const event = copyOfEvent(withUnshownRequests(raw, APPROVAL));
+    if (!isJsonObject(event) || event["partial"] === true) return [];
+    asStored.set(event, raw);
+    return [event];
   });
+}
+/** ADK's own event behind each copy. */
+const asStored = new WeakMap<Obj, unknown>();
+
+/** The arguments of ADK's request as its session holds them. ADK compares the call in them with its own, and JSON can't hold every value. */
+function storedArgs({ event, id, name, args }: Call): Obj {
+  try {
+    const raw = asStored.get(event);
+    const parts = isJsonObject(raw) && isJsonObject(raw["content"]) ? raw["content"]["parts"] : undefined;
+    for (const part of Array.isArray(parts) ? parts : []) {
+      const call = isJsonObject(part) ? part["functionCall"] : undefined;
+      if (isJsonObject(call) && call["id"] === id && call["name"] === name && isJsonObject(call["args"])) return { ...call["args"] };
+    }
+  } catch {
+    // a live object can throw when it is read
+  }
+  return args;
 }
 
 /** The ask of each question as this package's stream gives it, by the id of ADK's call for it. */
@@ -408,8 +450,15 @@ const respond = (id: string, name: string, response: Obj): AdkInputPart => {
 };
 
 /** A result as the client hears of it: without what is said to the model only. */
-const forClient = (part: AdkInputPart): AdkInputPart =>
-  "functionResponse" in part && part.functionResponse.response["error"] === SAY.started ? respond(part.functionResponse.id, part.functionResponse.name, { error: RESULT_UNKNOWN }) : part;
+const forClient = (part: AdkInputPart): AdkInputPart => {
+  if (!("functionResponse" in part)) return part;
+  const { id, name, response } = part.functionResponse;
+  if (response["error"] === SAY.started) return respond(id, name, { error: RESULT_UNKNOWN });
+  return response["error_code"] === ADK_REJECTION_ERROR_CODE ? respond(id, name, refusal()) : part;
+};
+
+/** What a call gets as its result when a person said no to it. The model reads `words`. */
+const refusal = (words: string = SAY.denied): Obj => ({ error: words === "" ? SAY.denied : words, error_code: ADK_REJECTION_ERROR_CODE });
 
 /** What a client's tool gave, as ADK gives a tool's result to the model. Only the members named here are read. */
 function responseOf(result: AgInputToolResult, path: AgInputPath, notApplied: AgInputLeftOut[]): Obj {
@@ -428,6 +477,11 @@ function responseOf(result: AgInputToolResult, path: AgInputPath, notApplied: Ag
   if (failed) {
     if (data !== undefined) leaveOut(WHY.failed, "structuredContent");
     if (result.errorText !== undefined && text !== "") leaveOut(WHY.failed, "content");
+    // A person's no isn't a failure: with ADK's own code for it, the card reads as refused.
+    if (result.outcome === "denied") {
+      if (result.errorCode !== undefined && result.errorCode !== ADK_REJECTION_ERROR_CODE) leaveOut(WHY.denied, "errorCode");
+      return refusal(result.errorText ?? text);
+    }
     return { error: result.errorText ?? text, ...(result.errorCode !== undefined ? { error_code: result.errorCode } : {}) };
   }
   // ADK gives the model the whole object: with a text beside the data, the form that an MCP tool's result has there.
@@ -574,18 +628,18 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
 
     function settleClient(one: Open, by: AgSettledBy<Obj>, path: AgInputPath, refuse: (code: AgInputRefusal, ...at: string[]) => void): void {
       if (by.by === "answer" && by.answer.status === "resolved") return refuse("reply-not-applicable"); // only a result says what the tool did
-      if (by.by === "answer") leaveOutOf(by.answer, path);
-      result(one, one.call, by.by === "result" ? responseOf(by.result, path, notApplied) : by.by === "finished" ? by.outcome : { error: by.by === "started" ? SAY.started : SAY.denied });
+      if (by.by === "answer") leaveOutOf(by.answer, path, true);
+      result(one, one.call, by.by === "result" ? responseOf(by.result, path, notApplied) : by.by === "finished" ? by.outcome : by.by === "started" ? { error: SAY.started } : refusal(reasonOf(by)));
     }
     /** ADK can't go on with a sign-in without the app, which holds the secret of it. A no needs none: the call that waits gets
      *  its result. The sign-in of a whole set of tools is about no call, and ADK has no way to hear a no to it. */
     function settleSignIn(one: Open, by: AgSettledBy<Obj>, path: AgInputPath, refuse: (code: AgInputRefusal, ...at: string[]) => void): void {
       const isNo = by.by === "denied" || (by.by === "answer" && by.answer.status !== "resolved");
       if (!isNo || one.waiting === undefined) return refuse("not-offered");
-      if (by.by === "answer") leaveOutOf(by.answer, path);
+      if (by.by === "answer") leaveOutOf(by.answer, path, true);
       // ADK's own request gets an answer without a credential, which it takes for none. A resumed run would else wait on.
       append.push({ invocationId: one.call.invocationId, author: "user", content: { role: "user", parts: [respond(one.call.id, SIGN_IN, { error: SAY.denied })] } });
-      result(one, one.waiting, { error: SAY.denied });
+      result(one, one.waiting, refusal(reasonOf(by)));
     }
     /** It never runs again: only the app's word gets here. ADK can have asked more than once for the call: it gets one result. */
     function settleRan(one: Open, by: AgSettledBy<Obj>): void {
@@ -632,12 +686,12 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
     }
     function settleQuestion(one: Open, by: AgSettledBy<Obj>, path: AgInputPath, refuse: (code: AgInputRefusal, ...at: string[]) => void): void {
       const yes = by.by === "answer" && by.answer.status === "resolved" ? by.answer : undefined;
-      if (by.by === "answer") leaveOutOf(by.answer, path);
+      if (by.by === "answer") leaveOutOf(by.answer, path, one.how === "choice");
       if (yes !== undefined && yes.reply === undefined) return refuse("reply-not-applicable");
       if (one.how === "choice") {
         const chosen = one.ask.choices?.find(({ id }) => id === yes?.reply);
         if (yes !== undefined && chosen === undefined) return refuse("reply-not-applicable", "reply");
-        return result(one, one.call, chosen !== undefined ? { result: chosen.label } : { error: SAY.denied }); // the tool's own result, for which the model waits
+        return result(one, one.call, chosen !== undefined ? { result: chosen.label } : refusal(reasonOf(by))); // the tool's own result, for which the model waits
       }
       if (one.how === "node") {
         // A step of a Workflow has no way to hear a no.
@@ -656,8 +710,12 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
       append.push(answered);
       told.push(answered);
     }
-    function leaveOutOf(answer: AgHitlAnswer, path: AgInputPath): void {
-      if (answer.reason !== undefined && (answer.status === "resolved" || plugin === undefined)) notApplied.push({ path: [...path, "reason"], reason: answer.status === "resolved" ? WHY.member : WHY.reason });
+    /** The reason that a person gave for a no: the model reads it as the call's result. */
+    function reasonOf(by: AgSettledBy<Obj>): string | undefined {
+      return by.by === "answer" ? by.answer.reason : undefined;
+    }
+    function leaveOutOf(answer: AgHitlAnswer, path: AgInputPath, isRead = false): void {
+      if (answer.reason !== undefined && (answer.status === "resolved" || (plugin === undefined && !isRead))) notApplied.push({ path: [...path, "reason"], reason: answer.status === "resolved" ? WHY.member : WHY.reason });
       if (answer.status !== "resolved" && answer.reply !== undefined) notApplied.push({ path: [...path, "reply"], reason: WHY.denied });
     }
 
@@ -725,7 +783,7 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
       if (sealer === undefined || Object.keys(chosen).length === 0) return { native: {}, notApplied, report: [] };
       return { native: { runConfig: { [CHOSEN]: sealChoice({ ...chosen, ...(setup.settingsFor !== undefined ? { agents: [...setup.settingsFor] } : {}) }, sealer) } }, notApplied, report: [] };
     },
-    openAsks: (pause) => openOf(pause, clientTools, sealer !== undefined).filter(({ how }) => how !== "refused").map((one) => ({ ...asPending(one), ...aboutCall(one) })),
+    openAsks: (pause) => openOf(pause, clientTools, sealer !== undefined).filter(({ how }) => how !== "refused").map((one) => ({ ...asPending(one), ...aboutCall(one), ...(one.how === "client" && isCardPartial(one.call.event, one.call) ? { notAllShown: true as const } : {}) })),
     askAgain(pause, keys) {
       const open = openOf(pause, clientTools, sealer !== undefined).filter(({ how }) => how !== "refused");
       // Two calls with one id: ADK could not tell which of them a new question means.
@@ -744,20 +802,20 @@ export function createAdkInput(setup: AdkInputSetup = {}): AdkInputConverter {
         // It is saved and nobody has answered it: the server stopped before a client got it. Only the report is owed.
         const isSaved = ask.askId === one.call.id;
         const old = open.filter(({ call, waiting }) => call.invocationId === invocationId && waiting?.id === one.waiting?.id);
-        const question: AdkQuestionEvent = {
+        const questionWith = (its: Obj): AdkQuestionEvent => ({
           invocationId,
           author,
           ...(textOf(event["branch"]) !== "" ? { branch: textOf(event["branch"]) } : {}),
           ...(textOf(event["isolationScope"]) !== "" ? { isolationScope: textOf(event["isolationScope"]) } : {}),
           longRunningToolIds: [ask.askId],
-          content: { role: "user", parts: [{ functionCall: { id: ask.askId, name: APPROVAL, args: isSaved ? args : withMessage(args, one.ask.message !== withoutNotice(one.ask.message) ? withNotice(ask.message) : (ask.message ?? "")) } }] },
-        };
+          content: { role: "user", parts: [{ functionCall: { id: ask.askId, name: APPROVAL, args: isSaved ? its : withMessage(its, one.ask.message !== withoutNotice(one.ask.message) ? withNotice(ask.message) : (ask.message ?? "")) } }] },
+        });
         // The new question first: if the server stops between the two, the call is still marked and can be asked again.
-        if (!isSaved) append.push(question);
+        if (!isSaved) append.push(questionWith(storedArgs(one.call)));
         if (!isSaved) append.push({ invocationId, author: "user", content: { role: "user", parts: old.map(({ call }) => respond(call.id, APPROVAL, { confirmed: false, hint: SAY.closed })) } });
         // ADK's own question names the call in its actions too, and with that the client's turn closes as paused.
         const asked = one.waiting === undefined ? {} : { [one.waiting.id]: { confirmed: false } };
-        report.push(...aboutEarlier(), toJsonValue({ ...question, actions: { requestedToolConfirmations: asked } }));
+        report.push(...aboutEarlier(), toJsonValue({ ...questionWith(args), actions: { requestedToolConfirmations: asked } }));
       }
       return { native: { append }, notApplied: [], report };
     },

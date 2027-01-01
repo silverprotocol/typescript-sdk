@@ -20,6 +20,13 @@
       "export declare const ADK_HOST_ERROR_TYPE = \"__host_error__\";"
     ]
   },
+  "ADK_HOST_OPEN_CALL": {
+    "module": "index",
+    "tag": "public",
+    "decl": [
+      "export declare const ADK_HOST_OPEN_CALL = \"__host_open_call__\";"
+    ]
+  },
   "ADK_PROMPT_BLOCK_REASONS": {
     "module": "index",
     "tag": "beta",
@@ -66,7 +73,7 @@
     "module": "input",
     "tag": "beta",
     "decl": [
-      "export type AdkInputConverter = AgInputConverter<AdkInputContent, AdkSettings, AdkPause, AdkStep, AdkStop, AdkAskedAgain>;"
+      "export interface AdkInputConverter extends AgInputConverter<AdkInputContent, AdkSettings, AdkPause, AdkStep, AdkStop, AdkAskedAgain> {\n    openAsks(pause: AdkPause): readonly AdkOpenAsk[];\n}"
     ]
   },
   "AdkInputPart": {
@@ -97,6 +104,13 @@
         "export interface ToolViewOptions {\n    readonly toolView?: ((toolName: string, serverName: string | undefined) => ToolView | undefined) | undefined;\n    readonly onToolViewProblem?: ((problem: ToolViewProblem) => void) | undefined;\n}"
       ]
     }
+  },
+  "AdkOpenAsk": {
+    "module": "input",
+    "tag": "beta",
+    "decl": [
+      "export interface AdkOpenAsk extends AgPendingAsk {\n    notAllShown?: true;\n}"
+    ]
   },
   "AdkPart": {
     "module": "index",

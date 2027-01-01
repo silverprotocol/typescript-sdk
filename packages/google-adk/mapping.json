@@ -459,6 +459,16 @@
       ]
     },
     {
+      "id": "carried-document-page",
+      "native": "<GroundingChunkRetrievedContext>",
+      "member": "pageNumber",
+      "in": [
+        "source",
+        "providerMetadata.google.pageNumber"
+      ],
+      "note": "The page of a document that the search returned, cited or not. Its title goes out as well."
+    },
+    {
       "id": "carried-image-name",
       "native": "inlineData",
       "member": "displayName",
@@ -779,12 +789,6 @@
       "id": "out-grounding-chunk-retrieved-context-media-id",
       "native": "<GroundingChunkRetrievedContext>",
       "member": "mediaId",
-      "why": "It is about a document of your app, and not every client may know of it."
-    },
-    {
-      "id": "out-grounding-chunk-retrieved-context-page-number",
-      "native": "<GroundingChunkRetrievedContext>",
-      "member": "pageNumber",
       "why": "It is about a document of your app, and not every client may know of it."
     },
     {
@@ -1191,6 +1195,52 @@
       ]
     },
     {
+      "item": "§13.21",
+      "what": "A user name, a password and a known form of a key in the address of a source, a citation or a file that Google or the model names. `[removed]` stands in its place. So it is with a title or the name of a file that is nothing but an address.",
+      "at": [
+        [
+          "source",
+          "source.url"
+        ],
+        [
+          "source",
+          "source.title"
+        ],
+        [
+          "source",
+          "providerMetadata.google.uri"
+        ],
+        [
+          "source",
+          "providerMetadata.google.imageUri"
+        ],
+        [
+          "content.block",
+          "block.uri"
+        ],
+        [
+          "content.block",
+          "block.filename"
+        ],
+        [
+          "content.block",
+          "block.providerMetadata.google.displayName"
+        ],
+        [
+          "content.block",
+          "block.raw.fileData.displayName"
+        ],
+        [
+          "content.block",
+          "block.raw.citationMetadata.citations[].uri"
+        ],
+        [
+          "content.block",
+          "block.raw.citationMetadata.citations[].title"
+        ]
+      ]
+    },
+    {
       "item": "§13.9",
       "what": "In an entry of a tool's `content` whose `type` MCP does not have: members named like a credential, and keys in a known form. The rest of the entry goes out whole.",
       "at": [
@@ -1321,6 +1371,10 @@
   ],
   "ownWords": [
     {
+      "text": "The user declined.",
+      "when": "A person said no to a call that the client runs, to a sign-in or to ADK's choice tool. What else that person wrote goes to the model only."
+    },
+    {
       "text": "ADK reported an error message without an error code. The message is left out.",
       "when": "An error of ADK has a text and no code."
     },
@@ -1330,7 +1384,11 @@
     },
     {
       "text": "Not all details of this call can be shown. If you say yes, it runs with those too.",
-      "when": "A question is about a call with arguments that are not passed on. It stands after the question's own words."
+      "when": "A question is about a call with arguments that are not passed on, or that the call's card shows otherwise. It stands after the question's own words."
+    },
+    {
+      "text": "The call was changed after it was approved, so the tool did not run.",
+      "when": "With the optional plugin: a callback of the app changed an approved call. It is the `reason` in the call's result."
     }
   ],
   "sentences": [
@@ -1475,7 +1533,7 @@
         "block.raw.toolResponse"
       ],
       "why": "The answer of a tool that Google runs, a failure in it included. Gemini needs it back unchanged. Only a text in it that is an exact copy of a failure told before is replaced.",
-      "do": "Don't send this block to clients who may not read it."
+      "do": "For clients who may not read it, leave only its `id` and `toolType`. Don't leave the event out."
     }
   ]
 }

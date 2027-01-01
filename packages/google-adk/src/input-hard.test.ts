@@ -31,6 +31,20 @@ const errorOf = (f: () => unknown): unknown => {
 describe.each(INPUTS)("the converter %s", (_name, input) => {
   const yes = (more: Obj = {}): AgGiven[] => [{ answers: [{ askId: input.openAsks(session(...PAY))[0]!.ask.askId, status: "resolved", ...more }] }];
 
+  it("a value that JSON can't hold takes no question away, and each can be answered", () => {
+    const asks = (id: string, args: Record<string, unknown>) => {
+      const request = ev(`e-${id}`, "a", made(`r-${id}`, "adk_request_confirmation", { toolConfirmation: { hint: "Pay?", confirmed: false } }), { longRunningToolIds: [`r-${id}`] });
+      Object.assign((request["content"] as { parts: { functionCall: { args: object } }[] }).parts[0]!.functionCall.args, { originalFunctionCall: { id, name: "pay", args } });
+      return request;
+    };
+    const pause = session(asks("c1", { amount: 1 }), asks("c2", { amount: 10n }), asks("c3", { amount: 3 }));
+    const open = input.openAsks(pause);
+    expect(open.map(({ toolCall }) => toolCall)).toEqual([{ name: "pay", input: { amount: 1 } }, { name: "pay", input: { amount: "10" } }, { name: "pay", input: { amount: 3 } }]);
+    expect(open.map(({ ask }) => ask.message)).toEqual(["Pay?", "Pay?", "Pay?"]);
+    const given: AgGiven[] = [{ answers: open.map(({ ask }, i) => ({ askId: ask.askId, status: i === 1 ? "declined" : "resolved" })) }];
+    const { parts } = input.answers(pause, given, NOBODY).native.run.newMessage;
+    expect(parts).toMatchObject([{ functionResponse: { id: "r-c1", response: { confirmed: true } } }, { functionResponse: { id: "r-c2", response: { confirmed: false } } }, { functionResponse: { id: "r-c3", response: { confirmed: true } } }]);
+  });
   it("gives back no secret of a sign-in: not as open, missing or waiting, and not on its error", () => {
     const SECRETS = ["PLANTEDSECRET", "PLANTEDACCESS", "PLANTEDREFRESH"];
     const config = { credentialKey: "k", authScheme: { type: "oauth2" }, rawAuthCredential: { authType: "oauth2", oauth2: { clientId: "id", clientSecret: SECRETS[0]! } }, exchangedAuthCredential: { authType: "oauth2", oauth2: { authUri: "https://x.example/a", accessToken: SECRETS[1]!, refreshToken: SECRETS[2]! } } };
@@ -43,6 +57,26 @@ describe.each(INPUTS)("the converter %s", (_name, input) => {
     expect(open).toHaveLength(1);
     expect([missing, waiting, (error as AgInputRefusedError).missing]).toEqual([open, open, open]);
     for (const secret of SECRETS) expect(JSON.stringify([open, missing, waiting, error, Object.entries(error as object), String(error)])).not.toContain(secret);
+  });
+
+  it("an answer and a result beside a value that JSON can't hold still count", () => {
+    const paid = (result: unknown): object => ({ ...ev("e4", "a", {}), content: { role: "user", parts: [{ functionResponse: { id: "c1", name: "pay", response: { result } } }] } });
+    const after = (...events: object[]) => input.openAsks({ id: "s1", events: [...PAY, ...events] });
+    expect(after()).toHaveLength(1);
+    expect(after({ ...ev("e3", "user", answer({ confirmed: false })), customMetadata: { at: 10n } }, paid("no"))).toEqual([]);
+    expect(after({ ...ev("e3", "user", answer({ confirmed: true })), customMetadata: { at: 10n } })).toMatchObject([{ mayHaveRun: true }]);
+    expect(after(ev("e3", "user", answer({ confirmed: true })), paid(10n))).toEqual([]);
+  });
+
+  it("asks again with the arguments as ADK's session holds them, since ADK compares them with its own call", () => {
+    const args = { amount: 10n, on: new Date(0) };
+    const request = { ...PAY[1]!, content: { role: "model", parts: [{ functionCall: { id: "r1", name: "adk_request_confirmation", args: { originalFunctionCall: { id: "c1", name: "pay", args }, toolConfirmation: { hint: "Pay?", confirmed: false } } } }] } };
+    const pause = { id: "s1", events: [PAY[0], request, ev("e3", "user", answer({ confirmed: true }))] };
+    const { native, report } = input.askAgain(pause, [input.openAsks(pause)[0]!.key]);
+    expect(native.append[0]!.content.parts).toMatchObject([{ functionCall: { args: { originalFunctionCall: { id: "c1", name: "pay", args }, toolConfirmation: { confirmed: false } } } }]);
+    expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+    expect(JSON.stringify(report)).toContain('"args":{"amount":"10","on":"1970-01-01T00:00:00.000Z"}');
+    expect(request.content.parts[0]!.functionCall.args.toolConfirmation.hint).toBe("Pay?");
   });
 
   it("takes an answer to ADK's question from the user alone, as ADK does", () => {

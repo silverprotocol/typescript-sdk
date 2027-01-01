@@ -9,6 +9,7 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { BasePlugin, type BaseTool, type Context, type Event, type LlmRequest, type LlmResponse } from "@google/adk";
+import { sameArguments } from "@silverprotocol/core";
 import { isJsonObject } from "./json-guards.js";
 import { APPROVAL, CHOSEN, type NotePlace, holdsNote, type NoteReader, type NoteSealer, ordered, type PluginNote, readChoice, readNote, WAITING } from "./plugin-note.js";
 
@@ -136,6 +137,24 @@ function closedQuestionOf(context: Context, reader: NoteReader): string | undefi
   return last.every(({ wasClosed }) => wasClosed) ? last[0]?.request : undefined;
 }
 
+/** What the model reads for a call whose arguments are not those of the yes. */
+const CHANGED = "The call was changed after it was approved, so the tool did not run.";
+
+/** The arguments in ADK's last question about the call that is about to run. */
+function askedAbout({ functionCallId, invocationContext: { session } }: Context): unknown {
+  const questions = session.events.flatMap((event) => event.content?.parts ?? []).flatMap(({ functionCall }) => (functionCall?.name === APPROVAL ? [functionCall.args?.["originalFunctionCall"]] : []));
+  const call: unknown = questions.filter((one) => typeof one === "object" && one !== null && Reflect.get(one, "id") === functionCallId).at(-1);
+  return typeof call === "object" && call !== null ? (Reflect.get(call, "args") ?? {}) : undefined;
+}
+/** A copy that nobody changes later. What can't be copied is compared with nothing, so the call doesn't run. */
+function copyOf(args: unknown): unknown {
+  try {
+    return structuredClone(args);
+  } catch {
+    return undefined;
+  }
+}
+
 /** What the model reads for a call that did not run because of its arguments. */
 const NOT_WHOLE = "The tool did not run: the arguments of this call are not complete.";
 
@@ -214,11 +233,32 @@ class AdkInputPlugin extends BasePlugin implements AdkPlugin, NoteReader {
     const closed = closedQuestionOf(toolContext, this);
     if (closed !== undefined) throw new Error(`The tool did not run: the question ${closed} already had a no, so a yes to it no longer counts. Ask a new question, or answer the one that is open.`);
     const edited = note?.edited;
-    if (edited === undefined || toolContext.toolConfirmation === undefined || pluginsOf(toolContext)?.[0] !== this) return undefined;
-    for (const name of Object.keys(toolArgs)) delete toolArgs[name];
-    Object.assign(toolArgs, structuredClone(edited));
-    toolContext.toolConfirmation.confirmed = true;
+    if (edited !== undefined && toolContext.toolConfirmation !== undefined && pluginsOf(toolContext)?.[0] === this) {
+      for (const name of Object.keys(toolArgs)) delete toolArgs[name];
+      Object.assign(toolArgs, structuredClone(edited));
+      toolContext.toolConfirmation.confirmed = true;
+      this.#compare(toolArgs, toolContext, edited);
+    } else this.#compare(toolArgs, toolContext, askedAbout(toolContext));
     return undefined;
+  }
+
+  /** ADK's tools read the yes after every callback, directly before they run. It counts for the arguments that the person was shown
+   *  or wrote, and for no others. */
+  #compare(toolArgs: Args, toolContext: Context, approved: unknown): void {
+    let given = toolContext.toolConfirmation;
+    if (given?.confirmed !== true) return;
+    const shown = copyOf(approved);
+    Object.defineProperty(toolContext, "toolConfirmation", {
+      configurable: true,
+      enumerable: true,
+      get: () => {
+        if (this.#reasons.get(toolContext) === CHANGED) this.#reasons.delete(toolContext);
+        if (given?.confirmed !== true || sameArguments(toolArgs, shown)) return given;
+        this.#reasons.set(toolContext, CHANGED);
+        return Object.assign(Object.create(Object.getPrototypeOf(given)), given, { confirmed: false });
+      },
+      set: (next: Context["toolConfirmation"]) => (given = next),
+    });
   }
 
   #noteWaiting({ functionCallId, actions, invocationContext: { session } }: Context): void {

@@ -83,10 +83,11 @@ describe.each([false, true])("on a resumable runner: %s", (resumable) => {
     expect(one?.ask).toMatchObject({ kind: "auth", toolCallId: "c1" });
     // A yes still needs the app: only it can finish the sign-in.
     expect(a.input.check(await a.session(), [{ answers: [{ askId: one?.ask.askId ?? "", status: "resolved" }] }], NOBODY).refused).toEqual([{ path: [0, "answers", 0], code: "not-offered" }]);
-    const events = await a.answer([{ answers: [{ askId: one?.ask.askId ?? "", status: "declined" }] }]);
+    const events = await a.answer([{ answers: [{ askId: one?.ask.askId ?? "", status: "declined", reason: "Not with this account." }] }]);
     expect(a.seen).toHaveLength(2);
-    expect(a.seen[1]?.at(-1)).toEqual({ error: "The user declined." });
-    expect(a.results()).toEqual([["c1", expect.any(String)]]);
+    expect(a.seen[1]?.at(-1)).toEqual({ error: "Not with this account.", error_code: "CONFIRMATION_REJECTED" });
+    expect(JSON.stringify(events)).not.toContain("this account");
+    expect(a.results()).toEqual([["c1", "denied"]]);
     expect(events.at(-1)).toMatchObject({ type: "turn.done", outcome: { type: "success" } });
     expect([await a.open(), a.isWhole()]).toEqual([[], true]);
     expect(JSON.stringify(events)).not.toContain("PLANTED");

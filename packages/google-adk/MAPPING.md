@@ -51,6 +51,7 @@ go out.
 | `Part` `mediaProcessing` | `content.block` `block.raw.mediaProcessing` |
 | `Part` `audioTranscription` | `content.block` `block.raw.audioTranscription`. Of its members: `endOffset`, `finished`, `languageCode`, `speakerLabel`, `startOffset`, `text`, `words[].endOffset`, `words[].startOffset`, `words[].word` |
 | `fileData` `displayName` | `content.block` `block.raw.fileData.displayName` |
+| `GroundingChunkRetrievedContext` `pageNumber` | `source` `providerMetadata.google.pageNumber`. The page of a document that the search returned, cited or not. Its title goes out as well. |
 | `inlineData` `displayName` | `content.block` `block.providerMetadata.google.displayName` |
 | `EventActions` `compaction` | `content.block` `block.raw.compaction`. Of its members: `startTimestamp`, `endTimestamp`. Not sent: the summary itself; see section 3 |
 | `Part` `partMetadata` | `content.block` `block.raw.partMetadata`. Your app wrote it, so it goes out whole. |
@@ -81,7 +82,7 @@ This package has looked at each of these and leaves it out. No notice tells of i
 | `GroundingMetadata` `retrievalMetadata`, `sourceFlaggingUris` | How the model searched. The sources it used go out. |
 | `SearchEntryPoint` `sdkBlob` | The same suggestions as in `renderedContent`, in another form. |
 | `GroundingChunkWeb` `domain`; `GroundingChunkImage` `domain`; `GroundingChunkMaps` `placeAnswerSources`, `route`, `text` | The source itself goes out; this says more about how it was found. |
-| `GroundingChunkRetrievedContext` `customMetadata`, `documentName`, `fileSearchStore`, `mediaId`, `pageNumber`, `ragChunk`, `text` | It is about a document of your app, and not every client may know of it. |
+| `GroundingChunkRetrievedContext` `customMetadata`, `documentName`, `fileSearchStore`, `mediaId`, `ragChunk`, `text` | It is about a document of your app, and not every client may know of it. |
 | `GenerateContentResponsePromptFeedback` `blockReasonMessage` | Google's words on why a request was refused. The reason goes out as a word of its own. |
 | `SafetyRating` `overwrittenThreshold`, `probabilityScore`, `severity`, `severityScore` | The rating goes out with its class and how likely it is, and only if it blocked something. |
 | `UsageMetadata` `cacheTokensDetails`, `toolUsePromptTokensDetails` | The sums go out in `usage`. |
@@ -127,6 +128,7 @@ provider's code.
 | What ADK keeps in the shared state for itself. Every key that begins with `__adk_internal_`, at the top only. | §8.0 item 28 | `state.delta` `patch.*` |
 | What ADK for Python keeps in the shared state while a person signs in. | §8.0 item 28 | `state.delta` `patch.*` |
 | What ADK keeps in the shared state for one run only. Every key that begins with `temp:`, at the top only. | §8.0 item 28 | `state.delta` `patch.*` |
+| A user name, a password and a known form of a key in the address of a source, a citation or a file that Google or the model names. `[removed]` stands in its place. So it is with a title or the name of a file that is nothing but an address. | §13.21 | `source` `source.url`, `source` `source.title`, `source` `providerMetadata.google.uri`, `source` `providerMetadata.google.imageUri`, `content.block` `block.uri`, `content.block` `block.filename`, `content.block` `block.providerMetadata.google.displayName`, `content.block` `block.raw.fileData.displayName`, `content.block` `block.raw.citationMetadata.citations[].uri`, `content.block` `block.raw.citationMetadata.citations[].title` |
 | In an entry of a tool's `content` whose `type` MCP does not have: members named like a credential, and keys in a known form. The rest of the entry goes out whole. | §13.9 | `tool.done` `content[].raw` |
 | A member named `__proto__` | §13.7 | everywhere |
 
@@ -148,9 +150,11 @@ What clients read. With `carryErrorText: true` they read the framework's own tex
 
 | Words | When |
 | --- | --- |
+| `The user declined.` | A person said no to a call that the client runs, to a sign-in or to ADK's choice tool. What else that person wrote goes to the model only. |
 | `ADK reported an error message without an error code. The message is left out.` | An error of ADK has a text and no code. |
 | `ADK reported that a call to a remote agent failed. The message is left out.` | ADK's relay to a remote agent failed. |
-| `Not all details of this call can be shown. If you say yes, it runs with those too.` | A question is about a call with arguments that are not passed on. It stands after the question's own words. |
+| `Not all details of this call can be shown. If you say yes, it runs with those too.` | A question is about a call with arguments that are not passed on, or that the call's card shows otherwise. It stands after the question's own words. |
+| `The call was changed after it was approved, so the tool did not run.` | With the optional plugin: a callback of the app changed an approved call. It is the `reason` in the call's result. |
 
 **Sentences of the framework that go out as they are:** 
 
@@ -178,7 +182,7 @@ model or a tool can repeat.
 | `tool.done` `content` | A tool of your app that returns its failure in words of its own, and not as an `error`, gives an ordinary answer. It goes out as the tool wrote it. | Return a failure as `{ error: "…" }`, or word that text for your clients in your tool. |
 | `state.delta` `patch` | What your app writes into the shared state goes out as it is, but for what section 5 names. That holds for an address with a password in it, too. | Keep such values out of the state. What only one run needs can stand under a name that begins with `temp:`, which never goes out. |
 | `content.block` `block.raw.artifactDelta` | The name of each file that your app or a tool stores in ADK goes out as it is. | Keep keys and passwords out of the names of files. |
-| `content.block` `block.raw.toolResponse` | The answer of a tool that Google runs, a failure in it included. Gemini needs it back unchanged. Only a text in it that is an exact copy of a failure told before is replaced. | Don't send this block to clients who may not read it. |
+| `content.block` `block.raw.toolResponse` | The answer of a tool that Google runs, a failure in it included. Gemini needs it back unchanged. Only a text in it that is an exact copy of a failure told before is replaced. | For clients who may not read it, leave only its `id` and `toolType`. Don't leave the event out. |
 
 ## 7. Members that say what a thing is
 

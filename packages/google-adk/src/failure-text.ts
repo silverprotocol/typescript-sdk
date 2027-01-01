@@ -18,6 +18,10 @@ export const ADK_REJECTION_ERRORS: ReadonlySet<string> = new Set([
   "This tool call is rejected.",
   "Tool call rejected from confirmation flow.",
 ]);
+/** ADK's code for a call that a person refused (SPEC §8.0 item 25 (b)). */
+export const ADK_REJECTION_ERROR_CODE = "CONFIRMATION_REJECTED";
+/** What this package says for a person's no, where that person's words don't go out. */
+export const USER_DECLINED = "The user declined.";
 /** How ADK's policy plugin begins a refusal: with a full stop and the policy's reason after it, or going on "due to an unrecognized
  *  policy outcome." (plugins/security_plugin.js, from 2.6.0 on). */
 export const ADK_POLICY_REJECTION_PREFIX = "This tool call is rejected by policy engine";
@@ -36,13 +40,14 @@ const policyRefusal = (text: string): string =>
 export const UNCODED_ERROR_STATEMENT = "ADK reported an error message without an error code. The message is left out.";
 export const RELAY_FAILURE_STATEMENT = "ADK reported that a call to a remote agent failed. The message is left out.";
 
-/** ADK's own sentences that name nothing but a number: they stay as they are. */
+/** Sentences of ADK and of this package that name nothing but a number: they stay as they are. */
 const FIXED_SENTENCES: ReadonlySet<string> = new Set([
   ...ADK_REJECTION_ERRORS,
   ADK_CONFIRMATION_PENDING_ERROR,
   ADK_SIGN_IN_PENDING_RESULT,
   UNCODED_ERROR_STATEMENT,
   RELAY_FAILURE_STATEMENT,
+  USER_DECLINED,
   "Invocation was aborted by client.",
   "Inline script execution was not confirmed and was rejected.",
 ]);
@@ -131,7 +136,7 @@ function mapValues(value: JsonValue, f: (v: JsonValue, key: string | undefined) 
   return changed ? Object.fromEntries(out) : value;
 }
 
-/** Members that hold a file's bytes, and members that hold an address: a link keeps what signs it. */
+/** Members that hold a file's bytes, and members that hold an address. */
 const BYTES: ReadonlySet<string> = new Set(["data", "blob"]);
 const ADDRESSES: ReadonlySet<string> = new Set(["uri", "url", "fileUri", "resourceUri"]);
 
@@ -150,7 +155,8 @@ function cleaned(value: JsonValue, key?: string): JsonValue {
   if (typeof value === "string") {
     if (key !== undefined && BYTES.has(key) && /^[A-Za-z0-9+/=\r\n]{64,}$/.test(value)) return value;
     if (key === undefined || !ADDRESSES.has(key)) return publicErrorText(value);
-    return /^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : publicErrorText(textWithoutLogins(value));
+    // Then as a text: of a failure, what signs a link doesn't go out either.
+    return publicErrorText(/^[a-z][\w+.-]*:\S+$/i.test(value) ? withoutLoginIn(value) : textWithoutLogins(value));
   }
   return mapValues(value, (v, k) => cleaned(v, k ?? key));
 }

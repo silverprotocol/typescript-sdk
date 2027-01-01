@@ -1492,6 +1492,51 @@
       ]
     }
   ],
+  "carried-document-page": [
+    {
+      "options": {
+        "hostCompletion": true
+      },
+      "natives": [
+        {
+          "id": "e",
+          "timestamp": 1,
+          "invocationId": "i",
+          "author": "a",
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "hello"
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "groundingChunks": [
+              {
+                "retrievedContext": {
+                  "title": "t",
+                  "uri": "https://a.example/",
+                  "pageNumber": {
+                    "$plant": "number"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "__host_complete__"
+        }
+      ],
+      "reaches": [
+        [
+          "source",
+          "providerMetadata.google.pageNumber"
+        ]
+      ]
+    }
+  ],
   "carried-image-name": [
     {
       "options": {
@@ -3034,45 +3079,6 @@
                   "title": "t",
                   "uri": "https://a.example/",
                   "mediaId": {
-                    "$plant": "text"
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "type": "__host_complete__"
-        }
-      ]
-    }
-  ],
-  "out-grounding-chunk-retrieved-context-page-number": [
-    {
-      "options": {
-        "hostCompletion": true
-      },
-      "natives": [
-        {
-          "id": "e",
-          "timestamp": 1,
-          "invocationId": "i",
-          "author": "a",
-          "content": {
-            "role": "model",
-            "parts": [
-              {
-                "text": "hello"
-              }
-            ]
-          },
-          "groundingMetadata": {
-            "groundingChunks": [
-              {
-                "retrievedContext": {
-                  "title": "t",
-                  "uri": "https://a.example/",
-                  "pageNumber": {
                     "$plant": "text"
                   }
                 }
