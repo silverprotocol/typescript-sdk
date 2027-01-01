@@ -98,8 +98,11 @@
  *     verified immaterial — client-initiated echo, no content loss.
  */
 import {
+  AgBlock,
+  sameArguments,
+  publicLink,
+  publicTitle,
   type AgEvent,
-  type AgBlock,
   type AgFinishReason,
   AgMeta,
   AgProviderMeta,
@@ -120,9 +123,9 @@ import {
   type TurnDoneFields,
 } from "@silverprotocol/core";
 import { CleanedTexts, failureText, withoutCopies } from "./failure-copies.js";
-import { carried, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
+import { carried, cleanPart, cleanTexts, codeOf, functionText, hostedErrorText, lateResult, patchText, shellOutput } from "./failures.js";
 import { cleanNew, keepSealed, KNOWN } from "./new-members.js";
-import { warningsOn, warningText, withWarning } from "./warnings.js";
+import { hidesArguments, warningsOn, warningText, withWarning } from "./warnings.js";
 import { readable } from "./readable.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1552,8 +1555,8 @@ function toolOutputToAgBlocks(output: OpenAIFunctionCallResultItem["output"], ca
   const omitted: OmittedToolPart[] = [];
   for (const part of Array.isArray(raw) ? raw : [raw]) {
     const block = toolOutputPartToAgBlock(part);
-    if (block?.type === "text" || (block !== undefined && carryMedia)) content.push(block.type === "text" ? { ...block, text: said(block.text) } : block);
-    else if (carryMedia) unmapped.push(part);
+    if (block?.type === "text" || (block !== undefined && carryMedia)) content.push(block.type === "text" ? { ...block, text: said(block.text) } : failed ? AgBlock.parse(cleanPart(JsonValue.parse(block))) : block);
+    else if (carryMedia) unmapped.push(failed ? cleanPart(part) : part);
     else omitted.push(describeOmittedPart(part, block));
   }
   return { content, unmapped, omitted };
@@ -1655,7 +1658,20 @@ function partAnnotations(part: { readonly [k: string]: unknown } | OpenAIOutputT
   const raw = Array.isArray(top) ? top : Array.isArray(nested) ? nested : undefined;
   if (raw === undefined) return [];
   const parsed = carriedToolConfig(raw);
-  return Array.isArray(parsed) ? parsed : [];
+  return Array.isArray(parsed) ? parsed.map(withCleanLink) : [];
+}
+
+/** What names one page, without a login or a known key in its address. A title that is the address itself reads the same. Chat Completions
+ *  nests it in a citation. */
+function withCleanLink(v: JsonValue): JsonValue {
+  if (!isJsonObject(v)) return v;
+  const out = { ...v };
+  for (const name of ["url", "title", "filename"]) {
+    const one = v[name];
+    if (typeof one === "string") out[name] = one === v.url ? publicLink(one) : publicTitle(one);
+  }
+  if (out.url_citation !== undefined) out.url_citation = withCleanLink(out.url_citation);
+  return out;
 }
 
 /**
@@ -1920,6 +1936,22 @@ function screenshotSource(data: string): { type: "base64"; mediaType: string; da
 function parseVendorJson(raw: string): { value: JsonValue; capped: boolean } {
   const { value, issues } = toJsonValueSafeWithIssues(JSON.parse(raw));
   return { value: JsonValue.parse(value), capped: issues.some((i) => i.kind === "max-depth") };
+}
+
+/** What a call gives to its tool, by value: of its item, or of the SDK's request for an approval. An item can have it in OpenAI's own only. */
+function givenTo(rawItem: unknown): JsonValue {
+  const read = (from: unknown, name: string): unknown => (typeof from === "object" && from !== null ? Reflect.get(from, name) : undefined);
+  const action = read(rawItem, "action") ?? read(rawItem, "operation");
+  const actions = read(rawItem, "actions") ?? action;
+  if (actions !== undefined) return carriedToolConfig(actions);
+  const text = read(rawItem, "arguments") ?? read(read(rawItem, "providerData"), "arguments");
+  if (typeof text !== "string") return null;
+  if (text === "") return {};
+  try {
+    return parseVendorJson(text).value;
+  } catch {
+    return text;
+  }
 }
 
 function extractStructuredContent(
@@ -2222,6 +2254,17 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
   // emitted for it. A deferred round whose still-pending call has one flushes
   // as `paused` naming that ask (INV-FLUSH (2)).
   const askedApprovals = new Map<string, string>();
+  /** What the card of a call was made of, by the call's id. */
+  const shown = new Map<string, unknown>();
+  /** The calls that the SDK asks about with other arguments than their card has. */
+  const askedOtherwise = new Set<string>();
+  /** What a question about the call says after the app's own words. */
+  function warningFor(callId: string): string | undefined {
+    const own = warningText(warnings.get(callId));
+    if (!askedOtherwise.has(callId)) return own;
+    const other = warningText(hidesArguments);
+    return own === undefined || own === other ? other : `${own}\n${other}`;
+  }
   const warnings = new Map<string, unknown>(); // by the id of a call: what OpenAI warned of
   /** Whichever item of a call has the warning, the call and its question get it, the newest one if there are several.
    *  A question that went out before has it in the turn's close. */
@@ -2513,7 +2556,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     const asks: AgPausedAsk[] = [];
     for (const callId of pendingToolsByTurn.get(tid) ?? []) {
       const askId = askedApprovals.get(callId);
-      if (askId !== undefined) asks.push({ askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningText(warnings.get(callId))) });
+      if (askId !== undefined) asks.push({ askId, kind: "approval", toolCallId: callId, ...withWarning(undefined, warningFor(callId)) });
     }
     if (asks.length > 0) {
       emitRoundClose(tid, stashed.msgId, stashed.openTextStreamIds, { ...stashed.fields, outcome: { type: "paused", asks } });
@@ -2893,6 +2936,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           a.emitExt("openai", "unparsed", { itemId: ev.item_id, arguments: rawArguments ?? null });
         }
         a.toolArgsAssembled(callIdDone, input);
+        shown.set(callIdDone, input);
         instanceArgBuffers.delete(ev.item_id);
         return;
       }
@@ -3824,7 +3868,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     if (typeof args === "string") return parseJsonArguments(rawItem.id, args);
     const pick = (from: { [k: string]: JsonValue }, keep: (k: string) => boolean): JsonValue =>
       JsonValue.parse(Object.fromEntries(Object.entries(from).filter(([k, v]) => keep(k) && v !== undefined)));
-    if (isJsonObject(own.action)) return withoutNew("action", carriedToolConfig(pick(own.action, (k) => k !== "sources")));
+    if (isJsonObject(own.action)) return withoutNew("action", carriedToolConfig(withCleanLink(pick(own.action, (k) => k !== "sources"))));
     if (rawItem.name === "file_search_call") return pick(own, (k) => k === "queries");
     if (rawItem.name === "code_interpreter_call") return pick(own, (k) => k === "code" || k === "container_id");
     return {};
@@ -3896,7 +3940,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
     noteWarning(toolCallId, rawItem);
     const warned = rawItem.type === "computer_call" ? warnings.get(toolCallId) : undefined;
     const checks = Array.isArray(warned) ? warned.filter(isJsonObject) : [];
-    const pendingSafetyChecks = checks.length > 0 ? withoutNew("safetyChecks", carriedToolConfig(checks)) : undefined;
+    const pendingSafetyChecks = checks.length > 0 ? withoutNew("safetyChecks", cleanTexts(carriedToolConfig(checks))) : undefined;
     const startMeta = openaiProviderMeta({
       pendingSafetyChecks,
       caller: callerOf(caller),
@@ -3930,6 +3974,7 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
               : hostedInput(rawItem);
     a.toolArgsDelta(toolCallId, JSON.stringify(input));
     a.toolArgsAssembled(toolCallId, input);
+    shown.set(toolCallId, givenTo(rawItem));
     if (rawItem.type === "hosted_tool_call") {
       const end = hostedOutcome(rawItem);
       const { output } = rawItem;
@@ -4258,14 +4303,18 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // The SDK marks a call that ran. The text of any other one is the reason why it did not: the app's for a refusal, or an
           // input guardrail's.
           const hasRun = event.item.executionStatus !== undefined;
-          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia, rawItem.status === "incomplete" || !hasRun);
-          const structuredContent = extractStructuredContent(event.item.output, event.item.customData);
+          // The data of such a result goes out like its text.
+          const clean = rawItem.status === "incomplete" || !hasRun;
+          const { content, unmapped, omitted } = toolOutputToAgBlocks(rawItem.output, carryMedia, clean);
+          const data = extractStructuredContent(event.item.output, event.item.customData);
+          const structuredContent = clean && data !== undefined ? cleanTexts(data) : data;
           // workspace#21: `customData._meta` → block `_meta`; with `_meta.ui` the
           // payload is MCP-Apps view data → ALSO `uiData` (SPEC.md:332), leaving
           // `structuredContent` as it was (the :340 mapping; ggui's cache marker
           // rides it). §2.1's "exactly one consumer" is per channel (ruled
           // option A). Mirrors claude-agent-sdk/src/index.ts:1926-1946.
-          const resultMeta = extractResultMeta(event.item.customData);
+          const meta = extractResultMeta(event.item.customData);
+          const resultMeta = clean && meta !== undefined ? AgMeta.parse(cleanTexts(JsonValue.parse(meta))) : meta;
           // A CLONE, not an alias: the two channels reach different consumers, and
           // one mutating its copy must not reach the other.
           const uiData =
@@ -4492,9 +4541,13 @@ function createInnerOpenaiNormalizer(invokeStem: string, threadId: string, carry
           // A saved and restored run has it only in the item's providerData.
           const nativeId: unknown = item.providerData?.id;
           const gatedId = item.callId ?? item.id ?? (typeof nativeId === "string" && nativeId.length > 0 ? nativeId : undefined);
-          if (gatedId !== undefined) noteWarning(gatedId, item);
+          if (gatedId !== undefined) {
+            noteWarning(gatedId, item);
+            // What a yes lets run has to stand on the card. Where the SDK's request has something else, the question says so.
+            if (shown.has(gatedId) && !sameArguments(givenTo(item), shown.get(gatedId))) askedOtherwise.add(gatedId);
+          }
           // Who is asked reads OpenAI's warning in the question itself, whichever of the call's items has it.
-          const said = withWarning(undefined, warningText(gatedId !== undefined ? warnings.get(gatedId) : warningsOn(item)));
+          const said = withWarning(undefined, gatedId !== undefined ? warningFor(gatedId) : warningText(warningsOn(item)));
           const ask: AgPausedAsk = { askId: `approval_${gatedId ?? `${invokeStem}_${++idlessAsks}`}`, kind: "approval", ...(gatedId !== undefined ? { toolCallId: gatedId } : {}), ...said };
           a.emit({ type: "hitl.ask", ...ask });
           if (gatedId !== undefined) askedApprovals.set(gatedId, ask.askId);

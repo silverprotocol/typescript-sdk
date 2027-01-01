@@ -420,12 +420,15 @@ for what a call or a program gave back before it failed or was cut short.
   details of a usage, the input of a hosted, shell, patch or computer call.
 - **A new member of such an object,** one that this package doesn't know, goes out without known forms of keys.
   What a model, a tool or your app wrote goes out as it is.
-- **What your own code returns for a failed tool goes out as it is,** for example from a tool's
+- **What your own code returns for a failed tool goes out as it is, if the SDK doesn't mark the result,** for example from a tool's
   `errorFunction`, and so does the answer of a local MCP server. Nothing in it says that the
   tool failed. The same holds for the message of a tool's OUTPUT guardrail: the SDK sends it like the tool's own answer.
   Write these texts for your clients too.
 - **Why a call was refused goes out without known forms of keys:** your own reason, or the message of a tool's input
   guardrail.
+- **All that a result has loses known forms of keys too, if the SDK marks it as `incomplete` or the call was refused:** its data, its `_meta`, and the
+  addresses and names of its pictures and files. A link
+  there is read like any text: `[removed]` stands in place of a login or of the signature of a download link, which then no longer opens.
 - **A text that is equal to such a reason** loses the same forms where this package only passes it on, in the same event or a later
   one of the run: in `_meta`, in `providerMetadata` and in the `ext.openai.*` events. Everything else there goes out as it came.
 - **What this can't catch:** a secret with no known form.
@@ -614,6 +617,11 @@ async function resume(pause: { state: string }, answers: Map<string, boolean>) {
   converted value. Make every value required, and use no default and no conversion, neither
   in the schema nor in the tool's code. If a value is missing, let the tool refuse.
   If you need a default or a conversion, see "A tool with defaults or conversions".
+- **Show the person what will run, and change nothing after the yes.** An input guardrail, a start hook (`agent_tool_start`), a wrapper
+  around the tool and the tool's own code all work after the yes: what they change runs, and neither the card nor the question can say so.
+  There, only look and refuse. We know of no simple place before the question where a change reaches the card too.
+- **What stands in the saved state runs.** An approval is for the call's id, whatever its arguments are by then. So keep the state on your
+  server, never take it from a client, and don't change a call in it.
 - **Remove the pause before you call `run`:** the SDK runs the tools again if the same state is
   resumed twice.
 - **A request without an answer keeps waiting.** The next section shows how to show it again.
@@ -745,8 +753,9 @@ if (asks.length > 0) {
 ```
 
 - **A question can say "Not all details of this call can be shown. If you say yes, it runs with those too."** in its `message`. Then the
-  call has arguments that this package doesn't pass on to clients, or, for a request of a
-  hosted MCP server, the card isn't exactly what is sent on, for example because of a number with very many digits. So show the `message` with each question. Your server can look at the whole text
+  call has arguments that this package doesn't pass on to clients, or the card doesn't show exactly what runs: the SDK asks with other
+  arguments than the card has, or a request of a hosted MCP server has a number with very many digits, for example. **Only the run that has the card can
+  compare the two:** a later run can't. So show the `message` with each question. Your server can look at the whole text
   in `interruption.arguments`,
   and for a request of a hosted MCP server in `interruption.rawItem.providerData.arguments`: read that
   as a text, since a long number changes when it is parsed as JSON. If you copied the code above from an earlier version, copy it again.
@@ -963,6 +972,13 @@ message whose id is not the one its text streamed under.
 **If you upgrade from 0.12.20 or earlier,** clients get two things they did not get before:
 `citations` on the text of a reply with web sources, and the text of a refusal (see below),
 which was an empty reply.
+
+**An address loses a login and known keys in it, and `[removed]` stands there,** in a citation, in a page that a web search opened, and in a title that is nothing but an address.
+The rest of it stays, and a signed link to a stored file stays whole (`publicLink()` of `@silverprotocol/core`). An address in the result of your own tool stays as it is: don't put a user name or a
+password into one. **Don't put a login into a link at all:** the cleaning can't find every one.
+
+**Words stay as they came:** the model's text and thinking, a call's arguments, a quote, and a title or a file name in words. A
+login or a key that the model or a page repeats there reaches your clients. So don't put one where a model or a page can read it.
 
 ## Refusals
 

@@ -26,6 +26,18 @@ export function cleanTexts(value: JsonValue): JsonValue {
   return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, isSealed(k, v) ? v : cleanTexts(v)]));
 }
 
+/** What no text is: the kind of a part, a provider's id of a file, and a file's bytes. */
+const STAYS: ReadonlySet<string> = new Set(["type", "mediaType", "fileId", "file_id", "id"]);
+/** A file's bytes stand beside their kind. Any other `data` is a text. */
+const isBytes = (name: string, v: JsonValue, beside: Json): boolean => name === "data" && typeof beside["mediaType"] === "string" && typeof v === "string" && /^[\w+/=\s-]*$/.test(v);
+/** One part of a result that failed, or of a call that did not run: whatever a text in it is for, it is read like the result's own text. */
+export function cleanPart(value: JsonValue, name = ""): JsonValue {
+  if (Array.isArray(value)) return value.map((one) => cleanPart(one, name));
+  if (typeof value === "string") return STAYS.has(name) || /^data:/i.test(value) ? value : failureText(value);
+  if (!isObject(value)) return value;
+  return Object.fromEntries(Object.entries(value).filter(([k]) => k !== "__proto__").map(([k, v]) => [k, isSealed(k, v) || isBytes(k, v, value) ? v : cleanPart(v, k)]));
+}
+
 /** The code of a failure, when it is one: a short name without spaces and without a known form of a key. */
 export function codeOf(code: unknown): { code?: string } {
   const own = publicErrorCode(code);
@@ -71,7 +83,11 @@ export function carried(value: JsonValue, limit: ReadLimit): JsonValue {
 export function lateResult(item: JsonValue, hasRun: boolean): JsonValue {
   if (!isObject(item)) return item;
   const clean = hasRun ? functionText : failureText;
-  const said = (part: JsonValue): JsonValue => (typeof part === "string" ? clean(part) : isObject(part) && typeof part["text"] === "string" ? { ...part, text: clean(part["text"]) } : part);
+  const hasFailed = !hasRun || item["status"] === "incomplete";
+  const said = (part: JsonValue): JsonValue => {
+    const read = typeof part === "string" ? clean(part) : isObject(part) && typeof part["text"] === "string" ? { ...part, text: clean(part["text"]) } : part;
+    return hasFailed ? cleanPart(read) : read;
+  };
   const { output } = item;
   return output === undefined ? item : { ...item, output: Array.isArray(output) ? output.map(said) : said(output) };
 }
