@@ -8,6 +8,7 @@
  * Known shapes only: it can't tell a value without a known form from any other
  * word. It knows the messages of Node, not those of another runtime.
  */
+import { readOnce } from "./read-once.js";
 import { remembering, withoutLogin } from "./address-login.js";
 
 const REMOVED = "[removed]";
@@ -305,12 +306,13 @@ function withoutAllColours(text: string): { joined: string; parted: string } | u
 export function publicErrorText(text: string): string {
   if (typeof text !== "string") return "";
   try {
-    return untilNothingGoes(text, readWithColours);
+    return cleaned(text);
   } catch {
     // Not known to happen. No text is better than one nobody looked at.
     return INVALID_REQUEST_TEXT;
   }
 }
+const cleaned = readOnce((text) => untilNothingGoes(text, readWithColours));
 function readWithColours(text: string): string {
   const plains = withoutAllColours(text);
   if (plains === undefined) return REMOVED;
